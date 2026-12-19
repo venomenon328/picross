@@ -1,0 +1,357 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:46:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:46:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 817260,
+      "file": "game/art/backgrounds/pz-ube-kuchen.png",
+      "sha256": "6f81506bf9b44111af4cbb5addbd53170604070deaab79c9553b242d6efdbe1c"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 4849,
+    "file": "game/data/content/pz-ube-kuchen.json",
+    "sha256": "009482068359d9060d9623ddf599abdc500f0bde470f099444477bb169031bed"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "a3f5c1d324189683e243a19ec4437a3bf58c2ac94a6aa81e82bc78ecdd05b773",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          11,
+          76
+        ],
+        "spans": 135,
+        "strong_waves": 0,
+        "wave_count": 11
+      },
+      "reason": null,
+      "result_hash": "4ebf497381fa64573a621fbe2858d413273804c43226c7a177d4a26c5f9e3a59",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 106,
+        "cells": 462,
+        "clue_length_histogram": {
+          "1": 15,
+          "10": 2,
+          "11": 2,
+          "12": 1,
+          "13": 1,
+          "15": 3,
+          "17": 3,
+          "18": 1,
+          "19": 2,
+          "2": 24,
+          "21": 1,
+          "3": 55,
+          "4": 25,
+          "5": 8,
+          "6": 2,
+          "7": 1,
+          "9": 3
+        },
+        "colors": 3,
+        "geometric_slack": 270,
+        "height": 21,
+        "mandatory_gaps": 0,
+        "short_blocks": 39,
+        "total_clue_length": 654,
+        "total_clues": 149,
+        "width": 22
+      },
+      "trace_hash": "65ea2da1b1d2bb1706cc3aa70dd9282b5ef42a5f66b4f799efaa27376167c6f9"
+    },
+    "logic_binding": {
+      "matrix_hash": "4d802468ac0bd677fed5cd3d6d78473f2b8325e6df519d70c2a77ee45f78fd48"
+    },
+    "rating": {
+      "analysis_result_hash": "4ebf497381fa64573a621fbe2858d413273804c43226c7a177d4a26c5f9e3a59",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "99f30058e9179369ea785ba71bcd7b5c61dd29ca442a9a1a9538734682dc394e",
+      "result": {
+        "boundary_margin": [
+          852869039,
+          43522897200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1199,
+            3090
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            339,
+            4300
+          ],
+          "geometry_workload": [
+            181,
+            1724
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            33,
+            304
+          ],
+          "search_peak": [
+            33,
+            304
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            163741013,
+            286334850
+          ]
+        },
+        "display_score": "0.930404",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            11,
+            76
+          ],
+          "spans": 135,
+          "strong_waves": 0,
+          "wave_count": 11
+        },
+        "near_boundary": true,
+        "score": [
+          40493883301,
+          43522897200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.930404",
+            "level": 1,
+            "score": [
+              40493883301,
+              43522897200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.880404",
+            "level": 1,
+            "score": [
+              38317738441,
+              43522897200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.980404",
+            "level": 2,
+            "score": [
+              42670028161,
+              43522897200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.908694",
+            "level": 1,
+            "score": [
+              4943622287,
+              5440362150
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.952115",
+            "level": 2,
+            "score": [
+              20719394153,
+              21761448600
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.816034",
+            "level": 1,
+            "score": [
+              177580782529,
+              217614486000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.044774",
+            "level": 2,
+            "score": [
+              75786016827,
+              72538162000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 106,
+          "cells": 462,
+          "clue_length_histogram": {
+            "1": 15,
+            "10": 2,
+            "11": 2,
+            "12": 1,
+            "13": 1,
+            "15": 3,
+            "17": 3,
+            "18": 1,
+            "19": 2,
+            "2": 24,
+            "21": 1,
+            "3": 55,
+            "4": 25,
+            "5": 8,
+            "6": 2,
+            "7": 1,
+            "9": 3
+          },
+          "colors": 3,
+          "geometric_slack": 270,
+          "height": 21,
+          "mandatory_gaps": 0,
+          "short_blocks": 39,
+          "total_clue_length": 654,
+          "total_clues": 149,
+          "width": 22
+        }
+      },
+      "source": {
+        "bytes": 4849,
+        "definition_id": "pz-ube-kuchen",
+        "engine_logic_hash": "a3f5c1d324189683e243a19ec4437a3bf58c2ac94a6aa81e82bc78ecdd05b773",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "009482068359d9060d9623ddf599abdc500f0bde470f099444477bb169031bed"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-ube-kuchen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-ube-kuchen",
+        "image": {
+          "bytes": 2599986,
+          "file": "game/art/content/pz-ube-kuchen.png",
+          "sha256": "f3f63dd53e11b2d642056a98a81c469bf285dee75d27009aa2ad9257468da99f"
+        },
+        "name": "Ube-Kuchen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-ube-kuchen",
+      "kind": "fact",
+      "revision": "19c73d4855136e7a6e68bdce49434b53f265a46844918ae528c710b717afea29",
+      "sources": [
+        {
+          "claim": "Ube ist violette Yams (Dioscorea alata), schmeckt süßlich-nussig und wird in philippinischen Kuchen verwendet. Die Süßspeise Ube Halaya enthält Kokosmilch und Kondensmilch und wird für Kuchen, Eis und als Topping für Halo-Halo aus geschabtem Eis verwendet.",
+          "locator": "https://www.vancouverpcg.org/vpcg-resources/yamang-pinoy/ube/",
+          "title": "UBE – Philippine Consulate General in Vancouver"
+        },
+        {
+          "claim": "Violette Yamsknollen enthalten natürliche acylierte Anthocyane, die als natürliche Farbstoffe verwendet werden.",
+          "locator": "https://doi.org/10.3136/fstr.FSTR-D-22-00025",
+          "title": "New acylated anthocyanin isolated from purple yam using molecular networking analysis (Food Science and Technology Research, 2022, 28(4), 329–334)"
+        }
+      ],
+      "version": "577abfa18a0e6990389dc5652542ed8b409874d174b841cd2de12697402490d4"
+    },
+    "player": {
+      "id": "pz-ube-kuchen",
+      "revision": "19c73d4855136e7a6e68bdce49434b53f265a46844918ae528c710b717afea29",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-ube-kuchen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ube-Kuchen ist eine philippinische Spezialität mit der violetten Yamsknolle Ube (Dioscorea alata). Ihr süßlich-nussiger Geschmack passt besonders gut zu Desserts. Die überraschende Farbe verdankt die Knolle natürlichen Pflanzenfarbstoffen, den Anthocyanen. Auf den Philippinen wird Ube auch zu Halaya verarbeitet, einer cremigen Süßspeise aus Yams, Kokosmilch und Kondensmilch. Sie verfeinert Kuchen und Eis und krönt das philippinische Schabeis-Dessert Halo-Halo.",
+        "variables": []
+      },
+      "version": "577abfa18a0e6990389dc5652542ed8b409874d174b841cd2de12697402490d4"
+    }
+  },
+  "mode": "color",
+  "name": "Ube-Kuchen",
+  "reveal": {
+    "asset": {
+      "bytes": 2599986,
+      "file": "game/art/content/pz-ube-kuchen.png",
+      "sha256": "f3f63dd53e11b2d642056a98a81c469bf285dee75d27009aa2ad9257468da99f"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25714,
+            "file": "game/art/catalog/pz-ube-kuchen-ui100.png",
+            "sha256": "de33bf7b60c47fb94bb19ee166fc92d2dfae17a5bed5cb0a2e5bd9464fb7e2a5"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 38849,
+            "file": "game/art/catalog/pz-ube-kuchen-ui125.png",
+            "sha256": "a002e76998b8334cd542a7dde17068f6dd65d3ca7dd1f0c3650181d4501df2f0"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-ube-kuchen",
+  "visible": true
+}
