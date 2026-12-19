@@ -1053,6 +1053,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:49:31Z"
     },
+    "pz-maneki-neko": {
+      "chapter_id": "ostasien",
+      "last_operation": {
+        "id": "67eae4f0-c50a-4b79-8be0-f916fedc0161",
+        "payload_sha256": "6fea563d127ca14a461822c840e456e63dd01aa0e69d4564e7b8eba10b8ba354"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T22:59:30Z"
+    },
     "pz-mate": {
       "chapter_id": "suedamerika",
       "last_operation": {
