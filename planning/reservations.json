@@ -1,17 +1,17 @@
 {
   "entries": {
     "pz-00f37200bcee4d548e2c910ce551d077": {
-      "chapter_id": null,
+      "chapter_id": "suedostasien-festland",
       "last_operation": {
-        "id": "d58abea6-4e55-4515-900b-943a3a847450",
-        "payload_sha256": "43e493349218bbdce3b8edddccdff973a046d6b961e25444de1e55aa4e5104d8"
+        "id": "bff32810-46a5-4087-a40c-89ef21bc2f15",
+        "payload_sha256": "0c20a59c20651d7c3343dd51a7ab81ae6a915a5d8cf8221ead47a10600bca5e3"
       },
       "report_context": {
-        "manifest_sha256": "dc816ae9f536752a090460e3aa8a49c7085069cd9f91036d9b0f7860fabc8abe",
-        "snapshot_id": "6-1-f7f6bbb79f3b0e473d91781758b1718215da9d57"
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
       },
-      "revision": 2,
-      "updated_at": "2026-12-03T11:43:45Z"
+      "revision": 3,
+      "updated_at": "2026-12-19T23:02:27Z"
     },
     "pz-023b50b44d1c4698a6e17e65b6ea4337": {
       "chapter_id": "suedostasien-festland",
