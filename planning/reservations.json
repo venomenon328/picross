@@ -326,17 +326,17 @@
       "updated_at": "2026-12-06T23:23:20Z"
     },
     "pz-andenkondor": {
-      "chapter_id": null,
+      "chapter_id": "suedamerika",
       "last_operation": {
-        "id": "581e9296-5ea1-4900-9f8b-ac01aa82fd83",
-        "payload_sha256": "09ed9a58f5fe30d39e64168bf7518f6b7305d80c380443c183de34546dc0e39d"
+        "id": "a15013d8-f480-46f8-a7d5-c69a23806693",
+        "payload_sha256": "626ee096a67cac470f2081c4f0f8559b0e48a2b4fa629e98b66d522967e7f667"
       },
       "report_context": {
-        "manifest_sha256": "db1f0e4fb1a57e2899447a576568e14f4b73568d4662bbfc9924014a2de65738",
-        "snapshot_id": "24-1-b5bdef5bfab9e18a7452775ee2d1828183fa37ab"
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
       },
-      "revision": 2,
-      "updated_at": "2026-12-19T15:57:48Z"
+      "revision": 3,
+      "updated_at": "2026-12-19T23:01:47Z"
     },
     "pz-angkor-wat": {
       "chapter_id": "suedostasien-festland",
