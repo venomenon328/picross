@@ -86,15 +86,17 @@ class Service:
         self.settings = Settings(state)
         require(not self.settings.directory.is_relative_to(self.root), "Programmeinstellungen müssen außerhalb des Checkouts liegen.")
         require(self.root.is_dir() and io.safe(self.root, ".git").exists(), "Vorhandenes Picross-Gitcheckout wählen.")
-        # Validate only the cheap current indexes. Recovery is allowed even with partial data.
+        # A confirmed integrated checkout can also be interrupted between files.
+        # Keep the service reachable for explicit completion of that journal.
         pending_state = pending(self.root)
-        if not pending_state: catalog(self.root)
+        integrated_pending = self.integrated_pending()
+        if not pending_state and not integrated_pending: catalog(self.root)
         temp_base = io.external(temporary if temporary is not None else tempfile.gettempdir())
         require(not temp_base.is_relative_to(self.root),
                 "Editor-Tempablage muss außerhalb des Checkouts liegen.")
         self.instance = Instance(self.root)
         try:
-            if stock and not pending_state:
+            if stock and not pending_state and not integrated_pending:
                 from . import info_queue
                 info_queue.reconcile(stock)
             self.directory = tempfile.TemporaryDirectory(prefix="picross-pe-", dir=temp_base)
@@ -145,6 +147,13 @@ class Service:
                 "publication": None if op is None else {**{k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
                                                         "integrated": "integrated" in op},
                 "last": publication.last(self.stock), "auth": self.settings.read()["auth"]}
+
+    def integrated_pending(self):
+        if self.stock is None:
+            return False
+        from . import publication
+        op = publication.load(self.stock)
+        return op is not None and "integrated" in op
 
     def idle(self):
         require(not self.stopping, "Editor wird beendet.")
@@ -446,7 +455,10 @@ class Service:
             result, error = None, None
             try:
                 result = function(report)
-                result = {**(result or {}), "catalog": catalog(self.root)}
+                # The resume preview is usable even with a mixed checkout.
+                # After completion the normal catalog readback is mandatory again.
+                if not self.integrated_pending():
+                    result = {**(result or {}), "catalog": catalog(self.root)}
             except Exception as exc:
                 error = str(exc)[:2048]
             finally:

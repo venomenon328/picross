@@ -149,24 +149,22 @@ def scope(rows, entries):
     return final, owners, puzzles, cats
 
 
-def indexes(stock, main):
-    """Categories and runtime registry of the local final state and of main."""
+def indexes(stock, original, main):
+    """Categories and runtime registry of the published tree and of main."""
     blobs = tree_blobs(stock, main, list(stocks.INDEXES))
-    local = {categories.PATH: io.read(stock.data, categories.PATH, categories.MAX_BYTES, missing=True),
-             current_content.RUNTIME: io.read(stock.data, current_content.RUNTIME, current_content.RUNTIME_LIMIT, missing=True)}
-    require(all(v is not None for v in local.values()) and all(blobs.values()), "Gemeinsamer Index fehlt.")
+    require(all(original[p] and blobs[p] for p in stocks.INDEXES), "Gemeinsamer Index fehlt.")
     def parse(cats, runtime):
         return ({e["id"]: e for e in cats["categories"]},
                 {e["id"]: e for e in runtime["entries"]},
                 {e["id"]: e for e in runtime["categories"]})
-    mine = parse(io.json_bytes(local[categories.PATH], categories.MAX_BYTES),
-                 io.json_bytes(local[current_content.RUNTIME], current_content.RUNTIME_LIMIT))
+    mine = parse(blob_json(stock, original[categories.PATH], categories.MAX_BYTES),
+                 blob_json(stock, original[current_content.RUNTIME], current_content.RUNTIME_LIMIT))
     theirs = parse(blob_json(stock, blobs[categories.PATH], categories.MAX_BYTES),
                    blob_json(stock, blobs[current_content.RUNTIME], current_content.RUNTIME_LIMIT))
     return mine, theirs
 
 
-def compare(stock, main, rows, entries):
+def compare(stock, original, main, rows, entries):
     """Reasons per entry name why main does not hold its final state. Empty lists mean integrated."""
     final, owners, puzzles, cats = scope(rows, entries)
     require(final, "Leere Pfadmenge ist kein Nachweis.")
@@ -177,15 +175,14 @@ def compare(stock, main, rows, entries):
                 reasons[name].append(text)
     on_main = tree_blobs(stock, main, list(final))
     for path, expected in final.items():
-        local = local_blob(stock, path)
-        # check_own bound the local bytes to the entry hashes; main must hold exactly these bytes.
+        # original_tree bound the published bytes to the checked local final state.
         if expected is None and on_main[path] is not None:
             fail(owners[path], "auf main noch vorhanden, lokal gelöscht: " + path)
         elif expected is not None and on_main[path] is None:
             fail(owners[path], "fehlt auf main: " + path)
-        elif expected is not None and on_main[path] != local:
+        elif expected is not None and on_main[path] != original[path]:
             fail(owners[path], "andere Bytes auf main: " + path)
-    (my_cats, my_rows, my_runtime_cats), (main_cats, main_rows, main_runtime_cats) = indexes(stock, main)
+    (my_cats, my_rows, my_runtime_cats), (main_cats, main_rows, main_runtime_cats) = indexes(stock, original, main)
     # Puzzles whose category changed tie both categories to their entries.
     for key, names in puzzles.items():
         for row in (my_rows.get(key), main_rows.get(key)):
@@ -226,17 +223,21 @@ def closed_pr(op):
 
 
 def original_tree(stock, op, final):
-    """The journal tree must hold exactly the local final bytes of every own path."""
+    """Bind every own path and both indexes to the published tree."""
     if not stock.has_commit(op["commit"]):
         try:
             stock.text("cat-file", "-t", op["tree"])
         except ValueError:
             stock.fetch(op["commit"])
     require(stock.text("cat-file", "-t", op["tree"]) == "tree", "Ursprünglicher Baum fehlt.")
-    blobs = tree_blobs(stock, op["tree"], list(final))
+    blobs = tree_blobs(stock, op["tree"], set(final) | set(stocks.INDEXES))
     for path, expected in final.items():
         require(blobs[path] == (None if expected is None else local_blob(stock, path)),
                 "Ursprünglicher Commit passt nicht zum PE-Bestand: " + path)
+    for path in stocks.INDEXES:
+        require(blobs[path] is not None and blobs[path] == local_blob(stock, path),
+                "Gemeinsamer Index weicht vom ursprünglichen Journalbaum ab: " + path)
+    return blobs
 
 
 # --- Preview and binding ------------------------------------------------------
@@ -254,14 +255,15 @@ def check(stock, secret, report=lambda text: None):
     final = scope(rows, entries)[0]
     report("PR lesen …")
     pr = closed_pr(op)
-    original_tree(stock, op, final)
+    original = original_tree(stock, op, final)
     report("main abrufen …")
     main = stock.fetch(stock.remote_main())
     report("Endstand mit main vergleichen …")
-    reasons = compare(stock, main, rows, entries)
+    reasons = compare(stock, original, main, rows, entries)
     affected = [dict(id=row["id"], summary=row["summary"], imports=bool(entries[row["name"]].get("imports")),
                      integrated=not reasons[row["name"]], reasons=reasons[row["name"]]) for row in rows]
     complete = all(item["integrated"] for item in affected)
+    # The journal digest binds the tree and therefore both verified index blobs.
     binding = [FORMAT, io.checksum(raw), state, rows, [digest(entries[r["name"]]) for r in rows], main,
                [pr["number"], pr["state"], pr["merged"], pr["head"]["sha"], pr.get("closed_at")], affected]
     return dict(format=FORMAT, resume=False, complete=complete, pr=op["pr"], branch=op["branch"],
@@ -298,14 +300,19 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def between(stock, base, main, final):
-    """Every worktree path holds the own final state, the old base or main's bytes: no foreign work is lost."""
+def between(stock, base, journal_tree, main, final):
+    """Allow only the bound published state and the checked main checkout's bytes."""
     moved = stock.git("--no-replace-objects", "diff-tree", "-r", "-z", "--no-renames", "--name-only", base, main)
     paths = set(stock.changed_paths()) | {p.decode("utf-8") for p in moved.split(b"\0") if p} | set(final)
-    paths -= set(stocks.INDEXES)  # Derived projections; main's copies were compared semantically.
+    paths |= set(stocks.INDEXES)
     old, new = tree_blobs(stock, base, list(paths)), tree_blobs(stock, main, list(paths))
+    original = tree_blobs(stock, journal_tree, list(stocks.INDEXES))
     for path in sorted(paths):
         local = local_blob(stock, path)
+        if path in stocks.INDEXES:
+            require(original[path] and new[path] and local in (original[path], new[path]),
+                    "Fremde Änderung im PE-Bestand: " + path)
+            continue
         if local == new[path]:
             continue
         own = path in final and stocks.file_hash(stock.data, path) == final[path]
@@ -328,13 +335,16 @@ def finish(stock, op, report):
             raw = None if on_main[path] is None else stock.git("--no-replace-objects", "cat-file", "blob", on_main[path], timeout=300)
             require((raw is None) == (expected is None) and (raw is None or io.checksum(raw) == expected),
                     "Geprüfter main-Stand passt nicht mehr: " + path)
-        between(stock, op["base"], main, final)
+        between(stock, op["base"], op["tree"], main, final)
         stock.git("checkout", "-f", "--detach", main, cwd=stock.data, timeout=1800)
         tracked = set(stock.text("ls-tree", "-r", "--name-only", main).splitlines())
         for path in final:
             if path not in tracked:
                 io.safe(stock.data, path).unlink(missing_ok=True)
         require(head(stock) == main and not stock.changed_paths(), "PE-Bestand nach dem Umstellen nicht sauber.")
+    for path, sha in tree_blobs(stock, main, stocks.INDEXES).items():
+        require(sha is not None and local_blob(stock, path) == sha,
+                "Gemeinsamer Index weicht vom bestätigten main-Stand ab: " + path)
     report("Pflegeliste abschließen …")
     stock.clear()
     stock.save_state(main, 0)

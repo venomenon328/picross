@@ -717,15 +717,17 @@ class IntegratedTests(unittest.TestCase):
     setUp, tearDown, replay, change = StockTests.setUp, StockTests.tearDown, StockTests.replay, StockTests.change
     advance_main, record_bytes, publish = StockTests.advance_main, StockTests.record_bytes, StockTests.publish
 
-    def save(self, key, metadata, summary_text):
-        request = dict(id=key, metadata=metadata, text=None, profile=None, reveal=None, background=None)
+    def save(self, key, metadata, summary_text, uploads=None):
+        request = dict(id=key, metadata=metadata, text=None, profile=None,
+                       reveal={"upload": "reveal"} if uploads else None, background=None)
         with io.budget():
-            plan = edit.plan(self.stock.data, request)
+            plan = edit.plan(self.stock.data, request, uploads=uploads)
             edit.apply(self.stock.data, plan)
         changes = {p: {k: io.checksum(edit.unpack(v)) if v else None for k, v in pair.items()}
                    for p, pair in plan["changes"].items()}
         from tools.puzzle_editor.server import replayable
-        return self.stock.record(replayable(request, plan["after"]), {}, changes, summary_text)
+        imports = {"reveal": ("png", uploads["reveal"]["raw"])} if uploads else {}
+        return self.stock.record(replayable(request, plan["after"]), imports, changes, summary_text)
 
     def guard(self, path, method="GET", value=None):
         self.assertEqual(method, "GET", "remote write on the read-only path: " + path)
@@ -746,12 +748,57 @@ class IntegratedTests(unittest.TestCase):
                           {"content/obsolete/note.txt": {"old": io.checksum(gone.read_bytes()), "new": None}},
                           "Zweiter: Datei entfernt")
         gone.unlink()
+        self.stop_in_ci()
+
+    def stop_in_ci(self):
         self.fake = FakeGitHub(self.stock, self.origin)
         self.fake.checks = "failure"
         with self.assertRaisesRegex(ValueError, "CI fehlgeschlagen"):
             self.publish(self.fake)
         self.op = publication.load(self.stock)
         self.assertEqual((self.op["step"], self.op["pr"]), ("ci", 1))
+
+    def stalled_rename(self):
+        from io import BytesIO
+        from PIL import Image
+        from tools.puzzle_production.editor_image_input import validate_reveal
+
+        # A category in main independent of the existing puzzle.
+        request = dict(id=None, metadata=[dict(op="category_create", id="cat-separat", name="Alt")],
+                       text=None, profile=None, reveal=None, background=None)
+        with io.budget():
+            edit.apply(self.source, edit.plan(self.source, request))
+        self.advance_main("docs/category.md", "Separate Kategorie\n")
+        publication.update(self.stock, self.replay, lambda _: None)
+        self.save(None, [dict(op="category_rename", id="cat-separat", name="Neu")], "Kategorie umbenannt: Neu")
+        stream = BytesIO()
+        Image.new("RGBA", (64, 64), "blue").save(stream, format="PNG")
+        raw = stream.getvalue()
+        self.save(self.pid, {"name": "Umbenannt"}, "Umbenannt: Name, Abschlussbild",
+                  {"reveal": dict(raw=raw, suffix="png", checked=validate_reveal(raw, ".png"))})
+        self.stop_in_ci()
+
+    @staticmethod
+    def old_category(runtime, cats):
+        for rows in (runtime["categories"], cats["categories"]):
+            next(row for row in rows if row["id"] == "cat-separat")["name"] = "Alt"
+
+    def add_foreign_record(self):
+        """A complete unrelated registration on the replacement main."""
+        from tests.puzzle_production.current_fixtures import make, approve
+        from tools.puzzle_production import catalog_integration
+
+        request = dict(id=None, metadata=[dict(op="category_create", id="cat-oryx", name="Oryx")],
+                       text=None, profile=None, reveal=None, background=None)
+        with io.budget():
+            edit.apply(self.source, edit.plan(self.source, request))
+        self.advance_main("docs/oryx-category.md", "Foreign category\n")
+        source = make(self.work/"oryx-export", identifier="pz-oryx")
+        manifest = json.loads((source/"manifest.json").read_bytes())
+        manifest["entry"]["category_id"] = manifest["metadata"]["category_id"] = "cat-oryx"
+        approve(source, manifest)
+        catalog_integration.integrate(source, self.source, apply=True)
+        return self.advance_main("docs/oryx.md", "Foreign registration\n")
 
     def integrate(self, *, skip=(), tamper=None, oryx=True):
         """#1299 analog: a replacement commit with the same final bytes plus foreign registry growth."""
@@ -923,6 +970,40 @@ class IntegratedTests(unittest.TestCase):
         self.assertEqual(self.snapshot()[0], before[0])
         self.assertEqual(self.snapshot()[2], before[2])
 
+    def test_published_indexes_bind_partial_takeover_and_stale_confirmation(self):
+        self.stalled_rename()
+        # Main has taken over the puzzle but still has the old category name.
+        self.integrate(tamper=self.old_category, oryx=False)
+        preview = self.check()
+        self.assertFalse(preview["complete"])
+        self.assertIsNone(preview["selection"])
+        self.assertEqual([e["integrated"] for e in preview["entries"]], [False, True])
+        published = {p: (self.stock.data/p).read_bytes() for p in stocks.INDEXES}
+        cats, runtime = (json.loads(published[p]) for p in stocks.INDEXES)
+        self.old_category(runtime, cats)
+        for path, value in zip(stocks.INDEXES, (cats, runtime), strict=True):
+            (self.stock.data/path).write_bytes(edit.encoded(value))
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "ursprünglichen Journalbaum"):
+            self.check()
+        self.assertEqual(self.snapshot(), before)
+        # Restore the published bytes and integrate both entries. A preview is
+        # now valid, but either individual index change invalidates it.
+        for path, raw in published.items():
+            (self.stock.data/path).write_bytes(raw)
+            (self.source/path).write_bytes(raw)
+        self.advance_main("docs/full-takeover.md", "Full takeover\n")
+        preview = self.check()
+        self.assertTrue(preview["complete"])
+        for path, raw in published.items():
+            with self.subTest(path=path):
+                (self.stock.data/path).write_bytes(raw + b" ")
+                before = self.snapshot()
+                with self.assertRaisesRegex(ValueError, "ursprünglichen Journalbaum"):
+                    self.complete(preview["selection"])
+                self.assertEqual(self.snapshot(), before)
+                (self.stock.data/path).write_bytes(raw)
+
     def test_interrupted_completion_resumes_after_restart(self):
         from tools.puzzle_editor.server import Service
         self.stalled()
@@ -976,6 +1057,104 @@ class IntegratedTests(unittest.TestCase):
         foreign.unlink()
         self.assertEqual(self.complete(resumed["selection"])["main"], main)
         self.assertFalse(self.stock.changed_paths())
+
+    def test_interrupted_inside_checkout_reaches_explicit_resume(self):
+        import http.client
+        import time
+        from tools.puzzle_editor.server import API, Service, catalog
+
+        self.stalled()
+        self.integrate(oryx=False)
+        main = self.add_foreign_record()
+        preview = self.check()
+        self.assertTrue(preview["complete"])
+        real = stocks.Stock.git
+        foreign_record = puzzle_record.path("pz-oryx")
+
+        def crash(stock, *args, **kwargs):
+            if args[:1] == ("checkout",):
+                # Git has written a new record but has not replaced the registry.
+                (stock.data/foreign_record).write_bytes(real(stock, "show", main + ":" + foreign_record))
+                raise OSError("power")
+            return real(stock, *args, **kwargs)
+
+        with patch.object(stocks.Stock, "git", crash), self.assertRaisesRegex(OSError, "power"):
+            self.complete(preview["selection"])
+        self.assertIn("integrated", publication.load(self.stock))
+        with self.assertRaisesRegex(ValueError, "inventory differs"):
+            catalog(self.stock.data)
+        before = self.snapshot()
+        service = Service(self.stock.data, temporary=self.work.parent, state=self.stock.base.parent, stock=self.stock)
+        service.bind()
+
+        def call(route, body=None):
+            conn = http.client.HTTPConnection("127.0.0.1", service.http.server_port, timeout=60)
+            headers = {"X-PE-Session": service.secret}
+            if body is not None:
+                headers.update({"Origin": service.origin, "Content-Type": "application/json"})
+            try:
+                conn.request("POST" if body is not None else "GET", API+route,
+                             json.dumps(body).encode() if body is not None else None, headers)
+                response = conn.getresponse()
+                value = json.loads(response.read())
+                self.assertIn(response.status, (200, 202), value)
+                return value
+            finally:
+                conn.close()
+
+        def job(route, body, *, success=True):
+            start = call(route, body)
+            for _ in range(1200):
+                item = call("status")["job"]
+                if item["id"] == start["job"] and item["state"] != "running":
+                    self.assertEqual(item["state"], "done" if success else "error", item["error"])
+                    return item["result"] if success else item["error"]
+                time.sleep(.05)
+            self.fail("job timeout")
+
+        try:
+            self.assertTrue(call("status")["stock"]["publication"]["integrated"])
+            self.assertEqual(self.snapshot(), before)
+            with patch.object(publication, "api", side_effect=self.guard), \
+                    patch.object(publication, "publisher_auth", return_value=_null()):
+                resumed = job("stock/integrated/check", {"auth": "gh"})["preview"]
+                self.assertTrue(resumed["resume"] and resumed["complete"])
+                self.assertEqual(self.snapshot(), before)
+                body = {"auth": "gh", "selection": resumed["selection"]}
+                # Unknown bytes must survive an attempted resume.
+                for path in (foreign_record, *stocks.INDEXES):
+                    with self.subTest(path=path):
+                        local = self.stock.data/path
+                        raw = local.read_bytes()
+                        local.write_bytes(raw + b" ")
+                        damaged = self.snapshot()
+                        self.assertIn("Fremde Änderung", job("stock/integrated/complete", body, success=False))
+                        self.assertEqual(self.snapshot(), damaged)
+                        local.write_bytes(raw)
+                # One of the two indexes has also reached main, the other
+                # still has the published bytes. The catalog is still mixed.
+                path = stocks.INDEXES[0]
+                (self.stock.data/path).write_bytes(self.stock.git("show", main + ":" + path))
+                result = job("stock/integrated/complete", body)
+            self.assertEqual(result["status"], "integrated")
+            self.assertEqual(self.stock.state(), {"format": stocks.STOCK, "base": main, "applied": 0})
+            self.assertFalse(self.stock.changed_paths())
+            self.assertEqual(self.stock.entries(), [])
+            self.assertIsNone(publication.load(self.stock))
+            self.assertIsNone(publication.last(self.stock)["merge"])
+            self.assertEqual(publication.last(self.stock)["integrated"],
+                             dict(main=main, pr=1, closed_at="2026-12-19T10:00:00Z", commit=self.op["commit"]))
+            self.assertIsNone(call("status")["stock"]["publication"])
+            self.assertEqual({row["id"] for row in result["catalog"]["entries"]}, {self.pid, "pz-oryx"})
+            self.assertEqual(job("stock/update", {})["main"], main)
+            listing = call("catalog")
+            detail = job("detail", {"id": self.pid, "snapshot": listing["snapshot"]})
+            plan = job("plan", {"id": self.pid, "snapshot": detail["snapshot"], "metadata": {"visible": False},
+                                "text": None, "profile": None, "reveal": None, "background": None})
+            self.assertEqual(job("apply", {"id": self.pid, "plan": plan["plan"]})["status"], "updated")
+            self.assertEqual(len(call("status")["stock"]["entries"]), 1)
+        finally:
+            service.close()
 
 
 class SummaryTests(unittest.TestCase):
