@@ -268,29 +268,34 @@
         "category_id": "musik-buehne",
         "id": "pz-20219e14dbe242689b9ef06297828f34",
         "image": {
-          "bytes": 1703793,
+          "bytes": 912590,
           "file": "game/art/content/windspiel_001.png",
-          "sha256": "7eb95ed3144950bb3e9235cee17736fef6ed6a8505abddf615cccfb253e44a72"
+          "sha256": "f823b6986a1b4dafb72e589b2687fa07015b945133845967de5f76de8ea6f865"
         },
-        "name": "Windspiel",
-        "revision": 1
+        "name": "Fūrin",
+        "revision": 2
       },
       "exception": null,
       "id": "pz-20219e14dbe242689b9ef06297828f34",
       "kind": "fact",
-      "revision": "04c646361d50a5d880abf48468f445307ba79e3f3c0b7e69c3f8a025b5734e38",
+      "revision": "27632871bc954f1e377adaf42fd6e73ba37b766fcea9fe041d31b6ca85d06b17",
       "sources": [
         {
-          "claim": "Funktionsprinzip mit Windfänger, Klöppel und frei hängenden Klangröhren",
-          "locator": "https://patentimages.storage.googleapis.com/5d/9a/3a/f89e4138a5034f/US4854214.pdf#page=1",
-          "title": "US 4,854,214 – Wind chime apparatus, Fig. 1"
+          "claim": "Sommertradition in Japan, Assoziation mit einer erfrischenden Brise, Bezeichnung und Funktion des Papierstreifens Tanzaku.",
+          "locator": "https://www.japansociety.org.uk/usercontent/b446424287e449864b768ae805221b74/History-of-Furin-Tanzaku-Haiku.pdf#page=1",
+          "title": "The Japan Society – What are Furin (風鈴)? (2022)"
+        },
+        {
+          "claim": "Traditionelle Herstellung der Edo-Fūrin in Tokio und Bemalung der Glasinnenseite zur längeren Haltbarkeit der Farben.",
+          "locator": "https://www.sangyo-rodo1.metro.tokyo.lg.jp/tourism/tokyogifts62/news/03/",
+          "title": "Shinohara Furin Honpo: Continuing to Protect the Traditions of Edo Wind Chimes for Over 100 Years"
         }
       ],
-      "version": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7"
+      "version": "01fbfa3182dcf5bc21d96fbba6f037eb47b08d144cf1db137625585875385dbc"
     },
     "player": {
       "id": "pz-20219e14dbe242689b9ef06297828f34",
-      "revision": "04c646361d50a5d880abf48468f445307ba79e3f3c0b7e69c3f8a025b5734e38",
+      "revision": "27632871bc954f1e377adaf42fd6e73ba37b766fcea9fe041d31b6ca85d06b17",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -299,10 +304,10 @@
         "location": null,
         "plural": null,
         "role": null,
-        "text": "Bei diesem Windspiel übernimmt die Brise den Part des Schlagzeugers. Unter den frei hängenden Klangröhren baumelt ein flaches Blatt. Es bietet dem Wind eine große Angriffsfläche. Gerät es ins Schwingen, nimmt es den Klöppel an derselben Schnur mit. Der stößt mal hier, mal dort an eine Röhre und bringt sie zum Klingen.",
+        "text": "In Japan gehört das zarte Klingeln der Fūrin zum Sommer. Der Klang dieser Windglöckchen erinnert selbst an heißen Tagen an eine erfrischende Brise. Ein schmaler Papierstreifen, Tanzaku genannt, fängt den Wind ein und bewegt den Klöppel.\n\nBei den traditionellen Edo-Fūrin aus Tokio werden die Verzierungen von innen auf die Glasglocke gemalt. So bleiben die Farben länger erhalten.",
         "variables": []
       },
-      "version": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7"
+      "version": "01fbfa3182dcf5bc21d96fbba6f037eb47b08d144cf1db137625585875385dbc"
     }
   },
   "mode": "mono",
