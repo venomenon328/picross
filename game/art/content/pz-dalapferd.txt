@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Projekteigentümers
+changes: Unveränderte generierte PNG-Originaldatei.
+source: Native Bildgenerierung auf Grundlage des Motivbriefings Dalapferd, ohne Fremdvorlage.
+usage_basis: Auftragsgemäß neu generiertes Original für das Picross-Projekt; Nutzung des generierten Outputs gemäß OpenAI-Nutzungsbedingungen.
