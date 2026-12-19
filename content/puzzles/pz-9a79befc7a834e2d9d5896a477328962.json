@@ -315,18 +315,18 @@
   "name": "Buntspecht",
   "reveal": {
     "asset": {
-      "bytes": 2301738,
+      "bytes": 2160906,
       "file": "game/art/content/buntspecht_001.png",
-      "sha256": "611cf52c2f087f8e1d18c7e79b23c4508a9e54e63d2669348750f0b22405caf8"
+      "sha256": "f3a2ea802c86300f4a2d96dc796dd78cf4561a3f69cde26fdb875f6147b34a50"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 14614,
+            "bytes": 11812,
             "file": "game/art/catalog/pz-9a79befc7a834e2d9d5896a477328962-ui100.png",
-            "sha256": "67da8b3848e870efbafc6298071103c3156cec72aa19d3a3ba930b355d9d7a85"
+            "sha256": "159197462c4447a26c28a71f2bc9c111b117fcd9f7c706eccd9ed9f576a26ff8"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -334,9 +334,9 @@
         },
         {
           "asset": {
-            "bytes": 21883,
+            "bytes": 17217,
             "file": "game/art/catalog/pz-9a79befc7a834e2d9d5896a477328962-ui125.png",
-            "sha256": "c24692b8a443be65a5994c297c60c25398fed242fa612ae1b5b3ea590497d87c"
+            "sha256": "afd60b49060eb10141644ab91a28916cbf774a265340f8a0f217d626d7655f14"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -346,7 +346,7 @@
       "source_height": 1536,
       "source_width": 1024
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "buntspecht_001",
   "visible": true

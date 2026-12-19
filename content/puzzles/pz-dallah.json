@@ -306,18 +306,18 @@
   "name": "Dallah",
   "reveal": {
     "asset": {
-      "bytes": 1156383,
+      "bytes": 1201554,
       "file": "game/art/content/pz-dallah.png",
-      "sha256": "37391b38b95c553294d1e4bc28a5321019877ccaa448b72ca5e6fe309bd321ec"
+      "sha256": "cae56b090d2320af2c92f33a8e5ab78fb4100de82333399a9e1098fbfcaf1975"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 12508,
+            "bytes": 12608,
             "file": "game/art/catalog/pz-dallah-ui100.png",
-            "sha256": "aa4148255b48f50d35446d8e3e0d0d91b646df8283e6e2988c0981138b48197b"
+            "sha256": "93e79e835102e639fcdbbf7e62885b27d3c91af067ceb5472f94e82668222119"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -325,9 +325,9 @@
         },
         {
           "asset": {
-            "bytes": 17722,
+            "bytes": 18007,
             "file": "game/art/catalog/pz-dallah-ui125.png",
-            "sha256": "b5490d57f576c16749ffb87a1fbf4b08930d8453aff6043962baebb603b60339"
+            "sha256": "0cd9ff1b57ba2cd10402fe352d253d2a3a9f4738c021b391ff88fb6b3808cb88"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -337,7 +337,7 @@
       "source_height": 1390,
       "source_width": 1132
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-dallah",
   "visible": true

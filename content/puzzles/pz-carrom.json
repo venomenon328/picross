@@ -296,38 +296,38 @@
   "name": "Carrom",
   "reveal": {
     "asset": {
-      "bytes": 2734747,
+      "bytes": 3121799,
       "file": "game/art/content/pz-carrom.png",
-      "sha256": "cac05000ccabf23084921bd1510d0aa565f4e4480c6a56868d8723b9cfe60c74"
+      "sha256": "a790e63171e583bfe22d7df419a0c5d38eb41ef5191bad89bf6ed4cec1ce10f7"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 24004,
+            "bytes": 26459,
             "file": "game/art/catalog/pz-carrom-ui100.png",
-            "sha256": "dc6b568e6f880a4df93ae848fdeb5a1f5db6e8509346524a82c3e76062843ce0"
+            "sha256": "25285cac3e43340e6c3b0e14e52e2a2b756c5cc28327aa6c9810b57642c51e39"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 112
+          "width": 115
         },
         {
           "asset": {
-            "bytes": 35909,
+            "bytes": 39748,
             "file": "game/art/catalog/pz-carrom-ui125.png",
-            "sha256": "d431422d276fb3eb158a793d308372ea72714cede313a6117029de8e6d931222"
+            "sha256": "1bd9b5c8b0bf840b41a26415d01dfab4e5dc7db2da1f5fa76ca359deea3453cb"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 140
+          "width": 144
         }
       ],
-      "source_height": 1254,
-      "source_width": 1254
+      "source_height": 1240,
+      "source_width": 1269
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-carrom",
   "visible": true

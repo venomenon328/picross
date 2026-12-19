@@ -327,18 +327,18 @@
   "name": "Marie Curie",
   "reveal": {
     "asset": {
-      "bytes": 1917222,
+      "bytes": 2503324,
       "file": "game/art/content/marie_curie_001.png",
-      "sha256": "6e45b1af156ae97217989d0dca99da60891ac765b7819fa0aab5f430f2a4c75b"
+      "sha256": "b6ead81aee05fb4cfdba7e5811717e62ac2689bc8447ea4da441fb00436dcd8d"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 15932,
+            "bytes": 14309,
             "file": "game/art/catalog/pz-d829eb9b83e94f9c9357ee5ab9c9e359-ui100.png",
-            "sha256": "2d3e78a33ba3eb73f5eb2a66afcbc52848c91029f8a147c4a2df13060cdf0813"
+            "sha256": "1b1fb6e0652a248a59339cf4ff3e7a1565d7228b985feb15d22d78c341d8fa99"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -346,9 +346,9 @@
         },
         {
           "asset": {
-            "bytes": 23551,
+            "bytes": 21242,
             "file": "game/art/catalog/pz-d829eb9b83e94f9c9357ee5ab9c9e359-ui125.png",
-            "sha256": "0d88ad153c658250a7103c378f981847041fcc27a5015760d4d282e8998fd6c6"
+            "sha256": "f720f035fd70624865953c8e6ffe4051186cc808f53502fa1aa4b05a987cea78"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -358,7 +358,7 @@
       "source_height": 1536,
       "source_width": 1024
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "marie_curie_001",
   "visible": true
