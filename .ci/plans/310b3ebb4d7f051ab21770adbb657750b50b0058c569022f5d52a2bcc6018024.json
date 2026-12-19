@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1115",
+  "package": "PE-Pflege 1297 auf main mit Oryx",
+  "modules": [],
+  "purpose": "Pflege aus dem PE: Salakot: Raster; Nashornvogel: Raster; Knoblauch: Raster; Japanische Teekanne: Raster, Abschlussbild, Hintergrund; Japanische Teekanne: Abschlussbild",
+  "omitted": "Unveränderte PE-Nutzdaten aus #1297. Nur die Registry mit Oryx zusammengeführt und getrennt gegen beide Stände geprüft. Keine Änderung an Writer oder Spielcode.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
