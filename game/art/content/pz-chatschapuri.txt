@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Illustration im Auftrag des Nutzers
+changes: Unveränderte native PNG-Originalbytes, lediglich in den Produktionsworkspace kopiert.
+source: Native Einzelbildgenerierung in dieser Codex-Produktion aus dem Motivbriefing.
+usage_basis: Auftragsbezogen erzeugter Output. Nutzungsgrundlage: OpenAI Europe Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).
