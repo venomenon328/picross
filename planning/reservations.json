@@ -312,6 +312,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:43:28Z"
     },
+    "pz-aubergine": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "412ff3db-ee49-4fe2-9de8-d230cab266a5",
+        "payload_sha256": "038275f932a6df223c3ae97df507b9e70bccc78e99285171e16825790611443d"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T22:57:05Z"
+    },
     "pz-axolotl": {
       "chapter_id": "mittelamerika-karibik",
       "last_operation": {
