@@ -126,6 +126,34 @@ class GitHubRestTests(unittest.TestCase):
             self.assertEqual(update_client.Transport().read(catalog, *args), b'[]')
         self.assertEqual(self.requests, [(catalog, 'Bearer ' + TOKEN), (download, None), (CDN, None), (catalog, None)])
 
+    def test_update_tag_lookup_uses_supported_pw_build_lines(self):
+        transport = update_client.Transport(use_workspace_token=True)
+        args = (100, threading.Event(), time.monotonic() + 5)
+        base = update_client.API.removesuffix('/releases')
+        for tag in ('pw-v0.1.94', 'pw-v0.7.95', 'pw-v0.7.97', 'pw-v0.7.98'):
+            url = base + '/git/ref/tags/' + tag
+            with self.subTest(tag=tag), self.responses((200, {}, b'{}')):
+                self.assertEqual(transport.read(url, *args), b'{}')
+                self.assertEqual(self.requests[-1], (url, 'Bearer ' + TOKEN))
+
+    def test_update_tag_lookup_rejects_unbound_routes(self):
+        base = update_client.API.removesuffix('/releases')
+        prefix = base + '/git/ref/tags/'
+        urls = [
+            prefix + tag for tag in ('pw-v0.7.94', 'pw-v0.6.131', 'pw-v0.8.98', 'pw-v1.7.98',
+                                     'pw-v0.7.098', 'pw-v0.7.65536', 'pw-v0.7.98/extra',
+                                     'pw-v0.7.98?x=1', 'pw-v0.7.98#fragment',
+                                     'pe-v0.7.98', 'pg-v0.6.131')
+        ] + [
+            prefix.replace('picross-pw', 'picross-pe') + 'pw-v0.7.98',
+            prefix.replace('api.github.com', 'example.invalid') + 'pw-v0.7.98',
+        ]
+        for url in urls:
+            with self.subTest(url=url), self.responses(), self.assertRaises(ValueError):
+                with rest.open_api(url, {}, timeout=1, app_update=True):
+                    self.fail('Unexpected PW update request')
+        self.assertEqual(self.requests, [])
+
     def test_error_classes_discard_response_text_and_details(self):
         for token, status, headers, body, expected in (
             (TOKEN, 401, {}, TOKEN.encode(), 'auth'),
