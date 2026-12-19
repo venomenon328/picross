@@ -33,17 +33,17 @@
     "29c6ca0f-8650-4e7f-98db-8c55e282138a": {
       "create_payload_sha256": "93c4955caf32767e0a87d74270551c26f096b34f1a1b330891be9d4f1c4f240e",
       "created_at": "2026-12-03T18:43:36Z",
-      "deleted_at": null,
+      "deleted_at": "2026-12-19T13:13:09Z",
       "last_operation": {
-        "id": "29c6ca0f-8650-4e7f-98db-8c55e282138a",
-        "payload_sha256": "93c4955caf32767e0a87d74270551c26f096b34f1a1b330891be9d4f1c4f240e"
+        "id": "3b95ce60-5855-4f98-a66f-714ebc23a8d5",
+        "payload_sha256": "ddea25f3354a74be6d565bc7a769c94ba30c53ff02cf78c8b457b58c63a90bb3"
       },
-      "revision": 1,
+      "revision": 2,
       "subject": {
         "id": "pz-c71563f1b8c940de998afdd62f09",
         "kind": "puzzle"
       },
-      "text": "Raster überarbeiten, Schwanz verbessern, Leerzeilen entfernen"
+      "text": null
     },
     "2db8c9da-1f47-4953-9e92-f7885a72261a": {
       "create_payload_sha256": "c578af69d554cf4b59154c5a7c387839ad5e68a947b020ed42bc70fef07eacb1",
