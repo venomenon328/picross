@@ -1,0 +1,356 @@
+{
+  "added": {
+    "added_at": "2026-12-19T12:15:32Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T12:15:32Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1039609,
+      "file": "game/art/backgrounds/pz-oryx.png",
+      "sha256": "c4edf67f6b4ec78004bbf6a1526e4364ef99b2a46b819f28da274d88d50be089"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 3673,
+    "file": "game/data/content/pz-oryx.json",
+    "sha256": "9bcce1c1c6ce724e8ae4501738411ede2e5bc319cb1b4c002e3e1ad782a55e30"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "8fe03ec4fd067a298cd722037ba284ce38f64b957164c12943f689df917866fc",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 31,
+        "pair_waves": 0,
+        "peak_strain": [
+          283140,
+          348859
+        ],
+        "spans": 240,
+        "strong_waves": 3,
+        "wave_count": 51
+      },
+      "reason": null,
+      "result_hash": "82744821f6068bd142a1b06986b2494cbe96592af47e943ae7221083c5f98b54",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 460,
+        "clue_length_histogram": {
+          "1": 28,
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "15": 2,
+          "17": 1,
+          "2": 37,
+          "3": 9,
+          "4": 3,
+          "5": 2,
+          "6": 5,
+          "7": 8,
+          "8": 4,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 502,
+        "height": 20,
+        "mandatory_gaps": 60,
+        "short_blocks": 65,
+        "total_clue_length": 358,
+        "total_clues": 103,
+        "width": 23
+      },
+      "trace_hash": "18034a0beaf153ea8ab0b85de08f735b2b4138ee8310da6b496691fbcd701f92"
+    },
+    "logic_binding": {
+      "matrix_hash": "690fb03eaf3f4341e92ab7488e848063f6dbf87d51d895ba2a2ee22aef882d44"
+    },
+    "rating": {
+      "analysis_result_hash": "82744821f6068bd142a1b06986b2494cbe96592af47e943ae7221083c5f98b54",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "888b56341547b63cef4e8e7d3a388535568ad74c9776c323a3d43d551575301f",
+      "result": {
+        "boundary_margin": [
+          3052882313,
+          40967404800
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            693,
+            2630
+          ],
+          "demand": [
+            5,
+            3
+          ],
+          "fragmentation_workload": [
+            651,
+            6400
+          ],
+          "geometry_workload": [
+            9,
+            86
+          ],
+          "repetition": [
+            1,
+            6
+          ],
+          "search": [
+            1100923,
+            1395436
+          ],
+          "search_peak": [
+            212355,
+            348859
+          ],
+          "search_recurrence": [
+            31,
+            172
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            34007919,
+            72377600
+          ]
+        },
+        "display_score": "2.925480",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 31,
+          "pair_waves": 0,
+          "peak_strain": [
+            283140,
+            348859
+          ],
+          "spans": 240,
+          "strong_waves": 3,
+          "wave_count": 51
+        },
+        "near_boundary": true,
+        "score": [
+          119849332087,
+          40967404800
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.925480",
+            "level": 3,
+            "score": [
+              119849332087,
+              40967404800
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.592147",
+            "level": 3,
+            "score": [
+              106193530487,
+              40967404800
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.258814",
+            "level": 4,
+            "score": [
+              44501711229,
+              13655801600
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.767691",
+            "level": 3,
+            "score": [
+              4875560240701,
+              1761598406400
+            ]
+          },
+          "search_plus20": {
+            "display_score": "3.083269",
+            "level": 4,
+            "score": [
+              5431482318781,
+              1761598406400
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.831507",
+            "level": 3,
+            "score": [
+              6234971914541,
+              2201998008000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "3.019454",
+            "level": 4,
+            "score": [
+              13297662569623,
+              4403996016000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 460,
+          "clue_length_histogram": {
+            "1": 28,
+            "10": 1,
+            "11": 1,
+            "12": 1,
+            "15": 2,
+            "17": 1,
+            "2": 37,
+            "3": 9,
+            "4": 3,
+            "5": 2,
+            "6": 5,
+            "7": 8,
+            "8": 4,
+            "9": 1
+          },
+          "colors": 1,
+          "geometric_slack": 502,
+          "height": 20,
+          "mandatory_gaps": 60,
+          "short_blocks": 65,
+          "total_clue_length": 358,
+          "total_clues": 103,
+          "width": 23
+        }
+      },
+      "source": {
+        "bytes": 3673,
+        "definition_id": "pz-oryx",
+        "engine_logic_hash": "8fe03ec4fd067a298cd722037ba284ce38f64b957164c12943f689df917866fc",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "9bcce1c1c6ce724e8ae4501738411ede2e5bc319cb1b4c002e3e1ad782a55e30"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-oryx",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-oryx",
+        "image": {
+          "bytes": 1226373,
+          "file": "game/art/content/pz-oryx.png",
+          "sha256": "6074677ebd6fbf5187c47f28c6eb0598bc08430b4e9dcb576698fcf00e335df6"
+        },
+        "name": "Oryx",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-oryx",
+      "kind": "fact",
+      "revision": "54a06b843a4078e4297288bacb711c96cddac2bb143d28642004a1242836d981",
+      "sources": [
+        {
+          "claim": "Oryx gazella lebt in Namibia einschließlich echter Wüsten und kommt ohne regelmäßiges Trinken an offenen Wasserstellen aus.",
+          "locator": "https://the-eis.com/elibrary/sites/default/files/downloads/literature/Atlas%20of%20Namibia_07%20Wildlife.pdf#page=32",
+          "title": "Atlas of Namibia, Kapitel 7 Wildlife, Abschnitt 7.42 Distribution of gemsbok"
+        },
+        {
+          "claim": "Beide Geschlechter tragen lange gerade Hörner; die Art hat ein Vorkommen im südlichen Afrika, auch in Wüstenregionen.",
+          "locator": "https://tsammalex.clld.org/parameters/oryxgazella",
+          "title": "Tsammalex – Oryx gazella (Gemsbok)"
+        },
+        {
+          "claim": "Bei widrigen Bedingungen ergänzt die Art Gräser durch wasserreiche Früchte und unterirdische Knollen, einschließlich Tsamma-Melonen (Citrullus lanatus).",
+          "locator": "https://ewt.org/wp-content/uploads/2022/11/17.-Gemsbok-Oryx-gazella_LC.pdf#page=3",
+          "title": "The Red List of Mammals of South Africa, Lesotho and Swaziland – Gemsbok (Oryx gazella), S. 3, Habitats and Ecology"
+        }
+      ],
+      "version": "0e013d05919219d792b38ae71dd2213ce1a835ea9d54ab0044b6c440f276b7cb"
+    },
+    "player": {
+      "id": "pz-oryx",
+      "revision": "54a06b843a4078e4297288bacb711c96cddac2bb143d28642004a1242836d981",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-oryx.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In der Namibwüste im südlichen Afrika lebt der Spießbock (Oryx gazella), eine der Oryxantilopen. Sowohl Männchen als auch Weibchen tragen lange, nahezu gerade Hörner. Selbst in Gegenden mit kaum einer Wasserstelle kann der Spießbock überleben. Dabei hilft ihm unter anderem sein Speiseplan. Bei Trockenheit frisst er auch wasserreiche unterirdische Knollen und wilde Tsamma-Melonen, die ihn mit Flüssigkeit versorgen.",
+        "variables": []
+      },
+      "version": "0e013d05919219d792b38ae71dd2213ce1a835ea9d54ab0044b6c440f276b7cb"
+    }
+  },
+  "mode": "mono",
+  "name": "Oryx",
+  "reveal": {
+    "asset": {
+      "bytes": 1226373,
+      "file": "game/art/content/pz-oryx.png",
+      "sha256": "6074677ebd6fbf5187c47f28c6eb0598bc08430b4e9dcb576698fcf00e335df6"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 17265,
+            "file": "game/art/catalog/pz-oryx-ui100.png",
+            "sha256": "e12e60d0ed049207bf8e273b99ad65e097b2aca145f8bf0e7d72422029ad0617"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 24966,
+            "file": "game/art/catalog/pz-oryx-ui125.png",
+            "sha256": "516fa90713b733f0e0779170f305a8ab002ad6dc042f06b39f3b313cc15ae102"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-oryx",
+  "visible": true
+}
