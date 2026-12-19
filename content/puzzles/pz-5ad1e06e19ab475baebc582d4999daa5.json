@@ -307,38 +307,38 @@
   "name": "Gecko",
   "reveal": {
     "asset": {
-      "bytes": 1044090,
+      "bytes": 2352317,
       "file": "game/art/content/gecko_001.png",
-      "sha256": "df663428366ba6a0802d28934bf1a0ee4dfb76ae32c9200e89057a7434dfb45b"
+      "sha256": "99d1250615a197970682a6d71ccff06812894fb218bdbc546d8c75d46a9b16e0"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 25499,
+            "bytes": 35999,
             "file": "game/art/catalog/pz-5ad1e06e19ab475baebc582d4999daa5-ui100.png",
-            "sha256": "fac39203630dfd911f7385f43f69c4d632e72083acb8fed7a73200a284ae1c4c"
+            "sha256": "2f6ff0a0d69ff8cc72944599caccf552f85e47741d51d07eb2a00e58ebcac54c"
           },
-          "height": 112,
+          "height": 99,
           "profile": "catalog-ui100-v1",
-          "width": 224
+          "width": 264
         },
         {
           "asset": {
-            "bytes": 37768,
+            "bytes": 53514,
             "file": "game/art/catalog/pz-5ad1e06e19ab475baebc582d4999daa5-ui125.png",
-            "sha256": "1181f9183890648a480d577754ba1a0318f29f5964cb195eaaa31929ebd22197"
+            "sha256": "1be27bc1dadc310b708459947c108f56605e111b67ee809d2f25565c132b4b5d"
           },
-          "height": 140,
+          "height": 124,
           "profile": "catalog-ui125-v1",
-          "width": 280
+          "width": 329
         }
       ],
-      "source_height": 887,
-      "source_width": 1774
+      "source_height": 768,
+      "source_width": 2048
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "gecko_001",
   "visible": true
