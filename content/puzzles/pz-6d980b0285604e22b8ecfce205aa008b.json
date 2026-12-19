@@ -342,5 +342,5 @@
     "image_revision": 1
   },
   "save_slot": "webcam_001",
-  "visible": true
+  "visible": false
 }

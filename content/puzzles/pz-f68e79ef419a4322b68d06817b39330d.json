@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 755526,
+      "bytes": 2094899,
       "file": "game/art/backgrounds/pz-f68e79ef419a4322b68d06817b39330d.png",
-      "sha256": "47ded63289458902adfe81b45b40e2d8e2998ba28f7c70b2b9704acf2d738047"
+      "sha256": "afb06b6405e621210fa753e6600e2243c303950f9ea4c0e4cd7165843fa0318e"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "gebaeude-bauwerke",
@@ -303,38 +303,38 @@
   "name": "Torii",
   "reveal": {
     "asset": {
-      "bytes": 918609,
+      "bytes": 1353782,
       "file": "game/art/content/torii_001.png",
-      "sha256": "3f68fdcfee77d780c4fd6de4693795fc680b86b98bbb201c54045a0e151dd167"
+      "sha256": "afb71b267b6b03b5dd7a00f37bf76a9be731e10acc9188737674b570c701d2ab"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 13629,
+            "bytes": 17564,
             "file": "game/art/catalog/pz-f68e79ef419a4322b68d06817b39330d-ui100.png",
-            "sha256": "9d04c551f5bb4ff6db7f9db053e1a95fa8b2c2c3635ea289705d150643985a15"
+            "sha256": "a5ac8e6dc93e4b49b77f7276a19a060ceb8c656bc75a39828faa79d3a2695aae"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 140
+          "width": 146
         },
         {
           "asset": {
-            "bytes": 19697,
+            "bytes": 26023,
             "file": "game/art/catalog/pz-f68e79ef419a4322b68d06817b39330d-ui125.png",
-            "sha256": "87f8cf8c7e8c48d353cc22cd073dd473179bca9a0f8d34b31ae6d5da6c2dde5b"
+            "sha256": "1075a47e527bcc652faff9d89541a92cafb90b692c851ccc23d82cc75727cd35"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 175
+          "width": 182
         }
       ],
-      "source_height": 1122,
-      "source_width": 1402
+      "source_height": 1102,
+      "source_width": 1427
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "torii_001",
   "visible": true

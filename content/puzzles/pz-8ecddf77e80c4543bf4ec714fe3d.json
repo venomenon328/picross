@@ -305,38 +305,38 @@
   "name": "Warnemünde",
   "reveal": {
     "asset": {
-      "bytes": 2194120,
+      "bytes": 2997350,
       "file": "game/art/content/warnemuende_001.png",
-      "sha256": "c8300e88d06a79457dbfcb40460521c7fd2cf4b9d2a8c1a2d2de6bfffde8231e"
+      "sha256": "9c003ed91ba9fb2cf607f3ff8bd0f5a5b9157f3157a1ff318c439a99838d08b5"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 18946,
+            "bytes": 25614,
             "file": "game/art/catalog/pz-8ecddf77e80c4543bf4ec714fe3d-ui100.png",
-            "sha256": "d6ad0edf4b4ee4c47201ada742bb102ed968954b9a503cb915c10f1e20dbccc4"
+            "sha256": "d479046593c0bdebe1e35c2b1171ef8bda6579286441fd6e8d798bc962fbce4c"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 84
+          "width": 97
         },
         {
           "asset": {
-            "bytes": 28252,
+            "bytes": 38465,
             "file": "game/art/catalog/pz-8ecddf77e80c4543bf4ec714fe3d-ui125.png",
-            "sha256": "b311da29cb095acb6c66db62636a78499e51292632b2e3f0b3f833bbb716d197"
+            "sha256": "7aa2e9c802c881ba61fd0777c7e20c2a72e724f5867324380d3b845bd1bd92c4"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 105
+          "width": 121
         }
       ],
-      "source_height": 1448,
-      "source_width": 1086
+      "source_height": 1354,
+      "source_width": 1161
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "warnemuende_001",
   "visible": true
