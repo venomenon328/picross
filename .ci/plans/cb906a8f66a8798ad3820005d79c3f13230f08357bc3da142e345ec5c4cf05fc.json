@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1115",
+  "package": "PE-Pflege 20261219-053229",
+  "modules": [],
+  "purpose": "Pflege aus dem PE: Aubergine: Abschlussbild; Bánh Mì: Raster; Poi: Raster; Geysir: Raster; Bier: Abschlussbild; Gecko: Abschlussbild; Macaron: Raster, Abschlussbild; Kaktus: Abschlussbild; Macaron: Hintergrund; Kaktus: Raster",
+  "omitted": "Inhaltspflege aus dem PE-Bestand. Writer, Logik- und Bildprüfungen liefen im PE; jede Änderung wurde auf diesem main-Stand erneut angewendet und bytegleich bestätigt.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
