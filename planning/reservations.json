@@ -494,6 +494,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:40:13Z"
     },
+    "pz-bd2783fcd3eb428c933d15259961cfcd": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "8d1da61d-1ff8-476a-9a1e-50b3145e6c79",
+        "payload_sha256": "3b9b17c4939ded56fdc9d27a081945b3226b9eded52d8c62c99821689fcede44"
+      },
+      "report_context": {
+        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
+        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-19T23:03:53Z"
+    },
     "pz-bissap": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
