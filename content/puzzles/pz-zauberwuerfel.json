@@ -1,0 +1,337 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:22:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:22:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 627793,
+      "file": "game/art/backgrounds/pz-zauberwuerfel.png",
+      "sha256": "9bade35c3c39ea6c5b5a492becff6218f3292b15cdab4ac43273cd15b87d8fd5"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 12493,
+    "file": "game/data/content/pz-zauberwuerfel.json",
+    "sha256": "185abeac16deaa5b57a993eca109070821cd8402bc7e776ade277164d4594625"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "2c8c828b42ac117547683a18ea059ac495ee7531dff0440c842b8a028b2064e3",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1,
+          5
+        ],
+        "spans": 307,
+        "strong_waves": 1,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "d622e5f19c1f760379c27c05b88a8f17b8dba45f315064d7e42c7f6a04770293",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 406,
+        "cells": 675,
+        "clue_length_histogram": {
+          "1": 194,
+          "15": 7,
+          "2": 60,
+          "3": 159,
+          "4": 26,
+          "5": 11,
+          "7": 1
+        },
+        "colors": 5,
+        "geometric_slack": 288,
+        "height": 27,
+        "mandatory_gaps": 0,
+        "short_blocks": 254,
+        "total_clue_length": 1062,
+        "total_clues": 458,
+        "width": 25
+      },
+      "trace_hash": "a33437f1c1ffa98a8861a7916656179162f2a75eeb5f510b3135bbe1cd0ac4a6"
+    },
+    "logic_binding": {
+      "matrix_hash": "f4570d61677e2ad3cc823b30f54795aa67a25dd3de1a6681ad12145c02930a73"
+    },
+    "rating": {
+      "analysis_result_hash": "d622e5f19c1f760379c27c05b88a8f17b8dba45f315064d7e42c7f6a04770293",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "7d6743fe4e3aba9e2c25c8167e12ea8e93fa21f035e987956066fe73b3f1ce4b",
+      "result": {
+        "boundary_margin": [
+          1611,
+          4429
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            2299,
+            3090
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            14,
+            129
+          ],
+          "geometry_workload": [
+            23,
+            172
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            3,
+            20
+          ],
+          "search_peak": [
+            3,
+            20
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            87363,
+            88580
+          ]
+        },
+        "display_score": "2.636261",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1,
+            5
+          ],
+          "spans": 307,
+          "strong_waves": 1,
+          "wave_count": 10
+        },
+        "near_boundary": false,
+        "score": [
+          11676,
+          4429
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.636261",
+            "level": 3,
+            "score": [
+              11676,
+              4429
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.336261",
+            "level": 3,
+            "score": [
+              103473,
+              44290
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.936261",
+            "level": 3,
+            "score": [
+              130047,
+              44290
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.606261",
+            "level": 3,
+            "score": [
+              1154313,
+              442900
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.666261",
+            "level": 3,
+            "score": [
+              1180887,
+              442900
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.439009",
+            "level": 3,
+            "score": [
+              1080237,
+              442900
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.833513",
+            "level": 3,
+            "score": [
+              1254963,
+              442900
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 406,
+          "cells": 675,
+          "clue_length_histogram": {
+            "1": 194,
+            "15": 7,
+            "2": 60,
+            "3": 159,
+            "4": 26,
+            "5": 11,
+            "7": 1
+          },
+          "colors": 5,
+          "geometric_slack": 288,
+          "height": 27,
+          "mandatory_gaps": 0,
+          "short_blocks": 254,
+          "total_clue_length": 1062,
+          "total_clues": 458,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 12493,
+        "definition_id": "pz-zauberwuerfel",
+        "engine_logic_hash": "2c8c828b42ac117547683a18ea059ac495ee7531dff0440c842b8a028b2064e3",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "185abeac16deaa5b57a993eca109070821cd8402bc7e776ade277164d4594625"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-zauberwuerfel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-zauberwuerfel",
+        "image": {
+          "bytes": 2331756,
+          "file": "game/art/content/pz-zauberwuerfel.png",
+          "sha256": "5ae21872886e2be48fc23c74868cf862f2a3b4ea1d24fea97ceb8efe6189673d"
+        },
+        "name": "Zauberwürfel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-zauberwuerfel",
+      "kind": "fact",
+      "revision": "99c4086766a6f5b0d1a9a0fb7850fe3987f5a594b058fdfa14496d1205177d91",
+      "sources": [
+        {
+          "claim": "Ernő Rubik entwickelte 1974 in Budapest als Architekturdozent den 3×3×3-Würfel zunächst zur Darstellung räumlicher Bewegung. Ziel sind sechs einfarbige Seiten. Sein erster verdrehter Prototyp beschäftigte ihn einen Monat; kommerzielle Nutzung kam später. Über 43 × 10^18 mögliche Stellungen.",
+          "locator": "https://ethz.ch/en/news-and-events/eth-news/news/2024/11/and-it-keeps-on-turning.html",
+          "title": "ETH Zürich, And it keeps on turning (19.11.2024)"
+        },
+        {
+          "claim": "Rubik entwickelte den Würfel als Hilfsmittel für Designstudierende in Budapest; das Museum nennt 43 252 003 274 489 856 000 mögliche Stellungen.",
+          "locator": "https://www.moma.org/collection/works/2908",
+          "title": "Museum of Modern Art, Ernö Rubik. Rubik’s Cube. 1974"
+        }
+      ],
+      "version": "a9980ecb1b324269986b9c40fdd9f1b9e3f1f6a6cc0962552a5e66df62656e17"
+    },
+    "player": {
+      "id": "pz-zauberwuerfel",
+      "revision": "99c4086766a6f5b0d1a9a0fb7850fe3987f5a594b058fdfa14496d1205177d91",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-zauberwuerfel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Zauberwürfel drehst du die Ebenen, bis jede der sechs Seiten wieder einfarbig ist. Der ungarische Architekturdozent Ernő Rubik entwickelte ihn 1974 in Budapest, um räumliche Bewegungen anschaulich zu machen. Zum Spielzeug wurde seine Idee erst später.\n\nDer klassische Würfel mit drei mal drei Feldern pro Seite besitzt über 43 Trillionen erreichbare Stellungen. Selbst sein Erfinder brauchte anfangs einen ganzen Monat, um seinen verdrehten Prototyp wieder zu ordnen.",
+        "variables": []
+      },
+      "version": "a9980ecb1b324269986b9c40fdd9f1b9e3f1f6a6cc0962552a5e66df62656e17"
+    }
+  },
+  "mode": "color",
+  "name": "Zauberwürfel",
+  "reveal": {
+    "asset": {
+      "bytes": 2331756,
+      "file": "game/art/content/pz-zauberwuerfel.png",
+      "sha256": "5ae21872886e2be48fc23c74868cf862f2a3b4ea1d24fea97ceb8efe6189673d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22710,
+            "file": "game/art/catalog/pz-zauberwuerfel-ui100.png",
+            "sha256": "73d13af0b18618141418041ed6783d3016ea3fa2e08482accc2c16ce93980364"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 33769,
+            "file": "game/art/catalog/pz-zauberwuerfel-ui125.png",
+            "sha256": "63f0ffb60fcaf53d8fc6fd729f91c71a6b47520f0b754d18810fbed71f09e76b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-zauberwuerfel",
+  "visible": true
+}
