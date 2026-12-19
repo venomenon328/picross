@@ -336,20 +336,20 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "65ceb9a6130815d82eb87b42a38a5b4c0dde2d16b697084e8ebcb5800ad35510",
-      "source": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7",
-      "text": "The breeze plays percussion on this wind chime. A flat sail dangles below the hanging tubes, giving the wind plenty to catch hold of. The clapper hangs from the same cord, so when the sail swings, the clapper moves too. The clapper taps first one tube and then another, setting them ringing.",
+      "review": "ee7728976d62c62f9501fb7debf65591fefdf046974b584f2c25e9d813a9b6f0",
+      "source": "01fbfa3182dcf5bc21d96fbba6f037eb47b08d144cf1db137625585875385dbc",
+      "text": "In Japan, the gentle tinkling of fūrin is part of summer. Even on hot days, the sound of these wind chimes calls a refreshing breeze to mind. A narrow strip of paper called a tanzaku catches the wind and moves the clapper.\n\nTraditional Edo fūrin from Tokyo are painted on the inside of the glass bell. That helps the colours last longer.",
       "variables": []
     },
     {
       "image": null,
       "key": "puzzle.pz-20219e14dbe242689b9ef06297828f34.name",
       "kind": "name",
-      "origin": "ai",
+      "origin": "manual",
       "plural": null,
-      "review": "fc162a22e9ae417b3ce4a370e1b12dd3ab559d193af952095df9b1d4b86a761b",
-      "source": "db3ead9930b370be64877270e27ccb49ab4c3260dd72c0bee5077bbdf0fbb1b9",
-      "text": "Wind Chime",
+      "review": "a12f1cee95b5424e57316534581ddf3fc3be364af77bdf198485a49cbead1ef8",
+      "source": "d237eac502783eb86b0df36c9dd1d4dc48dd5cf428d42c9e2328a4015eb49dd8",
+      "text": "Fūrin",
       "variables": []
     },
     {
@@ -1036,6 +1036,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-alphorn.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "a9a9ada548407314c74dfd6b464127ed984a90ba5f89e82340b79448c2c82340",
+      "source": "73fecb9eee90043f494bfd9e175a10b835175bf622d05f40556bb57309f75183",
+      "text": "The alphorn is a wooden wind instrument. Herders once used it to send signals from one alpine pasture to the next and down into the valley. Today it’s regarded as Switzerland’s national instrument. Horn makers used to carve the curved bell from fir trees that had grown crooked on the mountainside. Don’t bother looking for valves or keys. Players make the natural notes with their vibrating lips. In a series of notes based on C, the famous alphorn fa even falls between F and F sharp.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-alphorn.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0efa1eb1a6db80a20b7106771acc2169030c94fedac4d5201048bcc6461959b6",
+      "source": "b035fed6927613bdd7d46e9d599bd90de44835d6e33477cdba3ac32a87886053",
+      "text": "Alphorn",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-andenkondor.info",
       "kind": "info",
       "origin": "ai",
@@ -1520,6 +1542,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-chatschapuri.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "4ecd6058d2404350e4a08e6cd35d25de3f1f7adc0a427d0dd67251843ada0b13",
+      "source": "d911e3f57afd44ca81062582cd965ecc7a4fb1a797afd2dc2fa565a14c8e1424",
+      "text": "Khachapuri is a Georgian cheese bread with many regional variations. The boat-shaped version comes from Adjara on the Black Sea. According to one tradition, the egg in the middle recalls the sun setting into the sea. To eat it, stir the soft yolk into the melted cheese and butter, tear pieces off the crust and dip them into the warm filling. The bread itself becomes your cutlery.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-chatschapuri.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "83cb80a0339989a64860b27e99ebb4df0b61be89f106cb7ba5f1e586805d5c58",
+      "source": "cef036abc4058cb0c05cdfcaa66c48d666d061535d72ca5c71f6ec548a95ed00",
+      "text": "Khachapuri",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-clownfisch.info",
       "kind": "info",
       "origin": "ai",
@@ -1648,6 +1692,28 @@
       "review": "3bee61fd486ba8e6043f4b18eba7428fdc400d18be9b4722e7fb534976906a41",
       "source": "739a7ff7440a6e918b686d29ff21f49a2e6c0053b2ee01eb16a2ad9a867aea12",
       "text": "Rainbow",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dalapferd.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "3a4abd4f758d22678bee0a1b7914ca3b4f6bc92a40fe884d0f2b9e6c4de08c07",
+      "source": "1330abeca96d396411b7dea73b8479900cac8d1f16721f6fc306ee0302a4aa50",
+      "text": "The Dala horse comes from the Swedish province of Dalarna. These carved wooden horses were once children’s toys and are now known as painted handicrafts. The flowing flowers and leaves that decorate them belong to the local folk art of kurbits painting. At the 1939 World’s Fair in New York, a Dala horse 2.8 metres tall adorned the entrance to the Swedish pavilion and brought the little wooden horse international fame.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dalapferd.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0ab55a9fcb89dfb9512fb3c3e744f73439cfb1980731557f91e2ccd5343ae0dc",
+      "source": "a1cb769c789fb56c7d30270d1888592048564c8fd4c929ca604b0f5d719ebb19",
+      "text": "Dala Horse",
       "variables": []
     },
     {
@@ -1912,6 +1978,28 @@
       "review": "3bae4fd1deccb2bdbc4ad97e78f93dc4578c39247d6b61a2df9a8c97f49ef61e",
       "source": "94a9f4d941a108f60a265e257c4f8e5f0390d2d750fa00d287739255417610d7",
       "text": "Earthworm",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eiffelturm.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "14d61fe3c4bba634e9cfbd35aef22547ffddc04b07b0fd77192e02da19384ace",
+      "source": "47bbf895f27b34cacbcbfbec3464672e8173a91a8d2a10baa5b4984b3d201891",
+      "text": "The Eiffel Tower needs a fresh coat of paint every so often. On average every seven years, teams of painters repaint the iron structure, mostly by hand with a brush. A single campaign uses around 60 tonnes of paint. The tower was built for the 1889 World’s Fair in Paris. Even so, it never stands entirely still. When the sun shines on just one side, the iron there expands and the tower leans ever so slightly away from the sun.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eiffelturm.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "cf486b93964d4a4005bc1a834052dc94d5e20df720b38361496e90587db0fb76",
+      "source": "bfee51e1753cfb4e7ba65b4fd57bb8f529380d12102663dd1eafd466e394eaa6",
+      "text": "Eiffel Tower",
       "variables": []
     },
     {
@@ -2378,6 +2466,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-jalebi.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "ebb52f262dcd88f8f48f83fdb039915134a42d49ee3cb2364a91d26b5c7c267d",
+      "source": "e90b27fac54c3a8b0201b15cc586107f379c1c70e444aa3fe8869c49f9ec50e5",
+      "text": "Jalebi are a popular street-food sweet in South Asia. Traditionally, slightly fermented batter is piped straight into hot oil in intricate spirals. While they’re still warm, the curls take a bath in sugar syrup. Bite into one and the crust cracks to reveal sticky syrup inside. In the Indian city of Agra, jalebi are even part of breakfast, alongside fried bedhai and spiced vegetables.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jalebi.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "e91c45f2c8d842565bdb4df318183ca460d17be87159f21165834ea0ca294cde",
+      "source": "41248edd7cc630642a56ba64d4967a84cd528a9a207573d515141e2c356a70a6",
+      "text": "Jalebi",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-jeepney.info",
       "kind": "info",
       "origin": "ai",
@@ -2440,6 +2550,28 @@
       "review": "2fc9ab1b026978c68f64e69f8075966180cf36a51357d96a408f356f3aa4d64b",
       "source": "f235b2469d5bb24412ebc830d1e27e7164f658f88f98afc084ddcf54c08bad69",
       "text": "Käthe Kollwitz",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-katta.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "67d9ce269ac8e9ffc5e758b3d16c53e9795e0877cd7dd715ac37252a5d5bb7ac",
+      "source": "6e9877037008994eec6b6ee2538c0de9b35f548deaa5c31e811e32223e32e925",
+      "text": "The ring-tailed lemur lives in southern and south-western Madagascar. As a group moves through its territory, the animals hold their striped tails high like flags so they don’t lose sight of one another. When rivals clash, the tails take on a rather different role. The males rub their tails on their scent glands and waft the smell towards each other. A real stink fight!",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-katta.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "15485992185203e58bae5a482a3a9fdb108e9ba6f7074ac1ce6c73cfe3bc571c",
+      "source": "10504b2fb4ded1665e67419267188d458d57f5606beba9213f5e1cc78887b5cb",
+      "text": "Ring-Tailed Lemur",
       "variables": []
     },
     {
@@ -2730,6 +2862,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-medovik.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "8486224d8932690af4434bb0c184d1f36fcce9f9aae2d0faa964619a53f9b6e3",
+      "source": "ea4a007b0f065177907e25b235533b2928f90cd78cc0e5f8d88f6896f30dbb8d",
+      "text": "Medovik is a honey cake popular in Russia. Its thin layers are baked one at a time and spread with a cream filling, often made with soured cream. The scraps left over from cutting out the layers can be baked too and sprinkled over the cake as crumbs. The secret of its tender texture is patience. Overnight in the fridge, the layers soak up moisture from the cream and turn soft.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-medovik.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "2b96c77baaeae5287ce35a00bde9da7565bd6229de165dfc56706448b1974c9b",
+      "source": "d8398f254bb4c798447a4c5e1e826d3771d260b99b5989dee1a67e4b1fa5cffb",
+      "text": "Medovik",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-meteora.info",
       "kind": "info",
       "origin": "ai",
@@ -2968,6 +3122,28 @@
       "review": "b041e35756d37415e49ae93af519e0358ea283e25335230007b37a4531401796",
       "source": "24dc1bc6d32197619fff64418873072206987b5a27c8a4a94941d7f8c083fb36",
       "text": "Orbital City",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-oryx.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "408f19da52479cde0e285b66d977544f0187c1038f7b56e7ad02dd5cfc5424f7",
+      "source": "0e013d05919219d792b38ae71dd2213ce1a835ea9d54ab0044b6c440f276b7cb",
+      "text": "The gemsbok (Oryx gazella), one of the oryx antelopes, lives in the Namib Desert in southern Africa. Males and females alike carry long, almost straight horns. The gemsbok can survive even where there’s hardly a waterhole to be found. Its diet is part of the secret. In dry spells it also eats juicy underground tubers and wild tsamma melons, which supply it with moisture.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-oryx.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "bedb750363d6965c2a4d6932fb9a50dbf960f89c9032f4aee904a453e4ea7a1a",
+      "source": "e3045fea1d1c1d5f2ab9998792345490bac9095e74d45e5e60a4c435181f41c7",
+      "text": "Oryx",
       "variables": []
     },
     {
@@ -3236,6 +3412,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-salmiaklakritz.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "92b782f7c5af8d0adb8b158d7e543564724a0f8dc6466ed041bdeef6fdff852f",
+      "source": "6cb3c8b98d348c85f05ac09754359a39f5aedcfac1147d2e9d53ab6686f51e09",
+      "text": "Salty liquorice owes its strong, salty and slightly bitter taste to sal ammoniac, known to chemists as ammonium chloride. Combined with extract of liquorice root, it makes a distinctive sweet that also comes in the classic diamond shape. It’s especially popular in the Nordic countries and the Netherlands. In Finland it’s called salmiakki, and its flavour has even found its way into ice cream, chocolate and pastries.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-salmiaklakritz.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "592579946c153fc2e66f772eeb91960e690c50dd514ef6525cf188564e9a8c1d",
+      "source": "815a85580a1e9fa4fca0d5830818cbb0e169b932ddc788f558eea661e0c74a89",
+      "text": "Salty Liquorice",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-samowar.info",
       "kind": "info",
       "origin": "ai",
@@ -3390,6 +3588,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-siamkatze.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "1425f9e41e079c9457447496eee1cb9fbc87b9e9ad565d226aa00be91dc5deed",
+      "source": "22a42a09a52967b2b790a8bb33c360115d72d69bf99bea551c528ab06f04df60",
+      "text": "The Siamese cat comes from Thailand, once known as Siam. Its blue eyes and the dark markings on its face, ears, paws and tail are its trademarks. A variant of the gene for the enzyme tyrosinase makes the coat’s pigment depend on temperature. Less pigment forms on the warmer parts of the body. Siamese kittens are born with pale fur and only develop their dark markings in the first few weeks of life.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-siamkatze.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "b609e32e6557bc0f2a5294e27011ef88be5a523e3cc1d289e8b53ea55b0fae2e",
+      "source": "77973c720aa6cdd072ddf6d05fdfb29a586482e267b9f08edd4663cf14a08921",
+      "text": "Siamese Cat",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-sputnik-1.info",
       "kind": "info",
       "origin": "ai",
@@ -3522,6 +3742,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-ube-kuchen.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "3cf922e382163495b5991ba05c22468dfcc9374c6abdfc2cc6aa56d295c95322",
+      "source": "577abfa18a0e6990389dc5652542ed8b409874d174b841cd2de12697402490d4",
+      "text": "Ube cake is a Filipino speciality made with the purple yam known as ube (Dioscorea alata). Its sweet, nutty flavour suits desserts particularly well. The yam owes its surprising colour to natural plant pigments called anthocyanins. In the Philippines, ube is also made into halaya, a creamy sweet of yam, coconut milk and condensed milk. It flavours cakes and ice cream and crowns the Filipino shaved-ice dessert halo-halo.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ube-kuchen.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "7b5da6fc494b90329b6a8e4e7323a55db1ade2114ec502afdf60aa58cb9bf658",
+      "source": "2cdce5b5c6d21e1987a107beab141700ccfbc55cf2a0feba673a0f5defd31063",
+      "text": "Ube Cake",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-venezianische-maske.info",
       "kind": "info",
       "origin": "ai",
@@ -3588,6 +3830,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-weltraumaufzug.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "9b68092114754ffe93f031773f98aadbdde1ecb49b5432c9faefacc4392a1d2e",
+      "source": "1272f60bb7584d92cd47a33eeb3f7d9ae8e2442d694be580997f1bf9edd1a48b",
+      "text": "A space elevator would carry people and cargo from the Earth’s surface into space along a taut cable. Some 35,786 kilometres above the equator, a station would keep pace with the Earth’s rotation and seem to hang over the same spot. A counterweight further out would keep the cable taut. The material is the really tricky part. It would have to be extremely light and strong enough in tension for the cable to bear its own weight.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-weltraumaufzug.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ffe95b82650120887fb839ef3d354457dd51faebec765565fe07db9f0e01b65c",
+      "source": "c783d3d4c1c01356765ff80eaca554c186ab7766ee234c93891a7c44fea01267",
+      "text": "Space Elevator",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-wisent.info",
       "kind": "info",
       "origin": "ai",
@@ -3606,6 +3870,28 @@
       "review": "101e924e9a430aceb453904db2bec66059639b951822d97a15944f29821ec1aa",
       "source": "bd93395d159537ff2be072f1c3a7ece49be26d090e1cfdd924937ddf13a5b87b",
       "text": "European Bison",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zauberwuerfel.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "c6be696eb7e4e13bdd9b5a4661d4a4247b5b1280d280a0db287dc144308a7227",
+      "source": "a9980ecb1b324269986b9c40fdd9f1b9e3f1f6a6cc0962552a5e66df62656e17",
+      "text": "To solve a Rubik’s Cube, you turn its layers until each of the six faces is a single colour again. The Hungarian architecture lecturer Ernő Rubik developed it in Budapest in 1974 to make movement in space easier to picture. Only later did his idea become a toy.\n\nThe classic cube, with three by three squares on each face, can reach more than 43 quintillion positions. Even its inventor needed a whole month at first to put his scrambled prototype back in order.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zauberwuerfel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "a931056ed6de1250a7028bca5f9461319ff3bf7b4b090e378ede4996718cb2cb",
+      "source": "b906478bf4bc301b95f0b32e9def97945dd2d550befe87b5daa1a08802aa60dd",
+      "text": "Rubik’s Cube",
       "variables": []
     },
     {

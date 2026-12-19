@@ -261,17 +261,17 @@
         "category_id": "insekten-kleine-tiere",
         "id": "pz-schnecke",
         "image": {
-          "bytes": 1779203,
+          "bytes": 2241542,
           "file": "game/art/content/schnecke_001.png",
-          "sha256": "022a3b29113a1cd837fef05df12682154f8984d918f6a879ddf042765cb0373e"
+          "sha256": "cf02e23a239303fb5d592ea579925b1ae8bdce07a44910227e833d60c7401bf9"
         },
         "name": "Schnecke",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-schnecke",
       "kind": "fact",
-      "revision": "ed5598f5aaf599e4fee272f87daa75ba32a0f7fbc66c656c1cac8c6ad2e6baf8",
+      "revision": "93d0be30af8c2931ed3f3c2c36cdcd012795cad1064aeba1840488b162edb599",
       "sources": [
         {
           "claim": "Rückzug in das Gehäuse bei Hitze und Kälte",
@@ -288,7 +288,7 @@
     },
     "player": {
       "id": "pz-schnecke",
-      "revision": "ed5598f5aaf599e4fee272f87daa75ba32a0f7fbc66c656c1cac8c6ad2e6baf8",
+      "revision": "93d0be30af8c2931ed3f3c2c36cdcd012795cad1064aeba1840488b162edb599",
       "row": {
         "context": "Earned motif description",
         "hint": null,

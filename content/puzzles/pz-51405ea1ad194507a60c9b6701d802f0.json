@@ -286,17 +286,17 @@
         "category_id": "haushalt-alltag",
         "id": "pz-51405ea1ad194507a60c9b6701d802f0",
         "image": {
-          "bytes": 2114210,
+          "bytes": 2141194,
           "file": "game/art/content/japanische_teekanne_001.png",
-          "sha256": "53fe49d243f772215efe018bbd8c8d2376fa265c7be9f3b47452c08904e473b9"
+          "sha256": "4d8468374549f030daa2ee6d0cf8407c8c851bbd64954319c91ed166181307be"
         },
         "name": "Japanische Teekanne",
-        "revision": 1
+        "revision": 3
       },
       "exception": null,
       "id": "pz-51405ea1ad194507a60c9b6701d802f0",
       "kind": "fact",
-      "revision": "6fd1c3d25b9975359e2f8b16c3fa5cbbc1253a9a4ab00e3a963ed64f2395fcbf",
+      "revision": "a125e59ac1cf191768a275a8c75122648a2311f5d1fbc9ff87971a840d60b6b3",
       "sources": [
         {
           "claim": "Traditionelles Arare-Muster und emaillierte Gusseisenkanne mit Sieb ohne direkte Hitze am Beispiel Iwachu",
@@ -308,7 +308,7 @@
     },
     "player": {
       "id": "pz-51405ea1ad194507a60c9b6701d802f0",
-      "revision": "6fd1c3d25b9975359e2f8b16c3fa5cbbc1253a9a4ab00e3a963ed64f2395fcbf",
+      "revision": "a125e59ac1cf191768a275a8c75122648a2311f5d1fbc9ff87971a840d60b6b3",
       "row": {
         "context": "Earned motif description",
         "hint": null,

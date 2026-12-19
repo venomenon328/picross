@@ -263,17 +263,17 @@
         "category_id": "mythen-fantasie",
         "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
         "image": {
-          "bytes": 1369591,
+          "bytes": 1492298,
           "file": "game/art/content/om_001.png",
-          "sha256": "3ce9799443da21c46dc63754670f3fb89ec3822ca267c26c27d1e4cb4ce3387e"
+          "sha256": "7a0508860f22cb75add5551c0bb0c219c2bb22f048643380d21c2f1611abc2ce"
         },
         "name": "Om",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
       "kind": "fact",
-      "revision": "1d8fecc04c7481fad31e0dcd52650095fc9c499fda82bb321623506a4277c3d5",
+      "revision": "cb3a9b3daea51202725d3dfc544bae2bdea4fed81681d3cd00c9a62fd90bdd4c",
       "sources": [
         {
           "claim": "Hinduistische Rezitation, Lautfolge A-U-M und anschließende Stille",
@@ -285,7 +285,7 @@
     },
     "player": {
       "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
-      "revision": "1d8fecc04c7481fad31e0dcd52650095fc9c499fda82bb321623506a4277c3d5",
+      "revision": "cb3a9b3daea51202725d3dfc544bae2bdea4fed81681d3cd00c9a62fd90bdd4c",
       "row": {
         "context": "Earned motif description",
         "hint": null,

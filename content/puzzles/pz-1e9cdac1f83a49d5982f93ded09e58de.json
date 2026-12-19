@@ -261,17 +261,17 @@
         "category_id": "mythen-fantasie",
         "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
         "image": {
-          "bytes": 1594419,
+          "bytes": 1870198,
           "file": "game/art/content/pentagramm_001.png",
-          "sha256": "d98d365128e3146657440f35645fea55d95aa23bd74efd7038d240e1026db12d"
+          "sha256": "a797ed786198b85ef15725f0b56a0a5c9245af8415d4d78343ae203b7ee29017"
         },
         "name": "Pentagramm",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
       "kind": "fact",
-      "revision": "e2bc084f3378066ded6a45f9f871eea57bd7071e15794a26930d0114eabb6098",
+      "revision": "c92c6d39f4e939fac9c7351a33c95024096f77229058a0f5edcd9a6435be2d74",
       "sources": [
         {
           "claim": "Sternpolygon mit fünf Ecken, Schrittweite zwei und innerem Fünfeck",
@@ -283,7 +283,7 @@
     },
     "player": {
       "id": "pz-1e9cdac1f83a49d5982f93ded09e58de",
-      "revision": "e2bc084f3378066ded6a45f9f871eea57bd7071e15794a26930d0114eabb6098",
+      "revision": "c92c6d39f4e939fac9c7351a33c95024096f77229058a0f5edcd9a6435be2d74",
       "row": {
         "context": "Earned motif description",
         "hint": null,

@@ -336,20 +336,20 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f113bfe07296cabbb90ca8388a02500b266d9ec076020ced31abb7ea305e770b",
-      "source": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7",
-      "text": "The breeze plays percussion on this wind chime. A flat sail dangles below the hanging tubes, giving the wind plenty to catch hold of. The clapper hangs from the same cord, so when the sail swings, the clapper moves too. The clapper taps first one tube and then another, setting them ringing.",
+      "review": "3b60a1a4ae7ee7679150eee2d569c10f7ef70e0105b282219f6ee1a207c21f24",
+      "source": "01fbfa3182dcf5bc21d96fbba6f037eb47b08d144cf1db137625585875385dbc",
+      "text": "In Japan, the gentle tinkling of fūrin is part of summer. Even on hot days, the sound of these wind chimes calls a refreshing breeze to mind. A narrow strip of paper called a tanzaku catches the wind and moves the clapper.\n\nTraditional Edo fūrin from Tokyo are painted on the inside of the glass bell. That helps the colors last longer.",
       "variables": []
     },
     {
       "image": null,
       "key": "puzzle.pz-20219e14dbe242689b9ef06297828f34.name",
       "kind": "name",
-      "origin": "ai",
+      "origin": "manual",
       "plural": null,
-      "review": "bbb64f658f7232de1a5eb0b9b0da095ecf02fa5be6611c5c280585a7349037f5",
-      "source": "db3ead9930b370be64877270e27ccb49ab4c3260dd72c0bee5077bbdf0fbb1b9",
-      "text": "Wind Chime",
+      "review": "e4869ad8b6929cc67c10c987f96d9a3834a38c7fe3a28c4aefbc1aff77ef221b",
+      "source": "d237eac502783eb86b0df36c9dd1d4dc48dd5cf428d42c9e2328a4015eb49dd8",
+      "text": "Fūrin",
       "variables": []
     },
     {
@@ -688,9 +688,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "8b0e9636bc7c09ce5e86470ff16731399bb5c54da7ddd68ea06bb63917285450",
+      "review": "eb5e53476c0929197390c98dcf52b4f49efdbc3d6ac33b858d798ba3a93fdda5",
       "source": "65eec57f09ca3c4778972e98588533f618723e8c146003799cc420ce64295b77",
-      "text": "That little green ball on your plate is the seed of a pea plant. Several grow side by side in a pod. With some varieties you shell the peas one by one. With mangetout you can eat the tender pods as well. Too impatient to wait for the harvest? Try the tips of the young shoots in a salad.",
+      "text": "That little green ball on your plate is the seed of a pea plant. Several grow side by side in a pod. With some varieties you shell the peas one by one. With snow peas you can eat the tender pods as well. Too impatient to wait for the harvest? Try the tips of the young shoots in a salad.",
       "variables": []
     },
     {
@@ -1036,6 +1036,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-alphorn.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "e772d8cdfc9f221234440a8387d815a3c8f86fb3a32a270e1419d7f035dd69d9",
+      "source": "73fecb9eee90043f494bfd9e175a10b835175bf622d05f40556bb57309f75183",
+      "text": "The alphorn is a wooden wind instrument. Herders once used it to send signals from one alpine pasture to the next and down into the valley. Today it’s regarded as Switzerland’s national instrument. Horn makers used to carve the curved bell from fir trees that had grown crooked on the mountainside. Don’t bother looking for valves or keys. Players make the natural notes with their vibrating lips. In a series of notes based on C, the famous alphorn fa even falls between F and F sharp.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-alphorn.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "21588d4a84380616de47b7f0558bcf18397edff44395d64cc2521062ee1fdf10",
+      "source": "b035fed6927613bdd7d46e9d599bd90de44835d6e33477cdba3ac32a87886053",
+      "text": "Alphorn",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-andenkondor.info",
       "kind": "info",
       "origin": "ai",
@@ -1084,9 +1106,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bcc775dab67821f0de17842bd7c615878883962d32b8b721e6c5bae0e5915c09",
+      "review": "d919b31ebebc3c6238a0236e1bafccf0f711e39b52d05d206fd54a837a43019b",
       "source": "f67435677347fb52409a9781a48760f6668d57d76424359b4ea998c3a0fd996f",
-      "text": "What do eggplants have in common with tomatoes, peppers and potatoes? All four belong to the same plant family. If you’re growing an eggplant like this one, watch for the sheen on its purple skin. When the fruit is full-sized, still firm and beautifully glossy, it’s time to snip it off with a sharp pair of secateurs.",
+      "text": "What do eggplants have in common with tomatoes, peppers and potatoes? All four belong to the same plant family. If you’re growing an eggplant like this one, watch for the sheen on its purple skin. When the fruit is full-sized, still firm and beautifully glossy, it’s time to snip it off with a sharp pair of pruning shears.",
       "variables": []
     },
     {
@@ -1520,6 +1542,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-chatschapuri.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "28b13e08e3f7bf1a0c71f998ca6e7741f2ed9a75dfd5f8b9f1ffe46f8f139a97",
+      "source": "d911e3f57afd44ca81062582cd965ecc7a4fb1a797afd2dc2fa565a14c8e1424",
+      "text": "Khachapuri is a Georgian cheese bread with many regional variations. The boat-shaped version comes from Adjara on the Black Sea. According to one tradition, the egg in the middle recalls the sun setting into the sea. To eat it, stir the soft yolk into the melted cheese and butter, tear pieces off the crust and dip them into the warm filling. The bread itself becomes your cutlery.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-chatschapuri.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "15e08ea8ce7f64061d50779a9aa81f007888cce43af965de338f295054002b9c",
+      "source": "cef036abc4058cb0c05cdfcaa66c48d666d061535d72ca5c71f6ec548a95ed00",
+      "text": "Khachapuri",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-clownfisch.info",
       "kind": "info",
       "origin": "ai",
@@ -1648,6 +1692,28 @@
       "review": "3e2073d7e6f4e52506ef2b522c64ada305e7b42f3bf42e8b26ec376055e817e9",
       "source": "739a7ff7440a6e918b686d29ff21f49a2e6c0053b2ee01eb16a2ad9a867aea12",
       "text": "Rainbow",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dalapferd.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "883c79eddef7f38b932593f54943e42f2e142b0b51a8b984a08b473b630f97a1",
+      "source": "1330abeca96d396411b7dea73b8479900cac8d1f16721f6fc306ee0302a4aa50",
+      "text": "The Dala horse comes from the Swedish province of Dalarna. These carved wooden horses were once children’s toys and are now known as painted handicrafts. The flowing flowers and leaves that decorate them belong to the local folk art of kurbits painting. At the 1939 World’s Fair in New York, a Dala horse 2.8 meters tall adorned the entrance to the Swedish pavilion and brought the little wooden horse international fame.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dalapferd.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "9c0bfc76bf52b4cfca0cabf130658f9bd65b28399ccf62ef57ab5ee154aaa053",
+      "source": "a1cb769c789fb56c7d30270d1888592048564c8fd4c929ca604b0f5d719ebb19",
+      "text": "Dala Horse",
       "variables": []
     },
     {
@@ -1912,6 +1978,28 @@
       "review": "2c22c2a7fe0de056bfe8013834256651457352cf91d02ff25e4a0e2b95bdf3d7",
       "source": "94a9f4d941a108f60a265e257c4f8e5f0390d2d750fa00d287739255417610d7",
       "text": "Earthworm",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eiffelturm.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "054eed81f65f7a503346af673a6a11bdbd24f96516632b8a20cafdb4ec3bbef8",
+      "source": "47bbf895f27b34cacbcbfbec3464672e8173a91a8d2a10baa5b4984b3d201891",
+      "text": "The Eiffel Tower needs a fresh coat of paint every so often. On average every seven years, teams of painters repaint the iron structure, mostly by hand with a brush. A single campaign uses around 60 metric tons of paint. The tower was built for the 1889 World’s Fair in Paris. Even so, it never stands entirely still. When the sun shines on just one side, the iron there expands and the tower leans ever so slightly away from the sun.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eiffelturm.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f0eb2a86e1317b3f108e7f7c9ddf5d197bc10ee688f77922ad5c2e3f4cd15dcd",
+      "source": "bfee51e1753cfb4e7ba65b4fd57bb8f529380d12102663dd1eafd466e394eaa6",
+      "text": "Eiffel Tower",
       "variables": []
     },
     {
@@ -2378,6 +2466,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-jalebi.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "54fa0dee5efb6cc351f42aea597c1c5006c7fdb2eff561c16eee419f99156978",
+      "source": "e90b27fac54c3a8b0201b15cc586107f379c1c70e444aa3fe8869c49f9ec50e5",
+      "text": "Jalebi are a popular street-food sweet in South Asia. Traditionally, slightly fermented batter is piped straight into hot oil in intricate spirals. While they’re still warm, the curls take a bath in sugar syrup. Bite into one and the crust cracks to reveal sticky syrup inside. In the Indian city of Agra, jalebi are even part of breakfast, alongside fried bedhai and spiced vegetables.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jalebi.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "abe29b363e155510003afb38873ec23a707ddcb190b7bee3b537c5db5e64b69b",
+      "source": "41248edd7cc630642a56ba64d4967a84cd528a9a207573d515141e2c356a70a6",
+      "text": "Jalebi",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-jeepney.info",
       "kind": "info",
       "origin": "ai",
@@ -2440,6 +2550,28 @@
       "review": "f035474398f10e2ef6317b0b6c2f570b66f978e07466972957cd33fdf611e86c",
       "source": "f235b2469d5bb24412ebc830d1e27e7164f658f88f98afc084ddcf54c08bad69",
       "text": "Käthe Kollwitz",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-katta.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "3c0d7f24bf3f85510096bd75376f3efba8dded555d5f5e9837ad47f6c68b8185",
+      "source": "6e9877037008994eec6b6ee2538c0de9b35f548deaa5c31e811e32223e32e925",
+      "text": "The ring-tailed lemur lives in southern and southwestern Madagascar. As a group moves through its territory, the animals hold their striped tails high like flags so they don’t lose sight of one another. When rivals clash, the tails take on a rather different role. The males rub their tails on their scent glands and waft the smell toward each other. A real stink fight!",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-katta.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ac30d29262a24b48fe818cc13ad92802e885acb063e66685056ce4baf80db592",
+      "source": "10504b2fb4ded1665e67419267188d458d57f5606beba9213f5e1cc78887b5cb",
+      "text": "Ring-Tailed Lemur",
       "variables": []
     },
     {
@@ -2536,9 +2668,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "e92b825d0668263b6874c00764dd69388f44351592bdd844e7eaa966d7be791a",
+      "review": "c330a9555de574ab2cc78839a1fec555cf9c5660c34cf917d96fe40afd79d6be",
       "source": "68df4480ed95d22b06db91877825a18a4bef5c3e2119978c92647cfd579267e7",
-      "text": "A dragonfly has plenty of hunting experience by the time it first takes to the air. As a larva, it lies in wait among water plants for mosquito larvae or small tadpoles. Depending on the species, this underwater stage can last several years. After its final moult the dragonfly takes the hunt into the air, snatching up flying insects.",
+      "text": "A dragonfly has plenty of hunting experience by the time it first takes to the air. As a larva, it lies in wait among water plants for mosquito larvae or small tadpoles. Depending on the species, this underwater stage can last several years. After its final molt the dragonfly takes the hunt into the air, snatching up flying insects.",
       "variables": []
     },
     {
@@ -2602,9 +2734,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "1fc5de122e8346475fcd95dc9f66427da8729c34fb9c9847a0ef4e1ba32fd7ba",
+      "review": "d2406fbe6e28172be23dca63dd36542ca5b565462843953ce3952e7fcbf110f2",
       "source": "8cd4c8824f11f24abfec987f1f008493639794c1691a2d8213698ade09bae71c",
-      "text": "The secret of the Norwegian lusekofte lies in the tiny dots. Each of these “lice” is a single stitch in a color that stands out against the background. Men in Norway’s Setesdal valley were wearing these knitted jumpers as early as the mid-19th century. Today you’ll also see the pattern on woolen cardigans that open all the way down the front.",
+      "text": "The secret of the Norwegian lusekofte lies in the tiny dots. Each of these “lice” is a single stitch in a color that stands out against the background. Men in Norway’s Setesdal valley were wearing these knitted sweaters as early as the mid-19th century. Today you’ll also see the pattern on woolen cardigans that open all the way down the front.",
       "variables": []
     },
     {
@@ -2726,6 +2858,28 @@
       "review": "6800e5fa403b0a95c86a6d3c541921b27de307a0e522ef3704409b886a7da6d1",
       "source": "9108e41f789568a81c41bc669e470f424856242e8e76c9b37e84a70974b86c84",
       "text": "Yerba Mate",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-medovik.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "03a4de4607a581b55d440def001e3204c589581df1dcda9b572e50724f779c86",
+      "source": "ea4a007b0f065177907e25b235533b2928f90cd78cc0e5f8d88f6896f30dbb8d",
+      "text": "Medovik is a honey cake popular in Russia. Its thin layers are baked one at a time and spread with a cream filling, often made with sour cream. The scraps left over from cutting out the layers can be baked too and sprinkled over the cake as crumbs. The secret of its tender texture is patience. Overnight in the refrigerator, the layers soak up moisture from the cream and turn soft.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-medovik.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "3b850e7e1adf1daad3f109795a09e810af7417e9c3aab0b8901ffd0c5f918f30",
+      "source": "d8398f254bb4c798447a4c5e1e826d3771d260b99b5989dee1a67e4b1fa5cffb",
+      "text": "Medovik",
       "variables": []
     },
     {
@@ -2968,6 +3122,28 @@
       "review": "49fafc835de61c897a5d0c90ab4157afbab3024e7b2061f043d4b8423f82b969",
       "source": "24dc1bc6d32197619fff64418873072206987b5a27c8a4a94941d7f8c083fb36",
       "text": "Orbital City",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-oryx.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "cbcbbff32ec4b5580a67b4ccedc1d8c5935405b53c00b25e6a91837e2f91325a",
+      "source": "0e013d05919219d792b38ae71dd2213ce1a835ea9d54ab0044b6c440f276b7cb",
+      "text": "The gemsbok (Oryx gazella), one of the oryx antelopes, lives in the Namib Desert in southern Africa. Males and females alike carry long, almost straight horns. The gemsbok can survive even where there’s hardly a waterhole to be found. Its diet is part of the secret. In dry spells it also eats juicy underground tubers and wild tsamma melons, which supply it with moisture.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-oryx.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "574d147ad84da85985a658acb36cc9ba28fb65c83e84bf9c2cd9913139209d86",
+      "source": "e3045fea1d1c1d5f2ab9998792345490bac9095e74d45e5e60a4c435181f41c7",
+      "text": "Oryx",
       "variables": []
     },
     {
@@ -3236,6 +3412,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-salmiaklakritz.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "ace93b863e0152ea4e9af938a04810f5c504a86fd4d3bd1494c9f839d485c140",
+      "source": "6cb3c8b98d348c85f05ac09754359a39f5aedcfac1147d2e9d53ab6686f51e09",
+      "text": "Salty licorice owes its strong, salty and slightly bitter taste to sal ammoniac, known to chemists as ammonium chloride. Combined with extract of licorice root, it makes a distinctive candy that also comes in the classic diamond shape. It’s especially popular in the Nordic countries and the Netherlands. In Finland it’s called salmiakki, and its flavor has even found its way into ice cream, chocolate and pastries.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-salmiaklakritz.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ba82d5cf9de253051d4905273971bc28b66f1152710329bef584f35bd4f11cfc",
+      "source": "815a85580a1e9fa4fca0d5830818cbb0e169b932ddc788f558eea661e0c74a89",
+      "text": "Salty Licorice",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-samowar.info",
       "kind": "info",
       "origin": "ai",
@@ -3390,6 +3588,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-siamkatze.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "18e09a8c6b3783c27a7717d581d05b297221faeaed06ed20c5675fe7ac60c77f",
+      "source": "22a42a09a52967b2b790a8bb33c360115d72d69bf99bea551c528ab06f04df60",
+      "text": "The Siamese cat comes from Thailand, once known as Siam. Its blue eyes and the dark markings on its face, ears, paws and tail are its trademarks. A variant of the gene for the enzyme tyrosinase makes the coat’s pigment depend on temperature. Less pigment forms on the warmer parts of the body. Siamese kittens are born with pale fur and only develop their dark markings in the first few weeks of life.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-siamkatze.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "4a01065f9fc3c3853251e89d876cc64311d83bac3d81cba721ac5c58e44dc16d",
+      "source": "77973c720aa6cdd072ddf6d05fdfb29a586482e267b9f08edd4663cf14a08921",
+      "text": "Siamese Cat",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-sputnik-1.info",
       "kind": "info",
       "origin": "ai",
@@ -3522,6 +3742,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-ube-kuchen.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "04c1465e4709bfbbd726aef763a618c259743632a222555fbcf1272b1bc982a2",
+      "source": "577abfa18a0e6990389dc5652542ed8b409874d174b841cd2de12697402490d4",
+      "text": "Ube cake is a Filipino specialty made with the purple yam known as ube (Dioscorea alata). Its sweet, nutty flavor suits desserts particularly well. The yam owes its surprising color to natural plant pigments called anthocyanins. In the Philippines, ube is also made into halaya, a creamy sweet of yam, coconut milk and condensed milk. It flavors cakes and ice cream and crowns the Filipino shaved-ice dessert halo-halo.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ube-kuchen.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "67de3c9e8fc5883421378de1e871940c6a0e99b2013bf5d9522fd577ffe964a2",
+      "source": "2cdce5b5c6d21e1987a107beab141700ccfbc55cf2a0feba673a0f5defd31063",
+      "text": "Ube Cake",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-venezianische-maske.info",
       "kind": "info",
       "origin": "ai",
@@ -3588,6 +3830,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-weltraumaufzug.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "25dbc10edad3d353c2bad050a2fceca0e42abd1991f8ff00559e51cef2e26ecc",
+      "source": "1272f60bb7584d92cd47a33eeb3f7d9ae8e2442d694be580997f1bf9edd1a48b",
+      "text": "A space elevator would carry people and cargo from the Earth’s surface into space along a taut cable. Some 35,786 kilometers above the equator, a station would keep pace with the Earth’s rotation and seem to hang over the same spot. A counterweight farther out would keep the cable taut. The material is the really tricky part. It would have to be extremely light and strong enough in tension for the cable to bear its own weight.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-weltraumaufzug.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ab98e6a60b0bb02dc008d4b6730c2444b6774bc1178d4d2dfe986dc27d36c465",
+      "source": "c783d3d4c1c01356765ff80eaca554c186ab7766ee234c93891a7c44fea01267",
+      "text": "Space Elevator",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-wisent.info",
       "kind": "info",
       "origin": "ai",
@@ -3606,6 +3870,28 @@
       "review": "5a1f8ca4b28a37198a213707ca4ed1c04ff5cba34c5a20f7ebf886a50e27d4cb",
       "source": "bd93395d159537ff2be072f1c3a7ece49be26d090e1cfdd924937ddf13a5b87b",
       "text": "European Bison",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zauberwuerfel.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "011df86a42908d02157d67ed8b51022db2e39c1c799f505b1a55303b9fadaf53",
+      "source": "a9980ecb1b324269986b9c40fdd9f1b9e3f1f6a6cc0962552a5e66df62656e17",
+      "text": "To solve a Rubik’s Cube, you turn its layers until each of the six faces is a single color again. The Hungarian architecture lecturer Ernő Rubik developed it in Budapest in 1974 to make movement in space easier to picture. Only later did his idea become a toy.\n\nThe classic cube, with three by three squares on each face, can reach more than 43 quintillion positions. Even its inventor needed a whole month at first to put his scrambled prototype back in order.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zauberwuerfel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "326e050f465fa1d059f0a0c06b1cd028ec09aacf54d12174133f6bd745c9bba9",
+      "source": "b906478bf4bc301b95f0b32e9def97945dd2d550befe87b5daa1a08802aa60dd",
+      "text": "Rubik’s Cube",
       "variables": []
     },
     {

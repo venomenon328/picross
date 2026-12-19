@@ -269,17 +269,17 @@
         "category_id": "menschen-berufe",
         "id": "pz-ada-lovelace",
         "image": {
-          "bytes": 2276507,
+          "bytes": 2296780,
           "file": "game/art/content/pz-ada-lovelace.png",
-          "sha256": "37bf429fe13f7eeea71ca406e12aecc25f51a13d99122323d07cac8bb1bd05a6"
+          "sha256": "efba8307f8c01b4e1d124f3433fc27212646beb488df2607b2e87d60d807bd10"
         },
         "name": "Ada Lovelace",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-ada-lovelace",
       "kind": "fact",
-      "revision": "5a3ca4d472fde52b10ec94ba1f82d17a907ca38900c5ff2ff65fd6dd57ff5ba6",
+      "revision": "e403bc1dce303a025add87d1e4fbb234640205035d72bb18ebc9ea52c4ed00c1",
       "sources": [
         {
           "claim": "Übersetzung von Menabreas Text, Anmerkungen und Verarbeitung musikalischer Zeichen",
@@ -291,7 +291,7 @@
     },
     "player": {
       "id": "pz-ada-lovelace",
-      "revision": "5a3ca4d472fde52b10ec94ba1f82d17a907ca38900c5ff2ff65fd6dd57ff5ba6",
+      "revision": "e403bc1dce303a025add87d1e4fbb234640205035d72bb18ebc9ea52c4ed00c1",
       "row": {
         "context": "Earned motif description",
         "hint": null,

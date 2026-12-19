@@ -251,17 +251,17 @@
         "category_id": "sport-spiele",
         "id": "pz-poi",
         "image": {
-          "bytes": 1136173,
+          "bytes": 913694,
           "file": "game/art/content/pz-poi.png",
-          "sha256": "d139728b2726f142922513a85b1e81f16bbabd9c97ba812385fed512406b3297"
+          "sha256": "0a91cea73f5ad2bfe6c18b11761f787006f329b2ea1b98ae484f0423d8321e9d"
         },
         "name": "Poi",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-poi",
       "kind": "fact",
-      "revision": "8eccfd219c5b8c88a53d672742c88131996b7a3a5f932f6f39cee89cb7b9bf60",
+      "revision": "037cf174053d89a8228c03881d1c9b43d5bf7c8e90d17e272346128c2ce49348",
       "sources": [
         {
           "claim": "Poi in der Aufführungskunst der Māori in Neuseeland",
@@ -278,7 +278,7 @@
     },
     "player": {
       "id": "pz-poi",
-      "revision": "8eccfd219c5b8c88a53d672742c88131996b7a3a5f932f6f39cee89cb7b9bf60",
+      "revision": "037cf174053d89a8228c03881d1c9b43d5bf7c8e90d17e272346128c2ce49348",
       "row": {
         "context": "Earned motif description",
         "hint": null,

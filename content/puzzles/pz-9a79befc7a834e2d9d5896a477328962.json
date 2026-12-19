@@ -274,17 +274,17 @@
         "category_id": "voegel",
         "id": "pz-9a79befc7a834e2d9d5896a477328962",
         "image": {
-          "bytes": 2301738,
+          "bytes": 2160906,
           "file": "game/art/content/buntspecht_001.png",
-          "sha256": "611cf52c2f087f8e1d18c7e79b23c4508a9e54e63d2669348750f0b22405caf8"
+          "sha256": "f3a2ea802c86300f4a2d96dc796dd78cf4561a3f69cde26fdb875f6147b34a50"
         },
         "name": "Buntspecht",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-9a79befc7a834e2d9d5896a477328962",
       "kind": "fact",
-      "revision": "85f3ae059e323480a1c068ede5fe63b5430a4169560f765dc31aac169a899f03",
+      "revision": "2e907d285c66eca1269826d6a2f4fddb94d802603dbed9c70e1021dedbb2b968",
       "sources": [
         {
           "claim": "Roter Nackenfleck beim Männchen und Nutzung von Spechtschmieden",
@@ -296,7 +296,7 @@
     },
     "player": {
       "id": "pz-9a79befc7a834e2d9d5896a477328962",
-      "revision": "85f3ae059e323480a1c068ede5fe63b5430a4169560f765dc31aac169a899f03",
+      "revision": "2e907d285c66eca1269826d6a2f4fddb94d802603dbed9c70e1021dedbb2b968",
       "row": {
         "context": "Earned motif description",
         "hint": null,
