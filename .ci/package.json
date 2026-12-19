@@ -1,33 +1,22 @@
 {
   "format": "development-ci-plan/v1",
-  "issue": "https://github.com/venomenon328/picross/issues/1168",
-  "package": "CI-PLAN-A",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-MOTIVPFLEGE-20261219",
   "modules": [
-    "tools.ci"
+    "tools.plan_web.data"
   ],
-  "purpose": "Verify PR event and plan provenance, effective changes, production validation, matrix membership and growth against real synthetic Git objects.",
-  "omitted": "Unchanged game, PW, editor, update, solver, image and browser behavior need no functional modules. The regular Windows build proves export only. Separate plan paths and parallel PR trials follow later.",
-  "test_changes": [
-    {
-      "path": "tools/test_ci_modular.py",
-      "disposition": "core",
-      "reason": "Run existing selection cases through real test merges and catch a plain head checkout with one small negative case."
-    },
-    {
-      "path": "tools/test_ci_pr_binding.py",
-      "disposition": "change-scoped",
-      "reason": "Keep shallow history, altered graphs, byte, advanced base, production and workflow gate cases in tools.ci."
-    },
-    {
-      "path": "tools/test_ci_growth.py",
-      "disposition": "change-scoped",
-      "reason": "Protect the separate endpoints for effective growth and outgoing commits when the base removes historical outputs."
-    }
-  ],
-  "core_change": "Resolve the original event once per invocation so only the PR contribution drives selection and growth. Read raw commit headers and plan blobs locally at depth two. Keep the larger Git matrix outside the core.",
+  "purpose": "Motivpflege: 31 offizielle Ideen entfernen, 14 regional umdeuten oder konkretisieren und 150 neue Ideen mit Kapitelbeurteilungen ergänzen.",
+  "omitted": "Redaktionelle Planungsdaten und CI-Auftrag; keine Spiel-, Produktions-, Dienst- oder Generatoränderung, kein zusätzlicher Build oder weitere Testmodule; keine neuen Dauertests. Keine Inbox-Entscheidungen, kein Live-Publish.",
+  "test_changes": [],
+  "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "review",
+    "purpose": "Vollständige redaktionelle Vorschau der Motivpflege zur Durchsicht.",
+    "expires": "2026-12-22",
+    "files": {
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
   }
 }
