@@ -1,0 +1,343 @@
+{
+  "added": {
+    "added_at": "2026-12-20T02:41:48Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T02:41:48Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 503553,
+      "file": "game/art/backgrounds/pz-fennek.png",
+      "sha256": "d445372a7b8b0d267f42efa11c7d7c5f8292a83586bb2c27c66bae1c70ee7c64"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 5986,
+    "file": "game/data/content/pz-fennek.json",
+    "sha256": "6e7c596b6822382a7fb2cc53d3475216578a03b7fa235dcc4bc3611b8f30d93c"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "55b41faace42e9a62e7786e0510816ff5de657b68e846b6343f143754c7ac75e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 1,
+        "pair_waves": 0,
+        "peak_strain": [
+          49,
+          121
+        ],
+        "spans": 249,
+        "strong_waves": 1,
+        "wave_count": 20
+      },
+      "reason": null,
+      "result_hash": "ebb3195c74fd8aef20db6879fb8019c1736ef888a41c8da980c87e5c38ee949a",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 149,
+        "cells": 484,
+        "clue_length_histogram": {
+          "1": 62,
+          "10": 1,
+          "2": 52,
+          "3": 22,
+          "4": 20,
+          "5": 17,
+          "6": 14,
+          "7": 5,
+          "8": 1,
+          "9": 2
+        },
+        "colors": 4,
+        "geometric_slack": 413,
+        "height": 22,
+        "mandatory_gaps": 3,
+        "short_blocks": 114,
+        "total_clue_length": 552,
+        "total_clues": 196,
+        "width": 22
+      },
+      "trace_hash": "5376bfe526e497842733ef46b28d32b1f4421816310c495a9c5e8622a833a1c2"
+    },
+    "logic_binding": {
+      "matrix_hash": "6c717443145931d2cab54b4e55e8ca78929c6aea817de30df79d6f084339b717"
+    },
+    "rating": {
+      "analysis_result_hash": "ebb3195c74fd8aef20db6879fb8019c1736ef888a41c8da980c87e5c38ee949a",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "6bb4db382fb09988068ec7f90d516da88831aad0aac6b6f432ad35471adcf9b0",
+      "result": {
+        "boundary_margin": [
+          7562793599,
+          15660064420
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            429,
+            890
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            681,
+            6580
+          ],
+          "geometry_workload": [
+            24,
+            221
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            508,
+            1573
+          ],
+          "search_peak": [
+            147,
+            484
+          ],
+          "search_recurrence": [
+            1,
+            52
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            89833791,
+            129422020
+          ]
+        },
+        "display_score": "2.517065",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 1,
+          "pair_waves": 0,
+          "peak_strain": [
+            49,
+            121
+          ],
+          "spans": 249,
+          "strong_waves": 1,
+          "wave_count": 20
+        },
+        "near_boundary": false,
+        "score": [
+          39417399661,
+          15660064420
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.517065",
+            "level": 3,
+            "score": [
+              39417399661,
+              15660064420
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.217065",
+            "level": 3,
+            "score": [
+              6943876067,
+              3132012884
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.817065",
+            "level": 3,
+            "score": [
+              44115418987,
+              15660064420
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.452475",
+            "level": 3,
+            "score": [
+              38405916797,
+              15660064420
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.581655",
+            "level": 3,
+            "score": [
+              8085776505,
+              3132012884
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.378242",
+            "level": 3,
+            "score": [
+              93108554797,
+              39150161050
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.655888",
+            "level": 3,
+            "score": [
+              51989221754,
+              19575080525
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 149,
+          "cells": 484,
+          "clue_length_histogram": {
+            "1": 62,
+            "10": 1,
+            "2": 52,
+            "3": 22,
+            "4": 20,
+            "5": 17,
+            "6": 14,
+            "7": 5,
+            "8": 1,
+            "9": 2
+          },
+          "colors": 4,
+          "geometric_slack": 413,
+          "height": 22,
+          "mandatory_gaps": 3,
+          "short_blocks": 114,
+          "total_clue_length": 552,
+          "total_clues": 196,
+          "width": 22
+        }
+      },
+      "source": {
+        "bytes": 5986,
+        "definition_id": "pz-fennek",
+        "engine_logic_hash": "55b41faace42e9a62e7786e0510816ff5de657b68e846b6343f143754c7ac75e",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "6e7c596b6822382a7fb2cc53d3475216578a03b7fa235dcc4bc3611b8f30d93c"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-fennek",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-fennek",
+        "image": {
+          "bytes": 2089145,
+          "file": "game/art/content/pz-fennek.png",
+          "sha256": "879be8fb3fad75cc5ee809a82b14ab7c303203db3b90009a4adf6bd92071dd17"
+        },
+        "name": "Fennek",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-fennek",
+      "kind": "fact",
+      "revision": "33b746040039edf05d4729d1327fdbafb06e223f26cdee11dbf2ab65b8fb2d8d",
+      "sources": [
+        {
+          "claim": "Wüstenlebensraum in der Sahara und Nordafrika; Ohren zum Aufspüren unterirdischer Beute und zur Wärmeabgabe; behaarte Pfoten schützen vor heißem Boden; tagsüber Rückzug in unterirdische Baue.",
+          "locator": "https://animals.sandiegozoo.org/animals/fennec-fox",
+          "title": "San Diego Zoo Wildlife Alliance – Fennec Fox"
+        },
+        {
+          "claim": "Nordafrikanische Wüsten einschließlich Sahara; große Ohren dienen der Wärmeabgabe und Ortung von Beute im Sand; behaarte Pfoten geben Halt im Sand und schützen vor Hitze; unterirdische Baue bieten tagsüber Schutz.",
+          "locator": "https://nationalzoo.si.edu/animals/news/how-does-fennec-fox-survive-desert-and-other-questions-answered",
+          "title": "Smithsonian National Zoo – How Does a Fennec Fox Survive in the Desert? And Other Questions, Answered (12. April 2018)"
+        }
+      ],
+      "version": "8221385c44affbfefc5a23f68d829530ed72363226eaa3649df5fda7d6468df5"
+    },
+    "player": {
+      "id": "pz-fennek",
+      "revision": "33b746040039edf05d4729d1327fdbafb06e223f26cdee11dbf2ab65b8fb2d8d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-fennek.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Fennek, auch Wüstenfuchs genannt, lebt in den trockenen Regionen Nordafrikas, etwa in der Sahara. Seine riesigen Ohren sind zugleich feine Lauscher und eine Art Klimaanlage: Mit ihnen hört er Beutetiere unter dem Sand und gibt überschüssige Körperwärme ab. Sogar seine Pfotensohlen sind behaart. Das schützt vor heißem Sand und gibt ihm besseren Halt. Die größte Tageshitze verbringt er meist in seinem unterirdischen Bau.",
+        "variables": []
+      },
+      "version": "8221385c44affbfefc5a23f68d829530ed72363226eaa3649df5fda7d6468df5"
+    }
+  },
+  "mode": "color",
+  "name": "Fennek",
+  "reveal": {
+    "asset": {
+      "bytes": 2089145,
+      "file": "game/art/content/pz-fennek.png",
+      "sha256": "879be8fb3fad75cc5ee809a82b14ab7c303203db3b90009a4adf6bd92071dd17"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20039,
+            "file": "game/art/catalog/pz-fennek-ui100.png",
+            "sha256": "f68333d96b278ab9ea7c984cbd3fc3423a2e85737fbd38151c2d20bddac0a2ea"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 29969,
+            "file": "game/art/catalog/pz-fennek-ui125.png",
+            "sha256": "ba3a8e49459d3745e4d18234656d84df961388ed9769d71a8ffe2047900f6926"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-fennek",
+  "visible": true
+}
