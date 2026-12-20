@@ -159,8 +159,7 @@ func begin() -> void:
 	slider.set_value_no_signal(0)
 	slider.max_value = count
 	app.completion_reset.hide()
-	app._update_completion_switch()
-	_layout()
+	app._layout_completion()
 	_display(0)
 	toggle.grab_focus()
 
@@ -215,8 +214,7 @@ func finish() -> void:
 	var empty: Array[int] = []
 	app.reveal_view.show_replay(empty)
 	app.completion_reset.visible = app.session != null and app.session.completed and not app.reveal_view.active
-	app._update_completion_switch()
-	_layout()
+	if app.completion_reset.visible: app._layout_completion()
 	if snapshot != null and is_visible_in_tree(): start.grab_focus()
 
 func discard() -> void:

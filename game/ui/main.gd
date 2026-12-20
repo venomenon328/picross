@@ -838,6 +838,12 @@ func _layout_completion() -> void:
 	_place(completion_reset, Rect2(Vector2(paper.get_center().x-22*u,bottom-44*u),Vector2.ONE*44*u))
 	_place(completion_title, Rect2(Vector2(left,bottom-56*u-caption_height),Vector2(width,caption_height)))
 	var switch_top := _layout_completion_ratings(paper.get_center().x) - 56*u
+	# A wrapped name can otherwise leave less than two pixels per cell.
+	# Keep the entire lower caption area for the grid and transport while playing.
+	if replay_bar.playing:
+		completion_ratings.hide()
+		switch_top = bottom - 100*u
+	if not reveal_view.active: completion_title.visible = not replay_bar.playing
 	_place(completion_switch, Rect2(Vector2(paper.get_center().x-112*u,switch_top),Vector2(224,44)*u))
 	completion_switch.ui_scale = u
 	var bounds := Rect2(Vector2(left,top),Vector2(width,maxf(1,switch_top-16*u-top)))
@@ -896,7 +902,7 @@ func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
 	if work_alpha <= 0: work.hide()
 	surface.work_alpha = work_alpha
 	surface.queue_redraw()
-	completion_title.visible = caption_alpha > 0
+	completion_title.visible = caption_alpha > 0 and not replay_bar.playing
 	completion_reset.visible = caption_alpha > 0 and not replay_bar.playing
 	completion_title.modulate.a = caption_alpha
 	completion_ratings.modulate.a = caption_alpha

@@ -296,8 +296,11 @@ static func replay_visit(p: SceneTree, received: bool) -> void:
 	var marker: Dictionary = app.recent.record.duplicate(true)
 	var view: Control = app.reveal_view
 	app._select_completion(true)
+	var area: Rect2 = view.area
 	p.click(bar.start)
 	p.check(bar.playing and view.replay_cells == basis and not view.stable_ink.visible, "Replay starts at zero over grid")
+	p.check(view.area.size.y > area.size.y and not app.completion_title.visible
+		and not app.completion_ratings.visible, "Replay reserves caption space for cells")
 	p.click(bar.toggle)
 	p.check(bar.paused and bar.partial.visible == received, "Replay pause and partial label")
 	for k: int in [1,2,3,2,0]:
@@ -322,6 +325,8 @@ static func replay_visit(p: SceneTree, received: bool) -> void:
 	escape.pressed = true
 	p.surface.push_input(escape,true)
 	p.check(not bar.playing and view.grid_selected and view.replay_cells.is_empty(), "Replay Escape restores grid")
+	p.check(view.area == area and app.completion_title.visible and app.completion_ratings.visible,
+		"Replay restores caption, ratings and grid bounds")
 	app._select_completion(false)
 	p.click(bar.start)
 	bar.advance(16.0)
