@@ -1,0 +1,4 @@
+author: KI-generierte Originalzeichnung (ChatGPT/OpenAI ImageGen)
+changes: Original unverändert übernommen. Fertige Ableitung ausschließlich mit current_tools background im HG31-Profil.
+source: Native Bildgenerierung aus dem beauftragten Kontextbriefing zur Sandkatze, ohne fremde Vorlagenbilder.
+usage_basis: Auftragsgenerierung für dieses Rätsel; Ausgabezuordnung gemäß OpenAI Europe Terms of Use, Content: https://openai.com/policies/eu-terms-of-use/
