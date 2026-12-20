@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt im Auftrag durch Codex
+changes: Unveränderte native PNG-Originalbytes; separate Ableitung mittels des gebundenen HG31-Profils.
+source: Native Bildgenerierung im aktuellen Kontextauftrag Caballito de Totora
+usage_basis: Eigens generierte Kontextzeichnung für dieses Rätsel im Auftrag des Projektinhabers; keine fremden Bildvorlagen verwendet.
