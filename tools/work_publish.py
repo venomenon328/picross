@@ -511,8 +511,8 @@ def job_owner(owner, binding, *, request=None, product=None):
                 product=product)
 
 
-class BasisAdvanced(ValueError):
-    """The publisher observed a new Main at an admission check before asset/ref publication."""
+# Shared with the low-level atomic completion publisher.
+BasisAdvanced = transport.BasisAdvanced
 
 
 def require_basis(actual, expected, message):

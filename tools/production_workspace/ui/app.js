@@ -1676,6 +1676,7 @@ function renderFinal(){
  const link=$('finalPR');link.hidden=!row.pr;
  if(row.pr){link.href='https://github.com/venomenon328/picross/pull/'+row.pr;setText(link,'Produkt-PR #'+row.pr);}
  $('resumeFinal').hidden=!row.resume;
+ $('resumeFinal').textContent=row.resume_category==='mythen-fantasie'?'Fortsetzen · Mythen & Fantasie':'Fortsetzen';
  $('replaceFinal').hidden=!row.replaceable||!active||!detail||!listing?.remote_confirmed||
   active.commit!==row.replacement_selection?.work;
  $('replaceFinal').textContent=intent.replaceFinal===row.job?'Neue Endentscheidung abbrechen':'Schlussauftrag neu erteilen';
