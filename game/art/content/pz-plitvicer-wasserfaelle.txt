@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Keine; gespeicherte Originalbytes
+source: Native OpenAI ImageGen-Ausgabe auf Grundlage des Motivbriefings
+usage_basis: Im ausdrücklichen Produktionsauftrag für Picross erzeugtes Original
