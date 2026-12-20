@@ -1,0 +1,375 @@
+{
+  "added": {
+    "added_at": "2026-12-20T01:45:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T01:45:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 790752,
+      "file": "game/art/backgrounds/pz-dau.png",
+      "sha256": "80939d3674123a47d331a66bea2a5b8b7240086ee1769f840358690ed6e73a88"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "fahrzeuge-verkehr",
+  "definition": {
+    "bytes": 3152,
+    "file": "game/data/content/pz-dau.json",
+    "sha256": "223c5f052315d9a737742ad9dc1a014992f608ee179f2fc1df6b9f3a593a505d"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "10c4acb87f7f4dbce1a57a629848f33fcee6f051953e3f0c117e038694e12845",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 4,
+        "pair_waves": 0,
+        "peak_strain": [
+          3034,
+          4851
+        ],
+        "spans": 217,
+        "strong_waves": 0,
+        "wave_count": 20
+      },
+      "reason": null,
+      "result_hash": "1be3521000f76f98963df78721d33d11fb4bd4c3763f2c452a4c29df45116d6e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 525,
+        "clue_length_histogram": {
+          "1": 5,
+          "10": 2,
+          "11": 1,
+          "12": 3,
+          "13": 2,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "2": 9,
+          "20": 2,
+          "21": 2,
+          "22": 1,
+          "3": 7,
+          "4": 13,
+          "5": 8,
+          "6": 5,
+          "7": 4,
+          "8": 3,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 504,
+        "height": 21,
+        "mandatory_gaps": 28,
+        "short_blocks": 14,
+        "total_clue_length": 518,
+        "total_clues": 74,
+        "width": 25
+      },
+      "trace_hash": "2dee7a2ca4862062b7a05d28775e0cc82f84359c9ae115d2606950282ae08be3"
+    },
+    "logic_binding": {
+      "matrix_hash": "2ead8906ea997ec48cf57334575844bd20fdbbd24e5c82b5a1477f391bba202b"
+    },
+    "rating": {
+      "analysis_result_hash": "1be3521000f76f98963df78721d33d11fb4bd4c3763f2c452a4c29df45116d6e",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "676c6ad54aa3156cea6e77dbdd75e751ce6cdf18c331e9cc8ff122424c8b79be",
+      "result": {
+        "boundary_margin": [
+          37938499,
+          186666480
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            187,
+            1170
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            16,
+            165
+          ],
+          "geometry_workload": [
+            17,
+            148
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            13753,
+            25872
+          ],
+          "search_peak": [
+            1517,
+            3234
+          ],
+          "search_recurrence": [
+            1,
+            16
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            70793,
+            190476
+          ]
+        },
+        "display_score": "1.153242",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 4,
+          "pair_waves": 0,
+          "peak_strain": [
+            3034,
+            4851
+          ],
+          "spans": 217,
+          "strong_waves": 0,
+          "wave_count": 20
+        },
+        "near_boundary": false,
+        "score": [
+          43054331,
+          37333296
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.153242",
+            "level": 2,
+            "score": [
+              43054331,
+              37333296
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.103242",
+            "level": 2,
+            "score": [
+              205938331,
+              186666480
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.203242",
+            "level": 2,
+            "score": [
+              224604979,
+              186666480
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.046926",
+            "level": 2,
+            "score": [
+              48856519,
+              46666620
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.259558",
+            "level": 2,
+            "score": [
+              10687147,
+              8484840
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.078909",
+            "level": 2,
+            "score": [
+              201396227,
+              186666480
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.227575",
+            "level": 2,
+            "score": [
+              2314617,
+              1885520
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 525,
+          "clue_length_histogram": {
+            "1": 5,
+            "10": 2,
+            "11": 1,
+            "12": 3,
+            "13": 2,
+            "15": 1,
+            "16": 1,
+            "17": 1,
+            "18": 1,
+            "19": 1,
+            "2": 9,
+            "20": 2,
+            "21": 2,
+            "22": 1,
+            "3": 7,
+            "4": 13,
+            "5": 8,
+            "6": 5,
+            "7": 4,
+            "8": 3,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 504,
+          "height": 21,
+          "mandatory_gaps": 28,
+          "short_blocks": 14,
+          "total_clue_length": 518,
+          "total_clues": 74,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 3152,
+        "definition_id": "pz-dau",
+        "engine_logic_hash": "10c4acb87f7f4dbce1a57a629848f33fcee6f051953e3f0c117e038694e12845",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "223c5f052315d9a737742ad9dc1a014992f608ee179f2fc1df6b9f3a593a505d"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-dau",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Fahrzeuge & Verkehr",
+        "category_id": "fahrzeuge-verkehr",
+        "id": "pz-dau",
+        "image": {
+          "bytes": 1785421,
+          "file": "game/art/content/pz-dau.png",
+          "sha256": "eb6e2410cc03d891f14779980c38180e099d348a8ad96609ad3867c88cd432f5"
+        },
+        "name": "Dau",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dau",
+      "kind": "fact",
+      "revision": "4e01197e846eba9b4dbe855d305b3c8783c892500bb72fbe8dd1ca942f3a5d51",
+      "sources": [
+        {
+          "claim": "Dhow bezeichnet Schiffe des Indischen Ozeans, eingesetzt für Fischfang und Handel; arabische und indische Händler verwendeten sie.",
+          "locator": "https://exploration.marinersmuseum.org/watercraft/dhow/",
+          "title": "The Mariners’ Museum – Dhow"
+        },
+        {
+          "claim": "Traditionelle Verbreitung an den Küsten der Arabischen Halbinsel, Indiens und Ostafrikas, Nutzung für Fracht und Fischfang.",
+          "locator": "https://www.evergreenmuseum.org.tw/en/collection/86",
+          "title": "Evergreen Maritime Museum – Dhow"
+        },
+        {
+          "claim": "Frühe Daus wurden aus zusammengenähten Teakplanken aufgebaut; Eisennägel begannen nach Kontakt mit europäischen Schiffen im 16. Jahrhundert, die genähten Verbindungen abzulösen.",
+          "locator": "https://archive.archaeology.org/9705/abstracts/dhow.html",
+          "title": "Archaeology Magazine – The Durable Dhow (1997)"
+        },
+        {
+          "claim": "Historische Berichte beschreiben durch Seile verbundene Planken und Nahttechniken im Indischen Ozean.",
+          "locator": "https://nabataea.net/explore/navigation_and_sailing/history-and-construction-of-the-dhow-1/",
+          "title": "History and Construction of the Dhow"
+        }
+      ],
+      "version": "f82684abae3dfc011224b9ba37813d57c0273297bd0c0367e15939b7f56d7450"
+    },
+    "player": {
+      "id": "pz-dau",
+      "revision": "4e01197e846eba9b4dbe855d305b3c8783c892500bb72fbe8dd1ca942f3a5d51",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dau.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Dau ist ein Sammelname für traditionelle Segelfahrzeuge des westlichen Indischen Ozeans. Mit ihnen gingen Fischer auf Fang, und Händler verbanden die Küsten Arabiens, Indiens und Ostafrikas. Besonders erstaunlich ist eine alte Bauweise: Manche Rümpfe wurden aus hölzernen Planken zusammengenäht. Die Schiffsplanken hielten durch Seilverbindungen zusammen. Später verdrängten Eisennägel nach und nach diese alte Verbindungstechnik.",
+        "variables": []
+      },
+      "version": "f82684abae3dfc011224b9ba37813d57c0273297bd0c0367e15939b7f56d7450"
+    }
+  },
+  "mode": "mono",
+  "name": "Dau",
+  "reveal": {
+    "asset": {
+      "bytes": 1785421,
+      "file": "game/art/content/pz-dau.png",
+      "sha256": "eb6e2410cc03d891f14779980c38180e099d348a8ad96609ad3867c88cd432f5"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22891,
+            "file": "game/art/catalog/pz-dau-ui100.png",
+            "sha256": "274ea10a09d5b610d9cb389c135d41c1c2341e6cdafe050f3fb39845c9fc98db"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 33507,
+            "file": "game/art/catalog/pz-dau-ui125.png",
+            "sha256": "49fd7afa66cc7b81a0079e890e9adab5224960d1cf74175331e907adf8325ed4"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-dau",
+  "visible": true
+}
