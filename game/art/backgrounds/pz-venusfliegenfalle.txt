@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt im Auftrag des Projektinhabers
+changes: Unveränderte qualifizierte Original-PNG, proportionale HP-W2-Ableitung mit dem 3:1-Profil.
+source: ChatGPT ImageGen, native Einzelbildgenerierung nach Kontextbriefing
+usage_basis: Auftragsbezogene eigene KI-Bilderzeugung zur Verwendung im Picross-Projekt.
