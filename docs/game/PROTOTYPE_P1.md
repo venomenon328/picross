@@ -360,6 +360,31 @@ gespeicherte Ansicht noch Savebytes und startet keine Sicherung/Enthüllung.
 Katalog-/Informationsnavigation und bestätigter Reset verwerfen diese transiente
 Auswahl samt zusätzlichen Darstellungsdaten.
 
+### Local solution replay (ZEITRAFFER-A)
+
+[SolutionReplay](../../game/model/solution_replay.gd) provides the optional model
+for a future completion view. Call `capture(session, profile)` on the confirmed
+solved attempt with its current owning AccountProfile. It returns a Snapshot
+or null when the completion flag, solution, context or local prefix is invalid
+or the cursor is zero. It reads only confirmed cells and the applied history
+prefix. The received baseline, if present, must match the reconstructed prefix.
+
+All Snapshot methods take the current session and profile. `metadata()` returns
+the profile, space, puzzle, revision, attempt, width, height, position,
+move_count and partial flag. `cells()` returns a fresh row-major integer array
+(-1 unknown, 0 X, positive palette ID). Both return empty values when the
+binding differs. `seek(target)`, `forward()` and `backward()` return bool.
+Positions 0 through move_count represent the local basis through the confirmed
+end. Invalid requests preserve the position. Each atomic move holds only its
+changed indices and before/after values. The partial flag marks a received
+basis with existing marks or an undo indication. Earlier device actions,
+discarded branches and time intervals are outside the local history.
+
+The snapshot owns all data and binds the active profile, session, attempt and
+slot generation. Discard it when leaving the completion view or changing the
+context. Capture and navigation have no session, scoring, time or storage
+effects. The completion UI integration is a separate package.
+
 ## 6. Speicherung und Wiederaufnahme
 
 Der Buchspieler öffnet `precampaign-v1` mit v3-Slots und Journal v5. Der Gast

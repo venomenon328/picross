@@ -34,6 +34,8 @@ func run() -> void:
 	root.size = Vector2i(1280, 720)
 	fixture = Definition.load_fixture("t01")
 	preload("res://tests/sync_cases.gd").run(self)
+	print("PHASE solution_replay")
+	preload("res://tests/solution_replay_cases.gd").run(self)
 	preload("res://tests/attempt_time_cases.gd").run(self)
 	preload("res://tests/time_archive_store_cases.gd").run(self)
 	preload("res://tests/time_journal_cases.gd").run(self)
