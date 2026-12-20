@@ -1,0 +1,350 @@
+{
+  "added": {
+    "added_at": "2026-12-20T22:23:12Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T22:23:12Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 306976,
+      "file": "game/art/backgrounds/pz-khao-soi.png",
+      "sha256": "902365b6d658cbed3b22859f37115354c044342d606cab11b29e61d1565f34f8"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 5832,
+    "file": "game/data/content/pz-khao-soi.json",
+    "sha256": "f853d8b913c8733fb38f3075265116e3b036ad97a2efdf9e74e7028578093d55"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "465bffeb8bf0371c69ec5bb0f17233c18373073cd9621921ee8a81f689b2747c",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          69,
+          2015
+        ],
+        "spans": 173,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "c6971c8fb1d8e197e31da37d9e8aa7615ff9b488914fd0ffa2653541183ca29b",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 155,
+        "cells": 400,
+        "clue_length_histogram": {
+          "1": 53,
+          "10": 1,
+          "13": 1,
+          "15": 1,
+          "2": 50,
+          "3": 34,
+          "4": 26,
+          "5": 13,
+          "6": 9,
+          "8": 5,
+          "9": 2
+        },
+        "colors": 5,
+        "geometric_slack": 226,
+        "height": 20,
+        "mandatory_gaps": 0,
+        "short_blocks": 103,
+        "total_clue_length": 574,
+        "total_clues": 195,
+        "width": 20
+      },
+      "trace_hash": "16a1770ae4e03b0305294034dcb62c8d047c2e8a30a6fd3633f78f9255aebf39"
+    },
+    "logic_binding": {
+      "matrix_hash": "43e14445b816c235690afff45d30e76b08dd2eb870e781cd6598548108879c0b"
+    },
+    "rating": {
+      "analysis_result_hash": "c6971c8fb1d8e197e31da37d9e8aa7615ff9b488914fd0ffa2653541183ca29b",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "13c0d6273dee26e12bfa9829be79254e1c17886494ccb63e324dccb80bd25fb9",
+      "result": {
+        "boundary_margin": [
+          2217933,
+          231650848
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            341,
+            710
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            459,
+            5060
+          ],
+          "geometry_workload": [
+            3,
+            32
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            207,
+            8060
+          ],
+          "search_peak": [
+            207,
+            8060
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            382105,
+            574816
+          ]
+        },
+        "display_score": "0.940426",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            69,
+            2015
+          ],
+          "spans": 173,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": true,
+        "score": [
+          1089251863,
+          1158254240
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.940426",
+            "level": 1,
+            "score": [
+              1089251863,
+              1158254240
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.890426",
+            "level": 1,
+            "score": [
+              1031339151,
+              1158254240
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.990426",
+            "level": 2,
+            "score": [
+              229432915,
+              231650848
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.935289",
+            "level": 1,
+            "score": [
+              5416512587,
+              5791271200
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.945562",
+            "level": 1,
+            "score": [
+              5476006043,
+              5791271200
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.807477",
+            "level": 1,
+            "score": [
+              233815887,
+              289563560
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.073374",
+            "level": 2,
+            "score": [
+              621620089,
+              579127120
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 155,
+          "cells": 400,
+          "clue_length_histogram": {
+            "1": 53,
+            "10": 1,
+            "13": 1,
+            "15": 1,
+            "2": 50,
+            "3": 34,
+            "4": 26,
+            "5": 13,
+            "6": 9,
+            "8": 5,
+            "9": 2
+          },
+          "colors": 5,
+          "geometric_slack": 226,
+          "height": 20,
+          "mandatory_gaps": 0,
+          "short_blocks": 103,
+          "total_clue_length": 574,
+          "total_clues": 195,
+          "width": 20
+        }
+      },
+      "source": {
+        "bytes": 5832,
+        "definition_id": "pz-khao-soi",
+        "engine_logic_hash": "465bffeb8bf0371c69ec5bb0f17233c18373073cd9621921ee8a81f689b2747c",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "f853d8b913c8733fb38f3075265116e3b036ad97a2efdf9e74e7028578093d55"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-khao-soi",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-khao-soi",
+        "image": {
+          "bytes": 2813280,
+          "file": "game/art/content/pz-khao-soi.png",
+          "sha256": "cb0fb9d6297ce4fd32eef22acef153a776cf161205c7f6b9c856f198b1785114"
+        },
+        "name": "Khao Soi",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-khao-soi",
+      "kind": "fact",
+      "revision": "e7b6ff9f6afaa59b36ed8cf5bd185dae3892ee4832d14b5b0e5ea079242f5d9a",
+      "sources": [
+        {
+          "claim": "Chiang Mai und Nordthailand, Kokos-Curry-Brühe, gekochte Eiernudeln, geschmortes Huhn oder Rind, frittierte Eiernudeln, eingelegte Beilagen und Limette.",
+          "locator": "https://sawasdee.thaiairways.com/best-bowls-khao-soi-chiang-mai/",
+          "title": "The best bowls of khao soi in Chiang Mai · Sawasdee, Thai Airways (2. August 2022)"
+        },
+        {
+          "claim": "Nordthailändische Kokoscurrysuppe mit Eiernudeln, Huhn und nestartig angerichteten frittierten Nudeln; Limettenspalten als frische Beilage.",
+          "locator": "https://guide.michelin.com/th/en/article/features/10-northern-thai-dishes-you-should-know",
+          "title": "10 Northern Thai Dishes You Should Know · MICHELIN Guide, Abschnitt Khao Soi Gai"
+        },
+        {
+          "claim": "Würzige Currysuppe mit Kokosmilch, traditionell Huhn, Eiernudeln in der Suppe sowie frittierte Nudeln obenauf, Limette und eingelegter Kohl als Beilagen.",
+          "locator": "https://www.sbs.com.au/food/article/how-to-make-chiang-mais-authentic-khao-soi-its-not-a-curry-laksa/ma9piiysg",
+          "title": "How to make Chiang Mai’s authentic khao soi · SBS Food, Yasmin Noone (18. Mai 2018)"
+        }
+      ],
+      "version": "fb64916b6123597197f3093f64a2da4706f590f6547e5f8c100b5f392e94a0bd"
+    },
+    "player": {
+      "id": "pz-khao-soi",
+      "revision": "e7b6ff9f6afaa59b36ed8cf5bd185dae3892ee4832d14b5b0e5ea079242f5d9a",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-khao-soi.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Khao Soi ist eine cremige Currynudelsuppe aus Nordthailand, die besonders mit Chiang Mai verbunden ist. In einer würzigen Brühe aus Kokosmilch liegen Eiernudeln und häufig geschmortes Hühnerfleisch. Das Besondere ist die doppelte Zubereitung der Nudeln. Ein Teil wird weich gekocht, der andere knusprig frittiert und obenauf gehäuft. Beim Essen sorgen Limettensaft und eingelegtes Gemüse für einen frischen, säuerlichen Kontrast zur reichhaltigen Brühe.",
+        "variables": []
+      },
+      "version": "fb64916b6123597197f3093f64a2da4706f590f6547e5f8c100b5f392e94a0bd"
+    }
+  },
+  "mode": "color",
+  "name": "Khao Soi",
+  "reveal": {
+    "asset": {
+      "bytes": 2813280,
+      "file": "game/art/content/pz-khao-soi.png",
+      "sha256": "cb0fb9d6297ce4fd32eef22acef153a776cf161205c7f6b9c856f198b1785114"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 29298,
+            "file": "game/art/catalog/pz-khao-soi-ui100.png",
+            "sha256": "c11708fdd1a367b7d67782145be93981cc78a6cf3ac2cd869d72509dc18b3837"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 43871,
+            "file": "game/art/catalog/pz-khao-soi-ui125.png",
+            "sha256": "c90c6bedd4483797aef6f972e75579c8532ab70691cc129d146d2de0795b9e2d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-khao-soi",
+  "visible": true
+}
