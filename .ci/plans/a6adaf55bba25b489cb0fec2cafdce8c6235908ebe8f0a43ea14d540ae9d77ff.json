@@ -1,0 +1,17 @@
+{
+  "core_change": null,
+  "evidence": {
+    "expires": null,
+    "mode": "none",
+    "purpose": null
+  },
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1334",
+  "modules": [
+    "native.catalog.pages"
+  ],
+  "omitted": "No mechanics, account changes, web shell or editor changes. No permanent tests tied to individual translations. Synthetic pages do not prove every string fits.",
+  "package": "I18N-GB-EN-UX",
+  "purpose": "Check catalogue pages for longer status and filter labels alongside the Windows build. Audit both English editions separately against source and projected bytes.",
+  "test_changes": []
+}

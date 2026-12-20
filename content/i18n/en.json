@@ -50,9 +50,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "232b121c38cdf8ef48b02b8891167be9ae51813a02362660dc5b79900ed39baf",
+      "review": "b235a6ce693a45077a197dd79f3baf8d077f328d92d06be928d01cb8a4469441",
       "source": "7f551a3cfdd6368c4333c33aab0a4fb35c6d9fe060895620dbc8ea23f3ef56de",
-      "text": "Meals & Savoury Snacks",
+      "text": "Dishes & Snacks",
       "variables": []
     },
     {
@@ -105,9 +105,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "b7b14122d6ab23420d1cba0e919e4d82488afb537b5ecb1b6ae3d1042ebf824c",
+      "review": "2c5ceccc7fd526e046e796d2742aca8d22f9085d6e4244e40019a249ab699bcf",
       "source": "071aed81849bd3315ba5f4f692fe6401ab33351e621d2bb95450c73b70009f96",
-      "text": "People & Jobs",
+      "text": "People & Professions",
       "variables": []
     },
     {
@@ -116,9 +116,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "5970d491aee2d98e72076bfc6733be7eb8bdc3ecbfe19004899022c36f3658b4",
+      "review": "eada7180ad301d629626171d0cf1ec7fc50dba2a23fce9750fc51ee1a2da8d70",
       "source": "0e9b5867b0fbdaff63b2aa3892d0bcb1be0c18017c3e77c69073bbe7ec3e32c2",
-      "text": "Music & Theatre",
+      "text": "Music & Performance",
       "variables": []
     },
     {
@@ -270,9 +270,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "5249d44774d598acac57a37f97c0ff26ef573cfab171c0e0aac6459869a087b3",
+      "review": "7b6c55285688fcade826997644b8b8a4745587391e5ef7aeb032fb0e93dd279c",
       "source": "0d9b19f21ab3fab0ee4b3c7c6b9d8a83c17cb1f4f4b2a9febd56659ed65acaac",
-      "text": "“Baluuuut!” As evening falls in the Philippines, some street vendors announce a hot snack with that long, drawn-out call. Balut is a fertilised duck egg, often incubated for about 18 days and then boiled. Crack open the shell and alongside the yolk you’ll find a duck embryo.",
+      "text": "‘Baluuuut!’ As evening falls in the Philippines, some street vendors announce a hot snack with that long, drawn-out call. Balut is a fertilised duck egg, often incubated for about 18 days and then boiled. Crack open the shell and alongside the yolk you’ll find a duck embryo.",
       "variables": []
     },
     {
@@ -721,9 +721,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "c8ddec0b12c9af528df50caad1b164e247f8e0ac569ae60b1e8e0917a2334516",
+      "review": "582f7bd9f87014badf0ffdffeb0b81f80f93f78d605a46f0f441a37cfa2e0783",
       "source": "6aa08c8e223f8d17e83e8e9798b407364f3d1572b1fea159638004a94f31c572",
-      "text": "Chess Knight",
+      "text": "Knight",
       "variables": []
     },
     {
@@ -743,9 +743,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "92b827c50e2f08d8f0aa857c103d77c4f0ad4416a99a36a51df55e52495c7f19",
+      "review": "3a1dc86ae772fc0648c5e7156f75a9612a1cd007b4610974f0d61459999fd2ee",
       "source": "2a17dd2b5ca6bbe716216e5e0d465cd2eed0886ccc81afa28144438899776d4e",
-      "text": "Cầu Vàng",
+      "text": "Golden Bridge",
       "variables": []
     },
     {
@@ -776,9 +776,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "79f7836db783856f9af61353d4105e92621f2574f5e8cf76fae89cffb4e166cf",
+      "review": "b81d4d5c1a280848fc7dfb497a4c85503d9ae8752791886818d146e806362554",
       "source": "18ec58e4f4fad85177a5e226e798e773c47349356ee385b81a753e7e0039e00a",
-      "text": "On a shelf, a golden pothos lets its long stems trail down. In the tropics, the same plant can climb high up a tree. Its appearance changes with age. The heart-shaped leaves we know from the potted plant, often flecked with yellow, look positively tiny beside the huge leaves of a fully grown climber.",
+      "text": "On a shelf, devil’s ivy, also known as golden pothos, lets its long stems trail down. In the tropics, the same plant can climb high up a tree. Its appearance changes with age. The heart-shaped leaves we know from the potted plant, often flecked with yellow, look positively tiny beside the huge leaves of a fully grown climber.",
       "variables": []
     },
     {
@@ -787,9 +787,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "170283b15a059abbf64c910f561893af476a7ba607e017b0e572854c201e87ec",
+      "review": "317a43e466288bcf15f8d0b9ea1fc47ce64e19fec3ce055d78534cef83000af8",
       "source": "ae77e0083af1ac25a1bdebfef704ba0a2ec293f38472a15d9365446e023cddbb",
-      "text": "Golden Pothos",
+      "text": "Devil’s Ivy",
       "variables": []
     },
     {
@@ -820,9 +820,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f4dcaa53c766fba2d759d43fb3b2116e69ba4089b359bc8b8c7dbe02898e9b3f",
+      "review": "3db2daddbf547234f6408012e97846a62ab3a5bf966d27b05a879e0fc3b24d03",
       "source": "b6f163b54746a7a561db732b8923aa151614b09bc86cd2cd31f32191f4b4e227",
-      "text": "That knobbly piece of “ginger root” has a slightly misleading name. The part we prize for its fiery taste in the kitchen is actually a stem that grows underground. Botanists call it a rhizome. A whole new ginger plant can grow from a piece of it. The shoots that appear above ground look a little like reeds.",
+      "text": "That knobbly piece of ‘ginger root’ has a slightly misleading name. The part we prize for its fiery taste in the kitchen is actually a stem that grows underground. Botanists call it a rhizome. A whole new ginger plant can grow from a piece of it. The shoots that appear above ground look a little like reeds.",
       "variables": []
     },
     {
@@ -1172,9 +1172,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "341a704de9d0ab461fa7c5f7ef7fab8753b4baa69270dd1d4d9425c7ea8d10ba",
+      "review": "847aeda04c79c4d66355761ebd8ec286412bdd243a9fd4cfb46eaded02b79627",
       "source": "379b45f01593f679d12096802475c120091b8dd0bdea22b624109826b8f8d754",
-      "text": "While studying medicine in Heidelberg, the Filipino writer José Rizal was also working on a book that would bring him to the attention of the police. His novel “Noli me tangere” criticised the Catholic Church’s role in Spanish colonial rule in the Philippines. When Rizal returned there in 1887, the police dogged his every step.",
+      "text": "While studying medicine in Heidelberg, the Filipino writer José Rizal was also working on a book that would bring him to the attention of the police. His novel ‘Noli me tangere’ criticised the Catholic Church’s role in Spanish colonial rule in the Philippines. When Rizal returned there in 1887, the police dogged his every step.",
       "variables": []
     },
     {
@@ -1491,9 +1491,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "e84a279ba51fc364cb11dbe4220af2dd1a4b34a4f3e8aaf6e1583d0a0eaddf56",
+      "review": "ad2c03d36929e6a3c54a8ddce8a163f141951aaad8151909398b5fe339bfa4b4",
       "source": "997657fa3b09266961e31a0842debeeb2e1da46cbbe69f5dbba911faefda6f3a",
-      "text": "Pretzel",
+      "text": "Soft Pretzel",
       "variables": []
     },
     {
@@ -1524,9 +1524,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "cacbb9c41a2c4aaab44e127f4996bf82cddfd74c940cae0c9aeec26f3b8b6ac6",
+      "review": "ffc4a5132a3cb41541b1faf72483795931f760834c8091440afe51f47067b02e",
       "source": "3c555f36c46dbbc88d3e94436a103b4038fcf61bfb67b43019cf2c3f41eb565d",
-      "text": "In carrom, you flick a disc across a square board with your finger. The idea is to use this striker to knock your pieces into the corner pockets. The red queen has a special rule. If you pocket her, you must also “cover” her by pocketing one of your own pieces on the same shot or the very next one.",
+      "text": "In carrom, you flick a disc across a square board with your finger. The idea is to use this striker to knock your pieces into the corner pockets. The red queen has a special rule. If you pocket her, you must also ‘cover’ her by pocketing one of your own pieces on the same shot or the very next one.",
       "variables": []
     },
     {
@@ -1612,9 +1612,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bfd5399810a84e9dbc28b14ee55aae09de81aed64b80e8e32136317c0d74d95c",
+      "review": "67598fb02827cc178dae855684d41df9efc053e0040b52d9d96128b589e1ecea",
       "source": "7c03eeaabaeec414228666301843039c3c13e784ec4c153a9886d4879cb3d106",
-      "text": "Spot a name ending in “jinja” on a signpost in Japan and you’re probably being pointed towards a Shinto shrine. People come to these shrines to worship kami. They include deities and ancestors, but a tree or even a whole mountain can be a kami too. Mount Fuji is a famous example.",
+      "text": "Spot a name ending in ‘jinja’ on a signpost in Japan and you’re probably being pointed towards a Shintō shrine. People come to these shrines to worship kami. They include deities and ancestors, but a tree or even a whole mountain can be a kami too. Mount Fuji is a famous example.",
       "variables": []
     },
     {
@@ -1623,9 +1623,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "f911f1691118ca0a4d1669f13f4773040bd60d0ea965eec5b95d7690420143b2",
+      "review": "adf90a4ae72f5b720b2e423db85f651b09574ad00db392b4ce5170f748966480",
       "source": "13852c9a8b73ba02998351a1d98f3ea76a2c30458d0f46c02d10ddef13c8374f",
-      "text": "Shinto Shrine",
+      "text": "Shintō Shrine",
       "variables": []
     },
     {
@@ -1832,9 +1832,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "b07cdd7f5b2e8bb0c9747631bd05627ffe34d41f81df58e0fd83e33f987847ae",
+      "review": "c9453b41e5a2ceefb50b717fb46824e1bb151fc030bde97baf7151e5c12c221a",
       "source": "0a2ab65c12c7a964d6c0756cd5333d704eed66311f052fbcb471e0ce6bc95c68",
-      "text": "The cords round the belly of a djembe have a musical job to do. They tighten the skin stretched across this goblet-shaped drum. On some instruments it’s goatskin that covers the wooden body. In Mali, the djembe accompanies dancing and adds sharp bursts of rhythm to popular music too.",
+      "text": "The cords round the belly of a djembé have a musical job to do. They tighten the skin stretched across this goblet-shaped drum. On some instruments it’s goatskin that covers the wooden body. In Mali, the djembé accompanies dancing and adds sharp bursts of rhythm to popular music too.",
       "variables": []
     },
     {
@@ -1843,9 +1843,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "89f2ea0726ce16c7c946fcc09a4ccfa5c500326ad00e8c1bf407bbf465135f21",
+      "review": "27b5597afd2b2b5bec9c7aceb105e6eb7930c12fc17594ef2e4158b4c05d4e2c",
       "source": "3e23353943b83451089d4053f624312945834e182dab3ab2b3a53cd1c4338c6a",
-      "text": "Djembe",
+      "text": "Djembé",
       "variables": []
     },
     {
@@ -2074,9 +2074,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "4d82af14ab561f586e19e030f3a1c50493aaba0e5aa070cf3759030afdd11a4e",
+      "review": "41bc65fb2d4804acf5881c384e5c5bc071af93ca1894323698f142827cc96521",
       "source": "632bd7b9954438c73a703e0e80674b7833d1d94b0571d9517b0724ff7bbf23b5",
-      "text": "A gateway with no doors and no wall on either side? In Japan, a gateway like this, called a torii, often marks a Shinto shrine. At Fushimi Inari Taisha in Kyoto, one is only the beginning. On the way up Mount Inari, thousands of bright orange gates stand so close together that they form a long tunnel.",
+      "text": "A gateway with no doors and no wall on either side? In Japan, a gateway like this, called a torii, often marks a Shintō shrine. At Fushimi Inari Taisha in Kyoto, one is only the beginning. On the way up Mount Inari, thousands of bright orange gates stand so close together that they form a long tunnel.",
       "variables": []
     },
     {
@@ -2272,9 +2272,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "2a2ac29504b1a6bc648fa47c63821c22787f091b5ea19d720e420b77551d9948",
+      "review": "d9fe15d1a076ab21a7264464bb3b32f48f90107e7859025361514dfbf0beb281",
       "source": "22d137dd10d1e4a0a0331199c872d0c37d5eb97b67297369c06b4e2bd118b5a7",
-      "text": "The Golden Gate Bridge wears a colour with a name of its own, “International Orange”. The paint protects the steel of the suspension bridge from the salty air that can make it rust. One persistent story has it that the whole bridge gets a fresh coat every year. In fact, painting goes on all the time, a section here and a patch there.",
+      "text": "The Golden Gate Bridge wears a colour with a name of its own, ‘International Orange’. The paint protects the steel of the suspension bridge from the salty air that can make it rust. One persistent story has it that the whole bridge gets a fresh coat every year. In fact, painting goes on all the time, a section here and a patch there.",
       "variables": []
     },
     {
@@ -2316,9 +2316,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "2b089d91ad64a6c7449dc324a169479dbc14f753ce4d67895866b2105519fba9",
+      "review": "38d829d683bf7a4e3e2122fe890d663e5517da4391496fb0f32c1d5ce5120a04",
       "source": "89a701226349a26b9b815c1807989362ddde9e3ed68e15fb70f31ccfea774af0",
-      "text": "Hagia Sophia means “Holy Wisdom”. The building began life as a church in Istanbul, then known as Constantinople. Stand in the middle and look up into a dome some 31 metres across. Four great arches bear its weight. Even early accounts of the building likened its dome to the vault of heaven.",
+      "text": "Hagia Sophia means ‘Holy Wisdom’. The building began life as a church in Istanbul, then known as Constantinople. Stand in the middle and look up into a dome some 31 metres across. Four great arches bear its weight. Even early accounts of the building likened its dome to the vault of heaven.",
       "variables": []
     },
     {
@@ -2338,9 +2338,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "a93e9dec1e4f37f75b47ef7d537f420da110a66f02115b39e4f0492614eebb32",
+      "review": "0384a97000c1e7d9f3ce51f6a72684f8dce328bc498bfe6ebf88a0747358e69a",
       "source": "754f8443ae9d4f192189919bf6e7c54651996e8e5a16da8163339c10935ea669",
-      "text": "Admire it first, then give it a good stir. Halo-halo means roughly “mix, mix”. Under a mound of shaved ice and milk, this Filipino dessert hides all sorts of surprises. Among the fruit and colourful bits of jelly you might even find sweetened beans. There’s still room on top for a scoop of ice cream or a dollop of purple yam jam.",
+      "text": "Admire it first, then give it a good stir. Halo-halo means roughly ‘mix, mix’. Under a mound of shaved ice and milk, this Filipino dessert hides all sorts of surprises. Among the fruit and colourful bits of jelly you might even find sweetened beans. There’s still room on top for a scoop of ice cream or a dollop of purple yam jam.",
       "variables": []
     },
     {
@@ -2360,9 +2360,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "7b5daefd8d92486327d6cbb5d6d37e71ac235f86f35a7ade6d5e8c5371684783",
+      "review": "9d338e00f9a38ce21a9411febdb8834101c3fef9265b6d7b4300895b8052e3c8",
       "source": "00a3cc547650e7ab32706fd0add421a99b268a80e2ad0ea8b363e7bd6981e057",
-      "text": "A bottle of freshly brewed, ruby-red healing potion clinks in an adventurer’s medicine kit as she travels. One sip heals the scratches left by a dragon’s claws. Take two and even a bitten-off little toe grows back. Unfortunately, the alchemist mixed up the labels on her last delivery. If you let out a loud neigh after the first sip, you’ve got the bottle meant for the warhorse.",
+      "text": "A bottle of freshly brewed, ruby-red health potion clinks in an adventurer’s medicine kit as she travels. One sip heals the scratches left by a dragon’s claws. Take two and even a bitten-off little toe grows back. Unfortunately, the alchemist mixed up the labels on her last delivery. If you let out a loud neigh after the first sip, you’ve got the bottle meant for the warhorse.",
       "variables": []
     },
     {
@@ -2371,9 +2371,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "7c090f7eb89b90fdf250677eb7979ec50e7590ea03b65a19978992fed323d30b",
+      "review": "25083814818f28981d5cea9d8c5fe35bb1147d2b6551a3d901911d23522417eb",
       "source": "7544f8264bb52c801d1d3fed2ee50bc6fde42f0cab731542c62287595238bcd7",
-      "text": "Healing Potion",
+      "text": "Health Potion",
       "variables": []
     },
     {
@@ -2536,9 +2536,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bfd34a9a8dedf2f639d6acbd2d59b57ff5f59bbf623a93e6236d78cac41b5f32",
+      "review": "a7cf711b06c7c3a396af6acdafc15aa8cdfe5ff4920032cc0d4864bb972cc6a6",
       "source": "37b4bfd073f1e86f8cd1b0d9ae84904038f3b7b354a4f26a12537c62c07a6aa6",
-      "text": "A night at the theatre in Berlin inspired one of Käthe Kollwitz’s best-known works. In February 1893 the artist saw Gerhart Hauptmann’s play “The Weavers”. In her series of prints, “A Weavers’ Revolt”, she set the uprising in her own day. Halfway through the series she switched techniques. Three lithographs are followed by three etchings.",
+      "text": "A night at the theatre in Berlin inspired one of Käthe Kollwitz’s best-known works. In February 1893 the artist saw Gerhart Hauptmann’s play ‘The Weavers’. In her series of prints, ‘A Weavers’ Revolt’, she set the uprising in her own day. Halfway through the series she switched techniques. Three lithographs are followed by three etchings.",
       "variables": []
     },
     {
@@ -2580,9 +2580,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bc7df5613878f47a14c256d27556a5ea7c67843c03bf8ab5965e0d2b804d4501",
+      "review": "7af30071e668f67e370aef44d229e7e7907946ed695cc5e7f5a90c727cd1f507",
       "source": "d26bb2ff677045123ae42f7b9c9a969536d64a7a97f3a2c0265679d1267d4c88",
-      "text": "The leaves of a king protea do a convincing impression of petals. Those large pink points around the edge are specially shaped leaves called bracts. The actual flowers crowd together in the centre. South Africa’s national flower even has a sporting side. The country’s national cricket team goes by the nickname “The Proteas”.",
+      "text": "The leaves of a king protea do a convincing impression of petals. Those large pink points around the edge are specially shaped leaves called bracts. The actual flowers crowd together in the centre. South Africa’s national flower even has a sporting side. The country’s national cricket team goes by the nickname ‘The Proteas’.",
       "variables": []
     },
     {
@@ -2646,9 +2646,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "7a4277c1c13efec57173c1df2eb50bbd1a12bc505fffaa26ce7eb6fe7d8daca1",
+      "review": "e954a96c04718afd8b4182044f81d3e0d20de5d9d265191f82424e0714d664aa",
       "source": "37e9b47774ae795947f1f68e69b53c026b9acf3652c7ce595180d10c5346a5e6",
-      "text": "A crane heading south-west in autumn has a choice of places to spend the winter. Thousands of these large birds stop to rest at Lac du Der in France on their migration. For some, France is their winter home. Others are just taking a break before flying on to Spain.",
+      "text": "A Eurasian crane heading south-west in autumn has a choice of places to spend the winter. Thousands of these large birds stop to rest at Lac du Der in France on their migration. For some, France is their winter home. Others are just taking a break before flying on to Spain.",
       "variables": []
     },
     {
@@ -2657,9 +2657,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "9778c9a124e205597d88721aa1f2a787a04b758c0062df6276505a45089a3788",
+      "review": "78d79370ef7893fa250cff73cea235c8b227df92ff6f8b42f3e4e5ccfffd12c1",
       "source": "47fb54584c57dabd2f6fbbed8a90b218c3999ad8590fe5433b8022420898a09d",
-      "text": "Crane",
+      "text": "Eurasian Crane",
       "variables": []
     },
     {
@@ -2723,9 +2723,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "d895a7b163eb75a2881b3e0787060c601bc7732f1434d7abcc696c2e99cd6af7",
+      "review": "fd77e59e069898ccfe8842e03a5ec0ac75acbe117230d78cb7fd75d699a5241c",
       "source": "eed5c710d9ace9568fc7e9e0347abb6863d2cf63b0cd105a56807acb58053104",
-      "text": "Lucha Libre",
+      "text": "Luchador Mask",
       "variables": []
     },
     {
@@ -2734,9 +2734,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "a453ca5c7a2ac7cf377c4d18e42a5eedd5aba56105e7715934789ac81367e416",
+      "review": "a30af9db71411064eb4580221c8aecf95ed5ff3c6847a4cb3950ebfa0b15cfe5",
       "source": "8cd4c8824f11f24abfec987f1f008493639794c1691a2d8213698ade09bae71c",
-      "text": "The secret of the Norwegian lusekofte lies in the tiny dots. Each of these “lice” is a single stitch in a colour that stands out against the background. Men in Norway’s Setesdal valley were wearing these knitted jumpers as early as the mid-19th century. Today you’ll also see the pattern on woollen cardigans that open all the way down the front.",
+      "text": "The secret of the Norwegian lusekofte lies in the tiny dots. Each of these ‘lice’ is a single stitch in a colour that stands out against the background. Men in Norway’s Setesdal valley were wearing these knitted jumpers as early as the mid-19th century. Today you’ll also see the pattern on woollen cardigans that open all the way down the front.",
       "variables": []
     },
     {
@@ -2811,9 +2811,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "5f9a896f44923eec48909672b44174ff5eea7e5368dfe89c07c3fefd41e63dfa",
+      "review": "6fc5570da135148504101a713911f0ab37a80f110efc3fef10c3e43101b3003a",
       "source": "7ec2ad4d309341eae90a59ca3ef1c7e4dabf7a2ce53225e43ed8fb0fd3c02800",
-      "text": "Maneki-neko",
+      "text": "Maneki-Neko",
       "variables": []
     },
     {
@@ -3141,9 +3141,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "bedb750363d6965c2a4d6932fb9a50dbf960f89c9032f4aee904a453e4ea7a1a",
+      "review": "ec836ea3bba01fef4365e484210034a6e1876818931a184681add1ba40acb5f5",
       "source": "e3045fea1d1c1d5f2ab9998792345490bac9095e74d45e5e60a4c435181f41c7",
-      "text": "Oryx",
+      "text": "Gemsbok",
       "variables": []
     },
     {
@@ -3152,9 +3152,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "2209a32538333e695bc5b6930204857cfc6d88427f361a5c3346d909e515b363",
+      "review": "8b793ff29fe4ad20be78a5d20b00892d3eddec19589e9f930a7e6478ce354374",
       "source": "cea8bfbe843dddf3a31b5bd574d60e1575f872e64c0ed3c7994fee3eb8f7d4f7",
-      "text": "To play oware, you need two rows of six pits and 48 seeds, four in each pit. The first player picks up all four seeds from any pit on their own side. Moving anticlockwise, they drop one seed into each of the next four pits. The move is called “sowing”, as if the players were tending a field together.",
+      "text": "To play oware, you need two rows of six pits and 48 seeds, four in each pit. The first player picks up all four seeds from any pit on their own side. Moving anticlockwise, they drop one seed into each of the next four pits. The move is called ‘sowing’, as if the players were tending a field together.",
       "variables": []
     },
     {
@@ -3262,9 +3262,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "fea4e5ae43b51707d2c218cf28e5ed0104ce6e729611ce3d9b0402d79eed324a",
+      "review": "c3637c5426556a0549a51aca2bc5c2ebc2e6a5b6768fd16d5f8c6cbe8901ee5c",
       "source": "e8a104b12a4554bb89c954c13e278bcf0e5694f70ba807d9bd598f1027aba6a9",
-      "text": "How do you count a herd when all you have is a handful of strings? The Inca recorded numbers like these on a quipu. From a main cord hung other cords with carefully placed knots. Both the number of knots and the way they were tied carried information. Quipu means “knot” in Quechua.",
+      "text": "How do you count a herd when all you have is a handful of strings? The Inca recorded numbers like these on a quipu. From a main cord hung other cords with carefully placed knots. Both the number of knots and the way they were tied carried information. Quipu means ‘knot’ in Quechua.",
       "variables": []
     },
     {
@@ -3548,9 +3548,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "3749dc215332573b52c07058f82de34166f172d7b2dab478b93d09b2b347fd13",
+      "review": "2efea6d47cb349d5050e35aa355b1ec551f5949fe7bee0ff3cf9d1e3f2fd5b1d",
       "source": "b6cb9a72bccac9713fc1a5ac0f63809531107fda4c24e3784edd890d41a745e4",
-      "text": "In sepak takraw, a team has at most three touches to send the ball over a net. Sound like volleyball? Here’s the catch. You can use your head, legs and torso, but hands and arms are off limits. The name brings two languages together. In Malay, sepak can mean “kick”, and takraw is Thai for a rattan ball.",
+      "text": "In sepak takraw, a team has at most three touches to send the ball over a net. Sound like volleyball? Here’s the catch. You can use your head, legs and torso, but hands and arms are off limits. The name brings two languages together. In Malay, sepak can mean ‘kick’, and takraw is Thai for a rattan ball.",
       "variables": []
     },
     {
@@ -5304,9 +5304,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "38d52f07ec906e6d927f9860dfbd760dd4c017929ec1b42ee4e0e0d0efb417be",
+      "review": "b5140548d9b1b98ce56d5f1dad4c390d99fe17eeb7a745bdd363e6c5a6b09a39",
       "source": "86e9d47f9722bcc699b8b6c0fd1c7fb21e29b2d37cebd9bbf494310b03b3079c",
-      "text": "Reset puzzle",
+      "text": "Reset progress",
       "variables": []
     },
     {
@@ -5315,9 +5315,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "dd03bec927f1eb56e7b05cb2669a8a09a0196a0acde81a87dbb180d29c035279",
+      "review": "ae29b99d98440bcee288ab7f4549462c2a3bee5b331e3faebf0636520e9eb939",
       "source": "8b24a403d2906dcc1e6a01708540586f8ae94e463d981f3999fe08c6eb36c277",
-      "text": "New attempt",
+      "text": "Start over",
       "variables": []
     },
     {
@@ -5547,9 +5547,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "89e26d9a058345475ae56fd2b02973a16511da20ca19bd9773eb324465b29ee2",
+      "review": "8d8fb548010cce7d1b32270b01f3d17eff427a05bcab9405946bc5fcbd06ec0e",
       "source": "18f43e47815fddf48d9ac43fb6ee49e9936d0052e19946bcb5aeb55ed637dea2",
-      "text": "Improve stars",
+      "text": "Improve rating",
       "variables": []
     },
     {
@@ -5607,9 +5607,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "0165813314567e55a654510ea23b5225531b9c64d0b096e67f076b6acb45e0a8",
+      "review": "fe98da2658ab685ecf516f6ef54250de0ed37b91c00b2f28d6e5e859a22ac7c4",
       "source": "98c7061b9065afaa7a4e2838939fa449895f3602e95bfad874c9c29e89c2c351",
-      "text": "Unsolved",
+      "text": "Never solved",
       "variables": []
     },
     {
@@ -5934,9 +5934,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f2178b4675f73da5af8ce281847342e591e551cbed200c5aeda338dfd86e0ced",
+      "review": "12cd0db22e7f7e6a6f9099c59e73ab6083a560ac7b579bd936545f1cce286723",
       "source": "8425cfc9677c50e66be15962513a1cedf44514c2ac33b99a8c2cc5e35bb02cd6",
-      "text": "Colour",
+      "text": "Multicolour",
       "variables": []
     },
     {
@@ -5945,9 +5945,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d36fd34f88f90f2ec88085018659f671134f45996e4c69ecc3ff4d46aa4b281b",
+      "review": "196ee9ffb92cc474f8b9097d263a7815ece0214b2273fe0fbb8846d98a21c024",
       "source": "9315cbbf760b22975269064f7b86dd2b15d194de1d66274b95bd04b7ed995796",
-      "text": "Monochrome",
+      "text": "Single-colour",
       "variables": []
     },
     {
@@ -6144,9 +6144,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9319660530c072c283a54f2f4a459d68965f901c24a2c33a17c0b0e0b018ea0d",
+      "review": "81ba45bcae76f932c9059eb4421b660c9e66e40595ec25e02a10b6ccdbe79b12",
       "source": "91f44da93670d6872eadcaa35c3d595d9bf8d0cdf5a0f1c8e3b9f32acf9cabc9",
-      "text": "Sheet {number}",
+      "text": "Puzzle {number}",
       "variables": [
         "number"
       ]
@@ -6336,9 +6336,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "e8d25202403082eaf8d98b6cfd56acc15419c1f19c56164f9c82645178e137a5",
+      "review": "edfa8f7e873f6f15a837808225a5ca61b9cd63263113270ebf544878de9ce8f7",
       "source": "9fada75e468fa50d0eec6b2e713f3197d881cf7de0d6414b4f79d04dc8c813da",
-      "text": "Started",
+      "text": "In progress",
       "variables": []
     },
     {
@@ -6365,9 +6365,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ad68a17fa66cd047a5aba4361d4380b2a200942427c6e5a434d1e60a2d08600c",
+      "review": "62ce3e8d59f780778f51f84f8a5939704c8f68663f391029cb0493162b1e3c20",
       "source": "d54ac95a5a998d2c2b8517a853b54f81636937cb28b2126671bddc7ffdcc0de8",
-      "text": "Colour puzzle",
+      "text": "Multicolour puzzle",
       "variables": []
     },
     {
@@ -6376,9 +6376,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d9b2cbb85e0030fb74a75f8ca79811c1939bc0ac946251246cedc2101f5371fb",
+      "review": "666305ed12c8c258047fce94417739a48ddd450de5ba8f875bca0e4ed43235dd",
       "source": "a6098a683dccbdc0075ae106ceb83e03ec97d746fca9641a12b43a3b5661a652",
-      "text": "Monochrome puzzle",
+      "text": "Single-colour puzzle",
       "variables": []
     },
     {
@@ -6717,9 +6717,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "1880f47e3208408d82f88057bdf08d754a850b5418e57329bb5c8808988393d4",
+      "review": "99f03fe63ecc159af3efd70f605bf4c3573ccfdef8b9b4abeeb9d69dd5826cf8",
       "source": "08980bdfd88a4184feaa1160d446c1c965b60bd173d51d9f1d9f3856a5967e61",
-      "text": "Colour puzzles",
+      "text": "Multicolour puzzles",
       "variables": []
     },
     {
@@ -6904,9 +6904,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "044254357b0e7e9816337d54d4d9470085bc6cee020e8c5b15c05f3f637bfc77",
+      "review": "517bb543f04036707d75e01ee8b9328408c6718b0fd7e7ecbc25862b9aacc8c0",
       "source": "78696a76c42d093fbcb9d1e568843f8cc59f318293a52a9889d628ab6132732d",
-      "text": "When you resume, the hints you used still count. Start a new attempt for a blank grid and a fresh supply of hints. You keep your picture and your best rating. Only finishing with more stars improves it.",
+      "text": "When you resume, the hints you used still count. Start over for a blank grid and a fresh supply of hints. You keep your picture and your best rating. Only finishing with more stars improves it.",
       "variables": []
     },
     {
@@ -6948,9 +6948,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "c12e78925781d24151ff25c285f739166020d31bb5f5fae41121072a9cd5ec9f",
+      "review": "b37f5144c3e4247dd50648305145e781ac50793b1cd382dad73a06f6ebd14936",
       "source": "058621701a33d6cb19f6c9e24e123cccafe4812da8b1f85b2c3ba50b042c3104",
-      "text": "The pale preview shows the changes you’re about to make. You can drag all the way to the grid edge, even over other controls. From two cells onwards, the number beside the pointer counts the whole stroke, including protected cells.",
+      "text": "The pale preview shows the changes you’re about to make. You can drag all the way to the grid edge, even over other controls. Once you drag across a second cell, the number beside the pointer counts the whole stroke, including protected cells.",
       "variables": []
     },
     {
@@ -7113,9 +7113,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "cdc52fee9c8dfc7d4169451c50f9301817e7bc45a6f181af7fed653193f6687d",
+      "review": "d4314d47f45760b2ba3c24f76038faa054ad67a6d215c69415866eeb178e8072",
       "source": "82a1c97ebd4ca2d643973853371c65cd00619e72ff0f9992086232e96a359c63",
-      "text": "Grid view keeps the whole grid in sight. You can scroll long lines of clues individually. The full view shows all clues at once, so the cells may be smaller.",
+      "text": "“Fit grid” keeps the entire grid in view. You can scroll long lines of clues individually. “Fit all clues” shows every clue at once, so the cells may be smaller.",
       "variables": []
     },
     {
@@ -7124,9 +7124,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "959789e659c06548013d2926379d43d8b518be46e717a6ffa672cb608b91a7f5",
+      "review": "3fb40a64ecff083b092b7cf65e8801b0bc1ea3e1c3a86c4542098f39fc3de9e3",
       "source": "98eb24562f9c051f549fce442e5049a4143ccd8fec82930cecdf1167d5566c62",
-      "text": "Grid or all clues in view",
+      "text": "Fit grid or fit all clues",
       "variables": []
     },
     {
@@ -7256,9 +7256,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "506681d8ff00092bc49ebb71df611ed3bf606bc57d92bb1be8c668b3d689a6c0",
+      "review": "b667cd3d006fb1a21587b3c61e00405e1a195a8e7ce6d6224293dc59639f578d",
       "source": "2863b7c3176275d102e4c086679a6f7e6dcbe6a8eab4dcc9c066e1b233c54993",
-      "text": "Only hints you receive count. A check uses nothing if there are no entries to check. You also keep your hints if you cancel before the action runs or a technical problem prevents it.",
+      "text": "A hint only counts if it’s actually used. A check uses nothing if there are no entries to check. You also keep your hints if you cancel before the action runs or a technical problem prevents it.",
       "variables": []
     },
     {
@@ -7267,9 +7267,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "14ea01adbf92b55d1fc8322217e750683a8b052959e95f9fa0fc6c3e0c677878",
+      "review": "d393e96188df25bd9d708f280f678e02297aa5368a6518841fdb0126ab059858",
       "source": "4af9367d8086f9b6a88972bd4cb35c6ab7d6924854d83ac7b9bf88a25e3e93b2",
-      "text": "Click plus or scroll up over the grid to zoom in. You can zoom in as far as the whole grid will fit. You can’t zoom during a stroke.",
+      "text": "Click plus or scroll up over the grid to zoom in. You can zoom in as long as the entire grid remains visible. You can’t zoom during a stroke.",
       "variables": []
     },
     {
@@ -7825,9 +7825,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3397c8ee564260b5740e1a32699b5d8a87f67afccf0e3e3c440c05dd98e02b0a",
+      "review": "7263c6626c739456c59767680ec0e660baee9fe8842732a7f39bec8cf6194fb8",
       "source": "864d2ff8de0462f3b33e73e8685dcf9112c8a4fc0f150a94c6ce78dbfca2ceac",
-      "text": "Short speeds up opening and resuming puzzles, returning to the catalogue and turning catalogue pages. Help, settings and the picture reveal stay the same.",
+      "text": "Fast transitions shorten the time it takes to open or resume a puzzle, return to the catalogue and turn catalogue pages. Help, settings and picture reveals are unaffected.",
       "variables": []
     },
     {
@@ -7858,9 +7858,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f4462be17fa6b258b3186a3ba10e0d4f1877d3ba723aba32164fb45db04aa2d8",
+      "review": "17b5f0253c479181f65dd0129d2a2faf9af81af8d8f9fa64c1cfa3952c8f9b01",
       "source": "1ae8cf2aabd124bf0ef6ca5f4834952a7db3af8b6096d6d0b62bbac7bc9aad36",
-      "text": "Short",
+      "text": "Fast",
       "variables": []
     },
     {
@@ -7993,9 +7993,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3610b55cee8487609f1da2d1edadd100ca4a327e1323f2eaf15d6be267870cc7",
+      "review": "fbfd7a069e3d88c99223d4ad45c044185c16993dc01818f48bb27c184ad83dbc",
       "source": "f350a81af999e564f80be5a7ea4791a5c285478327113cdbc48a155285699c79",
-      "text": "Full view with all clues",
+      "text": "Fit all clues",
       "variables": []
     },
     {
@@ -8004,9 +8004,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "a09c12c0349706376da1a0e1f1a62334db2d08256597876ef664c3e8a40f149c",
+      "review": "b977289486a5738a01fa1a5469b22a4f076518a4c45e1622c999b58b3d1fe7aa",
       "source": "ec909cc7106ad23ef77b176cf2ea52a4648c6e692068f3ede4a0c4fdb850093b",
-      "text": "Grid view",
+      "text": "Fit grid",
       "variables": []
     },
     {
@@ -8015,9 +8015,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9e7110aa97d8a336cac5cd50d80c18b187667c98dacbd5bc9844c9918276bcb0",
+      "review": "302cead877e295ef2e00fff95cf2555ddf90f2bac66d22c8c53058b502c4e6d6",
       "source": "1f8ec2070c5e8b38188f8fd197c91b42707e627e6dc5037b3bfdabb36796db9d",
-      "text": "Grid view keeps the whole grid in sight. You can scroll long lines of clues individually. Full view shows all clues at once, so the cells may be smaller.",
+      "text": "“Fit grid” keeps the entire grid in view. You can scroll long lines of clues individually. “Fit all clues” shows every clue at once, so the cells may be smaller.",
       "variables": []
     },
     {
@@ -8405,9 +8405,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8be73c8cb7984a24d3affe800a3d297ab5e491bd3b062007f1af2aa0d42f520a",
+      "review": "2892c9026c3123c33131502a1d9650b00e507ea37e4e36fca24936779bef990a",
       "source": "a4d65430930a5677edb128e61f8f096ef0ce331879b10134f3f36f7ca70c5016",
-      "text": "Reveal a random filled cell",
+      "text": "Fill in a random unmarked cell correctly",
       "variables": []
     },
     {
@@ -8605,9 +8605,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9de49c5320a096459e4688354bc3addb3612df900dd77ba009ca6aee245d68f4",
+      "review": "ded32af506cb839c0c4d4c3b26a075a28e5ba3c1c02215f3e99980f71ad9203f",
       "source": "c3b29a6ceab232ff1cdcca45177fad94833931a0430047fefd1e49515aabf9bf",
-      "text": "Reset all progress on {name}? Only this sheet will change.",
+      "text": "Reset all progress on {name}? Only this puzzle will change.",
       "variables": [
         "name"
       ]
@@ -8629,9 +8629,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ad83e27f2c0335e1f5300fa2f6eb19240a758b4dc5d7f0e20859b75457b035dd",
+      "review": "6800a00d036cbefc9536ec0e89fa4de029ad12ba336edfb02068a6a563dc9bbe",
       "source": "67b63c8699aec68bb285abb32ab44b1f755f8f702558e0f9cffe69887a837602",
-      "text": "Start {name} again? Your best result will be kept.",
+      "text": "Start {name} from scratch? Your best result will be kept.",
       "variables": [
         "name"
       ]
@@ -8642,9 +8642,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "793d0bae089b932d047d0cd5ceab34f4c2d3a1cc5ff9435047e7e8abf472fabd",
+      "review": "490679eab143f6db8ffff2a8228334d90ae6bb58d0ca8857e3182861abe6ecba",
       "source": "57a34ae3ddf79756b3d81ac76b9e1308657750af4a0cc0c1e06b82be7ac4cb26",
-      "text": "New attempt?",
+      "text": "Start over?",
       "variables": []
     },
     {
@@ -8730,9 +8730,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "a3a24d0ed585cf8b92675e78d6f78623a76079ee695d0fd77fbb088fb9046192",
+      "review": "f8da8f93f66ab2ff15a80d2c064b51f33577081ad0715cd21fb4f084f25034af",
       "source": "c663a7bd0e178d0dc8b8145ebef842ed9935eee2d9543bec17c81d0968b4f069",
-      "text": "Help hasn’t been saved locally yet. Retry saving.",
+      "text": "Your hint usage hasn’t been saved yet. Try saving again.",
       "variables": []
     },
     {
@@ -8752,9 +8752,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "a3fee666ee69bfc6064ebbe1f29c5407c45ffdb0515a4eb029f46e16f38f917e",
+      "review": "379d0ff19bd6cd2667f6ad1238843068d3a72354322c4894e600c65d8e8b3f62",
       "source": "023fff4f70f6a2d3b50b82609ff60b98626a78c6e57fabcd3b98c9843ccec2aa",
-      "text": "Sheet {number} · {width} × {height}",
+      "text": "Puzzle {number} · {width} × {height}",
       "variables": [
         "number",
         "width",
