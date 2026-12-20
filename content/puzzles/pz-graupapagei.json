@@ -1,0 +1,355 @@
+{
+  "added": {
+    "added_at": "2026-12-20T13:30:48Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T13:30:48Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1163295,
+      "file": "game/art/backgrounds/pz-graupapagei.png",
+      "sha256": "ef33ea299d5e5851b029032afe3cebbfe47e5274a4699f702d8a6cf79df0ae3d"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "voegel",
+  "definition": {
+    "bytes": 6743,
+    "file": "game/data/content/pz-graupapagei.json",
+    "sha256": "21c37d9786e0c02bac6b21326b214a9ceac0088d62ed5d50aad42ac71c709283"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "3afc8381aa8da79b10709151b2d54007aba4eeeb3b7a53a6be438c2bfe74d5ff",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          9,
+          28
+        ],
+        "spans": 344,
+        "strong_waves": 1,
+        "wave_count": 15
+      },
+      "reason": null,
+      "result_hash": "3455f2e8ba2b36af68de2001400956d85afcda59d04d59dbb8e278ff7c64a712",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 122,
+        "cells": 875,
+        "clue_length_histogram": {
+          "1": 26,
+          "10": 3,
+          "11": 6,
+          "12": 7,
+          "13": 2,
+          "14": 5,
+          "15": 1,
+          "17": 3,
+          "2": 41,
+          "3": 23,
+          "4": 22,
+          "5": 18,
+          "6": 9,
+          "7": 10,
+          "8": 6,
+          "9": 5
+        },
+        "colors": 6,
+        "geometric_slack": 831,
+        "height": 35,
+        "mandatory_gaps": 5,
+        "short_blocks": 67,
+        "total_clue_length": 914,
+        "total_clues": 187,
+        "width": 25
+      },
+      "trace_hash": "80f800ca4eecb30d2bf024fbd191319c1035f0ed98dc4a633e015a7c8dcc773d"
+    },
+    "logic_binding": {
+      "matrix_hash": "711358f29e084dfd21c641e69a3bb1eb55ad018eae07fdf854d00a4d44b36c99"
+    },
+    "rating": {
+      "analysis_result_hash": "3455f2e8ba2b36af68de2001400956d85afcda59d04d59dbb8e278ff7c64a712",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "b49ea6ec344ec236bb5acc3005f2b0ee9ff053cbf53bccf073c799aea90c7545",
+      "result": {
+        "boundary_margin": [
+          111700597,
+          210098784
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1617,
+            3470
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            927,
+            8480
+          ],
+          "geometry_workload": [
+            31,
+            204
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            27,
+            112
+          ],
+          "search_peak": [
+            27,
+            112
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            21828395,
+            30014112
+          ]
+        },
+        "display_score": "2.468342",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            9,
+            28
+          ],
+          "spans": 344,
+          "strong_waves": 1,
+          "wave_count": 15
+        },
+        "near_boundary": false,
+        "score": [
+          518595755,
+          210098784
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.468342",
+            "level": 3,
+            "score": [
+              518595755,
+              210098784
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.168342",
+            "level": 3,
+            "score": [
+              2277830599,
+              1050493920
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.768342",
+            "level": 3,
+            "score": [
+              2908126951,
+              1050493920
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.420128",
+            "level": 3,
+            "score": [
+              2542329961,
+              1050493920
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.516557",
+            "level": 3,
+            "score": [
+              2643627589,
+              1050493920
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.322888",
+            "level": 3,
+            "score": [
+              244018001,
+              105049392
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.613797",
+            "level": 3,
+            "score": [
+              45762959,
+              17508232
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 122,
+          "cells": 875,
+          "clue_length_histogram": {
+            "1": 26,
+            "10": 3,
+            "11": 6,
+            "12": 7,
+            "13": 2,
+            "14": 5,
+            "15": 1,
+            "17": 3,
+            "2": 41,
+            "3": 23,
+            "4": 22,
+            "5": 18,
+            "6": 9,
+            "7": 10,
+            "8": 6,
+            "9": 5
+          },
+          "colors": 6,
+          "geometric_slack": 831,
+          "height": 35,
+          "mandatory_gaps": 5,
+          "short_blocks": 67,
+          "total_clue_length": 914,
+          "total_clues": 187,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 6743,
+        "definition_id": "pz-graupapagei",
+        "engine_logic_hash": "3afc8381aa8da79b10709151b2d54007aba4eeeb3b7a53a6be438c2bfe74d5ff",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "21c37d9786e0c02bac6b21326b214a9ceac0088d62ed5d50aad42ac71c709283"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-graupapagei",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-graupapagei",
+        "image": {
+          "bytes": 1716955,
+          "file": "game/art/content/pz-graupapagei.png",
+          "sha256": "9b255674139445ffa3e000dbefbed602a36aed862cd8269cdf24daf3404aae5f"
+        },
+        "name": "Graupapagei",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-graupapagei",
+      "kind": "fact",
+      "revision": "f0f8a5e06c63618c17d773ad80676b47811a42086934a9dac6408ab5aae9fa07",
+      "sources": [
+        {
+          "claim": "Wälder Zentralafrikas, Nachahmung von neun Vogelarten und einer Fledermausart in freier Wildbahn, Pfiffe und Schreie auf Schlafbäumen.",
+          "locator": "https://zoo.ch/naturschutz/lexikon/graupapagei",
+          "title": "Zoo Zürich – Graupapagei"
+        },
+        {
+          "claim": "Zentralafrikanische Wälder und abendliche Rückkehr in Schwärmen mit Pfiffen und Kreischen.",
+          "locator": "https://zoo-bs.de/kongo-graupapagei/",
+          "title": "Zoo Braunschweig – Kongo-Graupapagei"
+        }
+      ],
+      "version": "cfdeef7939337ad6f08b3a85ee80d98ee1654f8e6b33be6a4d70a1b7efeab18a"
+    },
+    "player": {
+      "id": "pz-graupapagei",
+      "revision": "f0f8a5e06c63618c17d773ad80676b47811a42086934a9dac6408ab5aae9fa07",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-graupapagei.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer in den Wäldern Zentralafrikas einen Vogel rufen hört, kann sich im Sänger täuschen. Der Graupapagei ist ein begabter Stimmenimitator. In freier Wildbahn haben Forschende bei ihm die Rufe von neun anderen Vogelarten und sogar einer Fledermausart wiedererkannt. Auch vor dem Schlafengehen wird es laut. Wenn sich die Graupapageien abends auf ihren Schlafbäumen versammeln, pfeifen und kreischen sie.",
+        "variables": []
+      },
+      "version": "cfdeef7939337ad6f08b3a85ee80d98ee1654f8e6b33be6a4d70a1b7efeab18a"
+    }
+  },
+  "mode": "color",
+  "name": "Graupapagei",
+  "reveal": {
+    "asset": {
+      "bytes": 1716955,
+      "file": "game/art/content/pz-graupapagei.png",
+      "sha256": "9b255674139445ffa3e000dbefbed602a36aed862cd8269cdf24daf3404aae5f"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16478,
+            "file": "game/art/catalog/pz-graupapagei-ui100.png",
+            "sha256": "66b4dffeb77373e4ad00d4e491b96131011012e8f5cf95a4f313e36431a0fc5a"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 94
+        },
+        {
+          "asset": {
+            "bytes": 24113,
+            "file": "game/art/catalog/pz-graupapagei-ui125.png",
+            "sha256": "6f78afad369ced64a66f40a6ec7c4a3cd78131f1dc86e4aca86564799b564f1e"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 117
+        }
+      ],
+      "source_height": 1374,
+      "source_width": 1145
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-graupapagei",
+  "visible": true
+}

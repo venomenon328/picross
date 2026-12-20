@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung mit Codex
+changes: Unverändertes PNG-Original
+source: Native Bildgenerierung nach Motivbeschreibung
+usage_basis: Auftragsgenerierung für das Picross-Projekt ohne Fremdvorlagen
