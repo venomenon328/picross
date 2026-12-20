@@ -100,7 +100,7 @@ def inspect(root, req, auth):
             and identity['full_name'] == req['repository'], 'Different recovery repository')
     snapshot = {}
     report = pw.observe(root, 'publish', job, expected, req['repository'], auth, publication_snapshot=snapshot)
-    require(report['main'] == req['main'], 'Main advanced; bind a fresh recovery request')
+    pw.require_basis(report['main'], req['main'], 'Main advanced; bind a fresh recovery request')
     raw = pw.remote_record(expected, job)
     prior = pw.bound_record(raw, job)
     check_assets(prior, snapshot, job)
@@ -362,7 +362,8 @@ def inspect_locked(root, req, report):
     snapshot = {}
     observed = pw.observe(root, 'resume', req['job'], req['expected'], req['repository'], 'recovery',
                           publication_snapshot=snapshot)
-    require(observed['main'] == req['main'] and observed['release_id'] == report['release_id']
+    pw.require_basis(observed['main'], req['main'], 'Main advanced during recovery admission')
+    require(observed['release_id'] == report['release_id']
             and observed['tag_anchor'] == report['tag_anchor']
             and git.remote_head(root, 'refs/heads/' + prs.product_branch(req['job'])) == req['input']['product'],
             'Recovery predecessor changed under lease')

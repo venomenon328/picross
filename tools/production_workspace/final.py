@@ -212,6 +212,7 @@ class Final:
                               category_id=op['request']['input'].get('category_id'))
                               if job not in self.running and op['step'] == 'publish' and not op.get('replacement') else None),
                           resume=job not in self.running and op['step'] not in TERMINAL,
+                          resume_category=final_writer.resume_category(op) if job not in self.running else None,
                           phase=PHASES.get(op.get('phase'), UNKNOWN),
                           diagnosis=(deepcopy(op['diagnoses'][-1]) if job not in self.running and op.get('diagnoses')
                                      and op['step'] not in TERMINAL else None),
@@ -298,7 +299,13 @@ class Final:
                 require(self.orders[job]['step'] not in TERMINAL, 'Der Schlussauftrag ist beendet.')
                 self.orders[job] = deepcopy(existing)
                 self.orders[job].pop('ci_followup', None)
-                event(self.orders[job], 'Fortsetzung beauftragt.')
+                category = final_writer.resume_category(existing)
+                if category:
+                    self.orders[job]['category_amendment'] = dict(category_id=category, actor='PW-Nutzer',
+                        timestamp_utc=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z'))
+                    event(self.orders[job], 'Fortsetzung mit Kategorie Mythen & Fantasie beauftragt.')
+                else:
+                    event(self.orders[job], 'Fortsetzung beauftragt.')
             self.running.add(job)
             self.orders[job].update(automatic=True, message='')
             self.poll_after.pop(job, None)

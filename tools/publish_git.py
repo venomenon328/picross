@@ -30,6 +30,10 @@ REMOTE = GITHUB_REMOTE
 _remote_token = ContextVar('git_remote_token', default=None)
 
 
+class BasisAdvanced(ValueError):
+    """The publisher observed a Main mismatch at a bound check."""
+
+
 class RefConflict(ValueError):
     """The expected ref generation lost a compare-and-swap race."""
 
@@ -365,9 +369,10 @@ def _publish_completion(root, job, work, expected, product, main, *, previous_pr
         raise ValueError('Recovery requires a distinct expected product generation')
     check_range(root, work, [main, expected])
     check_range(root, product, [main])
-    if (remote_head(root, 'refs/heads/main') != main or remote_head(root, work_ref) != expected
-            or remote_head(root, product_ref) != previous_product):
-        raise ValueError('Completion refs changed before atomic publication')
+    if (remote_head(root, work_ref) != expected or remote_head(root, product_ref) != previous_product):
+        raise RefConflict('Completion work or product ref changed before atomic publication')
+    if remote_head(root, 'refs/heads/main') != main:
+        raise BasisAdvanced('Main changed before atomic completion publication')
     try:
         git(root, 'push', '--atomic', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
             '--force-with-lease=' + work_ref + ':' + expected,
