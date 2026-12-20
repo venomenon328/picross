@@ -555,6 +555,11 @@ func _time_transition() -> bool:
 func work_input_available() -> bool:
 	return not presentation_locked and book != null and book.state == book.State.WORK and not book.release_barrier and super.work_input_available()
 
+func replay_available() -> bool:
+	return book != null and book.state == book.State.WORK and not book.release_barrier \
+		and (accounts == null or (not accounts.changing and (accounts.dialog == null or not accounts.dialog.has_code()))) \
+		and super.replay_available()
+
 func _notification(what: int) -> void:
 	# The root owns the one close request, including asynchronous preparation.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null: _cancel_interaction()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null: _cancel_interaction(true)

@@ -1,0 +1,24 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1177",
+  "package": "ZEITRAFFER-B",
+  "modules": [
+    "native.completion",
+    "native.core"
+  ],
+  "purpose": "Verify playback in the actual completion page and restart path, exact snapshot positions and isolation. Run Play text checks locally and build the regular Windows player.",
+  "omitted": "Unchanged save processes, shared graphics, browser infrastructure, catalog, server, tools and deployment need no additional modules. Check interaction, focus, layout and pacing once on Windows and local Chromium and Firefox exports with temporary profiles. Remove temporary probes and exports after verification.",
+  "test_changes": [
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep replay controls, position, context and side-effect assertions in the existing EA process. Reuse the model fixtures and the existing disk comparison."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

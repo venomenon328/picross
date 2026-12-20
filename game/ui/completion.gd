@@ -9,6 +9,10 @@ var grid_selected := false
 var identity: String
 var revision: int
 var stable_ink: Layer
+var replay_ink: Layer
+var replay_cells: Array[int] = []
+var replay_boxes: Array[Rect2] = []
+var replay_regions: Array[Rect2] = []
 var stable_lines: Control
 var stable_key: Array = []
 var strokes: Array = []
@@ -50,6 +54,11 @@ func _ready() -> void:
 	stable_ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	stable_ink.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	add_child(stable_ink)
+	replay_ink = Layer.new()
+	replay_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	replay_ink.texture_filter = stable_ink.texture_filter
+	replay_ink.texture_repeat = stable_ink.texture_repeat
+	add_child(replay_ink)
 	stable_lines = Lines.new()
 	stable_lines.presentation = self
 	stable_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,6 +96,8 @@ func _configure_grid() -> void:
 	var key: Array = [solved, palette, area, identity, revision]
 	if key == stable_key: return
 	stable_key = key.duplicate(true)
+	replay_boxes.clear()
+	replay_regions.clear()
 	stable_ink.commands.clear()
 	strokes.clear()
 	if not solved.is_empty():
@@ -116,6 +127,44 @@ func _configure_grid() -> void:
 				strokes.append(Scribble.grid_stroke(start,end,axis,index,limit,step,identity,revision))
 	stable_ink.queue_redraw()
 	stable_lines.queue_redraw()
+	if not replay_cells.is_empty(): show_replay(replay_cells)
+
+## Reuse the grid lines, but never mix final fills into the replay layer.
+func show_replay(cells: Array[int]) -> void:
+	replay_cells = cells
+	replay_ink.commands.clear()
+	if cells.is_empty():
+		replay_boxes.clear()
+		replay_regions.clear()
+		replay_ink.material = null
+	else:
+		var rect := raster_rect()
+		var columns: int = solved[0].size()
+		var step := rect.size.x / columns
+		var lod := Atlas.level(step)
+		var textures: Dictionary = get_tree().get_meta("cell_atlas_resources").textures
+		replay_ink.material = stable_ink.material
+		if replay_boxes.is_empty():
+			var reference := maxf(8.0, step)
+			var box := Atlas.mapped_box(Rect2(Vector2.ZERO, Vector2.ONE * reference), lod)
+			for i: int in range(cells.size()):
+				@warning_ignore("integer_division")
+				var cell := Vector2i(i % columns, i / columns)
+				replay_boxes.append(Rect2(rect.position + Vector2(cell)*step + box.position*step/reference, box.size*step/reference))
+				replay_regions.append(Atlas.region(lod, Atlas.variant(identity, revision, cell), Atlas.FRAMES-1))
+		var colors := {0: Color("343f42")}
+		for entry: Dictionary in palette: colors[int(entry.id)] = Color(entry.color)
+		for i: int in range(cells.size()):
+			var value := cells[i]
+			if value < 0: continue
+			var texture: Texture2D = textures[("x-" if value == 0 else "fill-") + lod]
+			var target := replay_boxes[i]
+			if value == 0:
+				@warning_ignore("integer_division")
+				target = Rect2(rect.position + Vector2(i % columns, i / columns)*step, Vector2.ONE*step)
+			replay_ink.commands.append([texture, target, replay_regions[i], colors[value]])
+	replay_ink.queue_redraw()
+	_update_selection()
 
 func select_grid(value: bool) -> void:
 	if active or payload.is_empty(): return
@@ -124,9 +173,10 @@ func select_grid(value: bool) -> void:
 
 func _update_selection() -> void:
 	if stable_ink == null: return
-	stable_ink.visible = grid_selected and not active and not payload.is_empty()
-	stable_lines.visible = stable_ink.visible
-	art.visible = not stable_ink.visible
+	replay_ink.visible = not replay_cells.is_empty()
+	stable_ink.visible = grid_selected and not replay_ink.visible and not active and not payload.is_empty()
+	stable_lines.visible = stable_ink.visible or replay_ink.visible
+	art.visible = not stable_lines.visible
 
 func begin(origin: Rect2, commands: Array, ink_material: Material) -> void:
 	grid_selected = false
@@ -183,6 +233,7 @@ func finish() -> void:
 	if was_active: finished.emit()
 
 func clear() -> void:
+	show_replay([])
 	if active: finish()
 	payload = {}
 	solved = []

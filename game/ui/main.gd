@@ -144,6 +144,8 @@ var work: Control
 var ending: Control
 var completion_reset: BookButton
 var completion_switch: Button
+const ReplayBar = preload("res://ui/replay_bar.gd")
+var replay_bar: ReplayBar
 var title: Label
 var album_button: Button
 var undo_button: Button
@@ -543,6 +545,9 @@ func _build() -> void:
 	completion_switch = preload("res://ui/completion_switch.gd").new()
 	ending.add_child(completion_switch)
 	completion_switch.toggled.connect(_select_completion)
+	replay_bar = ReplayBar.new()
+	ending.add_child(replay_bar)
+	replay_bar.setup(self)
 
 	minimum_message = label(_minimum_text(), 20)
 	minimum_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -565,7 +570,7 @@ func _check_minimum() -> void:
 	surface.work_visible = work.visible and not small
 	surface.queue_redraw()
 	if small:
-		_cancel_interaction()
+		_cancel_interaction(true)
 
 func set_clue_completion(enabled: bool) -> void:
 	mark_completed_clues = enabled
@@ -574,7 +579,7 @@ func set_clue_completion(enabled: bool) -> void:
 	board.queue_redraw()
 
 func set_ui_scale(value: float) -> void:
-	_cancel_interaction()
+	_cancel_interaction(true)
 	ui_scale = value
 	theme.default_font_size = roundi(14 * value)
 	BookControls.styles(theme,"Button","dialog-button",value)
@@ -709,6 +714,7 @@ func _activate_session(index: int) -> bool:
 	return true
 
 func _bind_session(index: int) -> void:
+	replay_bar.discard()
 	# Presentation can restore a previously validated binding without a second
 	# flush. The caller owns the fallible transition before entering this method.
 	reveal_view.clear()
@@ -733,6 +739,7 @@ func show_album() -> void:
 	present_album()
 
 func present_album() -> void:
+	replay_bar.discard()
 	# Redisplay is deliberately separate from the fallible navigation boundary.
 	board.clear_clue_hover()
 	information.hide()
@@ -802,6 +809,8 @@ func _refresh_completion_title() -> void:
 
 func _layout_completion() -> void:
 	if reveal_view == null or session == null: return
+	if replay_bar.snapshot != null and not replay_bar.snapshot.matches_context(session, account_profile):
+		replay_bar.discard()
 	_refresh_completion_title()
 	var paper: Rect2 = surface.material_rect()
 	var u := ui_scale
@@ -837,6 +846,7 @@ func _layout_completion() -> void:
 		for y: int in range(session.player.height):
 			matrix.append(session.player.cells.slice(y*session.player.width,(y+1)*session.player.width))
 	reveal_view.configure(session.reveal(),matrix,session.definition.palette,bounds,str(session.definition.id),int(session.definition.revision))
+	replay_bar.arrange(paper.get_center().x, switch_top, width, u)
 	_update_completion_switch()
 
 func _layout_completion_ratings(center_x: float) -> float:
@@ -868,11 +878,12 @@ func _layout_completion_ratings(center_x: float) -> float:
 	return top
 
 func _select_completion(grid: bool) -> void:
+	if replay_bar.playing: return
 	reveal_view.select_grid(grid)
 	_update_completion_switch()
 
 func _update_completion_switch() -> void:
-	completion_switch.visible = not reveal_view.active and session != null and session.completed
+	completion_switch.visible = not replay_bar.playing and not reveal_view.active and session != null and session.completed
 	completion_switch.disabled = reveal_view.active
 	completion_switch.set_pressed_no_signal(reveal_view.grid_selected)
 	completion_switch.refresh_text(play_text)
@@ -886,7 +897,7 @@ func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
 	surface.work_alpha = work_alpha
 	surface.queue_redraw()
 	completion_title.visible = caption_alpha > 0
-	completion_reset.visible = caption_alpha > 0
+	completion_reset.visible = caption_alpha > 0 and not replay_bar.playing
 	completion_title.modulate.a = caption_alpha
 	completion_ratings.modulate.a = caption_alpha
 	completion_reset.modulate.a = caption_alpha
@@ -908,7 +919,7 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]: sync_attempt_time()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null:
 		board.invalidate_reveal_context()
-		_cancel_interaction()
+		_cancel_interaction(true)
 		# The clock already stopped; publish the paused state at once.
 		_time_service()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and board != null:
@@ -1251,7 +1262,7 @@ func _web_lifecycle(_arguments: Array) -> void:
 	sync_attempt_time()
 	if web_leaving: return
 	board.invalidate_reveal_context()
-	_cancel_interaction()
+	_cancel_interaction(true)
 	# Not a navigation: the stop ends at once, HIDDEN alone pauses the clock.
 	_flush_current(true, false)
 	if recent != null: recent.retry()
@@ -1693,7 +1704,20 @@ func _text_button(caption: String, action: Callable) -> BookButton:
 	item.pressed.connect(action)
 	return item
 
-func _cancel_interaction() -> void:
+func replay_available() -> bool:
+	if session == null or not session.completed or board.session != session or not ending.is_visible_in_tree():
+		return false
+	if account_profile == null or not account_profile.flush_confirmed(): return false
+	var modal := get_viewport().get_last_exclusive_window()
+	return not (reveal_view.active or work.visible or help_pending() or session.gesture.active
+		or board.input_route_owned() or _time_transition() or time_closing
+		or reset_dialog.visible or repair_dialog.visible or (is_instance_valid(revision_notice) and revision_notice.visible)
+		or (modal != null and modal != get_window()))
+
+func _cancel_interaction(keep_replay: bool = false) -> void:
+	if replay_bar != null:
+		if keep_replay: replay_bar.pause()
+		else: replay_bar.discard()
 	BookButton.dismiss_all(get_tree())
 	BookChoice.dismiss_all(get_tree())
 	if board == null: return

@@ -362,8 +362,8 @@ Auswahl samt zusätzlichen Darstellungsdaten.
 
 ### Local solution replay (ZEITRAFFER-A)
 
-[SolutionReplay](../../game/model/solution_replay.gd) provides the optional model
-for a future completion view. Call `capture(session, profile)` on the confirmed
+[SolutionReplay](../../game/model/solution_replay.gd) provides the model for
+optional playback. Call `capture(session, profile)` on the confirmed
 solved attempt with its current owning AccountProfile. It returns a Snapshot
 or null when the completion flag, solution, context or local prefix is invalid
 or the cursor is zero. It reads only confirmed cells and the applied history
@@ -383,7 +383,23 @@ discarded branches and time intervals are outside the local history.
 The snapshot owns all data and binds the active profile, session, attempt and
 slot generation. Discard it when leaving the completion view or changing the
 context. Capture and navigation have no session, scoring, time or storage
-effects. The completion UI integration is a separate package.
+effects.
+
+#### Playing the solution (ZEITRAFFER-B)
+
+Offer replay beside Picture and Grid only on a stable solved page with a valid
+local prefix, including a reopened page. Check availability on entry and
+capture again on start. Show “From local progress” at entry and throughout
+a partial replay. Render only snapshot cells with the final pencil frames,
+including X and corrected mistakes. Unknown cells are blank.
+
+Start silently at 0. Budget 0.15 seconds per move, clamped to 2–15 seconds
+including a 0.30 second lead and a 0.65 second final hold. Advance whole moves
+per frame. Pause on focus or tab loss and on seeking. The slider and single
+steps include both ends. A manual jump to the last move stays paused.
+Refit on resize. Stop, Escape and automatic finish restore the selected view.
+Drop replay before navigation captures and on context changes. Existing leave,
+flush and retry routes retain ownership of saving.
 
 ## 6. Speicherung und Wiederaufnahme
 
