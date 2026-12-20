@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Illustration im Auftrag des Nutzers
+changes: Unveränderte native PNG-Originaldatei.
+source: Native Bildgenerierung in ChatGPT, ausschließlich auf Basis des Motivbriefings.
+usage_basis: Für dieses Projekt erzeugter Output gemäß OpenAI Europe Terms of Use, Abschnitt Content / Ownership of content (https://openai.com/policies/eu-terms-of-use/).
