@@ -1,0 +1,4 @@
+author: KI-generiertes Original (OpenAI ImageGen), erstellt im Auftrag des Nutzers
+changes: Unveränderte generierte PNG-Originaldatei
+source: Native Bildgenerierung auf Grundlage des textlichen Motivbriefings ohne übernommene Fremdbilddatei
+usage_basis: Im Auftrag neu erzeugter Output. Die Zuordnung der Outputrechte zwischen Nutzer und OpenAI folgt den geltenden OpenAI-Nutzungsbedingungen, Abschnitt Content: https://openai.com/policies/terms-of-use/
