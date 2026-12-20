@@ -142,6 +142,22 @@ quotation marks. In British motif notes, use single quotation marks and
 place punctuation outside unless it belongs to the quoted text. Use double
 quotation marks for UI labels in help. Keep controls and help consistent.
 
+### Spanish editorial conventions (es-ES)
+
+Use familiar names in Spain, including established Spanish names for landmarks
+and species. Preserve culturally specific terms and their diacritics (Fūrin,
+Torii, Jebena). Explain unfamiliar terms in the motif note when needed.
+Use sentence case for common names and respect proper names and brands.
+Use metric units, decimal commas, a space before %, Spanish punctuation
+and «comillas» in prose. Normally omit the comma before the last y in a list.
+
+Address the player as tú. Use puzle for one puzzle, nonograma for the genre,
+hoja for the puzzle sheet, página for book navigation, pistas for the number
+clues and ayudas for optional assistance. Use Ajustes and Ayuda in the game
+and Guía del juego for the separate guide. Distinguish comparing data,
+recovering a profile and synchronising progress. Say what happens to the best
+result when restarting or deleting progress.
+
 ### Other installed languages
 
 [Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target

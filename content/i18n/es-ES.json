@@ -6,9 +6,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "77c698db1855de8ef4db1388c29471921b71f6aa1a01146713ecf93b928d86ba",
+      "review": "69821fc6bd432a828ff38f8af56ced553c40051606e4b4a4c489030c9b494037",
       "source": "7fe9fedd71ec2bf768da86ec5b3fdc3f948f41910c25be62659288cfcee3d4ab",
-      "text": "Pitahaya",
+      "text": "Fruta del dragón",
       "variables": []
     },
     {
@@ -259,9 +259,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "818b6d05affd49b342be374df0e207df833effa8c4999df55c612f5d771dab6f",
+      "review": "2a4b74ce34a2b2649c0d496131e089325beda6711d06ee4cb55fc145b29698ac",
       "source": "2a17dd2b5ca6bbe716216e5e0d465cd2eed0886ccc81afa28144438899776d4e",
-      "text": "Cầu Vàng",
+      "text": "Puente Dorado",
       "variables": []
     },
     {
@@ -394,6 +394,17 @@
       "review": "b2827d6e454c1d182af84826990c3df3a005c90616c29c46e0e7766f2e790a8e",
       "source": "ad2c86f26a2eb09630b2cd731fbcc057a65babad3a3d0e6c6f8ab0dc7d77a4ab",
       "text": "Ada Lovelace",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-agadez-kreuz.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ea44995450db5b32261a74c97b20aac55c5eb572d612ea47706ec8edfde7125d",
+      "source": "d801e12857ed0789cc02d30bf4f025b9cbdcc0ee5efd7ffac8d309ea5cca30c5",
+      "text": "Cruz de Agadez",
       "variables": []
     },
     {
@@ -545,9 +556,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "79ebebf545dac6a044bdd17c1dec808ba69ab5a394cb6b6fb2265ffe75cb69ba",
+      "review": "fdd729977e6540f1988c1d75d6cc8411c7dd90fc27e350d0b358d8cb6c6db5a6",
       "source": "5dd8006b18e8bce91ea83a0047c952adafa69725e5e1cf072660f65ab822ce56",
-      "text": "Bánh Mì",
+      "text": "Bánh mì",
       "variables": []
     },
     {
@@ -567,9 +578,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "b829a194104d4052b5415a50b1e74996d6eaf10beaec9c095e3650b630a02b97",
+      "review": "32943ab88ada13eab96fde46c723724a1bffa2824ec648fddbc0764269b4b6d1",
       "source": "8ce22bda50a960be64fff0fd87fe6d53e5675e8b21d9a86cf0e37fa0a9e7b1d9",
-      "text": "Avenida de los baobabs",
+      "text": "Avenida de los Baobabs",
       "variables": []
     },
     {
@@ -662,6 +673,17 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-ceviche.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "7c2c0f576528e7bcfd9c1e59b76320016d1945a3e4ebdca0c7bccdfecf8f9356",
+      "source": "f228317b793c267487127f75f568f024a403ad70368665f0813b0ac7f2ddc27e",
+      "text": "Ceviche",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-chatschapuri.name",
       "kind": "name",
       "origin": "ai",
@@ -699,9 +721,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "a7a5d43d50ecd20f3c5ea2a75ed8af6db75eaf5cf8328fd6f6a522a4e9830741",
+      "review": "48c405772e7d3980b69a0e3f3732bd555b4dec01f2a9a757f89c6ab997f000b0",
       "source": "13852c9a8b73ba02998351a1d98f3ea76a2c30458d0f46c02d10ddef13c8374f",
-      "text": "Jinja",
+      "text": "Santuario sintoísta",
       "variables": []
     },
     {
@@ -761,6 +783,17 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-damaszener-rose.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "345c1759a26c92bb92c4598ffc78addd180d73d763e3f755303e8df9a3bf4c33",
+      "source": "819368da3218022eff6673f349533518dbabfc66c659f1fa15baa3611fc0cae3",
+      "text": "Rosa de Damasco",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-dattel.name",
       "kind": "name",
       "origin": "ai",
@@ -768,6 +801,17 @@
       "review": "947523f48b235f71de0d729d326db9793256489b9df02dbf3e1c982dd27de681",
       "source": "9a1f7db8134fa216db74277b43ffd781bb1ddf62f09b3220a3e6b83306f7086b",
       "text": "Dátil",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dau.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "10a5c55b5fae68fa6360df4a6af5a4f2c4174d7caec3605b29e44c9a01b9232f",
+      "source": "73d334b237eff6dbe1a82faba228fb3358d00864e3476c79defb925e62a358c0",
+      "text": "Dhow",
       "variables": []
     },
     {
@@ -787,9 +831,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "69e58072e6dbe8411f7a295aeb5d41d6662d289cb61cfd9e5b9aaad933d48c91",
+      "review": "1911728cbb65eeb7a5c1c60a364e47c70de634fc33b91d141882014a5cc1c4c0",
       "source": "e79d9bf90205a62f784ba60f2049f8e44d68a046254de34413a263b46dd0c487",
-      "text": "Adobo de pollo",
+      "text": "Adobo filipino de pollo",
       "variables": []
     },
     {
@@ -959,13 +1003,24 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-fennek.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0fc0a9da3d2500257ab5ef8a99ba74fe159db651891eb9067012ce2b24538bea",
+      "source": "a2a9b916fe5394729e4d0ddce175b364868f4c052ccd3aeb54c895036b4f83f1",
+      "text": "Zorro del desierto",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-fliegenpilz.name",
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "bdfa31c999874db63ff7d0f7f8aefd347f70646475221e43e22d04ff2f2c1b30",
+      "review": "72b9d143c8508ee193469330d1a8af609530cf01b66fe45d78b2267a2ebdb5e9",
       "source": "098cd2645c0a21ccdd71f724a5c30aa7a8ce9439b6321b8b4d74d3dd9c80fa20",
-      "text": "Amanita muscaria",
+      "text": "Amanita matamoscas",
       "variables": []
     },
     {
@@ -985,9 +1040,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "eb79e764d87ab85bda61751b939316bf090e2248773cdda6b665204c9eff8991",
+      "review": "cce4bb353551788e0341a023d3309dbfa583ff8bec7a0eeec39451e3322e6e04",
       "source": "82e4c26707dc37434eb608a0b1a1a50878e402701c8af48aef70443d13f3555a",
-      "text": "Fuji",
+      "text": "Monte Fuji",
       "variables": []
     },
     {
@@ -1047,6 +1102,17 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-granatapfel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "5f07b1bffbab4c30c271cfdd1d8fe36dacf5e6a84b3cf2c9513f9be2a0c116d8",
+      "source": "9cf421145cdfd9564fe3cabe19773c73e0f078c435f2358d995bccb7df3c8f7b",
+      "text": "Granada",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-hagia-sophia.name",
       "kind": "name",
       "origin": "ai",
@@ -1062,9 +1128,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "f10e3043244c8c823cab83947ef8be766c9c368252c5538760abf4e11673c9a9",
+      "review": "5d9c124592574ef2b6ba55c7e85b23dbdf3255abe56a51fb1f89806b350ce8b9",
       "source": "a478c3b10ee6989fd01418c309343dc16025d2352a19e120138cbe45ac6f851f",
-      "text": "Halo-Halo",
+      "text": "Halo-halo",
       "variables": []
     },
     {
@@ -1095,9 +1161,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "64d648651d78c0495c8288ada3abb524e115fe240f9492ac2ed7e85b46e6ab60",
+      "review": "b5b910b9dac4b8b1aa0db0152080898478573a58616a3a505910b8ad1c8af5f6",
       "source": "3cc71358f5f399f4e932ee6e1b5e5d8809ad2368e5b716b62b71b81dcba3b763",
-      "text": "Himeji-jō",
+      "text": "Castillo de Himeji",
       "variables": []
     },
     {
@@ -1135,6 +1201,17 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-jebena.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "809737e82d52c38d70e585b8efb748aa321ae089c5e423eb08d43f4ffbc6ad38",
+      "source": "4a9a2c351479223c7228b01f8e26fd26cd3a99dd23ff9e20db6ae79a5499a49c",
+      "text": "Jebena",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-jeepney.name",
       "kind": "name",
       "origin": "ai",
@@ -1142,6 +1219,17 @@
       "review": "cf84d4701fba02d06c02efd9c68d70440255b274418efcc42e6d70458c3f994c",
       "source": "f94427f5177801c9805cda39ff320078b489cc0e2a5d1e8bff076e2a254bfa82",
       "text": "Jeepney",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jerk-grill.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "9882b648ed2346148c74781d4a5f0017b91b16fda7aa87b7ddf1be3bb9b4dfec",
+      "source": "a4ade2761cd099c8c99b7a0e4338ce9350f3311e53eb33827fbef226ddb19836",
+      "text": "Parrilla de jerk",
       "variables": []
     },
     {
@@ -1205,9 +1293,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "8f2aa9794b68690e70b35c0c02306926e0aa75c444cf781d81d029d81c90ad2f",
+      "review": "7409152277a926a7f47413ecebabb96428890c06e9c6479c32972c07db9b758b",
       "source": "e02bbeba2fa51da40b7ab0be44f955395d342735bb3c658395f3830a51a1d18c",
-      "text": "Avutarda hubara",
+      "text": "Avutarda hubara africana",
       "variables": []
     },
     {
@@ -1216,9 +1304,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "b5b777107858ce2ab22c9edade701f92b3aecb424a3133a524453113018dee46",
+      "review": "7766bd60e60187b7cb64a73ab24ff60c63174ac018a4408a5107029f53d82ba7",
       "source": "47fb54584c57dabd2f6fbbed8a90b218c3999ad8590fe5433b8022420898a09d",
-      "text": "Grulla",
+      "text": "Grulla común",
       "variables": []
     },
     {
@@ -1249,9 +1337,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "dfecfdc54643b98be623f77615238d6d6c9240e25772367f554fb7fb59ba4981",
+      "review": "a2943e284874176a8742090c5c1b81b6e816cab019bace1b45349dc8ba3095f2",
       "source": "eed5c710d9ace9568fc7e9e0347abb6863d2cf63b0cd105a56807acb58053104",
-      "text": "Lucha libre",
+      "text": "Máscara de luchador",
       "variables": []
     },
     {
@@ -1282,9 +1370,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "b7b885343a16d801c7206f411070c2a04aa871b46f8573b094c7c7d69b287f02",
+      "review": "ab80c178bed19006e8d955e9c923cfc78db73a9e5823256e64dba71ff990d3a9",
       "source": "10e7f5897d5dd6f42d390dfad6af96ee50cf07854ae20cf6b5d961bf0eb73084",
-      "text": "Rollo de maki",
+      "text": "Maki",
       "variables": []
     },
     {
@@ -1370,9 +1458,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "392e2d4303eac15e83a119f8a39d6c2602084b3ae634e17e80ef74e445664302",
+      "review": "a281ae56aef01e5d6676dd2587ca8e67cdcf44b9c2d754eccb62f8eaf975547b",
       "source": "97a3d9b959dcb08de9b1e4579ad12d3cf897cd3b6104698250c7240a592e8624",
-      "text": "Cálao",
+      "text": "Cálao rinoceronte",
       "variables": []
     },
     {
@@ -1381,9 +1469,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "da21d6c0f92a77eb1e715cc038c6e3e65d7ccc7af31d42f644b7f74c04b18ca1",
+      "review": "634a1d58d8944119ae155518f835a8ec7985456c03802062492367ca7b7863b3",
       "source": "818c6b81c26e78ddc47c57d011716757f15e4037b1e62197097a6587759ab2de",
-      "text": "Nasi Lemak",
+      "text": "Nasi lemak",
       "variables": []
     },
     {
@@ -1458,9 +1546,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "8c58d35fe11a79f301cbcc6d9989e3758981c11e1bbd3ed07fc7c0af2a62f8ff",
+      "review": "508dc8f57cd00b6fb3b37524dd6a324674611a31f87802184890e3ab6a74aa71",
       "source": "e3045fea1d1c1d5f2ab9998792345490bac9095e74d45e5e60a4c435181f41c7",
-      "text": "Órice",
+      "text": "Órice del Cabo",
       "variables": []
     },
     {
@@ -1579,9 +1667,20 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "8feab24f9e50c1a4fdca13dd02158e059c67976258d338ceba0f9ae9a6666f29",
+      "review": "ba4a8c0ec0b74062f1ce0f778adf3ef6e2187f19874f9e49c88529c07a80e3c0",
       "source": "1914092954847ed4bda6ad06d28ce02b50f6ff20a8af9574643f959d7d786334",
-      "text": "Weta gigante",
+      "text": "Wētā gigante",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-riffmanta.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "3f900b5ac76ca7a92a1981ae6bcda593de5c1a517d6de6464d1b6a7200448eee",
+      "source": "3d3b374595bfcb4e0d4fae7967883c97ee22135e62325b7d66f4a1d49926c44b",
+      "text": "Manta de arrecife",
       "variables": []
     },
     {
@@ -1667,9 +1766,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "a8d1e32cd6466ea84970ea3fa6569e312644bcbbd01fd19e9e086530f1567bb4",
+      "review": "2aa757dbcb58f472306ad320cc424adfd6a564dd09e59e1845f3c33b2de86fd7",
       "source": "e691fc8d75ef645d019cceb1103824532b163454e165160b66dced26161e4a48",
-      "text": "Sepak Takraw",
+      "text": "Sepak takraw",
       "variables": []
     },
     {
@@ -1876,9 +1975,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "1751759d44e88852594ffcefad35b5e3cdf0ddc298df0c341d2c88532cbcf46a",
+      "review": "78d05f03da90c3db35a59985ef6eaded8c4cb41f016ebdbc5bcc7b98ffbda46e",
       "source": "e13a85ca008b9919cf6675e3577218c8ac35deddbb175a0aa7c2746393a2b751",
-      "text": "Error de activación local. Concilia los datos protegidos o vuelve a iniciar sesión.",
+      "text": "No se ha podido activar el perfil en este dispositivo. Compara los datos protegidos o vuelve a iniciar sesión.",
       "variables": []
     },
     {
@@ -1898,9 +1997,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "78f29787379428669a9ab4508478ca2f65a4b40a302c4666cfb31efe5ddaf705",
+      "review": "e86b586677088cf92cf11ab5c3c6a8b30709164b2ecd4b51dc648dcace5255fe",
       "source": "5933a28f9f9ae0ffcf9e46c42a778869f62de30d89c5b29fe87d869240366cd3",
-      "text": "La vinculación local del dispositivo es incoherente. Comprueba los datos protegidos.",
+      "text": "La vinculación de este dispositivo no es válida. Revisa los datos protegidos.",
       "variables": []
     },
     {
@@ -1920,9 +2019,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "eed700e25f40a146e73201ea6b6995b4879f08a056dd8fcadc2930cd23839c2c",
+      "review": "c3993af12b7b1ec0b908973b1b8b669e97bb1660d69f2c7acc2b2a19d1fe1944",
       "source": "b071809ac1f93f9bb1a13a69c7ceedd327228cfac26c322d6a0f04c8f277b4a2",
-      "text": "Conciliación de datos verificada. Confirma la recuperación.",
+      "text": "Comparación completada. Confirma la recuperación.",
       "variables": []
     },
     {
@@ -1942,9 +2041,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f2f33c664f1c2dfcae63b83dee72becc92aa78f1b66e21cf1742b186bfd0b6c6",
+      "review": "da8f7426289d724721acc40b2ae07a616823eb4fc2b4048fd5a7c481f027c85c",
       "source": "505fe11dfa02cb3a5f57ce7a2956758ba1c06c3129001008122b097e8c1b8ad4",
-      "text": "Cuenta creada, pero ha fallado la activación local. Concilia los datos protegidos o vuelve a iniciar sesión.",
+      "text": "Cuenta creada. No se ha podido activar el perfil en este dispositivo. Compara los datos protegidos o vuelve a iniciar sesión.",
       "variables": []
     },
     {
@@ -2041,9 +2140,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "febd7d7ecbd5e02082c29a5f70bd8d46e2166dfbe7302ffca99ffe33e9533663",
+      "review": "f93821da793ac901e4ceb0f53ae1e9c1535cfbc31a58c7b183076623b4a376f1",
       "source": "4b085e2d8da0ccb1a2d45dfbe2f6b423bafe65df24e334ec6c490ba9fcc1c66c",
-      "text": "La contraseña debe contener entre 8 y 128 puntos de código Unicode.",
+      "text": "La contraseña debe tener entre 8 y 128 caracteres.",
       "variables": []
     },
     {
@@ -2063,9 +2162,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "b121fbd9f095bd3435b44540987ce5370309071a1373cff874e53a4cc5772af2",
+      "review": "b0a2a2860f69f66ff27196055e0694987685df9918026e890159628b4eee6358",
       "source": "6c68856280f8391534183ed6e55dfbc9a39fd1a4af98af61bbc9d57ab21b474f",
-      "text": "Sesión local cerrada. Confirmación del servidor pendiente.",
+      "text": "Has cerrado sesión en este dispositivo. Falta la confirmación del servidor.",
       "variables": []
     },
     {
@@ -2107,9 +2206,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f798a91f4e649b4bf425a3bd5ddd76d1e7bfdeaf9dc68e25642869b5ea953d79",
+      "review": "b850804adb34d007798c6bf4a866dd8276788ec9bbd0718f43894357805203ed",
       "source": "ed3d3448c856d91cd78a53609f7e4f4dcece8ef478811eded1fb9f465ec1595f",
-      "text": "No se ha podido guardar de forma persistente el cierre de sesión local. Vuelve a intentarlo.",
+      "text": "No se ha podido guardar el cierre de sesión en este dispositivo. Vuelve a intentarlo.",
       "variables": []
     },
     {
@@ -2162,9 +2261,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "6c4ed70921c23110e4ed1c7290244633093d1ce78d1b33f8487a3d78a803be29",
+      "review": "6cbdd96fdd9c40d22d67f061abeeb6b4449e14af41c1768b186046c624889a63",
       "source": "4e005c304eae81b63e7079aeda6d652bfdbccad70c17dfb3160e54a319a19064",
-      "text": "Recuperación pendiente. Vuelve a conciliar los originales conservados.",
+      "text": "Recuperación pendiente. Vuelve a comparar los datos originales conservados.",
       "variables": []
     },
     {
@@ -2228,9 +2327,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "732f41a38c192ae76038da1d8fef936ff15e9a3b2a6c13eedc2953abc2a4ec65",
+      "review": "233c5626b0ca2de21049dd7450d8964f9f1d5d131c3c69609db4a89619d19b1b",
       "source": "62bf5337c18a89420fc6d71977b75c32321c06fbcd5e830a7bfb262c12efb21f",
-      "text": "Reanudación en curso…",
+      "text": "Recuperando el perfil…",
       "variables": []
     },
     {
@@ -2239,9 +2338,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f463833b025476a14513b538e40bc763773e2951e1e53a2a2c4bcdea3c8b2bbd",
+      "review": "5acb38cbf98071b24acb01c8286b61baabd079a596ed8414c4919d36c252b8fe",
       "source": "164f93290af0e18eedff319d83d161fe0f9cbd269652c0fac4cfcc170aa80362",
-      "text": "El servicio de cuentas requiere una nueva conciliación. Vuelve a iniciar sesión.",
+      "text": "El servicio de cuentas necesita volver a comparar los datos. Inicia sesión de nuevo.",
       "variables": []
     },
     {
@@ -2261,9 +2360,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "5f89db9c3101c752990eadb0cd88f5344dc75c0694865121633973bec04c6c54",
+      "review": "acabeb5c0d975411f8410b90370d61e7b99e785a6e7b1bad396d9be7cc2422dc",
       "source": "b412fac3bc997d13f97e1315fc74a7a97e6b64f1c8d90db04eb60e9bcae5f94e",
-      "text": "Servicio de cuentas inaccesible. Comprueba la conexión y vuelve a intentarlo.",
+      "text": "No se ha podido conectar con el servicio de cuentas. Comprueba tu conexión y vuelve a intentarlo.",
       "variables": []
     },
     {
@@ -2272,9 +2371,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8629de2659cacb48b652e80718b91f51fe2109776acaf6f058040c63d9d9e1e2",
+      "review": "60258ac9e4766cf444cedba495878d525216f7cef5594bffe4301e369b5c1683",
       "source": "c38a3736fcd7551f906c8aefcf1a2d3707b7cbf27d17533fe55442ef84dc230f",
-      "text": "Sesión local cerrada. Cierre de sesión en el servidor sin confirmar.",
+      "text": "Has cerrado sesión en este dispositivo. El servidor no ha confirmado el cierre de sesión.",
       "variables": []
     },
     {
@@ -2294,9 +2393,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "73177cdbd6dd7552a6f5d3449e9f4f071d70c64a66b9f1723d2267fceebb6633",
+      "review": "769466361893f3e783e236ca7e8b5f2dc1e5165c1df79cfac13c3c92114d3511",
       "source": "a6157a80e55f0ad6bc28219ba82871ada078dce422698e5be0041cdec61e52a6",
-      "text": "La base de edición de los datos antiguos requiere una conciliación.",
+      "text": "Hay que comparar la versión de partida de los datos antiguos con los datos actuales.",
       "variables": []
     },
     {
@@ -2327,9 +2426,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f0cb5796f2c481b83c4625d2ced086c211532b754913a18ded2ca5262c88d991",
+      "review": "2cdc89b3e88ff2efb58e89a17059ef86dd1b75ff50f94688a7ba34089a8505e6",
       "source": "d5b6bc9af214c99b2e3f2762ec95521e82fee7bc91decc5469e1c8484ea314b3",
-      "text": "La generación del servidor ha cambiado. Se requiere una conciliación de datos.",
+      "text": "El servidor usa una nueva versión de los datos. Hay que volver a compararlos con los de este dispositivo.",
       "variables": []
     },
     {
@@ -2360,9 +2459,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "6ac5e3c913d18df04c5eddee862826b22722317539fc6fb21148afde6bfa3601",
+      "review": "ee7e8c5373912f56db65fe61975590dce42cbf6791ca468f23ed077950d18098",
       "source": "190570d345421074214d8502b08442598a3eaae414a98399a1f121041c6e757a",
-      "text": "Los datos del perfil requieren una conciliación.",
+      "text": "Hay que comparar los datos del perfil con los del servidor.",
       "variables": []
     },
     {
@@ -2371,9 +2470,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "b9e75838ef107d8f22ae35d344498b0d6dd207228cd2e803a12841d5ce6e746d",
+      "review": "b0749e277831eb20dfcc86d496a04f2c207e3ac4121ecbe36e38b0b74c784d13",
       "source": "c715b3fbb43f27782822a15d58f909af22863177d5f6c4b9f4970ec2559fcae0",
-      "text": "Registro sin confirmar. Se requiere una reanudación.",
+      "text": "El registro sigue sin confirmar. Hay que reanudar la recuperación.",
       "variables": []
     },
     {
@@ -2382,9 +2481,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "4baff81b77a346c4efa73ff63d15fe3e2ede5cea4f93201aed777d78713cf838",
+      "review": "8fc220e1602e2bf0c8ff4b659919c39aefd6657f7d9cdbcb67b602d0c0cfc823",
       "source": "704e7ef7e8c051092a0607d417610ec7b9679f0a05d8eccb14a15ef207118056",
-      "text": "Registro de sincronización antiguo. La solicitud original requiere una conciliación de datos.",
+      "text": "El registro de sincronización es antiguo. Hay que comparar los datos de la solicitud original.",
       "variables": []
     },
     {
@@ -2393,9 +2492,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "aad74a2fddebbdfa4e48f8399e00155eeb144c673f773b256fe2423c55b1de9e",
+      "review": "a730f5279746606509abf9b265c6bd65d7e318342c2c41910d3e62f48d161362",
       "source": "bfeb6f7edbad79c96a0a315bd530d003f6697aaa03ba153706e1a4902178dd72",
-      "text": "La secuencia del dispositivo requiere una conciliación.",
+      "text": "Hay que comparar los datos para verificar el orden de las operaciones de este dispositivo.",
       "variables": []
     },
     {
@@ -2464,9 +2563,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d51a79171f61df30666da9a49d67db62791b595278d1fe307e509cdd08fa6a01",
+      "review": "208e5641cf35bc84f50f96fd82d674cc6fafc1f470c2dd80091cd246879f3af5",
       "source": "0423ab8956043f84856268b2e96e93b160e40f8cf8cf2493263819b0f2e6ac89",
-      "text": "Cerrar el código",
+      "text": "Cerrar",
       "variables": []
     },
     {
@@ -2486,9 +2585,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9258f769dfcd16bfd2f135c59eeed3271860d4c6e828c97e1d573510136213b2",
+      "review": "86e14094379307cda02b1d97db9479527b529409e5444884071a8a40c835d5d7",
       "source": "fe6297081e55a3db60f61718a5013bbac1421fc4eea91d3fac44a3c9b0e21b47",
-      "text": "¿Confirmas la cancelación de esta solicitud de transferencia pendiente? La partida guardada se conserva localmente.",
+      "text": "¿Cancelar la solicitud de transferencia pendiente? Tu partida se conservará en este dispositivo.",
       "variables": []
     },
     {
@@ -2508,9 +2607,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "e0d66b207335febffbff0e9d881e2cf4c3bbb9ef7c6a2dd974c11ac50b4e4458",
+      "review": "c81b27aedf8fe1601c849094a81851206d77753f3363b71a79a17b1fb97c5f70",
       "source": "a73d31c267f91ae019b374ff2aa077920d56884cc7e14e055241734b8f7c211d",
-      "text": "Se ha perdido el identificador local del dispositivo. ¿Confirmas el registro de un nuevo dispositivo y la conciliación de los datos?",
+      "text": "Se ha perdido el identificador de este dispositivo. ¿Quieres registrarlo como un dispositivo nuevo y comparar los datos?",
       "variables": []
     },
     {
@@ -2530,9 +2629,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "10012326445e0e42ccd32fa7c65c01f8c27ad6f4ffc84517fd16319783e0ec6d",
+      "review": "10f3c680f4a1dfc273454ba2d921143fcc1f9dd010cf873fd576602b6aad4660",
       "source": "37ba998cbc8a250f2588f0cf24dc668b01a2cc409042b0b8efef0ccfb9d81fec",
-      "text": "{effect} ¿Guardar los originales y continuar con la reanudación?",
+      "text": "{effect} ¿Quieres guardar los datos originales y continuar con la recuperación?",
       "variables": [
         "effect"
       ]
@@ -2675,9 +2774,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "77198ffee708116cc4950463fad69ec0773b405c78bc7b6177053d605c0aad35",
+      "review": "283ce3c61f6e0d924ca0f887dd56bc4d832cdcff7bb9d7fbe4fe5187532be8bb",
       "source": "ceb68754a1a760689b2034a6c3e06fab93a8a9a9c26875267ae69f5a2388e927",
-      "text": "Abrir {name} en local",
+      "text": "Abrir {name} en este dispositivo",
       "variables": [
         "name"
       ]
@@ -2754,9 +2853,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "af638b5e9c7be88d0db46ad25eae8e420135af3a6be074a0888e331dc1d270b3",
+      "review": "76ba2eb61a6399c860aeff24707feddb07ea5256e9b66f0947f74e35e22fe11c",
       "source": "84cd92f5cccaec09bbbbf3882cc42429f4b0a1b55ccf6cadeb21568835e0347b",
-      "text": "Al menos 8 caracteres",
+      "text": "De 8 a 128 caracteres. Algunos símbolos cuentan como varios caracteres Unicode.",
       "variables": []
     },
     {
@@ -2813,9 +2912,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "0aee64da4c65f3547958ce722852bce736d62605513fddaf47212028db22d6c2",
+      "review": "84a691e1ac296b37fba2449d6905ad1b5348d3edf41e101cf264d97a45c2f19c",
       "source": "3b7a137e9c8517c2e39b1d447903f5d6fd5e3162afca6338dc072eee39c63095",
-      "text": "Conciliar los datos protegidos",
+      "text": "Comparar los datos protegidos",
       "variables": []
     },
     {
@@ -2857,9 +2956,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "c57479854e6f2698bdcd51b3d7a397c700ef55de1abe0cb6746795e919255372",
+      "review": "7639c4d850776cf92118a7a975f11a4ae37537007b0ad6744a00a74b5531ec31",
       "source": "2dbdee1ee65820bdf1d83e9f233cbe0590f4f698ded532d3d6868aa9bc034c29",
-      "text": "Comprueba el comprobante de cancelación.",
+      "text": "Verifica el comprobante de cancelación.",
       "variables": []
     },
     {
@@ -2890,9 +2989,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "0cdda6b523af0280332603945a868af3798f8889c77105bcbde5bf8d5406971e",
+      "review": "b4ebf1dff734c057cffcdd68117d4913b22687d4109933de58ee8008af3f719e",
       "source": "019a688134dce3bacc47e09f20ca6635f5524b8681f8cddccda100ab8123cc97",
-      "text": "No se ha podido guardar de forma persistente la selección del perfil.",
+      "text": "No se ha podido guardar la selección del perfil.",
       "variables": []
     },
     {
@@ -2926,9 +3025,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ceee2178f74ddd9f21779993043a8c6d9faf694eda87f5e9e95ebbfed0cae7d7",
+      "review": "f64165f1589d33c1ebbf5567e77fda2c59a27d3ac55fbbe7d807fd95c57b7fbe",
       "source": "9d81dc6228c93970d02dd98617300dfbb2114c4e7aea5c62d0c32bfbb5c3540a",
-      "text": "Comprueba el comprobante del dispositivo.",
+      "text": "Verifica el comprobante del dispositivo.",
       "variables": []
     },
     {
@@ -2981,9 +3080,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "1c6452cb0f7a42d58e785374ef72bdd4a812c4192e1281c65b38603df960037b",
+      "review": "27e82ad38d446b7d504341d82c2d7bd58824f01221791474fb8cd17b45d853cc",
       "source": "acdbd43eaaddaa1919eec071993b52ecf6376c837861ca068cd5a1392ffa2483",
-      "text": "Comprueba la generación del servidor.",
+      "text": "Revisa la versión de los datos del servidor.",
       "variables": []
     },
     {
@@ -2992,9 +3091,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "929f7fc5bbda31412849cb0e8b37495895a5403494e1cbb3f505f3073f2b732c",
+      "review": "305416f18dc29fc778d445da24d57fe4e072a5cdd6015439d7cf185d43c5bdb4",
       "source": "32e3163b500b9a4dd557483c4cbccae67f1a501b0fc359bd72a683d0cf80b252",
-      "text": "Conciliación de datos pendiente.",
+      "text": "Comparación de datos pendiente.",
       "variables": []
     },
     {
@@ -3025,9 +3124,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8adb7fbb56b42f7e859b9c7a0b0c96b672e6a5d89b174449064091155a8f55ec",
+      "review": "5993989c80f07fe4eefa5c6a1fe46e3f3f775fdd850c2cebf5e3e82b655d648f",
       "source": "65e813e2e6ef65f554b684216f354c734883c74813e35f12e5e368628f618095",
-      "text": "Sin conexión · disponible en local",
+      "text": "Sin conexión · disponible en este dispositivo",
       "variables": []
     },
     {
@@ -3047,9 +3146,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "4b042d004e48baf725226e4ee60d0b202da181b47dd899f532e77a781939333b",
+      "review": "2eb480c8f750343dfb05f61499c4dc94ed0b84b79adb31f09ee353c059c76859",
       "source": "55ce783ea22113547440255a956fe0bb98aa23b1f953eec9ae815972939672c1",
-      "text": "Protocolo de sincronización no disponible · datos guardados en local",
+      "text": "Protocolo de sincronización no disponible · datos guardados en este dispositivo",
       "variables": []
     },
     {
@@ -3058,9 +3157,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "5c3e1e9b5fc90acb7d3af6a71d823d39fb910d0af7235d009d15164825ef0403",
+      "review": "26fe0bd46dac2f07a32210d1ea61d1504ee7ca80b332e515bf3ab7af068104e7",
       "source": "55e56fdce2ebb5a3bd708d1afa64088eada54ad52299f71758ae43e0d26ddc3d",
-      "text": "Comprueba el comprobante del servidor.",
+      "text": "Verifica el comprobante del servidor.",
       "variables": []
     },
     {
@@ -3327,9 +3426,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "295edb2802287ef7ada201ca3a6a9e47e6954cf6097a159ce7697e27c70bd7d6",
+      "review": "7b7c1d0e1b59fa5b6674f994b55d0178f6190d01ec4350e2fd3c6546b1dda46e",
       "source": "429fe202b324e2fe0edfc08d5952ebb2b6fefd9acaac6f010a7193280ddd5ecd",
-      "text": "El juego se ha cerrado debido a un error. Vuelve a cargar esta página.",
+      "text": "El juego se ha cerrado debido a un error. Recarga la página.",
       "variables": []
     },
     {
@@ -3338,9 +3437,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "e69adb47fabc9d2f1baa75aecc98a8b92345efda2b2324ead626a02895b455dd",
+      "review": "61fb0dd2faf63abbdba22943beca98cc0c48f686c84ee5620c7d6f9be2315f4b",
       "source": "d3e1c2b40607444c93f292c3f73e099b3049554818cdabc2268008e546b836e3",
-      "text": "El almacenamiento del navegador no está disponible. Permite que el sitio web guarde datos y vuelve a cargar la página.",
+      "text": "El almacenamiento del navegador no está disponible. Permite que el sitio guarde datos y recarga la página.",
       "variables": []
     },
     {
@@ -3349,9 +3448,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "a70dc7b56287cc009535582aa4e9c0d4e724fb31edcb842e4f508a2031b5d43d",
+      "review": "166582af339ec546de8c0eccfcb395be52f01d23384cc8aae93f87881d1a4267",
       "source": "48f65c4c04224bcbb6aeac039d28b50b0a7d7a1e04ba9d20ddc34c9936092d04",
-      "text": "El juego ha terminado. Vuelve a cargar esta página para reiniciarlo.",
+      "text": "El juego se ha cerrado. Recarga la página para abrirlo de nuevo.",
       "variables": []
     },
     {
@@ -3360,9 +3459,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ddceaa609a73e4661ea1ccf68d71ab174df348d6845d738b33cd2b7fbfbcf874",
+      "review": "350f7d210209168163589ccdcdeef4365a2de936e00f0833223d994608209e70",
       "source": "d58f54cca04ef478cb77a237d5facb68db4da500e8f0e783fdbe2ad5e457f934",
-      "text": "Error al iniciar el juego. Vuelve a cargar esta página.",
+      "text": "No se ha podido iniciar el juego. Recarga la página.",
       "variables": []
     },
     {
@@ -3382,9 +3481,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "e5f92bdc9acc8f3815cb0923840b3baca8f92ecb0cc554b0bda37cddfc52b4b7",
+      "review": "5ddbbb07a6585e83dbac3da7ea622b1cf84914a1812e316369777715677ab9ba",
       "source": "cf70893c218166972ac29b1a289792fe9edeb0a681643f552b4f6833cb440867",
-      "text": "Guía",
+      "text": "Guía del juego",
       "variables": []
     },
     {
@@ -3450,9 +3549,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "28e365a6c4174af7594c92905becbc330e4b1dd3c221fcfdf9c33fa53b35b363",
+      "review": "5504bc3027e01a1571e8a1e21fa0834aca5f9b1f0637decd93b18bb8aba41742",
       "source": "e475d9c3badb2b291094938c3aa2778e4cad04adf683af0e3624c075d59feea1",
-      "text": "{product} ya está abierto en otra pestaña. Ciérrala y vuelve a cargar esta página.",
+      "text": "{product} ya está abierto en otra pestaña. Ciérrala y recarga esta página.",
       "variables": [
         "product"
       ]
@@ -3476,9 +3575,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "1b54b24037d10be2674d3b8b734c3692eff16840c57de20ed3ae45059b93184c",
+      "review": "e40f11866bb311f554286bfd1600ebe1118936002d7f5db507a252a92a1f4a7a",
       "source": "4816dcc91eae5416923723e34f390705e83c347b6880b0d8e048bdf6558b68e2",
-      "text": "La pantalla completa no está disponible en este navegador. Vuelve a cargar la página.",
+      "text": "La pantalla completa no está disponible en este navegador. Recarga la página.",
       "variables": []
     },
     {
@@ -3538,9 +3637,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8241939cc7fb9073d81cdf73ae26a886d639ede4d768775c4f36c0b079ec92eb",
+      "review": "345406bdbca5956776dd3cb3c5fdca5b15aa98b5ae8dc2f83c92b77ac15befd0",
       "source": "b9e25b3268c292b2b8f4da74e633a56b63a41eb5ea098ffe072a053eb87a358a",
-      "text": "Pista completa",
+      "text": "Secuencia completa",
       "variables": []
     },
     {
@@ -3588,9 +3687,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "95bd6605441dafda157b9aa47584542370fea70475ef51b6ba1b1caef08c0194",
+      "review": "3b3c56bba757a03cbb223c2229b318f5d5fac19d36ebd4e9db74bcbdde1f48e7",
       "source": "082b8efcbba95445c7ee6cd105abdc920a7a5bf8e2f0ce55d401ca754c652246",
-      "text": "Marcar casillas incorrectas",
+      "text": "Marcar las casillas incorrectas",
       "variables": []
     },
     {
@@ -3599,11 +3698,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "661e3eb931e253e80e9bcef34444524729edb6ca4b6aceaeb13895c79a923d0b",
+      "review": "41497c6b7cf9dcea31b025e672e511e0f085432e317150a5dcadacf8977a4e5c",
       "source": "3fb99a053216034138d83abdbcb21682edc3e1329a1a096a904f3886bc647ea9",
       "text": {
-        "one": "Comprobar errores · {count} uso restante",
-        "other": "Comprobar errores · {count} usos restantes"
+        "one": "Marcar errores · {count} uso restante",
+        "other": "Marcar errores · {count} usos restantes"
       },
       "variables": [
         "count"
@@ -3659,9 +3758,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ee34fa3e65ad5226700121fbd9b8d4b6c86eaea640365719538f4f05cff39ed7",
+      "review": "69dcc9278faece6de60896e344134b1dd92614ed21d693837a0cb2e85bebc3db",
       "source": "a4d65430930a5677edb128e61f8f096ef0ce331879b10134f3f36f7ca70c5016",
-      "text": "Revelar una casilla rellena al azar",
+      "text": "Rellenar una casilla al azar con el color correcto",
       "variables": []
     },
     {
@@ -3859,9 +3958,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "53eef1818d37528dd8ff76f80d617dde79506c6148ea84a41e0ded217346092f",
+      "review": "eb2e9411e1b027d5e6c98020517fbdcc8a679dd83ebeed95e4da40fa635f1c23",
       "source": "c3b29a6ceab232ff1cdcca45177fad94833931a0430047fefd1e49515aabf9bf",
-      "text": "¿Restablecer por completo {name}? Solo se modificará esta hoja.",
+      "text": "Se borrarán el progreso y el mejor resultado de {name}. Los demás puzles no se verán afectados.",
       "variables": [
         "name"
       ]
@@ -3872,9 +3971,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d7d99d8c751f8dc947a7545611f79f4d5a7a7cf8a07dcee3126753db7a98f288",
+      "review": "3003334288bc116de995c85873c05dac3ecf04f8f3cecf153c96835306360498",
       "source": "ecb033f4aa62b3523532083b9f2879f258ddd4e8adf7e2e0b4a3f6e16905bd15",
-      "text": "¿Restablecer el progreso?",
+      "text": "¿Borrar el progreso?",
       "variables": []
     },
     {
@@ -3883,9 +3982,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "67bdf79ec27a40231e6f727efc451aca41de183f6616249ee98a7faa6233f5c0",
+      "review": "4068b11e7047f79dcd2a0cd5098ac807a5031151ef85448919761d773579a148",
       "source": "67b63c8699aec68bb285abb32ab44b1f755f8f702558e0f9cffe69887a837602",
-      "text": "¿Volver a empezar {name}? Se conservará el mejor resultado.",
+      "text": "¿Quieres volver a empezar {name}? Conservarás tu mejor resultado.",
       "variables": [
         "name"
       ]
@@ -3907,9 +4006,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "cffee8e4df609136f761797a8b22214d6ff5f3381bc6d38ce89016187f9c7ef8",
+      "review": "0d6a0cae49347a484975cf885f91564b063d79928f68a10543038d68cab811bd",
       "source": "aafc78cdcfc067ea3b14f94d2d631286ca142b5eb2946fde40c256280bf67a3d",
-      "text": "El puzle revisado empieza de nuevo. Se ha restablecido su progreso anterior.",
+      "text": "Hemos actualizado este puzle. El progreso anterior ya no es compatible y tendrás que empezar de nuevo.",
       "variables": []
     },
     {
@@ -3929,9 +4028,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f0db9df25d98b11a7cf1d25573dad9481bcdf51b9270dba5b6bc1c6d19fe2276",
+      "review": "a9084070e1dcc8cf47077a83b176dee4f315f1b99892822a793657fdeddb12d9",
       "source": "98f3e67772f20d7e432bfa67979f7f1fdc47109974fb3c2a5aa667573abece10",
-      "text": "Puzle revisado",
+      "text": "Puzle actualizado",
       "variables": []
     },
     {
@@ -3951,9 +4050,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "2930850b7928c696eba490e39a8bdfa9a132a0807f90707e2a702b9694b75e45",
+      "review": "ebe5e71a0733c2be1f8300465ce4e2b007d0850782ec571453d65d347f47f7cf",
       "source": "e8ad76cc6b4b8bf24763bf086c8cf2209d2842d252d218c4d1a0220eb27a22d6",
-      "text": "Error al guardar en el navegador. No lo cierres. Vuelve a intentar guardar.",
+      "text": "No se ha podido guardar la partida en el navegador. No cierres esta pestaña. Vuelve a intentarlo.",
       "variables": []
     },
     {
@@ -4021,9 +4120,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8d8a56e44fbed3b9c51423515b7642c39ac703208392e1f9a9d17ec5c84a2b69",
+      "review": "4412a1f74743ab6e76d6041e158e48f172892171c2b14217c4136e4884cec07a",
       "source": "8a2322a38f1779a581b8f4b2b3fb250ddd9e4f1263143651ffbdb4a19e157b8e",
-      "text": "Goma (R) · borrar marcas",
+      "text": "Goma (R) · Borra las marcas",
       "variables": []
     },
     {
@@ -4032,9 +4131,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "e51bbdaf90c803632066e1fb5fea50cc136902b9d6a4785369c77537b8fc5514",
+      "review": "7f1c7bf9921df89e82fe12527c451bb52fc62a22528c502131a1bf86808c4c8f",
       "source": "bf67d4dff9b9b0d91c42039a05dc9783e2e51e1fe68bf8b7a68e9f3e9548865e",
-      "text": "Rellenar (F) · clic izquierdo para colorear, derecho para marcar como vacía",
+      "text": "Lápiz (F) · Clic izquierdo para colorear y derecho para marcar la casilla como vacía",
       "variables": []
     },
     {
@@ -4043,9 +4142,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "90d09e1ee5462404bd5407e714ff9efd9bb27d6bbbb15a70f5d5a6500c45231c",
+      "review": "364b5e48042eda30a689085b09fa69a3b0aa053b896095cbcff9c14369256737",
       "source": "2f6b5e962487c0f7ee81468208e29d6d8fd23702800f94ee0e00c2820afb71bc",
-      "text": "Reducir la cuadrícula",
+      "text": "Alejar",
       "variables": []
     },
     {
@@ -4054,9 +4153,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "19ed4ec2662856df3009ef31e22f57548fb4e3804323634dc73f3085aac52055",
+      "review": "d8de75780cb79e332f205b556df1ebbc8585c68fb918b56bc9bfa710ec9ca1ea",
       "source": "db37af7a3c89cd5a6d8b65de96efd3da254eeaa8cabe087c3537054c015b5201",
-      "text": "Ampliar la cuadrícula",
+      "text": "Acercar",
       "variables": []
     },
     {
@@ -4065,9 +4164,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "b8f7c3c8ea7f656e811881f04a06c62648cf9cc7e286c24b56604cbc2cce9e83",
+      "review": "b2a48e54fbd7d38544abe3c18de93d152b7b7a0fc7323bc65fb4fdd5e4b05032",
       "source": "ef65ae25d057a4c1a88b458c9aa7d0e2ac6b8fd42d5c760f336f4f8aaaffb535",
-      "text": "Rehacer el trazo deshecho (Ctrl+Y o Ctrl+Mayús+Z)",
+      "text": "Rehacer (Ctrl+Y o Ctrl+Mayús+Z)",
       "variables": []
     },
     {
@@ -4076,9 +4175,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3870b3f3131aafe9dd1897c1084f201d2832345a2143a341f39b6350fda2454b",
+      "review": "896b4788bbeca33dc77b234898f7795c9211091b605249414b6db74f4ee494c5",
       "source": "cc98f0acb2f029ebd57d1b18570ea825b6c2c2d2e9d223382692ba2679c54f77",
-      "text": "Deshacer el último trazo (Ctrl+Z)",
+      "text": "Deshacer (Ctrl+Z)",
       "variables": []
     },
     {
