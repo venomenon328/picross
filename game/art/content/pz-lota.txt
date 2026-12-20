@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Illustration im Auftrag
+changes: Unveränderte Originaldatei aus der Bildgenerierung.
+source: Native OpenAI ImageGen-Bildgenerierung für Lota; keine fremde Bildvorlage verwendet.
+usage_basis: Eigenständige Auftragsgenerierung zur Nutzung im Picross-Projekt gemäß den Nutzungsbedingungen des Bildgenerierungsdienstes.
