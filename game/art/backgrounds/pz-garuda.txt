@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag für Picross
+changes: Eigenes generiertes Original bytegleich übernommen; fertige HG31-Ableitung ausschließlich proportional mit dem vorhandenen HP-W2-Helfer.
+source: Native 3:1-Graphit-Kontextzeichnung nach dem Garuda-Kontextbriefing, ohne fremde Bilddateien.
+usage_basis: Auftragsgenerierung eigener Bildinhalte nach OpenAI Europe Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).
