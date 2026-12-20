@@ -1,0 +1,4 @@
+author: KI-generierte Illustration (OpenAI-Bildgenerierung im Auftrag des Projekteigentümers)
+changes: Die beiden zuvor transparenten Sternöffnungen sind als goldgelbe, gemalte Flächen gefüllt; Original-PNG des neuen Edits mit erhaltenem transparentem Außenbereich.
+source: Native OpenAI-Bildbearbeitung der eigenen gebundenen Abschlussbilddatei reveal-1 auf ausdrücklichen Korrekturauftrag.
+usage_basis: Für diesen Picross-Auftrag neu generierter Output; Nutzungsgrundlage gemäß OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).
