@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from . import ci_production_plan as plans, production_git_workspace as ws, publish_git
-from .puzzle_production import authoring_builder, catalog_io as io, catalog_integration, current_authoring as current
+from .puzzle_production import authoring_builder, categories, catalog_io as io, catalog_integration, current_authoring as current
 from .puzzle_production import current_tools
 from .puzzle_production.authoring_package import require
 from .puzzle_production.contract import digest, exact_keys
@@ -211,10 +211,23 @@ def step4(req, job, root, scratch):
     return {'backgrounds': list(offers)}
 
 
+def complete_category(draft, category):
+    """An explicit missing-category decision leaves the creative selections unchanged."""
+    require(draft['category_id'] is None, 'Category already bound')
+    require(isinstance(category, str) and categories.ID.fullmatch(category), 'Invalid explicit final category')
+    draft['category_id'] = category
+    if 'info' in draft:
+        draft['info']['subject'] = current.notes.subject(draft)
+        draft['info']['generation'] += 1
+    draft['decisions'] = [d for d in draft['decisions'] if d['scope'] not in ('final', 'integration')]
+
+
 def final_decisions(req, job):
     require(job['operation'] == 'production' and job['state'] in
             ('background_review', 'content_ready', 'editorially_approved'), 'Expected a selected raster for finalization')
     draft = deepcopy(job)
+    if 'category_id' in req['input']:
+        complete_category(draft, req['input']['category_id'])
     selection = req['input']['background']
     if selection is not None:
         require(draft['selected']['background'] in (None, selection), 'Changed prior background choice')

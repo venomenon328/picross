@@ -21,6 +21,7 @@ function rememberSelection(id){
 }
 function selectedId(){return active?.puzzle_id||localSelection;}
 function boundFinal(row){
+ if(row?.replaceable&&active?.commit===row.replacement_selection?.work&&intent.replaceFinal===row.job)return false;
  const basis=row?.replace_basis;
  return row&&!(basis&&active&&listing?.remote_confirmed&&active.source==='remote'&&
   active.ref==='content/pw/'+row.job&&(active.commit!==basis[1]||listing.completion.main_commit!==basis[0]));
@@ -147,7 +148,7 @@ function updatePrompt(){
  const local=$('localFinal');
  if(local){
   local.disabled=true;
-  local.textContent=detail?.facts.state==='editorially_approved'?
+  local.textContent=intent.replaceFinal?'Neuen Schlussauftrag verbindlich erteilen':detail?.facts.state==='editorially_approved'?
    (personal.merge?'Abgenommene Lieferung integrieren und abschließen':'Draft-PR für abgenommene Lieferung vorbereiten'):personal.merge?'Endabnahme erteilen, integrieren und abschließen':'Endabnahme erteilen und Draft-PR vorbereiten';
  }
  try{
@@ -156,6 +157,7 @@ function updatePrompt(){
   if(route.error)throw Error(route.error);
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor dem Auftrag die Quellen erfolgreich aktualisieren.');
   if(final){
+   if($('finalCategory')&&!$('finalCategory').value)throw Error('Kategorie vor der Endabnahme wählen.');
    if($('approveGerman')&&!$('approveGerman').checked)
     throw Error('Deutschen Text, Bild und Belege prüfen und diese Fassung freigeben.');
    const images=PW.finalAssets(detail,intent);
@@ -189,7 +191,7 @@ function updatePrompt(){
   if(detail&&pending){
    button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
   }
-  button.disabled=starting;
+  button.disabled=starting||Boolean($('finalCategory'))||Boolean(intent.replaceFinal);
   if(local)local.disabled=boundFinal(finalRows.find(row=>row.job===selectedId()))||!final||starting||!$('finalAuth').value;
   status.textContent=final?(personal.merge?'Auftrag bis main und Produktionsabschluss – nach erfüllten Pflichtgates.':'Auftrag bis Draft-PR – kein Merge.'):'';
   status.className='hint';
@@ -486,7 +488,19 @@ function workflow(view,value){
   const label=node('label'),merge=node('input');merge.type='checkbox';merge.id='finalMerge';merge.checked=personal.merge;
   merge.onchange=()=>{personal.merge=merge.checked;saveOptions();updatePrompt();};
   label.append(merge,node('span',' Nach erfüllten Pflichtgates nach main mergen und Produktion abschließen'));
-  if(['content_ready','background_review'].includes(value.facts.state)&&value.facts.originals?.record?.info){
+  const finalRecord=value.facts.originals?.record;
+  if(value.facts.state!=='registered'&&finalRecord?.category_id===null){
+   const category=node('select');category.id='finalCategory';
+   const empty=node('option','Kategorie wählen');empty.value='';category.append(empty);
+   for(const c of listing?.categories||[]){const o=node('option',c.name);o.value=c.id;category.append(o);}
+   // Explicit owner decision (20.12.2026), bound to the exact open production generation.
+   const agreed=value.puzzle_id==='pz-tibetische-gebetsfahnen'&&value.commit==='1e652bc45d3418fedb5f1e4c6e2a738be5f0f61c'?'mythen-fantasie':'';
+   category.value=intent.categoryId||agreed;
+   category.onchange=()=>{intent.categoryId=category.value;if($('approveGerman'))$('approveGerman').checked=false;updatePrompt();};
+   const field=node('label','Kategorie für die Endabnahme');field.append(category);scope.append(field,
+    node('p','Fehlende Kategorie ergänzen. Die bisherige Bild- und Rasterauswahl bleibt erhalten. Lokale Endabnahme erforderlich.','hint'));
+  }
+  if(value.facts.state!=='registered'&&finalRecord?.info){
    const approval=node('label'),check=node('input');
    check.type='checkbox';check.id='approveGerman';check.onchange=updatePrompt;
    approval.append(check,node('span',' Bild, Name, Kategorie, Text und Belege geprüft · diese deutsche Fassung freigeben'));
@@ -509,7 +523,9 @@ function workflow(view,value){
     starting=true;updatePrompt();
     try{
      await finalAction('start',{jid:source.id,...(detail.facts.originals?.record?.info?{editorial:detail.record.sha256}:{}),snapshot:listing.snapshot,background,
-      scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{})});
+      scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{}),
+      ...($('finalCategory')?{category_id:$('finalCategory').value}:{}),
+      ...(intent.replaceFinal?{replace:true}:{})});
     }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
     finally{starting=false;updatePrompt();}
    };
@@ -1629,7 +1645,7 @@ function renderFinal(){
   row?.resume&&row.message?'Für diesen früheren Fehler wurden keine Details gespeichert.':'';
  failure.hidden=!explanation;setText(failure,explanation);
  if(!row){
-  panel.open=false;panel.dataset.job='';$('resumeFinal').hidden=true;$('finalPR').hidden=true;
+  panel.open=false;panel.dataset.job='';$('resumeFinal').hidden=true;$('replaceFinal').hidden=true;$('finalPR').hidden=true;
   setText($('finalText'),'');setText($('finalSummary'),'');setText(source,'');
   return;
  }
@@ -1652,6 +1668,9 @@ function renderFinal(){
  const link=$('finalPR');link.hidden=!row.pr;
  if(row.pr){link.href='https://github.com/venomenon328/picross/pull/'+row.pr;setText(link,'Produkt-PR #'+row.pr);}
  $('resumeFinal').hidden=!row.resume;
+ $('replaceFinal').hidden=!row.replaceable||!active||!detail||!listing?.remote_confirmed||
+  active.commit!==row.replacement_selection?.work;
+ $('replaceFinal').textContent=intent.replaceFinal===row.job?'Neue Endentscheidung abbrechen':'Schlussauftrag neu erteilen';
 }
 function showFinal(rows){
  // A late pre-completion FINAL response must not reintroduce a completed ID.
@@ -1669,6 +1688,17 @@ $('copyDiagnosis').onclick=async()=>{
 $('copyFinal').onclick=async()=>{
  try{await navigator.clipboard.writeText($('finalText').textContent);}
  catch{error('Kopieren fehlgeschlagen. Protokolltext markieren und kopieren.');}
+};
+$('replaceFinal').onclick=()=>{
+ const row=finalRows.find(r=>r.job===selectedId());
+ if(!row?.replaceable||active?.commit!==row.replacement_selection?.work)return;
+ if(intent.replaceFinal===row.job){delete intent.replaceFinal;renderFinal();updatePrompt();return;}
+ const previous=row.replacement_selection;
+ intent.replaceFinal=row.job;intent.action='continue';intent.selection=previous.background;intent.kind='background';
+ intent.findings={...previous.findings};
+ if(previous.category_id&&$('finalCategory'))$('finalCategory').value=previous.category_id;
+ if($('approveGerman'))$('approveGerman').checked=false;
+ renderFinal();refreshFinalPreview();updatePrompt();
 };
 $('resumeFinal').onclick=async()=>{
  const job=selectedId();

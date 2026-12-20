@@ -34,7 +34,7 @@ def check_scope(job, scope):
     work_refs.require_new_job(job)
 
 
-def decision(job, record, main, head, checksum, choice, scope, auth, edits):
+def decision(job, record, main, head, checksum, choice, scope, auth, edits, category_id=None):
     check_scope(job, scope)
     require(auth in ('gh', 'env'), 'Anmeldung ausdrücklich wählen.')
     require(record['puzzle_id'] == job and record['operation'] == 'production' and
@@ -46,6 +46,9 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits):
     require(choice in ('none', 'standard') or any(a['role'] == 'background' and a['id'] == choice
             for a in record['assets']), 'Unbekannte Hintergrundwahl.')
     draft = deepcopy(record)
+    if category_id is not None:
+        from tools.production_remote_steps import complete_category
+        complete_category(draft, category_id)
     draft['selected']['background'] = choice
     now = datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
     declaration = {'actor': 'PW-Nutzer', 'timestamp_utc': now}
@@ -79,7 +82,8 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits):
             decisions.append(dict(scope=key, binding=binding, statement=statement, **declaration))
     request = remote.request(dict(format='pw-remote-v2', repository=pw.REPO, job=job, operation='step5',
         expected=head, record_sha256=checksum, tools=main, main=main, issue=None,
-        input=dict(background=choice, decisions=decisions, finding_decisions=findings)))
+        input=dict(background=choice, decisions=decisions, finding_decisions=findings,
+                   **({'category_id': category_id} if category_id is not None else {}))))
     return dict(format='pw-local-final-v1', request=request, execution=dict(scope=scope, **declaration),
                 auth=auth, step='publish', origin=None, work=None, product=None, base=main,
                 pr=None, ci=None, recovery=None, merge=None)
@@ -207,7 +211,7 @@ class Writer:
             _, db = ws.store_for(self.root, pw.REPO)
             try:
                 return self._advance(op, save, db, token)
-            except reader.BaseChanged:
+            except (reader.BaseChanged, pw.BasisAdvanced):
                 # A stale API response alone does not authorize a new basis.
                 check_main(db, op['base'])
                 raise
@@ -225,6 +229,29 @@ class Writer:
             require(evidence['message'] == origin_message(req, op['execution']), 'Abweichender Schlussauftrag.')
         if op['step'] == 'publish':
             op['phase'] = 'publish'
+            replacement = op.get('replacement')
+            if replacement:
+                require(replacement['request']['expected'] == req['expected'] and
+                        replacement['request']['record_sha256'] == req['record_sha256'],
+                        'Arbeitsgeneration für neuen Schlussauftrag verändert.')
+                require(git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected'] and
+                        git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) is None and
+                        prs.lookup(job) is None, 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                before = preparation.predecessor(req)
+                compatible(db, main, before)
+                with preparation.writer(self.root, req):
+                    preparation.rebind(self.root, req, main)
+                check_basis()
+                require(git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected'] and
+                        git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) is None and
+                        prs.lookup(job) is None, 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                history = {k: op[k] for k in ('events', 'diagnoses', 'automatic') if k in op}
+                replacement['request'].update(main=main, tools=main)
+                replacement['base'] = main
+                op.clear()
+                op.update(replacement, **history)
+                save()
+                return
             if main != req['main']:
                 work = git.remote_head(db, 'refs/heads/content/pw/' + job)
                 product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
