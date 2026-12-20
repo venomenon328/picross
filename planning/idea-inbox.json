@@ -367,6 +367,15 @@
       "status": "open",
       "updated_at": "2026-12-20T21:42:28Z"
     },
+    "d01ac405-7a06-4de3-aac1-bc60018ed8b9": {
+      "created_at": "2026-12-20T21:45:10Z",
+      "last_operation": null,
+      "name": "Krokodil",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-20T21:45:10Z"
+    },
     "dae3a525-f2c0-4dc7-9306-9fd581c2aa7c": {
       "created_at": "2026-12-08T18:45:23Z",
       "last_operation": {
