@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Kontextzeichnung im Auftrag des Nutzers
+changes: Unveränderte native PNG-Originaldatei der korrigierten Bildrunde; vollständige proportionale HG31-Ableitung auf 2304 × 768.
+source: Native Bildgenerierung und gezielte Korrektur aus eigenem Textbriefing in ChatGPT/Codex für Tres-Leches-Kuchen; keine fremden Bildvorlagen.
+usage_basis: Eigenproduktion aus Textbriefing. Output-Rechte gemäß OpenAI Europe Terms of Use, Abschnitt Inhalte (https://openai.com/policies/eu-terms-of-use/).
