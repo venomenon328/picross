@@ -1,0 +1,345 @@
+{
+  "added": {
+    "added_at": "2026-12-20T23:13:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T23:13:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1099348,
+      "file": "game/art/backgrounds/pz-drachenei.png",
+      "sha256": "a2a782505ffff340aab882f214e16ca88699cb697b21d8a7662447752752d8d0"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 5648,
+    "file": "game/data/content/pz-drachenei.json",
+    "sha256": "1daad6a9026ef16e520fbcc894ca3fec37a34f91f17db2deb2105fea58224743"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "3d995fab2f75ce50975bfb9d21bad65455ecc0ac45116d60c02d424192be3478",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          625,
+          62634
+        ],
+        "spans": 178,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "08127e9837376a0d2d3cbb743484d73ce7d82b9597b74af89fbc6532065bf599",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 151,
+        "cells": 352,
+        "clue_length_histogram": {
+          "1": 46,
+          "12": 1,
+          "14": 2,
+          "2": 54,
+          "3": 47,
+          "4": 23,
+          "5": 11,
+          "6": 4,
+          "7": 1,
+          "8": 1,
+          "9": 1
+        },
+        "colors": 5,
+        "geometric_slack": 172,
+        "height": 22,
+        "mandatory_gaps": 2,
+        "short_blocks": 100,
+        "total_clue_length": 530,
+        "total_clues": 191,
+        "width": 16
+      },
+      "trace_hash": "3023ad133812ec3e654331ea122d66a3c430ac42534073d2bb4003b1b741d10f"
+    },
+    "logic_binding": {
+      "matrix_hash": "92382e39b0705f44037c480592591135958834a1b37c234e86cb87022a2d283f"
+    },
+    "rating": {
+      "analysis_result_hash": "08127e9837376a0d2d3cbb743484d73ce7d82b9597b74af89fbc6532065bf599",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "b55d058eeaee2a91fbee24d209e3fc41c05689d27d326f8a406fbc602c24a543",
+      "result": {
+        "boundary_margin": [
+          2042556557,
+          45569993040
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1661,
+            3510
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            39,
+            430
+          ],
+          "geometry_workload": [
+            63,
+            752
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            625,
+            83512
+          ],
+          "search_peak": [
+            625,
+            83512
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            36756407,
+            56749680
+          ]
+        },
+        "display_score": "0.905178",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            625,
+            62634
+          ],
+          "spans": 178,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": true,
+        "score": [
+          41248936831,
+          45569993040
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.905178",
+            "level": 1,
+            "score": [
+              41248936831,
+              45569993040
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.855178",
+            "level": 1,
+            "score": [
+              38970437179,
+              45569993040
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.955178",
+            "level": 2,
+            "score": [
+              43527436483,
+              45569993040
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.903681",
+            "level": 1,
+            "score": [
+              41180728081,
+              45569993040
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.906674",
+            "level": 1,
+            "score": [
+              41317145581,
+              45569993040
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.775639",
+            "level": 1,
+            "score": [
+              6797280359,
+              8763460200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.034716",
+            "level": 2,
+            "score": [
+              4911668312,
+              4746874275
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 151,
+          "cells": 352,
+          "clue_length_histogram": {
+            "1": 46,
+            "12": 1,
+            "14": 2,
+            "2": 54,
+            "3": 47,
+            "4": 23,
+            "5": 11,
+            "6": 4,
+            "7": 1,
+            "8": 1,
+            "9": 1
+          },
+          "colors": 5,
+          "geometric_slack": 172,
+          "height": 22,
+          "mandatory_gaps": 2,
+          "short_blocks": 100,
+          "total_clue_length": 530,
+          "total_clues": 191,
+          "width": 16
+        }
+      },
+      "source": {
+        "bytes": 5648,
+        "definition_id": "pz-drachenei",
+        "engine_logic_hash": "3d995fab2f75ce50975bfb9d21bad65455ecc0ac45116d60c02d424192be3478",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "1daad6a9026ef16e520fbcc894ca3fec37a34f91f17db2deb2105fea58224743"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-drachenei",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-drachenei",
+        "image": {
+          "bytes": 3237220,
+          "file": "game/art/content/pz-drachenei.png",
+          "sha256": "aaf7e011cd4cf720261281f07fb2f428d8df150a4afea2233b2871d2b0d231d4"
+        },
+        "name": "Drachenei",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-drachenei",
+      "kind": "mixed",
+      "revision": "4d4a459aecd75e9de4ccaaede3c17487eb6bb0910480939ed9804d422ef84fc5",
+      "sources": [
+        {
+          "claim": "In mittelalterlichen europäischen Erzählungen treten Drachen häufig als feuerspeiende Ungeheuer auf.",
+          "locator": "https://www.amnh.org/explore/ology/anthropology/whats-this-mythic-creatures",
+          "title": "American Museum of Natural History – What’s This? Mythic Creatures (A Wise Dragon)"
+        },
+        {
+          "claim": "Kubakrokodile durchbrechen die Eierschale mit einem spezialisierten Eizahn. Tierpfleger hörten die Jungtiere vor dem Schlupf im Ei zirpen.",
+          "locator": "https://nationalzoo.si.edu/animals/news/croc-and-gator-blog-aug-26-2015",
+          "title": "Lauren Augustine, Smithsonian’s National Zoo – The Croc and Gator Blog Aug 26, 2015"
+        }
+      ],
+      "version": "4a86abb845e6117d681022e1bf60602a92c88d32fb9d08b9cc8bd0560f999845"
+    },
+    "player": {
+      "id": "pz-drachenei",
+      "revision": "4d4a459aecd75e9de4ccaaede3c17487eb6bb0910480939ed9804d422ef84fc5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-drachenei.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Drachenei ist in Fantasiegeschichten die Kinderstube eines Fabelwesens. In mittelalterlichen europäischen Erzählungen speien Drachen häufig Feuer. Beim Schlupf gibt es sogar in der Natur erstaunliche Tricks: Junge Kubakrokodile öffnen ihre Eierschale mit einem besonderen Eizahn. Tierpfleger konnten die Kleinen bereits im Ei zirpen hören. Ob ein Drachenbaby wohl zuerst fiept oder einen winzigen Funken niest?",
+        "variables": []
+      },
+      "version": "4a86abb845e6117d681022e1bf60602a92c88d32fb9d08b9cc8bd0560f999845"
+    }
+  },
+  "mode": "color",
+  "name": "Drachenei",
+  "reveal": {
+    "asset": {
+      "bytes": 3237220,
+      "file": "game/art/content/pz-drachenei.png",
+      "sha256": "aaf7e011cd4cf720261281f07fb2f428d8df150a4afea2233b2871d2b0d231d4"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22655,
+            "file": "game/art/catalog/pz-drachenei-ui100.png",
+            "sha256": "e74dbbbc2b4e262fbfed7c06b5dbd9817270935c958b526e058f6e2ebf6841e4"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 34123,
+            "file": "game/art/catalog/pz-drachenei-ui125.png",
+            "sha256": "953c308815877a8231f2a0c027775a1a2f15325867c1e8f782cada87c5027085"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-drachenei",
+  "visible": true
+}
