@@ -240,6 +240,15 @@
       "status": "accepted",
       "updated_at": "2026-12-03T18:25:38Z"
     },
+    "77468385-121b-4f14-ae16-7c38e6fa5549": {
+      "created_at": "2026-12-20T21:41:22Z",
+      "last_operation": null,
+      "name": "Pyramiden von Gizeh",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-20T21:41:22Z"
+    },
     "810f0259-415e-41fa-80a0-609e2a564289": {
       "created_at": "2026-12-05T13:53:00Z",
       "last_operation": {
