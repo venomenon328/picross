@@ -349,6 +349,15 @@
       "status": "accepted",
       "updated_at": "2026-12-13T23:50:41Z"
     },
+    "cd8e1d6b-796c-4d0e-afc2-ac55cac2e95e": {
+      "created_at": "2026-12-20T21:42:28Z",
+      "last_operation": null,
+      "name": "Kamel",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-20T21:42:28Z"
+    },
     "dae3a525-f2c0-4dc7-9306-9fd581c2aa7c": {
       "created_at": "2026-12-08T18:45:23Z",
       "last_operation": {
