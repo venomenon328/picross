@@ -1,0 +1,357 @@
+{
+  "added": {
+    "added_at": "2026-12-20T23:15:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T23:15:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 874226,
+      "file": "game/art/backgrounds/pz-plitvicer-wasserfaelle.png",
+      "sha256": "fa60cb9bfc61cdcc60145246662a82b47462f485163bcb9364d5043e8a5f308d"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "landschaften-natur",
+  "definition": {
+    "bytes": 5689,
+    "file": "game/data/content/pz-plitvicer-wasserfaelle.json",
+    "sha256": "cf8ec6bddd293c1184b5605f7baa941a1a114858aadfef7c028fe136f2e53ccd"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "5ee387b429bd5ea2b8dd8c3bb78a52f8bdfaa28fcafdec2e9bfb55b031a03f48",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          29,
+          8505
+        ],
+        "spans": 166,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "6662095ec88fc74a02a950857f6febb447fb4b46afa2d5df57927c67b823d466",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 125,
+        "cells": 546,
+        "clue_length_histogram": {
+          "1": 17,
+          "10": 9,
+          "11": 2,
+          "12": 1,
+          "14": 1,
+          "15": 2,
+          "18": 1,
+          "2": 20,
+          "23": 1,
+          "24": 1,
+          "3": 24,
+          "4": 25,
+          "5": 26,
+          "6": 14,
+          "7": 15,
+          "8": 8,
+          "9": 7
+        },
+        "colors": 4,
+        "geometric_slack": 182,
+        "height": 21,
+        "mandatory_gaps": 2,
+        "short_blocks": 37,
+        "total_clue_length": 908,
+        "total_clues": 174,
+        "width": 26
+      },
+      "trace_hash": "e7b7be4117b5bc980dd8ac4997c7c3bbe36052bea9b6d4906c1e41148f8297fb"
+    },
+    "logic_binding": {
+      "matrix_hash": "72b36f2a9cda589fa2f2bece3ab2ef42f03b4f6fa58cce3e40f593267b56ffa9"
+    },
+    "rating": {
+      "analysis_result_hash": "6662095ec88fc74a02a950857f6febb447fb4b46afa2d5df57927c67b823d466",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "36cb9f268cfab71f51cc3dbd87c9a03a26bed10eb338c061c51cba1ccea3faf6",
+      "result": {
+        "boundary_margin": [
+          97130863,
+          1836303777
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            737,
+            1670
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            7,
+            82
+          ],
+          "geometry_workload": [
+            223,
+            1892
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            29,
+            11340
+          ],
+          "search_peak": [
+            29,
+            11340
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            41749057,
+            64772620
+          ]
+        },
+        "display_score": "0.897105",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            29,
+            8505
+          ],
+          "spans": 166,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": true,
+        "score": [
+          32947154503,
+          36726075540
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.897105",
+            "level": 1,
+            "score": [
+              32947154503,
+              36726075540
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.847105",
+            "level": 1,
+            "score": [
+              15555425363,
+              18363037770
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.947105",
+            "level": 1,
+            "score": [
+              1739172914,
+              1836303777
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.896594",
+            "level": 1,
+            "score": [
+              41160463054,
+              45907594425
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.897617",
+            "level": 1,
+            "score": [
+              27471615469,
+              30605062950
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.768196",
+            "level": 1,
+            "score": [
+              35266014299,
+              45907594425
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.026015",
+            "level": 2,
+            "score": [
+              94203743917,
+              91815188850
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 125,
+          "cells": 546,
+          "clue_length_histogram": {
+            "1": 17,
+            "10": 9,
+            "11": 2,
+            "12": 1,
+            "14": 1,
+            "15": 2,
+            "18": 1,
+            "2": 20,
+            "23": 1,
+            "24": 1,
+            "3": 24,
+            "4": 25,
+            "5": 26,
+            "6": 14,
+            "7": 15,
+            "8": 8,
+            "9": 7
+          },
+          "colors": 4,
+          "geometric_slack": 182,
+          "height": 21,
+          "mandatory_gaps": 2,
+          "short_blocks": 37,
+          "total_clue_length": 908,
+          "total_clues": 174,
+          "width": 26
+        }
+      },
+      "source": {
+        "bytes": 5689,
+        "definition_id": "pz-plitvicer-wasserfaelle",
+        "engine_logic_hash": "5ee387b429bd5ea2b8dd8c3bb78a52f8bdfaa28fcafdec2e9bfb55b031a03f48",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "cf8ec6bddd293c1184b5605f7baa941a1a114858aadfef7c028fe136f2e53ccd"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-plitvicer-wasserfaelle",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-plitvicer-wasserfaelle",
+        "image": {
+          "bytes": 3384308,
+          "file": "game/art/content/pz-plitvicer-wasserfaelle.png",
+          "sha256": "7311556d91c9e2832c5695eb191744db0bdf7875eac3d3c82ae279427ece7002"
+        },
+        "name": "Plitvicer Wasserfälle",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-plitvicer-wasserfaelle",
+      "kind": "fact",
+      "revision": "b7d321b4ee1f6b68e6eaa4e4ba41650b687ddbb96f1e5bf8609ec04bc4eaf6e8",
+      "sources": [
+        {
+          "claim": "Nationalpark in Kroatien; Wachstum natürlicher Kalktuffbarrieren durch Kalkablagerung unter Beteiligung von Moosen, Algen und Bakterien.",
+          "locator": "https://whc.unesco.org/en/list/98/",
+          "title": "UNESCO World Heritage Centre: Plitvice Lakes National Park"
+        },
+        {
+          "claim": "16 größere benannte Seen, durch Wasserfälle verbunden; Wachstum der Barrieren; vor etwa 400 Jahren versank ein circa 40 Meter hoher Wasserfall im Kozjak-See, weil die Ausflussbarriere schneller wuchs und zwei Seen vereinigte.",
+          "locator": "https://np-plitvicka-jezera.hr/en/natural-and-cultural-heritage/natural-heritage/tufa/",
+          "title": "Nationalpark Plitvicer Seen: Tufa"
+        }
+      ],
+      "version": "36d076f97616e3b5d55fe973c23fc03490f86f4a7534a71df45a5abcc3866884"
+    },
+    "player": {
+      "id": "pz-plitvicer-wasserfaelle",
+      "revision": "b7d321b4ee1f6b68e6eaa4e4ba41650b687ddbb96f1e5bf8609ec04bc4eaf6e8",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-plitvicer-wasserfaelle.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Im kroatischen Nationalpark Plitvicer Seen verbinden Wasserfälle eine Kette von 16 größeren Seen. Ihre natürlichen Staudämme wachsen bis heute: Aus dem Wasser lagert sich Kalk ab, wobei Moose, Algen und Bakterien mitwirken. Vor rund 400 Jahren verschwand sogar ein etwa 40 Meter hoher Wasserfall im Kozjak-See. Eine weiter flussabwärts gelegene Kalktuffbarriere wuchs schneller, staute das Wasser immer höher und vereinigte dadurch zwei Seen.",
+        "variables": []
+      },
+      "version": "36d076f97616e3b5d55fe973c23fc03490f86f4a7534a71df45a5abcc3866884"
+    }
+  },
+  "mode": "color",
+  "name": "Plitvicer Wasserfälle",
+  "reveal": {
+    "asset": {
+      "bytes": 3384308,
+      "file": "game/art/content/pz-plitvicer-wasserfaelle.png",
+      "sha256": "7311556d91c9e2832c5695eb191744db0bdf7875eac3d3c82ae279427ece7002"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 40355,
+            "file": "game/art/catalog/pz-plitvicer-wasserfaelle-ui100.png",
+            "sha256": "f05b1a7bdce85818417cae35ef2c303b1081a6076a5765b94a8359a20baede4d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 61093,
+            "file": "game/art/catalog/pz-plitvicer-wasserfaelle-ui125.png",
+            "sha256": "773202704c10617cc4ae4f24226b157206e4602f2201dda6bd1bc0007376c403"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-plitvicer-wasserfaelle",
+  "visible": true
+}
