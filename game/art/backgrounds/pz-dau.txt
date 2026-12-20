@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung (KI-generiert im Auftrag des Projekteigentümers)
+changes: Unveränderte native PNG-Originalbytes; separate deterministische Ableitung mit picross-background-png2304x768-v1.
+source: Native Codex-ImageGen-Kontextzeichnung aus dem Dau-Briefing (25 × 21 Raster); ausschließlich eigene generierte Referenzen, keine externe Vorlage.
+usage_basis: Neu erzeugter eigener Auftragsoutput gemäß OpenAI Europe Terms of Use, Abschnitt Ownership of content: https://openai.com/policies/eu-terms-of-use/
