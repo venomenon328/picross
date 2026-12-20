@@ -1,0 +1,357 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:59:04Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:59:04Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1052813,
+      "file": "game/art/backgrounds/pz-mech.png",
+      "sha256": "2c3c85e79e1893f716b82ec2bb832bb374fd62a1123a461ab925ddc257758b05"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "technik-erfindungen",
+  "definition": {
+    "bytes": 3805,
+    "file": "game/data/content/pz-mech.json",
+    "sha256": "7aef6781e733c6f223e43b7e34648a03536761b2feb57aa4e04eb7dcac28234e"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "849dd62b2d18bf2c9693c02fc194600389d9365c54c97315d20e7f8c56f8737f",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          19952,
+          47047
+        ],
+        "spans": 254,
+        "strong_waves": 0,
+        "wave_count": 13
+      },
+      "reason": null,
+      "result_hash": "47faa828681a5bbd19e4cbbb13e7810a49d25fc1905c795e5d1da2f5f65c0331",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 546,
+        "clue_length_histogram": {
+          "1": 3,
+          "10": 2,
+          "11": 2,
+          "12": 3,
+          "15": 2,
+          "16": 3,
+          "17": 1,
+          "18": 1,
+          "2": 19,
+          "23": 1,
+          "3": 13,
+          "4": 19,
+          "5": 12,
+          "6": 8,
+          "7": 5,
+          "8": 1,
+          "9": 5
+        },
+        "colors": 1,
+        "geometric_slack": 473,
+        "height": 26,
+        "mandatory_gaps": 53,
+        "short_blocks": 22,
+        "total_clue_length": 566,
+        "total_clues": 100,
+        "width": 21
+      },
+      "trace_hash": "3c9bbe6bfe80e448f080e2aa35155f7a06bdb7348817b219a42f3249723e3bd5"
+    },
+    "logic_binding": {
+      "matrix_hash": "9badd9fa48e202f4df631d6058b14fdd35405fb14bc27585cfe691dec20cdf73"
+    },
+    "rating": {
+      "analysis_result_hash": "47faa828681a5bbd19e4cbbb13e7810a49d25fc1905c795e5d1da2f5f65c0331",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "ae923f2ef98d20e33c743675e786a4b4577ea9064dcfa90f9797e899de7b480e",
+      "result": {
+        "boundary_margin": [
+          56617193,
+          614262740
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            33,
+            130
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            171,
+            1670
+          ],
+          "geometry_workload": [
+            223,
+            1892
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            14964,
+            47047
+          ],
+          "search_peak": [
+            14964,
+            47047
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            9737029,
+            20537660
+          ]
+        },
+        "display_score": "1.042171",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            19952,
+            47047
+          ],
+          "spans": 254,
+          "strong_waves": 0,
+          "wave_count": 13
+        },
+        "near_boundary": true,
+        "score": [
+          160041699,
+          153565685
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.042171",
+            "level": 2,
+            "score": [
+              160041699,
+              153565685
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.992171",
+            "level": 2,
+            "score": [
+              609453659,
+              614262740
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.092171",
+            "level": 2,
+            "score": [
+              670879933,
+              614262740
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.978558",
+            "level": 2,
+            "score": [
+              330600441,
+              337844507
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.105784",
+            "level": 2,
+            "score": [
+              1867915173,
+              1689222535
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.947350",
+            "level": 1,
+            "score": [
+              32005691239,
+              33784450700
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.136992",
+            "level": 2,
+            "score": [
+              2954819717,
+              2598803900
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 546,
+          "clue_length_histogram": {
+            "1": 3,
+            "10": 2,
+            "11": 2,
+            "12": 3,
+            "15": 2,
+            "16": 3,
+            "17": 1,
+            "18": 1,
+            "2": 19,
+            "23": 1,
+            "3": 13,
+            "4": 19,
+            "5": 12,
+            "6": 8,
+            "7": 5,
+            "8": 1,
+            "9": 5
+          },
+          "colors": 1,
+          "geometric_slack": 473,
+          "height": 26,
+          "mandatory_gaps": 53,
+          "short_blocks": 22,
+          "total_clue_length": 566,
+          "total_clues": 100,
+          "width": 21
+        }
+      },
+      "source": {
+        "bytes": 3805,
+        "definition_id": "pz-mech",
+        "engine_logic_hash": "849dd62b2d18bf2c9693c02fc194600389d9365c54c97315d20e7f8c56f8737f",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "7aef6781e733c6f223e43b7e34648a03536761b2feb57aa4e04eb7dcac28234e"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-mech",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-mech",
+        "image": {
+          "bytes": 2248288,
+          "file": "game/art/content/pz-mech.png",
+          "sha256": "e2c972f8b04ce1502b5a1a69dfa704e7134c698e7fc12826d2dc8196ca19345b"
+        },
+        "name": "Mech",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mech",
+      "kind": "fact",
+      "revision": "b9c9064e11bc95227011693e3e3cbddd7f142b6c6cae778b0ed3c2c45c564b11",
+      "sources": [
+        {
+          "claim": "Mecha als pilotierbare oder ferngesteuerte, häufig zweibeinige Maschinen der Science-Fiction. Mazinger Z (1972) als frühes Beispiel eines pilotierbaren Anime-Mecha.",
+          "locator": "https://sf-encyclopedia.com/entry/mecha",
+          "title": "The Encyclopedia of Science Fiction: Mecha"
+        },
+        {
+          "claim": "WABOT-1 (1973) konnte mit seinen unteren Gliedmaßen gehen, Gegenstände greifen und transportieren und sich auf Japanisch verständigen.",
+          "locator": "https://www.humanoid.waseda.ac.jp/booklet/kato_2.html",
+          "title": "Waseda University, Humanoid Robotics Institute: WABOT – WAseda roBOT –"
+        }
+      ],
+      "version": "37b2029de963dc913b8f892f17cc4fc0744c5ef0544c06f9334ea9fae1c36c4e"
+    },
+    "player": {
+      "id": "pz-mech",
+      "revision": "b9c9064e11bc95227011693e3e3cbddd7f142b6c6cae778b0ed3c2c45c564b11",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mech.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Mechs sind riesige steuerbare Maschinen aus der Science-Fiction, die häufig auf zwei Beinen laufen. In der japanischen Zeichentrickserie Mazinger Z von 1972 saß der Pilot im Inneren eines solchen Riesenroboters. Auch die echte Robotik machte damals Fortschritte: Der 1973 fertiggestellte WABOT-1 der japanischen Waseda-Universität konnte auf zwei Beinen gehen, Gegenstände greifen und sogar auf Japanisch mit Menschen kommunizieren.",
+        "variables": []
+      },
+      "version": "37b2029de963dc913b8f892f17cc4fc0744c5ef0544c06f9334ea9fae1c36c4e"
+    }
+  },
+  "mode": "mono",
+  "name": "Mech",
+  "reveal": {
+    "asset": {
+      "bytes": 2248288,
+      "file": "game/art/content/pz-mech.png",
+      "sha256": "e2c972f8b04ce1502b5a1a69dfa704e7134c698e7fc12826d2dc8196ca19345b"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19834,
+            "file": "game/art/catalog/pz-mech-ui100.png",
+            "sha256": "d22fbc1ba3f61e53139e2deea43bcb19c0973c5f1ecc1d4085dd0d225d48db00"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 90
+        },
+        {
+          "asset": {
+            "bytes": 29113,
+            "file": "game/art/catalog/pz-mech-ui125.png",
+            "sha256": "33584ede7da16f61f6369667eac3a08595257f46f614a660951a084e85650fc9"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 113
+        }
+      ],
+      "source_height": 1402,
+      "source_width": 1122
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-mech",
+  "visible": true
+}
