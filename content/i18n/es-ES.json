@@ -398,6 +398,17 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-agadez-kreuz.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ea44995450db5b32261a74c97b20aac55c5eb572d612ea47706ec8edfde7125d",
+      "source": "d801e12857ed0789cc02d30bf4f025b9cbdcc0ee5efd7ffac8d309ea5cca30c5",
+      "text": "Cruz de Agadez",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-albert-einstein.name",
       "kind": "name",
       "origin": "ai",
