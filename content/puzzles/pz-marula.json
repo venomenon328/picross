@@ -1,0 +1,350 @@
+{
+  "added": {
+    "added_at": "2026-12-20T02:44:50Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T02:44:50Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 861036,
+      "file": "game/art/backgrounds/pz-marula.png",
+      "sha256": "43d33216bc1b55ff808f366da9cb5d3a5a06a83b2df762ffe73f679f03fa6bf1"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "obst-nuesse",
+  "definition": {
+    "bytes": 2864,
+    "file": "game/data/content/pz-marula.json",
+    "sha256": "b323ddb457823e0a5e04d4e45d3cd21a111ee6b0a6359940923e916bfdf931a8"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "b8c23224c19c690b5b317e474738ff04eeb9fc5bef244e71e0809fca1504e236",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1677,
+          20768
+        ],
+        "spans": 107,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "e3c0d7a8c6ec4a74de45d96ae517805563c731e4ec5c0e25b442405f39c04eae",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 52,
+        "cells": 240,
+        "clue_length_histogram": {
+          "1": 18,
+          "10": 3,
+          "11": 1,
+          "2": 14,
+          "3": 9,
+          "4": 10,
+          "5": 10,
+          "6": 8,
+          "7": 7,
+          "8": 2,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 154,
+        "height": 16,
+        "mandatory_gaps": 0,
+        "short_blocks": 32,
+        "total_clue_length": 326,
+        "total_clues": 83,
+        "width": 15
+      },
+      "trace_hash": "d632d4c8561e33c7b81efab8bfc7a975dd6689710b8d1f7145276c7a2f7f55e9"
+    },
+    "logic_binding": {
+      "matrix_hash": "585b80c24389aa8fc3fd31e21efdf30fede93ea5f3d636b09aee10297f15cf8b"
+    },
+    "rating": {
+      "analysis_result_hash": "e3c0d7a8c6ec4a74de45d96ae517805563c731e4ec5c0e25b442405f39c04eae",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "047029e3f26676a38fc5f93e8dc4c6f7f8d9eb390e2520bf745f9e8f6ec728d9",
+      "result": {
+        "boundary_margin": [
+          272053267,
+          857926080
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            473,
+            2430
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            273,
+            3740
+          ],
+          "geometry_workload": [
+            7,
+            128
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            5031,
+            83072
+          ],
+          "search_peak": [
+            5031,
+            83072
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            9374147,
+            29082240
+          ]
+        },
+        "display_score": "0.632894",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1677,
+            20768
+          ],
+          "spans": 107,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": false,
+        "score": [
+          542976509,
+          857926080
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.632894",
+            "level": 1,
+            "score": [
+              542976509,
+              857926080
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.582894",
+            "level": 1,
+            "score": [
+              100016041,
+              171585216
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.682894",
+            "level": 1,
+            "score": [
+              585872813,
+              857926080
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.620782",
+            "level": 1,
+            "score": [
+              1065169957,
+              1715852160
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.645007",
+            "level": 1,
+            "score": [
+              1106736079,
+              1715852160
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.568428",
+            "level": 1,
+            "score": [
+              4876690417,
+              8579260800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.697361",
+            "level": 1,
+            "score": [
+              1994279921,
+              2859753600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 52,
+          "cells": 240,
+          "clue_length_histogram": {
+            "1": 18,
+            "10": 3,
+            "11": 1,
+            "2": 14,
+            "3": 9,
+            "4": 10,
+            "5": 10,
+            "6": 8,
+            "7": 7,
+            "8": 2,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 154,
+          "height": 16,
+          "mandatory_gaps": 0,
+          "short_blocks": 32,
+          "total_clue_length": 326,
+          "total_clues": 83,
+          "width": 15
+        }
+      },
+      "source": {
+        "bytes": 2864,
+        "definition_id": "pz-marula",
+        "engine_logic_hash": "b8c23224c19c690b5b317e474738ff04eeb9fc5bef244e71e0809fca1504e236",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "b323ddb457823e0a5e04d4e45d3cd21a111ee6b0a6359940923e916bfdf931a8"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-marula",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-marula",
+        "image": {
+          "bytes": 2518500,
+          "file": "game/art/content/pz-marula.png",
+          "sha256": "9fdbed6bcb4e301a2a371c315baca49414cd23807eb938417cee072cb74e28d7"
+        },
+        "name": "Marula",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-marula",
+      "kind": "fact",
+      "revision": "8049035e20b640d985e12bed5533c63618b49076e0a3e56df59fcabaddc1131b",
+      "sources": [
+        {
+          "claim": "Afrikanischer Savannenbaum; Familie der Mangos und Cashews; gelbe saftige Steinfrucht und Verwendung des Fruchtfleischs für alkoholische Getränke.",
+          "locator": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:71162-1/general-information",
+          "title": "Royal Botanic Gardens, Kew: Sclerocarya birrea (A.Rich.) Hochst. – Kew Species Profiles und Flora of West Tropical Africa"
+        },
+        {
+          "claim": "Verwendung für Marmelade und Getränke; großer Stein mit zwei bis drei ölreichen und essbaren Samen.",
+          "locator": "https://apps.worldagroforestry.org/usefultrees/pdflib/Sclerocarya_caffra_ZAM.pdf#page=1",
+          "title": "World Agroforestry (ICRAF): Sclerocarya caffra (S. birrea), Useful Trees and Shrubs in Zambia, S. 203"
+        },
+        {
+          "claim": "Etymologie von Sclerocarya aus den griechischen Wörtern für hart und Nuss; meist drei, manchmal zwei Stein-Kammern mit jeweils einem Samen.",
+          "locator": "https://apps.worldagroforestry.org/treedb2/AFTPDFS/Sclerocarya_birrea_ssp._caffra.PDF#page=1",
+          "title": "Orwa et al. (2009), Agroforestry Database 4.0: Sclerocarya birrea ssp. caffra, S. 1"
+        }
+      ],
+      "version": "2b550256bcb64ed929129e955c3bb135f94c4a13a24fa5f9d726efb3d4fde303"
+    },
+    "player": {
+      "id": "pz-marula",
+      "revision": "8049035e20b640d985e12bed5533c63618b49076e0a3e56df59fcabaddc1131b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-marula.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Marula ist die Frucht eines afrikanischen Savannenbaums, der mit Mango und Cashew verwandt ist. Das saftige Fruchtfleisch lässt sich zu Marmelade oder alkoholischen Getränken verarbeiten. Auch der harte Stein hat es in sich: In seinem Inneren stecken meist zwei bis drei essbare, ölreiche Samen. Passend dazu setzt sich der botanische Gattungsname Sclerocarya aus den griechischen Wörtern für „hart“ und „Nuss“ zusammen.",
+        "variables": []
+      },
+      "version": "2b550256bcb64ed929129e955c3bb135f94c4a13a24fa5f9d726efb3d4fde303"
+    }
+  },
+  "mode": "color",
+  "name": "Marula",
+  "reveal": {
+    "asset": {
+      "bytes": 2518500,
+      "file": "game/art/content/pz-marula.png",
+      "sha256": "9fdbed6bcb4e301a2a371c315baca49414cd23807eb938417cee072cb74e28d7"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24724,
+            "file": "game/art/catalog/pz-marula-ui100.png",
+            "sha256": "74439029b2f48094436fdd17732e7d79197f61965f400fbe0f56a44aa67f1551"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 36469,
+            "file": "game/art/catalog/pz-marula-ui125.png",
+            "sha256": "888a0596fc564f9564148fec809e7a46f666b35313221eaa49214081cbf53acb"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-marula",
+  "visible": true
+}
