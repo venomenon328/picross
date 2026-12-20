@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Native vollständige 3:1-Komposition mit echter Alpha-Transparenz. Profilgebundene proportionale Ableitung zur 2304×768-PNG.
+source: Native Bildgenerierung für den maritimen Kontext des tatsächlich gewählten sw1-2 anhand des textlichen Kontextbriefings.
+usage_basis: Eigenständig erzeugtes KI-Original zur Verwendung im beauftragten Picross-Projekt. OpenAI Europe Terms of Use, Abschnitt Ownership of content: https://openai.com/policies/eu-terms-of-use/
