@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, Auftragsgenerierung durch Codex
+changes: Unverändertes PNG-Original mit nativem Alphakanal.
+source: Native OpenAI ImageGen-Einzelbildgenerierung für Mark Twain
+usage_basis: Eigene Bildgenerierung im Auftrag des Projektinhabers für Picross; generierter Output ohne eingebundene Fremdvorlage.

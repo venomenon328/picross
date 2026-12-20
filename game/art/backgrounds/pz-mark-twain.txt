@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, Auftragsgenerierung durch Codex
+changes: Unverändertes PNG-Original, technische HG31-Ableitung der ganzen Leinwand.
+source: Native transparente Kontextzeichnung für Picross, Mark Twain
+usage_basis: Eigene Auftragsgenerierung für das Projekt, ohne externe Bildvorlage.
