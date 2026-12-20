@@ -1,0 +1,347 @@
+{
+  "added": {
+    "added_at": "2026-12-20T18:46:46Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T18:46:46Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1879896,
+      "file": "game/art/backgrounds/pz-baba-jaga.png",
+      "sha256": "92c8e864dfcf5e390c8cfbd489fe440b53240a9ba08e7b6cb414fbf3bb1d2599"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 7622,
+    "file": "game/data/content/pz-baba-jaga.json",
+    "sha256": "9db43853843b9736920aadfa273fbe4489d742558f1c7837e0b3e26d4b8bde18"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "ebee948df38217da9c6879a264e5290fb3966f37502c41d8765a42c19bd466cf",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          39117,
+          235000
+        ],
+        "spans": 348,
+        "strong_waves": 1,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "e353982f7eaef19f10a402e337400dc9cf3c4e19990b3cbccdeee11ce9f50056",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 173,
+        "cells": 676,
+        "clue_length_histogram": {
+          "1": 62,
+          "10": 3,
+          "11": 1,
+          "14": 1,
+          "2": 63,
+          "3": 41,
+          "4": 33,
+          "5": 20,
+          "6": 12,
+          "7": 6,
+          "8": 3,
+          "9": 2
+        },
+        "colors": 5,
+        "geometric_slack": 576,
+        "height": 26,
+        "mandatory_gaps": 22,
+        "short_blocks": 125,
+        "total_clue_length": 754,
+        "total_clues": 247,
+        "width": 26
+      },
+      "trace_hash": "6603707f698167a2c4906377c925e33c5257089f6c4689ebb3b5e8d6ab115d23"
+    },
+    "logic_binding": {
+      "matrix_hash": "bd0ef1f37935831160a2a3ec27ecff741088b7fd77bdab6510375c36a35a9901"
+    },
+    "rating": {
+      "analysis_result_hash": "e353982f7eaef19f10a402e337400dc9cf3c4e19990b3cbccdeee11ce9f50056",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "cde218f9bfa45e8786f3ad8b157e26f492b84224159832f493db6627d296e44a",
+      "result": {
+        "boundary_margin": [
+          569629997679,
+          1001072740000
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            207,
+            370
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            483,
+            4280
+          ],
+          "geometry_workload": [
+            36,
+            269
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            117351,
+            940000
+          ],
+          "search_peak": [
+            117351,
+            940000
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            34340583,
+            42598840
+          ]
+        },
+        "display_score": "2.430980",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            39117,
+            235000
+          ],
+          "spans": 348,
+          "strong_waves": 1,
+          "wave_count": 14
+        },
+        "near_boundary": false,
+        "score": [
+          2433588222321,
+          1001072740000
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.430980",
+            "level": 3,
+            "score": [
+              2433588222321,
+              1001072740000
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.130980",
+            "level": 3,
+            "score": [
+              2133266400321,
+              1001072740000
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.730980",
+            "level": 3,
+            "score": [
+              2733910044321,
+              1001072740000
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.406012",
+            "level": 3,
+            "score": [
+              1505370712473,
+              625670462500
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.455949",
+            "level": 3,
+            "score": [
+              6146458261713,
+              2502681850000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.269753",
+            "level": 3,
+            "score": [
+              2272187482221,
+              1001072740000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.592208",
+            "level": 3,
+            "score": [
+              2594988962421,
+              1001072740000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 173,
+          "cells": 676,
+          "clue_length_histogram": {
+            "1": 62,
+            "10": 3,
+            "11": 1,
+            "14": 1,
+            "2": 63,
+            "3": 41,
+            "4": 33,
+            "5": 20,
+            "6": 12,
+            "7": 6,
+            "8": 3,
+            "9": 2
+          },
+          "colors": 5,
+          "geometric_slack": 576,
+          "height": 26,
+          "mandatory_gaps": 22,
+          "short_blocks": 125,
+          "total_clue_length": 754,
+          "total_clues": 247,
+          "width": 26
+        }
+      },
+      "source": {
+        "bytes": 7622,
+        "definition_id": "pz-baba-jaga",
+        "engine_logic_hash": "ebee948df38217da9c6879a264e5290fb3966f37502c41d8765a42c19bd466cf",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "9db43853843b9736920aadfa273fbe4489d742558f1c7837e0b3e26d4b8bde18"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-baba-jaga",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-baba-jaga",
+        "image": {
+          "bytes": 2545525,
+          "file": "game/art/content/pz-baba-jaga.png",
+          "sha256": "c04ff06e4ec37a6384ab6d920ac14b5fdc1b4556b578dfa46cb896bae984a360"
+        },
+        "name": "Baba Jaga",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-baba-jaga",
+      "kind": "fact",
+      "revision": "1d453ac2267e06f9817d4aa179407df215ce773a8d2d69ae459ba8b7f80aa222",
+      "sources": [
+        {
+          "claim": "S. 1–2: ostslawische Märchen in Ukraine, Russland und Belarus, drehbare Hütte auf Hühnerbeinen sowie Mörser, Stößel und Besen. S. 5–6: bedrohliche und helfende Rollen, Rat und magische Gegenstände.",
+          "locator": "https://ces.ufl.edu/wp-content/uploads/sites/162/Baba-Yaga-informational-material.pdf",
+          "title": "Who is Baba Yaga? – University of Florida, Center for European Studies"
+        },
+        {
+          "claim": "Bestätigt die ostslawische Tradition, das drehbare Haus auf Hühnerbeinen, die Fortbewegung mit Mörser und Stößel, das Verwischen der Spuren sowie ihre wechselnden Rollen als Hexe und Helferin.",
+          "locator": "https://www.maerchen-emg.de/veranstaltungen/maerchen-von-der-baba-jaga",
+          "title": "Märchen von der Baba Jaga – Europäische Märchengesellschaft e. V."
+        }
+      ],
+      "version": "c42e18d15735eb3c7a2715292ab9813d0c5d304633b11e3894666b050340e7d0"
+    },
+    "player": {
+      "id": "pz-baba-jaga",
+      "revision": "1d453ac2267e06f9817d4aa179407df215ce773a8d2d69ae459ba8b7f80aa222",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-baba-jaga.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Baba Jaga ist eine geheimnisvolle Gestalt aus den ostslawischen Märchen, etwa aus Russland, der Ukraine und Belarus. Der Überlieferung nach reist sie in einem riesigen Mörser, den sie mit einem Stößel antreibt. Mit einem Besen kann sie sogar ihre Spuren verwischen. Ihr ungewöhnliches Zuhause steht auf Hühnerbeinen und kann sich drehen. Je nach Geschichte droht Baba Jaga den Reisenden oder hilft ihnen mit Rat und magischen Gaben.",
+        "variables": []
+      },
+      "version": "c42e18d15735eb3c7a2715292ab9813d0c5d304633b11e3894666b050340e7d0"
+    }
+  },
+  "mode": "color",
+  "name": "Baba Jaga",
+  "reveal": {
+    "asset": {
+      "bytes": 2545525,
+      "file": "game/art/content/pz-baba-jaga.png",
+      "sha256": "c04ff06e4ec37a6384ab6d920ac14b5fdc1b4556b578dfa46cb896bae984a360"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25048,
+            "file": "game/art/catalog/pz-baba-jaga-ui100.png",
+            "sha256": "a4895063b8d1ff0e18b4332e8869a7d8c61261a8c76777bc9138662835e48de1"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 37330,
+            "file": "game/art/catalog/pz-baba-jaga-ui125.png",
+            "sha256": "d15defdaacd98443a5b04d50aa471865f9b18f7ffceab2b42bb272801d843dda"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-baba-jaga",
+  "visible": true
+}

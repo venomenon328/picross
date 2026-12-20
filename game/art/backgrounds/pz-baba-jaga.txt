@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag für Picross
+changes: Unverändertes PNG-Original; fertige Ableitung mit HG31-Profil picross-background-png2304x768-v1.
+source: Eigenständige native Kontextzeichnung auf Grundlage des Briefings für Baba Jaga, ohne fremde Bildvorlage.
+usage_basis: Auftragsbezogen generiertes KI-Bild zur Nutzung für Picross gemäß Nutzungsbedingungen des Bildgenerators.
