@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Originalillustration auf Auftrag)
+changes: Unveränderte generierte PNG-Originalbytes; nur kopiert.
+source: Native Einzelbildgenerierung in ChatGPT/Codex nach dem Garuda-Motivbriefing. Keine fremden Bilddateien als Eingabe.
+usage_basis: Im Auftrag neu erzeugter Output; Nutzungsgrundlage OpenAI Europe Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).

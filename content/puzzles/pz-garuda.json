@@ -1,0 +1,364 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:37:07Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:37:07Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1252326,
+      "file": "game/art/backgrounds/pz-garuda.png",
+      "sha256": "020da8ea6aa8ea7963a3bbee3f54cd728432e4970d11a884a3d3a00ac83c5e3b"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 7375,
+    "file": "game/data/content/pz-garuda.json",
+    "sha256": "1861a0800c8439af0f6c525472ae1cd8a0291532e47da8c57ec4f5b7f237b39e"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "b1376fea142f59fd8f146414002fea535c61c32903d9cbbbb5b0f6273a98d391",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 4,
+        "pair_waves": 0,
+        "peak_strain": [
+          6761750,
+          9201423
+        ],
+        "spans": 587,
+        "strong_waves": 0,
+        "wave_count": 28
+      },
+      "reason": null,
+      "result_hash": "b839bfe33046844b35f0583838a8e47e852a057cd2b4bcf28cfe2cf48f926980",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 992,
+        "clue_length_histogram": {
+          "1": 10,
+          "10": 5,
+          "11": 6,
+          "12": 2,
+          "13": 1,
+          "14": 1,
+          "15": 2,
+          "18": 2,
+          "2": 13,
+          "20": 1,
+          "22": 1,
+          "3": 47,
+          "4": 38,
+          "5": 26,
+          "6": 15,
+          "7": 4,
+          "8": 24,
+          "9": 16
+        },
+        "colors": 1,
+        "geometric_slack": 645,
+        "height": 31,
+        "mandatory_gaps": 151,
+        "short_blocks": 23,
+        "total_clue_length": 1188,
+        "total_clues": 214,
+        "width": 32
+      },
+      "trace_hash": "652569436910edbbdff50dd5488989d667b77c0a0ac05c5346d3b319b27d8fc9"
+    },
+    "logic_binding": {
+      "matrix_hash": "da084393b64670c51cecb48121e41eb54bdcc8ca8d610af1c9f087aa249bf4d2"
+    },
+    "rating": {
+      "analysis_result_hash": "b839bfe33046844b35f0583838a8e47e852a057cd2b4bcf28cfe2cf48f926980",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "ec8c7758a0826e6bed28b332423814c6276621f2842836747aadb70a9506589b",
+      "result": {
+        "boundary_margin": [
+          582511038491,
+          4173397415880
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            87,
+            170
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            333,
+            2668
+          ],
+          "geometry_workload": [
+            223,
+            1392
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            30114141,
+            49074256
+          ],
+          "search_peak": [
+            3380875,
+            6134282
+          ],
+          "search_recurrence": [
+            1,
+            16
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            2168321,
+            2721360
+          ]
+        },
+        "display_score": "1.660423",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 4,
+          "pair_waves": 0,
+          "peak_strain": [
+            6761750,
+            9201423
+          ],
+          "spans": 587,
+          "strong_waves": 0,
+          "wave_count": 28
+        },
+        "near_boundary": false,
+        "score": [
+          6929604310093,
+          4173397415880
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.660423",
+            "level": 2,
+            "score": [
+              6929604310093,
+              4173397415880
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.610423",
+            "level": 2,
+            "score": [
+              6720934439299,
+              4173397415880
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.710423",
+            "level": 2,
+            "score": [
+              7138274180887,
+              4173397415880
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.537694",
+            "level": 2,
+            "score": [
+              12834815885789,
+              8346794831760
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.783152",
+            "level": 2,
+            "score": [
+              14883601354583,
+              8346794831760
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.501067",
+            "level": 2,
+            "score": [
+              62645496860669,
+              41733974158800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.819779",
+            "level": 3,
+            "score": [
+              25315529780397,
+              13911324719600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 992,
+          "clue_length_histogram": {
+            "1": 10,
+            "10": 5,
+            "11": 6,
+            "12": 2,
+            "13": 1,
+            "14": 1,
+            "15": 2,
+            "18": 2,
+            "2": 13,
+            "20": 1,
+            "22": 1,
+            "3": 47,
+            "4": 38,
+            "5": 26,
+            "6": 15,
+            "7": 4,
+            "8": 24,
+            "9": 16
+          },
+          "colors": 1,
+          "geometric_slack": 645,
+          "height": 31,
+          "mandatory_gaps": 151,
+          "short_blocks": 23,
+          "total_clue_length": 1188,
+          "total_clues": 214,
+          "width": 32
+        }
+      },
+      "source": {
+        "bytes": 7375,
+        "definition_id": "pz-garuda",
+        "engine_logic_hash": "b1376fea142f59fd8f146414002fea535c61c32903d9cbbbb5b0f6273a98d391",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "1861a0800c8439af0f6c525472ae1cd8a0291532e47da8c57ec4f5b7f237b39e"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-garuda",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-garuda",
+        "image": {
+          "bytes": 2343566,
+          "file": "game/art/content/pz-garuda.png",
+          "sha256": "f9508f69bce7581e1518a1a65acdd4653286a95391efaf8818ae743789fd57a4"
+        },
+        "name": "Garuda",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-garuda",
+      "kind": "fact",
+      "revision": "9df1c3ffa45a1688c633547f737c0763cf656fe9ff738a8ef72701d3deebc2a1",
+      "sources": [
+        {
+          "claim": "Garuda ist der göttliche Adler und das Reittier Vishnus. Die südasiatische Skulptur zeigt menschliche Gestalt mit vogelartigen Flügeln und schnabelartiger Nase.",
+          "locator": "https://asia.si.edu/explore-art-culture/collections/search/edanmdm:fsg_F1990.9/",
+          "title": "National Museum of Asian Art, Garuda (F1990.9)"
+        },
+        {
+          "claim": "Menschen-Vogel-Mischgestalt als Reittier Vishnus. Garuda war das dynastische Symbol der nordindischen Gupta.",
+          "locator": "https://www.metmuseum.org/art/collection/search/78185?pg=0",
+          "title": "The Metropolitan Museum of Art, Vishnu Riding on Garuda (2012.463)"
+        },
+        {
+          "claim": "Garuda als Mischgestalt und Vishnus Reittier; laut einer auf Java bekannten Sage stahl Garuda den von zwei giftigen Schlangen bewachten Unsterblichkeitstrank der Götter.",
+          "locator": "https://www.metmuseum.org/art/collection/search/37609?searchField=All",
+          "title": "The Metropolitan Museum of Art, Krishna on Garuda (1992.135)"
+        }
+      ],
+      "version": "40bb2c2e50c367db977642eaac1e6fbca1bf316d19bab4b551fba7a272c6d21a"
+    },
+    "player": {
+      "id": "pz-garuda",
+      "revision": "9df1c3ffa45a1688c633547f737c0763cf656fe9ff738a8ef72701d3deebc2a1",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-garuda.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Garuda ist ein göttliches Vogelwesen der hinduistischen Überlieferung und trägt den Gott Vishnu durch die Lüfte. In der Kunst erscheint er häufig als Mischgestalt aus Mensch und Adler. In Nordindien war Garuda sogar das Herrschaftszeichen der Gupta-Dynastie. Eine auf Java bekannte Sage erzählt, wie er den Göttern den Trank der Unsterblichkeit stahl, obwohl ihn zwei Giftschlangen bewachten.",
+        "variables": []
+      },
+      "version": "40bb2c2e50c367db977642eaac1e6fbca1bf316d19bab4b551fba7a272c6d21a"
+    }
+  },
+  "mode": "mono",
+  "name": "Garuda",
+  "reveal": {
+    "asset": {
+      "bytes": 2343566,
+      "file": "game/art/content/pz-garuda.png",
+      "sha256": "f9508f69bce7581e1518a1a65acdd4653286a95391efaf8818ae743789fd57a4"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28844,
+            "file": "game/art/catalog/pz-garuda-ui100.png",
+            "sha256": "2a397bd3199b4fc759a37a5f2f63d49338fe0a519f950ec595ae0c5e968d7c87"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 42482,
+            "file": "game/art/catalog/pz-garuda-ui125.png",
+            "sha256": "600e895c97d350d04bd8055d397302cbf17689326ae94de7a4831d8e0958d8d7"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-garuda",
+  "visible": true
+}
