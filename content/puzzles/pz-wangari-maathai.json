@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 172834,
+      "bytes": 944340,
       "file": "game/art/backgrounds/pz-wangari-maathai.png",
-      "sha256": "0757219df60ae47a28e16d35080d11048fe065033b3964fb0fd0bcaffcb9682d"
+      "sha256": "5f0d17012cb91b45e972a58f4ca8d72b6aaf27d3a4f48cbc7cd98096e6e03349"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "menschen-berufe",

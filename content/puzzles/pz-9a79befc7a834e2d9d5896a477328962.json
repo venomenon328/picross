@@ -14,11 +14,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 1082881,
+      "bytes": 1576095,
       "file": "game/art/backgrounds/pz-9a79befc7a834e2d9d5896a477328962.png",
-      "sha256": "c842e93f3f04eb8ea8659a38ae14abb3f33fdf8b922ac4949b849d0818daba31"
+      "sha256": "7fc88411706830b70bdf84a1ccdb9cd66d4253ea21806d50b3e91f0a89c55b88"
     },
-    "image_revision": 4,
+    "image_revision": 5,
     "status": "selected"
   },
   "category_id": "voegel",

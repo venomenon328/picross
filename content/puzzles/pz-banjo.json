@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 424294,
+      "bytes": 778331,
       "file": "game/art/backgrounds/pz-banjo.png",
-      "sha256": "73c43710d46b4a107ba77037b9d2649a453fb2663bd13c7de454aeff428f4192"
+      "sha256": "d5fea82e1595b8fb356bbec9a2124864c1f8331295540f0cd5fb403376e010f2"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "musik-buehne",

@@ -318,21 +318,21 @@
     }
   },
   "mode": "color",
-  "name": "Ho Chi Minh",
+  "name": "Hồ Chí Minh",
   "reveal": {
     "asset": {
-      "bytes": 1615316,
+      "bytes": 1638714,
       "file": "game/art/content/ho_chi_minh_001.png",
-      "sha256": "1f5ba4ca6d8d366fa53bb98ada40d24466e90c5655b45a03c8f9a32f7f7fc8af"
+      "sha256": "c66390068f918325ab8c7934454349b8b529c891b3e3ed78cb0df16807ee9674"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 16336,
+            "bytes": 13862,
             "file": "game/art/catalog/pz-023b50b44d1c4698a6e17e65b6ea4337-ui100.png",
-            "sha256": "c7c18e2aab26d907c704a08b8c6d581653cfe07176e33f273b09611e2772efcc"
+            "sha256": "8beae02ff7720b9bf33859b1054fcdee6e772294b7ed347093b2f3ffb175c82f"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -340,9 +340,9 @@
         },
         {
           "asset": {
-            "bytes": 23859,
+            "bytes": 20152,
             "file": "game/art/catalog/pz-023b50b44d1c4698a6e17e65b6ea4337-ui125.png",
-            "sha256": "13fc03685fc4252a4750a9a8a3b6580e43a70ceb60d74bac57fe27dd0de34ac3"
+            "sha256": "b47d5f2f5a662f19e4f6927d2e147ff58750cf0b8e332befde77a741949398eb"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -352,7 +352,7 @@
       "source_height": 1448,
       "source_width": 1086
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "ho_chi_minh_001",
   "visible": true
