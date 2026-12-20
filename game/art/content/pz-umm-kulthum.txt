@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Originalillustration für diesen Auftrag)
+changes: Unveränderte Original-PNG-Datei aus der Bildgenerierung.
+source: Native Bildgenerierung auf Grundlage des Motivbriefings am 20.12.2026
+usage_basis: Neu für den beauftragten Picross-Inhalt generiertes Bild zur vorgesehenen Verwendung als Abschlussillustration. Keine übernommene Fremdbilddatei.

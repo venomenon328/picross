@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Original unverändert; fertige Fassung ausschließlich mittels HG31-Profil proportional abgeleitet.
+source: Eigenständige native Bildgenerierung für den aktuellen Picross-Auftrag
+usage_basis: Auftragsbezogen neu erzeugte Kontextillustration für die Verwendung als Picross-Hintergrund.
