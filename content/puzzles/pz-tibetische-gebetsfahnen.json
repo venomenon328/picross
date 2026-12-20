@@ -1,0 +1,343 @@
+{
+  "added": {
+    "added_at": "2026-12-20T13:31:06Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T13:31:06Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 384144,
+      "file": "game/art/backgrounds/pz-tibetische-gebetsfahnen.png",
+      "sha256": "f8109ac5cd91236e79e81e084678cbf3250f0e50d0cc637d638e296ddc4141e5"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 3880,
+    "file": "game/data/content/pz-tibetische-gebetsfahnen.json",
+    "sha256": "abac6ae8e005a00cdd4cb796661c0606769d1ab262171ff7b7629ce575091e50"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "69fafe3c135ae8cba7e5f0c7e2a6cfb0ab2451770535f4a321b9789df4cf8ef0",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          105,
+          544
+        ],
+        "spans": 150,
+        "strong_waves": 0,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "b926b21f0a0950398fdfcf890f0c2a30f0e64459310f70b97433b5650c6717ec",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 66,
+        "cells": 390,
+        "clue_length_histogram": {
+          "1": 20,
+          "11": 2,
+          "14": 1,
+          "15": 1,
+          "2": 18,
+          "3": 14,
+          "4": 27,
+          "5": 22,
+          "6": 1,
+          "9": 1
+        },
+        "colors": 6,
+        "geometric_slack": 398,
+        "height": 15,
+        "mandatory_gaps": 0,
+        "short_blocks": 38,
+        "total_clue_length": 382,
+        "total_clues": 107,
+        "width": 26
+      },
+      "trace_hash": "e33e938acd6bbdb6790a8fc7b0f225f9e351ff8307ae3a3cfbb3960d42453e2b"
+    },
+    "logic_binding": {
+      "matrix_hash": "521107afb03944c057dfbc52760747c8f0f3d28be5b238979c10894faf0d98ad"
+    },
+    "rating": {
+      "analysis_result_hash": "b926b21f0a0950398fdfcf890f0c2a30f0e64459310f70b97433b5650c6717ec",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "8cbd8e3db46726a540626848cdd5395e8f023ac46b7aceb3961a99fca9528186",
+      "result": {
+        "boundary_margin": [
+          2812477223,
+          26391561600
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            737,
+            2670
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            93,
+            1150
+          ],
+          "geometry_workload": [
+            29,
+            316
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            315,
+            2176
+          ],
+          "search_peak": [
+            315,
+            2176
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            21766813,
+            48513900
+          ]
+        },
+        "display_score": "0.843433",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            105,
+            544
+          ],
+          "spans": 150,
+          "strong_waves": 0,
+          "wave_count": 10
+        },
+        "near_boundary": false,
+        "score": [
+          22259506297,
+          26391561600
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.843433",
+            "level": 1,
+            "score": [
+              22259506297,
+              26391561600
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.793433",
+            "level": 1,
+            "score": [
+              20939928217,
+              26391561600
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.893433",
+            "level": 1,
+            "score": [
+              23579084377,
+              26391561600
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.814481",
+            "level": 1,
+            "score": [
+              5373853093,
+              6597890400
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.872385",
+            "level": 1,
+            "score": [
+              11511800111,
+              13195780800
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.753698",
+            "level": 1,
+            "score": [
+              99456385213,
+              131957808000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.933167",
+            "level": 1,
+            "score": [
+              41046225919,
+              43985936000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 66,
+          "cells": 390,
+          "clue_length_histogram": {
+            "1": 20,
+            "11": 2,
+            "14": 1,
+            "15": 1,
+            "2": 18,
+            "3": 14,
+            "4": 27,
+            "5": 22,
+            "6": 1,
+            "9": 1
+          },
+          "colors": 6,
+          "geometric_slack": 398,
+          "height": 15,
+          "mandatory_gaps": 0,
+          "short_blocks": 38,
+          "total_clue_length": 382,
+          "total_clues": 107,
+          "width": 26
+        }
+      },
+      "source": {
+        "bytes": 3880,
+        "definition_id": "pz-tibetische-gebetsfahnen",
+        "engine_logic_hash": "69fafe3c135ae8cba7e5f0c7e2a6cfb0ab2451770535f4a321b9789df4cf8ef0",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "abac6ae8e005a00cdd4cb796661c0606769d1ab262171ff7b7629ce575091e50"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-tibetische-gebetsfahnen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-tibetische-gebetsfahnen",
+        "image": {
+          "bytes": 2387663,
+          "file": "game/art/content/pz-tibetische-gebetsfahnen.png",
+          "sha256": "cdd9aedd038c3ad6809891dd6547cee1854d7975a9ed55f36029203d8846019e"
+        },
+        "name": "Tibetische Gebetsfahnen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-tibetische-gebetsfahnen",
+      "kind": "fact",
+      "revision": "7ca68d490ea01598f4752b77be3a64a0b06887d5888939554c7c9cab1db9b8af",
+      "sources": [
+        {
+          "claim": "Aufhängung an Bergpässen und Tempeln, Aufdrucke, Glaubensvorstellung zum Wind und den guten Wünschen; Farbreihenfolge und Symbolik der fünf Elemente.",
+          "locator": "https://tnp.org/tibetan-windhorse-prayer-flags/",
+          "title": "Tibetan Nuns Project: Tibetan Windhorse Prayer Flags (19.01.2022)"
+        },
+        {
+          "claim": "Gebetsfahnen in Tibet; Herstellung durch Bedrucken von Stoff mit geschnitzten Holzstöcken; Aufhängung an Bergpässen und religiöser Gebrauch.",
+          "locator": "https://education.asianart.org/wp-content/uploads/sites/6/2020/03/Sacred-Arts-of-Tibet-1.pdf#page=68",
+          "title": "Asian Art Museum: Sacred Arts of Tibet, Slide 19, S. 67–68"
+        }
+      ],
+      "version": "860eb63f765b9b3851721182f9e0b32d991666f6f4ecd7141f8811eb43abf726"
+    },
+    "player": {
+      "id": "pz-tibetische-gebetsfahnen",
+      "revision": "7ca68d490ea01598f4752b77be3a64a0b06887d5888939554c7c9cab1db9b8af",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-tibetische-gebetsfahnen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf Bergpässen und an Tempeln in Tibet flattern bunte Gebetsfahnen mit heiligen Symbolen und Mantras. Nach tibetisch-buddhistischer Vorstellung trägt der Wind die Gebete hinaus und verbreitet gute Wünsche und Mitgefühl für alle Lebewesen. Die fünf Farben stehen für Elemente: Blau für Himmel und Raum, Weiß für Luft, Rot für Feuer, Grün für Wasser und Gelb für Erde. Traditionell werden die Stoffe mit geschnitzten Holzstöcken bedruckt.",
+        "variables": []
+      },
+      "version": "860eb63f765b9b3851721182f9e0b32d991666f6f4ecd7141f8811eb43abf726"
+    }
+  },
+  "mode": "color",
+  "name": "Tibetische Gebetsfahnen",
+  "reveal": {
+    "asset": {
+      "bytes": 2387663,
+      "file": "game/art/content/pz-tibetische-gebetsfahnen.png",
+      "sha256": "cdd9aedd038c3ad6809891dd6547cee1854d7975a9ed55f36029203d8846019e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 39465,
+            "file": "game/art/catalog/pz-tibetische-gebetsfahnen-ui100.png",
+            "sha256": "2a74a14338366c52f1902ddc6a2f1a8b97d4f5dfc5b7c91dbada4ee4be04880a"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 187
+        },
+        {
+          "asset": {
+            "bytes": 59831,
+            "file": "game/art/catalog/pz-tibetische-gebetsfahnen-ui125.png",
+            "sha256": "6ee88c5a5149f48c197178827a2bcf004dece37afd390d786c45aca4e6859d5d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 234
+        }
+      ],
+      "source_height": 971,
+      "source_width": 1619
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-tibetische-gebetsfahnen",
+  "visible": true
+}
