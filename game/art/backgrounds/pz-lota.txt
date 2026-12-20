@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Kontextzeichnung im Auftrag
+changes: Native vollständige 3:1-Originaldatei unverändert; abgeleitete PNG mit HG31-Profil.
+source: Native OpenAI ImageGen-Kontextzeichnung für Lota; keine außerprojektliche Bildvorlage verwendet.
+usage_basis: Eigenständige Auftragsgenerierung zur Nutzung im Picross-Projekt gemäß den Nutzungsbedingungen des Bildgenerierungsdienstes.
