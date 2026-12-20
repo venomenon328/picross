@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Graphitzeichnung)
+changes: Unveränderte native PNG-Originalbytes. Separate deterministische proportionale HG31-Ableitung durch current_tools background.
+source: Native OpenAI ImageGen-Erzeugung aus dem Kontextbriefing zur ausgewählten Rasterrevision sw1-3; https://openai.com/policies/eu-terms-of-use/
+usage_basis: Auftragsbezogen neu generierter Output für Picross; Nutzung nach OpenAI Europe Terms of Use, Abschnitt Ownership of content.
