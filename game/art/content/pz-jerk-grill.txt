@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, auftragsbezogene KI-Bilderzeugung
+changes: Keine Bearbeitung der nativen PNG-Originalbytes.
+source: Native Einzelbildgenerierung in ChatGPT/Codex für den Auftrag Jerk-Grill.
+usage_basis: Neu für dieses Picross-Motiv erzeugte Bildausgabe ohne externe Bildvorlage.
