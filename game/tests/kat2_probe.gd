@@ -372,7 +372,7 @@ func transparent_reveals() -> void:
 	click_at(app.board.global_position+app.board.view.cell_rect(Vector2i(2,2)).get_center())
 	app.show_album()
 	await frames()
-	check(app.choices[0].picture.artwork == null and app.choices[0].note.text == "Started", "AT begun card shows only own fill")
+	check(app.choices[0].picture.artwork == null and app.choices[0].note.text == "In progress", "AT begun card shows only own fill")
 	var item = app.sessions[2]
 	for y: int in range(item.player.height):
 		for x: int in range(item.player.width):
@@ -998,7 +998,7 @@ func play_language() -> void:
 		check(app.reset_dialog.visible and app.reset_id == id and app.title.text == words.sheet(app.session)
 			and app.reset_dialog.dialog_text.contains(app.title.text)
 			and app.reset_dialog.get_cancel_button().text == ("Cancel" if en else "Abbrechen")
-			and app.reset_dialog.get_ok_button().text == ("Reset puzzle" if en else "Rätsel zurücksetzen")
+			and app.reset_dialog.get_ok_button().text == ("Reset progress" if en else "Rätsel zurücksetzen")
 			and app.actions.plus.accessibility_name == ("Zoom in" if en else "Raster vergrößern")
 			and app.actions.plus.tooltip_text.contains(app.actions.plus.accessibility_name),
 			"I18N live reset and locked zoom " + locale)

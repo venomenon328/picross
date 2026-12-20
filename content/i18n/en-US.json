@@ -5304,9 +5304,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8d98c32839dcecc6ed3e0807e791ff34eda59dbdf94f6bdfc436831113734ec6",
+      "review": "832e0cb5f816cfe40d72436e85a6ca7908071ab5b919277574fa9eda3425a6c3",
       "source": "86e9d47f9722bcc699b8b6c0fd1c7fb21e29b2d37cebd9bbf494310b03b3079c",
-      "text": "Reset puzzle",
+      "text": "Reset progress",
       "variables": []
     },
     {
@@ -5315,9 +5315,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "70a9dc390ca86e5e50efe859979f70c824e2813dcf923a3079775a7f9e5324ee",
+      "review": "0a32a6728edbffc0293c7993361e6c2c4eacb0a31dc7f06a6e3537426f17739e",
       "source": "8b24a403d2906dcc1e6a01708540586f8ae94e463d981f3999fe08c6eb36c277",
-      "text": "Play again",
+      "text": "Start over",
       "variables": []
     },
     {
@@ -5547,9 +5547,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "7cc4f417457dbb8192f38d3000694fc8fcb19c8a3a38758542f3a248defdc18b",
+      "review": "0d334a0702a0b70677d756d157c2838c3c71290adb6d3e70032f8e3c59272ad7",
       "source": "18f43e47815fddf48d9ac43fb6ee49e9936d0052e19946bcb5aeb55ed637dea2",
-      "text": "Earn more stars",
+      "text": "Improve rating",
       "variables": []
     },
     {
@@ -5607,9 +5607,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "b952b81a66303b217f992d700213246df47d70207932bc1bd38f48de0d7c8455",
+      "review": "5a4e99e4c774d299655569512776be91bb8d877857e9ae8d73c62715905c1fbf",
       "source": "98c7061b9065afaa7a4e2838939fa449895f3602e95bfad874c9c29e89c2c351",
-      "text": "Unsolved",
+      "text": "Never solved",
       "variables": []
     },
     {
@@ -6336,9 +6336,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "817324b82bd2089892b495deae5432466204311d4bb19820e3934a2246045e4b",
+      "review": "1bb5481185b8803a033fe38fa735180a5f329e5ef776a925ca69d061812ddec1",
       "source": "9fada75e468fa50d0eec6b2e713f3197d881cf7de0d6414b4f79d04dc8c813da",
-      "text": "Started",
+      "text": "In progress",
       "variables": []
     },
     {
@@ -6904,9 +6904,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9b7c115c154d4f50f5380e85a9daf26bba2ebf24a1d38f0c48e5b605d6e61c85",
+      "review": "9e5fe9c6382ee38ecdc20f8bb48bb2d90a229b11a9b14d8f5ed6ae468fa7cdbd",
       "source": "78696a76c42d093fbcb9d1e568843f8cc59f318293a52a9889d628ab6132732d",
-      "text": "When you resume, the hints you used still count. Start a new attempt for a blank grid and a fresh supply of hints. You keep your picture and your best rating. Only finishing with more stars improves it.",
+      "text": "When you resume, the hints you used still count. Start over for a blank grid and a fresh supply of hints. You keep your picture and your best rating. Only finishing with more stars improves it.",
       "variables": []
     },
     {
@@ -6948,9 +6948,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "b692935bb085f88754137e3456e2c5b68bdccb8a31d6f8e5aebc9b44958f7cee",
+      "review": "86ac5d0314a9cc0bcc539c1c360d709f74fecdbc516f34d9a1f3ec850ee4e1a1",
       "source": "058621701a33d6cb19f6c9e24e123cccafe4812da8b1f85b2c3ba50b042c3104",
-      "text": "The pale preview shows the changes you’re about to make. You can drag all the way to the grid edge, even over other controls. Starting with the second cell, the number beside the pointer counts the whole stroke, including protected cells.",
+      "text": "The pale preview shows the changes you’re about to make. You can drag all the way to the grid edge, even over other controls. Once you drag across a second cell, the number beside the pointer counts the whole stroke, including protected cells.",
       "variables": []
     },
     {
@@ -7256,9 +7256,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "81a10298961363a64255e880347942e2fc0e6c81ffedbe69b9296fac3dbb7dd5",
+      "review": "d6cc3e7d7c0114661066ef38593a577d9bab791c1afdaa25e4f6d0ab12f4f01c",
       "source": "2863b7c3176275d102e4c086679a6f7e6dcbe6a8eab4dcc9c066e1b233c54993",
-      "text": "Only hints you receive count. A check uses nothing if there are no entries to check. You also keep your hints if you cancel before the action runs or a technical problem prevents it.",
+      "text": "A hint only counts if it’s actually used. A check uses nothing if there are no entries to check. You also keep your hints if you cancel before the action runs or a technical problem prevents it.",
       "variables": []
     },
     {
@@ -7267,9 +7267,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8d63e81a889c61377f4a5a8e61f0d78612c606e48d543521c36725ffb33a0439",
+      "review": "c4fffee5a19e395f24b10781fb2d839647cc7c3ce7759aa837b0235868f05f08",
       "source": "4af9367d8086f9b6a88972bd4cb35c6ab7d6924854d83ac7b9bf88a25e3e93b2",
-      "text": "Click plus or scroll up over the grid to zoom in. You can zoom in as far as the whole grid will fit. You can’t zoom during a stroke.",
+      "text": "Click plus or scroll up over the grid to zoom in. You can zoom in as long as the entire grid remains visible. You can’t zoom during a stroke.",
       "variables": []
     },
     {
@@ -8405,9 +8405,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ee21a80272e2059906c2162fad0397fe19ef5c609ed53c1eefb402e2f0180253",
+      "review": "7a90c20274e6e9fd04b1f230b68cfa0c7a688e279c273210c8acb92bbe7f5e76",
       "source": "a4d65430930a5677edb128e61f8f096ef0ce331879b10134f3f36f7ca70c5016",
-      "text": "Fill in a random cell correctly",
+      "text": "Fill in a random unmarked cell correctly",
       "variables": []
     },
     {
@@ -8629,9 +8629,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "51df6ca7592717fba79e0d4392472553690d2fb1d7675584aada08c083d160bf",
+      "review": "a95d890ea2ee12dca149da13e029079873c82d1e873e27649a3ac9104527af0a",
       "source": "67b63c8699aec68bb285abb32ab44b1f755f8f702558e0f9cffe69887a837602",
-      "text": "Start {name} again? Your best result will be kept.",
+      "text": "Start {name} from scratch? Your best result will be kept.",
       "variables": [
         "name"
       ]
@@ -8642,9 +8642,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3d60b3e3cb3a1c235ae9de085fbba898106e84bec7bd034677a8988a2584d31f",
+      "review": "592c6ea0ed4b153971d063f2eff2664e5f667c05f5fb45842a53ff40dd04cabf",
       "source": "57a34ae3ddf79756b3d81ac76b9e1308657750af4a0cc0c1e06b82be7ac4cb26",
-      "text": "Play again?",
+      "text": "Start over?",
       "variables": []
     },
     {

@@ -394,9 +394,9 @@ func test_scene() -> void:
 	for i: int in range(mini(app.sessions.size(), expected_catalog.size())):
 		var definition: Dictionary = app.sessions[i].definition
 		check(str(definition.id) == expected_catalog[i], "album includes correct sheet in position " + str(i))
-		check(app.choices[i].caption.text == ("Sheet %02d" % app.sessions[i].sheet_ordinal()) and app.choices[i].accessibility_name.contains("Sheet"), "KL-CARD unfinished neutral caption and accessible sheet for " + str(definition.id))
+		check(app.choices[i].caption.text == ("Puzzle %02d" % app.sessions[i].sheet_ordinal()) and app.choices[i].accessibility_name.contains("Puzzle"), "KL-CARD unfinished neutral caption and accessible sheet for " + str(definition.id))
 	if app.sessions.size() >= 3:
-		check(app.sessions[2].definition.id == "T-04" and app.choices[2].caption.text == "Sheet 03", "synthetic third sheet has a neutral title")
+		check(app.sessions[2].definition.id == "T-04" and app.choices[2].caption.text == "Puzzle 03", "synthetic third sheet has a neutral title")
 	app.show_information("settings")
 	var choice: OptionButton = app.find_child("clue-font", true, false)
 	check(choice != null and choice.item_count == 3 and app.clue_font_preview.samples.size() == 14, "all three fonts and both samples are reachable from catalog settings")
@@ -461,7 +461,7 @@ func test_scene() -> void:
 	await process_frame
 	await process_frame
 	check(app.ending.visible and not app.work.visible and app.completion_title.text == fixture.reveal.name, "real completion scene and name")
-	check(app.title.get_theme_font("font") == app.WORK_TITLE_FONT and app.title.text == "Sheet 01 · 20 × 20", "EA earned page keeps neutral Bakso heading")
+	check(app.title.get_theme_font("font") == app.WORK_TITLE_FONT and app.title.text == "Puzzle 01 · 20 × 20", "EA earned page keeps neutral Bakso heading")
 	check(app.completion_reset.get_global_rect().end.y <= 697, "1280x720 completion leaves footer visible")
 	check(not app.reveal_view.payload.is_empty(), "real completion artwork")
 	app.show_album()
@@ -471,7 +471,7 @@ func test_scene() -> void:
 		"completed album entry retains the full motif name across display lines")
 	check(app.album_reveals[0].visible and not app.album_previews[0].visible and app.album_reveals[0].payload == fixture.reveal, "completed album has colored earned image")
 	if app.sessions.size() >= 3:
-		check(app.choices[2].caption.text == "Sheet 03", "album refresh preserves the neutral session title")
+		check(app.choices[2].caption.text == "Puzzle 03", "album refresh preserves the neutral session title")
 	preload("res://tests/book_fixture.gd").dispose(app,true)
 	await process_frame
 

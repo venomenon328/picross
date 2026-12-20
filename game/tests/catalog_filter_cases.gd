@@ -35,7 +35,7 @@ static func bundled(probe) -> void:
 		var en := locale == "en-GB"
 		var card = album.choices[0]
 		var number := Registry.ordinal(card.action_id)
-		var sheet := ("Sheet %02d" if en else "Blatt %02d") % number
+		var sheet := ("Puzzle %02d" if en else "Blatt %02d") % number
 		var birds: bool = album.metadata[card.action_id].category_id == "voegel"
 		var category := ("Birds" if en else "Vögel") if birds else ("Buildings & Structures" if en else "Gebäude & Bauwerke")
 		probe.check(choice.caption.text == ("Language" if en else "Sprache")
@@ -44,7 +44,9 @@ static func bundled(probe) -> void:
 			"I18N bundled selector from first configuration through "+locale)
 		probe.check(card.sheet_number == sheet and card.detail.text == category
 			and card.accessibility_name.contains(sheet) and card.accessibility_name.contains(category)
-			and album.filter_panel.status.get_item_text(5) == ("Improve stars" if en else "Sterne verbessern")
+			and album.filter_panel.status.get_item_text(1) == ("Never solved" if en else "Noch offen")
+			and album.filter_panel.status.get_item_text(3) == ("In progress" if en else "Begonnen")
+			and album.filter_panel.status.get_item_text(5) == ("Improve rating" if en else "Sterne verbessern")
 			and album.next_button.tooltip_text == ("Next page" if en else "Nächste Seite")
 			and album.category_choice.text == ("All puzzles (54)" if en else "Alle Rätsel (54)")
 			and app.help_panel.buttons[0].text == ("How to play" if en else "Spielprinzip"),
@@ -66,7 +68,7 @@ static func bundled(probe) -> void:
 	app.language_sources.en = PackedByteArray()
 	app.language.choose("en-GB")
 	probe.check(choice.caption.text == "Sprache" and choice.accessibility_name == "Sprache: English (UK)"
-		and album.labels.sheet(1) == "Sheet 01", "I18N explicit empty selector source")
+		and album.labels.sheet(1) == "Puzzle 01", "I18N explicit empty selector source")
 	app.language.choose("de")
 	app.category_sources.en = PackedByteArray()
 	app.catalog_sources.en = PackedByteArray([255])

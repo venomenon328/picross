@@ -43,7 +43,7 @@ static func motion(r: SceneTree) -> void:
 	r.check(choice.text == "Kurz" and choice.accessibility_name == "Buchbewegung"
 		and choice.tooltip_text.contains("Bildenthüllung"), "German scope and selection")
 	app.language.choose("en-GB")
-	r.check(choice.text == "Short" and choice.accessibility_name == "Book transitions"
+	r.check(choice.text == "Fast" and choice.accessibility_name == "Book transitions"
 		and choice.accessibility_description.contains("picture reveal")
 		and app.BookMotion.new().selection == 1, "Live relabel and fresh preference load")
 	r.check(book._duration("open") == 1.2 and book._duration("return") == 0.75
@@ -79,7 +79,7 @@ static func translated(r: SceneTree) -> void:
 		await r.frames()
 		var current: Button = app.information.get_node("settings-access")
 		r.check(current.selected and current.tooltip_text == "Settings (current view)" and current.accessibility_name == current.tooltip_text
-			and choice.selected == initial and choice.text == "Grid view" and app.ui_scale_choice.has_focus()
+			and choice.selected == initial and choice.text == "Fit grid" and app.ui_scale_choice.has_focus()
 			and app.clue_contour_choice.get_item_text(2) == "All around (thick)", "Settings survive repeated layout")
 	app.show_information("help")
 	app.language.choose("de")

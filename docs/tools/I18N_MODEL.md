@@ -138,7 +138,9 @@ For lists of three or more items, use the Oxford comma in American English
 (“tomatoes, peppers and potatoes”). Keep punctuation needed for clarity.
 Use metric measurements in both editions without conversions. Preserve
 diacritics in names. In US prose, put periods and commas inside closing
-quotation marks. Use the same labels in controls and help.
+quotation marks. In British motif notes, use single quotation marks and
+place punctuation outside unless it belongs to the quoted text. Use double
+quotation marks for UI labels in help. Keep controls and help consistent.
 
 ### Other installed languages
 
