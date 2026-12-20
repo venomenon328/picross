@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 828527,
+      "bytes": 642991,
       "file": "game/art/backgrounds/pz-fliegenpilz.png",
-      "sha256": "7acb752953a6e52ec397815ff74b6c0bc5e0e7ecd940e678262f8c03d952f5e3"
+      "sha256": "7ace2d44a80e294d946fe39e609092a709784a698cb1df1849a4817056436a54"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "gemuese-pilze-kraeuter",

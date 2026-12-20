@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 607505,
+      "bytes": 561016,
       "file": "game/art/backgrounds/pz-zitrone.png",
-      "sha256": "e3038d5d542ad78e650f42ea59d4cb4af8b88f7879528af92e468279763bdefc"
+      "sha256": "2107aabc083547f056dc92e521a79fba705b687e820b1816901177a7683133ac"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "obst-nuesse",

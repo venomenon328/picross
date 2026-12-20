@@ -20,85 +20,81 @@
   },
   "category_id": "gerichte-herzhaftes",
   "definition": {
-    "bytes": 2053,
+    "bytes": 2279,
     "file": "game/data/content/pz-brezel.json",
-    "sha256": "01be3b19dbe2942441188a77826a4757692863dfe5d9f29a11ce976405de570a"
+    "sha256": "e69ce31fd0257d66e72c603be7ab9128873cbecc44b222815a4963c4d9be4284"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "e8256766670f8af524c97e976e6606d33bb9013a49d527f77567956cedb3e8b4",
+      "analysis_hash": "e9af78fa56501e0407a978b310a0b9dca4836127c48e302866a316f3fe66a2bf",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 0,
+        "narrow_waves": 16,
         "pair_waves": 0,
         "peak_strain": [
-          135,
-          319
+          4920,
+          6293
         ],
-        "spans": 123,
-        "strong_waves": 0,
-        "wave_count": 11
+        "spans": 149,
+        "strong_waves": 1,
+        "wave_count": 29
       },
       "reason": null,
-      "result_hash": "b3cac61f810737a1d9cb088a00fef8f3910b9fabd4c0c5da8dd71a15a326a97a",
+      "result_hash": "e9a2517073cfd3b137b5753c3331f14b884b9d3b393cdc7621ed906849b19e7e",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 208,
         "clue_length_histogram": {
           "10": 1,
-          "11": 1,
-          "12": 1,
-          "14": 2,
-          "2": 6,
-          "3": 12,
-          "4": 16,
-          "5": 8,
-          "6": 7,
-          "8": 1,
-          "9": 1
+          "2": 33,
+          "3": 16,
+          "4": 6,
+          "5": 4,
+          "6": 4,
+          "8": 2
         },
         "colors": 1,
-        "geometric_slack": 117,
+        "geometric_slack": 171,
         "height": 13,
-        "mandatory_gaps": 27,
-        "short_blocks": 6,
-        "total_clue_length": 272,
-        "total_clues": 56,
+        "mandatory_gaps": 37,
+        "short_blocks": 33,
+        "total_clue_length": 208,
+        "total_clues": 66,
         "width": 16
       },
-      "trace_hash": "f9dca45f635bf7b2a1b0d9840213966cde14c185a8b9b473f0eb697a0e0d7377"
+      "trace_hash": "7c68b20aa93dfcaa3c10e0a391462a4b2e438c470322649efb249e98a8d3e7c8"
     },
     "logic_binding": {
-      "matrix_hash": "1a9e6a700d9f8ecf608adc189845c1ded224fceb493df3b36b1b678654d6ac97"
+      "matrix_hash": "3964accf279e50da448e10313fedaa2591a87df38f3522acc052f21924505101"
     },
     "rating": {
-      "analysis_result_hash": "b3cac61f810737a1d9cb088a00fef8f3910b9fabd4c0c5da8dd71a15a326a97a",
+      "analysis_result_hash": "e9a2517073cfd3b137b5753c3331f14b884b9d3b393cdc7621ed906849b19e7e",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "b8dc43df6d20cdab41b8256e183b78c077450410e9ee018c5df5a6439aac21f8",
+      "rating_hash": "5d7505202950ed807560b1d875e0afc80f143e35deefc3e5242cd60eeeb6af0c",
       "result": {
         "boundary_margin": [
-          6512047,
-          36656928
+          253811178889,
+          495045641440
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            11,
-            135
+            143,
+            1130
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            321,
-            4060
+            399,
+            4580
           ],
           "geometry_workload": [
             27,
@@ -109,148 +105,144 @@
             1
           ],
           "search": [
-            405,
-            1276
+            4589,
+            6293
           ],
           "search_peak": [
-            405,
-            1276
+            3690,
+            6293
           ],
           "search_recurrence": [
-            0,
-            1
+            1,
+            7
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            3414983,
-            16662240
+            20301707,
+            78666080
           ]
         },
-        "display_score": "0.772352",
+        "display_score": "2.487297",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 1,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 0,
+          "narrow_waves": 16,
           "pair_waves": 0,
           "peak_strain": [
-            135,
-            319
+            4920,
+            6293
           ],
-          "spans": 123,
-          "strong_waves": 0,
-          "wave_count": 11
+          "spans": 149,
+          "strong_waves": 1,
+          "wave_count": 29
         },
         "near_boundary": false,
         "score": [
-          141560173,
-          183284640
+          1231325745431,
+          495045641440
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.772352",
-            "level": 1,
+            "display_score": "2.487297",
+            "level": 3,
             "score": [
-              141560173,
-              183284640
+              1231325745431,
+              495045641440
             ]
           },
           "demand_minus20": {
-            "display_score": "0.722352",
-            "level": 1,
+            "display_score": "2.187297",
+            "level": 3,
             "score": [
-              132395941,
-              183284640
+              1082812052999,
+              495045641440
             ]
           },
           "demand_plus20": {
-            "display_score": "0.822352",
-            "level": 1,
+            "display_score": "2.787297",
+            "level": 3,
             "score": [
-              30144881,
-              36656928
+              1379839437863,
+              495045641440
             ]
           },
           "search_minus20": {
-            "display_score": "0.708872",
-            "level": 1,
+            "display_score": "2.341453",
+            "level": 3,
             "score": [
-              129925333,
-              183284640
+              1159126017207,
+              495045641440
             ]
           },
           "search_plus20": {
-            "display_score": "0.835831",
-            "level": 1,
+            "display_score": "2.633142",
+            "level": 3,
             "score": [
-              153195013,
-              183284640
+              260705094731,
+              99009128288
             ]
           },
           "workload_minus20": {
-            "display_score": "0.731361",
-            "level": 1,
+            "display_score": "2.435683",
+            "level": 3,
             "score": [
-              5777897,
-              7900200
+              1507217521251,
+              618807051800
             ]
           },
           "workload_plus20": {
-            "display_score": "0.813342",
-            "level": 1,
+            "display_score": "2.538912",
+            "level": 3,
             "score": [
-              124227613,
-              152737200
+              3142193684653,
+              1237614103600
             ]
           }
         },
         "sensitivity_levels": [
-          1,
-          1
+          3,
+          3
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 208,
           "clue_length_histogram": {
             "10": 1,
-            "11": 1,
-            "12": 1,
-            "14": 2,
-            "2": 6,
-            "3": 12,
-            "4": 16,
-            "5": 8,
-            "6": 7,
-            "8": 1,
-            "9": 1
+            "2": 33,
+            "3": 16,
+            "4": 6,
+            "5": 4,
+            "6": 4,
+            "8": 2
           },
           "colors": 1,
-          "geometric_slack": 117,
+          "geometric_slack": 171,
           "height": 13,
-          "mandatory_gaps": 27,
-          "short_blocks": 6,
-          "total_clue_length": 272,
-          "total_clues": 56,
+          "mandatory_gaps": 37,
+          "short_blocks": 33,
+          "total_clue_length": 208,
+          "total_clues": 66,
           "width": 16
         }
       },
       "source": {
-        "bytes": 2053,
+        "bytes": 2279,
         "definition_id": "pz-brezel",
-        "engine_logic_hash": "e8256766670f8af524c97e976e6606d33bb9013a49d527f77567956cedb3e8b4",
+        "engine_logic_hash": "e9af78fa56501e0407a978b310a0b9dca4836127c48e302866a316f3fe66a2bf",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "01be3b19dbe2942441188a77826a4757692863dfe5d9f29a11ce976405de570a"
+        "runtime_revision": 2,
+        "sha256": "e69ce31fd0257d66e72c603be7ab9128873cbecc44b222815a4963c4d9be4284"
       }
     },
-    "rating_revision": 1
+    "rating_revision": 2
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-brezel",
@@ -302,18 +294,18 @@
   "name": "Brezel",
   "reveal": {
     "asset": {
-      "bytes": 2132624,
+      "bytes": 2358766,
       "file": "game/art/content/pz-brezel.png",
-      "sha256": "6077cabb6d5b46c418ddfb4013763f63722f97710ad7a7222c711b1e5d34b2ac"
+      "sha256": "b917d048cdd4b5416b922f279051d1a8745a8bad791c7f9d8538e7e738f9d2f2"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 25076,
+            "bytes": 25049,
             "file": "game/art/catalog/pz-brezel-ui100.png",
-            "sha256": "20423255d960672827cce8ed371365f9ee5c27bc66c78539bd2a0d2dda826838"
+            "sha256": "fd7cb3068db830edfc8dfe24fe2e70ef23e752e0ecfb51d224d2a042b9c1f69f"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -321,9 +313,9 @@
         },
         {
           "asset": {
-            "bytes": 35978,
+            "bytes": 36238,
             "file": "game/art/catalog/pz-brezel-ui125.png",
-            "sha256": "5c6ab346b972c129e554b348ec7cc449ecf39b1d2028dd55c5a455339755bb8a"
+            "sha256": "173d91fb9cd7f3e866f2649be06e86445a5261f84756492f22dceeb838b39809"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -333,7 +325,7 @@
       "source_height": 1024,
       "source_width": 1536
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-brezel",
   "visible": true

@@ -303,18 +303,18 @@
   "name": "Koboldmaki",
   "reveal": {
     "asset": {
-      "bytes": 1971254,
+      "bytes": 1959910,
       "file": "game/art/content/koboldmaki_001.png",
-      "sha256": "47712f05e7a2e3e0bbc7255f35af9d2407f52d50d0432ea4915be2370a9417ae"
+      "sha256": "53b453618fabb5b30cb4031c26b6745388597e1edb7cc4a22084e041b2e58579"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 11400,
+            "bytes": 11122,
             "file": "game/art/catalog/pz-72eb9b188896440c8a9a833e803835ec-ui100.png",
-            "sha256": "79439e7d05e8a11801c6a5c3bf9adcbe67cde2f3a2faeb107798a21b9a30450c"
+            "sha256": "92bed7bd92b17ddcfa91e0e55bf8a4afce38ec3eb15aca429b429f18616f8de4"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -322,9 +322,9 @@
         },
         {
           "asset": {
-            "bytes": 16685,
+            "bytes": 16263,
             "file": "game/art/catalog/pz-72eb9b188896440c8a9a833e803835ec-ui125.png",
-            "sha256": "f989b4ccff5c45e568533c5a5dfcc1cbca511f960c7f109e64ca8634f1022528"
+            "sha256": "36905725a1248ed7211469d491657ef1d9ec189f9db289052051d1e3fe810a7f"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -334,7 +334,7 @@
       "source_height": 1536,
       "source_width": 1024
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "koboldmaki_001",
   "visible": true
