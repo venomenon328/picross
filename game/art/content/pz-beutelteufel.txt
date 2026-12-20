@@ -1,0 +1,4 @@
+author: OpenAI ChatGPT-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Originalbytes unverändert übernommen.
+source: Native KI-Bildgenerierung für diesen Motivauftrag, ohne Drittanbieter-Ausgangsbild.
+usage_basis: Neu erzeugte Ausgabe für Picross; Nutzungsgrundlage: OpenAI Europe Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).
