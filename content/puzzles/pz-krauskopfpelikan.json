@@ -1,0 +1,357 @@
+{
+  "added": {
+    "added_at": "2026-12-20T23:45:29Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T23:45:29Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 731650,
+      "file": "game/art/backgrounds/pz-krauskopfpelikan.png",
+      "sha256": "2bf869be267f3881743010089a7f089612aa27455381ef46b0c94830c2a296f6"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "voegel",
+  "definition": {
+    "bytes": 3465,
+    "file": "game/data/content/pz-krauskopfpelikan.json",
+    "sha256": "e3f931a4d4b77570f4306a7b4305a739d6b8003fe67d82d03b30a3ac5c14dd97"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "08329a3dbb9343c1c7e2d9b9a36b9a1905fab2a5c937cc018ebd1153faaf1811",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          784,
+          2987
+        ],
+        "spans": 183,
+        "strong_waves": 0,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "b8325f83bbd96c5931db17c3f4fe7883ae3b099fd2589e9bbfef1b0aeda96d4f",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 532,
+        "clue_length_histogram": {
+          "1": 3,
+          "10": 1,
+          "11": 2,
+          "12": 1,
+          "14": 1,
+          "16": 5,
+          "2": 13,
+          "22": 1,
+          "26": 1,
+          "28": 2,
+          "3": 14,
+          "4": 11,
+          "5": 8,
+          "6": 8,
+          "7": 7,
+          "8": 3,
+          "9": 4
+        },
+        "colors": 1,
+        "geometric_slack": 472,
+        "height": 19,
+        "mandatory_gaps": 38,
+        "short_blocks": 16,
+        "total_clue_length": 554,
+        "total_clues": 85,
+        "width": 28
+      },
+      "trace_hash": "420803ea6cff5f3a3c77b690ded8f3bccaac3d7d44337f4a2d4f65006950cf98"
+    },
+    "logic_binding": {
+      "matrix_hash": "e8d533be9e0a61b63fd79c43a2c339de9941f2751632c67c7a7a6ab3776c94d3"
+    },
+    "rating": {
+      "analysis_result_hash": "b8325f83bbd96c5931db17c3f4fe7883ae3b099fd2589e9bbfef1b0aeda96d4f",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "1cbab83077e6c4a7fd147e4a190e8838d351308043b45d7bf8127ac22f72ac40",
+      "result": {
+        "boundary_margin": [
+          17368118569,
+          179379565540
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            99,
+            490
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            93,
+            1052
+          ],
+          "geometry_workload": [
+            27,
+            233
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            588,
+            2987
+          ],
+          "search_peak": [
+            588,
+            2987
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            24401127,
+            60053420
+          ]
+        },
+        "display_score": "0.853177",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            784,
+            2987
+          ],
+          "spans": 183,
+          "strong_waves": 0,
+          "wave_count": 14
+        },
+        "near_boundary": true,
+        "score": [
+          76521234347,
+          89689782770
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.853177",
+            "level": 1,
+            "score": [
+              76521234347,
+              89689782770
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.803177",
+            "level": 1,
+            "score": [
+              144073490417,
+              179379565540
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.903177",
+            "level": 1,
+            "score": [
+              162011446971,
+              179379565540
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.813806",
+            "level": 1,
+            "score": [
+              72990093251,
+              89689782770
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.892547",
+            "level": 1,
+            "score": [
+              80052375443,
+              89689782770
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.771912",
+            "level": 1,
+            "score": [
+              692326177121,
+              896897827700
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.934441",
+            "level": 1,
+            "score": [
+              838098509819,
+              896897827700
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 532,
+          "clue_length_histogram": {
+            "1": 3,
+            "10": 1,
+            "11": 2,
+            "12": 1,
+            "14": 1,
+            "16": 5,
+            "2": 13,
+            "22": 1,
+            "26": 1,
+            "28": 2,
+            "3": 14,
+            "4": 11,
+            "5": 8,
+            "6": 8,
+            "7": 7,
+            "8": 3,
+            "9": 4
+          },
+          "colors": 1,
+          "geometric_slack": 472,
+          "height": 19,
+          "mandatory_gaps": 38,
+          "short_blocks": 16,
+          "total_clue_length": 554,
+          "total_clues": 85,
+          "width": 28
+        }
+      },
+      "source": {
+        "bytes": 3465,
+        "definition_id": "pz-krauskopfpelikan",
+        "engine_logic_hash": "08329a3dbb9343c1c7e2d9b9a36b9a1905fab2a5c937cc018ebd1153faaf1811",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "e3f931a4d4b77570f4306a7b4305a739d6b8003fe67d82d03b30a3ac5c14dd97"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-krauskopfpelikan",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-krauskopfpelikan",
+        "image": {
+          "bytes": 2911616,
+          "file": "game/art/content/pz-krauskopfpelikan.png",
+          "sha256": "3994d80f08798b335f284027d3e7a9392dd2a7c10a7ff8723c78d446bb7b73b4"
+        },
+        "name": "Krauskopfpelikan",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-krauskopfpelikan",
+      "kind": "fact",
+      "revision": "027d01f376b7c9988acc529371f61a58ba1e8f99929cda788d981f084a458291",
+      "sources": [
+        {
+          "claim": "Flügelspannweite um drei Meter; gekräuselte Kopffedern als Namensursprung; dehnbarer Hautsack am Unterschnabel als Fangorgan.",
+          "locator": "https://www.zoovienna.at/tiere/voegel/krauskopfpelikan/",
+          "title": "Tiergarten Schönbrunn – Krauskopfpelikan (Pelecanus crispus)"
+        },
+        {
+          "claim": "Beim Fischfang geschöpftes Wasser läuft ab; gelegentliches gemeinsames Jagen mit Kormoranen, die Fische aufscheuchen, welche der Pelikan an der Oberfläche fängt.",
+          "locator": "https://parcsaintecroix.com/de/tiere/krauskopfpelikan",
+          "title": "Parc Animalier Sainte-Croix – Der Krauskopfpelikan"
+        }
+      ],
+      "version": "ddaad376ed38aac5a39266e418efd9f72ee1cbd90b1eff64cb57d9440a074748"
+    },
+    "player": {
+      "id": "pz-krauskopfpelikan",
+      "revision": "027d01f376b7c9988acc529371f61a58ba1e8f99929cda788d981f084a458291",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-krauskopfpelikan.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Krauskopfpelikan (Pelecanus crispus) erreicht eine Flügelspannweite von etwa drei Metern. Seine zerzausten Kopffedern haben ihm den deutschen Namen eingebracht. Beim Fischen schöpft er mit seinem dehnbaren Kehlsack Wasser samt Beute und lässt das Wasser anschließend wieder ablaufen. Mitunter arbeitet er sogar mit Kormoranen zusammen. Während diese unter Wasser jagen, fängt er an der Oberfläche die aufgescheuchten Fische.",
+        "variables": []
+      },
+      "version": "ddaad376ed38aac5a39266e418efd9f72ee1cbd90b1eff64cb57d9440a074748"
+    }
+  },
+  "mode": "mono",
+  "name": "Krauskopfpelikan",
+  "reveal": {
+    "asset": {
+      "bytes": 2911616,
+      "file": "game/art/content/pz-krauskopfpelikan.png",
+      "sha256": "3994d80f08798b335f284027d3e7a9392dd2a7c10a7ff8723c78d446bb7b73b4"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 34054,
+            "file": "game/art/catalog/pz-krauskopfpelikan-ui100.png",
+            "sha256": "35262404026848fa96860c4ecdfeeb25666f0637f8b0754d1c141ec872379dfa"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 51591,
+            "file": "game/art/catalog/pz-krauskopfpelikan-ui125.png",
+            "sha256": "60b1d48b6967e7246cd641a70c1fda69e9a8245414fa25d63adda9ba93826cbc"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-krauskopfpelikan",
+  "visible": true
+}
