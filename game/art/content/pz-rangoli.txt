@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Nutzers)
+changes: Unverändertes generiertes PNG-Original.
+source: Native Bildgenerierung in ChatGPT/Codex aus dem Rangoli-Motivbriefing.
+usage_basis: Eigenständig für dieses Picross-Projekt beauftragte KI-Bildgenerierung; Nutzung des erzeugten Outputs im Projekt.
