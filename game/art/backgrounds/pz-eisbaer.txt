@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Unverändertes nativerzeugtes Original; getrennte deterministische profilgebundene Ableitung.
+source: Native Bildgenerierung in ChatGPT; arktisches Umfeld zum gewählten Raster sw1-1
+usage_basis: Eigenes für dieses Picross-Projekt beauftragtes natives KI-generiertes Kontextoriginal; keine Fremdvorlage oder Fremdassets.
