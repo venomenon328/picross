@@ -1,0 +1,341 @@
+{
+  "added": {
+    "added_at": "2026-12-20T02:55:26Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T02:55:26Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1156527,
+      "file": "game/art/backgrounds/pz-agadez-kreuz.png",
+      "sha256": "ae9ee6bbd0899e19b9182614929b9c0992941cae46319b4ecca5011ad1ff0296"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "kleidung-accessoires",
+  "definition": {
+    "bytes": 1856,
+    "file": "game/data/content/pz-agadez-kreuz.json",
+    "sha256": "f050816aea464cf7e28d73fe4878c444ba36fab04c25c68c79ac9d9e9cabafca"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "4b6d264e8ddec51bed196599fcb8e7095051a1bbda9fde70305c242116dd448f",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          23,
+          114
+        ],
+        "spans": 83,
+        "strong_waves": 0,
+        "wave_count": 9
+      },
+      "reason": null,
+      "result_hash": "53cd12d1c01cdb78ee54daba81a3187c51883c70a4d7785e3c7543bb684cee0e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 187,
+        "clue_length_histogram": {
+          "1": 6,
+          "10": 2,
+          "11": 2,
+          "2": 18,
+          "3": 7,
+          "4": 6,
+          "5": 4,
+          "6": 2,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 184,
+        "height": 17,
+        "mandatory_gaps": 20,
+        "short_blocks": 24,
+        "total_clue_length": 170,
+        "total_clues": 48,
+        "width": 11
+      },
+      "trace_hash": "8c9dbc79daa757557bdc77c7f06e03fabbcd7b122b8b97940786f9b1c72e185e"
+    },
+    "logic_binding": {
+      "matrix_hash": "e13b35986b1ebb5a25e0d228c9769747bbd7568f806998e199a05f1386cfdbb1"
+    },
+    "rating": {
+      "analysis_result_hash": "53cd12d1c01cdb78ee54daba81a3187c51883c70a4d7785e3c7543bb684cee0e",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "0e111e81b0ed36c46532673629a79272c09499b55fdc533ec911323751911443",
+      "result": {
+        "boundary_margin": [
+          23735779,
+          59586280
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            11,
+            260
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            99,
+            1630
+          ],
+          "geometry_workload": [
+            7,
+            148
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            23,
+            152
+          ],
+          "search_peak": [
+            23,
+            152
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            58936,
+            392015
+          ]
+        },
+        "display_score": "0.551657",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            23,
+            114
+          ],
+          "spans": 83,
+          "strong_waves": 0,
+          "wave_count": 9
+        },
+        "near_boundary": false,
+        "score": [
+          32871187,
+          59586280
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.551657",
+            "level": 1,
+            "score": [
+              32871187,
+              59586280
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.501657",
+            "level": 1,
+            "score": [
+              29891873,
+              59586280
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.601657",
+            "level": 1,
+            "score": [
+              35850501,
+              59586280
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.521394",
+            "level": 1,
+            "score": [
+              15533959,
+              29793140
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.581920",
+            "level": 1,
+            "score": [
+              4334307,
+              7448285
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.521589",
+            "level": 1,
+            "score": [
+              155397663,
+              297931400
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.581725",
+            "level": 1,
+            "score": [
+              173314207,
+              297931400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 187,
+          "clue_length_histogram": {
+            "1": 6,
+            "10": 2,
+            "11": 2,
+            "2": 18,
+            "3": 7,
+            "4": 6,
+            "5": 4,
+            "6": 2,
+            "9": 1
+          },
+          "colors": 1,
+          "geometric_slack": 184,
+          "height": 17,
+          "mandatory_gaps": 20,
+          "short_blocks": 24,
+          "total_clue_length": 170,
+          "total_clues": 48,
+          "width": 11
+        }
+      },
+      "source": {
+        "bytes": 1856,
+        "definition_id": "pz-agadez-kreuz",
+        "engine_logic_hash": "4b6d264e8ddec51bed196599fcb8e7095051a1bbda9fde70305c242116dd448f",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "f050816aea464cf7e28d73fe4878c444ba36fab04c25c68c79ac9d9e9cabafca"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-agadez-kreuz",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Kleidung & Accessoires",
+        "category_id": "kleidung-accessoires",
+        "id": "pz-agadez-kreuz",
+        "image": {
+          "bytes": 1697052,
+          "file": "game/art/content/pz-agadez-kreuz.png",
+          "sha256": "66cac854b7d04c9c645312dfe85ca467eecbc7be233468192eac8193c2980499"
+        },
+        "name": "Agadez-Kreuz",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-agadez-kreuz",
+      "kind": "fact",
+      "revision": "fa3106abffa2345cb5474d9ac6ad3046ca12ebdd147aaaab9be61bcdab12177d",
+      "sources": [
+        {
+          "claim": "Tuareg-Schmuck aus Niger, Teneghelt aus enghel (fließen), Herstellung in verlorener Wachsform (S. 74, 76), historische Verwendung durch Frauen an Frisur und Schleier (S. 79, 83).",
+          "locator": "https://horizon.documentation.ird.fr/exl-doc/pleins_textes/2023-01/010075986.pdf#page=78",
+          "title": "Audrey Boucksom: Croix d’Agadez, croix du Niger : imaginaire occidental du monde touareg. Autrepart 83 (2017), S. 73–88"
+        },
+        {
+          "claim": "Agadez-Kreuz als Schmuckmuster der Tuareg in Niger; Produktionsabschnitt beschreibt Wachsmodell, Tonform, Erhitzen und Ausgießen des Wachses, Eingießen von Silber und Aufbrechen der Form nach Abkühlung.",
+          "locator": "https://www.spurlock.illinois.edu/blog/p/beauty-and-adornment/467/",
+          "title": "Haley Collins: Beauty and Adornment in the Sahara: Tuareg and Wodaabe (Part 1). Spurlock Museum, University of Illinois, 11.11.2024"
+        }
+      ],
+      "version": "7e3e1b1cfdef4c134c13ddc918430b94e161d441a3e0738a73e8e7485af0728c"
+    },
+    "player": {
+      "id": "pz-agadez-kreuz",
+      "revision": "fa3106abffa2345cb5474d9ac6ad3046ca12ebdd147aaaab9be61bcdab12177d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-agadez-kreuz.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Agadez-Kreuz ist ein traditionelles Schmuckstück der Tuareg aus Niger. Sein Name Teneghelt in der Sprache Tamasheq verweist auf das Fließen des Metalls. Beim Wachsausschmelzverfahren entsteht zunächst ein Modell aus Wachs. Wird die umgebende Tonform erhitzt, fließt das Wachs heraus. Flüssiges Silber füllt den Hohlraum, und nach dem Abkühlen wird die Form aufgebrochen. Tuareg-Frauen trugen das Kreuz auch an der Frisur oder am Schleier.",
+        "variables": []
+      },
+      "version": "7e3e1b1cfdef4c134c13ddc918430b94e161d441a3e0738a73e8e7485af0728c"
+    }
+  },
+  "mode": "mono",
+  "name": "Agadez-Kreuz",
+  "reveal": {
+    "asset": {
+      "bytes": 1697052,
+      "file": "game/art/content/pz-agadez-kreuz.png",
+      "sha256": "66cac854b7d04c9c645312dfe85ca467eecbc7be233468192eac8193c2980499"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 13581,
+            "file": "game/art/catalog/pz-agadez-kreuz-ui100.png",
+            "sha256": "893966e381507ad4bd04025a1cf4459d442a28476bec83ed3d6005adf45c8af4"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 20231,
+            "file": "game/art/catalog/pz-agadez-kreuz-ui125.png",
+            "sha256": "9af0a1ddadd11c35daca1335a023a0cf15128c3390de196d4220a5e6bad13d9d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-agadez-kreuz",
+  "visible": true
+}
