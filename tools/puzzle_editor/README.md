@@ -107,6 +107,22 @@ Ist er offen, kann er nach erfolgreichen Prüfungen gemergt werden. Ist der
 Merge bestätigt, prüft der PE die Dateien und schließt den Vorgang lokal ab.
 Die Wiederherstellung des Inhaltsjournals ist davon unabhängig.
 
+Meldet der PE „ohne Merge geschlossen“, wurden die Änderungen vielleicht über
+einen anderen PR in main übernommen. **Übernahme auf main prüfen** liest den
+PR und den aktuellen main-Stand nur. Die Vorschau zeigt Ursprungs-PR, geprüften
+main-Stand und jeden Eintrag. Fehlt ein Nachweis, nennt sie Einträge und Gründe
+und ändert nichts. Auch lokale Indexabweichungen vom veröffentlichten Stand
+sperren den Abschluss. Nur bei vollständigem Nachweis erscheint **Veröffentlichung
+lokal abschließen**. Danach steht der Bestand auf dem geprüften main-Stand, die
+Pflegeliste samt Importkopien ist geleert und das Ergebnis heißt „anderweitig
+integriert“. Wird der Abschluss unterbrochen, setzt **Lokalen Abschluss
+fortsetzen** genau diesen Vorgang fort, auch bei einem nur teilweise umgestellten
+Bestand. Abweichende, keinem gebundenen Stand zugehörige Dateien bleiben erhalten
+und sperren die Fortsetzung. Auch die vom unterbrochenen Abschluss eindeutig
+gebundenen Git-Sperren werden bei der ausdrücklichen Fortsetzung abgeschlossen.
+Fremde oder nicht belegbare Git-Sperren bleiben erhalten und blockieren den
+Abschluss. Auf GitHub ändert sich nichts.
+
 Alternativ das portable Diagnose-ZIP vollständig in einen eigenen Programmordner entpacken und
 `Picross-Bestandseditor.exe` doppelt anklicken. Kein Administrator, Pythonsetup,
 Gitdownload oder Internet zur Bedienung erforderlich. EXE und `_internal` gemeinsam

@@ -86,15 +86,17 @@ class Service:
         self.settings = Settings(state)
         require(not self.settings.directory.is_relative_to(self.root), "Programmeinstellungen müssen außerhalb des Checkouts liegen.")
         require(self.root.is_dir() and io.safe(self.root, ".git").exists(), "Vorhandenes Picross-Gitcheckout wählen.")
-        # Validate only the cheap current indexes. Recovery is allowed even with partial data.
+        # A confirmed integrated checkout can also be interrupted between files.
+        # Keep the service reachable for explicit completion of that journal.
         pending_state = pending(self.root)
-        if not pending_state: catalog(self.root)
+        integrated_pending = self.integrated_pending()
+        if not pending_state and not integrated_pending: catalog(self.root)
         temp_base = io.external(temporary if temporary is not None else tempfile.gettempdir())
         require(not temp_base.is_relative_to(self.root),
                 "Editor-Tempablage muss außerhalb des Checkouts liegen.")
         self.instance = Instance(self.root)
         try:
-            if stock and not pending_state:
+            if stock and not pending_state and not integrated_pending:
                 from . import info_queue
                 info_queue.reconcile(stock)
             self.directory = tempfile.TemporaryDirectory(prefix="picross-pe-", dir=temp_base)
@@ -142,8 +144,16 @@ class Service:
         op = publication.load(self.stock)
         return {"base": state["base"], "applied": state["applied"],
                 "entries": [{"name": r["name"], "id": r["id"], "summary": r["summary"]} for r in rows],
-                "publication": None if op is None else {k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
+                "publication": None if op is None else {**{k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
+                                                        "integrated": "integrated" in op},
                 "last": publication.last(self.stock), "auth": self.settings.read()["auth"]}
+
+    def integrated_pending(self):
+        if self.stock is None:
+            return False
+        from . import publication
+        op = publication.load(self.stock)
+        return op is not None and "integrated" in op
 
     def idle(self):
         require(not self.stopping, "Editor wird beendet.")
@@ -445,7 +455,10 @@ class Service:
             result, error = None, None
             try:
                 result = function(report)
-                result = {**(result or {}), "catalog": catalog(self.root)}
+                # The resume preview is usable even with a mixed checkout.
+                # After completion the normal catalog readback is mandatory again.
+                if not self.integrated_pending():
+                    result = {**(result or {}), "catalog": catalog(self.root)}
             except Exception as exc:
                 error = str(exc)[:2048]
             finally:
@@ -483,6 +496,8 @@ class Service:
 
     def update_stock(self):
         from . import publication
+        op = publication.load(self.stock)
+        require(not op or "integrated" not in op, "Lokaler Abschluss bestätigt. Zuerst „Lokalen Abschluss fortsetzen“.")
         return self.task("Bestand aktualisieren", lambda report: {"main": publication.update(self.stock, self.replay_entry, report)})
 
     def publish(self, body):
@@ -491,6 +506,18 @@ class Service:
         self.settings.update(auth=body["auth"])
         from . import publication
         return self.task("Veröffentlichen", lambda report: publication.publish(self.stock, self.replay_entry, report, body["auth"]))
+
+    def integrated(self, body, confirm):
+        """PE-LOKALABSCHLUSS-A: read-only proof, or the completion bound to its preview (#1300)."""
+        exact_keys(body, {"auth", "selection"} if confirm else {"auth"})
+        require(body["auth"] in ("gh", "env"), "Unbekannte Anmeldung.")
+        from . import integrated, publication
+        def run(report):
+            with publication.publisher_auth(body["auth"]):
+                if confirm:
+                    return integrated.complete(self.stock, self.secret, body["selection"], report)
+                return {"preview": integrated.check(self.stock, self.secret, report)}
+        return self.task("Veröffentlichung lokal abschließen" if confirm else "Übernahme auf main prüfen", run)
 
     def drop_selection(self, name):
         from . import publication
@@ -657,6 +684,8 @@ class Handler(BaseHTTPRequestHandler):
                 if route == "stock/update": return self.reply(202, s.update_stock())
                 if route == "stock/publish": return self.reply(202, s.publish(body))
                 if route == "stock/drop/preview": return self.reply(200, s.preview_drop(body))
+                if route == "stock/integrated/check": return self.reply(202, s.integrated(body, False))
+                if route == "stock/integrated/complete": return self.reply(202, s.integrated(body, True))
                 if route == "stock/drop": return self.reply(202, s.drop(body))
                 if route == "prompt": return self.reply(200, s.prompt(body))
                 if route == "stop":

@@ -85,7 +85,7 @@ class FakeGitHub:
             env = {"GIT_INDEX_FILE": str(index)}
             s.git("read-tree", value["base_tree"], env=env)
             for row in value["tree"]:
-                if row["sha"] is None: s.git("update-index", "--force-remove", "--", row["path"], env=env)
+                if row["sha"] is None: s.git("update-index", "--force-remove", "--", row["path"], cwd=s.data, env=env)
                 else: s.git("update-index", "--add", "--cacheinfo", "100644," + row["sha"] + "," + row["path"], env=env)
             tree = s.text("write-tree", env=env); index.unlink()
             return {"sha": tree}
@@ -720,6 +720,622 @@ class StockTests(unittest.TestCase):
             main = self.advance_main("docs/other.md", "x" + chr(10))
             self.assertEqual(job("stock/update", {})["main"], main)
             self.assertIs(json.loads(self.record_bytes())["visible"], False)
+        finally:
+            service.close()
+
+
+class IntegratedTests(unittest.TestCase):
+    """PE-LOKALABSCHLUSS-A (#1300): own PR closed unmerged, the same changes reached main another way."""
+
+    SECRET = "s" * 64
+    setUpClass = classmethod(StockTests.setUpClass.__func__)
+    tearDownClass = classmethod(StockTests.tearDownClass.__func__)
+    setUp, tearDown, replay, change = StockTests.setUp, StockTests.tearDown, StockTests.replay, StockTests.change
+    advance_main, record_bytes, publish = StockTests.advance_main, StockTests.record_bytes, StockTests.publish
+
+    def save(self, key, metadata, summary_text, uploads=None):
+        request = dict(id=key, metadata=metadata, text=None, profile=None,
+                       reveal={"upload": "reveal"} if uploads else None, background=None)
+        with io.budget():
+            plan = edit.plan(self.stock.data, request, uploads=uploads)
+            edit.apply(self.stock.data, plan)
+        changes = {p: {k: io.checksum(edit.unpack(v)) if v else None for k, v in pair.items()}
+                   for p, pair in plan["changes"].items()}
+        from tools.puzzle_editor.server import replayable
+        imports = {"reveal": ("png", uploads["reveal"]["raw"])} if uploads else {}
+        return self.stock.record(replayable(request, plan["after"]), imports, changes, summary_text)
+
+    def guard(self, path, method="GET", value=None):
+        self.assertEqual(method, "GET", "remote write on the read-only path: " + path)
+        self.assertIsNone(value)
+        return self.fake.api(path)
+
+    def stalled(self):
+        """#1297 analog: several entries, one path changed twice, a deletion, journal stopped in CI."""
+        self.advance_main("content/obsolete/note.txt", "old\n")
+        publication.update(self.stock, self.replay, lambda _: None)
+        self.save(None, [dict(op="category_create", id="cat-neu", name="Neu")], "Kategorie angelegt: Neu")
+        self.save(None, [dict(op="category_create", id="cat-tmp", name="Temp")], "Kategorie angelegt: Temp")
+        self.save(self.pid, {"category_id": "cat-neu", "name": "Erster"}, "Erster: Name, Kategorie")
+        self.save(self.pid, {"name": "Zweiter"}, "Zweiter: Name")
+        self.save(None, [dict(op="category_delete", id="cat-tmp")], "Kategorie gelöscht: Temp")
+        gone = self.stock.data/"content/obsolete/note.txt"
+        self.stock.record(dict(id=self.pid, metadata=None, text=None, profile=None, reveal=None, background=None), {},
+                          {"content/obsolete/note.txt": {"old": io.checksum(gone.read_bytes()), "new": None}},
+                          "Zweiter: Datei entfernt")
+        gone.unlink()
+        self.stop_in_ci()
+
+    def stop_in_ci(self):
+        self.fake = FakeGitHub(self.stock, self.origin)
+        self.fake.checks = "failure"
+        with self.assertRaisesRegex(ValueError, "CI fehlgeschlagen"):
+            self.publish(self.fake)
+        self.op = publication.load(self.stock)
+        self.assertEqual((self.op["step"], self.op["pr"]), ("ci", 1))
+
+    def stalled_rename(self):
+        from io import BytesIO
+        from PIL import Image
+        from tools.puzzle_production.editor_image_input import validate_reveal
+
+        # A category in main independent of the existing puzzle.
+        request = dict(id=None, metadata=[dict(op="category_create", id="cat-separat", name="Alt")],
+                       text=None, profile=None, reveal=None, background=None)
+        with io.budget():
+            edit.apply(self.source, edit.plan(self.source, request))
+        self.advance_main("docs/category.md", "Separate Kategorie\n")
+        publication.update(self.stock, self.replay, lambda _: None)
+        self.save(None, [dict(op="category_rename", id="cat-separat", name="Neu")], "Kategorie umbenannt: Neu")
+        stream = BytesIO()
+        Image.new("RGBA", (64, 64), "blue").save(stream, format="PNG")
+        raw = stream.getvalue()
+        self.save(self.pid, {"name": "Umbenannt"}, "Umbenannt: Name, Abschlussbild",
+                  {"reveal": dict(raw=raw, suffix="png", checked=validate_reveal(raw, ".png"))})
+        self.stop_in_ci()
+
+    @staticmethod
+    def old_category(runtime, cats):
+        for rows in (runtime["categories"], cats["categories"]):
+            next(row for row in rows if row["id"] == "cat-separat")["name"] = "Alt"
+
+    def add_foreign_record(self):
+        """A complete unrelated registration on the replacement main."""
+        from tests.puzzle_production.current_fixtures import make, approve
+        from tools.puzzle_production import catalog_integration
+
+        request = dict(id=None, metadata=[dict(op="category_create", id="cat-oryx", name="Oryx")],
+                       text=None, profile=None, reveal=None, background=None)
+        with io.budget():
+            edit.apply(self.source, edit.plan(self.source, request))
+        self.advance_main("docs/oryx-category.md", "Foreign category\n")
+        source = make(self.work/"oryx-export", identifier="pz-oryx")
+        manifest = json.loads((source/"manifest.json").read_bytes())
+        manifest["entry"]["category_id"] = manifest["metadata"]["category_id"] = "cat-oryx"
+        approve(source, manifest)
+        catalog_integration.integrate(source, self.source, apply=True)
+        return self.advance_main("docs/oryx.md", "Foreign registration\n")
+
+    def integrate(self, *, skip=(), tamper=None, oryx=True):
+        """#1299 analog: a replacement commit with the same final bytes plus foreign registry growth."""
+        git(self.source, "pull", "-q", str(self.origin), "main")
+        for path, digest in self.stock.expected().items():
+            target = self.source/path
+            if path in skip:
+                continue
+            if digest is None:
+                target.unlink(missing_ok=True)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((self.stock.data/path).read_bytes())
+        for path in stocks.INDEXES:
+            (self.source/path).write_bytes((self.stock.data/path).read_bytes())
+        runtime = json.loads((self.source/"game/data/registry.json").read_text(encoding="utf-8"))
+        foreign = dict(runtime["entries"][0], id="pz-oryx", name="Oryx", category_id="cat-oryx")
+        cats = json.loads((self.source/"content/categories.json").read_text(encoding="utf-8"))
+        if oryx:
+            runtime["entries"].append(foreign)
+            runtime["categories"].append(dict(id="cat-oryx", name="Oryx", order=99))
+            cats["categories"].append(dict(id="cat-oryx", name="Oryx", order=99))
+        if tamper:
+            tamper(runtime, cats)
+        if oryx or tamper:
+            (self.source/"game/data/registry.json").write_text(json.dumps(runtime, ensure_ascii=False), encoding="utf-8")
+            (self.source/"content/categories.json").write_text(json.dumps(cats, ensure_ascii=False), encoding="utf-8")
+        (self.source/".ci/plans").mkdir(parents=True, exist_ok=True)
+        (self.source/".ci/plans/replacement.json").write_text("{}\n", encoding="utf-8")
+        git(self.source, "add", "-A"); git(self.source, "commit", "-q", "-m", "replacement (#2)")
+        git(self.source, "push", "-q", str(self.origin), "main")
+        self.fake.pulls[1].update(state="closed", merged=False, merged_at=None, closed_at="2026-12-19T10:00:00Z")
+        self.fake.refs.clear()  # The original branch was deleted; the PR data remains.
+        return self.advance_main("docs/later.md", "later\n")
+
+    def snapshot(self):
+        files = {p: p.read_bytes() for root in (self.stock.base,) for p in root.rglob("*")
+                 if p.is_file() and "objects.git" not in p.parts}
+        return self.stock.state(), self.stock.text("rev-parse", "HEAD", cwd=self.stock.data), files
+
+    def check(self, **kwargs):
+        from tools.puzzle_editor import integrated
+        with patch.object(publication, "api", side_effect=self.guard):
+            return integrated.check(self.stock, kwargs.get("secret", self.SECRET))
+
+    def complete(self, selection, secret=SECRET):
+        from tools.puzzle_editor import integrated
+        with patch.object(publication, "api", side_effect=self.guard):
+            return integrated.complete(self.stock, secret, selection)
+
+    def test_integrated_elsewhere_completes_locally_and_unlocks(self):
+        self.stalled()
+        main = self.integrate()
+        with self.assertRaisesRegex(ValueError, "ohne Merge geschlossen.*Übernahme auf main prüfen"):
+            self.publish(self.fake)
+        before = self.snapshot()
+        preview = self.check()
+        self.assertEqual(self.snapshot(), before)
+        self.assertTrue(preview["complete"], preview)
+        self.assertEqual((preview["pr"], preview["main"], preview["commit"]), (1, main, self.op["commit"]))
+        self.assertEqual([e["summary"] for e in preview["entries"]], self.op["summaries"])
+        self.assertTrue(all(e["integrated"] and not e["reasons"] for e in preview["entries"]))
+        with self.assertRaisesRegex(ValueError, "erneut"):
+            self.complete(preview["selection"], secret="t" * 64)  # Another session never confirms this preview.
+        self.assertEqual(self.snapshot(), before)
+        result = self.complete(preview["selection"])
+        self.assertEqual(result["status"], "integrated")
+        self.assertEqual(self.stock.state(), {"format": stocks.STOCK, "base": main, "applied": 0})
+        self.assertEqual(self.stock.entries(), [])
+        self.assertFalse(self.stock.changed_paths())
+        self.assertIsNone(publication.load(self.stock))
+        last = publication.last(self.stock)
+        self.assertIsNone(last["merge"])
+        self.assertEqual(last["integrated"], dict(main=main, pr=1, closed_at="2026-12-19T10:00:00Z", commit=self.op["commit"]))
+        self.assertEqual(json.loads(self.record_bytes())["name"], "Zweiter")
+        self.assertEqual(self.fake.merges, [])
+        with self.assertRaisesRegex(ValueError, "Keine offene Veröffentlichung"):
+            self.complete(preview["selection"])  # Double click after success changes nothing.
+        # The synthetic foreign row is no full catalog entry; a later main drops it again.
+        git(self.source, "pull", "-q", str(self.origin), "main")
+        for path in stocks.INDEXES:
+            (self.source/path).write_bytes(self.stock.git("show", self.op["tree"] + ":" + path))
+        later = self.advance_main("docs/after.md", "x\n")
+        self.assertEqual(publication.update(self.stock, self.replay, lambda _: None), later)
+        self.change({"visible": False})  # Editing works again.
+        self.assertEqual(len(self.stock.entries()), 1)
+
+    def test_deviations_keep_everything_and_name_entries(self):
+        self.stalled()
+        rows = self.op["summaries"]
+        for case, kwargs, expected in (
+                ("bytes", dict(skip=(puzzle_record.path(self.pid),)), {2, 3}),
+                ("partial", dict(skip=("content/obsolete/note.txt",)), {5}),
+                ("index", dict(tamper=lambda runtime, cats: next(
+                    e for e in runtime["entries"] if e["id"] == self.pid).update(name="Anders")), {2, 3, 5}),
+                ("category", dict(tamper=lambda runtime, cats: cats["categories"].append(
+                    dict(id="cat-tmp", name="Temp", order=98))), {1, 4}),
+        ):
+            with self.subTest(case=case):
+                git(self.source, "pull", "-q", str(self.origin), "main")
+                start = git(self.source, "rev-parse", "HEAD")
+                self.integrate(**kwargs)
+                before = self.snapshot()
+                preview = self.check()
+                self.assertEqual(self.snapshot(), before)
+                self.assertFalse(preview["complete"])
+                self.assertIsNone(preview["selection"])
+                flagged = {i for i, e in enumerate(preview["entries"]) if not e["integrated"]}
+                self.assertEqual(flagged, expected, preview["entries"])
+                self.assertEqual([e["summary"] for e in preview["entries"]], rows)
+                self.assertTrue(all(e["reasons"] for e in preview["entries"] if not e["integrated"]))
+                with self.assertRaisesRegex(ValueError, "erneut"):
+                    self.complete("0" * 64)
+                self.assertEqual(self.snapshot(), before)
+                git(self.source, "push", "-q", "-f", str(self.origin), start + ":refs/heads/main")
+                git(self.source, "reset", "-q", "--hard", start)
+
+    def test_guards_block_before_any_change(self):
+        from tools.puzzle_production import github_rest
+        self.stalled()
+        main = self.integrate()
+        pr = self.fake.pulls[1]
+        before = self.snapshot()
+        cases = [
+            ("open", lambda: pr.update(state="open"), "offen oder gemergt"),
+            ("merged", lambda: pr.update(merged=True), "offen oder gemergt"),
+            ("head", lambda: pr["head"].update(sha="f" * 40), "anderen Stand"),
+            ("branch", lambda: pr["head"].update(ref="pe/fremd"), "anderen Stand"),
+            ("repo", lambda: pr["head"].update(repo={"full_name": "x/y"}), "anderen Stand"),
+            ("number", lambda: pr.update(number=7), "anderen Stand"),
+            ("unclear", lambda: pr.update(merged=None), "unklar"),
+        ]
+        for case, damage, message in cases:
+            saved = deepcopy(pr)
+            with self.subTest(case=case):
+                damage()
+                with self.assertRaisesRegex(ValueError, message):
+                    self.check()
+            pr.clear(); pr.update(saved)
+        def offline(path, method="GET", value=None):
+            raise github_rest.Failure("network", "offline")
+        from tools.puzzle_editor import integrated
+        with patch.object(publication, "api", side_effect=offline), self.assertRaises(github_rest.Failure):
+            integrated.check(self.stock, self.SECRET)
+        record = self.stock.data/puzzle_record.path(self.pid)
+        original = record.read_bytes()
+        record.write_bytes(original + b" ")
+        with self.assertRaisesRegex(ValueError, "weicht ab"):
+            self.check()
+        record.write_bytes(original)
+        foreign = self.stock.data/"docs/foreign.md"
+        foreign.parent.mkdir(exist_ok=True); foreign.write_text("x", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Fremde Änderungen"):
+            self.check()
+        foreign.unlink()
+        self.assertEqual(self.snapshot(), before)
+        # A preview binds main and journal: any later change needs a new check.
+        preview = self.check()
+        self.assertTrue(preview["complete"])
+        journal = publication.operation_path(self.stock)
+        raw = journal.read_bytes()
+        publication.save(self.stock, dict(publication.load(self.stock), title="anders"))
+        with self.assertRaisesRegex(ValueError, "erneut"):
+            self.complete(preview["selection"])
+        journal.write_bytes(raw)
+        self.assertNotEqual(self.advance_main("docs/moved.md", "moved\n"), main)
+        with self.assertRaisesRegex(ValueError, "erneut"):
+            self.complete(preview["selection"])
+        self.assertEqual(self.snapshot()[0], before[0])
+        self.assertEqual(self.snapshot()[2], before[2])
+
+    def test_published_indexes_bind_partial_takeover_and_stale_confirmation(self):
+        self.stalled_rename()
+        # Main has taken over the puzzle but still has the old category name.
+        self.integrate(tamper=self.old_category, oryx=False)
+        preview = self.check()
+        self.assertFalse(preview["complete"])
+        self.assertIsNone(preview["selection"])
+        self.assertEqual([e["integrated"] for e in preview["entries"]], [False, True])
+        published = {p: (self.stock.data/p).read_bytes() for p in stocks.INDEXES}
+        cats, runtime = (json.loads(published[p]) for p in stocks.INDEXES)
+        self.old_category(runtime, cats)
+        for path, value in zip(stocks.INDEXES, (cats, runtime), strict=True):
+            (self.stock.data/path).write_bytes(edit.encoded(value))
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "ursprünglichen Journalbaum"):
+            self.check()
+        self.assertEqual(self.snapshot(), before)
+        # Restore the published bytes and integrate both entries. A preview is
+        # now valid, but either individual index change invalidates it.
+        for path, raw in published.items():
+            (self.stock.data/path).write_bytes(raw)
+            (self.source/path).write_bytes(raw)
+        self.advance_main("docs/full-takeover.md", "Full takeover\n")
+        preview = self.check()
+        self.assertTrue(preview["complete"])
+        for path, raw in published.items():
+            with self.subTest(path=path):
+                (self.stock.data/path).write_bytes(raw + b" ")
+                before = self.snapshot()
+                with self.assertRaisesRegex(ValueError, "ursprünglichen Journalbaum"):
+                    self.complete(preview["selection"])
+                self.assertEqual(self.snapshot(), before)
+                (self.stock.data/path).write_bytes(raw)
+
+    def test_interrupted_completion_resumes_after_restart(self):
+        from tools.puzzle_editor.server import Service
+        self.stalled()
+        main = self.integrate(oryx=False)  # The service validates the real catalog on start.
+        preview = self.check()
+        with patch.object(stocks.Stock, "clear", side_effect=OSError("power")), self.assertRaisesRegex(OSError, "power"):
+            self.complete(preview["selection"])
+        self.assertIn("integrated", publication.load(self.stock))
+        self.assertEqual(len(self.stock.entries()), len(self.op["entries"]))
+        with self.assertRaisesRegex(ValueError, "Lokaler Abschluss bereits bestätigt"):
+            self.publish(self.fake)
+        # Restart: a new session only continues this exact, confirmed completion.
+        service = Service(self.stock.data, state=self.stock.base.parent, stock=self.stock)
+        self.addCleanup(service.close)
+        self.assertTrue(service.status()["stock"]["publication"]["integrated"])
+        with self.assertRaisesRegex(ValueError, "Zuerst „Lokalen Abschluss fortsetzen“"):
+            service.update_stock()
+        def run(body, confirm):
+            with patch.object(publication, "api", side_effect=self.guard), \
+                    patch.object(publication, "publisher_auth", return_value=_null()):
+                service.integrated(body, confirm)
+                service.thread.join(60)
+            job = service.status()["job"]
+            self.assertEqual(job["state"], "done", job["error"])
+            return job["result"]
+        resumed = run({"auth": "gh"}, False)["preview"]
+        self.assertTrue(resumed["resume"] and resumed["complete"])
+        self.assertEqual(run({"auth": "gh", "selection": resumed["selection"]}, True)["status"], "integrated")
+        self.assertEqual(self.stock.state(), {"format": stocks.STOCK, "base": main, "applied": 0})
+        self.assertIsNone(publication.load(self.stock))
+        self.assertIsNone(service.status()["stock"]["publication"])
+
+    def test_interrupted_before_checkout_keeps_foreign_work(self):
+        from tools.puzzle_editor import integrated
+        self.stalled()
+        main = self.integrate()
+        preview = self.check()
+        with patch.object(integrated, "checkout_main", side_effect=OSError("power")), self.assertRaisesRegex(OSError, "power"):
+            self.complete(preview["selection"])
+        foreign = self.stock.data/"docs/foreign.md"
+        foreign.parent.mkdir(exist_ok=True); foreign.write_text("x", encoding="utf-8")
+        resumed = self.check()
+        with self.assertRaisesRegex(ValueError, "Fremde Änderung"):
+            self.complete(resumed["selection"])
+        self.assertEqual(foreign.read_text(encoding="utf-8"), "x")
+        self.assertEqual(len(self.stock.entries()), len(self.op["entries"]))
+        foreign.unlink()
+        self.assertEqual(self.complete(resumed["selection"])["main"], main)
+        self.assertFalse(self.stock.changed_paths())
+
+    def test_interrupted_final_status_preserves_prepared_index_and_resumes(self):
+        from tools.puzzle_editor import integrated
+        from tools.puzzle_editor.server import Service
+
+        self.stalled()
+        main = self.integrate(oryx=False)
+        preview = self.check()
+        self.assertTrue(preview["complete"])
+        admin = integrated.git_admin(self.stock)
+        index, lock = admin/"index", admin/"index.lock"
+        real_run = stocks.processes.run
+        commands = []
+
+        def interrupt_status(command, **kwargs):
+            commands.append(command)
+            if "status" not in command or (admin/"HEAD").read_bytes() != (main + "\n").encode():
+                return real_run(command, **kwargs)
+            # Run the actual final Git reader on the newly installed read-tree
+            # index. Interrupt delivery of its result to the completion code.
+            # Ordinary git status refreshes that index, replacing its inode.
+            mark = publication.load(self.stock)["integrated"]["checkout"]
+            anchor = admin/("pe-integrated-" + mark["id"] + "-index")
+            self.assertTrue(index.samefile(anchor))
+            original = index.read_bytes()
+            self.assertFalse(lock.exists())
+            result = real_run(command, **kwargs)
+            self.assertEqual((result.returncode, result.stdout), (0, b""))
+            self.assertTrue(index.samefile(anchor))
+            self.assertEqual(index.read_bytes(), original)
+            self.assertFalse(lock.exists())
+            self.assertFalse((admin/"HEAD.lock").exists())
+            raise OSError("power during final status")
+
+        with patch.object(stocks.processes, "run", interrupt_status), \
+                self.assertRaisesRegex(OSError, "power during final status"):
+            self.complete(preview["selection"])
+        self.assertTrue(all("--no-optional-locks" in command for command in commands))
+        self.assertEqual(integrated.head(self.stock), main)
+        self.assertEqual([row["name"] for row in self.stock.entries()], self.op["entries"])
+        self.assertIn("integrated", publication.load(self.stock))
+        self.assertIsNone(publication.last(self.stock))
+
+        before = self.snapshot()
+        restarted = stocks.Stock(self.stock.base.parent, remote=self.stock.remote)
+        service = Service(restarted.data, temporary=self.work.parent, state=restarted.base.parent, stock=restarted)
+        try:
+            self.assertTrue(service.status()["stock"]["publication"]["integrated"])
+            self.assertEqual(self.snapshot(), before)
+
+            def run(body, confirm, *, success=True):
+                with patch.object(publication, "api", side_effect=self.guard), \
+                        patch.object(publication, "publisher_auth", return_value=_null()):
+                    service.integrated(body, confirm)
+                    thread = service.thread
+                    if thread:
+                        thread.join(60)
+                job = service.status()["job"]
+                self.assertEqual(job["state"], "done" if success else "error", job["error"])
+                return job["result"] if success else job["error"]
+
+            resumed = run({"auth": "gh"}, False)["preview"]
+            self.assertTrue(resumed["resume"] and resumed["complete"])
+            self.assertEqual(self.snapshot(), before)
+            body = {"auth": "gh", "selection": resumed["selection"]}
+            # A genuinely unbound lock, including the empty status-lock shape,
+            # stays foreign even when all content already matches main.
+            lock.write_bytes(b"")
+            self.assertIn("Git-Sperre", run(body, True, success=False))
+            self.assertEqual(lock.read_bytes(), b"")
+            self.assertEqual(self.snapshot(), before)
+            lock.unlink()
+            result = run(body, True)
+            self.assertEqual((result["status"], result["main"]), ("integrated", main))
+            self.assertEqual({row["id"] for row in result["catalog"]["entries"]}, {self.pid})
+            self.assertIsNone(service.status()["stock"]["publication"])
+        finally:
+            service.close()
+        self.assertEqual(restarted.state(), {"format": stocks.STOCK, "base": main, "applied": 0})
+        self.assertFalse(restarted.changed_paths())
+        self.assertFalse(any(admin.glob("pe-integrated-*")))
+        self.assertFalse(lock.exists())
+        self.assertFalse((admin/"HEAD.lock").exists())
+        self.assertEqual(restarted.entries(), [])
+        self.assertIsNone(publication.load(restarted))
+        last = publication.last(restarted)
+        self.assertIsNone(last["merge"])
+        self.assertEqual(last["integrated"], dict(main=main, pr=1, closed_at="2026-12-19T10:00:00Z", commit=self.op["commit"]))
+        self.assertEqual(publication.update(restarted, self.replay, lambda _: None), main)
+        self.change({"visible": False})
+        self.assertEqual(len(restarted.entries()), 1)
+
+    def test_interrupted_inside_checkout_reaches_explicit_resume(self):
+        import http.client
+        import time
+        from tools.puzzle_editor import integrated
+        from tools.puzzle_editor.server import API, Service, catalog
+
+        self.stalled()
+        self.integrate(oryx=False)
+        main = self.add_foreign_record()
+        preview = self.check()
+        self.assertTrue(preview["complete"])
+        real = integrated.install_path
+        foreign_record = puzzle_record.path("pz-oryx")
+        admin = integrated.git_admin(self.stock)
+        lock = admin/"index.lock"
+
+        # A Git lock with no bound ownership must block even the initial
+        # confirmation, preserving the unconfirmed journal and the queue.
+        lock.write_bytes(b"foreign lock")
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "Git-Sperre"):
+            self.complete(preview["selection"])
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(lock.read_bytes(), b"foreign lock")
+        lock.unlink()
+
+        def crash(stock, path, before, sha, stage):
+            # The real transition has reserved Git's index and HEAD locks, and
+            # writes one of the new paths before the process is interrupted.
+            # Its Git-created target index has not been installed yet.
+            target = integrated.tree_blobs(stock, main, [foreign_record])[foreign_record]
+            real(stock, foreign_record, None, target, stage)
+            raise OSError("power")
+
+        with patch.object(integrated, "install_path", crash), self.assertRaisesRegex(OSError, "power"):
+            self.complete(preview["selection"])
+        self.assertIn("integrated", publication.load(self.stock))
+        _, anchors = integrated.checkout_locks(self.stock, publication.load(self.stock))
+        self.assertTrue(lock.samefile(anchors["index"]))
+        self.assertTrue((admin/"HEAD.lock").samefile(anchors["HEAD"]))
+        self.assertEqual(lock.read_bytes()[:4], b"DIRC")
+        self.assertEqual(integrated.head(self.stock), self.op["base"])
+        # Verify the exact remainder is a real lock at Git's normal index
+        # path, including the native Git refusal reproduced in the review.
+        interrupted = self.snapshot()
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            git(self.stock.data, "checkout", "-f", "--detach", main)
+        self.assertIn(b"index.lock", failure.exception.stderr)
+        self.assertEqual(self.snapshot(), interrupted)
+        with self.assertRaisesRegex(ValueError, "inventory differs"):
+            catalog(self.stock.data)
+        before = self.snapshot()
+        service = Service(self.stock.data, temporary=self.work.parent, state=self.stock.base.parent, stock=self.stock)
+        service.bind()
+
+        def call(route, body=None):
+            conn = http.client.HTTPConnection("127.0.0.1", service.http.server_port, timeout=60)
+            headers = {"X-PE-Session": service.secret}
+            if body is not None:
+                headers.update({"Origin": service.origin, "Content-Type": "application/json"})
+            try:
+                conn.request("POST" if body is not None else "GET", API+route,
+                             json.dumps(body).encode() if body is not None else None, headers)
+                response = conn.getresponse()
+                value = json.loads(response.read())
+                self.assertIn(response.status, (200, 202), value)
+                return value
+            finally:
+                conn.close()
+
+        def job(route, body, *, success=True):
+            start = call(route, body)
+            for _ in range(1200):
+                item = call("status")["job"]
+                if item["id"] == start["job"] and item["state"] != "running":
+                    self.assertEqual(item["state"], "done" if success else "error", item["error"])
+                    return item["result"] if success else item["error"]
+                time.sleep(.05)
+            self.fail("job timeout")
+
+        try:
+            self.assertTrue(call("status")["stock"]["publication"]["integrated"])
+            self.assertEqual(self.snapshot(), before)
+            with patch.object(publication, "api", side_effect=self.guard), \
+                    patch.object(publication, "publisher_auth", return_value=_null()):
+                resumed = job("stock/integrated/check", {"auth": "gh"})["preview"]
+                self.assertTrue(resumed["resume"] and resumed["complete"])
+                self.assertEqual(self.snapshot(), before)
+                body = {"auth": "gh", "selection": resumed["selection"]}
+                # Identical lock bytes are insufficient when the lock is not
+                # the journal's own file. Preserve even this ambiguous lock.
+                lock_bytes = lock.read_bytes()
+                lock.unlink()
+                lock.write_bytes(lock_bytes)
+                self.assertFalse(lock.samefile(anchors["index"]))
+                blocked = self.snapshot()
+                self.assertIn("Git-Sperre", job("stock/integrated/complete", body, success=False))
+                self.assertEqual(self.snapshot(), blocked)
+                self.assertEqual(lock.read_bytes(), lock_bytes)
+                self.assertFalse(lock.samefile(anchors["index"]))
+                lock.unlink()
+                import os
+                os.link(anchors["index"], lock)
+                # Unknown bytes must survive an attempted resume.
+                for path in (foreign_record, *stocks.INDEXES):
+                    with self.subTest(path=path):
+                        local = self.stock.data/path
+                        raw = local.read_bytes()
+                        local.write_bytes(raw + b" ")
+                        damaged = self.snapshot()
+                        self.assertIn("Fremde Änderung", job("stock/integrated/complete", body, success=False))
+                        self.assertEqual(self.snapshot(), damaged)
+                        self.assertTrue(lock.samefile(anchors["index"]))
+                        local.write_bytes(raw)
+                # One of the two indexes has also reached main, the other
+                # still has the published bytes. The catalog is still mixed.
+                path = stocks.INDEXES[0]
+                (self.stock.data/path).write_bytes(self.stock.git("show", main + ":" + path))
+                # A file changed after the transition scan must still be
+                # preserved at the last guard before the atomic replacement.
+                changed = {}
+                def late_change(stock, path, before, sha, stage):
+                    local = stock.data/path
+                    original = local.read_bytes() if local.exists() else None
+                    changed[path] = original
+                    local.parent.mkdir(parents=True, exist_ok=True)
+                    local.write_bytes(b"foreign after scan")
+                    return real(stock, path, before, sha, stage)
+                with patch.object(integrated, "install_path", late_change):
+                    self.assertIn("Fremde Änderung", job("stock/integrated/complete", body, success=False))
+                self.assertEqual(len(changed), 1)
+                for path, raw in changed.items():
+                    local = self.stock.data/path
+                    self.assertEqual(local.read_bytes(), b"foreign after scan")
+                    if raw is None:
+                        local.unlink()
+                    else:
+                        local.write_bytes(raw)
+                self.assertEqual([row["name"] for row in self.stock.entries()], self.op["entries"])
+                # Another interruption after the real index is committed but
+                # before HEAD is committed must also be resumable.
+                replace = os.replace
+                def stop_after_index(source, target):
+                    replace(source, target)
+                    if source == lock and target == admin/"index":
+                        raise OSError("power after index")
+                with patch.object(integrated.os, "replace", stop_after_index):
+                    self.assertIn("power after index", job("stock/integrated/complete", body, success=False))
+                self.assertFalse(lock.exists())
+                self.assertTrue((admin/"index").samefile(anchors["index"]))
+                self.assertTrue((admin/"HEAD.lock").samefile(anchors["HEAD"]))
+                self.assertEqual(integrated.head(self.stock), self.op["base"])
+                self.assertEqual([row["name"] for row in self.stock.entries()], self.op["entries"])
+                self.assertIn("integrated", publication.load(self.stock))
+                result = job("stock/integrated/complete", body)
+            self.assertEqual(result["status"], "integrated")
+            self.assertEqual(self.stock.state(), {"format": stocks.STOCK, "base": main, "applied": 0})
+            self.assertFalse(self.stock.changed_paths())
+            self.assertFalse(lock.exists())
+            self.assertFalse((admin/"HEAD.lock").exists())
+            self.assertFalse(any(admin.glob("pe-integrated-*")))
+            self.assertEqual(self.stock.entries(), [])
+            self.assertIsNone(publication.load(self.stock))
+            self.assertIsNone(publication.last(self.stock)["merge"])
+            self.assertEqual(publication.last(self.stock)["integrated"],
+                             dict(main=main, pr=1, closed_at="2026-12-19T10:00:00Z", commit=self.op["commit"]))
+            self.assertIsNone(call("status")["stock"]["publication"])
+            self.assertEqual({row["id"] for row in result["catalog"]["entries"]}, {self.pid, "pz-oryx"})
+            self.assertEqual(job("stock/update", {})["main"], main)
+            listing = call("catalog")
+            detail = job("detail", {"id": self.pid, "snapshot": listing["snapshot"]})
+            plan = job("plan", {"id": self.pid, "snapshot": detail["snapshot"], "metadata": {"visible": False},
+                                "text": None, "profile": None, "reveal": None, "background": None})
+            self.assertEqual(job("apply", {"id": self.pid, "plan": plan["plan"]})["status"], "updated")
+            self.assertEqual(len(call("status")["stock"]["entries"]), 1)
         finally:
             service.close()
 
