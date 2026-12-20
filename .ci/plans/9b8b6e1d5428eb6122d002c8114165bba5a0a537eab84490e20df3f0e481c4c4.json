@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1177",
+  "package": "ZEITRAFFER-A",
+  "modules": [
+    "native.core"
+  ],
+  "purpose": "Validate the local solution replay model in the existing Godot logic suite, with docs and the required Windows player build.",
+  "omitted": "The model adds no UI, storage or sync paths. Process restart, real navigation, browser and Windows interaction, display and visual quality, server and catalog scenarios are outside this model package. A one-off isolated 100 x 100 / 10,000-move probe checks large prefix reconstruction and arbitrary seeks; its source and work data are removed after the run.",
+  "test_changes": [
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Invoke the small deterministic replay regression in the existing native.core logic process."
+    },
+    {
+      "path": "game/tests/solution_replay_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Durable synthetic regression for every position, atomic moves, corruption, partial baseline, context and copy isolation; no new process or permanent performance corpus."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
