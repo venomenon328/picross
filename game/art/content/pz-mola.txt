@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierter Originalentwurf im Auftrag des Projektinhabers)
+changes: Unveränderte native PNG-Originalbytes.
+source: Native Bildgenerierung auf Grundlage des textlichen Motivbriefings; eigenständiger Entwurf ohne fremde Bilddatei.
+usage_basis: Auftragsgenerierter Output; Nutzungsrechte gemäß OpenAI Europe Terms of Use, Content / Ownership of content, soweit gesetzlich zulässig: https://openai.com/policies/eu-terms-of-use/
