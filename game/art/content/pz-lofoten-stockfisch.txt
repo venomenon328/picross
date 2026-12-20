@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, Auftragsgenerierung durch Codex
+changes: Unveränderte native PNG-Ausgabe, ohne Fremdvorlage.
+source: Eigenständige native Bildgenerierung auf Grundlage des textlichen Motivbriefings.
+usage_basis: Neu erzeugte Auftragsillustration zur Verwendung im Picross-Spiel gemäß Produktionsauftrag.
