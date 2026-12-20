@@ -1,0 +1,345 @@
+{
+  "added": {
+    "added_at": "2026-12-20T12:32:01Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T12:32:01Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 960612,
+      "file": "game/art/backgrounds/pz-backgammon.png",
+      "sha256": "c2cc917b2356f5230933a2849288d0ceb0d085e8dfef049a9b0cf675a3df982f"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 11384,
+    "file": "game/data/content/pz-backgammon.json",
+    "sha256": "2bb11ec2516b6dd03427c2966ff3caed62ab294d3425d81f13d0abadeee52019"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "1dffdb94ca1781cd423c8ed2b95b7cb6070c70e31d8839caa26faeed314d49f8",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 0,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          0,
+          1
+        ],
+        "spans": 169,
+        "strong_waves": 0,
+        "wave_count": 1
+      },
+      "reason": null,
+      "result_hash": "f550d3afc1322f291704632c754a8487eca27691021505c3a0e1111f072fd51d",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 374,
+        "cells": 551,
+        "clue_length_histogram": {
+          "1": 229,
+          "12": 6,
+          "19": 2,
+          "2": 40,
+          "29": 2,
+          "3": 79,
+          "4": 24,
+          "6": 12,
+          "7": 14,
+          "8": 4,
+          "9": 10
+        },
+        "colors": 5,
+        "geometric_slack": 0,
+        "height": 19,
+        "mandatory_gaps": 0,
+        "short_blocks": 269,
+        "total_clue_length": 1102,
+        "total_clues": 422,
+        "width": 29
+      },
+      "trace_hash": "63a26d915d3f38dad8e5a05933bb42ca861a4c1b76d5b98b21394f0776416e3f"
+    },
+    "logic_binding": {
+      "matrix_hash": "465b44ed2b67d8eb92cfb460563ec880522088aa26677da263691eeb3ca9e352"
+    },
+    "rating": {
+      "analysis_result_hash": "f550d3afc1322f291704632c754a8487eca27691021505c3a0e1111f072fd51d",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "5dd167b2d623ae2c0b901af8632fe720eaf2763142c407e0cea62d0c22012475",
+      "result": {
+        "boundary_margin": [
+          320426,
+          12760835
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            2101,
+            2910
+          ],
+          "demand": [
+            0,
+            1
+          ],
+          "fragmentation_workload": [
+            7,
+            83
+          ],
+          "geometry_workload": [
+            451,
+            3804
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            0,
+            1
+          ],
+          "search_peak": [
+            0,
+            1
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            0,
+            1
+          ],
+          "workload": [
+            47209469,
+            51043340
+          ]
+        },
+        "display_score": "0.924890",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 0,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            0,
+            1
+          ],
+          "spans": 169,
+          "strong_waves": 0,
+          "wave_count": 1
+        },
+        "near_boundary": true,
+        "score": [
+          47209469,
+          51043340
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.924890",
+            "level": 1,
+            "score": [
+              47209469,
+              51043340
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.924890",
+            "level": 1,
+            "score": [
+              47209469,
+              51043340
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.924890",
+            "level": 1,
+            "score": [
+              47209469,
+              51043340
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.924890",
+            "level": 1,
+            "score": [
+              47209469,
+              51043340
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.924890",
+            "level": 1,
+            "score": [
+              47209469,
+              51043340
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.739912",
+            "level": 1,
+            "score": [
+              47209469,
+              63804175
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.109868",
+            "level": 2,
+            "score": [
+              141628407,
+              127608350
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 374,
+          "cells": 551,
+          "clue_length_histogram": {
+            "1": 229,
+            "12": 6,
+            "19": 2,
+            "2": 40,
+            "29": 2,
+            "3": 79,
+            "4": 24,
+            "6": 12,
+            "7": 14,
+            "8": 4,
+            "9": 10
+          },
+          "colors": 5,
+          "geometric_slack": 0,
+          "height": 19,
+          "mandatory_gaps": 0,
+          "short_blocks": 269,
+          "total_clue_length": 1102,
+          "total_clues": 422,
+          "width": 29
+        }
+      },
+      "source": {
+        "bytes": 11384,
+        "definition_id": "pz-backgammon",
+        "engine_logic_hash": "1dffdb94ca1781cd423c8ed2b95b7cb6070c70e31d8839caa26faeed314d49f8",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "2bb11ec2516b6dd03427c2966ff3caed62ab294d3425d81f13d0abadeee52019"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-backgammon",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-backgammon",
+        "image": {
+          "bytes": 3099693,
+          "file": "game/art/content/pz-backgammon.png",
+          "sha256": "3e64d989a447cc55973c4fa115615e5165f8d6158658ed55ad43d67bc890f5af"
+        },
+        "name": "Backgammon",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-backgammon",
+      "kind": "fact",
+      "revision": "19b98b197f8c9aa36d7e93e2723c3a28620999365d71b4ebe45cbb6fdd201dc0",
+      "sources": [
+        {
+          "claim": "Je 15 Steine, 24 Points, entgegengesetzte Zugrichtungen, zwei Würfel, vier Züge bei Pasch, Wieder-Einsatz geschlagener Einzelsteine und Sieg durch Herausnehmen aller Steine.",
+          "locator": "https://usbgf.org/beginners-guide-to-backgammon/",
+          "title": "U.S. Backgammon Federation – Beginner’s Guide to Backgammon"
+        },
+        {
+          "claim": "Bestätigt 24 Points, 30 Spielsteine insgesamt, Pasch mit vierfacher Augenzahl und das Schlagen eines einzeln stehenden Steins mit anschließender Rückkehr von der Bar.",
+          "locator": "https://usbgf.org/backgammon-glossary/",
+          "title": "U.S. Backgammon Federation – Backgammon Glossary"
+        }
+      ],
+      "version": "456640dc74f2ba216e95be311f3434594aa8fca1256f6594e83a4e61952a0c7c"
+    },
+    "player": {
+      "id": "pz-backgammon",
+      "revision": "19b98b197f8c9aa36d7e93e2723c3a28620999365d71b4ebe45cbb6fdd201dc0",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-backgammon.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Backgammon ziehen zwei Spieler ihre je 15 Steine in entgegengesetzter Richtung über 24 dreieckige Felder. Zwei Würfel bestimmen die Zugweiten. Wer zuerst sämtliche eigenen Steine aus dem Brett herausgewürfelt hat, gewinnt. Ein Pasch ist besonders wertvoll: Er bietet vier Züge mit derselben Augenzahl. Doch auch mit einem guten Wurf ist Vorsicht geboten. Ein einzeln stehender Stein kann geschlagen werden und muss erneut ins Spiel gebracht werden.",
+        "variables": []
+      },
+      "version": "456640dc74f2ba216e95be311f3434594aa8fca1256f6594e83a4e61952a0c7c"
+    }
+  },
+  "mode": "color",
+  "name": "Backgammon",
+  "reveal": {
+    "asset": {
+      "bytes": 3099693,
+      "file": "game/art/content/pz-backgammon.png",
+      "sha256": "3e64d989a447cc55973c4fa115615e5165f8d6158658ed55ad43d67bc890f5af"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 29389,
+            "file": "game/art/catalog/pz-backgammon-ui100.png",
+            "sha256": "22f4b589f5aa1168ac20105eca3d9b28c52dffaec599f561b5efce2db9d351f7"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 45500,
+            "file": "game/art/catalog/pz-backgammon-ui125.png",
+            "sha256": "2a8d70b0d37a89ec1b6fb72a90cbb57b6dc9d5fa14227a9bcc19b17c466c4d56"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-backgammon",
+  "visible": true
+}

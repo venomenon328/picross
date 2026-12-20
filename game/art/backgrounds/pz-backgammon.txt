@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Kontextzeichnung im Auftrag des Nutzers)
+changes: Native zusammenhängende neue Einzelzeichnung; ganzflächige proportionale HG31-Ableitung zur vereinbarten Ausgabegröße.
+source: Korrekturvariante auf Grundlage des unveränderten eigenen Originalangebots bg1, SHA-256 0fbe0609e8006d90c7d3b8c4c1b6eabd35ea71c7d12ce0ac5e04723825d39b5e.
+usage_basis: Neu für dieses Projekt erzeugter Output; Nutzung nach OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).
