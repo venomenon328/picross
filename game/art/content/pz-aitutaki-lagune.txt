@@ -1,0 +1,4 @@
+author: KI-generierte Illustration (OpenAI Imagegen), im Auftrag für Picross
+changes: Native PNG-Datei unverändert übernommen.
+source: Aus dem Textbriefing für Aitutaki-Lagune in dieser Codex-Sitzung generiert; keine externe Bildvorlage verwendet.
+usage_basis: Auftragsbezogen generierter Output; Rechte am Output im Verhältnis zu OpenAI gemäß Nutzungsbedingungen, Abschnitt Content: https://openai.com/policies/eu-terms-of-use/. Veröffentlichung zur Auswahl vom Auftrag gedeckt.
