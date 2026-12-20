@@ -1,0 +1,352 @@
+{
+  "added": {
+    "added_at": "2026-12-20T01:28:26Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T01:28:26Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 365652,
+      "file": "game/art/backgrounds/pz-damaszener-rose.png",
+      "sha256": "c309ef858f188ee62db511aab15c0fd10003a68c92d9d497b1cfbda013208dd2"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "blumen-pflanzen",
+  "definition": {
+    "bytes": 5635,
+    "file": "game/data/content/pz-damaszener-rose.json",
+    "sha256": "c928708a6ef1a41f3bf65294612dbc6f02ed2e046e43ab091faa3136484d36de"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "b222122dd02f7e0728e30becfab7169fb4649d8c7811a9b8114dfa49d186f502",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          40779,
+          438746
+        ],
+        "spans": 256,
+        "strong_waves": 0,
+        "wave_count": 12
+      },
+      "reason": null,
+      "result_hash": "b1d19e698436cbf2ee06b3825f16b76b49f47f0ea7d52de81aa929b57cb4bdf2",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 133,
+        "cells": 420,
+        "clue_length_histogram": {
+          "1": 41,
+          "10": 1,
+          "11": 1,
+          "16": 1,
+          "2": 57,
+          "3": 32,
+          "4": 20,
+          "5": 15,
+          "6": 9,
+          "7": 6,
+          "8": 1,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 273,
+        "height": 21,
+        "mandatory_gaps": 11,
+        "short_blocks": 98,
+        "total_clue_length": 556,
+        "total_clues": 185,
+        "width": 20
+      },
+      "trace_hash": "f08232fc0d0be2d5bd57a8061cca83550a5a2f7270c7899eb88f4a587ac4e1ee"
+    },
+    "logic_binding": {
+      "matrix_hash": "f73692cf29a296d7d6e51c8603332d0eb55ef0022b85da1a354f7f40a2aa24fb"
+    },
+    "rating": {
+      "analysis_result_hash": "b1d19e698436cbf2ee06b3825f16b76b49f47f0ea7d52de81aa929b57cb4bdf2",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "ad1e713cad9abe26b2d3b3de34cef6c15a05dd45ccddf7810d76cd61e3c75f16",
+      "result": {
+        "boundary_margin": [
+          6851265901,
+          198593989440
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            319,
+            690
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            47,
+            448
+          ],
+          "geometry_workload": [
+            4,
+            41
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            122337,
+            1754984
+          ],
+          "search_peak": [
+            122337,
+            1754984
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            4212751,
+            6336960
+          ]
+        },
+        "display_score": "0.984499",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            40779,
+            438746
+          ],
+          "spans": 256,
+          "strong_waves": 0,
+          "wave_count": 12
+        },
+        "near_boundary": true,
+        "score": [
+          195515555869,
+          198593989440
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.984499",
+            "level": 2,
+            "score": [
+              195515555869,
+              198593989440
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.934499",
+            "level": 1,
+            "score": [
+              185585856397,
+              198593989440
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.034499",
+            "level": 2,
+            "score": [
+              205445255341,
+              198593989440
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.970557",
+            "level": 2,
+            "score": [
+              38549364977,
+              39718797888
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.998441",
+            "level": 2,
+            "score": [
+              198284286853,
+              198593989440
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.851541",
+            "level": 1,
+            "score": [
+              211388593939,
+              248242486800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.117457",
+            "level": 2,
+            "score": [
+              184933530489,
+              165494991200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 133,
+          "cells": 420,
+          "clue_length_histogram": {
+            "1": 41,
+            "10": 1,
+            "11": 1,
+            "16": 1,
+            "2": 57,
+            "3": 32,
+            "4": 20,
+            "5": 15,
+            "6": 9,
+            "7": 6,
+            "8": 1,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 273,
+          "height": 21,
+          "mandatory_gaps": 11,
+          "short_blocks": 98,
+          "total_clue_length": 556,
+          "total_clues": 185,
+          "width": 20
+        }
+      },
+      "source": {
+        "bytes": 5635,
+        "definition_id": "pz-damaszener-rose",
+        "engine_logic_hash": "b222122dd02f7e0728e30becfab7169fb4649d8c7811a9b8114dfa49d186f502",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "c928708a6ef1a41f3bf65294612dbc6f02ed2e046e43ab091faa3136484d36de"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-damaszener-rose",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-damaszener-rose",
+        "image": {
+          "bytes": 2265178,
+          "file": "game/art/content/pz-damaszener-rose.png",
+          "sha256": "ca25cbdaa4d58befec20cc0736d54fadc8f6887d6b49e34b7fb5b7f43bba2777"
+        },
+        "name": "Damaszener-Rose",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-damaszener-rose",
+      "kind": "fact",
+      "revision": "a70b7621a808ddc300b049ac98b5eb9923199ae146a9281d493352b8ca19816e",
+      "sources": [
+        {
+          "claim": "Traditioneller Anbau im zentralbulgarischen Rosental seit mehr als 300 Jahren; ätherisches Öl durch Wasserdampfdestillation der Damaszener-Rose.",
+          "locator": "https://euipo.europa.eu/tunnel-web/secure/webdav/guest/document_library/contentPdfs/gi-hub/GI_exhibition_descriptions_en.pdf#page=10",
+          "title": "EUIPO: GI Conference 2025 – GI Photos Exhibition, Abschnitt 2.a Bulgarsko rozovo maslo"
+        },
+        {
+          "claim": "Charakteristischer kräftiger Blütenduft, Verwendung in der Parfümerie, Ernte im Mai und Juni am frühen Morgen und zeitnaher Transport zur Destillerie.",
+          "locator": "https://www.givaudan.com/fragrance-beauty/fragrance-ingredients-business/natural-ingredients/rose-oil-bulgaria",
+          "title": "Givaudan: Rose Oil Bulgaria"
+        },
+        {
+          "claim": "Handernte der Blüten von Rosa damascena vor und kurz nach Sonnenaufgang im Mai und Juni, weil dann die Ölkonzentration am höchsten ist.",
+          "locator": "https://orgprints.org/id/eprint/54867/1/Country%20Report%20Organic%20BULGARIA%20EkoConnect%202023.pdf#page=27",
+          "title": "EkoConnect: Country Report Organic Bulgaria (2023), S. 26, Roses"
+        }
+      ],
+      "version": "b412605ea9a62b8c1c52d0fb59f1b8a37e332946f4be402439aa8a5739ec0b35"
+    },
+    "player": {
+      "id": "pz-damaszener-rose",
+      "revision": "a70b7621a808ddc300b049ac98b5eb9923199ae146a9281d493352b8ca19816e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-damaszener-rose.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Damaszener-Rose ist eine besonders duftende Rose, aus deren Blüten ätherisches Rosenöl für Parfüms gewonnen wird. Im bulgarischen Rosental hat ihr Anbau eine jahrhundertealte Tradition. Zur Blütezeit im Mai und Juni beginnt die Ernte oftmals schon vor Sonnenaufgang: Dann enthalten die Blüten besonders viel Öl. In der Destillerie wird der kostbare Duft mit Wasserdampf aus den frisch gepflückten Blüten gewonnen.",
+        "variables": []
+      },
+      "version": "b412605ea9a62b8c1c52d0fb59f1b8a37e332946f4be402439aa8a5739ec0b35"
+    }
+  },
+  "mode": "color",
+  "name": "Damaszener-Rose",
+  "reveal": {
+    "asset": {
+      "bytes": 2265178,
+      "file": "game/art/content/pz-damaszener-rose.png",
+      "sha256": "ca25cbdaa4d58befec20cc0736d54fadc8f6887d6b49e34b7fb5b7f43bba2777"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22955,
+            "file": "game/art/catalog/pz-damaszener-rose-ui100.png",
+            "sha256": "31bbf1b336c037a4982fea7e71a4d4e56387c7f0c17dc2ea34afa60bd5786b06"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 33853,
+            "file": "game/art/catalog/pz-damaszener-rose-ui125.png",
+            "sha256": "9bf2fcb3dbb401b1be953824d247f1ba21202d7e2391d4ecde23a8be7bd1433e"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-damaszener-rose",
+  "visible": true
+}

@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Projektauftrag
+changes: Originalbytefolge unverändert gesichert, deterministische HG31-Ableitung
+source: Eigenständige native ImageGen-Kontextzeichnung zur Damaszener-Rose
+usage_basis: Auftragsbezogene Neugenerierung für Picross; Nutzung der eigenen generierten Ausgabe im beauftragten Spielprojekt
