@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen
+changes: Originalbytes unverändert; vollständige proportionale HP-W2-Ableitung im Profil HG31
+source: Native ImageGen-Ausgabe auf Grundlage des Kontextbriefings
+usage_basis: Im ausdrücklichen Produktionsauftrag für Picross erzeugtes Original
