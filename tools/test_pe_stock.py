@@ -1054,6 +1054,97 @@ class IntegratedTests(unittest.TestCase):
         self.assertEqual(self.complete(resumed["selection"])["main"], main)
         self.assertFalse(self.stock.changed_paths())
 
+    def test_interrupted_final_status_preserves_prepared_index_and_resumes(self):
+        from tools.puzzle_editor import integrated
+        from tools.puzzle_editor.server import Service
+
+        self.stalled()
+        main = self.integrate(oryx=False)
+        preview = self.check()
+        self.assertTrue(preview["complete"])
+        admin = integrated.git_admin(self.stock)
+        index, lock = admin/"index", admin/"index.lock"
+        real_run = stocks.processes.run
+        commands = []
+
+        def interrupt_status(command, **kwargs):
+            commands.append(command)
+            if "status" not in command or (admin/"HEAD").read_bytes() != (main + "\n").encode():
+                return real_run(command, **kwargs)
+            # Run the actual final Git reader on the newly installed read-tree
+            # index. Interrupt delivery of its result to the completion code.
+            # Ordinary git status refreshes that index, replacing its inode.
+            mark = publication.load(self.stock)["integrated"]["checkout"]
+            anchor = admin/("pe-integrated-" + mark["id"] + "-index")
+            self.assertTrue(index.samefile(anchor))
+            original = index.read_bytes()
+            self.assertFalse(lock.exists())
+            result = real_run(command, **kwargs)
+            self.assertEqual((result.returncode, result.stdout), (0, b""))
+            self.assertTrue(index.samefile(anchor))
+            self.assertEqual(index.read_bytes(), original)
+            self.assertFalse(lock.exists())
+            self.assertFalse((admin/"HEAD.lock").exists())
+            raise OSError("power during final status")
+
+        with patch.object(stocks.processes, "run", interrupt_status), \
+                self.assertRaisesRegex(OSError, "power during final status"):
+            self.complete(preview["selection"])
+        self.assertTrue(all("--no-optional-locks" in command for command in commands))
+        self.assertEqual(integrated.head(self.stock), main)
+        self.assertEqual([row["name"] for row in self.stock.entries()], self.op["entries"])
+        self.assertIn("integrated", publication.load(self.stock))
+        self.assertIsNone(publication.last(self.stock))
+
+        before = self.snapshot()
+        restarted = stocks.Stock(self.stock.base.parent, remote=self.stock.remote)
+        service = Service(restarted.data, temporary=self.work.parent, state=restarted.base.parent, stock=restarted)
+        try:
+            self.assertTrue(service.status()["stock"]["publication"]["integrated"])
+            self.assertEqual(self.snapshot(), before)
+
+            def run(body, confirm, *, success=True):
+                with patch.object(publication, "api", side_effect=self.guard), \
+                        patch.object(publication, "publisher_auth", return_value=_null()):
+                    service.integrated(body, confirm)
+                    thread = service.thread
+                    if thread:
+                        thread.join(60)
+                job = service.status()["job"]
+                self.assertEqual(job["state"], "done" if success else "error", job["error"])
+                return job["result"] if success else job["error"]
+
+            resumed = run({"auth": "gh"}, False)["preview"]
+            self.assertTrue(resumed["resume"] and resumed["complete"])
+            self.assertEqual(self.snapshot(), before)
+            body = {"auth": "gh", "selection": resumed["selection"]}
+            # A genuinely unbound lock, including the empty status-lock shape,
+            # stays foreign even when all content already matches main.
+            lock.write_bytes(b"")
+            self.assertIn("Git-Sperre", run(body, True, success=False))
+            self.assertEqual(lock.read_bytes(), b"")
+            self.assertEqual(self.snapshot(), before)
+            lock.unlink()
+            result = run(body, True)
+            self.assertEqual((result["status"], result["main"]), ("integrated", main))
+            self.assertEqual({row["id"] for row in result["catalog"]["entries"]}, {self.pid})
+            self.assertIsNone(service.status()["stock"]["publication"])
+        finally:
+            service.close()
+        self.assertEqual(restarted.state(), {"format": stocks.STOCK, "base": main, "applied": 0})
+        self.assertFalse(restarted.changed_paths())
+        self.assertFalse(any(admin.glob("pe-integrated-*")))
+        self.assertFalse(lock.exists())
+        self.assertFalse((admin/"HEAD.lock").exists())
+        self.assertEqual(restarted.entries(), [])
+        self.assertIsNone(publication.load(restarted))
+        last = publication.last(restarted)
+        self.assertIsNone(last["merge"])
+        self.assertEqual(last["integrated"], dict(main=main, pr=1, closed_at="2026-12-19T10:00:00Z", commit=self.op["commit"]))
+        self.assertEqual(publication.update(restarted, self.replay, lambda _: None), main)
+        self.change({"visible": False})
+        self.assertEqual(len(restarted.entries()), 1)
+
     def test_interrupted_inside_checkout_reaches_explicit_resume(self):
         import http.client
         import time
