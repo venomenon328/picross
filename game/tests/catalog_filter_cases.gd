@@ -44,6 +44,8 @@ static func bundled(probe) -> void:
 			"I18N bundled selector from first configuration through "+locale)
 		probe.check(card.sheet_number == sheet and card.detail.text == category
 			and card.accessibility_name.contains(sheet) and card.accessibility_name.contains(category)
+			and album.filter_panel.status.get_item_text(1) == ("Never solved" if en else "Noch offen")
+			and album.filter_panel.status.get_item_text(3) == ("In progress" if en else "Begonnen")
 			and album.filter_panel.status.get_item_text(5) == ("Improve rating" if en else "Sterne verbessern")
 			and album.next_button.tooltip_text == ("Next page" if en else "Nächste Seite")
 			and album.category_choice.text == ("All puzzles (54)" if en else "Alle Rätsel (54)")
