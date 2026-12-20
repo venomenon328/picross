@@ -1,0 +1,4 @@
+author: KI-generierte Graphitillustration (OpenAI-Bildgenerierung im Auftrag des Projekteigentümers)
+changes: Unveränderte native PNG-Originaldatei; gebundene proportionale HP-W2-Ableitung zur 2304 × 768-PNG.
+source: Native Bildgenerierung auf Grundlage des Kontextbriefings für Zauberhut sw1-1.
+usage_basis: Neu generierter Output für den Picross-Auftrag; OpenAI Europe Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).
