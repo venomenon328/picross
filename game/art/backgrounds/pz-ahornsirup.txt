@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt mit Codex im Auftrag des Projekteigentümers
+changes: Original-PNG unverändert übernommen. Separate vollständige HP-W2-HG31-Ableitung mit dem gebundenen Profil 2304×768.
+source: Native OpenAI ImageGen-Ausgabe für pz-ahornsirup, Schritt 4
+usage_basis: Eigenständige native KI-Hintergrundzeichnung für das beauftragte Picross-Motiv und dessen Nutzung im Spiel; keine Fremdbilder verwendet.
