@@ -261,7 +261,7 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	app._ask_reset_id(id)
 	app.language.choose("en-GB")
 	r.check(app.reset_id == id and app.reset_dialog.dialog_text.contains("best result will be kept")
-		and app.reset_dialog.get_ok_button().text == "New attempt", "I18N restart keeps best")
+		and app.reset_dialog.get_ok_button().text == "Start over", "I18N restart keeps best")
 	app.language.choose("de")
 	app.reset_dialog.get_cancel_button().pressed.emit()
 	app.reset_dialog.hide()

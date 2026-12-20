@@ -200,7 +200,7 @@ func run() -> void:
 			heading.free()
 	var catalog = load("res://ui/catalog_text.gd").new()
 	catalog.replace("en", local.bundled("catalog", "en"), local.bundled("categories", "en"))
-	check(catalog._overrides.size() == catalog.DE.size() and catalog.sheet(3) == "Sheet 03"
+	check(catalog._overrides.size() == catalog.DE.size() and catalog.sheet(3) == "Puzzle 03"
 		and catalog.resolve("best", {"count":2}) == "Best: 2 stars out of 3", "PCK English catalog")
 	var names: Dictionary = local.read_preview(local.bundled("categories", "en"), "picross-categories-preview/v1", "en")
 	check(names.get("voegel") == "Birds", "PCK English category resource")

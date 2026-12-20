@@ -8,10 +8,49 @@
   "format": "development-ci-plan/v1",
   "issue": "https://github.com/venomenon328/picross/issues/1334",
   "modules": [
-    "native.catalog.pages"
+    "native.catalog.pages",
+    "native.core",
+    "native.export",
+    "native.graphics"
   ],
-  "omitted": "No mechanics, account changes, web shell or editor changes. No permanent tests tied to individual translations. Synthetic pages do not prove every string fits.",
+  "omitted": "No mechanics, server, web shell or editor changes. Exact copy expectations updated in existing tests only. No manual visual fit check.",
   "package": "I18N-GB-EN-UX",
-  "purpose": "Check catalogue pages for longer status and filter labels alongside the Windows build. Audit both English editions separately against source and projected bytes.",
-  "test_changes": []
+  "purpose": "Verify bundled British labels on catalog pages, core dialogs and settings, the hint tooltip in graphics and the exported content pack. Audit both English resources separately.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep existing bundled English text assertions in sync with the approved labels without changing test behaviour."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep existing bundled English text assertions in sync with the approved labels without changing test behaviour."
+    },
+    {
+      "path": "game/tests/display_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep existing bundled English text assertions in sync with the approved labels without changing test behaviour."
+    },
+    {
+      "path": "game/tests/hn192_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep existing bundled English text assertions in sync with the approved labels without changing test behaviour."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep existing bundled English text assertions in sync with the approved labels without changing test behaviour."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep existing bundled English text assertions in sync with the approved labels without changing test behaviour."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep existing bundled English text assertions in sync with the approved labels without changing test behaviour."
+    }
+  ]
 }
