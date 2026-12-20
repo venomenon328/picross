@@ -131,6 +131,17 @@ reviews and `-en-US.json` projections. Rebuild with the exact target locale and
 the same two plural categories. The English editions share Help and Settings
 artwork. Use `python -m tools.i18n_audit --locale en-US` for the American edition.
 
+### English editorial conventions
+
+For lists of three or more items, use the Oxford comma in American English
+(“tomatoes, peppers, and potatoes”). In British English normally omit it
+(“tomatoes, peppers and potatoes”). Keep punctuation needed for clarity.
+Use metric measurements in both editions without conversions. Preserve
+diacritics in names. In US prose, put periods and commas inside closing
+quotation marks. Use the same labels in controls and help.
+
+### Other installed languages
+
 [Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target
 with `-es-ES.json` projections and the same two plural categories `one` and
 `other`. It is incomplete: missing rows fall back to German one by one, and
