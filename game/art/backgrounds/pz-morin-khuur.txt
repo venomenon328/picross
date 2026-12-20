@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung (durch Codex im Auftrag erstellt)
+changes: Unveränderte generierte PNG-Originaldatei; proportionale Ableitung nach HG31-Profil.
+source: Native Bildgenerierung für die Kontextzeichnung von Morin Khuur anhand des Kontextbriefings, ohne externe Bildvorlage.
+usage_basis: Auftragsbezogen neu generiertes Bild zur Verwendung im beauftragten Picross-Spiel und dessen Produktion; keine übernommenen Fremdassets.
