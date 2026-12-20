@@ -84,7 +84,8 @@ class Snapshot extends RefCounted:
 
 ## No state is installed on a malformed or unconfirmed attempt. Only scalars
 ## and owned arrays cross the boundary into the returned snapshot.
-static func capture(session: Session, profile: Profile) -> Snapshot:
+## Fills-only playback still validates the full prefix, including all X marks.
+static func capture(session: Session, profile: Profile, fills_only := false) -> Snapshot:
 	var binding := Snapshot._identity(session, profile)
 	if binding.is_empty():
 		return null
@@ -151,14 +152,24 @@ static func capture(session: Session, profile: Profile) -> Snapshot:
 					or change.before == change.after or replay[index] != int(change.before):
 				return null
 			seen[index] = true
+			var before := replay[index]
+			var after := int(change.after)
+			replay[index] = after
+			if fills_only:
+				if before == Player.EMPTY: before = Player.UNKNOWN
+				if after == Player.EMPTY: after = Player.UNKNOWN
+				if before == after: continue
 			move.append(index)
-			move.append(int(change.before))
-			move.append(int(change.after))
-			replay[index] = int(change.after)
-		moves.append(move)
-	if replay != player.cells:
+			move.append(before)
+			move.append(after)
+		if not move.is_empty():
+			moves.append(move)
+	if moves.is_empty() or replay != player.cells:
 		return null
 	var partial := basis.count(Player.UNKNOWN) != count or bool(received.get("undo_used", false))
+	if fills_only:
+		for i: int in range(count):
+			if basis[i] == Player.EMPTY: basis[i] = Player.UNKNOWN
 	return Snapshot.new(binding, basis, moves, partial)
 
 

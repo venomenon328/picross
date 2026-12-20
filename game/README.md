@@ -510,8 +510,8 @@ deine Züge ansehen. Die Schaltfläche erscheint, wenn für diesen Versuch ein
 gültiger Verlauf auf diesem Gerät vorliegt. **Ab lokalem Stand** bedeutet,
 dass die Wiedergabe bei einem übernommenen Spielstand beginnt.
 
-Jeder Strich zählt als ein Zug. Du siehst auch Fehler, X und Korrekturen.
-Radierte Felder werden wieder leer. **Pause** hält die Wiedergabe an.
+Jeder Strich, der Farbe setzt, ändert oder entfernt, zählt als ein Zug.
+X-Markierungen bleiben unsichtbar und zählen nicht als eigene Züge. **Pause** hält die Wiedergabe an.
 Ziehe den Regler zu einem Zug oder gehe mit **−** und **+** einen Zug zurück
 oder vor. Die Anzeige zeigt den aktuellen Zug und die Gesamtzahl. Auch am
 letzten Zug kannst du so stehen bleiben. Nach einem Fenster- oder Tabwechsel

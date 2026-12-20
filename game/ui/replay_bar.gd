@@ -132,7 +132,7 @@ func _process(delta: float) -> void:
 		return
 	if not checked:
 		checked = true
-		snapshot = Replay.capture(app.session, app.account_profile)
+		snapshot = Replay.capture(app.session, app.account_profile, true)
 		if snapshot != null:
 			_layout()
 			show()
@@ -147,7 +147,7 @@ func begin() -> void:
 	if not snapshot.matches_context(app.session, app.account_profile):
 		discard()
 		return
-	snapshot = Replay.capture(app.session, app.account_profile)
+	snapshot = Replay.capture(app.session, app.account_profile, true)
 	if snapshot == null:
 		discard()
 		return

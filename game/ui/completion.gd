@@ -152,17 +152,12 @@ func show_replay(cells: Array[int]) -> void:
 				var cell := Vector2i(i % columns, i / columns)
 				replay_boxes.append(Rect2(rect.position + Vector2(cell)*step + box.position*step/reference, box.size*step/reference))
 				replay_regions.append(Atlas.region(lod, Atlas.variant(identity, revision, cell), Atlas.FRAMES-1))
-		var colors := {0: Color("343f42")}
+		var colors := {}
 		for entry: Dictionary in palette: colors[int(entry.id)] = Color(entry.color)
 		for i: int in range(cells.size()):
 			var value := cells[i]
-			if value < 0: continue
-			var texture: Texture2D = textures[("x-" if value == 0 else "fill-") + lod]
-			var target := replay_boxes[i]
-			if value == 0:
-				@warning_ignore("integer_division")
-				target = Rect2(rect.position + Vector2(i % columns, i / columns)*step, Vector2.ONE*step)
-			replay_ink.commands.append([texture, target, replay_regions[i], colors[value]])
+			if value <= 0: continue
+			replay_ink.commands.append([textures["fill-" + lod], replay_boxes[i], replay_regions[i], colors[value]])
 	replay_ink.queue_redraw()
 	_update_selection()
 

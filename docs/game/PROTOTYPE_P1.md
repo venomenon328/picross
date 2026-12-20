@@ -391,7 +391,10 @@ Offer replay beside Picture and Grid only on a stable solved page with a valid
 local prefix, including a reopened page. Check availability on entry and
 capture again on start. Show “From local progress” at entry and throughout
 a partial replay. Render only snapshot cells with the final pencil frames,
-including X and corrected mistakes. Unknown cells are blank. Use the caption
+including wrong fills and corrections. Use fills-only capture. Validate the
+original history, map X to blank in the basis and both sides of each change,
+and skip moves with no remaining changes. Hide replay if none remain.
+The counter and timing refer to these visible moves. Use the caption
 and star area for playback, restoring both on exit.
 
 Start silently at 0. Budget 0.15 seconds per move, clamped to 2–15 seconds

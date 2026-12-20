@@ -262,9 +262,15 @@ static func replay_visit(p: SceneTree, received: bool) -> void:
 		basis[blank] = 0
 		game.player.cells.assign(basis)
 		game.account_baseline = {"cells":basis.duplicate(),"completed":false,"undo_used":false}
+	if not received:
+		fixtures.edit(p, game, blank, 0)
+	fixtures.edit(p, game, blank, -1)
+	fixtures.edit(p, game, blank, 0)
+	basis[blank] = -1
 	var marked := basis.duplicate()
-	marked[blank] = 1 if received else 0
-	fixtures.edit(p, game, blank, marked[blank])
+	marked[blank] = 1
+	fixtures.edit(p, game, blank, 1)
+	fixtures.edit(p, game, blank, 0)
 	fixtures.edit(p, game, blank, -1)
 	var erased := marked.duplicate()
 	erased[blank] = -1
@@ -274,6 +280,8 @@ static func replay_visit(p: SceneTree, received: bool) -> void:
 			changes.append({"index":i,"before":erased[i],"after":target[i]})
 	p.check(game.player.commit(changes), "Replay atomic fixture finish")
 	game.evaluate()
+	for i: int in range(target.size()):
+		if target[i] == 0: target[i] = -1
 	app.account_profile = owner
 	app.sessions[index] = game
 	app.session = game
@@ -303,11 +311,12 @@ static func replay_visit(p: SceneTree, received: bool) -> void:
 		and not app.completion_ratings.visible, "Replay reserves caption space for cells")
 	p.click(bar.toggle)
 	p.check(bar.paused and bar.partial.visible == received, "Replay pause and partial label")
+	p.check(bar.count == 3 and view.replay_ink.commands.is_empty(), "Replay omits X from basis and step count")
 	for k: int in [1,2,3,2,0]:
 		bar.slider.value = k
 		p.check(view.replay_cells == [basis,marked,erased,target][k] and bar.paused, "Replay exact manual position %d" % k)
 	p.click(bar.following)
-	p.check(view.replay_cells == marked and view.replay_ink.commands.size() == 1, "Replay single step draws mark")
+	p.check(view.replay_cells == marked and view.replay_ink.commands.size() == 1, "Replay single step draws fill")
 	p.click(bar.previous)
 	p.check(view.replay_cells == basis, "Replay single step to basis")
 	var rail: Rect2 = bar.slider.get_global_rect()
