@@ -1,0 +1,339 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:55:24Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:55:24Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 924844,
+      "file": "game/art/backgrounds/pz-venusfliegenfalle.png",
+      "sha256": "0e0414943296491abaaf253b5f83e0fdd980177286a896bfd7e93b17828bcf50"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "blumen-pflanzen",
+  "definition": {
+    "bytes": 4143,
+    "file": "game/data/content/pz-venusfliegenfalle.json",
+    "sha256": "5660e95ebd68f12e0dda36e995c1b8af99af733e566fa06dbac82890018ea958"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "71bf38a1ac84346024172a2d2fb8f6331417c409841a6be9c8139dc006b5ec7b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 5,
+        "pair_waves": 0,
+        "peak_strain": [
+          18172,
+          28125
+        ],
+        "spans": 199,
+        "strong_waves": 0,
+        "wave_count": 29
+      },
+      "reason": null,
+      "result_hash": "b29448d0b9bbdcf4221b0e91f91274e7c759554dcb0b5350862226f4ffc36e83",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 78,
+        "cells": 380,
+        "clue_length_histogram": {
+          "1": 33,
+          "10": 1,
+          "2": 32,
+          "3": 32,
+          "4": 13,
+          "5": 8,
+          "6": 5,
+          "7": 3
+        },
+        "colors": 2,
+        "geometric_slack": 404,
+        "height": 20,
+        "mandatory_gaps": 10,
+        "short_blocks": 65,
+        "total_clue_length": 346,
+        "total_clues": 127,
+        "width": 19
+      },
+      "trace_hash": "2aa98741d34f62ac567b3440d4adef7a17bd728e0defcecf100950d552027935"
+    },
+    "logic_binding": {
+      "matrix_hash": "3c51f8ee53e5bbf4d74d485c650fac37ac2bcd9ef5aae77998d28e21c8a6dfa8"
+    },
+    "rating": {
+      "analysis_result_hash": "b29448d0b9bbdcf4221b0e91f91274e7c759554dcb0b5350862226f4ffc36e83",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "bbb85dbfae261bf58445e78471382a30a3d8fa682aa7e5f80a6df32bfd5e0c7f",
+      "result": {
+        "boundary_margin": [
+          13918956257,
+          36866943750
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            957,
+            2870
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            179,
+            1860
+          ],
+          "geometry_workload": [
+            7,
+            78
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            355799,
+            637500
+          ],
+          "search_peak": [
+            4543,
+            9375
+          ],
+          "search_recurrence": [
+            5,
+            68
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            240311,
+            462644
+          ]
+        },
+        "display_score": "1.327546",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 5,
+          "pair_waves": 0,
+          "peak_strain": [
+            18172,
+            28125
+          ],
+          "spans": 199,
+          "strong_waves": 0,
+          "wave_count": 29
+        },
+        "near_boundary": false,
+        "score": [
+          97885105639,
+          73733887500
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.327546",
+            "level": 2,
+            "score": [
+              97885105639,
+              73733887500
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.277546",
+            "level": 2,
+            "score": [
+              23549602816,
+              18433471875
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.377546",
+            "level": 2,
+            "score": [
+              50785900007,
+              36866943750
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.215922",
+            "level": 2,
+            "score": [
+              112068365014,
+              92167359375
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.439169",
+            "level": 2,
+            "score": [
+              88429599389,
+              61444906250
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.223660",
+            "level": 2,
+            "score": [
+              45112596257,
+              36866943750
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.431432",
+            "level": 2,
+            "score": [
+              26386254691,
+              18433471875
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 78,
+          "cells": 380,
+          "clue_length_histogram": {
+            "1": 33,
+            "10": 1,
+            "2": 32,
+            "3": 32,
+            "4": 13,
+            "5": 8,
+            "6": 5,
+            "7": 3
+          },
+          "colors": 2,
+          "geometric_slack": 404,
+          "height": 20,
+          "mandatory_gaps": 10,
+          "short_blocks": 65,
+          "total_clue_length": 346,
+          "total_clues": 127,
+          "width": 19
+        }
+      },
+      "source": {
+        "bytes": 4143,
+        "definition_id": "pz-venusfliegenfalle",
+        "engine_logic_hash": "71bf38a1ac84346024172a2d2fb8f6331417c409841a6be9c8139dc006b5ec7b",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "5660e95ebd68f12e0dda36e995c1b8af99af733e566fa06dbac82890018ea958"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-venusfliegenfalle",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-venusfliegenfalle",
+        "image": {
+          "bytes": 1589367,
+          "file": "game/art/content/pz-venusfliegenfalle.png",
+          "sha256": "1428ce77c4f2dc29fb55c736a730cf29b9b0fe7f54e323b157142231f61f1f0d"
+        },
+        "name": "Venusfliegenfalle",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-venusfliegenfalle",
+      "kind": "fact",
+      "revision": "46b7ef018d26af51da4ae3b6ebcc5b2c482ab3c3f2d28c5454f7fa9e776f03f6",
+      "sources": [
+        {
+          "claim": "Nährstoffarme Feuchtgebiete, Insektenfang, zweimalige Reizung der Fühlhaare in etwa 20 Sekunden, rascher Fallenschluss mit ineinandergreifenden Randzähnen, Verdauung durch Enzyme.",
+          "locator": "https://www.kew.org/read-and-watch/venus-flytrap-creepy-carnivorous-plant",
+          "title": "Royal Botanic Gardens, Kew – How does the Venus flytrap work?"
+        },
+        {
+          "claim": "Akzeptierter wissenschaftlicher Artname und natürliches Verbreitungsgebiet im östlichen North Carolina und South Carolina.",
+          "locator": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:77513590-1",
+          "title": "Kew Science, Plants of the World Online – Dionaea muscipula J.Ellis"
+        }
+      ],
+      "version": "9e03d8a153a72eb4e19610402de4786251736869e237fda36ae9f969062c5976"
+    },
+    "player": {
+      "id": "pz-venusfliegenfalle",
+      "revision": "46b7ef018d26af51da4ae3b6ebcc5b2c482ab3c3f2d28c5454f7fa9e776f03f6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-venusfliegenfalle.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Venusfliegenfalle (Dionaea muscipula) stammt aus den nährstoffarmen Feuchtgebieten von North und South Carolina in den USA. Sie ergänzt ihre Nährstoffversorgung durch den Fang von Insekten. Ihre Fangblätter können sogar Berührungen zählen. Innerhalb von etwa 20 Sekunden müssen die Fühlhaare zweimal gereizt werden, damit die Falle zuschnappt. Die Randzähne greifen ineinander, und später zersetzen Verdauungsenzyme die Beute.",
+        "variables": []
+      },
+      "version": "9e03d8a153a72eb4e19610402de4786251736869e237fda36ae9f969062c5976"
+    }
+  },
+  "mode": "color",
+  "name": "Venusfliegenfalle",
+  "reveal": {
+    "asset": {
+      "bytes": 1589367,
+      "file": "game/art/content/pz-venusfliegenfalle.png",
+      "sha256": "1428ce77c4f2dc29fb55c736a730cf29b9b0fe7f54e323b157142231f61f1f0d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 18723,
+            "file": "game/art/catalog/pz-venusfliegenfalle-ui100.png",
+            "sha256": "6982722538da6753851244b7b91476bc0792f76b572dcdb9c632fae972242371"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 27368,
+            "file": "game/art/catalog/pz-venusfliegenfalle-ui125.png",
+            "sha256": "f91cf929c31cb5b7e7a2f65670939b6da21c0ae7e341f611e2f94ff72c2797e8"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-venusfliegenfalle",
+  "visible": true
+}
