@@ -14,7 +14,7 @@ from time import monotonic
 from . import work_refs, production_remote_delivery as delivery
 from . import production_git_workspace as ws, production_remote_pr as prs, publish_git as git, work_publish as pw
 from .production_workspace.sources import check_commit
-from .puzzle_production import catalog_io as io, current_authoring as current, github_rest, writer_wait
+from .puzzle_production import categories, catalog_io as io, current_authoring as current, github_rest, writer_wait
 from .puzzle_production.authoring_package import require, sha
 from .puzzle_production.contract import digest, exact_keys, integer
 
@@ -157,7 +157,10 @@ def request(value):
         if not v2 or value['issue'] is not None:
             integer(value['issue'], 1, 2**53-1, 'product issue')
         require(isinstance(data, dict), 'Expected finalization input')
-        optional = {'finding_decisions'} & data.keys()
+        optional = ({'finding_decisions', 'category_id'} if v2 else {'finding_decisions'}) & data.keys()
+        if 'category_id' in optional:
+            require(isinstance(data['category_id'], str) and categories.ID.fullmatch(data['category_id']),
+                    'Invalid explicit final category')
         exact_keys(data, {'background', 'decisions'} | optional)
         declarations = data.get('finding_decisions', [])
         require(isinstance(declarations, list) and len(declarations) <= 128, 'Invalid finding declarations')
@@ -235,7 +238,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     if execution:
         execution.preparation_basis(basis, observed_main)
     else:
-        require(observed_main == basis, 'Stale main or tool binding')
+        pw.require_basis(observed_main, basis, 'Stale main or tool binding')
     operation = 'retire' if op == 'retire' else 'resume' if op == 'status' else 'publish'
     def check_main(git_main, rest_main):
         execution.preparation_basis(basis, git_main)
@@ -247,7 +250,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     if execution:
         execution.preparation_basis(basis, observed['main'])
     else:
-        require(observed['main'] == basis, 'Stale main')
+        pw.require_basis(observed['main'], basis, 'Stale main')
     original = pw.remote_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
     record = pw.bound_record(original, job)
@@ -276,6 +279,12 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
 
         check_published(req['input'], record, read_definition, preflight=True)
     if op == 'step5':
+        if work == expected:
+            chosen_category = req['input'].get('category_id', record['category_id'])
+            require(chosen_category is not None, 'Category missing before finalization')
+            require(isinstance(chosen_category, str) and categories.ID.fullmatch(chosen_category), 'Invalid category')
+            if 'category_id' in req['input']:
+                require(record['category_id'] is None, 'Category already bound')
         if record['format'] in current.findings.FORMATS:
             qualification = record.get('qualification')
             require(qualification is not None and all(current.qualification.documented(row)
@@ -375,7 +384,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
     def check_source():
         check_invocation()
         if execution is None:
-            require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
+            pw.require_basis(git.remote_head(root, 'refs/heads/main'), req['main'], 'Main changed during acquisition')
 
     with ExitStack() as locks, pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
@@ -639,9 +648,10 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             if execution:
                 execution.check()
             parent = verified_parent(req, product, execution)
-            require((execution is not None or git.remote_head(root, 'refs/heads/main') == parent) and
-                    git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product and
+            require(git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product and
                     owner(product, parent=parent) == req_id, 'Product publication not confirmed on bound basis')
+            if execution is None:
+                pw.require_basis(git.remote_head(root, 'refs/heads/main'), parent, 'Main changed after publication')
             if execution and replay_step5 and intent is None:
                 result.update(main=execution.basis, execution_binding=execution.record('publication-readback'))
             if execution and parent != execution.basis:
