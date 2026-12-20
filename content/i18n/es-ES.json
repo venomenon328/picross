@@ -4326,6 +4326,1848 @@
       "source": "24369fb6928610df9162a86e98590f515d668e59a5754e6ed40b8200315e7db3",
       "text": "Volver a guardar el idioma",
       "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.blumen-pflanzen.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "59b66d87398484ef5a2e30624125aa25ef2b4294b89e6d1d2bfc37258d53edf0",
+      "source": "57b9af32287f4abe2d29c85c813b6da8fbd8012bd312b98094db6be33c8ebc4c",
+      "text": "Flores y plantas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.fahrzeuge-verkehr.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "3dea0cd83155e4860be53de1776597cd3ff71377fbb33441a7ed348adb53e18e",
+      "source": "f86db270602d1e2eb93cae2cc2d458feb5aa0ac7e2eae140908a1d10e6229171",
+      "text": "Vehículos y transporte",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.gebaeude-bauwerke.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "9b3264652f51ad9bbfc477c8ae9c197b680c5ab0580e6120b6020d67a55d995f",
+      "source": "36a6d10dac1a62500ab1fac9a4c65a995ff6cf89d6c6cee214a6cb49ca2d0da3",
+      "text": "Edificios y construcciones",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.gemuese-pilze-kraeuter.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "8b431db376b2226a32a29b333847d788d2883b374a8202f6b961e23d9db1841f",
+      "source": "65c535da3f9cde3dcb9fce2dd37222b15f8c9fc72111db3819a1991319200e5b",
+      "text": "Verduras, setas y hierbas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.gerichte-herzhaftes.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "ba4a6962b2f71662e0789dee39c6c8662a5cda4f8208b71f2a8ccdb7f4b05595",
+      "source": "7f551a3cfdd6368c4333c33aab0a4fb35c6d9fe060895620dbc8ea23f3ef56de",
+      "text": "Platos y comida salada",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.haushalt-alltag.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "ee1e7aba1ae5317d5d31bade0428119bacaf61a27e0494c509beabdad46df41f",
+      "source": "b690e71eb0997408a19720f96eeaae9d81e79a77367c6177817fe76cdb9d9bcc",
+      "text": "Hogar y vida cotidiana",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.insekten-kleine-tiere.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "bef32350b6ea4a81cb0b245ede05b3afd8167e12fa02fcf274de597838b29400",
+      "source": "010752cc6d698832385adc459230024fc302f9679e931e0b691e8e42b18b2ebd",
+      "text": "Insectos y animales pequeños",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.kleidung-accessoires.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "36d451b6bf1cfe567daa58ef6ba9f98de50fce15520a9a4d84f7959154c0d808",
+      "source": "75271d40644e5721db130aa6268182cf4566bea2a6b5702cccca57162ce306a4",
+      "text": "Ropa y accesorios",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.landschaften-natur.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "46e76e3529bfd5220deb6124f540b29e7f710f51f7d4f469356519e47e11828d",
+      "source": "e15fd0c0453066e477101b49d086d0ce7d98d1301236dccd59ad38a73b8e521c",
+      "text": "Paisajes y naturaleza",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.menschen-berufe.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "98aa7c50685bcacab80bd464e2ff40b2c3a4ee2742da04c6764862e5f7c34fd8",
+      "source": "071aed81849bd3315ba5f4f692fe6401ab33351e621d2bb95450c73b70009f96",
+      "text": "Personas y profesiones",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.musik-buehne.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "81fd785cc542d3697f87922a9f0f285aa8bf59da284094be86392c767a681565",
+      "source": "0e9b5867b0fbdaff63b2aa3892d0bcb1be0c18017c3e77c69073bbe7ec3e32c2",
+      "text": "Música y espectáculos",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.mythen-fantasie.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "97d19c730c79b4435c60b9bf3eab3203b1f14651bfe04d4caf0db634cf0f6859",
+      "source": "63c69bb7b925949d0ae937fa8d0c701ff92cab717a2d7125640c7bb3df673dce",
+      "text": "Mitos y fantasía",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.obst-nuesse.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "77f86b919cc040f7a0585927745a41499ee9325e581782e78df26b7fba466c5e",
+      "source": "e960ae2edf5df21b7c15994ceed4a67ba2c89658783f2316cdfc436630034cf4",
+      "text": "Frutas y frutos secos",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.saeuger.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "8d8eff381b8f7d35704fa83aaf8241832b25734c77d2006f186bc669c8ff3010",
+      "source": "e6c0a78ef6f1b0986de75fc8dc1440cab8a6774cccf4f8dc0a516787a07e06ed",
+      "text": "Mamíferos",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.sport-spiele.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "b6bf60d99854eb62ae01a73f2d74810f5c37b4df5d43435aa1a7da2662409b50",
+      "source": "4f84cea799e29c86663da667d98b07cefea961e1d1ca92bb40c7a793fffd5992",
+      "text": "Deportes y juegos",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.suesses-getraenke.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "1f94dc8a8163b6a8ac668edcfc149f0980db508514e4e7702624b00b894c0eda",
+      "source": "4c0232c1cca695018086119a4eee01e4881ce46ae889e027c1f938b6362085d1",
+      "text": "Dulces y bebidas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.technik-erfindungen.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "5ec9f9116811313fa4de21fc388b4b4ab683ad167938b8bb56b4d0accb64aa0c",
+      "source": "ed8a313ff66746b2d81902f71594a906d9609097c6c2ff8ae05217c330ac2380",
+      "text": "Tecnología e inventos",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.voegel.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "bb50a3a2d77499c29202055a95b3cb928ed24e2965f8b8e3560e34e3b84d61cf",
+      "source": "118ea5271c21d70bda2fc9ab88d3711a0ea40c033485aad08d58c2dfe7ace9be",
+      "text": "Aves",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.wasserwelt.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "a125b0f1f0f93d24f0272fd2e86a7b679c7eea73704e5b217f2a576e224ee5f4",
+      "source": "3782cfcaff1a8041b4dc53baef0f63ec9f8f7b9a47063b86463b2b9e898ebe3b",
+      "text": "Mundo acuático",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "category.werkzeuge-handwerk.name",
+      "kind": "category",
+      "origin": "ai",
+      "plural": null,
+      "review": "bf0603ea62aca89a5612339d908217643751303990376fa8fcd6376e53c503af",
+      "source": "2b582c837836b6f8c868ed29b597cf4ac1858935893df33f6d247ecc8958c513",
+      "text": "Herramientas y artesanía",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.adopt",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "22807cddcbd3fec7c94bfac78de980866c07f4a63af14aa068d4f1e6e7b05673",
+      "source": "57207067d80068f1f766b3ee8bce825a9b6a79a0a88f942ddd51fd35e772787e",
+      "text": "Restaurar copia de seguridad",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.blocked",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "02399fb5485997ec0fe63224f164067c21d00c19e8b1023baa8095fe9ac67659",
+      "source": "180c9ad5d34d3f904f5102222c2e2c711bda2b6f9abc763d347fca8ec7e883e3",
+      "text": "Apertura bloqueada",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.play",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "de023240d1af661f0fe58d93c600e201b88d62ee744b36cce2fcb6c0a224f8e1",
+      "source": "c174d7c2b7c945be2310d3165d115853665a6885b019641729f63dd183ccead4",
+      "text": "Jugar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.renew",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4261c655b5fa1956a35be85c6b8d9630a09ed5802b5e6e843ff19e2884b2477c",
+      "source": "169218e72fd24810489ef6a423df6e082a5b02d85243a49e158ab1c16bb10266",
+      "text": "Renovar copia de seguridad",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.reset",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "046a3cec34f58ee414d0b1164125a67b25775fa5cd8d330cbf06d5094f06c5d1",
+      "source": "86e9d47f9722bcc699b8b6c0fd1c7fb21e29b2d37cebd9bbf494310b03b3079c",
+      "text": "Borrar progreso",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.restart",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e2a7c559464d2eefecd9af8d5da3de8431d4e1fc30f6acdcc2b57dc61a745750",
+      "source": "8b24a403d2906dcc1e6a01708540586f8ae94e463d981f3999fe08c6eb36c277",
+      "text": "Nuevo intento",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.resume",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0a64bf6074f07d6d9e4e2d3b5efcc9a95eda28671d229ac6b67f48c8f89f2eb2",
+      "source": "3c1d08e8d62621329432125f71dd644cff3349d93c375ea6a96bde2403c5260d",
+      "text": "Continuar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.action.view",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d00617faf82ee58706b702f9bca7082cae37a96d90650379ae0e564da9fd7f9d",
+      "source": "b6dc6c3e155e957906784c8506d3e06151fd941e4b3b322d3ee19469ca7d9c20",
+      "text": "Ver",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.added",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "668a6eadb4fb34e630f675472aa7b8438e781b4f72197fae3564911e6ae0ae93",
+      "source": "2eb6593714b6fdc12efbb978a8daf17295436d6a995ca5bdaf891cac9b605a07",
+      "text": "Añadido",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.best",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "1cde05aa221256dede2ede92a614558a65eaf6eb6738aa2e5a92993ada221417",
+      "source": "18c14b61152bae92f545f56552aea5b0d9e16caa249d3a5f9e3094c150709cbf",
+      "text": {
+        "one": "Mejor marca: {count} de 3 estrellas",
+        "other": "Mejor marca: {count} de 3 estrellas"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.category",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2a41b16e28c1fc1f14f2a3304bf2093b1f7a9a85f2563ab709dd5d0acaf4e35e",
+      "source": "0fa05a19640408386e990bb8060352a1ae612e9e5af00d6bdfe79af6f9766931",
+      "text": "Categoría",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.category_all",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "103e16f443dc364b51b7a47ef39aafaa64ac3c9c3a1f1b4257c2dcd4aa68d998",
+      "source": "5f921bd6359ed5707342682d2bfafc1818126b4430f41067e6fc0582a61f9070",
+      "text": "Todos los puzles ({count})",
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.category_count",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "99d2b283a320e93da00ff8caf42791e1c4cb3cbda52941b22eda191f7235d69d",
+      "source": "8d67756606a02ee3bf030bb3d106a296ae74f87ec7197b402843703d704d9c24",
+      "text": "{name} ({count})",
+      "variables": [
+        "name",
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.difficulty",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6b9c77dd11aa947f8ee60c8dd16903285898d267fa86de390c08ccf3b70ff876",
+      "source": "fcaafc15d69a3e0094b165a2e4e1a858ecf5e54ac8f7b4cd7ef14041459e341d",
+      "text": "Dificultad",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.empty.load",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0c3fed038508046a2e1d1ef05c8e7497e5d2563c0fc1485c2bcb73c4f7edb20a",
+      "source": "c394bcc9e31080ce134bed661a79f3572a5860ec712431c2044e982f70987550",
+      "text": "No se ha podido cargar el catálogo. Comprueba los archivos del juego.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.empty.matches",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9e18a8545bcf38d2a14efeda54f2cefe570dd9c13daf106318427922b5dac415",
+      "source": "edab341c047192ab99e7456bcaa8fb3bf21bda0333f6f873ce5a81ea96e75f61",
+      "text": "Ningún puzle coincide con estos filtros.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.empty.stock",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bd9517ef8380931e4d3517262d54b37eb6011d37aff0b599764f86aef1196e2f",
+      "source": "bf67f820a2ddaf954406163acc9bbbddb91721297ee4bbcbb41fb4b5530b6b6f",
+      "text": "Aún no hay puzles aquí",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.active",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "98529c091e9a64baa6fcfae45f8200573655ed35dc1d8d80dc9ea1e85e901a27",
+      "source": "1700c6526a6a16b2e9cd45f1f5f79f76a796f9aeb6c638449197de5c883e3a2a",
+      "text": "Filtros ({count})",
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.all",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fb1907cb3ff561562e9b45e37d25c599a2d0aa27079a94d1c12e936ed23aa773",
+      "source": "7be547aa31afaf99a34dccfa8754507e9bd13a221adea201f938dcdcc75c1c34",
+      "text": "Todos",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.all_categories",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "35bff2db5ce6ff4c2a1d557113484755b49d61d319438a583a3829713ecb3bfc",
+      "source": "13e226182aa6a8f0f7b4e370a4408143b1de559ebb4d5c04c01f95a853647ae2",
+      "text": "Todas las categorías",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.apply",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "52aab7358a7c33559688e2c2509bf1ad548004f5d1e7535229361524622d534b",
+      "source": "05bdde2151f02f0499ca0c7d2636baab07c02f61062429a40c61cee421568314",
+      "text": "Aplicar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.close",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b777be38f359f4e3b40b4047368d0f351b00982f9098eb77d43d819da5b21af1",
+      "source": "7c6d2616850681373a43149011355b53b5a61383600ea793680dd16551140e70",
+      "text": "Cerrar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.from",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4631b7d64184231746f4f4d5fba7a9fa27136856d0399a660125bcf8e236210b",
+      "source": "a001088b714747ac6a0f7b393894b38c20c7e0183adb789c786bd251f5f47a2e",
+      "text": "Desde",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.height",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0a6662e7b5331a50f63e5f7b6f3328d8d8e6daf9d8e4223696d2329fda44a28b",
+      "source": "9b3b2506ba6512164d3b6fc49c200cf45306887329482f11fcf064c8155115aa",
+      "text": "Altura",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.height_hint",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e0ff9f4a9c322fa477045f8020bf6943cc13339d2ff443c8fc3f5762132d60dc",
+      "source": "2ce3af212a628baa4c82eaa948cb33d8d0f5a636caff33277321a2d7278b8951",
+      "text": "Altura máxima (de 1 a 99, en blanco sin límite)",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.improve",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "146311ccf9666f0a7ed3d5eed3d0e6181444c365f67951f21760ba1077d925d5",
+      "source": "18f43e47815fddf48d9ac43fb6ee49e9936d0052e19946bcb5aeb55ed637dea2",
+      "text": "Mejorar la puntuación de estrellas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.lower",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3a0da847b987c22f190c4f6b0f849ac6651853f11a9321b1b2f3d5c3fcb74bd8",
+      "source": "d86731a937faeecd5a184a6ff46cebd4a82f32d9cb8e5241c61eaa4cabe17549",
+      "text": "Dificultad mínima",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.matches",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "06a755b5ddb483a9da9f656f410ab7f9dde55e473c07fe046cb8dd1ca11c35a3",
+      "source": "0ffc1b762a2330793c26fce92ab3edb91008135662ef79cc0af8125f6d7ab4b3",
+      "text": {
+        "one": "{count} resultado",
+        "other": "Resultados: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.maximum",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "27b2384586fbadca835769b53c20ec365eece6d65ea71474dc51ebb291c6a3e8",
+      "source": "7f265965dc656f5ac1931da8e525dd90cd1f5cc03fa3c8d80a483b175331eac4",
+      "text": "Tamaño máximo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.mode",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "044e0f70b11d1cc245842c2808165927596e2a9bf34ea9df98a2091789451d31",
+      "source": "c17b1e08a1fef704ba3b5e4026dfb23d98f08a6fcb77000988c70ae6abfb615b",
+      "text": "Modo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.open",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "20125958f67b7626fbed0307829e41dea4f631d82923292761226d1d690d6ed4",
+      "source": "98c7061b9065afaa7a4e2838939fa449895f3602e95bfad874c9c29e89c2c351",
+      "text": "Pendientes",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.category",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "84ab71ab6198c1583c8c171f83e9126778b07f13c2bf45015011f38bd34b77e0",
+      "source": "4f8feeb8239100d8a4c927c586c8997a17273e026a21856079fd56434d80f70a",
+      "text": {
+        "one": "Todas las categorías · {count} resultado",
+        "other": "Todas las categorías · Resultados: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.difficulty",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "f38b1d9551d59067c5e228135288096ad565a270eb5b68ab37a164a24e339a97",
+      "source": "0efbe30765621082fd6a1f8188a14478a0855708ff3029eccc336d3b392ba7ab",
+      "text": {
+        "one": "Sin límites de dificultad · {count} resultado",
+        "other": "Sin límites de dificultad · Resultados: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.height",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "a4ceff7ff50ff20c860123c9ea9845ff1941b71114bf8e8f54503b291273ca19",
+      "source": "f8215c8121073954735d50ba6990aceb581d3c20e24ceab51a18d91af7edcfc8",
+      "text": {
+        "one": "Sin límite de altura · {count} resultado",
+        "other": "Sin límite de altura · Resultados: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.mode",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "720e1d8c1ad6eb9f684ff10440a81365ad69b41abcab11f17f76b30ef2f06d2a",
+      "source": "de3ac3dc9033f57f154bff08b56d3da64deb08638d398076990f44ca1c8badaf",
+      "text": {
+        "one": "Todos los modos · {count} resultado",
+        "other": "Todos los modos · Resultados: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.status",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "4a328d5cce45d7dccae5c26e594759bb3d7e6d93364efe60f2e0ac4bd0835cd8",
+      "source": "d8b82e555d5b6c6753936974cac9051fff4c18782282cbcf8343e59292f2cfcc",
+      "text": {
+        "one": "Todos los estados · {count} resultado",
+        "other": "Todos los estados · Resultados: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.relax.width",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "f5539bdd765e8a483fd4b25f140cdbd620fa943f59277a0f3c6e6ed6652ef8df",
+      "source": "155925171c1d146443363714480687349e416789518047fd86cb691370acdda8",
+      "text": {
+        "one": "Sin límite de anchura · {count} resultado",
+        "other": "Sin límite de anchura · Resultados: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.reset",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "01a717053440c44163b3ac1f37e43d90f07746e8f30e2f929b59c43a1ce38f9a",
+      "source": "4f76b1051b284e544aecbae6290b8d9503b20ceb16c4d317e32a2d6adef5f8ee",
+      "text": "Restablecer",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.reset_tip",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "589f2df68faa36e5775013923c53e5b5cccca2d29c21abdb016bc5c0538d6646",
+      "source": "c3d2aba9f88c71004b35e917619ca2bc7ea0ca89fbe2956de96c0ce4f09642cf",
+      "text": "Restablecer la categoría y todos los filtros, manteniendo el orden",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.status",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ca3d13a245174909e8d8063c7bb3fc06c8cde31024da23d5a4225a1a96d1158a",
+      "source": "d652ea7bb8234d94989763498323e1b5b8e460e90b2bb1ab7d6fffca8ada64ce",
+      "text": "Estado",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.tip",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bea2d574bee9f55b3299f6649e79d220a9ee674839c50698de76dd17851c7ec5",
+      "source": "d052534721f2b6741ad707593bb0f5862ef85544515142f2f5300d2b69cc51ed",
+      "text": "Filtrar por estado, modo, dificultad, anchura y altura máximas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6df53903884811c433d8fd8c3ef3110d55cb1a673f799fa50a979a28e829d6c0",
+      "source": "268fbd99276099725c3afab0500ea96d0cacdd2805e2d1283f259d79886aef97",
+      "text": "Filtros",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.to",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "df1823f7ea40267eb94296de6b8d851f125e3cb92d2bb3015931d3fdedc70050",
+      "source": "6f82831e591c6b2fd03ffcb55b0fec7549c7d8e70710d7340a21d803cf122e08",
+      "text": "Hasta",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.unlimited",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2f1d67ca6b41b7be90a7fb1fd48eec4ca9b6bcd71adde7167b75646ebc84ef98",
+      "source": "d7893d29ffba9b82be13d86bc5782a572052392a9fb1b81bc5beb862a1a403b8",
+      "text": "Sin límite",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.upper",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b54266926f50dd8c69d90ae4028f37b0e0b5a9ae3346dc83db12c5f45bac174c",
+      "source": "47c74784e32371788660841eb215e9a0cca2933322ab75277438a9e32777bdd7",
+      "text": "Dificultad máxima",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.width",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "5ada0e47d418220926558f12462bd779433052e1b81f2cd2cb7de0e928d637c1",
+      "source": "2912de53c781ad79f6566c2630e6b806d4fb47fbefa178ae90d336f95242874e",
+      "text": "Anchura",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.filter.width_hint",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9dc03e71fbfaa46a58dc345e45fca77b7f52c1ea6a3ce80e53cfbfd00568a2f1",
+      "source": "8263bf182ef60d0f887bd52d02d794a17eff92d1e1bbadf372ad72bfcf011f53",
+      "text": "Anchura máxima (de 1 a 99, en blanco sin límite)",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.invalid.height",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "503bf9c7b66e9a2ff81ac6d15d98d2f6c1cd60d0fc95983a6e39e9ca27d829b8",
+      "source": "6146945ad33cff7d6de9ae0f5c0f5a1699d29ab7c652ddc8e7083275cda1d49f",
+      "text": "Altura máxima: número entero de 1 a 99 o en blanco.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.invalid.range",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0b6fc2052a31cb30074dbedf917ababcc9855ddb6f373e6147d6fa96bcef1452",
+      "source": "1f706fc6b50e87b4f51857f15fde7dd6f3a961d85fc6eee97fa580143232a9b0",
+      "text": "Dificultad: el límite inferior no puede superar al superior.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.invalid.selection",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fb0a6bd0da1402e51d9b86bf48678448f33fdc3e4ac45267323241087daf1029",
+      "source": "11f65457270d1058b275bf3e3c80b7ae32bdb4a02eff954cf80c593b90f9b1b1",
+      "text": "Selecciona valores de filtro válidos.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.invalid.width",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "03990556a91b3dc8d291d880be03953d69bb690d529606a2c187ae6d1fdb7c9c",
+      "source": "05d9cdca2fb5aa702e35be04fbd0ae5c502b725fdd46e6777385e9dfd54e910f",
+      "text": "Anchura máxima: número entero de 1 a 99 o en blanco.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.level.l1",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8ade7707b84e5c1958507a3765be16f1331d332f16b493f868600f22a861e3f8",
+      "source": "8c8a5c2fe5e5edf538bfd927604af37766087e3817f82506c0903dad79440dcf",
+      "text": "Muy fácil",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.level.l2",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a2365604424ffeb5ec045422ebb5bcb0867079ac5030a449c716002ca6dc09b9",
+      "source": "5e8f1fc4bba70df695cc36d8b309c8d5d95f1ffed6adfb9eb30bc2158f16e273",
+      "text": "Fácil",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.level.l3",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9a7fed85b20b56cb854e5b3b84c00c77d16493993ae4ffdd0338c4fa7be03628",
+      "source": "15c5d2b0c9b14d20ca2f5035a981749894568b815494355add401cd689f99669",
+      "text": "Media",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.level.l4",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "dd283b517ba77957b9efb075cdad0ef76716db4f09c85258517cf14e8b3877ce",
+      "source": "35762ac03cb9f7a64d1a9f7652c84d6c0c4fb9fcda55983a91d635096ff8b263",
+      "text": "Difícil",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.level.l5",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3b22b0b5e011a183883d222a08526be2b497bb8354d8be56efa3bfa499b40397",
+      "source": "886ba97bbae9144fbb1189d5588114d21d0826f49937fb36ef6ee32ef4ebef9d",
+      "text": "Muy difícil",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.level.unrated",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9cf76bd6a245453f0d8ab9d3c9ace0ec7c93c13c439ef2cc0d19a34e6fc86e7e",
+      "source": "3dbae7e4ff90a343d95c40a8bbb4188c458f2ed3c2a160ec81d8f9e2e24f8511",
+      "text": "Sin clasificar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.mode.color",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0da27e5407e00ea8a500b09bbbea397da9136a03f24d13a6a134d04c7be54d8c",
+      "source": "8425cfc9677c50e66be15962513a1cedf44514c2ac33b99a8c2cc5e35bb02cd6",
+      "text": "En color",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.mode.mono",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "13d80691db42d8939b1636d7680271328bb057ebcb9f3e6819f7b14d1ee3e609",
+      "source": "9315cbbf760b22975269064f7b86dd2b15d194de1d66274b95bd04b7ed995796",
+      "text": "Monocromo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.page",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b63a63feff6119562768e5b2ec1a7fd70fdeaa104643ffde50d31a158580c47a",
+      "source": "cd3ec40b0ebeb6377cf4232629805e84183a28ce53367e01824ddda9212776b0",
+      "text": "Página {page} de {pages}",
+      "variables": [
+        "page",
+        "pages"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.retry",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f2646a114d3f8ec9c757944b6f34aca926aebf19b2c96850b639a019368877c6",
+      "source": "38bf3e7fcd52fff87ffd79cf7f854dfd429689519ef8162b9c1f9b99977b59d9",
+      "text": "Reintentar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.adopt",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "86e2c0f921fe901d324b2cad97edd83fb225f8433c09f8b6c474a82fdce92a09",
+      "source": "978ad3c58ab57cf45f7c8d82f2200c141edd0146cd7a5341702a631591eb6bfe",
+      "text": "Copia de seguridad cargada. Confirma su restauración para poder guardar.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.error",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3a585f5596d9ccb72635f553802ed7c9d7829121d66d4599deff91335e88de36",
+      "source": "894fde3cb344edc96006f4c663818089e317001d44cb98ac3972434b8fd7339f",
+      "text": "Error de guardado. No se ha podido guardar el progreso actual. Comprueba el espacio libre y los permisos de escritura. Después, vuelve a intentar guardar antes de salir del juego.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.failed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8154abe31dc3bd32aa1df544ac4094794825db262a2af7f9ee2446901169cd24",
+      "source": "8a787d21ed2ef0537f4514dfe1605ce2b24c617ce98ec1e46b59a3d35af668ce",
+      "text": "No se ha podido guardar {sheet}.",
+      "variables": [
+        "sheet"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.invalid",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "81187b136640c3e66c7fcbc9bf0e7278da5fe4cc668c22e1f9f9e80abec5a179",
+      "source": "dabbb85f98b5d1b8dd52fe662a713bb679253dda9e130b90ff56f71d2b41e3ac",
+      "text": "{sheet}: datos de guardado no válidos. Si es necesario, restablece los filtros en la ventana de filtros.",
+      "variables": [
+        "sheet"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.locked",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "31e0428396a9e989c288284cbc15d2062966af48b5694540505ed3b1e253e58d",
+      "source": "b87cf520bdca4b0596b5fb836e222eaa8086a7f59e5961a36db1a248b2977f9a",
+      "text": "Datos de guardado no válidos. Apertura bloqueada. Restablece el puzle.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.more",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "43f3a2e45ef488a799c5bf8756fd84ac63fbe8a581c2b9ce5deaf972045e4154",
+      "source": "da5768e375df0bb5a2f461d0f39e7672cd04cadaaaf07e0ec3297ca08d4bd090",
+      "text": {
+        "one": "{count} problema de guardado adicional",
+        "other": "Problemas de guardado adicionales: {count}"
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.renew",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b40777e8d9e549a7a1b8a5ca12fe677fa27fce8da347260a29841e70b6589d70",
+      "source": "cbcf36583b6d6e5f7777a84e48f7d1e97104de32b15e1ab22d1731525837b6e9",
+      "text": "Copia de seguridad dañada. Renuévala para poder guardar.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.retry",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c0a4a7b1cd2ea91ce89d382ebe6c11dc99db69b5e7b45365873eb3abf67cba7b",
+      "source": "0a78baf8edc94d0d289c29f7ba30f638b2b36e194866d08eaf844e7a061609ac",
+      "text": "Reintentar guardado",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sheet",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "32f1741ad4edd02ad0467000aef7b5f7cfc59e489276f3d840b46b0dea1b598f",
+      "source": "91f44da93670d6872eadcaa35c3d595d9bf8d0cdf5a0f1c8e3b9f32acf9cabc9",
+      "text": "Hoja {number}",
+      "variables": [
+        "number"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.size",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "70e66f34a56a5e6fde73f8daf90593cc7d926e61a51a72382b053fdfc42b9d2a",
+      "source": "e2263c592a49235d6f5cf08dbf90f9fcfb659075938b604a8c1ebee033a0f85b",
+      "text": "Tamaño",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.added.asc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a419dcc2dadef8866b74617ce7825027753279eb9d929e385f7a991dfd28f783",
+      "source": "17e12f47169e476fc34c022d5940b2a2c4994154d1c7aaa0b1416401cb1475dc",
+      "text": "Más antiguos primero",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.added.desc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e4f17018d35bb27f6b03377226ebbc8733f6a40adc926a9dc0df1c122fe6401e",
+      "source": "0c02d6b1eedfaefc66c5d545a342637a11370f3b2ad1c470ed1541788312ec92",
+      "text": "Más recientes primero",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.category.asc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "50d442ea751358a0a9c0516bf5a99499e6ec8d289ddc188a30dc7607bd755fa5",
+      "source": "3900032ba0843dcd70ba2a110fa11da97d1565dbc8dfe13eb4fed28700311c5d",
+      "text": "Categoría A–Z",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.category.desc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "baba10133040689d3d51e34568979faf4fca0c42c17373cc0f955015d5faf252",
+      "source": "8dcb8f54e38bd6b2b9d213e3b1608e4e9d240abd3ae9b91a95241278ec3dec7e",
+      "text": "Categoría Z–A",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.difficulty.asc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2adfb524c2c0dc885d74e467949b70133921d57e8f4d4760b8f75213330fb52e",
+      "source": "22d4b3c8ce0460dd3528ea9b65de5771a3aee376e50f4b1fbb961f3373dd9356",
+      "text": "Más fáciles primero",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.difficulty.desc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "736c1f71f682c1840595ecb2bacc60c5dfa318b93148d763425bc29661215f0b",
+      "source": "b2688a68867360c4571c603477ddf103691774c5ffe72075c076d4b7a13fcd54",
+      "text": "Más difíciles primero",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.direction",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "38169d8ef0671264cd9e228dbaac937fdc6c87e510a18b9733594b2ad048df26",
+      "source": "8555179b2684ac857805b1bcd0a73645f4c5016fe5423b039aa02990e3f36bbb",
+      "text": "Sentido de ordenación ({criterion}): {direction}",
+      "variables": [
+        "criterion",
+        "direction"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.error",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ba925d8f00720685777291c189153ec38209ede0e9449899804015ababdd42b9",
+      "source": "2e8a5930f2d01511a218a1b62ababfe1505d65fe42040b2802776ce3a63c4d57",
+      "text": "No se ha podido guardar el orden.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.label",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "578f6b48fe681fe3705b6f68350307055f76998ded65d75118fc2052f0c789d3",
+      "source": "8475459780a658c209d8ee1fc275f86816e527a6fb45cba619963a00c289d259",
+      "text": "Ordenar por",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.short",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "10550e059b8395ed613aac8eee16001703b442b32a11a32d488fb51d91d245c7",
+      "source": "88276fea1334453d11917bda489c58bc5bd7a7bef1134e43440eda636403a9c8",
+      "text": "Ordenar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.size.asc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "94200efce9feb85a073eb85dccbae1d0b3adfad0fedd52859687c74e526149d8",
+      "source": "4c2951cb454dcbaf8cfa62e567bb3e030e5df28ae3c2fa3cfc3e5adeb740d081",
+      "text": "Más pequeños primero",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.sort.size.desc",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "57287a597b624c2f96065b16bf4cbab27e79b2e7401774e46c78d6d633fa7591",
+      "source": "e5dea0b3fdf57c10b5c0e089d6e2f3c54a00e016f6eb030c3acdc3a0f65ea3c2",
+      "text": "Más grandes primero",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.status.invalid",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d0732925267403c73779b9d1354b89774781e03642f9a72826a1b179326fd2bf",
+      "source": "e72cf52a530f77c3540f7aabf038336db3ae9e49f3c8243a4e86c2706b2462bc",
+      "text": "No válido",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.status.new",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "deee1776b62690910cb4f34f03cd32dbdd3beea2e9dd40e5329ea543b3ce1160",
+      "source": "bc2aa470465cc376445107bcc0642d776137569759ae9f59d25591b331bae97b",
+      "text": "Nuevo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.status.solved",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "93c42a5274f17b8c34216fd52d470c6189f8674671cdee5d34442549ea4e3ca4",
+      "source": "368c0930ceabe8a62134b70d2dcffaceacee6c82788c67e324737ef961424aa4",
+      "text": "Resuelto",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.status.started",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "755cfbca4d52a8453851e76657480cae0e3161d827749e9020bb9c6ac75a83d4",
+      "source": "9fada75e468fa50d0eec6b2e713f3197d881cf7de0d6414b4f79d04dc8c813da",
+      "text": "Iniciado",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.summary",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "5ae52229e1fe952f48c531aebff0dd8265f4208d03204a8ebf003213cc8f5c17",
+      "source": "dfa488ff67700184123c27b47c8180e40baebdd18e43a9d7d683c4dbc1bf6a68",
+      "text": {
+        "one": "{count} resultado · Resueltos: {solved} de {total}",
+        "other": "Resultados: {count} · Resueltos: {solved} de {total}"
+      },
+      "variables": [
+        "count",
+        "solved",
+        "total"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.tip.color",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a43987e9eb0efb9fc71778551930486a1b3fb01211441a9b176f0d112ac72ca4",
+      "source": "d54ac95a5a998d2c2b8517a853b54f81636937cb28b2126671bddc7ffdcc0de8",
+      "text": "Puzle en color",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.tip.mono",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9745bc48ba62e4d6d1b00369737ff46bc9b9c579976221f17a79b9701ba11b9d",
+      "source": "a6098a683dccbdc0075ae106ceb83e03ec97d746fca9641a12b43a3b5661a652",
+      "text": "Puzle monocromo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.animate",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8d6410f983f46b75b3c211145ca1a0640c3b2500a8fc00f5d5484a930856b18e",
+      "source": "33dbeb78001b837842ef32866bb461f92bdd4883b977fbc83560d343ca813343",
+      "text": "Animaciones de celdas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.clues.browser",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0d4584459e8dd51574b42f8cb48c58e970c42b7811412a0e803a80b5b87cad58",
+      "source": "66e10bdfd2a9bbe9c2f457c08d241cd3ff994ca53e0891106ac9ec5153779b89",
+      "text": "No se han podido guardar los ajustes de las pistas en el navegador.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.clues.failed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c5ca868ee6551cae51ddcbebb10cd28b8e8e26f5219e80a57e95e09b937dd746",
+      "source": "560ab33f79b36c85dc9700e4b884168821a2e9d16aa69e9d13968abc73271e76",
+      "text": "No se han podido guardar los ajustes de las pistas.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.clues.mark",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4e5c29232f44f3beb51e81b1ecee28b7df18dfe80b7fae94dbee35a40b888a59",
+      "source": "d369f1e425cce7bde5052b6893c82afe19dc7ac6da8e5a7f3802411a40c0cb85",
+      "text": "Marcar las pistas completadas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.clues.pending",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d27e4f4846761d611ef7019b6d6fd1c027b47aa052b61c398f497660e0207f6e",
+      "source": "c17fede156769bfe03127d5fef4516307bb4123f95e87eae4e2a8d338fed8016",
+      "text": "Guardando los ajustes de las pistas…",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.clues.preview",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "563c11826c9bbe306c9a2a8e2b1224a0be3ca03d0a8a8f04f05f2bd2bec861f1",
+      "source": "3e22d6ca7fbb6595b07f98798195dae621688aa137c704d36b251c7d987a177a",
+      "text": "Vista previa de los números de las pistas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.contour.bold",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fe2ad422c7ed06a8ffba008d5c6ea8a06e7c23c72cb54be75b87c4f3d8c65723",
+      "source": "e262a90a579f652f4056d308e2ceebfc296e9cc0355daa3f14ddbed93f74d241",
+      "text": "Contorno completo (grueso)",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.contour.fine",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "38aa451335afe07b4f7ec80aa09ffca8b5210532f4695b61275b779c34f538e5",
+      "source": "acac25cad64d49bfd803bd36be69056d6758580df18082bee9a27175f4653d1f",
+      "text": "Contorno completo (fino)",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.contour.legacy",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a6146911e08e9d1c6bab09e10db5227d95a71d2a89aa066286db50d92ff332a2",
+      "source": "d8ff81ef9ef92c99d58161a668310cb216f9ae1788e2f48c72d985b3c02910a1",
+      "text": "Contorno clásico",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.contour.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "47de3e5b35aea2e203721e2af7b3559808ef2c6e1f63a6674b106bdef5ba1e20",
+      "source": "fe4bdc1e8b2321cc8b706c861add3321658f367272b2885035967acd51c46621",
+      "text": "Contorno de los números de las pistas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.apply",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2c320a6684901711b45951fa9a041ec088ddd93afd8af6940811ef0d114ce9c6",
+      "source": "2713b76f5aa2f2aa48365297e20a00b4d2679d2df03d61a21b53b3e65040daa2",
+      "text": "Aplicar configuración de pantalla actual",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.backup",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "906590ef395402776bbc625ea7c73bd4e6b3bbd0e7438348c53a667543f066e7",
+      "source": "2fdfb3971f913704b1421e5fa98e34e72ff54dfa209faffa02562f80a344c249",
+      "text": "Se ha restaurado la preferencia de pantalla anterior.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.cancel",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b704ff82632d776157aab97e98b714fd69cf3cbf5d10ac9b52656be9d8282291",
+      "source": "5f1d6b4ded3f55eb9da33592f48427d98c22f3dfef5f1fda1ceb28838ffae29b",
+      "text": "Cancelar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.changed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f965874a87dde1ef37642765b92a1f1c7f17a5b5414255b178870a4e4334a70a",
+      "source": "d54d84009c6aeef675d11d7f2e64b46c98dd7e060181eee42b69530592901e78",
+      "text": "La configuración de pantalla ha cambiado. Restaurando la configuración anterior.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.checking",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ede204d36cede831b6d14d4c176ab2044fbde3e0697dff4d3259f0ee553c8d48",
+      "source": "5945850e9de7eabf5e5100c3942aa1c0794d59dd32f4cc6be867e0e47b774cad",
+      "text": "Comprobando la configuración de pantalla…",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.countdown",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "cdf5dc8d952eee54d197b940beb8ef8b9a1dae20d9473c8319c27416c03a63cc",
+      "source": "29a5a98c8160e93c26f9e00c103d531e18d1abfcf2b10c973f702fb8c6018786",
+      "text": {
+        "one": "Tiempo para confirmar esta configuración de pantalla: {count} s. Después se restaurará la configuración anterior.",
+        "other": "Tiempo para confirmar esta configuración de pantalla: {count} s. Después se restaurará la configuración anterior."
+      },
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.failed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7fb653741d88d169cd08dee20d48d091362621da32d8032f98eb2c5703977f5c",
+      "source": "ca93cfc6f7b41420cde878077672f97aa2721a4aa738fd2c4a8ccdea46bd12a4",
+      "text": "No se ha podido aplicar la configuración de pantalla. Elige otra opción.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.fallback",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "367e28a1e58e26b61dc14beb16b8cf282595664c3d943b2af20e80cd3ce53d05",
+      "source": "0670a6b3016c3280959e8b796c721eb9c9004b7e3d3fcea346422ef54dff7085",
+      "text": "El tamaño de la ventana excede el área de trabajo. Se ha activado una configuración segura y se conserva la preferencia guardada.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.keep",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "68e0a87f314f1f3a3362507849d887c24a4710abc8638943572acd9fe9fe6d15",
+      "source": "0f9cbab610f1296aaddd72b83e04735b8865cbf79634006567d7c7e63714559d",
+      "text": "Mantener",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.monitor",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "885518aa75a0e6f82c6fdf37216cb4448621c394d492006f6e661f88ee116e2a",
+      "source": "d5166e0e10d1440601771f5c5f999eab97af47eaa43e98ff389698dc9f61a572",
+      "text": "El monitor o el área de trabajo ha cambiado. Restaurando de forma segura la configuración de pantalla anterior.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.restored",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "85a0b1742008f244da2af137c1877a0753df6295c9909ffe59cc6d7e1d2ba341",
+      "source": "47b649ef7afab5944e7dd3f27dd6040db552488f80b382b5003e54f6cece0517",
+      "text": "Se ha restaurado la configuración de pantalla anterior.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.size_error",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "682184be524ec3e539b0446917bec240f78c5e6a7ca6bc1999b5e36b8d8e2543",
+      "source": "0a60570837a108a7272befcb7a2ff7b96e89cac548d1571fc71cd1f92f9b62d7",
+      "text": "Este tamaño de ventana, incluido el marco, excede el área de trabajo actual.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f8a51d20f88cfc48b49e6aef7e7da4a219ff1c72a2924d573e1f29aed3bc660f",
+      "source": "0d15e147914f2273048715d7089e8b6b87f314b9c06f4ffde4f2215158d28fef",
+      "text": "Pantalla",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.title_confirm",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bc8b348ab07377b5b2f2804830e6b2db98ae8d140353404caf7e4c0fadc4699e",
+      "source": "ff05413a5162779021da4ebdb91a1a88972374e22ccd5af283b816ef712ba712",
+      "text": "¿Mantener la configuración de pantalla?",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.unavailable",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e8b3b08eb7cc6e975b32158eb3efd96cf7b5d35d3a21a53b01d7c97941cae6db",
+      "source": "a02f9a7153e45fbc6d0ede763a70bf4e5183912b037c73a92626f6ab0e1bcef7",
+      "text": "Modo de pantalla no disponible. Restaurando una configuración segura.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.unreadable",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "257ac5064cb0ada01c1a05c665d5ab0ef6581bf630a774da6690c45cb7ae569b",
+      "source": "9648752932cdae19c587172f84a13c169da153d1b244b7b3f17b3ce64aa16c47",
+      "text": "No se puede leer la preferencia de pantalla. Se utilizará una configuración de inicio segura.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.display.write_error",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "72d1a9a4da65b6cfaa9b8f5ffd9e62f84bb51b7ed6ba39ef3155678c9a41cbf5",
+      "source": "4262bc4d5d6c8f448ba3db7522b1891a16ffc9cb303e29236459756d8c64e8c9",
+      "text": "No se ha podido guardar la configuración de pantalla. Se conserva la configuración anterior.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.font",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "127f27f25c8cbc5660ff16321df43fd9395c239186d32f9adc35dc5ed5b115ca",
+      "source": "bd651ccd4706c8218a9ade219f7f1a06f17ea4c40e924b96b3b89013e404eb27",
+      "text": "Fuente de los números de las pistas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.minimum",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2dcdc777751ac5300da8f18cb6bf49a6454bfdd9a5f0bc77b91c6f3064715e7c",
+      "source": "f21744ee0a2d16c5556f6d0305a72efd06b1428ab23555396789a89259236978",
+      "text": "Se necesita un tamaño de ventana de al menos {width} × {height} píxeles lógicos. Amplía la ventana o comprueba la escala de pantalla.",
+      "variables": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.options.mode.borderless",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f13962b95317828dea8963208ae1ca89b76f4ddf9a611dd02628012d2942f768",
+      "source": "004e8abafe6228adfaecf75e9f5d3ddc1a5154c41e5ef0f1f27cf63429fccbdc",
+      "text": "Ventana sin bordes",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.mode.exclusive",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "95b7042ecad740317f683beead5118993140d2357a20a0371b35acc0ccdd3cd5",
+      "source": "9143a9cb758d5ad0d0252ec71922132dde008e2d6203e5bdf58c1f9eb78f6b4e",
+      "text": "Pantalla completa exclusiva",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.mode.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d083aff6b3d2a86c0f4d7615384dbe464305a1fb17af9d6f4577d41ef935c9f0",
+      "source": "af21b634807102fd4e6063791da5950b0f7003122708b6731ce64a74b43ac4a7",
+      "text": "Modo de pantalla",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.mode.window",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "610829a9a7289dcca3b6162649ad8d8b3cb068c4a81025d93996308fa6a07187",
+      "source": "54d959179aeadd166214d98c2ff6d28deeaa24fa57d2f936b333d23ab508ec2f",
+      "text": "Ventana",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.browser",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "874cb6e7afa81d588b70d9e0d6a0fcbb788d5ef4d92e7cd037d76b9ae6de61c8",
+      "source": "d9220f37412adfbcc684dd61f4e09e7057d4684f746307c850ac3532d8898da7",
+      "text": "No se ha podido guardar el ajuste de animación del libro en el navegador.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.failed",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2b4d57e166ca93821320af6ae366185345e9d2f46fd414fd0536894edb0891d5",
+      "source": "27cc9598dc3aa5648b8067853ce94ee178bcda1448389bd00e58e4c69431a398",
+      "text": "No se ha podido guardar el ajuste de animación del libro.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.help",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3e3d9e23fff2780b21baade3460678fcedb5ed6727aa87ad874622a49685b81e",
+      "source": "864d2ff8de0462f3b33e73e8685dcf9112c8a4fc0f150a94c6ce78dbfca2ceac",
+      "text": "La opción Breve agiliza la apertura y la continuación de puzles, el regreso al catálogo y el paso de página en el catálogo. La ayuda, los ajustes y la revelación de la imagen mantienen su animación habitual.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.normal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c51bf2e22f0e8fc737250ecb50abcbf9d4209c119758933cda82ed7a9429e6ec",
+      "source": "e20497fb6f1c1abc3827e02b5a692b505183580f0d869f04b163910a371da606",
+      "text": "Normal",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.pending",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7814b7fb7c7bcba1514ad4d252818eee1dcf5edf57b4b1221399021f174fcb97",
+      "source": "405565c2adac92c721791f8752a72599c0536ae83c3da0b02ce0d94127bde263",
+      "text": "Guardando el ajuste de animación del libro…",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.short",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "23978f0f2d87af206321b99394e2d24e29b2028f3280ed5a05b95d66904369ef",
+      "source": "1ae8cf2aabd124bf0ef6ca5f4834952a7db3af8b6096d6d0b62bbac7bc9aad36",
+      "text": "Breve",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.motion.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0a73dad87a0b2e2665a9b6799c5326fe86ea6a1213bf4b1278c228f044cb733d",
+      "source": "a4f63d1e7d3ef7b0d0c199f46f7c7667e94bac56157a3505957f6efbb1b58170",
+      "text": "Animación del libro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.scale",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "99c3e7264dd18c237850a6d698dcd743648ad7d770070e3d5b29dbd72fb7092e",
+      "source": "a09529ea416b09933b74dab7780bcaa9f2b365bd4149f1039e6b7581ffde89e3",
+      "text": "Escala de la interfaz",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.size.desktop",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0491e538d7e76af239d5bb9b206aa69ef277d36e81ca78cb24e59a9eec85a20b",
+      "source": "1c7b8b2a5f0ad187769b15cee5eab19c11b2b31d3f64d4cc71ba34d5e25c5feb",
+      "text": "{width} × {height} (escritorio)",
+      "variables": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.options.size.explain",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c56485f1015e15ec355932d2960a71bc5fc74aa988dd87cc778c54e084bb305c",
+      "source": "462839bb3cda86ea681e2ac914305ca4c9ee0f11994798e6eac0e4ff62dbd030",
+      "text": "Explicar el tamaño de ventana",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.size.help",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1f86cd6cf4d5ae6890b3c2eb9bfe648fb500538a9934610af5260215f768e786",
+      "source": "7fa41207ef6e34ad9a24b42846115f4ccef970f93da5a8106ecd86faf0f72d49",
+      "text": "En los modos de pantalla completa sin bordes y exclusiva se utiliza la resolución actual del escritorio. El tamaño de ventana seleccionado volverá a aplicarse al regresar al modo ventana.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.size.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fe5cde0cfc09d5242aff8c9951ae51adb2cdca58898a8d7b6aaf6798299e6eda",
+      "source": "1e9fda25332133ef517c3a65b2a9082f2da942964eb3a7987fbb3c9ad086f875",
+      "text": "Tamaño de ventana",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.view.explain",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6a029ffb5836bda226336f217d99b9a4667db74f73065a0d68ab6d5c6542fe61",
+      "source": "7e17c0b9498136d925c98fb36ea20a6c73548abe39d12f08401b5321058b9f7d",
+      "text": "Explicar la vista del puzle",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.view.full",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "534e6abe728ab6061a58be2bf5c0e914bb92ba90fc39d2d6d10001c587cf2afe",
+      "source": "f350a81af999e564f80be5a7ea4791a5c285478327113cdbc48a155285699c79",
+      "text": "Vista completa con todas las pistas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.view.grid",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "66153ac1d90f51d7244d7174df1a45747a1963851d5039d197f7be9d7a8c2f01",
+      "source": "ec909cc7106ad23ef77b176cf2ea52a4648c6e692068f3ede4a0c4fdb850093b",
+      "text": "Vista de cuadrícula",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.view.help",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7a2fee5e9630dd57afdc386de75cad9f291ec621965a1539a9f61f2b34433b7e",
+      "source": "1f8ec2070c5e8b38188f8fd197c91b42707e627e6dc5037b3bfdabb36796db9d",
+      "text": "La vista de cuadrícula mantiene visible toda la cuadrícula. Las pistas largas se pueden desplazar individualmente. La vista completa muestra todas las pistas y puede requerir celdas más pequeñas.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.options.view.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3c5513dd72080c2a65739dcc846902344ba8a49a183827b37a4e9dbc007380a1",
+      "source": "9e60d14cdd86f75353da1e3a3fec7d3ee0d04a3c33c22292a1c2a4584a50e077",
+      "text": "Vista del puzle",
+      "variables": []
     }
   ],
   "format": "i18n-target/v1",
