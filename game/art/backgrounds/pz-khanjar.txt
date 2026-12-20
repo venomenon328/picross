@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung, kreative Führung durch Codex
+changes: Unverändertes natives transparentes PNG-Original; fertige Ableitung nach HG31 aus exakt diesen Bytes.
+source: Native Bildgenerierung aus auftragsbezogenem Kontextbriefing zur ausgewählten omanischen Abschlussillustration und bestätigtem 15 × 21-Raster.
+usage_basis: Eigenständige generierte Kontextzeichnung im Picross-Produktionsauftrag zur Nutzung im Projekt; keine übernommenen Fremdassets.

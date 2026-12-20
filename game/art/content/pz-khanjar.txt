@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung, kreative Führung durch Codex
+changes: Unverändertes natives PNG-Original.
+source: Native Bildgenerierung aus dem auftragsbezogenen Textbriefing, ohne externe Bildvorlage.
+usage_basis: Eigenständige generierte Illustration im Picross-Produktionsauftrag zur Nutzung im Projekt; keine übernommenen Fremdassets.
