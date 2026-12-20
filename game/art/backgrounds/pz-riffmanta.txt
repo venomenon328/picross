@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generiertes Original im Auftrag des Nutzers
+changes: Graphitstrich und offene Schraffuren in der nativen 3:1-Komposition ausgearbeitet; fertige PNG ausschließlich durch gebundene HG31-Ableitung.
+source: Native ImageGen-Bildgenerierung mit anschließendem zeichnerischem Korrekturlauf in dieser Codex-Sitzung.
+usage_basis: Eigenständig für den Picross-Produktionsauftrag erzeugte Kontextzeichnung zur Projektnutzung.

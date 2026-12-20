@@ -1,0 +1,356 @@
+{
+  "added": {
+    "added_at": "2026-12-20T01:28:49Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T01:28:49Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1369207,
+      "file": "game/art/backgrounds/pz-riffmanta.png",
+      "sha256": "c9e3f68d17f2b937dabed4c93f6a62ecada2aa258f071984ccc7ed026a4c8a13"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "wasserwelt",
+  "definition": {
+    "bytes": 1913,
+    "file": "game/data/content/pz-riffmanta.json",
+    "sha256": "c9bf6b75a3151ebdc9fbf58e8f880e80c7a5c6a9411c27790cfc2102cba32133"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "e86a03e6230a4f15779bc02ac67b0fc1270db02fc828240e4a4bcabd0ab0ddb6",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          4779,
+          15190
+        ],
+        "spans": 112,
+        "strong_waves": 0,
+        "wave_count": 9
+      },
+      "reason": null,
+      "result_hash": "4b6f123e563ef182aafb9852e42d4e3421dd5234271c790e924af03531482807",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 285,
+        "clue_length_histogram": {
+          "1": 6,
+          "10": 2,
+          "11": 1,
+          "13": 1,
+          "15": 1,
+          "17": 1,
+          "19": 1,
+          "2": 9,
+          "3": 7,
+          "4": 4,
+          "6": 2,
+          "7": 1,
+          "8": 1,
+          "9": 5
+        },
+        "colors": 1,
+        "geometric_slack": 334,
+        "height": 15,
+        "mandatory_gaps": 8,
+        "short_blocks": 15,
+        "total_clue_length": 228,
+        "total_clues": 42,
+        "width": 19
+      },
+      "trace_hash": "18f04ce0a977c469a434333234161eb4eb0c999414118cf1341cee8da2915f7f"
+    },
+    "logic_binding": {
+      "matrix_hash": "f645156a563e01886795086edcb75dc9631d295003e51a909eefa3082542b757"
+    },
+    "rating": {
+      "analysis_result_hash": "4b6f123e563ef182aafb9852e42d4e3421dd5234271c790e924af03531482807",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "babc72145328242bb79b9485a0b93538db9c91d12a77a5148e04b5dd06b82ab3",
+      "result": {
+        "boundary_margin": [
+          8420093417,
+          26903555840
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            11,
+            1010
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            93,
+            1280
+          ],
+          "geometry_workload": [
+            37,
+            548
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            14337,
+            60760
+          ],
+          "search_peak": [
+            14337,
+            60760
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            2675577,
+            17711360
+          ]
+        },
+        "display_score": "0.637027",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            4779,
+            15190
+          ],
+          "spans": 112,
+          "strong_waves": 0,
+          "wave_count": 9
+        },
+        "near_boundary": false,
+        "score": [
+          17138284631,
+          26903555840
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.637027",
+            "level": 1,
+            "score": [
+              17138284631,
+              26903555840
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.587027",
+            "level": 1,
+            "score": [
+              15793106839,
+              26903555840
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.687027",
+            "level": 1,
+            "score": [
+              18483462423,
+              26903555840
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.589835",
+            "level": 1,
+            "score": [
+              79343228947,
+              134517779200
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.684219",
+            "level": 1,
+            "score": [
+              92039617363,
+              134517779200
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.606814",
+            "level": 1,
+            "score": [
+              20406805423,
+              33629444800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.667240",
+            "level": 1,
+            "score": [
+              44877812309,
+              67258889600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 285,
+          "clue_length_histogram": {
+            "1": 6,
+            "10": 2,
+            "11": 1,
+            "13": 1,
+            "15": 1,
+            "17": 1,
+            "19": 1,
+            "2": 9,
+            "3": 7,
+            "4": 4,
+            "6": 2,
+            "7": 1,
+            "8": 1,
+            "9": 5
+          },
+          "colors": 1,
+          "geometric_slack": 334,
+          "height": 15,
+          "mandatory_gaps": 8,
+          "short_blocks": 15,
+          "total_clue_length": 228,
+          "total_clues": 42,
+          "width": 19
+        }
+      },
+      "source": {
+        "bytes": 1913,
+        "definition_id": "pz-riffmanta",
+        "engine_logic_hash": "e86a03e6230a4f15779bc02ac67b0fc1270db02fc828240e4a4bcabd0ab0ddb6",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "c9bf6b75a3151ebdc9fbf58e8f880e80c7a5c6a9411c27790cfc2102cba32133"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-riffmanta",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-riffmanta",
+        "image": {
+          "bytes": 1490527,
+          "file": "game/art/content/pz-riffmanta.png",
+          "sha256": "6a8659313ea57177938320c40c292050e341c181ae7d884bbcfa4a3e788be841"
+        },
+        "name": "Riffmanta",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-riffmanta",
+      "kind": "fact",
+      "revision": "7f675d2f20e48c3cc341fa83539b85a8237308645fc12a5f862544191f51105d",
+      "sources": [
+        {
+          "claim": "Verbreitung in tropischen und subtropischen Regionen des Indischen Ozeans und Westpazifiks.",
+          "locator": "https://www.mantatrust.org/mobula-alfredi",
+          "title": "Manta Trust – Reef Manta Ray (Mobula alfredi)"
+        },
+        {
+          "claim": "Kopfflossen sind beim Schwimmen eingerollt und werden zum Fressen entfaltet, um Wasser ins Maul zu leiten. Kiemenfilter halten Plankton zurück.",
+          "locator": "https://www.georgiaaquarium.org/animal/reef-manta/",
+          "title": "Georgia Aquarium – Reef Manta Ray"
+        },
+        {
+          "claim": "An Putzerstationen entfernen kleine Lippfische Parasiten und abgestorbene Haut vom Körper der Riffmantas.",
+          "locator": "https://marinemegafauna.org/species/reef-manta-ray",
+          "title": "Marine Megafauna Foundation – Reef manta ray"
+        }
+      ],
+      "version": "807d4303c43eaa4385f6dddb3d769563cc3aabaf989b59e5df322cd617c82fd2"
+    },
+    "player": {
+      "id": "pz-riffmanta",
+      "revision": "7f675d2f20e48c3cc341fa83539b85a8237308645fc12a5f862544191f51105d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-riffmanta.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Riffmanta (Mobula alfredi) lebt in den warmen Gewässern des Indischen Ozeans und des westlichen Pazifiks. Beim Fressen entfaltet er seine eingerollten Kopfflossen und leitet planktonreiches Wasser ins Maul. An den Kiemen wird die Nahrung herausgefiltert. Riffmantas besuchen auch regelrechte Putzerstationen am Riff. Dort entfernen kleine Lippfische Parasiten und abgestorbene Haut von ihrem Körper.",
+        "variables": []
+      },
+      "version": "807d4303c43eaa4385f6dddb3d769563cc3aabaf989b59e5df322cd617c82fd2"
+    }
+  },
+  "mode": "mono",
+  "name": "Riffmanta",
+  "reveal": {
+    "asset": {
+      "bytes": 1490527,
+      "file": "game/art/content/pz-riffmanta.png",
+      "sha256": "6a8659313ea57177938320c40c292050e341c181ae7d884bbcfa4a3e788be841"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 18396,
+            "file": "game/art/catalog/pz-riffmanta-ui100.png",
+            "sha256": "91db544b146feef9fc2e8a4d420ad08f14e28f42cda25526283330822fb93f62"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 26616,
+            "file": "game/art/catalog/pz-riffmanta-ui125.png",
+            "sha256": "200bb00065a3f83eaf6f33ebcbe3d6ecdcf7bc63a8f592d6330357d03c64ea7b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-riffmanta",
+  "visible": true
+}
