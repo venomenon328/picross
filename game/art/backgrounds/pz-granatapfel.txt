@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Original unverändert. Fertige Ableitung proportional mit HG31-Profil.
+source: Native Bildgenerierung nach Kontextbriefing für pz-granatapfel.
+usage_basis: Neu erzeugte Kontextzeichnung für das beauftragte Picross-Projekt.
