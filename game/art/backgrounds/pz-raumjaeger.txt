@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt mit Codex im Auftrag des Projekteigentümers
+changes: Originalbytes unverändert; vollständige proportionale HG31-Ableitung mit dem bestehenden Profil.
+source: Native KI-Bildgenerierung in dieser Produktion; eigenständig gezeichneter Weltraumkontext ohne Fremdvorlage.
+usage_basis: Eigene Auftragsgenerierung für Picross; Nutzung der generierten Ausgabe im Projekt auf Grundlage des Auftrags und der geltenden OpenAI-Nutzungsbedingungen.

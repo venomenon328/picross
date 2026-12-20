@@ -1,0 +1,339 @@
+{
+  "added": {
+    "added_at": "2026-12-20T23:43:54Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T23:43:54Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 755076,
+      "file": "game/art/backgrounds/pz-raumjaeger.png",
+      "sha256": "fe81c8edc1b78f4c8e92dec58c1f79a229682bae3e068991f4c54a8baae498dd"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 5460,
+    "file": "game/data/content/pz-raumjaeger.json",
+    "sha256": "d12091a5046e8bf0b1d5c37b618226477cbd92c2154a55a5fd881e7fa2eb166c"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "d6cf078b494179f9643c18f6fca6f50801b96cd447e67fd9b5a9365e57396873",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 6,
+        "pair_waves": 0,
+        "peak_strain": [
+          782299,
+          1134648
+        ],
+        "spans": 229,
+        "strong_waves": 1,
+        "wave_count": 24
+      },
+      "reason": null,
+      "result_hash": "e54812af55bd6e0cd06536ccb63c567032b89a1a39069fe941735fe4922140f0",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 113,
+        "cells": 567,
+        "clue_length_histogram": {
+          "1": 56,
+          "2": 38,
+          "3": 45,
+          "4": 10,
+          "5": 8,
+          "6": 3,
+          "7": 4,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 728,
+        "height": 21,
+        "mandatory_gaps": 4,
+        "short_blocks": 94,
+        "total_clue_length": 402,
+        "total_clues": 165,
+        "width": 27
+      },
+      "trace_hash": "2b790695700e74c93b82b552114270c3ce7560bd68b334a163f3966c351ecb2a"
+    },
+    "logic_binding": {
+      "matrix_hash": "b6e683c0bf91e9eda1222c140a73295ea13f5f8b34c4f993b0ab829614d4ec0b"
+    },
+    "rating": {
+      "analysis_result_hash": "e54812af55bd6e0cd06536ccb63c567032b89a1a39069fe941735fe4922140f0",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "ec47c38ba71e94b3f5bd6055442c4ddf3281afee439253b2de044b926133c090",
+      "result": {
+        "boundary_margin": [
+          24504894451,
+          95091066720
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            11,
+            26
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            101,
+            1030
+          ],
+          "geometry_workload": [
+            467,
+            3868
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            908371,
+            1512864
+          ],
+          "search_peak": [
+            782299,
+            1512864
+          ],
+          "search_recurrence": [
+            1,
+            12
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            16622017,
+            25896260
+          ]
+        },
+        "display_score": "2.742301",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 6,
+          "pair_waves": 0,
+          "peak_strain": [
+            782299,
+            1134648
+          ],
+          "spans": 229,
+          "strong_waves": 1,
+          "wave_count": 24
+        },
+        "near_boundary": false,
+        "score": [
+          260768305709,
+          95091066720
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.742301",
+            "level": 3,
+            "score": [
+              260768305709,
+              95091066720
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.442301",
+            "level": 3,
+            "score": [
+              232240985693,
+              95091066720
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.042301",
+            "level": 4,
+            "score": [
+              57859125145,
+              19018213344
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.622214",
+            "level": 3,
+            "score": [
+              62337293467,
+              23772766680
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.862387",
+            "level": 3,
+            "score": [
+              9072914585,
+              3169702224
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.613927",
+            "level": 3,
+            "score": [
+              1242805482121,
+              475455333600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.870675",
+            "level": 3,
+            "score": [
+              1364877574969,
+              475455333600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 113,
+          "cells": 567,
+          "clue_length_histogram": {
+            "1": 56,
+            "2": 38,
+            "3": 45,
+            "4": 10,
+            "5": 8,
+            "6": 3,
+            "7": 4,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 728,
+          "height": 21,
+          "mandatory_gaps": 4,
+          "short_blocks": 94,
+          "total_clue_length": 402,
+          "total_clues": 165,
+          "width": 27
+        }
+      },
+      "source": {
+        "bytes": 5460,
+        "definition_id": "pz-raumjaeger",
+        "engine_logic_hash": "d6cf078b494179f9643c18f6fca6f50801b96cd447e67fd9b5a9365e57396873",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "d12091a5046e8bf0b1d5c37b618226477cbd92c2154a55a5fd881e7fa2eb166c"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-raumjaeger",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-raumjaeger",
+        "image": {
+          "bytes": 1548057,
+          "file": "game/art/content/pz-raumjaeger.png",
+          "sha256": "c15506ae43eb617e6106332798059b77e885db622678097cbd31c723370afd3e"
+        },
+        "name": "Raumjäger",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-raumjaeger",
+      "kind": "mixed",
+      "revision": "b8b407a30392ba5cf282ce22f6b9eef3918fda5c1612b378d90dd2bd13e4b782",
+      "sources": [
+        {
+          "claim": "Raketentriebwerke stoßen Masse aus und beschleunigen das Raumfahrzeug in Gegenrichtung. Da sie das Oxidationsmittel mitführen, arbeiten chemische Raketen auch außerhalb der Atmosphäre.",
+          "locator": "https://science.nasa.gov/learn/basics-of-space-flight/chapter3-2/",
+          "title": "NASA Science · Chapter 3: Gravity & Mechanics (The Rocket)"
+        },
+        {
+          "claim": "Die Sonde Dawn konnte ihre Ausrichtung mit zwölf Hydrazin-Steuertriebwerken von je 0,9 Newton ändern.",
+          "locator": "https://science.nasa.gov/mission/dawn/technology/navigating/",
+          "title": "NASA Science · Dawn: Navigation (Attitude Control)"
+        }
+      ],
+      "version": "e1d0f45c25439a5f05560835c9d67843b233d6a8799d354b8821be064ac92967"
+    },
+    "player": {
+      "id": "pz-raumjaeger",
+      "revision": "b8b407a30392ba5cf282ce22f6b9eef3918fda5c1612b378d90dd2bd13e4b782",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-raumjaeger.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Raumjäger ist ein erfundenes kleines Raumschiff, mit dem Pilotinnen und Piloten in Science-Fiction-Geschichten auf Patrouille gehen oder sich rasante Verfolgungsjagden liefern. Im echten Weltraum funktionieren Raketen auch ohne Luft. Sie stoßen Masse aus ihren Düsen aus und beschleunigen dabei in die Gegenrichtung. Sogar die Ausrichtung eines Raumfahrzeugs lässt sich so ändern. Die NASA-Sonde Dawn besaß dafür zwölf kleine Steuertriebwerke.",
+        "variables": []
+      },
+      "version": "e1d0f45c25439a5f05560835c9d67843b233d6a8799d354b8821be064ac92967"
+    }
+  },
+  "mode": "color",
+  "name": "Raumjäger",
+  "reveal": {
+    "asset": {
+      "bytes": 1548057,
+      "file": "game/art/content/pz-raumjaeger.png",
+      "sha256": "c15506ae43eb617e6106332798059b77e885db622678097cbd31c723370afd3e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20227,
+            "file": "game/art/catalog/pz-raumjaeger-ui100.png",
+            "sha256": "cc8f432e522cf17cc7813ba1cda2faf43570ac65b8182178f89e5d28e810e1aa"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 29711,
+            "file": "game/art/catalog/pz-raumjaeger-ui125.png",
+            "sha256": "7444bc8a3656921643ede009f0412d6e17a36e2545e19f64dafafec57ceeffce"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-raumjaeger",
+  "visible": true
+}
