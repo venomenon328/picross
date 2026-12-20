@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Keine Änderung der generierten Originalbytes.
+source: Eigenständige native Bildgenerierung in ChatGPT zu diesem Motivbriefing ohne fremde Bildvorlage.
+usage_basis: Auftragsbezogen neu generiertes Original für die Picross-Produktion; Nutzung im beauftragten Projekt.
