@@ -1,0 +1,4 @@
+author: OpenAI ImageGen/Codex im Auftrag für pz-ceviche
+changes: Native Originalbytes unverändert. Separate technische vollständige proportionale Ableitung per picross-background-png2304x768-v1, keine Kompositionsmanipulation.
+source: Native Bildgenerierung in ChatGPT/Codex für den spezifischen Kontext des gewählten sw1-1.
+usage_basis: Auftragsbezogen neu generierter Output ohne Fremdbildvorlage; Nutzung des Outputs gemäß OpenAI-Nutzungsbedingungen, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).
