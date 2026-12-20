@@ -234,9 +234,23 @@ class Writer:
                 require(replacement['request']['expected'] == req['expected'] and
                         replacement['request']['record_sha256'] == req['record_sha256'],
                         'Arbeitsgeneration für neuen Schlussauftrag verändert.')
-                require(git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected'] and
-                        git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) is None and
-                        prs.lookup(job) is None, 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
+                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                if op['origin'] and work and work != req['expected'] and product:
+                    # If the original atomic publication won the race, only its exact
+                    # confirmed pair may proceed. Never install a replacement over it.
+                    marker = reader.digest(req)
+                    require(remote.owner(work, parent=req['expected']) == marker and
+                            remote.owner(product, parent=req['main']) == marker,
+                            'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                    completed = pw.bound_record(pw.remote_record(work, job), job)
+                    require(completed['state'] == 'registered' and completed['integration']['commit'] == product,
+                            'Arbeitsgeneration bestätigt die Produktlieferung nicht.')
+                    del op['replacement']
+                    save()
+                    return
+                require(work == req['expected'] and product is None and prs.lookup(job) is None,
+                        'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
                 before = preparation.predecessor(req)
                 compatible(db, main, before)
                 with preparation.writer(self.root, req):

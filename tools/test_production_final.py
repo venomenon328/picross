@@ -521,6 +521,28 @@ class FinalTests(unittest.TestCase):
                         self.assertEqual(op['events'], [['t', 'original']])
                         self.assertEqual(op['execution']['scope'], 'integrate')
 
+    def test_replacement_does_not_overwrite_original_pair_published_in_race(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            op = operation('draft')
+            req = deepcopy(op['request'])
+            op.update(origin=ORIGIN, replacement=operation('integrate'), automatic=True)
+            evidence = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(req, op['execution']))
+            successor = 'e'*40
+            def head(_, ref):
+                return MAIN if ref.endswith('main') else successor if '/pw/' in ref else PRODUCT
+            with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.pw, 'api', return_value=evidence),
+                  patch.object(fw.remote, 'owner', return_value=fw.reader.digest(req)),
+                  patch.object(fw.pw, 'remote_record'),
+                  patch.object(fw.pw, 'bound_record', return_value=dict(state='registered', integration={'commit': PRODUCT})),
+                  patch.object(prep, 'rebind') as rebind):
+                fw.Writer(root)._advance(op, Mock(), root, None)
+                rebind.assert_not_called()
+                self.assertNotIn('replacement', op)
+                self.assertEqual(op['execution']['scope'], 'draft')
+                self.assertEqual(op['request'], req)
+                self.assertEqual(op['origin'], ORIGIN)
+
     def test_basis_exception_requires_confirmed_fast_forward(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

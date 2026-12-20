@@ -142,6 +142,7 @@ function updatePrompt(){
   ?'Auftrag in einem neuen ChatGPT-Chat senden. Bei Unterbrechung den zuletzt veröffentlichten Stand laden und wieder aufnehmen.'
   :executor==='Codex'?'Auftrag in Codex senden.':'';
  const imageOrder=usesInbox(),final=PW.closing(detail,intent)&&!imageOrder;
+ const categoryPending=final&&detail?.facts.state!=='registered'&&detail.facts.originals?.record?.category_id===null;
  button.textContent=final?(detail.facts.state==='registered'?'Git-Abschluss: Auftrag kopieren':'Endabnahme & Integration: Auftrag kopieren'):'Auftrag kopieren';
  if(imageOrder)button.textContent='Auftrag starten und kopieren';
  if($('finalScope'))$('finalScope').hidden=!final;
@@ -157,7 +158,7 @@ function updatePrompt(){
   if(route.error)throw Error(route.error);
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor dem Auftrag die Quellen erfolgreich aktualisieren.');
   if(final){
-   if($('finalCategory')&&!$('finalCategory').value)throw Error('Kategorie vor der Endabnahme wählen.');
+   if(categoryPending&&!$('finalCategory').value)throw Error('Kategorie vor der Endabnahme wählen.');
    if($('approveGerman')&&!$('approveGerman').checked)
     throw Error('Deutschen Text, Bild und Belege prüfen und diese Fassung freigeben.');
    const images=PW.finalAssets(detail,intent);
@@ -191,7 +192,7 @@ function updatePrompt(){
   if(detail&&pending){
    button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
   }
-  button.disabled=starting||Boolean($('finalCategory'))||Boolean(intent.replaceFinal);
+  button.disabled=starting||categoryPending||Boolean(intent.replaceFinal);
   if(local)local.disabled=boundFinal(finalRows.find(row=>row.job===selectedId()))||!final||starting||!$('finalAuth').value;
   status.textContent=final?(personal.merge?'Auftrag bis main und Produktionsabschluss – nach erfüllten Pflichtgates.':'Auftrag bis Draft-PR – kein Merge.'):'';
   status.className='hint';
@@ -524,7 +525,7 @@ function workflow(view,value){
     try{
      await finalAction('start',{jid:source.id,...(detail.facts.originals?.record?.info?{editorial:detail.record.sha256}:{}),snapshot:listing.snapshot,background,
       scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{}),
-      ...($('finalCategory')?{category_id:$('finalCategory').value}:{}),
+      ...(finalRecord?.category_id===null?{category_id:$('finalCategory').value}:{}),
       ...(intent.replaceFinal?{replace:true}:{})});
     }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
     finally{starting=false;updatePrompt();}
@@ -874,6 +875,13 @@ function findingControls(parent,value,target){
   treatment.value=edit?.treatment??stored?.treatment??'';
   const source=stored?.source?'Übernommen von '+stored.source.target:stored?.action==='accept'?'Annahme veröffentlicht':stored?.action==='revoke'?'Widerruf veröffentlicht':'Offen';
   function show(){const changed=intent.findings?.[row.binding];state.textContent=row.result+' · '+source+(changed?(check.checked?' · Annahme vorgemerkt':stored?.action==='accept'?' · Widerruf vorgemerkt':' · offen'):'');}
+  group.dataset.finalFinding=row.binding;
+  group.refreshFinding=()=>{
+   const edit=intent.findings?.[row.binding];
+   check.checked=edit?.accepted??(stored?.action==='accept');
+   treatment.value=edit?.treatment??stored?.treatment??'';
+   show();
+  };
   function save(){
    (intent.findings??={})[row.binding]={accepted:check.checked,treatment:treatment.value};
    show();updatePrompt();
@@ -1696,6 +1704,8 @@ $('replaceFinal').onclick=()=>{
  const previous=row.replacement_selection;
  intent.replaceFinal=row.job;intent.action='continue';intent.selection=previous.background;intent.kind='background';
  intent.findings={...previous.findings};
+ document.querySelectorAll('[data-final-finding]').forEach(group=>group.refreshFinding?.());
+ document.querySelectorAll('[data-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.choice===intent.selection)));
  if(previous.category_id&&$('finalCategory'))$('finalCategory').value=previous.category_id;
  if($('approveGerman'))$('approveGerman').checked=false;
  renderFinal();refreshFinalPreview();updatePrompt();
