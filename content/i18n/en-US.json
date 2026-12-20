@@ -50,9 +50,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "e599af25ab7a46f5d9587089599eb2636f0e058cddd681635be40e66947c4d39",
+      "review": "edef18d1909f186dc971705c8dd1463d2cd0b9e44710c37270df90af1f024b1b",
       "source": "7f551a3cfdd6368c4333c33aab0a4fb35c6d9fe060895620dbc8ea23f3ef56de",
-      "text": "Meals & Savory Snacks",
+      "text": "Dishes & Snacks",
       "variables": []
     },
     {
@@ -105,9 +105,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "ce04ff9d6410446d60d5d190ac464afd57b523ae4ee666f227f63ed228853417",
+      "review": "a633010a29872a2b6477dcac884d6626871ed8e433553f9c8047b435b35f597c",
       "source": "071aed81849bd3315ba5f4f692fe6401ab33351e621d2bb95450c73b70009f96",
-      "text": "People & Jobs",
+      "text": "People & Professions",
       "variables": []
     },
     {
@@ -116,9 +116,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "ca53a8244ee34ff8e389bae36daebd68a836f82b9ec50f1b23f989ba75945812",
+      "review": "d32309537a7516ab49f110bd7253e297a4594e741f4e9438d5fc9c6d55121e20",
       "source": "0e9b5867b0fbdaff63b2aa3892d0bcb1be0c18017c3e77c69073bbe7ec3e32c2",
-      "text": "Music & Theater",
+      "text": "Music & Performance",
       "variables": []
     },
     {
@@ -292,9 +292,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "8cf6bf16a0ea5e298078ea0861a64b1f1227b0c33cce6e1b605016578e551740",
+      "review": "136098d110502857b95fbc2c6c2e5474d69908ae8d53e979d59d1f125f830ea0",
       "source": "6c3e3a69aaa7e26c92b7388f13c4f8076b94895b6f246273b2da2b86a365093b",
-      "text": "Who’s been getting at the goats in the night? In a modern horror story from the Americas, the prime suspect is the chupacabra. Reports from Puerto Rico told of a creature said to suck the blood of grazing animals. In one version of the legend it has glowing red eyes, huge claws and skin like a lizard’s.",
+      "text": "Who’s been getting at the goats in the night? In a modern horror story from the Americas, the prime suspect is the chupacabra. Reports from Puerto Rico told of a creature said to suck the blood of grazing animals. In one version of the legend it has glowing red eyes, huge claws, and skin like a lizard’s.",
       "variables": []
     },
     {
@@ -490,9 +490,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f317e673ea3d870fa3fafe2672ce76cd3ec920a21ca19a328f42422c5f2b8c43",
+      "review": "4f5a0b5c71e316158a8efa6fc4f8e2a919c068537114bfa967d2fbd504ec45f5",
       "source": "b92455113f555154c6aab1100e8efc80a35a81b79c44221993ac733d753aa170",
-      "text": "How long does it take a hen to make an egg? About 25 to 26 hours pass between the moment her ovary releases a mature yolk and the moment she lays the egg. On its way down the oviduct, the yolk gets wrapped up in stages. First comes the egg white, then the membranes and finally the hard shell.",
+      "text": "How long does it take a hen to make an egg? About 25 to 26 hours pass between the moment her ovary releases a mature yolk and the moment she lays the egg. On its way down the oviduct, the yolk gets wrapped up in stages. First comes the egg white, then the membranes, and finally the hard shell.",
       "variables": []
     },
     {
@@ -622,9 +622,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "b27ae816b91a408a2d3ec6a50a7a4510393686c593fd9cad3e7943382cb2adc3",
+      "review": "134fe6e52ead758e170cc4455dc556b7f6fa26734128ee8fc8b9b3461bf7ba99",
       "source": "17dd411cf4fb06fcccdbef8f22b73dfde2ee3d2729b9a9ec30698ab345931fed",
-      "text": "Cut all the way around a peach and twist the halves in opposite directions. Does the pit just fall out? You’ve probably got a freestone peach. In other varieties the flesh clings so tightly to the pit that even pulling the halves apart takes some doing. Try bottling a whole basketful and you’ll soon notice the difference.",
+      "text": "Cut all the way around a peach and twist the halves in opposite directions. Does the pit just fall out? You’ve probably got a freestone peach. In other varieties the flesh clings so tightly to the pit that even pulling the halves apart takes some doing. Try canning a whole basketful and you’ll soon notice the difference.",
       "variables": []
     },
     {
@@ -721,9 +721,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "348c2093100b3de562161e0548e6cdcf041de5e23c1e1789ee8b82e5448ddc40",
+      "review": "2493e20238ae39f512fe97213f5ec72cecb3b0f59b9c48e271189bbc55d72aea",
       "source": "6aa08c8e223f8d17e83e8e9798b407364f3d1572b1fea159638004a94f31c572",
-      "text": "Chess Knight",
+      "text": "Knight",
       "variables": []
     },
     {
@@ -743,9 +743,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "e39f5bf0d6f8fd59be4fc09c3f715658b60bdd837625be996d25e593a5e737dd",
+      "review": "6433e142bb6b6c8268f1a85c8981edbe63fa5c0313bbf5cc942106bd321bc4f3",
       "source": "2a17dd2b5ca6bbe716216e5e0d465cd2eed0886ccc81afa28144438899776d4e",
-      "text": "Cầu Vàng",
+      "text": "Golden Bridge",
       "variables": []
     },
     {
@@ -798,9 +798,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "58c7fb5914cec77d4658c2180fb3c747dd405458793ea52ccd067679b9d00d6d",
+      "review": "b8cd80aecf7934b684ef238c5fc59b97c2e6a34e2aa23fc2588d6b980d73129a",
       "source": "3ed6d509c1458a125ba9dc811f97d6a9cb31b205b1e0f963392b3cddd4f42b76",
-      "text": "There’s a teapot on the beach at Warnemünde big enough to dine in. The building with the sweeping roof right beside the lighthouse is called the Teepott. The lighthouse has watched over the spot where the River Warnow meets the Baltic Sea since the 19th century. Its unusual neighbor only arrived in the late 1960s.",
+      "text": "There’s a teapot on the beach at Warnemünde big enough to dine in. The building with the sweeping roof right beside the lighthouse is called the Teepott. The lighthouse has watched over the spot where the Warnow River meets the Baltic Sea since the 19th century. Its unusual neighbor only arrived in the late 1960s.",
       "variables": []
     },
     {
@@ -820,9 +820,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "20d7e4bc895d3539a72459e12496c490fed3b525316ffbb8747179f1a1d82244",
+      "review": "8aeb2d0a3c50d3d50cc67077f3e69e28c2b06e32c2ba7d2abde2c6cec1d9a105",
       "source": "b6f163b54746a7a561db732b8923aa151614b09bc86cd2cd31f32191f4b4e227",
-      "text": "That knobbly piece of “ginger root” has a slightly misleading name. The part we prize for its fiery taste in the kitchen is actually a stem that grows underground. Botanists call it a rhizome. A whole new ginger plant can grow from a piece of it. The shoots that appear above ground look a little like reeds.",
+      "text": "That knobby piece of “ginger root” has a slightly misleading name. The part we prize for its fiery taste in the kitchen is actually a stem that grows underground. Botanists call it a rhizome. A whole new ginger plant can grow from a piece of it. The shoots that appear above ground look a little like reeds.",
       "variables": []
     },
     {
@@ -908,9 +908,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "4e7259a1381d288f22a11ed0d286abf3813da72b578861bfdcc4e68894a466d8",
+      "review": "ee07a2db02502794bb414120f3d9750e6127dcd26529f3f7bb1ee0d1669148c2",
       "source": "2130844c0ff03226d35ab2b55d28546832347e76fb456ddbeebaee86f0f6a14b",
-      "text": "Taking a Game Gear on a long journey? It paid to check the battery compartment first. Back in the early 1990s, Sega’s handheld games console already had a color screen with its own backlight. That took a lot of power. The console held six AA batteries and could run through them in just a few hours of play.",
+      "text": "Taking a Game Gear on a long journey? It paid to check the battery compartment first. Back in the early 1990s, Sega’s handheld game console already had a color screen with its own backlight. That took a lot of power. The console held six AA batteries and could run through them in just a few hours of play.",
       "variables": []
     },
     {
@@ -1106,9 +1106,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "d919b31ebebc3c6238a0236e1bafccf0f711e39b52d05d206fd54a837a43019b",
+      "review": "eb1d5639b138996e2d9e6a1cb71b6289d11b63caefc1fe21a25f88fdd133d2ba",
       "source": "f67435677347fb52409a9781a48760f6668d57d76424359b4ea998c3a0fd996f",
-      "text": "What do eggplants have in common with tomatoes, peppers and potatoes? All four belong to the same plant family. If you’re growing an eggplant like this one, watch for the sheen on its purple skin. When the fruit is full-sized, still firm and beautifully glossy, it’s time to snip it off with a sharp pair of pruning shears.",
+      "text": "What do eggplants have in common with tomatoes, peppers, and potatoes? All four belong to the same plant family. If you’re growing an eggplant like this one, watch for the sheen on its purple skin. When the fruit is full-sized, still firm, and beautifully glossy, it’s time to snip it off with a sharp pair of pruning shears.",
       "variables": []
     },
     {
@@ -1282,9 +1282,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "6c4794264e5c6d72535c2d6f9ae664cd434b80015233c91cc3a9a8f057dbb04a",
+      "review": "4735901aa239cc31369109182b0ede50bd480aa4e4ed41e665fa496ca24ca6e7",
       "source": "1fed79aa90f0c0b999b92d463d141d08d09fc25b4423754934642c39386074a3",
-      "text": "Take a look at the cut edge of a piece of baklava. Paper-thin sheets of filo pastry lie above and below the chopped nuts. The filling might include pistachios, walnuts or hazelnuts. In one version made with honey, the final flourish comes after baking. The syrup is left to cool, then poured over the pastry while it’s still hot.",
+      "text": "Take a look at the cut edge of a piece of baklava. Paper-thin sheets of phyllo dough lie above and below the chopped nuts. The filling might include pistachios, walnuts, or hazelnuts. In one version made with honey, the final flourish comes after baking. The syrup is left to cool, then poured over the pastry while it’s still hot.",
       "variables": []
     },
     {
@@ -1392,9 +1392,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "25bde5bf1ad29edb8e39f5a289cee122c54f34afcd58b31fd129cac20fb3b364",
+      "review": "d819ff1a7efc968e4558cfff2fe1f93571e19ac54e3963ef2f56d9dd269a548c",
       "source": "837bdaa3b004e35b64526ece73619d0dbfc74d27f66835d9b55d7eb51c2ec7ff",
-      "text": "You could easily mistake a young herring gull for a different species. Its feathers are covered in grayish-brown speckles. Adults have a pale gray back, black wingtips dotted with white and a yellow bill with a red spot. Visit the coast in the breeding season and you can often see whole colonies of these gulls.",
+      "text": "You could easily mistake a young herring gull for a different species. Its feathers are covered in grayish-brown speckles. Adults have a pale gray back, black wingtips dotted with white, and a yellow bill with a red spot. Visit the coast in the breeding season and you can often see whole colonies of these gulls.",
       "variables": []
     },
     {
@@ -1414,9 +1414,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "8a40f5aef0c8f4568d4ebd1b1f292baa568e109ebc1b4fcb8b09fd9aaf58dfe2",
+      "review": "3d8ab93c3dbe7d004fd5e69b6ac28da8b9c4d853a4d80939e2a173b1a173b732",
       "source": "b7d9dc8e0c5e60b0ce0c9e5abd08027233407b11c0270ab1bce4de1aa6d2a7c4",
-      "text": "Many pears are ready to pick well before they’re ready to eat. Wait for the skin to turn yellow and the flesh to soften on the tree and the pear may already be overripe inside. To keep pears for later, pick them while they’re firm, store them somewhere cool and ripen them at room temperature as you need them.",
+      "text": "Many pears are ready to pick well before they’re ready to eat. Wait for the skin to turn yellow and the flesh to soften on the tree and the pear may already be overripe inside. To keep pears for later, pick them while they’re firm, store them somewhere cool, and ripen them at room temperature as you need them.",
       "variables": []
     },
     {
@@ -1458,9 +1458,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "235417253a0ec37203a70c06f07da881b164007b06738fe67b9271fe50c5d77c",
+      "review": "f7dd3334d9c5d063c263a4579aa4faca904a3df45cb0c03f59c21bbe1da22d5d",
       "source": "d9cdc859b0552772f320f9c9ca4f83046fbdad6f8f2bb4f156c514b472e21970",
-      "text": "A spoonful of soured cream leaves pink swirls in a bowl of deep red borscht. Beetroot gives the soup its color. Ukraine has many recipes for it. Alongside potatoes and cabbage, what goes into the pot varies from kitchen to kitchen. Ukrainian chef Ievgen Klopotenko gives his version a smoky flavor with smoked ribs.",
+      "text": "A spoonful of sour cream leaves pink swirls in a bowl of deep red borscht. Beets give the soup its color. Ukraine has many recipes for it. Alongside potatoes and cabbage, what goes into the pot varies from kitchen to kitchen. Ukrainian chef Ievgen Klopotenko gives his version a smoky flavor with smoked ribs.",
       "variables": []
     },
     {
@@ -1491,9 +1491,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "d3289f0790afa4d3a770bc7039b30735b5e9d7749f233751a7b702acea0d0920",
+      "review": "a1263d6d1b1382c84f3462fdabbb509f000668f557e9b58ae99adaaa9ea69731",
       "source": "997657fa3b09266961e31a0842debeeb2e1da46cbbe69f5dbba911faefda6f3a",
-      "text": "Pretzel",
+      "text": "Soft Pretzel",
       "variables": []
     },
     {
@@ -1546,9 +1546,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "28b13e08e3f7bf1a0c71f998ca6e7741f2ed9a75dfd5f8b9f1ffe46f8f139a97",
+      "review": "1f57d9a423cdb5e36f93c6cbd27d545d615615fe39482e3e583b21354f7a0d88",
       "source": "d911e3f57afd44ca81062582cd965ecc7a4fb1a797afd2dc2fa565a14c8e1424",
-      "text": "Khachapuri is a Georgian cheese bread with many regional variations. The boat-shaped version comes from Adjara on the Black Sea. According to one tradition, the egg in the middle recalls the sun setting into the sea. To eat it, stir the soft yolk into the melted cheese and butter, tear pieces off the crust and dip them into the warm filling. The bread itself becomes your cutlery.",
+      "text": "Khachapuri is a Georgian cheese bread with many regional variations. The boat-shaped version comes from Adjara on the Black Sea. According to one tradition, the egg in the middle recalls the sun setting into the sea. To eat it, stir the soft yolk into the melted cheese and butter, tear pieces off the crust, and dip them into the warm filling. The bread itself is your utensil.",
       "variables": []
     },
     {
@@ -1612,9 +1612,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bc369c4e0675da0d510f7cafa58f7787d86d19e31541399a0c0cc68d11fabe4f",
+      "review": "6b4c24ac3f16ad2fe88f1e26610ef6971ee959b9f3543b8635dad1534e936b77",
       "source": "7c03eeaabaeec414228666301843039c3c13e784ec4c153a9886d4879cb3d106",
-      "text": "Spot a name ending in “jinja” on a signpost in Japan and you’re probably being pointed toward a Shinto shrine. People come to these shrines to worship kami. They include deities and ancestors, but a tree or even a whole mountain can be a kami too. Mount Fuji is a famous example.",
+      "text": "Spot a name ending in “jinja” on a signpost in Japan and you’re probably being pointed toward a Shintō shrine. People come to these shrines to worship kami. They include deities and ancestors, but a tree or even a whole mountain can be a kami too. Mount Fuji is a famous example.",
       "variables": []
     },
     {
@@ -1623,9 +1623,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "7971a0df8eba8b68d23ecc713df04aac41112c29b933884d547871070538e862",
+      "review": "cf8cdf1f2ac85a0e8f18d0eed71c575c86914cd6075975a87e87b55482be62ea",
       "source": "13852c9a8b73ba02998351a1d98f3ea76a2c30458d0f46c02d10ddef13c8374f",
-      "text": "Shinto Shrine",
+      "text": "Shintō Shrine",
       "variables": []
     },
     {
@@ -1832,9 +1832,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "0559862e6ca79903096816604693d6cd36ff098eab21e8e3d854362857ee284d",
+      "review": "c5d0e1cb0e3f7d6468f5a61bbaadc2a6c5a622140cd8580ce7cff87489ddf67d",
       "source": "0a2ab65c12c7a964d6c0756cd5333d704eed66311f052fbcb471e0ce6bc95c68",
-      "text": "The cords around the belly of a djembe have a musical job to do. They tighten the skin stretched across this goblet-shaped drum. On some instruments it’s goatskin that covers the wooden body. In Mali, the djembe accompanies dancing and adds sharp bursts of rhythm to popular music too.",
+      "text": "The cords around the belly of a djembé have a musical job to do. They tighten the skin stretched across this goblet-shaped drum. On some instruments it’s goatskin that covers the wooden body. In Mali, the djembé accompanies dancing and adds sharp bursts of rhythm to popular music too.",
       "variables": []
     },
     {
@@ -1843,9 +1843,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "b6e8c4eb2d7d784bc76396397d5e386be4d66cf406ec022cb1b8293a72bb79bb",
+      "review": "57155eae856ce5373422e39b670c0f25ac3cce680c0fa40a8a4f749f152d9736",
       "source": "3e23353943b83451089d4053f624312945834e182dab3ab2b3a53cd1c4338c6a",
-      "text": "Djembe",
+      "text": "Djembé",
       "variables": []
     },
     {
@@ -2074,9 +2074,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "5d07f5c0c694639efe77708ebecb75e6506bd3f60d361bca5451c7003bf461d5",
+      "review": "ef19c0d38f32e4790053dc949627358ad3ac629a349db70fc70c3ea75dbd8e0c",
       "source": "632bd7b9954438c73a703e0e80674b7833d1d94b0571d9517b0724ff7bbf23b5",
-      "text": "A gateway with no doors and no wall on either side? In Japan, a gateway like this, called a torii, often marks a Shinto shrine. At Fushimi Inari Taisha in Kyoto, one is only the beginning. On the way up Mount Inari, thousands of bright orange gates stand so close together that they form a long tunnel.",
+      "text": "A gateway with no doors and no wall on either side? In Japan, a gateway like this, called a torii, often marks a Shintō shrine. At Fushimi Inari Taisha in Kyoto, one is only the beginning. On the way up Mount Inari, thousands of bright orange gates stand so close together that they form a long tunnel.",
       "variables": []
     },
     {
@@ -2118,9 +2118,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f25147d70bfa0c46c028e9c4b25a0b0d91496abd4772446275f8a112acb72a31",
+      "review": "aa7adb261439222aa6b105066b920c720da7075be0cbea9452fad51314c3871c",
       "source": "0deba9459621f1b48c6648c3d822bb8cb081f659d5f915ff3be3c971863d84a9",
-      "text": "Break open a crisp falafel and you might find it bright green inside, packed with fresh herbs. Some recipes for these little balls from the Middle East use chickpeas, others broad beans. One trick with the chickpea version is to give the dried chickpeas a good long soak. Then they go into the food processor with the herbs, still uncooked.",
+      "text": "Break open a crisp falafel and you might find it bright green inside, packed with fresh herbs. Some recipes for these little balls from the Middle East use chickpeas, others fava beans. One trick with the chickpea version is to give the dried chickpeas a good long soak. Then they go into the food processor with the herbs, still uncooked.",
       "variables": []
     },
     {
@@ -2228,9 +2228,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "d27324454ad43c57a791f69cfe0c212512f0e79a3b16334e86e92c8f2466b23d",
+      "review": "3c62b8110d4e58a30f39ad68f78f26ca7ac32085b000c6989fd15aa640908c26",
       "source": "b275337d703c461853ef4d599f180c4624c2fd366920414d38a4d6addceb7bac",
-      "text": "Even among crocodilians, the gharial stands out for its exceptionally long, narrow snout. Its many pointed teeth interlock as its jaws close. A quick snap underwater and it has a fish firmly in its grip. Adult gharials live mainly on fish. The young also eat insects, crustaceans and frogs.",
+      "text": "Even among crocodilians, the gharial stands out for its exceptionally long, narrow snout. Its many pointed teeth interlock as its jaws close. A quick snap underwater and it has a fish firmly in its grip. Adult gharials live mainly on fish. The young also eat insects, crustaceans, and frogs.",
       "variables": []
     },
     {
@@ -2272,9 +2272,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "dac3d6d5697a71c62ab29efc32dec2e335d4cbafd8b65f7cf2480563e600d06a",
+      "review": "daffb84bb0cac7ec2901cd9cd301e866b0ac57be2c9de7bb0e766d1fd38357f8",
       "source": "22d137dd10d1e4a0a0331199c872d0c37d5eb97b67297369c06b4e2bd118b5a7",
-      "text": "The Golden Gate Bridge wears a color with a name of its own, “International Orange”. The paint protects the steel of the suspension bridge from the salty air that can make it rust. One persistent story has it that the whole bridge gets a fresh coat every year. In fact, painting goes on all the time, a section here and a patch there.",
+      "text": "The Golden Gate Bridge wears a color with a name of its own, “International Orange.” The paint protects the steel of the suspension bridge from the salty air that can make it rust. One persistent story has it that the whole bridge gets a fresh coat every year. In fact, painting goes on all the time, a section here and a patch there.",
       "variables": []
     },
     {
@@ -2316,9 +2316,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "4a64f9ed3086391b55f134b55bb34a80754e5b4090ea674bf2c3a008c8f154d5",
+      "review": "e4de62c1bf8407c46c998c11396dd77754fad4a342ba8b78418cf7bccdc0163d",
       "source": "89a701226349a26b9b815c1807989362ddde9e3ed68e15fb70f31ccfea774af0",
-      "text": "Hagia Sophia means “Holy Wisdom”. The building began life as a church in Istanbul, then known as Constantinople. Stand in the middle and look up into a dome some 31 meters across. Four great arches bear its weight. Even early accounts of the building likened its dome to the vault of heaven.",
+      "text": "Hagia Sophia means “Holy Wisdom.” The building began life as a church in Istanbul, then known as Constantinople. Stand in the middle and look up into a dome some 31 meters across. Four great arches bear its weight. Even early accounts of the building likened its dome to the vault of heaven.",
       "variables": []
     },
     {
@@ -2338,9 +2338,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f4d34b434123e653f17a950b230b5b5458f7f57bf631979f79ca5683482ff543",
+      "review": "4ff8c89e8dbdd04b6d71f8469336ae2fe307ce9ab97886a70adb415047d982c9",
       "source": "754f8443ae9d4f192189919bf6e7c54651996e8e5a16da8163339c10935ea669",
-      "text": "Admire it first, then give it a good stir. Halo-halo means roughly “mix, mix”. Under a mound of shaved ice and milk, this Filipino dessert hides all sorts of surprises. Among the fruit and colorful bits of jelly you might even find sweetened beans. There’s still room on top for a scoop of ice cream or a dollop of purple yam jam.",
+      "text": "Admire it first, then give it a good stir. Halo-halo means roughly “mix, mix.” Under a mound of shaved ice and milk, this Filipino dessert hides all sorts of surprises. Among the fruit and colorful bits of jelly you might even find sweetened beans. There’s still room on top for a scoop of ice cream or a dollop of purple yam jam.",
       "variables": []
     },
     {
@@ -2360,9 +2360,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "ee8188411fa087d62311fed286096724fef3894b3a7d43c369c79fa521798fed",
+      "review": "96ef7c0d3679e46d4227632b0aff317028ff903f14a523e10e1e6e211d63a512",
       "source": "00a3cc547650e7ab32706fd0add421a99b268a80e2ad0ea8b363e7bd6981e057",
-      "text": "A bottle of freshly brewed, ruby-red healing potion clinks in an adventurer’s medicine kit as she travels. One sip heals the scratches left by a dragon’s claws. Take two and even a bitten-off little toe grows back. Unfortunately, the alchemist mixed up the labels on her last delivery. If you let out a loud neigh after the first sip, you’ve got the bottle meant for the warhorse.",
+      "text": "A bottle of freshly brewed, ruby-red health potion clinks in an adventurer’s medicine kit as she travels. One sip heals the scratches left by a dragon’s claws. Take two and even a bitten-off little toe grows back. Unfortunately, the alchemist mixed up the labels on her last delivery. If you let out a loud neigh after the first sip, you’ve got the bottle meant for the warhorse.",
       "variables": []
     },
     {
@@ -2371,9 +2371,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "5713ffcea29b0e29355622595902a01e4339198eac356640e2ccbd58bae70e45",
+      "review": "bdb5b57eef633dab41c8d116085224137e016f4282c9ffea820ff14a10bf9f93",
       "source": "7544f8264bb52c801d1d3fed2ee50bc6fde42f0cab731542c62287595238bcd7",
-      "text": "Healing Potion",
+      "text": "Health Potion",
       "variables": []
     },
     {
@@ -2382,9 +2382,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "0dece036a4a93dcd16ded7379963c4b524406b02a01f971439059af7dc34c913",
+      "review": "a85721fcee4a390d39e50b7f5b02c79ed5a7833073463e1d628bcdb18f9f9cd0",
       "source": "dd1523cdeca5e003a0cc4be63aa8de3f6de2e3f7b1737b7f9b489909ce0b870a",
-      "text": "A hot air balloon lifts its passengers with perfectly ordinary air. Heated inside the colorful envelope, the air weighs less than the same volume of cooler air outside. When the difference is big enough, up goes the balloon, basket, crew and all. It’s easier to get off the ground on a cool morning than in the midday heat.",
+      "text": "A hot air balloon lifts its passengers with perfectly ordinary air. Heated inside the colorful envelope, the air weighs less than the same volume of cooler air outside. When the difference is big enough, up goes the balloon, basket, crew, and all. It’s easier to get off the ground on a cool morning than in the midday heat.",
       "variables": []
     },
     {
@@ -2492,9 +2492,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "3bca90d2131141c457e534ab27c6e53519393e3aa34db28be108c5edd7d4788a",
+      "review": "fdca9b8dd2eed9572fcf7e11d771fdb83d2fe5aaa51a5c366dcc44a65939bead",
       "source": "72bccab49cdb71dd6dce5efd2d211b730ced93c0eca640e563ddc964948caa00",
-      "text": "A jeep at the front, almost a bus at the back. The first jeepneys in the Philippines were made from vehicles left behind after the Second World War. Ingenious mechanics lengthened the bodies of the jeeps, added a roof and fitted two rows of seats for extra passengers. A military vehicle had become a shared taxi.",
+      "text": "A jeep at the front, almost a bus at the back. The first jeepneys in the Philippines were made from vehicles left behind after the Second World War. Ingenious mechanics lengthened the bodies of the jeeps, added a roof, and fitted two rows of seats for extra passengers. A military vehicle had become a shared taxi.",
       "variables": []
     },
     {
@@ -2514,9 +2514,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "26375efb72e78767bf5653add640372548a2e22addbec6b373bb4de1382b4789",
+      "review": "848565c7d1804148f20aff1145c3268dabadedb9936e57011c2ad68154fb06db",
       "source": "dc1babb088d84a298ee11a6b526a21abd9ee4fdc0b0fbfd3ce703c2ba1aacb7e",
-      "text": "How do you move house and take the whole house with you? With a Mongolian yurt, it takes just a few hours. In Mongolia this round tent is called a ger. Beneath its covering of felt and fabric is a folding wooden frame. Once the pieces arrive at the new spot, you can put your home back together again.",
+      "text": "How do you move and take your entire house with you? With a Mongolian yurt, it takes just a few hours. In Mongolia this round tent is called a ger. Beneath its covering of felt and fabric is a folding wooden frame. Once the pieces arrive at the new spot, you can put your home back together again.",
       "variables": []
     },
     {
@@ -2536,9 +2536,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f14a38c6b6db5cb47fbed83a847d2dbc7d30b1fdb94b3b3b18189f02434dd3c6",
+      "review": "c1b331156df402fb3b9a37c69508d0d91793e65d13a3ce34b09c37a23e68c4dd",
       "source": "37b4bfd073f1e86f8cd1b0d9ae84904038f3b7b354a4f26a12537c62c07a6aa6",
-      "text": "A night at the theater in Berlin inspired one of Käthe Kollwitz’s best-known works. In February 1893 the artist saw Gerhart Hauptmann’s play “The Weavers”. In her series of prints, “A Weavers’ Revolt”, she set the uprising in her own day. Halfway through the series she switched techniques. Three lithographs are followed by three etchings.",
+      "text": "A night at the theater in Berlin inspired one of Käthe Kollwitz’s best-known works. In February 1893 the artist saw Gerhart Hauptmann’s play “The Weavers.” In her series of prints, “A Weavers’ Revolt,” she set the uprising in her own day. Halfway through the series she switched techniques. Three lithographs are followed by three etchings.",
       "variables": []
     },
     {
@@ -2580,9 +2580,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "43003d006de41768a40e8f04dfa4c6441b53880a0196bc70b24dfb8f436bc41f",
+      "review": "5e41c2d9026fab82c2da6e8ada23e7a68b5dc0d71c9c739bf164cb929e123bfa",
       "source": "d26bb2ff677045123ae42f7b9c9a969536d64a7a97f3a2c0265679d1267d4c88",
-      "text": "The leaves of a king protea do a convincing impression of petals. Those large pink points around the edge are specially shaped leaves called bracts. The actual flowers crowd together in the center. South Africa’s national flower even has a sporting side. The country’s national cricket team goes by the nickname “The Proteas”.",
+      "text": "The leaves of a king protea do a convincing impression of petals. Those large pink points around the edge are specially shaped leaves called bracts. The actual flowers crowd together in the center. South Africa’s national flower even has a sporting side. The country’s national cricket team goes by the nickname “The Proteas.”",
       "variables": []
     },
     {
@@ -2646,9 +2646,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "a0b10109c01b955a8859cbeba9ef9b59407f392e55574559e8b4ccaeada6f4d1",
+      "review": "218799a17b36b903b3ea54b9296ad6c6963ec1d39c95895bfbaf5efe2d05b1f3",
       "source": "37e9b47774ae795947f1f68e69b53c026b9acf3652c7ce595180d10c5346a5e6",
-      "text": "A crane heading southwest in autumn has a choice of places to spend the winter. Thousands of these large birds stop to rest at Lac du Der in France on their migration. For some, France is their winter home. Others are just taking a break before flying on to Spain.",
+      "text": "A Eurasian crane heading southwest in autumn has a choice of places to spend the winter. Thousands of these large birds stop to rest at Lac du Der in France on their migration. For some, France is their winter home. Others are just taking a break before flying on to Spain.",
       "variables": []
     },
     {
@@ -2657,9 +2657,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "597f171f5b3d30b2a096a6c54305f6e82fd7f703664612913ef315cdd1f88670",
+      "review": "566484cfa3dd2fca5bb08a5a973377e5c619a4f9b7a34f949a449235d0f333ff",
       "source": "47fb54584c57dabd2f6fbbed8a90b218c3999ad8590fe5433b8022420898a09d",
-      "text": "Crane",
+      "text": "Eurasian Crane",
       "variables": []
     },
     {
@@ -2690,9 +2690,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "0aeb41f40fb27062fe8024642ff914ae803a148710383cbde20464ade96e2c34",
+      "review": "b533355538bd19b5d46009efda6c2f6256285e128ec1e6332f15c1c40a676ca1",
       "source": "651c3f5aee24bf7242111525c391247a2a80c943414d35f9c1cfc1f29bffee0b",
-      "text": "Slice across a lotus root and there’s a little pinwheel on your chopping board. The regular pattern of holes appears when you cut through the air chambers inside. This crunchy vegetable grows in the soil underwater and is really a thickened stem of the lotus plant. In Japanese cooking it’s called renkon.",
+      "text": "Slice across a lotus root and there’s a little pinwheel on your cutting board. The regular pattern of holes appears when you cut through the air chambers inside. This crunchy vegetable grows in the soil underwater and is really a thickened stem of the lotus plant. In Japanese cooking it’s called renkon.",
       "variables": []
     },
     {
@@ -2712,9 +2712,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "af2604e95fd3dbb845bb7d37230e7d605ba4b64a66e286143c4e467294dbfec9",
+      "review": "5a4b987862a34273d36a5347f2fa56ab4c5eb3371a008e244e9cbabba8b4474c",
       "source": "3e8c80cce4237a1b76c4860f8761453df2caceeb520aedf6586f868928938e97",
-      "text": "In Mexican wrestling, or lucha libre, stepping into the ring in a mask gives a wrestler’s character a face of its own. Just a few colorful lightning bolts around the eyes can make a wrestler instantly recognizable. Posing for the camera is part of the transformation too. In portraits, costume, stance and gestures all tell you who the wrestler is playing.",
+      "text": "In Mexican wrestling, or lucha libre, stepping into the ring in a mask gives a wrestler’s character a face of its own. Just a few colorful lightning bolts around the eyes can make a wrestler instantly recognizable. Posing for the camera is part of the transformation too. In portraits, costume, stance, and gestures all tell you who the wrestler is playing.",
       "variables": []
     },
     {
@@ -2723,9 +2723,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "2fab6c6377f22303042f000b8d2aa048e5fd0c77eba9688c51fe692d21cf9d27",
+      "review": "d8ebf015a2cc09689a9a9d24e8d495481d48630097a7f2606c42e3ed90ff24eb",
       "source": "eed5c710d9ace9568fc7e9e0347abb6863d2cf63b0cd105a56807acb58053104",
-      "text": "Lucha Libre",
+      "text": "Luchador Mask",
       "variables": []
     },
     {
@@ -2756,9 +2756,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "08239a2b82ac64601173d764811cac36e66b3085e7ca6183446dd2106198180e",
+      "review": "9785f99210d94d9892147275fb6e3fb97546fbd022c64c17c638683bdebf310e",
       "source": "5bd76329b0ee69af4a53501a5db291f63ac8ad9dd6ae1f3dae8e123590674777",
-      "text": "Two delicate shells with a soft center between them make a French macaron. Air is welcome in the mixture of ground almonds, sugar and egg whites, but big bubbles spell trouble. So once they’ve piped out the mixture, some bakers tap the tray on the countertop. Only after baking do they sandwich the halves together with a filling such as buttercream.",
+      "text": "Two delicate shells with a soft center between them make a French macaron. Air is welcome in the mixture of ground almonds, sugar, and egg whites, but big bubbles spell trouble. So once they’ve piped out the mixture, some bakers tap the tray on the countertop. Only after baking do they sandwich the halves together with a filling such as buttercream.",
       "variables": []
     },
     {
@@ -2811,9 +2811,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "e17f1629a10e7c9b36d8e06d3a8763a580a702d62e89d1252004548fbaa65e81",
+      "review": "ba2260b3125978c6d37995d548a94e45c4dbed1182d192baec51408be053b3fa",
       "source": "7ec2ad4d309341eae90a59ca3ef1c7e4dabf7a2ce53225e43ed8fb0fd3c02800",
-      "text": "Maneki-neko",
+      "text": "Maneki-Neko",
       "variables": []
     },
     {
@@ -2844,9 +2844,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "37ab94d59a399f3d3be8eb58c86d8711f13f6b89b24930727a11525fe7602af4",
+      "review": "378cdf30f275fa72dceeee92af3dbc769ca68be1d8bc79d67641eb488c0bbfd2",
       "source": "641a17028ad072d3e39d3690102e2f0685af04a9d9eddf69d29bc1d9e2b79b24",
-      "text": "When people gather to share mate in Argentina, one person is often busy the whole time. They put yerba mate into a vessel such as a hollowed-out gourd, pour in hot water and pass the brew around. Everyone drinks through a metal straw called a bombilla. Some people add herbs or pieces of fruit peel.",
+      "text": "When people gather to share mate in Argentina, one person is often busy the whole time. They put yerba mate into a vessel such as a hollowed-out gourd, pour in hot water, and pass the brew around. Everyone drinks through a metal straw called a bombilla. Some people add herbs or pieces of fruit peel.",
       "variables": []
     },
     {
@@ -2976,9 +2976,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "889879b3586487dc9c32db0f0a31e762c5aad84f2d085244a0c36d6f2d92c624",
+      "review": "97e9348bf115891b91e395950aea7654bce69c5c7a56a9e758774a486dbeb403",
       "source": "b33e0da1640f522f93a26f65abb3093fbbb515ee55888976487262f85881d3ef",
-      "text": "The first spoonful of rice gives away what makes nasi lemak so special. For this Malaysian dish, the rice cooks in a mixture of coconut milk and water. Fragrant pandan leaves go straight into the pot with it. It goes well with crisp little anchovies, slices of cucumber and a hard-boiled egg. A spoonful of sambal supplies the heat.",
+      "text": "The first spoonful of rice gives away what makes nasi lemak so special. For this Malaysian dish, the rice cooks in a mixture of coconut milk and water. Fragrant pandan leaves go straight into the pot with it. It goes well with crisp little anchovies, slices of cucumber, and a hard-boiled egg. A spoonful of sambal supplies the heat.",
       "variables": []
     },
     {
@@ -3020,9 +3020,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f4483d4e0ce03b60ee804aac5292096c2860ce52509c9561ad1c8684b5c24f35",
+      "review": "67a620aa60ba63583e946a3c62385f570d8a7d6770440aea569c448d1e075fa1",
       "source": "61621a065b9e74e261cac7ac393630e414e0aa2f1ecccf85a988d04f4c5ae8d4",
-      "text": "Nobody has to cut the hole out of a Kraków obwarzanek. To make this ring-shaped bread, bakers twist two or three strands of dough together by hand and join the ends to form a circle. The dough gets a quick dip in hot water before baking. Take your pick of toppings for that golden-brown crust. Sesame seeds, poppy seeds or a few crystals of salt?",
+      "text": "Nobody has to cut the hole out of a Kraków obwarzanek. To make this ring-shaped bread, bakers twist two or three strands of dough together by hand and join the ends to form a circle. The dough gets a quick dip in hot water before baking. Take your pick of toppings for that golden-brown crust. Sesame seeds, poppy seeds, or a few crystals of salt?",
       "variables": []
     },
     {
@@ -3141,9 +3141,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "574d147ad84da85985a658acb36cc9ba28fb65c83e84bf9c2cd9913139209d86",
+      "review": "97334196e9267d694733df5eae2730028c53331f9e56e4669f33c45290331a8b",
       "source": "e3045fea1d1c1d5f2ab9998792345490bac9095e74d45e5e60a4c435181f41c7",
-      "text": "Oryx",
+      "text": "Gemsbok",
       "variables": []
     },
     {
@@ -3152,9 +3152,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f78882312114c347e70456325feabebca454c44fb0c73be4144245ba344909cf",
+      "review": "e19aeac7868bd358509a045b37fe3ce63f4185caee402be7523bc677e9f8d4de",
       "source": "cea8bfbe843dddf3a31b5bd574d60e1575f872e64c0ed3c7994fee3eb8f7d4f7",
-      "text": "To play oware, you need two rows of six pits and 48 seeds, four in each pit. The first player picks up all four seeds from any pit on their own side. Moving counterclockwise, they drop one seed into each of the next four pits. The move is called “sowing”, as if the players were tending a field together.",
+      "text": "To play oware, you need two rows of six pits and 48 seeds, four in each pit. The first player picks up all four seeds from any pit on their own side. Moving counterclockwise, they drop one seed into each of the next four pits. The move is called “sowing,” as if the players were tending a field together.",
       "variables": []
     },
     {
@@ -3240,9 +3240,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "2a8cb6e995753e8197ec443e2a2ba6fcbfbc6158dbf66b97ddbd3518031449d7",
+      "review": "ebbeb858974b6353cd80aa25b07ad13592ca01896a406ab4aef4de2efb2f12a0",
       "source": "fee055b48d8f05ccf3aff958ff228d72cfdd668064a09318592fcdcb4a7f1a2e",
-      "text": "A small ball hangs from each cord. As the poi swing through the air, they can suggest the beat of a bird’s wings or the stroke of a canoe paddle. In the Māori performing arts of New Zealand, poi accompany singing. Performers swing, strike and catch the balls in unison, creating images and rhythms at the same time.",
+      "text": "A small ball hangs from each cord. As the poi swing through the air, they can suggest the beat of a bird’s wings or the stroke of a canoe paddle. In the Māori performing arts of New Zealand, poi accompany singing. Performers swing, strike, and catch the balls in unison, creating images and rhythms at the same time.",
       "variables": []
     },
     {
@@ -3416,9 +3416,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "ace93b863e0152ea4e9af938a04810f5c504a86fd4d3bd1494c9f839d485c140",
+      "review": "f230d82f219d4c3cf2ac9244697327f29d7179ae6385b03cefa36c59ea7def8f",
       "source": "6cb3c8b98d348c85f05ac09754359a39f5aedcfac1147d2e9d53ab6686f51e09",
-      "text": "Salty licorice owes its strong, salty and slightly bitter taste to sal ammoniac, known to chemists as ammonium chloride. Combined with extract of licorice root, it makes a distinctive candy that also comes in the classic diamond shape. It’s especially popular in the Nordic countries and the Netherlands. In Finland it’s called salmiakki, and its flavor has even found its way into ice cream, chocolate and pastries.",
+      "text": "Salty licorice owes its strong, salty, and slightly bitter taste to sal ammoniac, known to chemists as ammonium chloride. Combined with extract of licorice root, it makes a distinctive candy that also comes in the classic diamond shape. It’s especially popular in the Nordic countries and the Netherlands. In Finland it’s called salmiakki, and its flavor has even found its way into ice cream, chocolate and pastries.",
       "variables": []
     },
     {
@@ -3482,9 +3482,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "dd639d22729248a20a5c34b865266b4014cff2f5b3be73391ffdeaea0dec321d",
+      "review": "097c8c5f496b35ae886ce06cc29f8d17e68f939c2cea76ae71aeb3093047e3a5",
       "source": "effc5fc12de56cf6acd4f1d915121918d0438bc38faa891c263ea2e82e813ebb",
-      "text": "When the Australian platypus dives underwater at night in search of food, it closes its eyes, ears and nostrils. So how does it find the little invertebrates it feeds on? Its broad bill is a sensitive instrument. With it, this mammal can detect both changes in water pressure and tiny electrical signals.",
+      "text": "When the Australian platypus dives underwater at night in search of food, it closes its eyes, ears, and nostrils. So how does it find the little invertebrates it feeds on? Its broad bill is a sensitive instrument. With it, this mammal can detect both changes in water pressure and tiny electrical signals.",
       "variables": []
     },
     {
@@ -3548,9 +3548,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "9ed72b23132062e715a2b848f5578e45b5861a9eb4d3ebd47d5aa46cf4be9218",
+      "review": "c6f63f4eb73a5caf5898f6c525c8dca7b4068a58169f495dc6e7f48547abd87d",
       "source": "b6cb9a72bccac9713fc1a5ac0f63809531107fda4c24e3784edd890d41a745e4",
-      "text": "In sepak takraw, a team has at most three touches to send the ball over a net. Sound like volleyball? Here’s the catch. You can use your head, legs and torso, but hands and arms are off limits. The name brings two languages together. In Malay, sepak can mean “kick”, and takraw is Thai for a rattan ball.",
+      "text": "In sepak takraw, a team has at most three touches to send the ball over a net. Sound like volleyball? Here’s the catch. You can use your head, legs, and torso, but hands and arms are off limits. The name brings two languages together. In Malay, sepak can mean “kick,” and takraw is Thai for a rattan ball.",
       "variables": []
     },
     {
@@ -3592,9 +3592,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "18e09a8c6b3783c27a7717d581d05b297221faeaed06ed20c5675fe7ac60c77f",
+      "review": "f9c064d910622785f239c812cbfcb54ba5bf372b865567eda8fe960531ab0425",
       "source": "22a42a09a52967b2b790a8bb33c360115d72d69bf99bea551c528ab06f04df60",
-      "text": "The Siamese cat comes from Thailand, once known as Siam. Its blue eyes and the dark markings on its face, ears, paws and tail are its trademarks. A variant of the gene for the enzyme tyrosinase makes the coat’s pigment depend on temperature. Less pigment forms on the warmer parts of the body. Siamese kittens are born with pale fur and only develop their dark markings in the first few weeks of life.",
+      "text": "The Siamese cat comes from Thailand, once known as Siam. Its blue eyes and the dark markings on its face, ears, paws, and tail are its trademarks. A variant of the gene for the enzyme tyrosinase makes the coat’s pigment depend on temperature. Less pigment forms on the warmer parts of the body. Siamese kittens are born with pale fur and only develop their dark markings in the first few weeks of life.",
       "variables": []
     },
     {
@@ -3636,9 +3636,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "709ca9450360134a846aaadf060e7c314fe000073edf22bc64ba1f68d32cc915",
+      "review": "e3532375c8693abe4f463737636ca12de4c39585bfea900a9ad4eb1c73b22616",
       "source": "ab8d24ca1e03eb97cee8394cc769a33b73a4b844da51661c3a800eb48d1e77dc",
-      "text": "Mostar’s Old Bridge is younger than its name, Stari Most, suggests. In 1993, after heavy shelling, the original 16th-century arch collapsed into the River Neretva. To rebuild it, workers fetched blocks of stone from the very quarry that had supplied the original builders. The work was finished in 2004.",
+      "text": "Mostar’s Old Bridge is younger than its name, Stari Most, suggests. In 1993, after heavy shelling, the original 16th-century arch collapsed into the Neretva River. To rebuild it, workers fetched blocks of stone from the very quarry that had supplied the original builders. The work was finished in 2004.",
       "variables": []
     },
     {
@@ -3746,9 +3746,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "04c1465e4709bfbbd726aef763a618c259743632a222555fbcf1272b1bc982a2",
+      "review": "4c235f11d4be8aed1467ff95ddb5493f7b6aa640b324df3f5f3bdbdf12b6dd04",
       "source": "577abfa18a0e6990389dc5652542ed8b409874d174b841cd2de12697402490d4",
-      "text": "Ube cake is a Filipino specialty made with the purple yam known as ube (Dioscorea alata). Its sweet, nutty flavor suits desserts particularly well. The yam owes its surprising color to natural plant pigments called anthocyanins. In the Philippines, ube is also made into halaya, a creamy sweet of yam, coconut milk and condensed milk. It flavors cakes and ice cream and crowns the Filipino shaved-ice dessert halo-halo.",
+      "text": "Ube cake is a Filipino specialty made with the purple yam known as ube (Dioscorea alata). Its sweet, nutty flavor suits desserts particularly well. The yam owes its surprising color to natural plant pigments called anthocyanins. In the Philippines, ube is also made into halaya, a creamy sweet of yam, coconut milk, and condensed milk. It flavors cakes and ice cream and crowns the Filipino shaved-ice dessert halo-halo.",
       "variables": []
     },
     {
@@ -4076,9 +4076,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "352002ccb39a4d4268798e261406af42ef337179be412407ce8047ef2fb76fae",
+      "review": "63f00389831604deb68a359e21ce53182a6a0a214a93d07ad8cc0a21799904ce",
       "source": "7e519ca963ddf8c770d314d1291355b87bbee9691f4d2613fc87c84875c4f820",
-      "text": "Invalid details. Check your username, password and any code you entered.",
+      "text": "Invalid details. Check your username, password, and any code you entered.",
       "variables": []
     },
     {
@@ -4197,9 +4197,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "bf40fb1040c12e8476e17e1deecbf44d8b9cdd507e07af022f1d5a9ece294725",
+      "review": "dc355c8ef57b002a15bf3950d7c8b2f98f9721f75929f98ae36068f7f780eef0",
       "source": "05ba9e158bc2a8c78ba96bbad5f0dfc92426bdde25c5929c71db0cc7b1847352",
-      "text": "The device details, sequence or receipt don’t match. The originals remain locked.",
+      "text": "The device details, sequence, or receipt don’t match. The originals remain locked.",
       "variables": []
     },
     {
@@ -5315,9 +5315,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "513f20fcc28f2096883c3030ab19550669351afedcdc34e65a99aa802215cf2f",
+      "review": "70a9dc390ca86e5e50efe859979f70c824e2813dcf923a3079775a7f9e5324ee",
       "source": "8b24a403d2906dcc1e6a01708540586f8ae94e463d981f3999fe08c6eb36c277",
-      "text": "New attempt",
+      "text": "Play again",
       "variables": []
     },
     {
@@ -5547,9 +5547,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d8aa3f14da0dd46c96ee7c460c56c5024ad6d6bfe810a2d3048fe5b6edc4eb80",
+      "review": "7cc4f417457dbb8192f38d3000694fc8fcb19c8a3a38758542f3a248defdc18b",
       "source": "18f43e47815fddf48d9ac43fb6ee49e9936d0052e19946bcb5aeb55ed637dea2",
-      "text": "Improve stars",
+      "text": "Earn more stars",
       "variables": []
     },
     {
@@ -5747,9 +5747,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ff1a91927fc1f1362377961aeb2e427ad84da88c5174e55b78697f7515b700ce",
+      "review": "c1a59c782a86a1d050db92431424f0f1e0cd2e01dacd736374ed53ee836c3512",
       "source": "d052534721f2b6741ad707593bb0f5862ef85544515142f2f5300d2b69cc51ed",
-      "text": "Filter by status, mode, difficulty, maximum width and maximum height",
+      "text": "Filter by status, mode, difficulty, maximum width, and maximum height",
       "variables": []
     },
     {
@@ -5934,9 +5934,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f10ef00432769adaa47d975b18094c31e84b6a9c7a9880dfcf1cec416f002879",
+      "review": "c3d03b659be514ddb44e39bad29d8045e55eb8359a7a162f8b7649afe3ed962b",
       "source": "8425cfc9677c50e66be15962513a1cedf44514c2ac33b99a8c2cc5e35bb02cd6",
-      "text": "Color",
+      "text": "Multicolor",
       "variables": []
     },
     {
@@ -5945,9 +5945,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3e2e28858bf5542ba2f45a68d8a35cce0f5cafa02ddce69464878ebc5f3867a2",
+      "review": "b55ad581aed9f8628da18f6a48b5af959acb7d52881eb48e89f63dbc8aa7057c",
       "source": "9315cbbf760b22975269064f7b86dd2b15d194de1d66274b95bd04b7ed995796",
-      "text": "Monochrome",
+      "text": "Single-color",
       "variables": []
     },
     {
@@ -6144,9 +6144,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d35d6e0d43f431cdf26d51bd1f3385cfcdbfce4a28182aaca8fdc06a2f80fd5b",
+      "review": "f70c608b4b21c7e6effdbe1a6db7586712d8ebf6a3c128f7f0aae289be9ee5dc",
       "source": "91f44da93670d6872eadcaa35c3d595d9bf8d0cdf5a0f1c8e3b9f32acf9cabc9",
-      "text": "Sheet {number}",
+      "text": "Puzzle {number}",
       "variables": [
         "number"
       ]
@@ -6365,9 +6365,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "21546f31d2ee1e4253e451aae3eba05541b548da1e8d680a138288b6f48b449d",
+      "review": "c35f0651012608112dbf7518f4f50dbcd3093e9c4e54fbba16ffa70d56e05160",
       "source": "d54ac95a5a998d2c2b8517a853b54f81636937cb28b2126671bddc7ffdcc0de8",
-      "text": "Color puzzle",
+      "text": "Multicolor puzzle",
       "variables": []
     },
     {
@@ -6376,9 +6376,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "47d7eadd525e7b3d5c0b979d979ad1bfed9cdbcf99fe36cd6b405b669090877f",
+      "review": "3f09455c95f657a8e92cdb7eb1bdb9e54cf37d1bace1ad3329b7f6596e12ab5c",
       "source": "a6098a683dccbdc0075ae106ceb83e03ec97d746fca9641a12b43a3b5661a652",
-      "text": "Monochrome puzzle",
+      "text": "Single-color puzzle",
       "variables": []
     },
     {
@@ -6464,9 +6464,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "0508ac3221d0fb15d2f55358ab5cfd56507964c5dab580559e437bbff6232001",
+      "review": "dd86d2a078ff40e2c99084f9df59bc07c15482fd22d8b6a88d2a8493fa82851d",
       "source": "ed65aa6bce065aa9113d27d5ad901c3687f2e8b81f441407e937d63cc9b9cb4c",
-      "text": "You have seven cells and the clues 3 3. Three filled cells, one required gap and three more filled cells take up the entire row. Neither block can move. Fill both blocks of three and mark the cell between them with an X.",
+      "text": "You have seven cells and the clues 3 3. Three filled cells, one required gap, and three more filled cells take up the entire row. Neither block can move. Fill both blocks of three and mark the cell between them with an X.",
       "variables": []
     },
     {
@@ -6717,9 +6717,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f08770bd39b23b9ddb256fe41035964a94fca795fbd55fe98e6ea4a266c14911",
+      "review": "fd4ae89a3f668719af339d0b598e23da10b4a8e7d040bc4a251dc84cfe24c164",
       "source": "08980bdfd88a4184feaa1160d446c1c965b60bd173d51d9f1d9f3856a5967e61",
-      "text": "Color puzzles",
+      "text": "Multicolor puzzles",
       "variables": []
     },
     {
@@ -6772,9 +6772,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f62cdccb6a2cd6bf86b49a28c25cfd4e738b275c3620c7650fddc002e0213c9f",
+      "review": "aff5fc8d82949643493d13315ce68e59f366417a81da80f3d77666ca974d14eb",
       "source": "c6a89dde7aebdc6bb214e2d634a3ad8bf97c2e6cf4bb91eb67b750ea73e58ad0",
-      "text": "Faded number with an X · both ends of the block are also closed off. An adjacent X, the edge of the grid or an adjacent fill of a different color closes an end. An unknown cell leaves it open.",
+      "text": "Faded number with an X · both ends of the block are also closed off. An adjacent X, the edge of the grid, or an adjacent fill of a different color closes an end. An unknown cell leaves it open.",
       "variables": []
     },
     {
@@ -6959,9 +6959,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f4d54d3177044649015fb1c8c225552f6b392ee4e6a5fd3481f103594663e556",
+      "review": "a110832bba6bfe4d18341713648ad86ce86a4a56d291633e1c1f45414e71c685",
       "source": "f00f5c27ddb2d6001c3252f205472b3abe028ec76811960ee29b06f1178060a3",
-      "text": "Start on an unknown cell to protect existing fills and X marks. Start on an X with the left button to fill unknown cells and X marks. Start on a fill with the right button to mark unknown and filled cells with X marks. Starting on a fill with the left button clears only fills. Starting on an X with the right button clears only X marks. The starting cell, mode and color govern the whole stroke.",
+      "text": "Start on an unknown cell to protect existing fills and X marks. Start on an X with the left button to fill unknown cells and X marks. Start on a fill with the right button to mark unknown and filled cells with X marks. Starting on a fill with the left button clears only fills. Starting on an X with the right button clears only X marks. The starting cell, mode, and color govern the whole stroke.",
       "variables": []
     },
     {
@@ -7113,9 +7113,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8264f4f38d264e4498527d4b2f1207b700fd4dfed699e7fa700ba9b1ae3c4874",
+      "review": "d5cfdca7123dc4673a347e0480b2944aad05f244da67240fc1d2604baaf43b6a",
       "source": "82a1c97ebd4ca2d643973853371c65cd00619e72ff0f9992086232e96a359c63",
-      "text": "Grid view keeps the whole grid in sight. You can scroll long lines of clues individually. The full view shows all clues at once, so the cells may be smaller.",
+      "text": "“Fit grid” keeps the entire grid in view. You can scroll long lines of clues individually. “Fit all clues” shows every clue at once, so the cells may be smaller.",
       "variables": []
     },
     {
@@ -7124,9 +7124,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "c20fd2040337dc8b41091a0a3cbce40f8e7cc42fdba094779cd3285b493703b7",
+      "review": "f725e51bc73265fdfd8a3164c7a01f17af182d9e3740feced4caffc028f34a80",
       "source": "98eb24562f9c051f549fce442e5049a4143ccd8fec82930cecdf1167d5566c62",
-      "text": "Grid or all clues in view",
+      "text": "Fit grid or fit all clues",
       "variables": []
     },
     {
@@ -7201,9 +7201,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "50a11d6b6b965975892bfb943b6cf3380f9fcfa00258dd22d1e19359c8fd5273",
+      "review": "1be2432eb2727fe57384cd30be56fb9fab6c559de3f66aca0e58dbf42a5d37a4",
       "source": "0d849202ee61c333ef1bc7d00f359ff47e922e6791c9acba5fbad2054a516723",
-      "text": "The tools are on the right, below the colors. What a stroke does depends on the tool, the mouse button and the cell where you start.",
+      "text": "The tools are on the right, below the colors. What a stroke does depends on the tool, the mouse button, and the cell where you start.",
       "variables": []
     },
     {
@@ -7245,9 +7245,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "08b70ff08d40076f780de032621bdc460f0b185c05ba759f50e92207fd6fdc39",
+      "review": "6db73abad30983dfcd5bbf4a681323c258cfe95865f9e879827f31c317b10c26",
       "source": "70329b83c268cd22905c072fc4806d0c279dc2e5ce670323b927d21857addbde",
-      "text": "Mistakes, corrections, time, the ruler, zoom and Undo cost no stars. Undo clears the revealed cell without refunding the hint. Redo restores the same move at no extra cost.",
+      "text": "Mistakes, corrections, time, the ruler, zoom, and Undo cost no stars. Undo clears the revealed cell without refunding the hint. Redo restores the same move at no extra cost.",
       "variables": []
     },
     {
@@ -7333,9 +7333,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "321a4b38f9b1785961ee70299a6dd3d8f257e1ddd4e63f331df98a060451499c",
+      "review": "d1e0492f37cc145e06da6e7a1c3bc5009f4c6e32c9b8fe79ddbd49b74afb88d8",
       "source": "bd25682cc9a7e3781c153aa21644ff977bfab104c3a7115be81a2f6bbcf13925",
-      "text": "Only the middle cells 3–5 must be filled. Cells 1, 2, 6 and 7 are still unknown. This clue alone doesn’t justify an X in any of them.",
+      "text": "Only the middle cells 3–5 must be filled. Cells 1, 2, 6, and 7 are still unknown. This clue alone doesn’t justify an X in any of them.",
       "variables": []
     },
     {
@@ -7825,9 +7825,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "54b8d7a623d8984ccda18e7627de2afa1e1de568953915375c85af6173c69c06",
+      "review": "3ce79793aed7090fdbb21ecbfd3e499ee734399f16391fb3c1191fe2d33f6901",
       "source": "864d2ff8de0462f3b33e73e8685dcf9112c8a4fc0f150a94c6ce78dbfca2ceac",
-      "text": "Short speeds up opening and resuming puzzles, returning to the catalog and turning catalog pages. Help, settings and the picture reveal stay the same.",
+      "text": "Fast transitions shorten the time it takes to open or resume a puzzle, return to the catalog, and turn catalog pages. Help, settings, and picture reveals are unaffected.",
       "variables": []
     },
     {
@@ -7858,9 +7858,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "1592731de832123b1392c5309c38ab1ca5458010e5d7b76fe72be33a5f45bfac",
+      "review": "096b0595b3d03feda5c4b386f242578466811bc4256f00949ee370e1a4004c43",
       "source": "1ae8cf2aabd124bf0ef6ca5f4834952a7db3af8b6096d6d0b62bbac7bc9aad36",
-      "text": "Short",
+      "text": "Fast",
       "variables": []
     },
     {
@@ -7993,9 +7993,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "fa53dbd2aa8c17c33fd2000cc94c749ee7983ce0e66f9850ff7de14745d6355b",
+      "review": "ab4d7deabc5caed8862299914efbb181bab89b660d4f1a3bbca7e719013a1611",
       "source": "f350a81af999e564f80be5a7ea4791a5c285478327113cdbc48a155285699c79",
-      "text": "Full view with all clues",
+      "text": "Fit all clues",
       "variables": []
     },
     {
@@ -8004,9 +8004,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "37977b90e7039b418f9f2408d775d420f3ba1e894f980192ff67f92b19940719",
+      "review": "839390e9357270554cc99d3252300918d881a4ce24b817c54514a172da61f4dc",
       "source": "ec909cc7106ad23ef77b176cf2ea52a4648c6e692068f3ede4a0c4fdb850093b",
-      "text": "Grid view",
+      "text": "Fit grid",
       "variables": []
     },
     {
@@ -8015,9 +8015,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "6086e62cf7338477987d80cb998fd5267159527afa4b7c1936597a8b1e45bb8f",
+      "review": "c9fb1e43d142aa8734a32a62ea3db04dcfce85a0e482cf43e9e0426f5f412f2f",
       "source": "1f8ec2070c5e8b38188f8fd197c91b42707e627e6dc5037b3bfdabb36796db9d",
-      "text": "Grid view keeps the whole grid in sight. You can scroll long lines of clues individually. Full view shows all clues at once, so the cells may be smaller.",
+      "text": "“Fit grid” keeps the entire grid in view. You can scroll long lines of clues individually. “Fit all clues” shows every clue at once, so the cells may be smaller.",
       "variables": []
     },
     {
@@ -8405,9 +8405,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "54562e0093b747fd23e391f873f96a58816948ef2f5790d0da44a397e1d1bf6a",
+      "review": "ee21a80272e2059906c2162fad0397fe19ef5c609ed53c1eefb402e2f0180253",
       "source": "a4d65430930a5677edb128e61f8f096ef0ce331879b10134f3f36f7ca70c5016",
-      "text": "Reveal a random filled cell",
+      "text": "Fill in a random cell correctly",
       "variables": []
     },
     {
@@ -8605,9 +8605,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "4fd1da7789c86686429655b825afa073f2546e90e2eb067f2f9743efe928fa81",
+      "review": "5c7f92346fdab8ca8d6c5e7997c315387b70a5973948df4fa604943883d8ce3e",
       "source": "c3b29a6ceab232ff1cdcca45177fad94833931a0430047fefd1e49515aabf9bf",
-      "text": "Reset all progress on {name}? Only this sheet will change.",
+      "text": "Reset all progress on {name}? Only this puzzle will change.",
       "variables": [
         "name"
       ]
@@ -8642,9 +8642,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "412948dbcac58f4f798e120bea7929b478dd3765a58bc1feb49579954273df95",
+      "review": "3d60b3e3cb3a1c235ae9de085fbba898106e84bec7bd034677a8988a2584d31f",
       "source": "57a34ae3ddf79756b3d81ac76b9e1308657750af4a0cc0c1e06b82be7ac4cb26",
-      "text": "New attempt?",
+      "text": "Play again?",
       "variables": []
     },
     {
@@ -8730,9 +8730,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "b3fec039a84d72abddaee7fa11f11c69f32acc6f8f1c39c0291d2c0c87498b3d",
+      "review": "51c3626b86590cca3e77674c94e12148935892e91a840d4bfd6c6b25eb7becc0",
       "source": "c663a7bd0e178d0dc8b8145ebef842ed9935eee2d9543bec17c81d0968b4f069",
-      "text": "Help hasn’t been saved locally yet. Retry saving.",
+      "text": "Your hint usage hasn’t been saved yet. Try saving again.",
       "variables": []
     },
     {
@@ -8752,9 +8752,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "7d5a8b09a7c7f5b8eb17a2f66419eb986a196697789f4bcf5cf1f2feb51b9d72",
+      "review": "00f1bf8273a36f6ad42a39f70ca287da003be74a3916fcf612fb1ee6f38b3765",
       "source": "023fff4f70f6a2d3b50b82609ff60b98626a78c6e57fabcd3b98c9843ccec2aa",
-      "text": "Sheet {number} · {width} × {height}",
+      "text": "Puzzle {number} · {width} × {height}",
       "variables": [
         "number",
         "width",
