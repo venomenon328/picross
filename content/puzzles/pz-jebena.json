@@ -1,0 +1,354 @@
+{
+  "added": {
+    "added_at": "2026-12-20T02:43:17Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T02:43:17Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 706906,
+      "file": "game/art/backgrounds/pz-jebena.png",
+      "sha256": "98762763641f79ef887ddea9998f960a166edf1781d31539f382b84686a0c2b8"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "haushalt-alltag",
+  "definition": {
+    "bytes": 2710,
+    "file": "game/data/content/pz-jebena.json",
+    "sha256": "27c4cd5ea3a8881a3a12687c00c0f79376c14a74a85f9298fb31eb0af3d49e63"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "1600a6e5bfcaba639c7938c9d31dc9ae8be65ba1cfc9821b0d44bc7f21d84d0d",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1066,
+          3933
+        ],
+        "spans": 123,
+        "strong_waves": 0,
+        "wave_count": 12
+      },
+      "reason": null,
+      "result_hash": "ff58eb5170d6fcb4f856f7748d3a83f57c1f32e73df2d2a78756bdf0c207cf19",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 20,
+        "cells": 315,
+        "clue_length_histogram": {
+          "1": 14,
+          "10": 4,
+          "11": 3,
+          "12": 4,
+          "13": 4,
+          "17": 3,
+          "2": 19,
+          "3": 7,
+          "4": 3,
+          "5": 3,
+          "6": 1,
+          "8": 1,
+          "9": 4
+        },
+        "colors": 3,
+        "geometric_slack": 242,
+        "height": 21,
+        "mandatory_gaps": 14,
+        "short_blocks": 33,
+        "total_clue_length": 374,
+        "total_clues": 70,
+        "width": 15
+      },
+      "trace_hash": "1052d87e3313178eb48e0178c5d4054ca5b6f362535a0695adab675eae6d08ef"
+    },
+    "logic_binding": {
+      "matrix_hash": "b7b60bf7a3ec36564ccd732e239c342e64788c3849f4b8f612fa1026475a928e"
+    },
+    "rating": {
+      "analysis_result_hash": "ff58eb5170d6fcb4f856f7748d3a83f57c1f32e73df2d2a78756bdf0c207cf19",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "1b167a48b9af68c2b30fb45db7e4fcb8a4fb0b3ba4e4511d7285e43eaa9ef1d0",
+      "result": {
+        "boundary_margin": [
+          30856253,
+          152228076
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            33,
+            230
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            153,
+            2030
+          ],
+          "geometry_workload": [
+            43,
+            572
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            533,
+            2622
+          ],
+          "search_peak": [
+            533,
+            2622
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            3926183,
+            13353340
+          ]
+        },
+        "display_score": "0.747302",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1066,
+            3933
+          ],
+          "spans": 123,
+          "strong_waves": 0,
+          "wave_count": 12
+        },
+        "near_boundary": false,
+        "score": [
+          142200524,
+          190285095
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.747302",
+            "level": 1,
+            "score": [
+              142200524,
+              190285095
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.697302",
+            "level": 1,
+            "score": [
+              530745077,
+              761140380
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.797302",
+            "level": 1,
+            "score": [
+              121371823,
+              152228076
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.706646",
+            "level": 1,
+            "score": [
+              268928591,
+              380570190
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.787958",
+            "level": 1,
+            "score": [
+              19991567,
+              25371346
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.688498",
+            "level": 1,
+            "score": [
+              2620218049,
+              3805701900
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.806107",
+            "level": 1,
+            "score": [
+              3067802911,
+              3805701900
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 20,
+          "cells": 315,
+          "clue_length_histogram": {
+            "1": 14,
+            "10": 4,
+            "11": 3,
+            "12": 4,
+            "13": 4,
+            "17": 3,
+            "2": 19,
+            "3": 7,
+            "4": 3,
+            "5": 3,
+            "6": 1,
+            "8": 1,
+            "9": 4
+          },
+          "colors": 3,
+          "geometric_slack": 242,
+          "height": 21,
+          "mandatory_gaps": 14,
+          "short_blocks": 33,
+          "total_clue_length": 374,
+          "total_clues": 70,
+          "width": 15
+        }
+      },
+      "source": {
+        "bytes": 2710,
+        "definition_id": "pz-jebena",
+        "engine_logic_hash": "1600a6e5bfcaba639c7938c9d31dc9ae8be65ba1cfc9821b0d44bc7f21d84d0d",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "27c4cd5ea3a8881a3a12687c00c0f79376c14a74a85f9298fb31eb0af3d49e63"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-jebena",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-jebena",
+        "image": {
+          "bytes": 1990503,
+          "file": "game/art/content/pz-jebena.png",
+          "sha256": "e3b45040d4119699f10b84fd9a1322ee2320f38916e73cc19aaeb2b1419c9836"
+        },
+        "name": "Jebena",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-jebena",
+      "kind": "fact",
+      "revision": "ecfa878f3e91e51e7dd33a61a8fdfa0869bab63d8932b4c2a7c7c2d315378844",
+      "sources": [
+        {
+          "claim": "Traditionelle äthiopische Kaffeezeremonie mit Rösten und Mahlen für Gäste, rundbodige Ton-Jebena und runder Standring, auf dem sich der Kaffeesatz vor dem Ausschenken absetzt; Geselligkeit und Gespräch.",
+          "locator": "https://camaraethiopia.org.et/OromiaPrimary/CEE_MoE_Plasma/content/English/Primary/EnglishTGG8.pdf#page=97",
+          "title": "English Grade 8 Teacher’s Guide, Unit 8: Making Ethiopian Coffee, The Ethiopian Coffee Ceremony"
+        },
+        {
+          "claim": "Jebena aus Ton als Gefäß der eritreischen Kaffeezeremonie; Bohnen werden vor dem Brühen geröstet und von Hand gemahlen.",
+          "locator": "https://shabait.com/amp/2011/12/23/the-exquisite-coffee-ceremony/",
+          "title": "Eritrea Ministry of Information: The exquisite coffee ceremony (23.12.2011)"
+        },
+        {
+          "claim": "Soziale Bedeutung der Kaffeezeremonie im äthiopischen Hochland, Brühvorgang in der Keramik-Jebena, drei Aufgüsse aus derselben Portion Kaffee.",
+          "locator": "https://www.thera.no/uploads/1/5/2/8/152886170/beyond_the_coffee_ceremony__thera_mjaaland.pdf#page=1",
+          "title": "Thera Mjaaland: Beyond the Coffee Ceremony, S. 71, Gendered practices"
+        }
+      ],
+      "version": "396f5aef4fb6f99937e34287ea318a908777005b7f8c47d13e980d41dfe46fe1"
+    },
+    "player": {
+      "id": "pz-jebena",
+      "revision": "ecfa878f3e91e51e7dd33a61a8fdfa0869bab63d8932b4c2a7c7c2d315378844",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-jebena.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Jebena ist eine traditionelle Kaffeekanne aus gebranntem Ton, die in Äthiopien und Eritrea bei Kaffeezeremonien zum Einsatz kommt. Die Bohnen werden eigens für die Gäste geröstet und gemahlen. Besonders praktisch ist der runde Standring: Nach dem Kochen ruht die bauchige Kanne darin, bis sich der Kaffeesatz abgesetzt hat. Im äthiopischen Hochland werden aus derselben Portion gemahlener Bohnen drei Aufgüsse bereitet. So bleibt viel Zeit für Gespräche.",
+        "variables": []
+      },
+      "version": "396f5aef4fb6f99937e34287ea318a908777005b7f8c47d13e980d41dfe46fe1"
+    }
+  },
+  "mode": "color",
+  "name": "Jebena",
+  "reveal": {
+    "asset": {
+      "bytes": 1990503,
+      "file": "game/art/content/pz-jebena.png",
+      "sha256": "e3b45040d4119699f10b84fd9a1322ee2320f38916e73cc19aaeb2b1419c9836"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 14972,
+            "file": "game/art/catalog/pz-jebena-ui100.png",
+            "sha256": "be98a88b0fea51e0baa68ba7d39e966e8daae11937cfc6953384372ce1c85e28"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 21587,
+            "file": "game/art/catalog/pz-jebena-ui125.png",
+            "sha256": "17936590d67674ccb6eeae3dc1df6f8364e01dee8112245338d8e03f76acc601"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-jebena",
+  "visible": true
+}
