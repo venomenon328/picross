@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Nutzers)
+changes: Unverändertes nativ erzeugtes 2172 × 724 PNG-Original; separate deterministische HP-W2-Profilableitung.
+source: Native Bildgenerierung in ChatGPT/Codex aus dem aktuellen Rangoli-Kontextbriefing für sw1-5.
+usage_basis: Eigenständige native Kontextzeichnung, im Auftrag des Nutzers für dieses Picross-Projekt erstellt; Nutzung des erzeugten Outputs im Projekt.
