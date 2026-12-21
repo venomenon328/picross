@@ -390,7 +390,8 @@ Lokale Einstellungen und GET/POST `settings` folgen §13.4.
 - On confirmation, invalidate the form, derived views, upload references and plan locally. Show **Stand wird geprüft** and block editing, planning and applying until the service confirms discard and fresh local data is available. Read the catalog and use its snapshot to open the same stable ID, or the chosen destination on a row change. Clear the selection if absent. A category plan needs no puzzle ID. Ignore stale responses.
 - On failure stay in maintenance and focus retry. Only an explicit retry may resend an unconfirmed discard. After acknowledgement retry reads only. Never replay a write. Discarding a preview changes neither content nor the §16 queue. Show **Gespeichert** only after successful readback. Use the confirmed values as the baseline for the next plan.
 
-Palette unveränderbar. Dimensionen und Hinweise deterministisch aus numerischem Text,
+The HTTP editor keeps the palette fixed. See [RGB maintenance](#rgb-maintenance-by-chat-or-cli) for CLI changes.
+Dimensionen und Hinweise deterministisch aus numerischem Text,
 Zellfehler 1-basiert. Der aktuelle Editor bietet keine Migrationsaktion.
 
 Portable Windowsausgabe bindet CPython 3.13.14 x64, Pillow 12.3.0, Tcl/Tk und
@@ -462,7 +463,7 @@ Rechte-/Lizenzinformationen bleiben unberührt.
 
 Der allgemeine CLI-Einstieg ist `python -m tools.puzzle_production.editor_cli`.
 `list`, `detail --id`, `plan --request --output`, `apply --plan` und `recover`
-verwenden jeweils `--target-root`. Die versionierte Requestform heißt
+verwenden jeweils `--target-root`. Die allgemeine Requestform heißt
 `picross-editor-request-v2`, mit exakt `format,id,metadata,text,profile,reveal,
 background,imports`. `metadata` ist bei einer ID die optionale Name/Kategorie-
 Änderung mit mindestens einem von `name`, `category_id`, `visible` (Boolean), sonst eine Liste der unten definierten
@@ -513,7 +514,7 @@ Lesen der Base64-Vergrößerung der betroffenen Bildbytes; alte Journale werden 
 | Form | Exakte Felder |
 | --- | --- |
 | `picross-puzzle-editor-plan-v1` | `format,action,id,entry,reads,changes,before,after,quality,plan_hash` |
-| `action` | `metadata`, `images` oder `raster`, plus internal `info` for [stock intake](MOTIF_INFO.md#registered-stock) only. Kategorienpflege ist metadata mit id/entry null. |
+| `action` | `metadata`, `images`, `raster` or `palette`, plus internal `info` for [stock intake](MOTIF_INFO.md#registered-stock) only. Kategorienpflege ist metadata mit id/entry null. |
 | `entry` | Der aus dem ausgewählten Record abgeleitete Identitätseintrag, bei Kategorienpflege null. Er begrenzt technische Zielpfade, keine erneute Produktionsabnahme. |
 | `reads` | Pfad → SHA-256 oder null für tatsächlich benötigte aktuelle Quellen/Abwesenheiten. Keine Namespace- oder Vollbestandsbindung. |
 | `changes` | Pfad → exakt `{old,new}`; jede Seite Base64 der tatsächlichen Bytes oder null. Nur unterschiedliche Seiten, ausschließlich tatsächliche Schreibmenge. |
@@ -558,6 +559,53 @@ Recovery aus; frischer Readback entscheidet zwischen erledigt und offen.
 Die gemeinsamen Recoverydispatches erkennen diese Generation ausdrücklich.
 
 The internal `info` action requires one selected ID. It binds exactly the category file, runtime, record, definition and actual reveal under the same lock. Only the canonical record can change, limited to format and the approved pair. Quality is null. The generic plan input rejects this action. Recovery verifies the same closed delta and dependencies without a desk. All other actions preserve the pair, including when a context change suspends its use.
+
+### RGB maintenance by chat or CLI
+
+Use [PALETTE-A](https://github.com/venomenon328/picross/issues/1401#palette-a) for one registered puzzle in a development checkout. Read the selected ID, current source commit and local edits first. Confirm the intended old palette against `detail`. Resolve conflicting instructions before planning. Show the actual comparison before applying and follow the owner's order separately for application and publication. Leave unregistered PW candidates in PW.
+
+| Input or result | Contract |
+| --- | --- |
+| CLI `detail` | Adds `record_sha256` for the selected canonical record. The existing `definition_sha256` binds the entire original palette and grid. The HTTP response is unchanged. |
+| `picross-editor-request-v3` | Exactly `format,id,record_sha256,definition_sha256,updates`. Use the two lowercase SHA-256 values from the same detail. Supply 1–8 objects with exactly `id,from,to`. Each ID is a distinct existing foreground integer 1–8. Both colors are opaque sRGB `#rrggbb`, case insensitive. Check all old values. Store changed colors as six lowercase digits. Keep unchanged bytes including spelling. No metadata, image, cell, ID or symbol edits. |
+| Plan and journal | Action `palette`, quality null. Bind both indexes, one record and its definition. No-op writes nothing in the checkout. Otherwise change just the definition and record. The writer derives the delta from actual bytes on apply and recovery. It accepts only the expected RGB values with the corresponding definition and rating source lengths and hashes plus the recomputed rating hash. Check the unchanged runtime row. No deduction, reassessment, revision increment or save reset. |
+| `before,after` | Each has `definition,assessment,affected_cells,save,visual_review`. Use the [P-B1 report](../../tools/puzzle_production/README.md#p-b1-palette-diagnosis-and-p-b2-gates) with runtime ID and revision, source ID `runtime`, actual definition hash, `c1`…`c8` and `empty`. Count all used pairs. List affected cells as one-based row/column pairs. Save is `preserved`. Visual review stays `not_checked`. |
+| Review | Inspect both paper views, motif, small clue digits and all warning pairs under [Quality §§8.4–8.5](../production/PUZZLE_QUALITY.md#84-verbindliche-berechnung-und-randwerte). Record the visual decision separately with the plan hash. Approximate German labels use the nearest Oklab reference for display only. Hex values govern. Negative pairs block a change. PE accepts no inherited exception or free-text override. Choose more distinct colors and plan again. |
+
+PowerShell 7 example from the code root with an isolated registered two-color fixture. Replace the ID and expected values only after reading the intended target. Use a fresh external directory. The preview command verifies the plan and sources and emits standalone HTML.
+
+```powershell
+$root = (Get-Location).Path
+$work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+$cli = "tools.puzzle_production.editor_cli"
+git status -sb
+git rev-parse HEAD
+$d = python -m $cli detail --target-root $root --id pz-current | ConvertFrom-Json
+$d.raster.palette
+@{
+  format = "picross-editor-request-v3"
+  id = $d.detail.id
+  definition_sha256 = $d.definition_sha256
+  record_sha256 = $d.record_sha256
+  updates = @(
+    @{ id = 1; from = "#202020"; to = "#123457" }
+    @{ id = 2; from = "#dd6600"; to = "#fabcde" }
+  )
+} | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM "$work/request.json"
+python -m $cli plan --target-root $root --request "$work/request.json" --output "$work/plan.json"
+python -m $cli preview --target-root $root --plan "$work/plan.json" > "$work/preview.html"
+if ($LASTEXITCODE -eq 0) { Invoke-Item "$work/preview.html" }
+```
+
+Only after review and an order to apply, compare the plan hash against the preview and run
+
+```powershell
+python -m $cli apply --target-root $root --plan "$work/plan.json"
+python -m $cli detail --target-root $root --id $d.detail.id
+git diff --stat
+```
+
+Read back after a lost response. Only for a confirmed interrupted transaction, with no active writer, run `python -m $cli recover --target-root $root` and read the detail again. Recovery rolls back the bound changes. For a repeat, build a fresh request with today's hashes and current RGB as `from`. A stale request fails even if the desired colors are already present.
 
 ### 13.3 Aktive Quellen
 

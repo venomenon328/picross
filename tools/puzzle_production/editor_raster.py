@@ -65,3 +65,36 @@ def check_end(definition, proof):
     expected = [[["empty" if value == 0 else "c"+str(value)] for value in row] for row in definition["solution"]]
     require(proof.get("status") == "solved" and proof.get("final_domains") == expected,
             "Independently checked proof end differs from selected matrix")
+
+
+def recolor(previous, updates):
+    from .palette_quality import RGB
+    require(isinstance(updates, list) and 1 <= len(updates) <= 8, "Expected 1..8 RGB updates")
+    result = deepcopy(previous)
+    colors = {item["id"]: item for item in result["palette"]}
+    seen = set()
+    for change in updates:
+        exact_keys(change, {"id", "from", "to"})
+        key = integer(change["id"], 1, 8, "palette ID")
+        require(key in colors and key not in seen, f"Unknown or duplicate palette ID {key}")
+        seen.add(key)
+        for field in ("from", "to"):
+            require(isinstance(change[field], str) and RGB.fullmatch(change[field]),
+                    f"ID {key}: expected opaque #rrggbb")
+        old = "#" + colors[key]["color"].lower()
+        require(old == change["from"].lower(), f"ID {key}: previous RGB differs")
+        if old != change["to"].lower():
+            colors[key]["color"] = change["to"][1:].lower()
+    return result
+
+
+def palette_view(data, raw, changed):
+    from .palette_quality import assess
+    matrix = [["c"+str(i) if i else "empty" for i in row] for row in data["solution"]]
+    colors = [{"id": "c"+str(c["id"]), "rgb": "#"+c["color"]} for c in data["palette"]]
+    identity = {"id": data["id"], "revision": data["revision"], "source_id": "runtime",
+                "normalized_sha256": io.checksum(raw)}
+    return {"definition": data, "assessment": assess(matrix, colors, identity),
+            "affected_cells": [[y, x] for y, row in enumerate(data["solution"], 1)
+                               for x, key in enumerate(row, 1) if key in changed],
+            "save": "preserved", "visual_review": "not_checked"}

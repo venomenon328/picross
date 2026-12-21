@@ -468,3 +468,124 @@ class MotifChangeTests(unittest.TestCase):
                     self.assertEqual(self.path.read_bytes(), raw)
         self.path.write_bytes(puzzle_record.encode(record))
         self.assertTrue(read())
+
+
+class PaletteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from tests.puzzle_production.current_fixtures import checkout, make
+        from tools.puzzle_production.catalog_integration import integrate
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        home = Path(cls.temp.name)
+        cls.base = checkout(home/"base")
+        integrate(make(home/"export", colors=2, mode="color"), cls.base, apply=True)
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = shutil.copytree(self.base, Path(temp.name)/"checkout")
+        self.name = puzzle_record.path("pz-current")
+        self.path = "game/data/content/pz-current.json"
+        self.request = self.rgb("#202020", "#dd6600")
+
+    def rgb(self, first, second):
+        detail = edit.detail(self.root, "pz-current", include_record_hash=True)
+        return {"format": edit.RGB_REQUEST, "id": "pz-current",
+                "record_sha256": detail["record_sha256"], "definition_sha256": detail["definition_sha256"],
+                "updates": [{"id": 1, "from": first, "to": "#000000"},
+                            {"id": 2, "from": second, "to": "#FaBcDe"}]}
+
+    def test_multiple_readback_and_noop(self):
+        from tests.puzzle_production.current_fixtures import fingerprints
+        from tools.puzzle_production.editor_cli import preview
+        before = fingerprints(self.root)
+        prior = puzzle_record.decode(before[self.name][0], "pz-current")
+        with patch.object(edit, "_prepare_raster", side_effect=AssertionError("solver")):
+            plan = edit.plan(self.root, self.request)
+            self.assertEqual(len(plan["after"]["affected_cells"]), 8)
+            html = preview(self.root, plan)
+            self.assertIn("Rosa · #fabcde", html)
+            self.assertIn("Schwarz · #000000", html)
+            self.assertEqual(edit.apply(self.root, plan)["files"], sorted([self.name, self.path]))
+            current = puzzle_record.load(self.root, "pz-current", category_catalog=None)
+            self.assertEqual(current["difficulty"]["rating_revision"], prior["difficulty"]["rating_revision"])
+            self.assertEqual(current["difficulty"]["rating"]["result"], prior["difficulty"]["rating"]["result"])
+            for field in ("bytes", "sha256"):
+                self.assertEqual(current["definition"][field], current["difficulty"]["rating"]["source"][field])
+            detail = edit.detail(self.root, "pz-current")
+            self.assertEqual(detail["raster"]["revision"], 1)
+            self.assertEqual([x["color"] for x in detail["raster"]["palette"]], ["000000", "fabcde"])
+            after = fingerprints(self.root)
+            self.assertEqual({k for k in after if before.get(k) != after[k]}, {self.name, self.path})
+            with self.assertRaises(ValueError):
+                edit.plan(self.root, self.request)
+            with self.assertRaises(ValueError):
+                edit.apply(self.root, plan)
+            noop = edit.plan(self.root, self.rgb("#000000", "#fabcde"))
+            self.assertEqual(edit.apply(self.root, noop)["status"], "noop")
+            self.assertEqual(after, fingerprints(self.root))
+
+    def test_input_and_pair_boundaries(self):
+        from tools.puzzle_production.palette_quality import pair_status
+        for fields in ({"id": 0}, {"id": 2}, {"id": 3}, {"id": True}, {"id": "1"},
+                       {"from": "#000000"}, {"to": "#ff00ff00"}, {"to": "#fabcde"}, {"symbol": "X"}):
+            request = deepcopy(self.request)
+            request["updates"][0].update(fields)
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                edit.plan(self.root, request)
+        with self.assertRaises(ValueError):
+            edit.plan(self.root, dict(self.request, text="1 2"))
+        self.assertEqual([pair_status(n) for n in (9999999999, 10000000000, 22499999999, 22500000000)],
+                         ["negative", "borderline", "borderline", "positive"])
+        self.request["updates"][1]["to"] = "#080808"
+        plan = edit.plan(self.root, self.request)
+        self.assertEqual(len(plan["after"]["assessment"]["warning_pairs"]), 1)
+        edit.apply(self.root, plan)
+
+    def test_rehashed_mixed_changes_and_recovery(self):
+        from tests.puzzle_production.current_fixtures import fingerprints
+        from tools.puzzle_production import catalog_publication
+        plan = edit.plan(self.root, self.request)
+        before = fingerprints(self.root)
+        for field in ("symbol", "solution", "revision", "rating", "trace", "metadata", "negative"):
+            altered = deepcopy(plan)
+            changes = altered["changes"]
+            data = json.loads(edit.unpack(changes[self.path]["new"]))
+            record = json.loads(edit.unpack(changes[self.name]["new"]))
+            if field == "solution": data["solution"][0][0] = 0
+            if field == "symbol": data["palette"][0]["symbol"] = "X"
+            if field == "revision": data["revision"] += 1
+            if field == "rating": record["difficulty"]["rating_revision"] += 1
+            if field == "trace": record["difficulty"]["compact_analysis"]["trace_hash"] = "0"*64
+            if field == "metadata": record["name"] = "Other"
+            if field == "negative": data["palette"][1]["color"] = "000000"
+            raw = edit.encoded(data)
+            record["definition"] = edit.ref(self.path, raw)
+            rating = record["difficulty"]["rating"]
+            rating["source"].update(bytes=len(raw), sha256=io.checksum(raw))
+            rating.pop("rating_hash")
+            rating["rating_hash"] = digest(rating)
+            changes[self.name]["new"] = edit.pack(puzzle_record.encode(record))
+            changes[self.path]["new"] = edit.pack(raw)
+            altered.pop("plan_hash")
+            altered["plan_hash"] = digest(altered)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                edit.apply(self.root, altered)
+            self.assertEqual(before, fingerprints(self.root))
+            journal = {k: v for k, v in altered.items() if k not in ("before", "after", "plan_hash")}
+            journal["format"] = edit.JOURNAL
+            lock = self.root/edit.LOCK
+            lock.write_bytes(catalog_publication.journal_bytes(journal))
+            with self.assertRaises(ValueError):
+                registry.recover(self.root)
+            lock.unlink()
+
+        def stop(phase, name=None):
+            if phase == "after-target":
+                raise RuntimeError("interrupted")
+        with patch.object(edit, "checkpoint", side_effect=stop), self.assertRaises(RuntimeError):
+            edit.apply(self.root, plan)
+        self.assertEqual(registry.recover(self.root)["status"], "rolled-back")
+        self.assertEqual({k: v[0] for k, v in fingerprints(self.root).items()}, {k: v[0] for k, v in before.items()})
+        self.assertEqual(edit.apply(self.root, plan)["status"], "updated")
