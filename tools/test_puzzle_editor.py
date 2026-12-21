@@ -1143,4 +1143,173 @@ class EditorHTTPTests(unittest.TestCase):
         window.window.destroy.assert_called_once()
 
 
+class TranslationReconciliationTests(unittest.TestCase):
+    def setUp(self):
+        from tools import i18n_model as model
+        from tools.puzzle_editor import translation_reconciliation as reconciliation
+
+        self.model = model
+        self.r = reconciliation
+        self.policy = dict(locale="en", forms=["one", "other"])
+        self.category = model.category("demo", "Beispiel")
+        self.name, self.info = model.puzzle("pz-demo", "Motiv", "Ein Absatz.")
+        self.sources = [self.category, self.name, self.info]
+        self.key = self.category["key"]
+
+    def row(self, source, text, **kwargs):
+        return self.model.translation(source, text, kwargs.pop("origin", "manual"),
+                                      reviewed=kwargs.pop("reviewed", True), **self.policy, **kwargs)
+
+    def reconcile(self, public, edits, sources=None):
+        return self.r.reconcile(self.sources if sources is None else sources,
+                                public, edits, **self.policy)
+
+    def edit(self, local, baseline, **kwargs):
+        return self.r.LocalEdit(self.policy["locale"], local, baseline, **kwargs)
+
+    def remaining(self, results):
+        return {key: result.remaining for key, result in results.items() if result.remaining is not None}
+
+    def test_category_refresh_keeps_only_saved_motif_edit(self):
+        old = self.row(self.category, "Example A")
+        fresh = self.row(self.category, "Example B")
+        original_name = self.row(self.name, "Old motif")
+        local_name = self.row(self.name, "My motif")
+        edits = {self.name["key"]: self.edit(local_name, original_name)}
+        results = self.reconcile([fresh, original_name], edits)
+        self.assertEqual(results[self.key].effective, fresh)
+        self.assertEqual(results[self.key].status, "public")
+        self.assertEqual(results[self.name["key"]].effective, local_name)
+        self.assertEqual(results[self.info["key"]].effective, None)
+        self.assertEqual({key for key, result in results.items() if result.eligible}, {self.name["key"]})
+        self.assertEqual(self.reconcile([fresh, original_name], self.remaining(results)), results)
+        # Another edit keeps the first public baseline, even after refresh.
+        newer = self.row(self.name, "My revised motif")
+        remaining = self.remaining(results)
+        remaining[self.name["key"]] = self.edit(newer, remaining[self.name["key"]].baseline)
+        second = self.reconcile([fresh, original_name], remaining)
+        self.assertEqual(second[self.name["key"]].remaining.baseline, original_name)
+        self.assertEqual(second[self.name["key"]].effective, newer)
+
+    def test_known_baseline_matrix_and_repeated_refresh(self):
+        a, b, c = [self.row(self.category, value) for value in ("A", "B", "C")]
+        for label, base, local, public, status, expected in (
+            ("reverted", a, a, b, "public", b),
+            ("reverted and removed", a, a, None, "public", None),
+            ("local only", a, b, a, "local", b),
+            ("same result", a, b, b, "public", b),
+            ("both differ", a, b, c, "conflict", b),
+            ("edit versus removal", a, b, None, "conflict", b),
+            ("local addition", None, b, None, "local", b),
+            ("same addition", None, b, b, "public", b),
+            ("concurrent additions", None, b, c, "conflict", b),
+        ):
+            with self.subTest(case=label):
+                public_rows = [] if public is None else [public]
+                edit = self.edit(local, base)
+                result = self.reconcile(public_rows, {self.key: edit})[self.key]
+                self.assertEqual((result.status, result.effective, result.public), (status, expected, public))
+                self.assertEqual(result.original, edit)
+                self.assertEqual(result.remaining, None if status == "public" else edit)
+                self.assertEqual(result.eligible, status == "local")
+                again = self.reconcile(public_rows, self.remaining({self.key: result}))[self.key]
+                self.assertEqual((again.status, again.effective, again.remaining),
+                                 (result.status, result.effective, result.remaining))
+
+        settled = self.reconcile([b], {self.key: self.edit(b, a)})
+        third = self.reconcile([c], self.remaining(settled))
+        self.assertEqual((third[self.key].status, third[self.key].effective), ("public", c))
+        next_edit = self.edit(a, third[self.key].public)
+        self.assertEqual(self.reconcile([c], {self.key: next_edit})[self.key].remaining.baseline, c)
+
+    def test_newer_local_edit_survives_publication_of_previous_value(self):
+        a, b, c = [self.row(self.category, text) for text in ("A", "B", "C")]
+        before = self.reconcile([a], {self.key: self.edit(b, a)})[self.key]
+        self.assertEqual(before.status, "local")
+        newer = self.edit(c, before.remaining.baseline)
+        result = self.reconcile([b], {self.key: newer})[self.key]
+        self.assertEqual((result.status, result.effective, result.remaining), ("conflict", c, newer))
+        # A caller with proof of integration can bind the remaining newer edit to that row.
+        confirmed = self.edit(c, b)
+        result = self.reconcile([b], {self.key: confirmed})[self.key]
+        self.assertEqual((result.status, result.effective, result.remaining), ("local", c, confirmed))
+        self.assertTrue(result.eligible)
+        self.assertEqual(self.remaining(self.reconcile([c], {self.key: confirmed})), {})
+
+    def test_untouched_add_remove_and_return(self):
+        row = self.row(self.category, "Category")
+        self.assertIsNone(self.reconcile([], {})[self.key].effective)
+        self.assertEqual(self.reconcile([row], {})[self.key].effective, row)
+        self.assertIsNone(self.reconcile([], {})[self.key].effective)
+        self.assertNotIn(self.key, self.reconcile([], {}, sources=[self.name]))
+        self.assertEqual(self.reconcile([row], {}, sources=[])[self.key].effective, row)
+        self.assertEqual(self.reconcile([row], {})[self.key].effective, row)
+
+    def test_unknown_draft_and_keywise_decisions(self):
+        a, b, c = [self.row(self.category, value) for value in ("A", "B", "C")]
+        note = self.row(self.info, "One paragraph.", origin="ai")
+        name = self.row(self.name, "Motif")
+        legacy = self.r.legacy_edits([a, note], **self.policy)
+        results = self.reconcile([b, name], legacy)
+        self.assertEqual(results[self.name["key"]].effective, name)
+        for key, local in ((self.key, a), (self.info["key"], note)):
+            result = results[key]
+            self.assertEqual(result.status, "unresolved")
+            self.assertEqual(result.effective, local)
+            self.assertEqual(result.original.baseline, self.r.UNKNOWN)
+            self.assertFalse(result.eligible)
+        self.assertEqual(self.reconcile([b, name], self.remaining(results)), results)
+        self.assertIsNone(self.r.resolve(results[self.key], "public"))
+        selected = self.r.resolve(results[self.info["key"]], "local")
+        self.assertIsNone(selected.baseline)
+        classified = self.reconcile([b, name], {self.info["key"]: selected})
+        self.assertTrue(classified[self.info["key"]].eligible)
+        self.assertEqual(classified[self.key].effective, b)
+        revised = self.r.resolve(results[self.key], "local", revised=c)
+        self.assertEqual(revised.baseline, b)
+        chosen = self.reconcile([b, name], {self.key: revised, self.info["key"]: selected})
+        self.assertEqual(chosen[self.key].effective, c)
+        self.assertTrue(chosen[self.key].eligible)
+        conflict = self.reconcile([a], self.remaining(chosen))[self.key]
+        self.assertEqual(conflict.status, "conflict")
+        self.assertEqual(self.r.resolve(conflict, "local").baseline, a)
+        same = self.reconcile([a, note], legacy)
+        self.assertEqual(self.remaining(same), {})
+
+    def test_invalid_key_binding_and_no_implicit_delete(self):
+        a = self.row(self.category, "A")
+        wrong = self.row(self.name, "Motif")
+        for edits in ({self.key: self.edit(wrong, a)},
+                      {self.key: self.edit(a, wrong)},
+                      {self.key: self.edit(None, a)}):
+            with self.assertRaises(ValueError):
+                self.reconcile([a], edits)
+        result = self.reconcile([a], {})[self.key]
+        self.assertEqual(result.effective, a)
+        with self.assertRaises(ValueError):
+            self.r.resolve(result, "local")
+
+    def test_retired_missing_source_and_unchecked_work_survives(self):
+        name = self.row(self.name, "Motif")
+        changed = self.row(self.name, "Changed")
+        info = self.row(self.info, "Note", reviewed=False)
+        edits = {self.name["key"]: self.edit(changed, name),
+                 self.info["key"]: self.edit(info, None)}
+        missing_info = self.model.puzzle("pz-demo", "Motiv")[1]
+        retired = self.reconcile([name], edits, sources=[missing_info])
+        self.assertIsNone(retired[self.name["key"]].source_status)
+        self.assertTrue(retired[self.info["key"]].source_status["missing_source"])
+        self.assertEqual(self.remaining(retired), edits)
+        self.assertFalse(any(result.eligible for result in retired.values()))
+        renamed = dict(self.name, text="Neuer Name")
+        stale = self.reconcile([name], edits, sources=[renamed, self.info])
+        self.assertTrue(stale[self.name["key"]].source_status["stale"])
+        self.assertTrue(stale[self.info["key"]].source_status["unchecked"])
+        self.assertFalse(any(result.eligible for result in stale.values()))
+        returned = self.reconcile([name], self.remaining(stale))
+        self.assertTrue(returned[self.name["key"]].eligible)
+        self.assertFalse(returned[self.info["key"]].eligible)
+        self.assertEqual(returned[self.info["key"]].effective, info)
+
+
 if __name__ == "__main__": unittest.main()
