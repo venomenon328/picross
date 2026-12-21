@@ -48,6 +48,8 @@ def producer_prompt(root_id, binding, reference, *, candidate=None):
     projected = {key: binding[key] for key in ('request_id', 'puzzle_id', 'phase', 'intent', 'source')}
     if source['work_head'] is None:
         projected['limits'] = binding['limits']
+        if 'raster_flow' in binding:
+            projected['raster_flow'] = binding['raster_flow']
     for key in ('target', 'brief', 'choice', 'declarations'):
         if binding[key]:
             projected[key] = binding[key]
@@ -203,7 +205,8 @@ def delta(order, request, previous):
         'assets': [], 'rasters': [], 'selected': dict.fromkeys(('reveal', 'motif', 'raster', 'background')),
         'decisions': [], 'parameters': {'proposed': [], 'approved': []},
         'instructions': {}, 'findings': [], 'blockers': [], 'test_only': order['test_only'], 'integration': None,
-        'budgets': {'limits': order['limits'], 'used': dict.fromkeys(order['limits'], 0)}}
+        'budgets': {'limits': order['limits'], 'used': dict.fromkeys(order['limits'], 0)},
+        **({'raster_flow': order['raster_flow']} if order.get('raster_flow') else {})}
     if previous is None:
         prior = current.new_draft({**prior, 'state': 'brief_ready'})
     prior.pop('qualification', None)

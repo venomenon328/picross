@@ -44,6 +44,8 @@ def validate(data):
         extra.add('protection')
     if isinstance(value, dict) and op == 'repair' and 'region' in value:
         extra.add('region')
+    if isinstance(value, dict) and op == 'repair':
+        extra |= {'hypothesis', 'reserve'} & value.keys()  # PW-RASTER-B round rules
     change = exact_keys(value, FIELDS[op] | extra)
     if 'source' in change:
         source = exact_keys(change['source'], SOURCE)
@@ -113,6 +115,10 @@ def validate(data):
             require(len(set(map(tuple, points))) == len(points), 'Duplicate repair coordinate')
         if change['extra_changes_reason'] is not None:
             current.text(change['extra_changes_reason'], 'additional changes rationale')
+        if 'hypothesis' in change:
+            current.text(change['hypothesis'], 'repair hypothesis', 1024)
+        if 'reserve' in change:
+            require(change['reserve'] is True, 'Reserve round must be explicit')
     if op == 'diagnosis':
         require(type(change['uniqueness']) is bool, 'Explicit uniqueness request required')
         integer(change['max_nodes'], 0, 100000, 'diagnosis nodes')
@@ -176,8 +182,11 @@ def check_published(options, job, read_definition, *, preflight=False):
                 source['motif_sha256'] == motif and source['parameters_sha256'] == digest(job['parameters']['approved']),
                 'Stale raster operation source')
         if op == 'palette' or returning:
-            require(job['format'] in current.findings.FORMATS and 'origin' not in row,
+            require(job['format'] in current.findings.FORMATS and
+                    ('origin' not in row or current.raster_inputs.active(job)),
                     'Expected a regular structured PW raster, no migration or internal draft')
+        if 'correction_basis' in row:
+            require(op in ('palette', 'diagnosis'), 'Historical raster basis requires a palette correction')
         if op in ('fixed', 'repair', 'palette'):
             require(change['output'] not in assets, 'Output candidate ID occupied')
             require(len(job['rasters']) < 20, 'Cannot add a correction: limit of 20 active rasters reached')
@@ -259,6 +268,14 @@ def revise_parameters(job, change, root):
             before = io.json_bytes(bound_bytes(root, crop['before']), 2 * current.LIMIT)
             allowed = [digest(p) for p in new if compatible_crop(p, crop, before, declaration.get('crop_protection', {}))]
             if not allowed:
+                data = row.get('origin')
+                if current.raster_inputs.active(job) and data and data['option'] < len(new):
+                    prior = row.get('correction_basis') or old[data['option']]
+                    comparable = deepcopy(new[data['option']])
+                    comparable['mode'] = prior['mode']
+                    comparable['constraints']['foreground_colors'] = prior['constraints']['foreground_colors']
+                    if comparable != new[data['option']] and compatible_crop(prior, crop, before, declaration.get('crop_protection', {})):
+                        continue
                 retired.append(row['id'])
             elif crop['parameters_sha256'] not in allowed:
                 crop['parameters_sha256'] = allowed[0]
@@ -271,6 +288,13 @@ def revise_parameters(job, change, root):
             job['instructions'].pop(candidate, None)
     job['parameters']['approved'] = deepcopy(new)
     replace_decision(job, 'motif', declaration)
+    # PW-RASTER-B: re-seal activated origins to the new context; stale screenings need a new look.
+    used = job['budgets']['used']
+    used['raster_candidates'] = max(used['raster_candidates'], len(job['rasters']))
+    for candidate in current.raster_inputs.rebind(job, lambda ref: io.json_bytes(bound_bytes(root, ref), 2 * current.LIMIT), previous=old):
+        retired.append(candidate)
+        job['findings'] = [r for r in job['findings'] if r['target'] != candidate]
+        job['instructions'].pop(candidate, None)
     job['state'] = 'raster_review' if job['rasters'] else 'motif_approved'
     return retired
 
@@ -333,7 +357,9 @@ def execute(options, job, root, scratch):
             require(change['approved'] != job['parameters']['approved'], 'Expected a new corridor decision')
             reopen_raster(draft)
         result['retired_crops'] = revise_parameters(draft, change, root)
-        require('source' not in change or not result['retired_crops'], 'Cannot retire the selected correction source')
+        require('source' not in change or (any(r['id'] == change['source']['candidate'] for r in draft['rasters'])
+                 if current.raster_inputs.active(job) else not result['retired_crops']),
+                'Cannot retire the selected correction source')
     elif op == 'budget':
         require(change['previous'] == digest(job['budgets']['limits']), 'Stale budget decision')
         draft['budgets']['limits'] = deepcopy(change['limits'])
@@ -348,6 +374,9 @@ def execute(options, job, root, scratch):
                 if job['format'] in current.findings.FORMATS:
                     key = current.qualification.raster_key(job, row)
                     require(key in job.get('qualification', {}).get('facts', {}), 'Assess the published raster before selection')
+                if current.raster_inputs.active(job):
+                    state = current.raster_inputs.screening_state(job, row)
+                    require(state == 'Geeignet', 'Selection requires a current suitable screening, not: ' + state)
                 draft['selected']['raster'] = candidate
                 replace_decision(draft, 'raster', change['declaration'])
                 draft['state'] = 'background_review'

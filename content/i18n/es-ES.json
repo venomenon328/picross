@@ -17,9 +17,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "cbbcdcc9af1fe64b2d739149d1b36111a096f1845dc864320305bd5a3b074396",
-      "source": "65f5f7c4b7a554357b08d650cb68b90ae054e27af3827f4316fc7b6d1c7cbcf3",
-      "text": "Ho Chi Minh",
+      "review": "8a6cc3f7512fd4f521aec42a5d5e15297f51e9bd27dfcd9fcc572af0323f9721",
+      "source": "0831381b6b7601772d313813845abb0bed55d3807da3808e47e313c2bf6b457d",
+      "text": "Hồ Chí Minh",
       "variables": []
     },
     {
@@ -259,9 +259,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "2a4b74ce34a2b2649c0d496131e089325beda6711d06ee4cb55fc145b29698ac",
+      "review": "2c3f8ada0666e2cb7139cb71cc78bd304698709e601f2838f9b2561a263610d9",
       "source": "2a17dd2b5ca6bbe716216e5e0d465cd2eed0886ccc81afa28144438899776d4e",
-      "text": "Puente Dorado",
+      "text": "Puente Dorado de Vietnam",
       "variables": []
     },
     {
@@ -534,9 +534,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "50891622fee61460f4fa172cc739dc2ab68132d6295cb04ea73ea572e50c7b81",
+      "review": "43265bc758bd2fd278c63c0a1b03ba7bcdddfa0e333f14c1c323469d14a99366",
       "source": "b48408fbad5f7b46060d200c6ff2f62569e2980fab92e0b152f0d825d195bdff",
-      "text": "Anj",
+      "text": "Cruz de la vida",
       "variables": []
     },
     {
@@ -831,9 +831,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "1911728cbb65eeb7a5c1c60a364e47c70de634fc33b91d141882014a5cc1c4c0",
+      "review": "8857a3dd9223097b909f0e4d4c5007e8946d68cda4de79e822f7fbf73b09635d",
       "source": "e79d9bf90205a62f784ba60f2049f8e44d68a046254de34413a263b46dd0c487",
-      "text": "Adobo filipino de pollo",
+      "text": "Adobo de pollo filipino",
       "variables": []
     },
     {
@@ -1007,9 +1007,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "0fc0a9da3d2500257ab5ef8a99ba74fe159db651891eb9067012ce2b24538bea",
+      "review": "afc492922689caab1719daaa01821516820c449b034c919d5a44770b6fae1525",
       "source": "a2a9b916fe5394729e4d0ddce175b364868f4c052ccd3aeb54c895036b4f83f1",
-      "text": "Zorro del desierto",
+      "text": "Fénec",
       "variables": []
     },
     {
@@ -1227,9 +1227,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "9882b648ed2346148c74781d4a5f0017b91b16fda7aa87b7ddf1be3bb9b4dfec",
+      "review": "95c611eac8cef4ff6b4afda1c0a03463d04c0fdd891ca103c3a74f17d68e94ef",
       "source": "a4ade2761cd099c8c99b7a0e4338ce9350f3311e53eb33827fbef226ddb19836",
-      "text": "Parrilla de jerk",
+      "text": "Parrilla jamaicana de jerk",
       "variables": []
     },
     {
@@ -1337,9 +1337,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "a2943e284874176a8742090c5c1b81b6e816cab019bace1b45349dc8ba3095f2",
+      "review": "aa7bade89200d15653fe03ea4c5c55f72264774d9241e69bc522e6e260b58fc0",
       "source": "eed5c710d9ace9568fc7e9e0347abb6863d2cf63b0cd105a56807acb58053104",
-      "text": "Máscara de luchador",
+      "text": "Máscara de lucha libre",
       "variables": []
     },
     {
@@ -2393,9 +2393,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "769466361893f3e783e236ca7e8b5f2dc1e5165c1df79cfac13c3c92114d3511",
+      "review": "58e1b09d84d0615396425b4628776650f99e8d72572f82d52b7aa0faa7a8c060",
       "source": "a6157a80e55f0ad6bc28219ba82871ada078dce422698e5be0041cdec61e52a6",
-      "text": "Hay que comparar la versión de partida de los datos antiguos con los datos actuales.",
+      "text": "Hay que comparar la versión inicial de los datos anteriores con la versión actual.",
       "variables": []
     },
     {
@@ -2404,9 +2404,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d0d2d5c3c1e3a8cbf8980228cf781d64582d0b59a8d2ae344cd112596f8eca34",
+      "review": "2cd77f72bdd97e626eb73732b1d19909407801c0cf764492a5097af221bd6375",
       "source": "4cc024fcffc36cf3266f5c88c2a052f0092571e5a6ec3d752c7bd741740a27b4",
-      "text": "El perfil se ha modificado desde otro acceso. Vuelve a abrirlo.",
+      "text": "Se ha detectado un cambio en el perfil o un problema de acceso. Vuelve a abrirlo.",
       "variables": []
     },
     {
@@ -2437,9 +2437,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ee0af416000f989aa8c930f8aa841cf599d31bab1edbc314688be70bf59876f7",
+      "review": "fd8d8fe8147032b99f2aa1c9c7e0c3ca0b3d2a21ab4c647f7a2aed6d12d79ad5",
       "source": "d4a1d706f48636bd52bc966ab8f5e97fb0fc96850b9b2206cff01ac95fb17f85",
-      "text": "La partida guardada y la escritura pendiente requieren recuperación.",
+      "text": "Hay que recuperar la partida guardada y la operación de guardado pendiente.",
       "variables": []
     },
     {
@@ -3014,9 +3014,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "43c4339b1fce635edd367dcceafee37f14b1b151643016e2537d6a729aef999e",
+      "review": "d392f7f2b0a7db893e19866ae9ba2fcfd065e0a609861f55f26d0804f04413db",
       "source": "58878a36be1fb8ec179b53838dcb7ae27bf650cdeefb853e08fc09e97ba3d0a5",
-      "text": "Conflicto – resolución no disponible por ahora",
+      "text": "Conflicto · No se puede resolver por ahora.",
       "variables": []
     },
     {
@@ -3036,9 +3036,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8837766f009aaa5500598c01c3b7091ba968094e387f9f00c1340ca34b487322",
+      "review": "3eb18094c5754da0fb768dd359cd100f0da32bd99083e87fa86916ce5afb193a",
       "source": "6357dea52f732eb0dbfc91728e8a2b3f34882b58f16948f2413e3acb6b08933f",
-      "text": "Servicio de cuentas sin configurar para esta compilación del juego",
+      "text": "El servicio de cuentas no está configurado para esta versión del juego.",
       "variables": []
     },
     {
@@ -3648,13 +3648,574 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3268191d29fcadc99db6b9eeb164cb48e21a903965563e987b31c1479554052a",
-      "source": "900eab56ff27ce7e32e631fa203521844678333570f017087881d18132d3faaa",
-      "text": "Elegir color {number} (tecla {key}) · activa el relleno",
+      "review": "49074de9dbcc6762973301a97fdad57294841f5ab4beedb91f34e41a1db71477",
+      "source": "c4f18582360a0ab4a79635a3ae4c79525c940d511230b98eaae6c16b827d248c",
+      "text": "Elegir {name} (tecla {key}) · activa el relleno",
       "variables": [
-        "number",
+        "name",
         "key"
       ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.aubergine",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "48b0164c8cc810bbb53b27d6205de9f526df58d7ae9030eab62fdd9677c24261",
+      "source": "fd74aae247882c693b09566dfb33e49497833f7827e3c0424b6d0d1cacfca01c",
+      "text": "berenjena",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.black",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d8c00bf4fb14c3b97791cb5c24add82ff4f862f3c55f6e7984702aabe87951b0",
+      "source": "4926c0367c1719b5f6ecd543aba8c83c1fdb1cc455623042c41c1133b5649731",
+      "text": "negro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.blue",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b34c1c9672fbe20c90ae8c2cd8af8c369dc4c5d9c43a3fb82987b8927c6058e4",
+      "source": "ad5de49367e1e6ef6e21308eecf74a132eb0605c04b7e449b7cba9ef9fbe1afe",
+      "text": "azul",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.blue-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1823f583edc9e3e960dae6a97ee07cc363ca0819da18f75970ceef3bab0379f1",
+      "source": "f1b4725d5e723669e4e74ee0a0d4499d538f60f4e3f528de0609306dd6e2afd7",
+      "text": "gris azulado",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.brick",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "435ad45613162040d4ebc9dc254a8643808356cfadd2ef4493871389c7af20b4",
+      "source": "da88bbc418e394142bd42a77e3b68fdcfde1bdcb962bbdacebed56dd8a4b5eb7",
+      "text": "rojo ladrillo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.bright-green",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f82e670d7918b21eb16cab45513273861b2634d31098b38b60040f2ce199f47c",
+      "source": "c9e498106863661b0a505b2b7022ba9cbedd6dda3deb9ea9df819a82c7479617",
+      "text": "verde brillante",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.brown",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "15599ed64ad58d6f217bd5cde88ae7da7b6d5170a8c8c7d7dfd6dd4415d4d640",
+      "source": "86cc15f0e62331a17538e8d946c58e3fe6666c4d9866fe5470f2938945228524",
+      "text": "marrón",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.burgundy",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "77feadace509eefee6cbabcdc34f220168b81421d7df697b0ef73a7463d79881",
+      "source": "0a0712fb3a2d5c12d128db6771af001fbf652b1b9ccf1746b3703556ddc1a1e5",
+      "text": "burdeos",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.carmine",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d18469aaa786e91114cb997029f3f58396a4c4fce937dfeb1fde7955501eef6e",
+      "source": "04ab4fb2505c5e2bfca2bb254f070396d6d11544e200008400c2ee82a3b265b3",
+      "text": "carmín",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.charcoal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1fa8c0480d2f53c6012ad592d18f1ce0751ceb7f9e59d1b56f19bcd063148179",
+      "source": "e8bdb1c4294528b0347a3f5194ac9130843e946d3cf9dd1b4fa902c28f566226",
+      "text": "antracita",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.chocolate",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fe27a40fbed07901bfa59e5da896a6b6d453a164fff4db14e6c1e5aad1a84d31",
+      "source": "e2f62d3c37d796aa6406f1c7c97bd20581bfdc0df2fa08902782ac266188b783",
+      "text": "marrón chocolate",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.coral",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7c2cf84f9fbff937d5823bac1b31dffb053c3216172d38781eef5468403a7a9f",
+      "source": "5885883fa64e26f3c16efd24d9c3ece5d99e5e2c88ad45c8ce9ccaa01e640680",
+      "text": "rojo coral",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.cream",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fa38f08271c18a15ff698619822ee8dad051c4492a2eb1f5aacef17ae023c8e9",
+      "source": "7cda546e4ff58f8cebf4f86e7a36492c2cbd642a8ecba5bd3fbb784ba69bee3e",
+      "text": "blanco crema",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.cyan",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "28835b15b9eb3fe6b4a69fb9721aaba1e17e99eebf3d1b1096d996a06686ee69",
+      "source": "c45e12d095192a6de7079d911a06daca3bdda925c01904ea8da7913308087709",
+      "text": "cian",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.dark-blue",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "20283251963cd56b302255a7969234f1ce1588e4efe914f01c6c4bf913ac7541",
+      "source": "ebb9b22af95dfb0c6b301e94ca248cbd422ec220aace49d21050c56f7a8d800f",
+      "text": "azul oscuro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.dark-blue-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9b050bd74f4113bfc093ef4108ed41b2a7d89c49ac04b0ae83fbbb4c4324fd36",
+      "source": "3dbdabdadd605cda1c43e9f2c5813620f32d25e7dd82d8d87c909f6e812130b1",
+      "text": "gris azulado oscuro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.dark-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e20851a9306e81fe6276bad004b14126e6d3421ab1da32d2d77cce3b1590cfe2",
+      "source": "740543253c8b8605714f664ab7081a063eabf61d92f6904f7cf5820354cb22ca",
+      "text": "gris oscuro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.emerald",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3922fc2e4dec5cb567788406f0c7b99e1588018e0d13ee67159eb60abc50c52b",
+      "source": "6b9aef4089b03b0607446007b02b36387eee2c2bf0f3998d4a57a836f953d521",
+      "text": "verde esmeralda",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.forest",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8a482985e8ea350acc38cdca95fe90af3438104fa265c996595366dded136b03",
+      "source": "63b6607201fd7fb7d09c671cc311d5aeb903628bc556f983961331864da2b153",
+      "text": "verde bosque",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.gold",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1a3038d88ffd6ba2639493f7a6917b608283c71f2d78d071beba8de3b278c720",
+      "source": "6f2502a7f90cc5f141cf8cd792777d4c46ee2f50652efcf1b52c54de17a7c77b",
+      "text": "amarillo dorado",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.green",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0dbeef5def9f8c9f3b9a7dce9fb3b7d8d46783e07890ba01977238e44f88b252",
+      "source": "5b3d8fa601d1311b3a02c368d60c6a17fbf0a27e4488b4785e628097af406f2e",
+      "text": "verde",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4c8ea623a4f5e52da41fe84d48e204e3db620c8a9a4bd225fbfd7453ba54b410",
+      "source": "4ef42e7a2278d9b77a1966f1888374771d7ad5fadb3e98358a15a5aa2842670e",
+      "text": "gris",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.indigo",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "5184f57a57ea9729e696334f0d95d5974611e1e663c3ef3d545dca322c61dd35",
+      "source": "98dcea3f056e722594168de1b96d761b98b6594c21731a367ca78dc17c984c7c",
+      "text": "índigo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.lavender",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d5cdcecbd1ff884cd2cb65205ab64a92eacbf6822655a15cdb245b3105110421",
+      "source": "374ba882aade4de40245c5561770765fef875d96faecee9dd8901778abbdace0",
+      "text": "lavanda",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.light-blue",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "025d8f90e32bcde6f750eb9ed8f542f5acbbd39ca21505d48261424330ecaa4d",
+      "source": "05513c068c669b6ee26de8d5ad88724306b1326e175b329af5997935b8620cbf",
+      "text": "azul claro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.light-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9f46044a661241485ef3a5f8ce516912b69ef1178248ecf17ea5699538db9fb5",
+      "source": "9fe3d0503d335d3348e1801303721f69ab8abf7cc449dca34bb270ea772f869f",
+      "text": "gris claro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.light-yellow",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "649380db12d5715cb84bf9e38a5e080533c0219297decba952ba98aa11e76156",
+      "source": "9096fd7882c4035862940ac5cb86e9fb27335658b9af98d8b199bd62d68216b1",
+      "text": "amarillo claro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.lilac",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c1e883eca72efb0ab9e61a66c1f284f7b35cf8b050ad1e5b752a34f6ce92035b",
+      "source": "65e917ea763ba0e81697e170b54b005372a26d8f19a8cb9f049efe39ec6b7778",
+      "text": "lila",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.lime",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3c0e566c98679a302cfa4cbc6c70007f7dbfa88dbd424e109e1b98de738f861f",
+      "source": "0116831fea7ca24634a25017c8f2f6bb418d632d202198d163ad4f5f82507747",
+      "text": "verde lima claro",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.magenta",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a271f2dd9e731fc76cc439654234780785df2dd1d616fd469ca56ac1be10b04d",
+      "source": "519fd179d1cfc87947db85e607dc50f74b8137b1b0ef0a92e3372e9a643810a8",
+      "text": "magenta",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.mint",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3be99a2ad1df805d16c6b72f48a9465b448b36cbcebbb765cafb159ac98f835f",
+      "source": "4c551bf5d20ca19ba49bbf87c4f6f23fc3d6962b3c5cc18ae8a269c8020570b5",
+      "text": "verde menta",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.navy",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "15eb95e2099342992a84a82a2ada778b853967878e6aa6040fb0adc53631a493",
+      "source": "b03c7af5c2358d5c575a3fc103571ed4ae7fceeca79c2d1d39a2a08437234be3",
+      "text": "azul marino",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.ochre",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "18a65dbe8af68f3e072a6349a90a045840a58129a38b14a270df3923a022d5e5",
+      "source": "30408d7ae1668b5f2af066792ac2660734fa48d65775d177db663a76a917022f",
+      "text": "ocre",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.olive",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c4f679d42b63348d9ff9f6edb18dbe8fc8708c9aa3daedc0d3385cc6207ee795",
+      "source": "044068625f10aa7e8ebaa59f331aca54f1c6f57a9faaafb77ea7bddc8380f9ef",
+      "text": "verde oliva",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.orange",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "80127512aab569bf77505578e741e3fc0f990801417344993e4f2b425bb50693",
+      "source": "38c18c6a7acc86887affe1cacae3212de6a0b1478fce860de78dd1d64a48d7dc",
+      "text": "naranja",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.peach",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8fc7afcba6e0fcb290dab447a6a048ef096febff6f7cc837e646db78fcf971ed",
+      "source": "5f84634ec51d267b0c7e5031d716c909eb84a9b701b4001dea28e571639de53e",
+      "text": "melocotón",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.pink",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4d58d9d1fdececaf26b069415aea5fd6870f5596a132fab8380dfcc4cd5dd0e2",
+      "source": "932d149d8bf02f0cda1d02295af1a5a8b25d2a181068aef1d604a69bf4d4cb82",
+      "text": "rosa intenso",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.red",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7a99b5c243f73868128e311c34abd1678125a96e64940438c8fb9608b6d8a9f7",
+      "source": "9170630175713549910ffcfcc42a2830b3b3e637871d956734257e0b23609009",
+      "text": "rojo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.rose",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ce093c75a2b9dd939506e88e0a2257b1c823bd7d761d3c85023ebc9deb54962c",
+      "source": "cede28ca5fc9600688ab5bceabf4606575c21bd5dc79ceed3d023cce2133ac43",
+      "text": "rosa",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.royal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9d015cd7abf8a3da92c0ff3246b781c4dfc487c45473612ffdbacc126595e2b3",
+      "source": "27f0dc4d3fbdcd1c52656af34b61f8d61449ae05ab88a394830ffeba4cc3f883",
+      "text": "azul real",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.salmon",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8eddc2f48393e5a351228a2027e1d937ff60294b90bf3022a976c9491ad23b43",
+      "source": "78512b880b7c7808f7cf26d1d8f88092db16539c222c123aa684f8d2557ee1ff",
+      "text": "rosa salmón",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.sand",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9c7da100c617554d9438e565deb17ccdb2973f1bacc13405647d4137a1a28372",
+      "source": "6e6024a4051622653b5735dd76e29db041c97b58c97319ae0e7ba43d271be006",
+      "text": "beis arena",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.silver-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fa45f4d302ac4647fce271ed587b8a94dc84904ba8f50a7d0f7f5dedef4253f8",
+      "source": "cf9cb93466d989cefb140f7d65a7ef252c45fd3d1fcb6b1930e836241b9f8c65",
+      "text": "gris plata",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.sky",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d203286daba0c3614ed76aee6c273e9bc3c58a7fa9271c7adba74f95d6e6e03a",
+      "source": "9b4134539708eaa6de67dca96bbc9e867153601f014c94d7dc85f1cf6f1b05e3",
+      "text": "azul cielo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.steel",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d6f9db85292224669580a4258b8f835baed09f525d8a40c5b31c21558983f543",
+      "source": "7529a21dcd88a500924d58574a918219b8454aba3c8a02bd6a6dc8f432ab5b65",
+      "text": "azul acero",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.teal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e84ff9d63a54ed9105311c72ad1082c2d6eb951cb57ac0e3e4e8dfea5486cf54",
+      "source": "72cebf442da463bb74f0d428498aa4a26b8c8fd371a580ebb0b4b7a90552e38e",
+      "text": "azul petróleo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.turquoise",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1cd0fd1b86c6b29291b0f6c454bcdcc36f4223d2781fa1f32401463479817f66",
+      "source": "df601ed63ed4cf8e03810d9583623971a0c3828e7110632f884a30614e4fb928",
+      "text": "turquesa",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.violet",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4113aac44a6dbb8e8bfb8a1825799fbc4de00e0b4f736d665738c31ed1198e5f",
+      "source": "6ec7755ac349c2b67c2bd609379a85c69d5fbb010a3d8ae0d3018aa006e7993c",
+      "text": "violeta",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.white",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "234dba432424187d172d1687770a62d6c4710c53899c2ecb3997373d5e4bf044",
+      "source": "4cb658fe47387298f813cf89c179385ae1792ab9a42e604ae1e8a667372cd929",
+      "text": "blanco",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.yellow",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "75ecb213b3c3773fdf65560e63d8d8ca05a5500c296917f196e11a9e88cc6f32",
+      "source": "347ae7e62dbad89ff0f366ea62816d338dd57ce043d36147da13ab84b8689649",
+      "text": "amarillo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.yellow-green",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bd4a4b160777e15e5bf5b755c39a63fd207c27f58e3c0e8bea87998460d033e8",
+      "source": "e3f30e4a44e9cb72c88350c102bc201f97e5de314e69473511cf51d314bd3c58",
+      "text": "verde amarillento",
+      "variables": []
     },
     {
       "image": null,
@@ -4049,9 +4610,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "84f6db401d1f8c0efe739052a04bd77b0459dec88cb833bc1575f2f5786bd784",
+      "review": "19c97d6f0f1bc329bb4743335d278758556294bc00454e2ee87b824307b11ae8",
       "source": "012bb92df3ef5487f399d5c2747a75a32827f7712fd654d1a46fb3d4827012e2",
-      "text": "Salir",
+      "text": "Cerrar repetición",
       "variables": []
     },
     {
@@ -4754,11 +5315,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "1cde05aa221256dede2ede92a614558a65eaf6eb6738aa2e5a92993ada221417",
+      "review": "26c8ed849523815d4320794f9c2441a992dd5bd9163502b214df8c6e37df8e91",
       "source": "18c14b61152bae92f545f56552aea5b0d9e16caa249d3a5f9e3094c150709cbf",
       "text": {
-        "one": "Mejor marca: {count} de 3 estrellas",
-        "other": "Mejor marca: {count} de 3 estrellas"
+        "one": "Mejor resultado: {count} de 3 estrellas",
+        "other": "Mejor resultado: {count} de 3 estrellas"
       },
       "variables": [
         "count"
@@ -4942,9 +5503,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "146311ccf9666f0a7ed3d5eed3d0e6181444c365f67951f21760ba1077d925d5",
+      "review": "b68463d18b17a5506fb467f70d9de6221aaff336691c3f6015a7fcda345dc9b3",
       "source": "18f43e47815fddf48d9ac43fb6ee49e9936d0052e19946bcb5aeb55ed637dea2",
-      "text": "Mejorar la puntuación de estrellas",
+      "text": "Conseguir más estrellas",
       "variables": []
     },
     {
@@ -4964,11 +5525,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "06a755b5ddb483a9da9f656f410ab7f9dde55e473c07fe046cb8dd1ca11c35a3",
+      "review": "3e13b59923c68cb800dff18ebaab08aa8defd8de1f562a9da25f606498f33729",
       "source": "0ffc1b762a2330793c26fce92ab3edb91008135662ef79cc0af8125f6d7ab4b3",
       "text": {
         "one": "{count} resultado",
-        "other": "Resultados: {count}"
+        "other": "{count} resultados"
       },
       "variables": [
         "count"
@@ -5002,9 +5563,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "20125958f67b7626fbed0307829e41dea4f631d82923292761226d1d690d6ed4",
+      "review": "7862b3a914162dbaa4fed858fdbea024ba9f4615d1048eb5223dd259a56da621",
       "source": "98c7061b9065afaa7a4e2838939fa449895f3602e95bfad874c9c29e89c2c351",
-      "text": "Pendientes",
+      "text": "Sin resolver",
       "variables": []
     },
     {
@@ -5013,11 +5574,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "84ab71ab6198c1583c8c171f83e9126778b07f13c2bf45015011f38bd34b77e0",
+      "review": "06804af5a2bd394009e615f8b42b7a76c010630c4b054abbb0ad37d1ce849daa",
       "source": "4f8feeb8239100d8a4c927c586c8997a17273e026a21856079fd56434d80f70a",
       "text": {
         "one": "Todas las categorías · {count} resultado",
-        "other": "Todas las categorías · Resultados: {count}"
+        "other": "Todas las categorías · {count} resultados"
       },
       "variables": [
         "count"
@@ -5029,11 +5590,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "f38b1d9551d59067c5e228135288096ad565a270eb5b68ab37a164a24e339a97",
+      "review": "46aa87a62c77000c8b90a6a317fc2ee89084fb7bc0f3a1bd4304746a2d29252e",
       "source": "0efbe30765621082fd6a1f8188a14478a0855708ff3029eccc336d3b392ba7ab",
       "text": {
         "one": "Sin límites de dificultad · {count} resultado",
-        "other": "Sin límites de dificultad · Resultados: {count}"
+        "other": "Sin límites de dificultad · {count} resultados"
       },
       "variables": [
         "count"
@@ -5045,11 +5606,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "a4ceff7ff50ff20c860123c9ea9845ff1941b71114bf8e8f54503b291273ca19",
+      "review": "88906f4513df0e5abc94c70ab747f227a4caab150cbdbf8401d49d85c30a1c6b",
       "source": "f8215c8121073954735d50ba6990aceb581d3c20e24ceab51a18d91af7edcfc8",
       "text": {
         "one": "Sin límite de altura · {count} resultado",
-        "other": "Sin límite de altura · Resultados: {count}"
+        "other": "Sin límite de altura · {count} resultados"
       },
       "variables": [
         "count"
@@ -5061,11 +5622,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "720e1d8c1ad6eb9f684ff10440a81365ad69b41abcab11f17f76b30ef2f06d2a",
+      "review": "e5b799dd93f46e449278db0bd60d8204814adf86fbd3af9eca29a62cefb91232",
       "source": "de3ac3dc9033f57f154bff08b56d3da64deb08638d398076990f44ca1c8badaf",
       "text": {
         "one": "Todos los modos · {count} resultado",
-        "other": "Todos los modos · Resultados: {count}"
+        "other": "Todos los modos · {count} resultados"
       },
       "variables": [
         "count"
@@ -5077,11 +5638,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "4a328d5cce45d7dccae5c26e594759bb3d7e6d93364efe60f2e0ac4bd0835cd8",
+      "review": "fb0215b98e866e4ee1e08985a6dc3249b18368e7a9960dfb945cfefb5bbab99b",
       "source": "d8b82e555d5b6c6753936974cac9051fff4c18782282cbcf8343e59292f2cfcc",
       "text": {
         "one": "Todos los estados · {count} resultado",
-        "other": "Todos los estados · Resultados: {count}"
+        "other": "Todos los estados · {count} resultados"
       },
       "variables": [
         "count"
@@ -5093,11 +5654,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "f5539bdd765e8a483fd4b25f140cdbd620fa943f59277a0f3c6e6ed6652ef8df",
+      "review": "c482b4980eea68912c50566d841b80627848cadea231b5bed91a3e1017ea9286",
       "source": "155925171c1d146443363714480687349e416789518047fd86cb691370acdda8",
       "text": {
         "one": "Sin límite de anchura · {count} resultado",
-        "other": "Sin límite de anchura · Resultados: {count}"
+        "other": "Sin límite de anchura · {count} resultados"
       },
       "variables": [
         "count"
@@ -5285,9 +5846,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9a7fed85b20b56cb854e5b3b84c00c77d16493993ae4ffdd0338c4fa7be03628",
+      "review": "ed580b3726ffff0688a63cbcfd6666cff5cf877d701a2f27aeb65e6b695fe282",
       "source": "15c5d2b0c9b14d20ca2f5035a981749894568b815494355add401cd689f99669",
-      "text": "Media",
+      "text": "Normal",
       "variables": []
     },
     {
@@ -5676,11 +6237,11 @@
       "kind": "ui",
       "origin": "ai",
       "plural": "count",
-      "review": "5ae52229e1fe952f48c531aebff0dd8265f4208d03204a8ebf003213cc8f5c17",
+      "review": "4e839891329b0ee56d5e4bc6c219cc8e258c7035f2bfca7da30c30436175ad39",
       "source": "dfa488ff67700184123c27b47c8180e40baebdd18e43a9d7d683c4dbc1bf6a68",
       "text": {
         "one": "{count} resultado · Resueltos: {solved} de {total}",
-        "other": "Resultados: {count} · Resueltos: {solved} de {total}"
+        "other": "{count} resultados · Resueltos: {solved} de {total}"
       },
       "variables": [
         "count",
@@ -5716,9 +6277,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8d6410f983f46b75b3c211145ca1a0640c3b2500a8fc00f5d5484a930856b18e",
+      "review": "179df16513e510ab2201d718e31cad6734c87d55cd121679eb6507711706c1d9",
       "source": "33dbeb78001b837842ef32866bb461f92bdd4883b977fbc83560d343ca813343",
-      "text": "Animaciones de celdas",
+      "text": "Animaciones de casillas",
       "variables": []
     },
     {
@@ -6043,9 +6604,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f13962b95317828dea8963208ae1ca89b76f4ddf9a611dd02628012d2942f768",
+      "review": "24aa9dce394c74d266b562ab9babed11df2dd6256a1144d5eb9a97a8dab2fc7a",
       "source": "004e8abafe6228adfaecf75e9f5d3ddc1a5154c41e5ef0f1f27cf63429fccbdc",
-      "text": "Ventana sin bordes",
+      "text": "Pantalla completa sin bordes",
       "variables": []
     },
     {
@@ -6255,9 +6816,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "7a2fee5e9630dd57afdc386de75cad9f291ec621965a1539a9f61f2b34433b7e",
+      "review": "db98aa971168a52b2ff8585245cc07de23eebd76b363e9a99f3a39c3df41d7a9",
       "source": "1f8ec2070c5e8b38188f8fd197c91b42707e627e6dc5037b3bfdabb36796db9d",
-      "text": "La vista de cuadrícula mantiene visible toda la cuadrícula. Las pistas largas se pueden desplazar individualmente. La vista completa muestra todas las pistas y puede requerir celdas más pequeñas.",
+      "text": "La vista de cuadrícula mantiene visible toda la cuadrícula. Las pistas largas se pueden desplazar individualmente. La vista completa muestra todas las pistas y puede requerir casillas más pequeñas.",
       "variables": []
     },
     {
@@ -6269,6 +6830,479 @@
       "review": "3c5513dd72080c2a65739dcc846902344ba8a49a183827b37a4e9dbc007380a1",
       "source": "9e60d14cdd86f75353da1e3a3fec7d3ee0d04a3c33c22292a1c2a4584a50e077",
       "text": "Vista del puzle",
+      "variables": []
+    },
+    {
+      "image": "680becd3f5c686f22bae106e5411dc2b9f517ea7b2aac2ae072710cec4ae2d5f",
+      "key": "ui.title.catalog",
+      "kind": "title",
+      "origin": "ai",
+      "plural": null,
+      "review": "45ca97ab12f169824bd9b4e88ab69472da73714f6051d49f9e3aa9c5481eb3f2",
+      "source": "6b7780452e108a373a66e468f98b24c1961634716757572d1b67f4cc20661827",
+      "text": "Catálogo de puzles",
+      "variables": []
+    },
+    {
+      "image": "b8b5734cc9c20f5bd2b280f0fc58a9fa05a78030e8626e7a8704c1c1019d6f0a",
+      "key": "ui.title.help",
+      "kind": "title",
+      "origin": "ai",
+      "plural": null,
+      "review": "61826f733be41a9bd4d6a8211947ade9a202686e7500af251ec43ba56ed302ff",
+      "source": "fddf07b21baf103df37e26e461a70f4b910c6e5b0882ad41d331e150cc105c56",
+      "text": "Ayuda",
+      "variables": []
+    },
+    {
+      "image": "f75b081659bb359d2dcc12dd936aa1556691676108d1495e3f632b9851c6c027",
+      "key": "ui.title.settings",
+      "kind": "title",
+      "origin": "ai",
+      "plural": null,
+      "review": "0e00bd33aaaa37a3a594fea633e6e29dbeb55ae5d9720ca6b543fac84422809b",
+      "source": "20e551248073c0f5a17f4565bc522ca12b1c9e55f1167e7d889428fe4cb8b73c",
+      "text": "Ajustes",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ahornsirup.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "d63b33041ad67c1980ae9349506231084374fb1a8717443fb638ed5a1dfe291f",
+      "source": "2d4a08af5219e79943c2275f5c0ec0ba389fcb839438bbfc1b19fc70c75f0643",
+      "text": "Sirope de arce",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-aitutaki-lagune.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "515bdb586e6438619df80d67999a297402bc386aaa2911c171ca6f9d5103d841",
+      "source": "918d3f658e275ce29b96c44fd12ceddf43374707ec6443ea346016854ef85ce6",
+      "text": "Laguna de Aitutaki",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-baba-jaga.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f42ccc7e67c861eb96bc10d19aaf88f946deb360877b81efc3d006c9232c4926",
+      "source": "50ea4f40f9afc059d0a89a0f8a92ac0eb64ec40b07478ba3b9a7f03e3b472970",
+      "text": "Baba Yagá",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-backgammon.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "daf7aa2ebaa3972d82a9d3eb9c640e253cab483d322701179cbda96b342aa3e2",
+      "source": "4e7b869a93aa80a4e7feda5ffec62f77af45f09b4563d6c914353476a9a265c9",
+      "text": "Backgammon",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-beutelteufel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "efb7b92e9dfb61b5986310b209c3ee4a0a4de658797bfa5cbe7d825a7f9fe70d",
+      "source": "c906690542aa12654c32c9a396320ba6c278f0de0c79a2465cb67fd52d0c24cd",
+      "text": "Diablo de Tasmania",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-caballito-de-totora.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "aa3b0818ed634c21c08f551293be114adc5144f0a114ec923f54f93cd8c9d435",
+      "source": "a569990a5bd788b80f7dce953ae26cc3e194151809271e232d25ab0c3f1b39f0",
+      "text": "Caballito de totora",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-david-lynch.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "09ea6d93a20c5a731504570e439c6ca57b09f535ba8415e0d4d75bc4b327f603",
+      "source": "6402fedb7daf2a0005608a20f2619420b1cad3f6a92cb3807aec066aaa0620ac",
+      "text": "David Lynch",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-drachenei.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ac05e73980dcda97b4c846539b11efe4c1cc48fcc0204b7679916c4dacc71dfa",
+      "source": "6efe2256baa36655bd82539a783517676e99e2c35f196ad78c0a49a34c5937d3",
+      "text": "Huevo de dragón",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eisbaer.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f7c5a5b0e906ad11324f28f4825a6f4640803eb90f0d8e97ce22299153891eb8",
+      "source": "7f8a0936c390e334107b15bf7b28531245afc0d2ca1958e4980d6ee12e4436e1",
+      "text": "Oso polar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-garuda.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "d6669545c419a703a9cd165d1717d34b31ef0dc7b037e1bebfde1b51e07d9c54",
+      "source": "bb43764a5ddf8be0dcc9ebd645a7a01b2501c45d630e1ee17d14379d6c6f1681",
+      "text": "Garuda",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-graupapagei.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f280a5befb4d0800b50f2145acab5972c561de427baf16703cbb82a0d0f6bb64",
+      "source": "476bfce815a7520231fd649738db985288cf4167a4ab6b269d83257a1380f8cf",
+      "text": "Loro gris africano",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-khanjar.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "3a907167617feb7e7426b0c4adb437ba2b390135e5a95166a518622f7525e2ae",
+      "source": "a10deea1618fcd9ac7cdb8e97c83856193243a9f4e5b40316a58a1c829dd223f",
+      "text": "Daga khanjar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-khao-soi.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "68b1096d9217cebce698bb1d72558cd6bcc65982f2563c9cbe281a1e07bcf08a",
+      "source": "7e3112cd2bb1a74a5b5b630cc6f4432537dceb3577669d1bcaee62810bd45332",
+      "text": "Khao soi",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-krauskopfpelikan.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f51bd0169babf366e9714c6465173d0ceb1e51a453701807299bb026a68d5405",
+      "source": "c1aad25893ba39526b5fb74d786e9c4c0702a22c58ad28c879d717440e766732",
+      "text": "Pelícano ceñudo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-kryokapsel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "2e7cdddd2b70a455cd9a896c82735982a0bf91ff996a187001d7799e1ddbb46b",
+      "source": "bc58316a1ae85013783a2825c9c1d224df4fd5bcb102f2c242e0b0d4c4869887",
+      "text": "Cápsula criogénica",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-lali.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "08c1dbd014b0a344eabe7f1a4802ceeaffe54089dcbce2376371a87bf69b858b",
+      "source": "80fb5f51bc5d7ba18f6cf4070645b52aef5f93b907e137290d45c82804133e44",
+      "text": "Tambor lali",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-lofoten-stockfisch.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0c530c552ba3682db4234a560c5c78111177e596904e1dd275790dfed612e9ca",
+      "source": "097a66bcb37da64fe7507084dc86258f45c465dda5103a64940f6146c895e180",
+      "text": "Bacalao seco de las Lofoten",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-lota.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "45e70ce129bd5088e7eadf3b57ea56786babbd29b7873442abd888f8d3f6fe8d",
+      "source": "a2c991c2fc52c2b6e774bd85454a65fc747238b8e9d4fb4de289e31901478785",
+      "text": "Vasija lota",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mapuche-kultrun.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "488f21a6d6e10d678fbb52a3acdc9164355a5a795ef4092879152938a4b1934f",
+      "source": "c70dc1cd5b21706c431dd465d208499f0b27630a753831a32c25920eb8f1af43",
+      "text": "Kultrún mapuche",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mark-twain.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "7392ff647f432fdc72e7a26b95c39cde276b0e7e35c375ce4278aa9210b75cf4",
+      "source": "f2ef94403108808a43f5d08dfbcf031513335668d9534a310a214bdd74ccc400",
+      "text": "Mark Twain",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-marula.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "04549ca0eb80528d53fba4fe950223e60c575e4acae8e1abb0b0d53416823f2e",
+      "source": "34effd685d911b7f4d9db838466cb79a9f55b55f5c34da32c908e3570aab37bd",
+      "text": "Marula",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mech.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "52e1127c4b449eb531260ccf6d9658fc7ddf34fa089048633a7509809d304eae",
+      "source": "8f025d161edfac8a63322f6f4c48b27078464ae73a51f481b683d9c8a0a8104c",
+      "text": "Mecha",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-meerjungfrau.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "db05b59ae7be318e8d1ef74a249c3efdd72266ba0feca90ee988fb66b71ba5b9",
+      "source": "c6e32bc4b911900884732d72927daefb108580f2ae85bee77ea4af1b1d5abee1",
+      "text": "Sirena",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mola.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "efb6d78872153ebd07e0d52b6416305e37ac362accef99e6af87209ae77cbe49",
+      "source": "06740e47d4e41d3e3ebaf35c095222c51a8f992e6a7c46ad95a81c88103c1cab",
+      "text": "Mola guna",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-morin-khuur.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "deab8e46c8fd6441c1c7a5a279b5948d9f4649a3163e8510e8756cda09d35b87",
+      "source": "2c4f1e54b18e7d5aacca424c06401732b40d7e57aa8ef50ea1e54435e7ea4e1d",
+      "text": "Violín mongol",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-olluco.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f7b0959f9863f35db5f3498becc8624a50cc2fc8c4ceb43f752a354dbbd26488",
+      "source": "8127e83f7c9f27a1d557f87bb84a4adbf7bf726593d68cd3465e13a50ab51dcb",
+      "text": "Olluco",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-phoenix.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "efc30c4d58e8fdbbf89a11ca27dc02674b0edea89fb4659932f6a5843c4fb8fb",
+      "source": "15f9d1199ff7be66715ffec5e6ec4d78e64f629b9adc56e9b6eb08040bf3077c",
+      "text": "Fénix",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-pilzhaus.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "985064f0f5719a715570969d0555583f7c37c2e0464b3a1daa49027e38810f1e",
+      "source": "cfe5458b0b2f53feb6f73642b59a00b1e5a25bb68f444b48c90c8548416cc6c9",
+      "text": "Casa seta",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-plitvicer-wasserfaelle.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "b130ca029250b854fda967e325d3eafb173e3286ae37cf4cf9500d5098fee8b9",
+      "source": "63a591679147e9b7062a2d39826f868a008cf1b074de074049f5c79eef5efc60",
+      "text": "Cascadas de Plitvice",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-poutine.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "daf73c5b51718079e650f0183ee02fc318ce44f18366098e6f60f91477cb5735",
+      "source": "8d90bb84395517df42eaea1345fc6be766e43f3d41f8f6381935e19067e14701",
+      "text": "Poutine",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-rangoli.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "9ca2e4cd002ebd8031382cc9d2c613e2d35d17035fed11ffaaa362d795afb37a",
+      "source": "ddfd5f20f7ad168a58979200a08be6ac3eeb9b8567da878d38e17a2fc56ba902",
+      "text": "Rangoli",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-raumjaeger.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "3450b916489fdca85b0641acb384c1ab2bf56918863e010b6bf4fa9f898373cd",
+      "source": "abaff351795b7534618d6ac2273b7753aad80aebe0c03652efa759537099d783",
+      "text": "Caza espacial",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-sandkatze.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "c72ce39b88bd8488ca105fbce55534cefff05d77edd052d924b14671588bfaae",
+      "source": "f8f9d9230acee4e3760ee5cb4304e1ec7e8b403cacdef9359e88a801513693fd",
+      "text": "Gato de las arenas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-sorgenpuppe.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "88a84901263f8d09684467333b836bcf387485bc8fde82ab3941e0f3b31ce9ce",
+      "source": "abe84f92c0d0c960eef07ea724925fa183b632b91c555c3c09c7fe5421f4be14",
+      "text": "Muñeca quitapenas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-tibetische-gebetsfahnen.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "62556625a0bb19383fffaaece780bc40e20e1d3bf4d6fb4e882ec4c180633d39",
+      "source": "e91c331c1fc0ab20f6e808a94073600b306fd28efe9ae0e1ea68bb842e14a2f5",
+      "text": "Banderas de oración tibetanas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-tres-leches-kuchen.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "8dc6e03bbec3f4abc62de74abeddc7036392ccfb79730a461d4a5f6aa7a9dd08",
+      "source": "e870cf9f487077d3b63d40a822fbd26f91df60d32c95fbea314ca2075b039a44",
+      "text": "Pastel de tres leches",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-umm-kulthum.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "dfc03c90908f5a2236d724d86ff31e1cba87417cbccbf4ca9a95d716ec4e1641",
+      "source": "8087393866b7287f0c2bda9abd0ba9f7a587355d69c472f0e51bfa043aa38870",
+      "text": "Umm Kulthum",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-venusfliegenfalle.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0ec2fa2e2e5116f6602aa498aeb5617cd2eab8f3b61c3220768173edbff6f3d5",
+      "source": "1c9b84d33bcb0e6c14231ee9d8e56346b2721cce43c6a02b3c0a67d863f48b37",
+      "text": "Venus atrapamoscas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zauberhut.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f94589f3747aab05f7d7c6cd54e71c658bbfea13d4c43f333d65747ceaeedb65",
+      "source": "e0e963dfafda4fc70f96529bbaa87a5dfde1350b5356b28eeeb27b4f3c5028be",
+      "text": "Sombrero de mago",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zwergspitz.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0471d10b638be5285880c56c6d02fbcbe8debbdc274ca504e4f0f36290be1dc2",
+      "source": "379d06d1bf96a0f2d41a198c71a7e0a9b9bee3cbb012b64be98b9d6d235c1546",
+      "text": "Pomerania",
       "variables": []
     }
   ],

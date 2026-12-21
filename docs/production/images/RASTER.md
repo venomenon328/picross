@@ -2,7 +2,7 @@
 
 Dokument-ID: `image-raster`
 Status: `active`
-Stand: 17.11.2026 · Kriterien: `Q-R01`, `Q-R02`, `Q-R03`, `Q-R04`
+Stand: 21.12.2026 · Kriterien: `Q-R01`, `Q-R02`, `Q-R03`, `Q-R04`
 
 Normwörter und Geltung: [Bildverträge](README.md). Prüfzeitpunkt, Methode und
 Einzelurteile: [Qualität §3.3](../PUZZLE_QUALITY.md#33-tatsächliches-raster).
@@ -11,6 +11,7 @@ Import, harte Logik-/Formatregeln und Korrekturbudgets: [Schritt 3](../authoring
 ## RS-01 Diskrete Abstraktion
 
 - MUSS: das Raster aus der freigegebenen Motivvorlage ableiten; Hauptform, Perspektive und Identität bleiben als Stilisierung desselben Motivs erkennbar.
+- DARF: [aktiviert](../cards/SCHRITT_3.md#aktivierter-ablauf-62) zwei Direktentwürfe aus dem Abschlussbild ableiten.
 - MUSS: ausschließlich exakte diskrete Zellwerte verwenden. Textur, Glättung und Zwischenfarben einer Vorschau sind keine weiteren Zellzustände.
 - MUSS: ein Farbraster auch ohne Reveal als Bild erkennbar gestalten.
 - DARF: bei Mono stärker abstrahieren; die farbige Enthüllung darf zusätzliche Klarheit schaffen.

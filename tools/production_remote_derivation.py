@@ -16,7 +16,8 @@ def same_design(left, right):
 def duplicate(job, definition, root):
     for candidate in job['rasters']:
         other = io.json_bytes(bound_bytes(root, candidate['definition']), 2 * current.LIMIT)
-        if same_design(definition, other):
+        if (current.raster_inputs.matrix_key(definition) == current.raster_inputs.matrix_key(other)
+                if current.raster_inputs.active(job) else same_design(definition, other)):
             return candidate['id']
     return None
 
@@ -49,12 +50,13 @@ def diagnose(change, puzzle, proof):
     return result
 
 
-def reserve(job, *, search):
+def reserve(job, *, search, change=None):
     used, limits = job['budgets']['used'], job['budgets']['limits']
     used['raster_candidates'] = max(used['raster_candidates'], len(job['rasters']))
     require(used['raster_candidates'] < limits['raster_candidates'], 'Candidate budget exhausted')
     if search:
         require(used['repair_rounds'] < limits['repair_rounds'], 'Repair rounds exhausted')
+        current.raster_inputs.check_round(job, change or {}, used['repair_rounds'] + 1)
         used['repair_rounds'] += 1
     used['raster_candidates'] += 1
 
@@ -167,7 +169,15 @@ def palette_plan(job, change, raw, definition, root, option, mask):
         view.update(save='unregistered')
     binding = digest(['pw-palette/v1', main, job, dict(change, plan_sha256=None), before, after])
     require(change['plan_sha256'] in (None, binding), 'Stale palette preview')
+    if current.raster_inputs.active(job):
+        for point in row_origin_points(job, change['source']['candidate']):
+            x, y = point['x'], point['y']
+            require(target['solution'][y][x] == point['value'], 'Protected origin role changed')
     return {'id': key, 'plan_hash': binding, 'before': before, 'after': after}
+
+
+def row_origin_points(job, candidate):
+    return next(row['origin']['protected'] for row in job['rasters'] if row['id'] == candidate)
 
 
 def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
@@ -196,6 +206,10 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
         if 'findings' in draft:
             draft['findings'] = [r for r in draft['findings'] if (r['target'], r['criterion']) != (row['id'], 'Q-H03')]
         stage_raster(job, row, certified, output, scratch, files)
+        if 'origin' in row:
+            data = row['origin']  # PW-RASTER-B: same cells, re-sealed evidence hashes.
+            row['origin'] = current.raster_inputs.origin(draft, row, data['kind'], data['option'], data['palette'],
+                                                         data['protected'], parent=data['parent'], palette_change=data.get('palette_change'))
         draft['state'] = 'raster_review'
         return {**result, 'candidate': row['id'], 'proof_status': certified['status'], 'certified': certified['certified']}
     options = job['parameters']['approved']
@@ -226,11 +240,13 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
                     'rectangle': rectangle, 'parameters_sha256': digest(option)}
             if change['edits']:
                 crop['edits'] = change['edits']
-    reserve(draft, search=op == 'repair')
+    reserve(draft, search=op == 'repair', change=change)
     if op == 'repair':
         plan = {k: change[k] for k in ('source', 'profile', 'mask_sha256', 'config')}
         if 'region' in change:
             plan['region'] = sorted(change['region'])
+        if 'hypothesis' in change:
+            plan['hypothesis'] = change['hypothesis']
         plan_hash = digest(plan)
         require(row.get('last_repair', {}).get('plan') != plan_hash, 'This repair plan has already run')
         require(proof['status'] in ('stalled', 'aborted'), 'Repair requires an unresolved current proof')
@@ -286,6 +302,25 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
     require(all(item['path'].casefold() not in occupied for item in files), 'Correction payload path occupied')
     if job['selected']['raster'] is not None:
         reopen_raster(draft)
+    if current.raster_inputs.active(draft):
+        # PW-RASTER-B: a correction is its own successor; the bound source stays an offer.
+        require('origin' in row, 'Correction source lacks a bound origin')
+        data, protected_points = row['origin'], row['origin']['protected']
+        if crop:
+            left, top = crop['rectangle'][:2]
+            protected_points = [dict(point, x=point['x'] - left, y=point['y'] - top) for point in protected_points]
+        palette_change = None
+        palette = data['palette']
+        if op == 'palette':
+            palette = current.raster_inputs.flow_palette(next_def)
+            palette_change = {'source_palette': data['palette'], 'target': change['target'], 'mask': mask['cells'],
+                              'mask_sha256': change['mask_sha256'], 'approved': option,
+                              'feature_cells': change.get('feature_cells'),
+                              'pinned': next(d for d in job['decisions'] if d['scope'] == 'motif').get(
+                                  'crop_protection', {}).get(row['definition']['sha256'])}
+        successor['origin'] = current.raster_inputs.origin(
+            draft, successor, 'correction', data['option'], palette, protected_points,
+            parent={'id': row['id'], 'definition_sha256': row['definition']['sha256']}, palette_change=palette_change)
     draft['rasters'].append(successor)
     draft['state'] = 'raster_review'
     return {**result, 'candidate': successor['id'], 'proof_status': certified['status'], 'certified': certified['certified']}

@@ -512,11 +512,14 @@ class RemoteTests(unittest.TestCase):
             with self.assertRaisesRegex(remote.RequestBlocked, 'AGENTS.md'):
                 worker.check()
 
-    def choice_request(self, *, multiple=False):
+    def choice_request(self, *, multiple=False, flow=False):
         f = self.f
         f.job['test_only'] = False
         if multiple:
             f.job = current.upgrade(f.job)
+        if flow:  # PW-RASTER-B: a new order's record carries the marker and the new limits.
+            f.job['raster_flow'] = current.raster_inputs.FLOW
+            f.job['budgets']['limits'] = dict(current.raster_inputs.LIMITS)
         f.job['assets'] = [f.asset('reveal-a', 'reveal')]
         f.job['state'] = 'reveal_review'
         f.publish()
@@ -1473,6 +1476,205 @@ class RemoteTests(unittest.TestCase):
             from tools import production_remote_steps as steps
             steps.sweep({'job': self.job, 'input': {'sweep': sweep}}, legacy, f.root, f.work)
 
+    def test_flow_six_plus_two_screening_and_choice(self):
+        """PW-RASTER-B: sweep and direct drafts share the first round; only a current Geeignet is offered."""
+        from PIL import Image
+        from tools import production_remote_steps as steps
+        inputs = current.raster_inputs
+        f = self.f
+        first = self.execute(self.choice_request(multiple=True, flow=True))['work']
+        approved = pw.bound_record(self.read_record(first, self.job), self.job)
+        self.assertTrue(inputs.active(approved))
+        motif = current.findings.subjects(approved)[approved['selected']['motif']]['file']
+        reveal = current.findings.subjects(approved)[approved['selected']['reveal']]['file']
+        palette = [{'id': 'ink', 'rgb': '#202020'}]
+        template = {'source_id': 'motif', 'origin': 'fixture', 'rights': 'fixture', 'briefing': 'synthetic',
+                    'working_mode': 'faithful', 'background': '#ffffff', 'alpha_below': 1, 'palette': palette}
+        sweep = {'motif_sha256': motif['sha256'], 'template': template, 'profile': 'line', 'count': 6, 'prefix': 'sw1'}
+        swept = self.execute(self.req('step3', first, {'sweep': sweep}))
+        record = pw.bound_record(self.read_record(swept['work'], self.job), self.job)
+        rows = [r for r in record['rasters'] if r['id'].startswith('sw1-')]
+        self.assertTrue(1 <= len(rows) <= 6)
+        self.assertEqual({r['origin']['kind'] for r in rows}, {'sweep'})
+        self.assertEqual(record['budgets']['used']['raster_candidates'], len(rows))
+        self.assertEqual(current.projection(record, self.read_record(swept['work'], self.job))['offers'], [])
+        self.assertIn('screening-sheet', swept['next'])
+
+        anchor = [{'feature': 'Obere Kante', 'x': 0, 'y': 0, 'value': 1}]
+        wedge = [[1, 1, 1, 1, 1], [0, 1, 1, 1, 0], [0, 0, 1, 0, 0]]
+        ring = [[1, 1, 1, 1], [1, 0, 0, 1], [1, 0, 0, 1], [1, 1, 1, 1]]
+        direct = {'reveal_sha256': reveal['sha256'], 'option': 0, 'palette': palette, 'profile': 'line',
+                  'drafts': [{'id': 'ki1', 'label': '5 × 3 · Keil', 'cells': wedge, 'protected': anchor},
+                             {'id': 'ki1b', 'label': '5 × 3 · Keil', 'cells': wedge, 'protected': anchor}]}
+        for invalid in ({'drafts': []}, {'option': 8}, {'profile': 'any'}, {'reveal_sha256': 'x'},
+                        {'drafts': [direct['drafts'][0]] * 2}, {'drafts': [{**direct['drafts'][0], 'extra': 1}]}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                remote.request(self.req('step3', swept['work'], {'direct': {**direct, **invalid}}))
+        req = self.req('step3', swept['work'], {'direct': direct})
+        with patch.dict(direct, reveal_sha256=motif['sha256']), self.assertRaisesRegex(ValueError, 'reveal bytes changed'):
+            self.execute(req)
+        result = self.execute(req)
+        self.assertEqual([(r['id'], r['started']) for r in result['direct']], [('ki1', True), ('ki1b', True)])
+        self.assertIn('Duplicate', result['direct'][1]['error'])
+        # Lost response: the identical request confirms the publication without a second charge.
+        self.assertEqual(self.execute(req)['work'], result['work'])
+        record = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        self.assertEqual(record['budgets']['used']['raster_candidates'], len(rows) + 2)
+        # Zero hit: a draft that fails its input checks is no started attempt and publishes nothing.
+        moved = [{'feature': 'Obere Kante', 'x': 0, 'y': 2, 'value': 1}]
+        nothing = self.execute(self.req('step3', result['work'], {'direct': {**direct, 'drafts': [
+            {'id': 'ki9', 'label': '5 × 3 · Keil', 'cells': wedge, 'protected': moved}]}}))
+        self.assertEqual((nothing['status'], nothing['direct'][0]['started']), ('no-op', False))
+        self.assertEqual(git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job), result['work'])
+        second = self.req('step3', result['work'], {'direct': {**direct, 'drafts': [
+            {'id': 'ki2', 'label': '4 × 4 · Ring', 'cells': ring, 'protected': anchor}]}})
+        result = self.execute(second)
+        record = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        self.assertEqual(inputs.sources(record), {'sweep': len(rows), 'direct': 2, 'correction': 0})
+        self.assertEqual(record['budgets']['used']['raster_candidates'], len(rows) + 3)
+        with self.assertRaisesRegex(ValueError, 'Too many direct drafts|capacity'):
+            self.execute(self.req('step3', result['work'], {'direct': {**direct, 'drafts': [
+                {'id': 'ki3', 'label': '4 × 4 · Ring', 'cells': ring, 'protected': anchor}]}}))
+        work = result['work']
+        record = pw.bound_record(self.read_record(work, self.job), self.job)
+
+        # One contact sheet: the original reveal beside every exact raster of both routes.
+        read = self.req('inspect', work, {'items': [{'role': 'screening-sheet', 'candidate': 'ki1'}]},
+                        format=delivery.WIRE_V2)
+        (spec,), missing = delivery.resolve_sources(read, record)
+        self.assertEqual((spec['derive'], missing), ('screening-sheet', []))
+        self.assertEqual(spec['source']['sha256'], reveal['sha256'])
+        self.assertEqual([m['candidate'] for m in spec['members']], [r['id'] for r in record['rasters']])
+        staged = f.work / 'screening-sheet'
+        inspect.stage(read, record, delivery.context(read, 'b' * 40, 42, 1, 40, 1), staged,
+                      lambda ref: self.fixture.assets[ref['asset']['asset_id']], lambda: None)
+        with Image.open(staged / spec['file']) as image:
+            self.assertEqual(image.format, 'PNG')
+
+        def verdict(row, outcome):
+            return {'candidate': row['id'], 'definition_sha256': row['definition']['sha256'],
+                    'preview_sha256': row['preview']['sha256'], 'outcome': outcome}
+        ki1, = [r for r in record['rasters'] if r['id'] == 'ki1']
+        others = [r for r in record['rasters'] if r['id'] != 'ki1']
+        screening = {'verdicts': [verdict(ki1, 'Geeignet')] + [verdict(r, 'Korrekturbedarf') for r in others[:1]]
+                     + [verdict(r, 'Verwerfen') for r in others[1:]],
+                     'actor': 'Synthetic AI screening', 'timestamp_utc': '2026-12-21T10:00:00Z'}
+        with self.assertRaisesRegex(ValueError, 'Unknown screening outcome'):
+            remote.request(self.req('step3', work, {'screening': {**screening, 'verdicts': [verdict(ki1, 'gut')]}}))
+        with self.assertRaisesRegex(ValueError, 'publishes no new original'):
+            remote.request(dict(self.req('step3', work, {'screening': screening}), format=delivery.WIRE_V2,
+                                delivery=[{'role': 'preview', 'candidate': 'ki1'}]))
+        screened = self.execute(self.req('step3', work, {'screening': screening}))
+        self.assertEqual(screened['screening']['ki1'], 'Geeignet')
+        record = pw.bound_record(self.read_record(screened['work'], self.job), self.job)
+        self.assertEqual(record['budgets'], pw.bound_record(self.read_record(work, self.job), self.job)['budgets'])
+        offers = current.projection(record, self.read_record(screened['work'], self.job))['offers']
+        self.assertEqual([o['id'] for o in offers], ['ki1'])
+        work = screened['work']
+
+        def definition(row):
+            return io.json_bytes(self.fixture.assets[row['definition']['asset']['asset_id']], 2 * current.LIMIT)
+
+        def select(row, at):
+            source = {'candidate': row['id'], 'revision': 1, 'definition_sha256': row['definition']['sha256'],
+                      'matrix_sha256': remote.digest(definition(row)['solution']), 'proof_sha256': row['proof'] and row['proof']['sha256'],
+                      'motif_sha256': motif['sha256'], 'parameters_sha256': remote.digest(record['parameters']['approved'])}
+            return self.req('step3', at, {'select': {'source': source, 'finding_decisions': [], 'declaration': {
+                'actor': 'PW-Nutzer', 'statement': 'Wahl von ' + row['id'], 'timestamp_utc': '2026-12-21T11:00:00Z'}}})
+
+        # A sweep raster uses the same palette operation, even with no direct anchors.
+        from tools import production_remote_raster as operations
+        sweep_row = next(r for r in record['rasters'] if r['origin']['kind'] == 'sweep')
+        data = definition(sweep_row)
+        basis = operations.source_binding(record, sweep_row, data)
+        mask = [[False]*data['width'] for _ in range(data['height'])]
+        mask[0][0] = True
+        recolor = dict(source=basis, output='sweep-rgb', label='Sweep RGB', rationale='Synthetic palette correction',
+                       profile='line', cells=mask, feature_cells=[dict(feature='Obere Kante', cells=[[0, 0]])],
+                       mask_sha256=io.checksum(current.encoded(dict(before_sha256=basis['definition_sha256'],
+                                                                    motif_sha256=basis['motif_sha256'], cells=mask))),
+                       expected_palette=data['palette'], plan_sha256=None,
+                       target=dict(colors=['#665522'], mapping=[1], cells=[], matrix=None))
+        preview = self.execute(self.req('step3', work, {'palette': recolor}))
+        self.assertEqual(preview['work'], work)
+        recolored = self.execute(self.req('step3', work, {'palette': dict(recolor, plan_sha256=preview['palette']['plan_hash'])}))
+        work = recolored['work']
+        record = pw.bound_record(self.read_record(work, self.job), self.job)
+        successor = current.findings.subjects(record)['sweep-rgb']
+        self.assertEqual(successor['origin']['parent']['id'], sweep_row['id'])
+        self.assertEqual(inputs.screening_state(record, successor), 'fehlt')
+        self.assertIn(sweep_row, record['rasters'])
+
+        held = others[0]
+        for row, ready in ((held, False), (ki1, True)):
+            review = {'candidate': row['id'], 'definition_sha256': row['definition']['sha256'],
+                      'preview_sha256': row['preview']['sha256'], 'ready': ready, 'observations': [],
+                      'review': fixtures.judgment(current.CRITERIA['raster'])}
+            work = self.execute(self.req('step3', work, {'assessment': review}))['work']
+        if held['proof']:
+            with self.assertRaisesRegex(ValueError, 'suitable screening'):
+                self.execute(select(held, work))
+        chosen = self.execute(select(ki1, work))
+        record = pw.bound_record(self.read_record(chosen['work'], self.job), self.job)
+        self.assertEqual((record['selected']['raster'], record['state']), ('ki1', 'background_review'))
+        self.assertTrue(inputs.active(record))
+        with self.assertRaisesRegex(ValueError, 'Expected open activated raster offers'):
+            steps.screening(self.req('step3', chosen['work'], {'screening': screening}), record, f.root, f.work)
+
+        # B-02: the activation and palette paths must compose on the actual remote writer.
+        from tools import production_remote_raster as operations
+
+        def palette_change(at, candidate, output, rgb):
+            j = pw.bound_record(self.read_record(at, self.job), self.job)
+            row = current.findings.subjects(j)[candidate]
+            data = definition(row)
+            basis = operations.source_binding(j, row, data)
+            mask = [[False]*data['width'] for _ in range(data['height'])]
+            mask[0][0] = True
+            return dict(source=basis, output=output, label=output, rationale='Synthetic RGB correction',
+                        profile='line', cells=mask, feature_cells=[dict(feature='Obere Kante', cells=[[0, 0]])],
+                        mask_sha256=io.checksum(current.encoded(dict(before_sha256=basis['definition_sha256'],
+                                                                     motif_sha256=basis['motif_sha256'], cells=mask))),
+                        expected_palette=data['palette'], plan_sha256=None,
+                        target=dict(colors=[rgb], mapping=[1], cells=[], matrix=None))
+
+        at = chosen['work']
+        change = palette_change(at, 'ki1', 'rgb', '#884422')
+        preview = self.execute(self.req('step3', at, {'palette': change}))
+        self.assertEqual(preview['work'], at)
+        update = dict(change, plan_sha256=preview['palette']['plan_hash'])
+        req = self.req('step3', at, {'palette': update})
+        result = self.execute(req)
+        self.assertTrue(result['certified'])
+        self.assertEqual(self.execute(req)['work'], result['work'])
+        after = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        self.assertIsNone(after['selected']['raster'])
+        self.assertEqual(after['rasters'][0], record['rasters'][0])
+        rgb = after['rasters'][-1]
+        self.assertEqual(rgb['origin']['kind'], 'correction')
+        self.assertEqual(rgb['origin']['parent']['id'], 'ki1')
+        self.assertEqual(inputs.screening_state(after, rgb), 'fehlt')
+        self.assertEqual(after['budgets']['used']['raster_candidates'], record['budgets']['used']['raster_candidates'] + 1)
+        self.assertEqual(after['budgets']['used']['repair_rounds'], record['budgets']['used']['repair_rounds'])
+        at = result['work']
+        declaration = dict(actor='Synthetic reviewer', timestamp_utc='2026-12-21T11:00:00Z', statement='Renewed choice')
+        selected_source = operations.source_binding(after, rgb, definition(rgb))
+        select_rgb = dict(source=selected_source, declaration=declaration, finding_decisions=[])
+        with self.assertRaisesRegex(ValueError, 'suitable screening'):
+            self.execute(self.req('step3', at, {'select': select_rgb}))
+        for judgment in ('Verwerfen', 'Geeignet'):
+            at = self.execute(self.req('step3', at, {'screening': {**screening, 'verdicts': [verdict(rgb, judgment)]}}))['work']
+            if judgment == 'Verwerfen':
+                with self.assertRaisesRegex(ValueError, 'suitable screening'):
+                    self.execute(self.req('step3', at, {'select': select_rgb}))
+        review = dict(candidate='rgb', definition_sha256=rgb['definition']['sha256'], preview_sha256=rgb['preview']['sha256'],
+                      ready=True, observations=[], review=fixtures.judgment(current.CRITERIA['raster']))
+        at = self.execute(self.req('step3', at, {'assessment': review}))['work']
+        at = self.execute(self.req('step3', at, {'select': select_rgb}))['work']
+        after = pw.bound_record(self.read_record(at, self.job), self.job)
+        self.assertEqual(after['selected']['raster'], 'rgb')
+        self.assertEqual([r['id'] for r in after['rasters']], ['ki1', 'rgb'])
+
     def test_bound_raster_product_ci_recovery_and_retirement(self):
         self.exercise_step5('pw-remote-v1')
 
@@ -2371,6 +2573,54 @@ class RemoteTests(unittest.TestCase):
         (files / 'background.png').write_bytes(b'different')
         with self.assertRaisesRegex(ValueError, 'member length|member bytes'):
             verify(pack())
+
+
+class FlowBudgetTests(unittest.TestCase):
+    """PW-RASTER-B: cumulative attempts and rounds in the remote derivation reserve."""
+    def test_rounds_and_attempts(self):
+        from tools.production_remote_derivation import reserve
+        def job(used, rounds, flow=True):
+            value = {'rasters': [], 'budgets': {'limits': dict(current.raster_inputs.LIMITS),
+                     'used': {'raster_candidates': used, 'repair_rounds': rounds, 'image_corrections': 0}}}
+            if flow:
+                value['raster_flow'] = current.raster_inputs.FLOW
+            return value
+        for used in (18, 19):
+            value = job(used, 0)
+            reserve(value, search=False)
+            self.assertEqual(value['budgets']['used']['raster_candidates'], used + 1)
+        with self.assertRaisesRegex(ValueError, 'Candidate budget exhausted'):
+            reserve(job(20, 0), search=False)
+        hypothesis = {'hypothesis': 'Lasche oben schließen'}
+        value = job(0, 2)
+        with self.assertRaisesRegex(ValueError, 'new hypothesis'):
+            reserve(value, search=True, change={})
+        for rounds in (2, 3):
+            value = job(0, rounds)
+            reserve(value, search=True, change=hypothesis)
+            self.assertEqual(value['budgets']['used']['repair_rounds'], rounds + 1)
+        with self.assertRaisesRegex(ValueError, 'Reserve round'):
+            reserve(job(0, 4), search=True, change=hypothesis)
+        value = job(0, 4)
+        reserve(value, search=True, change={**hypothesis, 'reserve': True})
+        self.assertEqual(value['budgets']['used'], {'raster_candidates': 1, 'repair_rounds': 5, 'image_corrections': 0})
+        with self.assertRaisesRegex(ValueError, 'Repair rounds exhausted'):
+            reserve(job(0, 5), search=True, change={**hypothesis, 'reserve': True})
+        legacy = job(0, 2, flow=False)
+        reserve(legacy, search=True, change={})
+        with self.assertRaisesRegex(ValueError, 'activated'):
+            reserve(job(0, 2, flow=False), search=True, change=hypothesis)
+        from tools.production_remote_raster import validate
+        source = {'candidate': 'a', 'revision': 1, **{k: '0' * 64 for k in ('definition_sha256', 'matrix_sha256',
+                  'proof_sha256', 'motif_sha256', 'parameters_sha256')}}
+        config = {'max_changes': 2, 'max_steps': 10, 'max_candidates': 4, 'search_seconds': 1, 'final_seconds': 1,
+                  'search_lines': 10, 'final_lines': 10, 'seed': 1, 'order': 'seeded-frontier-v1', 'operators': ['single-cell']}
+        repair = {'source': source, 'cells': [[False]], 'mask_sha256': '0' * 64, 'output': 'b',
+                  'label': 'Korrektur von a · Lasche', 'profile': 'line', 'rationale': 'Synthetic',
+                  'config': config, 'extra_changes_reason': None}
+        validate({'repair': {**repair, 'hypothesis': 'Lasche', 'reserve': True}})
+        with self.assertRaisesRegex(ValueError, 'Reserve round must be explicit'):
+            validate({'repair': {**repair, 'reserve': False}})
 
 
 class RequestRefTests(unittest.TestCase):
