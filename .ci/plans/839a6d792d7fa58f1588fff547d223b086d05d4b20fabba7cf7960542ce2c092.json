@@ -31,6 +31,11 @@
       "path": "game/tests/hz_b_cases.gd",
       "disposition": "change-scoped",
       "reason": "Verify expanded icon inventory and native dimensions"
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Check every registered language ID in order in empty and invalid catalogs, retaining the built-in label and icon assertions."
     }
   ],
   "core_change": null,
