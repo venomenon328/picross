@@ -222,9 +222,9 @@ def validate(job):
     for raster in job['rasters']:
         optional = {'crop_diagnosis'} if structured and 'crop_diagnosis' in raster else set()
         repair_result = {'last_repair'} & raster.keys()
-        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result | ({'origin', 'screening'} & raster.keys()))
+        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result | ({'origin', 'screening', 'correction_basis'} & raster.keys()))
         ap.require('origin' in raster or not raster_inputs.active(job), 'Activated raster flow requires a bound origin')
-        ap.require('screening' not in raster or 'origin' in raster, 'Screening requires a bound origin')
+        ap.require(not ({'screening', 'correction_basis'} & raster.keys()) or 'origin' in raster, 'Screening or basis requires a bound origin')
         if repair_result:
             last = exact_keys(raster['last_repair'], {'plan', 'definition_sha256', 'outcome', 'reason', 'candidates', 'proposals'})
             ap.sha(last['plan'])
@@ -503,6 +503,9 @@ class Checked:
         role = item.get('role', 'raster')
         rows = [r for r in self.job['findings'] if r['target'] == item['id']]
         technical = list(missing)
+        if 'correction_basis' in item:
+            missing.append('Historische Korrekturgrundlage, kein Angebot')
+            technical.append('Historische Korrekturgrundlage, kein Angebot')
         if 'origin' in item:
             if raster_inputs.active(self.job):
                 missing.extend(raster_inputs.screening_missing(self.job, item))
@@ -536,6 +539,8 @@ class Checked:
                    before['reveal'] == definition['reveal'], 'Crop needs the earlier original and a fresh compatible definition')
         options = {digest(p): (i, p) for i, p in enumerate(self.job['parameters']['approved'])
                    if p.get('format') in raster_parameters.FORMATS}
+        if 'correction_basis' in raster:
+            options[digest(raster['correction_basis'])] = (raster['origin']['option'], raster['correction_basis'])
         ap.require(crop['parameters_sha256'] in options, 'Crop diagnosis belongs to stale parameters')
         index, option = options[crop['parameters_sha256']]
         len(definition['palette'])  # a palette is required
@@ -808,11 +813,30 @@ def check_transition(previous, job, *, correction=None):
                 resealed = (raster_inputs.active(job) and prior['definition'] == raster['definition']
                             and prior['preview'] == raster['preview'] and raster_inputs.resealed(old, new))
                 ap.require(old == new or resealed, 'Cannot replace raster origin')
+                if raster_inputs.active(job) and prior.get('screening') and old['context'] != new['context']:
+                    ap.require(not raster.get('screening') or raster['screening'].get('invalidated') is True,
+                               'Context transition must invalidate the previous screening')
+                old_basis, new_basis = prior.get('correction_basis'), raster.get('correction_basis')
+                if old_basis != new_basis:
+                    ap.require(previous['parameters']['approved'] != job['parameters']['approved']
+                               and ((old_basis is None and new_basis == previous['parameters']['approved'][old['option']])
+                                    or (old_basis is not None and new_basis is None)),
+                               'Historical basis changes require actual corridor approval')
+            elif 'correction_basis' in raster:
+                raise ValueError('Historical correction basis requires a prior row')
             elif raster.get('origin', {}).get('kind') == 'correction':
                 parent = raster['origin']['parent']
                 source = old_rasters.get(parent['id'])
                 ap.require(source and source['definition']['sha256'] == parent['definition_sha256'],
                            'Expected existing correction basis')
+                change = raster['origin'].get('palette_change')
+                if change is not None:
+                    pinned = next(d for d in job['decisions'] if d['scope'] == 'motif').get(
+                        'crop_protection', {}).get(source['definition']['sha256'])
+                    ap.require(change['approved'] == job['parameters']['approved'][raster['origin']['option']]
+                               and change['pinned'] == pinned and not raster['review'] and not raster['exceptions'] and 'screening' not in raster
+                               and not any(r['target'] == raster['id'] for r in job['findings']),
+                               'New palette successor needs fresh evidence and current approval')
             for exception in raster['exceptions']:
                 if exception['criterion'] == 'frame' and 'candidate_id' not in exception:
                     def legacy_frame(e):
@@ -1192,7 +1216,9 @@ def compact(job):
         if selected is not None:
             result['assets']=[a for a in result['assets'] if a['role']!=role or a['id']==selected]
     if result['selected']['raster'] is not None:
-        result['rasters']=[r for r in result['rasters'] if r['id']==result['selected']['raster']]
+        keep = (raster_inputs.lineage(result['rasters'], result['selected']['raster'])
+                if raster_inputs.active(result) else {result['selected']['raster']})
+        result['rasters']=[r for r in result['rasters'] if r['id'] in keep]
     if result['format'] in findings.FORMATS:
         keep = set(findings.subjects(result)) | {findings.COMBINATION}
         result['findings'] = [r for r in result['findings'] if r['target'] in keep]

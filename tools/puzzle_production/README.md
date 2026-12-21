@@ -322,7 +322,7 @@ preview = run(change)["palette"]
 html = editor_cli.palette_paper(preview)
 ```
 
-Show the self-contained HTML and the assessment before applying. To add a third color, append its RGB and assign e.g. `cells=[dict(row=1,column=5,id=3)]` on a permitted cell. To merge that third ID back into 1 use two colors and `mapping=[1,2,1]`. Rebuild the preview on any change. Only on authority, call `run(dict(change, plan_sha256=preview["plan_hash"]))`. Read back the job and use the normal PW publisher with the expected predecessor. Never run on an already registered ID. On response loss check the saved successor before repeating any work.
+Show the self-contained HTML and the assessment before applying. To add a third color, append its RGB and assign e.g. `cells=[dict(row=1,column=5,id=3)]` on a permitted cell. To merge that third ID back into 1 use two colors and `mapping=[1,2,1]`. Rebuild the preview on any change. Only on authority, call `run(dict(change, plan_sha256=preview["plan_hash"]))`. Read back the job and use the normal PW publisher with the expected predecessor. Never run on an already registered ID. Activated records use the same command; after a colour corridor decision, a historical source may remain for palette derivation but cannot be screened or selected. Screen and assess the new candidate independently and choose it anew; keep its origin chain. On response loss check the saved successor before repeating any work.
 
 ## Fixed raster derivation (#596/C)
 

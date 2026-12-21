@@ -92,15 +92,24 @@ def design_context(job, option, palette):
 def matrix_key(definition):
     # Ignore label, revision and incidental palette numbering.
     colors = {p['id']: p['color'].lower() for p in definition['palette']}
-    return digest([definition['width'], definition['height'], sorted(colors.values()),
-                   [[colors.get(cell) for cell in row] for row in definition['solution']]])
+    # For diagnostic palettes equal RGB is possible on distinct logic IDs.
+    # Canonical first-use numbering preserves their partition without depending
+    # on arbitrary numeric IDs (including when two roles have the same RGB).
+    numbering = {}
+    matrix = [[0 if not cell else numbering.setdefault(cell, len(numbering) + 1)
+               for cell in row] for row in definition['solution']]
+    return digest([definition['width'], definition['height'], [colors[key] for key in numbering], matrix])
 
 
-def origin(job, row, kind, option, palette, protected, *, parent=None):
+def origin(job, row, kind, option, palette, protected, *, parent=None, palette_change=None):
     """Seal result refs after generation, including the immediate correction basis."""
     ctx = context(job, option)
     data = dict(format=FORMAT, kind=kind, option=option, palette=palette, protected=protected,
                 parent=parent, reveal=ctx['reveal'], context=ctx['context'])
+    if palette_change is not None:
+        data['palette_change'] = deepcopy(palette_change)
+    if 'correction_basis' in row:
+        data['correction_basis'] = deepcopy(row['correction_basis'])
     refs = [row[k]['sha256'] if row[k] else None for k in ('definition', 'preview', 'proof', 'difficulty')]
     return deepcopy(dict(data, binding=digest([row['id'], data, refs])))
 
@@ -113,7 +122,7 @@ def validate_origins(job):
         if 'origin' not in row:
             continue
         data = exact_keys(row['origin'], {'format', 'kind', 'option', 'palette', 'protected',
-                                         'parent', 'reveal', 'context', 'binding'})
+                                         'parent', 'reveal', 'context', 'binding'} | ({'palette_change', 'correction_basis'} & row['origin'].keys()))
         kind, parent = data['kind'], data['parent']
         ap.require(kind in ('direct', 'sweep', 'correction'), 'Unknown raster origin')
         direct += kind == 'direct'
@@ -131,15 +140,28 @@ def validate_origins(job):
             ap.require(prior and prior is not row and parent['definition_sha256'] == prior['definition']['sha256'],
                        'Invalid correction source')
             source = prior.get('origin')
-            ap.require(isinstance(source, dict) and all(source.get(k) == data[k] for k in ('option', 'palette')),
-                       'Missing correction origin or changed corridor or palette')
+            ap.require(isinstance(source, dict) and source['option'] == data['option'],
+                       'Missing correction origin or changed option')
+            if 'palette_change' in data:
+                change = exact_keys(data['palette_change'], {'source_palette', 'target', 'mask', 'mask_sha256', 'approved', 'feature_cells', 'pinned'})
+                ap.require(active(job) and change['source_palette'] == source['palette'],
+                           'Palette correction requires its actual source roles')
+                params.validate_v2(change['approved'])
+            else:
+                ap.require(source['palette'] == data['palette'], 'Changed correction palette')
         else:
-            ap.require(parent is None, 'Unexpected correction source')
-        expected = origin(job, row, kind, data['option'], data['palette'], data['protected'], parent=parent)
+            ap.require(parent is None and 'palette_change' not in data, 'Unexpected correction source')
+        if 'correction_basis' in row:
+            ap.require(active(job) and row['id'] != job['selected']['raster']
+                       and data.get('correction_basis') == row['correction_basis'], 'Invalid historical correction basis')
+            params.validate_v2(row['correction_basis'])
+        expected = origin(job, row, kind, data['option'], data['palette'], data['protected'], parent=parent,
+                          palette_change=data.get('palette_change'))
         ap.require(data == expected, 'Stale raster origin')
+        lineage(job['rasters'], row['id'])
 
 
-def check_cells(corridor, cells, palette, protected, *, direct, anchors=True):
+def check_cells(corridor, cells, palette, protected, *, direct, anchors=True, diagnostic=False):
     from .raster_sweep import palette_negative
     ap.require(isinstance(cells, list) and 1 <= len(cells) <= 50 and isinstance(cells[0], list)
                and 1 <= len(cells[0]) <= 50, 'Invalid matrix dimensions')
@@ -157,16 +179,16 @@ def check_cells(corridor, cells, palette, protected, *, direct, anchors=True):
         names.append(name)
         colors.add(rgb(entry['rgb']))
     params.require_color_count(corridor['mode'], len(names))
-    ap.require(names == sorted(set(names)) and len(colors) == len(names)
+    ap.require(names == sorted(set(names)) and (diagnostic or len(colors) == len(names))
                and (corridor['mode'] != 'mono' or names == ['ink'])
                and params.accepts(constraints['foreground_colors'], len(names))
-               and not palette_negative({'palette': palette}, set(names)), 'Invalid palette roles or contrast')
+               and (diagnostic or not palette_negative({'palette': palette}, set(names))), 'Invalid palette roles or contrast')
     for line in cells:
         ap.require(isinstance(line, list) and len(line) == w, 'Expected rectangular matrix')
         for cell in line:
             integer(cell, 0, len(names), 'cell ID')
     ap.require(params.used_foreground(cells) == set(range(1, len(names) + 1)), 'Unused foreground')
-    ap.require(not params.frame_failures(params.frame_edges(cells)), 'Empty raster frame')
+    ap.require(diagnostic or not params.frame_failures(params.frame_edges(cells)), 'Empty raster frame')
     features = corridor['derivation']['protected_features']
     if not anchors and protected == []:
         # B: an automatic sweep declares no anchors; the visual screening checks the features.
@@ -186,7 +208,43 @@ def check_correction(checked, row, source, corridor):
     before = checked.rasters[source['id']]['definition']
     after = checked.rasters[row['id']]['definition']
     protected = source['origin']['protected']
-    if 'crop_diagnosis' in row:
+    if 'palette_change' in row['origin']:
+        from .editor_raster import palette_target
+        change = row['origin']['palette_change']
+        approved = change['approved']
+        expected = palette_target(before, change['target'])
+        ap.require(expected != before, 'Palette correction must change the raster')
+        expected['revision'] = before['revision'] + 1
+        ap.require(expected == after and row['origin']['palette'] == flow_palette(after),
+                   'Palette successor differs from declared transformation')
+        params.result(approved, {**after, 'mode': params.corridor_mode(approved)}, after['solution'], empty=0)
+        mask = change['mask']
+        motif = next(a for a in checked.job['assets'] if a['id'] == checked.job['selected']['motif'])
+        from . import current_authoring as current, catalog_io as io
+        ap.require(io.checksum(current.encoded({'before_sha256': source['definition']['sha256'],
+                                               'motif_sha256': motif['file']['sha256'], 'cells': mask})) == change['mask_sha256'], 'Changed palette protection mask')
+        # Numeric IDs of every locked cell and of every origin anchor are immutable.
+        params.crop_rectangle([0, 0, before['width'], before['height']], before['width'], before['height'],
+                              mask, [], before['solution'], empty=0)
+        features = approved['derivation']['protected_features']
+        mapping = change['feature_cells']
+        ap.require(change['pinned'] in (None, change['mask_sha256']), 'Unapproved palette protection mask')
+        if mapping is not None or features and change['pinned'] is None:
+            ap.require(isinstance(mapping, list) and sorted(item['feature'] for item in mapping) == sorted(features),
+                       'Map every approved protected feature')
+            for item in mapping:
+                exact_keys(item, {'feature', 'cells'})
+                ap.require(isinstance(item['cells'], list) and item['cells'], 'Empty feature coordinates')
+                for x, y in item['cells']:
+                    integer(x, 0, before['width'] - 1, 'protected column')
+                    integer(y, 0, before['height'] - 1, 'protected row')
+                    ap.require(mask[y][x], 'Feature coordinate must be protected')
+        ap.require(before['solution'] == after['solution'] or approved['derivation']['cell_edits'],
+                   'Palette cell edits not approved')
+        ap.require(all(not locked or before['solution'][y][x] == after['solution'][y][x]
+                       for y, line in enumerate(mask) for x, locked in enumerate(line)), 'Protected palette role changed')
+        ap.require('crop_diagnosis' not in row, 'Palette correction cannot resize')
+    elif 'crop_diagnosis' in row:
         # Checked.current_raster already verified the full rectangle, mask and edits.
         crop = row['crop_diagnosis']
         ap.require(crop['before']['sha256'] == source['definition']['sha256']
@@ -212,14 +270,14 @@ def check_results(checked):
         definition = result['definition']
         key = matrix_key(definition)
         data = row['origin']
-        corridor = checked.job['parameters']['approved'][data['option']]
+        corridor = row.get('correction_basis') or checked.job['parameters']['approved'][data['option']]
         flow = active(checked.job) and data['kind'] != 'direct'
         check_cells(corridor, definition['solution'], data['palette'], data['protected'], direct=data['kind'] == 'direct',
-                    anchors=not flow)
+                    anchors=not flow, diagnostic='palette_change' in data)
         expected = {i: p['rgb'][1:].lower() for i, p in enumerate(data['palette'], 1)}
         ap.require(expected == {p['id']: p['color'].lower() for p in definition['palette']}
                    and result['mode'] == corridor['mode'] and row['id'] not in checked.legacy_previews
-                   and (flow or not checked.candidates[row['id']]['technical']), 'Raster differs from bound result')
+                   and (flow or 'correction_basis' in row or not checked.candidates[row['id']]['technical']), 'Raster differs from bound result')
         ap.require(key not in seen, 'Duplicate raster')
         seen.add(key)
     # Validate both endpoints before interpreting the source's protected coordinates.
@@ -227,7 +285,8 @@ def check_results(checked):
     for row in rows.values():
         data = row.get('origin')
         if data and data['kind'] == 'correction':
-            check_correction(checked, row, rows[data['parent']['id']], checked.job['parameters']['approved'][data['option']])
+            check_correction(checked, row, rows[data['parent']['id']], row.get('correction_basis') or
+                             checked.job['parameters']['approved'][data['option']])
 
 
 def direct(checked, option, palette, drafts, *, profile='line'):
@@ -321,7 +380,9 @@ def screening_binding(job, row):
 def validate_screening(job, row):
     from .authoring_package import sha, string, timestamp
     ap.require(active(job) and 'origin' in row, 'Screening requires an activated raster origin')
-    value = exact_keys(row['screening'], {'format', 'outcome', 'binding', 'actor', 'timestamp_utc'})
+    value = exact_keys(row['screening'], {'format', 'outcome', 'binding', 'actor', 'timestamp_utc'} |
+                       ({'invalidated'} & row['screening'].keys()))
+    ap.require('invalidated' not in value or value['invalidated'] is True, 'Invalid screening invalidation')
     ap.require(value['format'] == SCREENING and value['outcome'] in OUTCOMES, 'Invalid raster screening')
     sha(value['binding'])
     string(value['actor'], 'screening actor', 128)
@@ -333,6 +394,8 @@ def screening_state(job, row):
     value = row.get('screening')
     if value is None:
         return 'fehlt'
+    if 'correction_basis' in row or value.get('invalidated'):
+        return 'veraltet'
     if value['binding'] != screening_binding(job, row):
         return 'veraltet'
     return value['outcome']
@@ -354,7 +417,7 @@ def screen(job, verdicts, *, actor, timestamp_utc):
         exact_keys(verdict, {'candidate', 'definition_sha256', 'preview_sha256', 'outcome'})
         key = verdict['candidate']
         row = rows.get(key)
-        ap.require(row is not None and 'origin' in row and key not in seen, 'Unknown or duplicate screened raster')
+        ap.require(row is not None and 'origin' in row and 'correction_basis' not in row and key not in seen, 'Unknown or duplicate screened raster')
         seen.add(key)
         preview = row['preview'] and row['preview']['sha256']
         ap.require(verdict['definition_sha256'] == row['definition']['sha256'] and verdict['preview_sha256'] == preview,
@@ -381,15 +444,27 @@ def check_round(job, change, round_number):
 
 def resealed(old, new):
     """B: an origin may only refresh its context or evidence hashes, never its source facts."""
-    keep = lambda o: {**o, 'binding': None, 'context': None}
+    keep = lambda o: {k: v for k, v in o.items() if k not in ('binding', 'context', 'correction_basis')}
     return isinstance(old, dict) and isinstance(new, dict) and keep(old) == keep(new)
 
 
-def rebind(job, read_definition):
-    """B: after an approved context change, re-seal every activated origin to the new context.
+def lineage(rows, key):
+    """The selected correction and every immediate original needed to verify it."""
+    by_id = {r['id']: r for r in rows}
+    keep = set()
+    while key is not None:
+        ap.require(key in by_id and key not in keep, 'Missing or cyclic correction lineage')
+        keep.add(key)
+        parent = by_id[key].get('origin', {}).get('parent')
+        key = parent['id'] if parent else None
+    return keep
 
-    Rows whose cells no longer fit their approved option are retired; their attempts still count.
-    Screenings keep their old binding and therefore read as stale until screened again.
+
+def rebind(job, read_definition, *, previous=None):
+    """Re-seal current rows; retain colour-incompatible bases under their old approval.
+
+    A historical basis is never offered or screened. A colour-only corridor transition
+    can therefore preserve the original bytes and yield a separately qualified successor.
     """
     if not active(job):
         return []
@@ -403,12 +478,29 @@ def rebind(job, read_definition):
             corridor = approved[data['option']]
             ap.require(corridor.get('format') == params.FORMAT_V2, 'Expected v2 corridor')
             solution = read_definition(row['definition'])['solution']
-            check_cells(corridor, solution, data['palette'], data['protected'], direct=data['kind'] == 'direct',
-                        anchors=data['kind'] == 'direct')
+            kwargs = dict(direct=data['kind'] == 'direct', anchors=data['kind'] == 'direct',
+                          diagnostic='palette_change' in data)
+            try:
+                check_cells(corridor, solution, data['palette'], data['protected'], **kwargs)
+                row.pop('correction_basis', None)
+            except ValueError:
+                old = row.get('correction_basis') or (previous or [])[data['option']]
+                # Preserve only a genuinely colour-incompatible original, not an
+                # unrelated invalid size/protection/permission transition.
+                comparable = deepcopy(corridor)
+                comparable['mode'] = old['mode']
+                comparable['constraints']['foreground_colors'] = old['constraints']['foreground_colors']
+                ap.require(comparable != corridor, 'Not a colour corridor change')
+                # The actual original must still fit the new geometry and anchors.
+                # Other explicit permission changes (e.g. allow recolouring cells)
+                # govern the new successor, never retroactively the original.
+                check_cells(comparable, solution, data['palette'], data['protected'], **kwargs)
+                check_cells(old, solution, data['palette'], data['protected'], **kwargs)
+                row['correction_basis'] = deepcopy(old)
         except (ValueError, IndexError):
             retired.append(row['id'])
     changed = True
-    while changed:  # A correction cannot outlive its retired source.
+    while changed:
         orphans = [r['id'] for r in job['rasters'] if r['id'] not in retired
                    and (r.get('origin') or {}).get('parent') and r['origin']['parent']['id'] in retired]
         retired.extend(orphans)
@@ -418,5 +510,8 @@ def rebind(job, read_definition):
         data = row.get('origin')
         if data:
             row['origin'] = origin(job, row, data['kind'], data['option'], data['palette'], data['protected'],
-                                   parent=data['parent'])
+                                   parent=data['parent'], palette_change=data.get('palette_change'))
+            if 'screening' in row and (data['context'] != row['origin']['context']
+                                      or data.get('correction_basis') != row.get('correction_basis')):
+                row['screening']['invalidated'] = True
     return retired

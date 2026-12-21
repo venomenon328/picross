@@ -1582,6 +1582,29 @@ class RemoteTests(unittest.TestCase):
             return self.req('step3', at, {'select': {'source': source, 'finding_decisions': [], 'declaration': {
                 'actor': 'PW-Nutzer', 'statement': 'Wahl von ' + row['id'], 'timestamp_utc': '2026-12-21T11:00:00Z'}}})
 
+        # A sweep raster uses the same palette operation, even with no direct anchors.
+        from tools import production_remote_raster as operations
+        sweep_row = next(r for r in record['rasters'] if r['origin']['kind'] == 'sweep')
+        data = definition(sweep_row)
+        basis = operations.source_binding(record, sweep_row, data)
+        mask = [[False]*data['width'] for _ in range(data['height'])]
+        mask[0][0] = True
+        recolor = dict(source=basis, output='sweep-rgb', label='Sweep RGB', rationale='Synthetic palette correction',
+                       profile='line', cells=mask, feature_cells=[dict(feature='Obere Kante', cells=[[0, 0]])],
+                       mask_sha256=io.checksum(current.encoded(dict(before_sha256=basis['definition_sha256'],
+                                                                    motif_sha256=basis['motif_sha256'], cells=mask))),
+                       expected_palette=data['palette'], plan_sha256=None,
+                       target=dict(colors=['#665522'], mapping=[1], cells=[], matrix=None))
+        preview = self.execute(self.req('step3', work, {'palette': recolor}))
+        self.assertEqual(preview['work'], work)
+        recolored = self.execute(self.req('step3', work, {'palette': dict(recolor, plan_sha256=preview['palette']['plan_hash'])}))
+        work = recolored['work']
+        record = pw.bound_record(self.read_record(work, self.job), self.job)
+        successor = current.findings.subjects(record)['sweep-rgb']
+        self.assertEqual(successor['origin']['parent']['id'], sweep_row['id'])
+        self.assertEqual(inputs.screening_state(record, successor), 'fehlt')
+        self.assertIn(sweep_row, record['rasters'])
+
         held = others[0]
         for row, ready in ((held, False), (ki1, True)):
             review = {'candidate': row['id'], 'definition_sha256': row['definition']['sha256'],
@@ -1597,6 +1620,60 @@ class RemoteTests(unittest.TestCase):
         self.assertTrue(inputs.active(record))
         with self.assertRaisesRegex(ValueError, 'Expected open activated raster offers'):
             steps.screening(self.req('step3', chosen['work'], {'screening': screening}), record, f.root, f.work)
+
+        # B-02: the activation and palette paths must compose on the actual remote writer.
+        from tools import production_remote_raster as operations
+
+        def palette_change(at, candidate, output, rgb):
+            j = pw.bound_record(self.read_record(at, self.job), self.job)
+            row = current.findings.subjects(j)[candidate]
+            data = definition(row)
+            basis = operations.source_binding(j, row, data)
+            mask = [[False]*data['width'] for _ in range(data['height'])]
+            mask[0][0] = True
+            return dict(source=basis, output=output, label=output, rationale='Synthetic RGB correction',
+                        profile='line', cells=mask, feature_cells=[dict(feature='Obere Kante', cells=[[0, 0]])],
+                        mask_sha256=io.checksum(current.encoded(dict(before_sha256=basis['definition_sha256'],
+                                                                     motif_sha256=basis['motif_sha256'], cells=mask))),
+                        expected_palette=data['palette'], plan_sha256=None,
+                        target=dict(colors=[rgb], mapping=[1], cells=[], matrix=None))
+
+        at = chosen['work']
+        change = palette_change(at, 'ki1', 'rgb', '#884422')
+        preview = self.execute(self.req('step3', at, {'palette': change}))
+        self.assertEqual(preview['work'], at)
+        update = dict(change, plan_sha256=preview['palette']['plan_hash'])
+        req = self.req('step3', at, {'palette': update})
+        result = self.execute(req)
+        self.assertTrue(result['certified'])
+        self.assertEqual(self.execute(req)['work'], result['work'])
+        after = pw.bound_record(self.read_record(result['work'], self.job), self.job)
+        self.assertIsNone(after['selected']['raster'])
+        self.assertEqual(after['rasters'][0], record['rasters'][0])
+        rgb = after['rasters'][-1]
+        self.assertEqual(rgb['origin']['kind'], 'correction')
+        self.assertEqual(rgb['origin']['parent']['id'], 'ki1')
+        self.assertEqual(inputs.screening_state(after, rgb), 'fehlt')
+        self.assertEqual(after['budgets']['used']['raster_candidates'], record['budgets']['used']['raster_candidates'] + 1)
+        self.assertEqual(after['budgets']['used']['repair_rounds'], record['budgets']['used']['repair_rounds'])
+        at = result['work']
+        declaration = dict(actor='Synthetic reviewer', timestamp_utc='2026-12-21T11:00:00Z', statement='Renewed choice')
+        selected_source = operations.source_binding(after, rgb, definition(rgb))
+        select_rgb = dict(source=selected_source, declaration=declaration, finding_decisions=[])
+        with self.assertRaisesRegex(ValueError, 'suitable screening'):
+            self.execute(self.req('step3', at, {'select': select_rgb}))
+        for judgment in ('Verwerfen', 'Geeignet'):
+            at = self.execute(self.req('step3', at, {'screening': {**screening, 'verdicts': [verdict(rgb, judgment)]}}))['work']
+            if judgment == 'Verwerfen':
+                with self.assertRaisesRegex(ValueError, 'suitable screening'):
+                    self.execute(self.req('step3', at, {'select': select_rgb}))
+        review = dict(candidate='rgb', definition_sha256=rgb['definition']['sha256'], preview_sha256=rgb['preview']['sha256'],
+                      ready=True, observations=[], review=fixtures.judgment(current.CRITERIA['raster']))
+        at = self.execute(self.req('step3', at, {'assessment': review}))['work']
+        at = self.execute(self.req('step3', at, {'select': select_rgb}))['work']
+        after = pw.bound_record(self.read_record(at, self.job), self.job)
+        self.assertEqual(after['selected']['raster'], 'rgb')
+        self.assertEqual([r['id'] for r in after['rasters']], ['ki1', 'rgb'])
 
     def test_bound_raster_product_ci_recovery_and_retirement(self):
         self.exercise_step5('pw-remote-v1')

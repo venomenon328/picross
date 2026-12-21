@@ -1536,6 +1536,174 @@ with writer(Path(sys.argv[1])):
         self.assertEqual(self.job['selected']['raster'], 'one')
         self.assertEqual(inputs.screening_state(self.job, self.job['rasters'][0]), 'Geeignet')
 
+    def test_activated_palette_successors_and_new_corridor(self):
+        """Actual local palette path, direct --> RGB --> colour --> mono, then renewed choice."""
+        from tools import production_remote_raster as ops
+        from tools.puzzle_production import raster_inputs as inputs
+        checked, palette, draft = self.matrix_job(flow=True, edits=False)
+        for result in inputs.direct(checked, 0, palette, [draft, dict(
+                draft, id='sibling', cells=[[1, 1, 1], [0, 1, 0], [0, 1, 0]])]):
+            self.add_matrix(result)
+        self.job['budgets']['used']['raster_candidates'] = 2
+        self.publish()
+        git(self.root, 'update-ref', 'refs/remotes/origin/main', self.base)
+        self.screened({'one': 'Geeignet', 'sibling': 'Geeignet'})
+        self.publish()
+
+        def apply(op, change):
+            with tempfile.TemporaryDirectory(dir=self.work) as scratch:
+                answer = ops.execute({op: change}, self.job, self.root, Path(scratch))
+                self.job = json.loads((self.root / current.path(self.job['puzzle_id'])).read_bytes())
+                return answer
+
+        def row(key):
+            return current.findings.subjects(self.job)[key]
+
+        def definition(key):
+            return json.loads(ops.bound_bytes(self.root, row(key)['definition']))
+
+        def source(key):
+            return ops.source_binding(self.job, row(key), definition(key))
+
+        def change(key, output, colors, mapping, edits=()):
+            ref = source(key)
+            mask = [[False, True, False], [False]*3, [False]*3]
+            checksum = io.checksum(current.encoded(dict(before_sha256=ref['definition_sha256'],
+                                                        motif_sha256=ref['motif_sha256'], cells=mask)))
+            return dict(source=ref, output=output, label=output, rationale='Synthetic palette correction',
+                        profile='line', cells=mask, mask_sha256=checksum,
+                        feature_cells=[dict(feature='tip', cells=[[1, 0]])], expected_palette=definition(key)['palette'],
+                        plan_sha256=None, target=dict(colors=colors, mapping=mapping, cells=list(edits), matrix=None))
+
+        def correct(plan):
+            original = deepcopy(self.job)
+            preview = apply('palette', plan)
+            self.assertEqual(self.job, original)
+            update = dict(plan, plan_sha256=preview['palette']['plan_hash'])
+            result = apply('palette', update)
+            if result['status'] != 'no-op':
+                with self.assertRaises(ValueError):
+                    apply('palette', update)
+            return result
+
+        declaration = dict(actor='Synthetic reviewer', timestamp_utc='2026-12-21T11:00:00Z', statement='Fresh choice')
+        def choose(key):
+            self.screened({key: 'Geeignet'})
+            row(key)['review'] = judgment(current.CRITERIA['raster'])
+            self.publish()
+            apply('select', dict(source=source(key), declaration=declaration, finding_decisions=[]))
+
+        original = deepcopy(row('one'))
+        sibling = deepcopy(row('sibling'))
+        noop = change('one', 'noop', ['#101010'], [1])
+        self.assertEqual(correct(noop)['status'], 'no-op')
+        self.assertEqual(self.job['budgets']['used']['raster_candidates'], 2)
+        rgb = change('one', 'rgb', ['#224488'], [1])
+        from tools.production_workspace.sources import GitSource
+        from tools.puzzle_production import puzzle_record
+        blob = GitSource.blob
+        def registered(git_source, commit, name, missing=False):
+            if name == puzzle_record.path(self.job['puzzle_id']):
+                return 'c' * 40
+            return blob(git_source, commit, name, missing)
+        with patch.object(GitSource, 'blob', registered), self.assertRaisesRegex(ValueError, 'Registered puzzle'):
+            apply('palette', rgb)
+
+        self.assertTrue(correct(rgb)['certified'])
+        self.assertEqual(row('one'), original)
+        self.assertEqual(row('sibling'), sibling)
+        self.assertEqual(row('rgb')['origin']['palette_change']['source_palette'], palette)
+        self.assertEqual(inputs.screening_state(self.job, row('rgb')), 'fehlt')
+        self.assertFalse(self.published_cards()['rgb']['choosable'])
+        with self.assertRaisesRegex(ValueError, 'suitable screening'):
+            apply('select', dict(source=source('rgb'), declaration=declaration, finding_decisions=[]))
+        choose('rgb')
+        self.assertEqual([r['id'] for r in self.job['rasters']], ['one', 'rgb'])
+
+        # Return after choice: a different colour count/mode requires an explicit approval.
+        ref = source('rgb')
+        new = deepcopy(self.job['parameters']['approved'])
+        new[0]['mode'] = 'color'
+        new[0]['derivation']['cell_edits'] = True
+        new[0]['constraints']['foreground_colors']['target'] = 2
+        apply('parameters', dict(source=ref, previous=ref['parameters_sha256'], motif_sha256=ref['motif_sha256'],
+                                 approved=new, declaration=declaration))
+        self.assertIsNone(self.job['selected']['raster'])
+        self.assertEqual(row('rgb')['definition']['sha256'], ref['definition_sha256'])
+        self.assertIn('correction_basis', row('rgb'))
+        self.assertFalse(self.published_cards()['rgb']['choosable'])
+        bad = change('rgb', 'bad', ['#224488', '#ffcc11'], [1], [dict(row=1, column=2, id=2)])
+        with self.assertRaisesRegex(ValueError, 'Protected'):
+            apply('palette', bad)
+        add = change('rgb', 'added', ['#224488', '#ffcc11'], [1], [dict(row=2, column=2, id=2)])
+        self.assertTrue(correct(add)['certified'])
+        self.assertEqual(row('added')['origin']['parent']['id'], 'rgb')
+        self.assertEqual(row('added')['review'], {})
+        self.assertEqual(row('added')['exceptions'], [])
+        # A negative new palette is retained only as a diagnostic; even a
+        # Geeignet screening cannot hide the independently measured pair.
+        negative = change('added', 'negative', ['#224488', '#224488'], [1, 2])
+        correct(negative)
+        self.screened({'negative': 'Geeignet'})
+        self.publish()
+        card = self.published_cards()['negative']
+        self.assertFalse(card['choosable'])
+        self.assertTrue(any('palette' in item for item in card['missing']))
+        choose('added')
+        self.assertEqual(self.job['selected']['raster'], 'added')
+
+        ref = source('added')
+        old = deepcopy(new)
+        old[0]['mode'] = 'mono'
+        old[0]['constraints']['foreground_colors']['target'] = 1
+        apply('parameters', dict(source=ref, previous=ref['parameters_sha256'], motif_sha256=ref['motif_sha256'],
+                                 approved=old, declaration=declaration))
+        self.assertNotIn('correction_basis', row('rgb'))
+        self.assertEqual(inputs.screening_state(self.job, row('rgb')), 'veraltet')
+        duplicate = change('added', 'duplicate', ['#224488'], [1, 1])
+        self.assertEqual(correct(duplicate)['outcome'], 'duplicate')
+        self.assertNotIn('duplicate', current.findings.subjects(self.job))
+        self.screened({'rgb': 'Geeignet'})
+        self.publish()
+        self.assertTrue(self.published_cards()['rgb']['choosable'])
+        # Returning to the exact earlier decision cannot reactivate its old screening.
+        apply('parameters', dict(previous=source('rgb')['parameters_sha256'], motif_sha256=ref['motif_sha256'],
+                                 approved=new, declaration=declaration))
+        self.assertNotIn('correction_basis', row('added'))
+        self.assertEqual(inputs.screening_state(self.job, row('added')), 'veraltet')
+        self.assertFalse(self.published_cards()['added']['choosable'])
+        apply('parameters', dict(previous=source('added')['parameters_sha256'], motif_sha256=ref['motif_sha256'],
+                                 approved=old, declaration=declaration))
+        remove = change('added', 'removed', ['#552211'], [1, 1])
+        self.assertTrue(correct(remove)['certified'])
+        self.assertEqual(inputs.screening_state(self.job, row('removed')), 'fehlt')
+        self.assertEqual(self.job['budgets']['used'], dict(raster_candidates=7, repair_rounds=0, image_corrections=0))
+        choose('removed')
+        self.assertEqual(self.job['selected']['raster'], 'removed')
+        self.assertEqual([r['id'] for r in self.job['rasters']], ['one', 'rgb', 'added', 'removed'])
+        # At the technical attempt limit, preview is still free; apply cannot
+        # mutate the record or reopen the selected raster.
+        self.job['budgets']['used']['raster_candidates'] = 20
+        self.publish()
+        exhausted = change('removed', 'exhausted', ['#557711'], [1])
+        with self.assertRaisesRegex(ValueError, 'budget exhausted'):
+            correct(exhausted)
+        self.assertEqual(self.job['selected']['raster'], 'removed')
+        # Real temporary ZA-1 input, no call to registration.
+        self.job['selected']['background'] = 'none'
+        decide(self.job, 'background')
+        self.job['state'] = 'content_ready'
+        self.publish()
+        decide(self.job, 'final')
+        decide(self.job, 'integration')
+        self.job['state'] = 'editorially_approved'
+        self.publish()
+        output = self.work/'palette-delivery'
+        exported = current.prepare(self.root, current.path(self.job['puzzle_id']), output)
+        self.assertEqual(exported['status'], 'exported')
+        self.assertEqual(json.loads((output/'definition.json').read_bytes()), definition('removed'))
+        self.assertIsNone(self.job['integration'])
+
     def test_flow_proof_still_required_after_positive_screening(self):
         from tools.puzzle_production import raster_inputs as inputs, current_tools, raster_sweep
         checked, palette, draft = self.matrix_job(flow=True)

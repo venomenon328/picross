@@ -217,11 +217,11 @@ def resolve_sources(req, record):
             elif role == 'screening-sheet':
                 reveal = next((a for a in record['assets'] if a['role'] == 'reveal'
                                and a['id'] == record['selected']['reveal']), None)
-                require(reveal is not None and record['selected']['raster'] is None,
-                        'A screening sheet needs the selected reveal and an open raster choice')
+                require(reveal is not None and record['selected']['raster'] is None and 'correction_basis' not in raster,
+                        'A screening sheet needs the selected reveal and an open current raster choice')
                 ref, derive = reveal['file'], 'screening-sheet'
                 members = [{'candidate': r['id'], 'label': r['label'], 'definition': r['definition']}
-                           for r in record['rasters']]
+                           for r in record['rasters'] if 'correction_basis' not in r]
             else:
                 ref = raster[role]
         else:
