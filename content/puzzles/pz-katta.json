@@ -20,86 +20,87 @@
   },
   "category_id": "saeuger",
   "definition": {
-    "bytes": 3823,
+    "bytes": 3845,
     "file": "game/data/content/pz-katta.json",
-    "sha256": "8862a9f55946d169440120d9a06f563dcfe9dd6bc9e104af2a141caad614dbd8"
+    "sha256": "42dd5bd9a7b1b105836601bf14e0fb6d1729043e23bc28c3386ca148c8430027"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "9561896318ac6889107f329e329c0b00a2243982c42ab810479a869c61d89a00",
+      "analysis_hash": "cfd25c1215e4b6a24d010f43308e501b96646629af1061975dd0e7599c0b8780",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 8,
+        "narrow_waves": 10,
         "pair_waves": 0,
         "peak_strain": [
-          297500,
-          436623
+          2250,
+          2813
         ],
-        "spans": 250,
-        "strong_waves": 0,
-        "wave_count": 29
+        "spans": 245,
+        "strong_waves": 1,
+        "wave_count": 30
       },
       "reason": null,
-      "result_hash": "da037217570e800a57734357f9cbbc3d34c992aef33011d5db76a18e045ef443",
+      "result_hash": "a053f8ff2a3946fc4d143de2aa100deaa9c11c88e317d702e4030d45d9a5d681",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 420,
         "clue_length_histogram": {
-          "1": 13,
+          "1": 17,
           "10": 3,
           "13": 1,
-          "14": 3,
+          "14": 2,
           "15": 2,
-          "2": 15,
+          "2": 13,
           "3": 37,
           "4": 19,
-          "5": 6,
-          "6": 6,
-          "7": 5,
+          "5": 5,
+          "6": 7,
+          "7": 4,
+          "8": 1,
           "9": 2
         },
         "colors": 1,
-        "geometric_slack": 307,
+        "geometric_slack": 318,
         "height": 28,
-        "mandatory_gaps": 69,
-        "short_blocks": 28,
-        "total_clue_length": 464,
-        "total_clues": 112,
+        "mandatory_gaps": 70,
+        "short_blocks": 30,
+        "total_clue_length": 452,
+        "total_clues": 113,
         "width": 15
       },
-      "trace_hash": "cd3314b77c153594d78383ab22b3f747f61ed99111a5ae255f33b58de24eaa2f"
+      "trace_hash": "1285088447008d661aecf7fbcdfece40bb99927759d4157e041fda992af8d843"
     },
     "logic_binding": {
-      "matrix_hash": "21345640b08c6187c534691ada128bab8ec38da100ce6850f7a1dd0f665ab4a7"
+      "matrix_hash": "a83e9531ee8e6fb7ec6f27727a00441d3c718f53c5840e9c499a1a1a53855df6"
     },
     "rating": {
-      "analysis_result_hash": "da037217570e800a57734357f9cbbc3d34c992aef33011d5db76a18e045ef443",
+      "analysis_result_hash": "a053f8ff2a3946fc4d143de2aa100deaa9c11c88e317d702e4030d45d9a5d681",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "af099bc995cce914610f586227f168adbacfaefb6d92d4bfc055295693bc8a82",
+      "rating_hash": "b3df185060cd139fac98aeeee3d566e8e58988f9a5e8d0a681b8a52602deef4f",
       "result": {
         "boundary_margin": [
-          1016122263,
-          2536051925
+          12754858888,
+          43293124875
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            99,
-            340
+            803,
+            2730
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            111,
-            1100
+            651,
+            6500
           ],
           "geometry_workload": [
             4,
@@ -110,149 +111,150 @@
             1
           ],
           "search": [
-            889291,
-            1455410
+            88315,
+            123772
           ],
           "search_peak": [
-            74375,
-            145541
+            3375,
+            5626
           ],
           "search_recurrence": [
-            1,
-            10
+            5,
+            44
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            93853,
-            191675
+            2752661,
+            5596500
           ]
         },
-        "display_score": "1.350671",
+        "display_score": "2.705384",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 2,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 8,
+          "narrow_waves": 10,
           "pair_waves": 0,
           "peak_strain": [
-            297500,
-            436623
+            2250,
+            2813
           ],
-          "spans": 250,
-          "strong_waves": 0,
-          "wave_count": 29
+          "spans": 245,
+          "strong_waves": 1,
+          "wave_count": 30
         },
         "near_boundary": false,
         "score": [
-          13701486367,
-          10144207700
+          117124515737,
+          43293124875
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.350671",
-            "level": 2,
+            "display_score": "2.705384",
+            "level": 3,
             "score": [
-              13701486367,
-              10144207700
+              117124515737,
+              43293124875
             ]
           },
           "demand_minus20": {
-            "display_score": "1.300671",
-            "level": 2,
+            "display_score": "2.405384",
+            "level": 3,
             "score": [
-              6597137991,
-              5072103850
+              208273156549,
+              86586249750
             ]
           },
           "demand_plus20": {
-            "display_score": "1.400671",
-            "level": 2,
+            "display_score": "3.005384",
+            "level": 4,
             "score": [
-              3552174188,
-              2536051925
+              260224906399,
+              86586249750
             ]
           },
           "search_minus20": {
-            "display_score": "1.228466",
-            "level": 2,
+            "display_score": "2.562678",
+            "level": 3,
             "score": [
-              12461814713,
-              10144207700
+              443785318073,
+              173172499500
             ]
           },
           "search_plus20": {
-            "display_score": "1.472876",
-            "level": 2,
+            "display_score": "2.848090",
+            "level": 3,
             "score": [
-              14941158021,
-              10144207700
+              493210807823,
+              173172499500
             ]
           },
           "workload_minus20": {
-            "display_score": "1.252742",
-            "level": 2,
+            "display_score": "2.607013",
+            "level": 3,
             "score": [
-              63540355663,
-              50721038500
+              2257314725417,
+              865862497500
             ]
           },
           "workload_plus20": {
-            "display_score": "1.448600",
-            "level": 2,
+            "display_score": "2.803755",
+            "level": 3,
             "score": [
-              73474508007,
-              50721038500
+              809221968021,
+              288620832500
             ]
           }
         },
         "sensitivity_levels": [
-          2,
-          2
+          3,
+          4
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 420,
           "clue_length_histogram": {
-            "1": 13,
+            "1": 17,
             "10": 3,
             "13": 1,
-            "14": 3,
+            "14": 2,
             "15": 2,
-            "2": 15,
+            "2": 13,
             "3": 37,
             "4": 19,
-            "5": 6,
-            "6": 6,
-            "7": 5,
+            "5": 5,
+            "6": 7,
+            "7": 4,
+            "8": 1,
             "9": 2
           },
           "colors": 1,
-          "geometric_slack": 307,
+          "geometric_slack": 318,
           "height": 28,
-          "mandatory_gaps": 69,
-          "short_blocks": 28,
-          "total_clue_length": 464,
-          "total_clues": 112,
+          "mandatory_gaps": 70,
+          "short_blocks": 30,
+          "total_clue_length": 452,
+          "total_clues": 113,
           "width": 15
         }
       },
       "source": {
-        "bytes": 3823,
+        "bytes": 3845,
         "definition_id": "pz-katta",
-        "engine_logic_hash": "9561896318ac6889107f329e329c0b00a2243982c42ab810479a869c61d89a00",
+        "engine_logic_hash": "cfd25c1215e4b6a24d010f43308e501b96646629af1061975dd0e7599c0b8780",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "8862a9f55946d169440120d9a06f563dcfe9dd6bc9e104af2a141caad614dbd8"
+        "runtime_revision": 3,
+        "sha256": "42dd5bd9a7b1b105836601bf14e0fb6d1729043e23bc28c3386ca148c8430027"
       }
     },
-    "rating_revision": 1
+    "rating_revision": 2
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-katta",
