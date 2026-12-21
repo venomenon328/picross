@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1407",
+  "package": "PALETTE-NAMES",
+  "modules": [
+    "native.catalog.pages",
+    "native.catalog.information",
+    "tools.production"
+  ],
+  "purpose": "Palette text only: existing native information process checks real multi-colour hover, translated tooltip/accessibility name, selection, RGB and sheet changes; pages/information cover changed navigation inventory; production tools check source extraction and exact translation projections.",
+  "omitted": "No full catalog, solver, raster, save schema, export-specific or unrelated tool checks; ordinary Windows build and the chosen native synthetic cases cover the changed surface. No actual Windows or browser launch claimed.",
+  "test_changes": [
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "reason": "Small targeted native palette checks in existing information process; no new process or permanent gallery.",
+      "disposition": "change-scoped"
+    },
+    {
+      "path": "game/tests/navigation_cases.gd",
+      "reason": "Replace obsolete numeric label expectation with current palette name/shortcut contract.",
+      "disposition": "change-scoped"
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

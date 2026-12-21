@@ -130,7 +130,7 @@ const DE := {
 	"controls.cancel.heading": "Abbrechen statt übernehmen",
 	"controls.cancel.body": "Escape oder die andere Maustaste verwirft den laufenden Strich. Nach dem Abbruch mit der anderen Taste lasse beide Tasten los und beginne neu. Auch ein Fokusverlust verwirft den Strich.",
 	"controls.palette.heading": "Farbe wählen",
-	"controls.palette.effect": "Klicke auf ein Farbfeld oder drücke seine Ziffer (1 bis 8). Mit Strg+Linksklick auf eine sichtbare Hinweiszahl oder eine eigene Füllung übernimmst du deren Farbe. Eckmarkierungen zeigen die Auswahl; der Tooltip nennt die Farbnummer. Die Farbwahl aktiviert Füllen, auch nach dem Radierer.",
+	"controls.palette.effect": "Klicke auf ein Farbfeld oder drücke seine Ziffer (1 bis 8). Mit Strg+Linksklick auf eine sichtbare Hinweiszahl oder eine eigene Füllung übernimmst du deren Farbe. Eckmarkierungen zeigen die Auswahl; der Tooltip nennt den ungefähren Farbnamen und die Ziffertaste. Die Farbwahl aktiviert Füllen, auch nach dem Radierer.",
 	"controls.undo.heading": "Rückgängig",
 	"controls.undo.effect": "Strg+Z oder der gebogene Rückpfeil nimmt den letzten ganzen Strich zurück, einschließlich seiner früheren Feldzustände.",
 	"controls.redo.heading": "Wiederholen",

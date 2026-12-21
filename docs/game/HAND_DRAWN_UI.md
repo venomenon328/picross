@@ -322,7 +322,7 @@ the window and UI scale have stayed the same.
 | Undo / Redo | „Letzten Strich rückgängig machen (Strg+Z)“ / „Zurückgenommenen Strich wiederholen (Strg+Y oder Strg+Umschalt+Z)“ |
 | Minus / Plus | „Raster verkleinern“ / „Raster vergrößern“ bleiben die Funktionsnamen. Bei deaktivierter Richtung ergänzt der Tooltip den Grund (Stufenende, Platz oder vorübergehende Eingabesperre), der zugleich die zugängliche Beschreibung bildet. Bei Wechsel alten Tooltip schließen, bei Freigabe den Zusatz entfernen. |
 | Fehlerprüfung / Feldaufdeckung | Tooltip exakt „Falsche Einträge markieren“ / „Zufälliges gefülltes Feld aufdecken“; zugänglicher Funktionsname mit Restvorrat. |
-| Dynamische Farbfelder | „Farbe n wählen (Taste n) · aktiviert Füllen“ |
+| Dynamische Farbfelder | „Rot wählen (Taste n) · aktiviert Füllen“ (Name zum angezeigten RGB, lokalisiert) |
 | Katalog-/Abschlussreset | „Rätsel zurücksetzen“; Katalogname ergänzt gebundenes Blatt und Status |
 | Lokale Fragezeichen in Einstellungen | Erklärung für Fenstergröße und Rätselansicht, am Passwortfeld exakt „Mindestens 8 Zeichen“ |
 

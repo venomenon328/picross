@@ -286,6 +286,14 @@ func run() -> void:
 		preload("res://tests/hz_cases.gd").run(self)
 		preload("res://tests/hz_c_cases.gd").run(self)
 		await language_settings()
+		var original_root: String = Store.test_root_override
+		Store.test_root_override = original_root.path_join("palette-names")
+		DirAccess.make_dir_recursive_absolute(Store.test_root_override)
+		await new_app(BundledContent)
+		await palette_names()
+		BookFixture.dispose(app)
+		app = null
+		Store.test_root_override = original_root
 		await new_app(BundledSettingsContent)
 		await preload("res://tests/view_title_cases.gd").translated(self)
 		await preload("res://tests/display_cases.gd").translated(self)
@@ -972,6 +980,61 @@ func prepared_page_handoff() -> void:
 	app.album.turn_page(-1)
 	await frames()
 	check(book.duration == 0.85 and app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
+
+func palette_names() -> void:
+	# Use an isolated synthetic multi-colour sheet and the real control hover.
+	app.select_puzzle(1)
+	await frames()
+	var words := app.play_text
+	var defaults := Main.PlayText.new()
+	for hex: String in ["000000", "ffffff", "808080", "c28930", "008000", "27c8bd", "8b31c9", "fa9a89"]:
+		var expected: String = {"000000":"Schwarz", "ffffff":"Weiß", "808080":"Grau", "c28930":"Ocker", "008000":"Grün", "27c8bd":"Türkis", "8b31c9":"Violett", "fa9a89":"Lachsrosa"}[hex]
+		check(defaults.colour_name(Color(hex)) == expected, "Oklab reference " + hex)
+	var partial := {"format":"picross-play-preview/v1", "locale":"en", "overrides":{"colour":"Choose {name} (key {key})"}}
+	defaults.replace("en", JSON.stringify(partial).to_utf8_buffer())
+	check(defaults.colour(Color.RED, 4) == "Choose Rot (key 4)", "Missing colour translation falls back per message")
+	var first: Dictionary = app.session.definition.palette[0]
+	var second: Dictionary = app.session.definition.palette[1]
+	var original_first: String = first.color
+	var original_second: String = second.color
+	first.color = "#ff0000"
+	second.color = "#0000ff"
+	app._update_palette()
+	await frames()
+	var red = app.actions["color-1"]
+	var blue = app.actions["color-2"]
+	check(red.swatch == Color.RED and blue.swatch == Color.BLUE, "Palette labels use actual swatches")
+	for locale: String in ["de", "en-GB", "en-US", "es-ES", "fil-PH", "fr-FR", "sv-SE"]:
+		app.language.choose(locale)
+		var expected: String = {
+			"de":"Rot wählen (Taste 1) · aktiviert Füllen",
+			"en-GB":"Select red (key 1) · activates Fill",
+			"en-US":"Select red (key 1) · activates Fill",
+			"es-ES":"Elegir rojo (tecla 1) · activa el relleno",
+			"fil-PH":"Piliin ang pula (key 1) · lilipat sa Fill",
+			"fr-FR":"Choisir rouge (touche 1) · active le remplissage",
+			"sv-SE":"Välj röd (tangent 1) · aktiverar fyllning",
+		}[locale]
+		check(red.tooltip_text == expected and red.accessibility_name == expected, "Live palette colour name: " + locale)
+	app.language.choose("de")
+	await hover(blue)
+	await create_timer(0.8).timeout
+	var tip: Control = blue.tooltip_ref.get_ref() if blue.tooltip_ref != null else null
+	check(tip != null and tip.is_visible_in_tree() and tip.get_child(0).text == "Blau wählen (Taste 2) · aktiviert Füllen", "Native multi-colour hover shows the actual name")
+	click(blue)
+	check(app.board.active_color == 2 and not app.board.eraser, "Native palette selection retains numeric identity")
+	first.color = "#808080"
+	app._update_palette()
+	check(app.actions["color-1"].tooltip_text == "Grau wählen (Taste 1) · aktiviert Füllen", "Changed RGB with same ID refreshes name")
+	first.color = original_first
+	second.color = original_second
+	app._update_palette()
+	app.select_puzzle(0)
+	await frames()
+	check(app.palette_row.get_child_count() == 1 and not app.actions.has("color-2")
+		and app.actions["color-1"].tooltip_text == words.colour(Color(app.session.definition.palette[0].color), 1), "New sheet binds its own palette")
+	app.language.choose("en-GB")
+	app.show_album()
 
 func play_language() -> void:
 	var words := app.play_text
