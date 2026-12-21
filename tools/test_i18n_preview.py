@@ -203,6 +203,15 @@ class IntegratedEnglish(unittest.TestCase):
         words = json.loads(data)["overrides"]
         self.assertEqual({key: value["text"] for key, value in words.items()},
                          dict(help="Help", catalog="Puzzle Catalogue", settings="Settings"))
+        catalogs = {
+            "en": "Puzzle Catalogue",
+            "en-US": "Puzzle Catalog",
+            "es-ES": "Catálogo de puzles",
+            "fil-PH": "Katalogo ng mga puzzle",
+            "fr-FR": "Catalogue de grilles",
+            "sv-SE": "Pusselkatalog"
+        }
+        self.assertEqual(set(preview.sources.TITLE_MANIFESTS), set(catalogs) | {"de"})
         seen = set()
         for locale, (name, digest) in sorted(preview.sources.TITLE_MANIFESTS.items()):
             if locale != "de":
@@ -210,7 +219,7 @@ class IntegratedEnglish(unittest.TestCase):
                 data, report = preview.project(target, locale=locale, forms=EN["forms"], scope="titles")
                 self.assertEqual(data, (preview.ROOT / f"game/data/i18n-titles-{locale}.json").read_bytes())
                 words = json.loads(data)["overrides"]
-                self.assertEqual(words["catalog"]["text"], "Puzzle Catalog" if locale == "en-US" else "Puzzle Catalogue")
+                self.assertEqual(words["catalog"]["text"], catalogs[locale])
             path = preview.ROOT / name
             self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
             manifest = json.loads(path.read_bytes())

@@ -5,6 +5,10 @@ const LocalText = preload("res://ui/local_text.gd")
 const DIRECTORY := "res://art/drawing/view_titles/"
 # The same immutable inventories as i18n_sources. No paths from translation data.
 const MANIFESTS := {
+	"es-ES": ["manifest-es-ES.json", "ffe33faeaa8dfa4c1ab6278bdd7100dd8fce5a555d01d70083e0e1f2ff502b1d"],
+	"fil-PH": ["manifest-fil-PH.json", "07119a82375282ad5a313ae0613f299e7f4e46aaca72f79ca68a85f0b0d9be0d"],
+	"fr-FR": ["manifest-fr-FR.json", "563c2aba3c15dca420ee14371904550ff832b630d94050a08f777ac99ef52036"],
+	"sv-SE": ["manifest-sv-SE.json", "d38b4a939cb2254dd12493f33c1d44f24423ac0b10ae1346985f731b95765a01"],
 	"en-US": ["manifest-en-US.json", "64ee8dfc688a6a5e21de992041405b83a37403a9adcea4ec556483b370d3f3a0"],
 	"de": ["manifest.json", "a7bdb114ae3cd37b77b962385aab924fe00dcac7af966f3e720189895c878c93"],
 	"en": ["manifest-en.json", "09eca602729ebf65f0e78ce23f13a3fec71261d6d3b4f773bcb27c4747013ebf"],
@@ -12,6 +16,18 @@ const MANIFESTS := {
 # Lossless Godot imports fix RGB at transparent edges. Check the decoded
 # base level separately from the original PNG digest, including same-size swaps.
 const RGBA := {
+	"catalog-es-ES.png": "372510e4101c54f051bdd3f8f937e42288eba02f1a0b2d9717f5e5ab38d8a91b",
+	"help-es-ES.png": "7e549c4cc3a58c6185ff64884bc224b8d25eae1b85bd501087cb1c9f742affeb",
+	"settings-es-ES.png": "ba5c7658fdbf062cec8a92d40e9a03769a0f69672025550677d3c661794eb717",
+	"catalog-fil-PH.png": "e006ccb5167db783de0e1bc254ccd7113a73a0032632eabc1e48408dd15bb000",
+	"help-fil-PH.png": "b22338905a8eb504f0b7a301506ec6d69da0bde17c94c4de10c924d76423862b",
+	"settings-fil-PH.png": "b0ce78cd2002edc83ce39351a90b29cc05094fac53152f4294e793d19451ea34",
+	"catalog-fr-FR.png": "fb2e94709cf87679e00c1100291866ee3499a395a0d161d0cd1585f8210b3124",
+	"help-fr-FR.png": "f18f87fec3e2b1a6e8ccf1218a35006be4001aa82f4a93a7669e85900f11677e",
+	"settings-fr-FR.png": "d1323c4cde5353b6e78b2049d7405c412592de229f69623be10fc6a91c8ee5b6",
+	"catalog-sv-SE.png": "6a294da6057fc1b5d15b163850405fc523e03012a527e7421c6302c3a365f034",
+	"help-sv-SE.png": "7e2e76d49ecd1c563373399f53e63df4427eaf31ced3182ac9a9ea6ebbe2a93d",
+	"settings-sv-SE.png": "71af6afaf494354ce94c74b16ef8775f607403d6e972daa1f671e069b5c581de",
 	"catalog-en-US.png": "8d0c501c66b07d8d6c1d81fff2dacf7e76cf6a250826e53c5132a714089198ec",
 	"catalog.png": "f3cc847cb42e4c96a6a381ee633e682d6dab4db4dccfd8083a5fc280d2638f02",
 	"help.png": "4e4eac8bceb8d80b6297ede54b66693a68de2c1e7edcf0dc84a3dbd7bd4f3711",

@@ -6270,6 +6270,39 @@
       "source": "9e60d14cdd86f75353da1e3a3fec7d3ee0d04a3c33c22292a1c2a4584a50e077",
       "text": "Vista del puzle",
       "variables": []
+    },
+    {
+      "key": "ui.title.catalog",
+      "kind": "title",
+      "variables": [],
+      "plural": null,
+      "text": "Catálogo de puzles",
+      "source": "6b7780452e108a373a66e468f98b24c1961634716757572d1b67f4cc20661827",
+      "origin": "ai",
+      "review": "45ca97ab12f169824bd9b4e88ab69472da73714f6051d49f9e3aa9c5481eb3f2",
+      "image": "680becd3f5c686f22bae106e5411dc2b9f517ea7b2aac2ae072710cec4ae2d5f"
+    },
+    {
+      "key": "ui.title.help",
+      "kind": "title",
+      "variables": [],
+      "plural": null,
+      "text": "Ayuda",
+      "source": "fddf07b21baf103df37e26e461a70f4b910c6e5b0882ad41d331e150cc105c56",
+      "origin": "ai",
+      "review": "61826f733be41a9bd4d6a8211947ade9a202686e7500af251ec43ba56ed302ff",
+      "image": "b8b5734cc9c20f5bd2b280f0fc58a9fa05a78030e8626e7a8704c1c1019d6f0a"
+    },
+    {
+      "key": "ui.title.settings",
+      "kind": "title",
+      "variables": [],
+      "plural": null,
+      "text": "Ajustes",
+      "source": "20e551248073c0f5a17f4565bc522ca12b1c9e55f1167e7d889428fe4cb8b73c",
+      "origin": "ai",
+      "review": "0e00bd33aaaa37a3a594fea633e6e29dbeb55ae5d9720ca6b543fac84422809b",
+      "image": "f75b081659bb359d2dcc12dd936aa1556691676108d1495e3f632b9851c6c027"
     }
   ],
   "format": "i18n-target/v1",

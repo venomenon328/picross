@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1412",
+  "package": "BTI-FOUR",
+  "modules": [
+    "tools.production",
+    "native.catalog.information",
+    "native.export"
+  ],
+  "purpose": "Verify title originals and projections, live language switches in the book and offline player export.",
+  "omitted": "No browser shell, storage, puzzle or page layout changes. Original lettering inspected separately.",
+  "test_changes": [
+    {
+      "path": "game/tests/view_title_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify four localized title sets on language change."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Bind all registered catalog names and check image and projection consistency."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

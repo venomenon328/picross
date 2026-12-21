@@ -1,0 +1,121 @@
+{
+  "format": "picross-view-title-art-v1",
+  "locale": "fil-PH",
+  "style": "BTI-B-V2-rev1",
+  "created": "2026-12-21",
+  "tool": "Built-in OpenAI image_gen.imagegen",
+  "model": null,
+  "version": null,
+  "seed": null,
+  "parameters": {
+    "transparent_background": true
+  },
+  "processing": "Separate generations. Original RGBA PNGs copied byte for byte. No retouching or conversion. Lossless mipmapped Godot import.",
+  "approval": null,
+  "rights": "Commissioned generated outputs for picross #1412. Style references are the project's three German originals. No external lettering or font. No separate third-party licence supplied. No claim of exclusivity or broader grant. German approvals apply only to the German files.",
+  "reference_commit": "aa41ca0400f9cdee28d2a121818e0d379cbe5f2b",
+  "assets": [
+    {
+      "role": "catalog",
+      "title": "Katalogo ng mga puzzle",
+      "file": "catalog-fil-PH.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1334498,
+      "sha256": "2c65abce8d63927be8f71d28467fa42afedaa6208dab45b3098da5e53d7c7acd",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        15,
+        15,
+        2158,
+        706
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        21,
+        132,
+        2151,
+        594
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Katalogo ng mga puzzle” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Ultra-wide shallow landscape 3:1 or wider. Keep word gaps compact but clear, distinct lower-case g loop with a lively little leftward flick. No separate underline. Four words. Preserve ng and mga, double z in puzzle. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-d75469e1-b5ca-4fb3-b4f4-c35aaa85a8ca.png",
+      "references_in_order": [
+        {
+          "file": "catalog.png",
+          "sha256": "0931abd9e2b67211b6895575f7ab157d10547348d62d2e99c4ba067ee4772cc4"
+        }
+      ]
+    },
+    {
+      "role": "help",
+      "title": "Tulong",
+      "file": "help-fil-PH.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2444261,
+      "sha256": "b64cada2823c226263473324a6020aef1a4041b971f4a4d7a2f5ec92f146a801",
+      "alpha_extrema": [
+        0,
+        253
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        1526,
+        1024
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        34,
+        117,
+        1507,
+        917
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Tulong” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Compact landscape 3:2, preserve natural short word proportions. Extend the final g bowl left into one long low tapered graphite sweep beneath the word as in reference. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-dff2f532-c83a-437e-a8b9-9ac192380005.png",
+      "references_in_order": [
+        {
+          "file": "help.png",
+          "sha256": "5ae830d1fe70007c67ed04570c034b446a3007c8ec78676cc335875bf3f8e87a"
+        }
+      ]
+    },
+    {
+      "role": "settings",
+      "title": "Mga setting",
+      "file": "settings-fil-PH.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1751079,
+      "sha256": "2a9bf6846003c9ecdae99ea21e099b7fd4e71a484c430e1833a54a88227b11e2",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        0,
+        4,
+        2148,
+        709
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        46,
+        44,
+        2120,
+        707
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Mga setting” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Wide 3:1 landscape. Only the FINAL g descender flows leftward in one tapered long sweep under setting, like reference. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-680a7a84-6c9f-44e5-a09a-5c3c015715f2.png",
+      "references_in_order": [
+        {
+          "file": "settings.png",
+          "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+        }
+      ]
+    }
+  ]
+}
