@@ -256,7 +256,7 @@ func run() -> void:
 	play.replace("fil-PH", local.bundled("play", "fil-PH"))
 	check(play.resolve("replay.start") == "Replay"
 		and play.resolve("help.reveal_left", {"count":2}) == "Punan ang isang cell · Natitira: 2"
-		and play.resolve("colour", {"number":1,"key":"1"}).ends_with("lilipat sa Punan"),
+		and play.colour(Color.RED, 1) == "Piliin ang pula (key 1) · lilipat sa Punan",
 		"PCK Filipino play and hint substitution")
 	settings.replace("fil-PH", local.bundled("settings", "fil-PH"))
 	check(settings.resolve("mode.borderless") == "Borderless window"

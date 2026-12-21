@@ -475,7 +475,12 @@ func language_settings() -> void:
 	await new_app(SettingsContent)
 	check(app.language_choice.text == "English (UK)" and not FileAccess.file_exists(path), "Automatic test English does not write")
 	await preload("res://tests/help_language_cases.gd").run(self)
+	var previous_root := Store.test_root_override
+	Store.test_root_override = previous_root.path_join("palette-names")
+	DirAccess.make_dir_recursive_absolute(Store.test_root_override)
 	await new_app()
+	await palette_names()
+	Store.test_root_override = previous_root
 
 func choose_scale(index: int) -> void:
 	await choose_option(app.ui_scale_choice,index)
@@ -973,6 +978,33 @@ func prepared_page_handoff() -> void:
 	await frames()
 	check(book.duration == 0.85 and app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
 
+func palette_names() -> void:
+	# language_settings leaves a fresh German app with the synthetic T-02 palette.
+	app.select_puzzle(1)
+	await frames()
+	var swatch: Main.BookButton = app.actions["color-2"]
+	var caption := "Sandbeige wählen (Taste 2) · aktiviert Füllen"
+	check(swatch.tooltip_text == caption and swatch.accessibility_name == caption, "T-02 approximate swatch name")
+	click(app.actions.erase)
+	check(app.board.eraser, "Eraser active before palette selection")
+	await hover(swatch)
+	await create_timer(0.8).timeout
+	var tip: Control = swatch.tooltip_ref.get_ref() if swatch.tooltip_ref != null else null
+	check(tip != null and tip.is_visible_in_tree() and tip.get_child(0).text == caption, "Native palette hover shows name and key")
+	click(swatch)
+	check(app.board.active_color == 2 and not app.board.eraser, "Palette selection activates Fill with the original ID")
+	var first: Dictionary = app.session.definition.palette[0]
+	var original: String = first.color
+	first.color = "#eb2113"
+	app._update_palette()
+	check(app.actions["color-1"].tooltip_text == "Rot wählen (Taste 1) · aktiviert Füllen", "Same ID with changed RGB")
+	first.color = original
+	app.select_puzzle(0)
+	await frames()
+	check(not app.actions.has("color-2") and app.actions["color-1"].tooltip_text == "Anthrazit wählen (Taste 1) · aktiviert Füllen",
+		"T-01 replaces the previous palette")
+	app.show_album()
+
 func play_language() -> void:
 	var words := app.play_text
 	check(words.overrides.size() == words.DE.size() and app.actions.fill.tooltip_text.contains("Fill (F)")
@@ -985,6 +1017,13 @@ func play_language() -> void:
 	check(preview.result(1) == "1 Fehler markiert" and preview.result(2) == "2 Fehler markiert"
 		and preview.sheet(app.session).begins_with("Blatt ") and preview.resolve("tool.fill").contains("Füllen")
 		and preview.resolve("view.picture") == "Photo", "I18N one bad form rejects the whole entry only")
+	var samples := {"000000":"Schwarz", "ffffff":"Weiß", "808080":"Grau", "c28930":"Ocker",
+		"008000":"Grün", "27c8bd":"Türkis", "8b31c9":"Violett", "fa9a89":"Lachsrosa"}
+	for rgb: String in samples:
+		check(preview.colour_name(Color(rgb)) == samples[rgb], "Oklab name " + rgb)
+	data.overrides = {"colour":"Choose {name} (key {key})"}
+	preview.replace("en", JSON.stringify(data).to_utf8_buffer())
+	check(preview.colour(Color.RED, 4) == "Choose Rot (key 4)", "Missing colour name falls back independently")
 	preview.replace("fr", JSON.stringify(data).to_utf8_buffer())
 	check(preview.overrides.is_empty(), "I18N reject wrong play locale")
 	app.select_puzzle(1)
@@ -995,6 +1034,9 @@ func play_language() -> void:
 	for locale: String in ["de","en-GB","de"]:
 		app.language.choose(locale)
 		var en := locale == "en-GB"
+		var caption := "Select charcoal (key 1) · activates Fill" if en else "Anthrazit wählen (Taste 1) · aktiviert Füllen"
+		var swatch: Main.BookButton = app.actions["color-1"]
+		check(swatch.tooltip_text == caption and swatch.accessibility_name == caption, "Live palette language " + locale)
 		check(app.reset_dialog.visible and app.reset_id == id and app.title.text == words.sheet(app.session)
 			and app.reset_dialog.dialog_text.contains(app.title.text)
 			and app.reset_dialog.get_cancel_button().text == ("Cancel" if en else "Abbrechen")

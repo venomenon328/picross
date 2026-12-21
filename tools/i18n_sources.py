@@ -174,7 +174,19 @@ PLAY_METADATA = {
     "tool.redo": ("Redo stroke", "Keep both shortcuts.", []),
     "tool.minus": ("Zoom out button", "Keep concise.", []),
     "tool.plus": ("Zoom in button", "Keep concise.", []),
-    "colour": ("Palette swatch and keyboard shortcut", "The colour number and digit key are separate values.", ["number", "key"]),
+    "colour": ("Palette swatch and keyboard shortcut", "Insert the approximate colour name and keep the digit key.", ["name", "key"]),
+    **{
+        f"colour.{name}": ("Approximate palette colour name", "Short standalone colour name, not a colour code.", [])
+        for name in (
+            "black charcoal dark-grey grey silver-grey light-grey white cream "
+            "chocolate brown ochre sand burgundy carmine red brick "
+            "coral salmon peach orange gold yellow light-yellow olive "
+            "lime yellow-green green bright-green forest emerald mint teal "
+            "turquoise cyan light-blue sky steel blue-grey dark-blue-grey navy "
+            "dark-blue blue royal indigo violet lilac lavender aubergine "
+            "magenta pink rose"
+        ).split()
+    },
     "coordinate": ("One-based hovered cell", "One short line under the thumbnail. Dashes when idle.", ["row", "column"]),
     "zoom.minimum": ("Zoom out unavailable", "Keep concise.", []),
     "zoom.maximum": ("Zoom in unavailable", "Keep concise.", []),
