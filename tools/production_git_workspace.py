@@ -326,34 +326,67 @@ def main_and_work(db, work_ref):
     return found.get(main), found.get(work_ref)
 
 
+CLOSURE_ANCHOR = 'refs/pw-closure/verified'
+
+
 def ensure_objects(db, *commits):
-    """Check all reachable trees and blobs without lazy fetch or replacements."""
+    """Check all reachable trees and blobs without lazy fetch or replacements.
+
+    Only history outside the store's own closure anchor is walked. The anchor is
+    set solely below, after the complete closure of its commit passed this check,
+    and the ref keeps that closure from being pruned.
+    """
     from .puzzle_production import writer_wait
 
-    def missing(oid):
+    def walk(anchor):
+        exclude = ('--not', anchor + '^{commit}') if anchor else ()
         try:
-            rows = transport.git(db, 'rev-list', '--objects', '--no-object-names',
-                                 '--missing=print', oid + '^{commit}', '--').splitlines()
+            rows = transport.git(db, 'rev-list', '--objects', '--no-object-names', '--missing=print',
+                                 *(oid + '^{commit}' for oid in present), *exclude, '--').splitlines()
         except subprocess.CalledProcessError:
-            return {oid}
-        require(rows and rows[0] == oid.encode(), 'Expected a direct commit in the writer store')
-        return {check_commit(row[1:].decode('ascii')) for row in rows if row.startswith(b'?')}
+            # A damaged anchor must not hide a commit; walk the full closure instead.
+            return walk(None) if anchor else (set(present), [])
+        tips = {oid.encode() for oid in present}
+        # Tips the anchor already reaches are not listed; the rest in walk order, newest first.
+        return ({check_commit(row[1:].decode('ascii')) for row in rows if row.startswith(b'?')},
+                [row.decode('ascii') for row in rows if row in tips])
+
+    def anchor_update(*args):
+        # The anchor only saves work; a concurrent writer holding the ref lock is not an error.
+        try:
+            transport.git(db, 'update-ref', '--no-deref', *args)
+        except subprocess.CalledProcessError:
+            pass
 
     commits = sorted({check_commit(oid) for oid in commits})
-    inventory = transport.git(db, 'cat-file', '--batch-check=%(objecttype)',
-                              data=''.join(oid + '\n' for oid in commits).encode()).splitlines()
-    absent = set()
-    for commit, kind in zip(commits, inventory, strict=True):
-        if kind == b'commit':
-            needed = missing(commit)
+    rows = transport.git(db, 'cat-file', '--batch-check=%(objectname) %(objecttype)',
+                         data=''.join(name + '\n' for name in (*commits, CLOSURE_ANCHOR)).encode()).splitlines()
+    *inventory, anchor = rows
+    anchor = anchor.split(b' ')
+    # A dangling or foreign anchor value is ignored; the full closure is walked instead.
+    anchor = anchor[0].decode('ascii') if anchor[1:] == [b'commit'] else None
+    present, absent = [], set()
+    for commit, row in zip(commits, inventory, strict=True):
+        if row == commit.encode() + b' commit':
+            present.append(commit)
         else:
-            require(kind == commit.encode() + b' missing', 'Expected direct writer commit')
-            needed = {commit}
-        writer_wait.count('Objektlücke' if needed else 'Git-Treffer')
-        absent.update(needed)
-    if absent:
-        transport.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, *sorted(absent))
-        require(not any(missing(oid) for oid in commits), 'Incomplete writer object closure after fetch')
+            require(row == commit.encode() + b' missing', 'Expected direct writer commit')
+            absent.add(commit)
+    gaps, fresh = walk(anchor) if present else (set(), [])
+    writer_wait.count('Objektlücke' if absent or gaps else 'Git-Treffer')
+    if absent or gaps:
+        if anchor is None:
+            # Git's own fetch refuses a store whose refs dangle; drop a damaged anchor first.
+            anchor_update('-d', CLOSURE_ANCHOR)
+        transport.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE,
+                      *sorted(absent | gaps))
+        present = commits
+        gaps, fresh = walk(anchor)
+        require(not gaps, 'Incomplete writer object closure after fetch')
+    # Every commit here is now verified, so any of them is a sound anchor. Advance it to the
+    # newest one outside the old anchor; a lost ref race only costs a later walk.
+    if fresh:
+        anchor_update(CLOSURE_ANCHOR, fresh[0])
 
 
 class PreparationBasisChanged(ValueError):

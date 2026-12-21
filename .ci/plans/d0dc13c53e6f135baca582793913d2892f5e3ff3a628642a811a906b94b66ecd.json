@@ -14,7 +14,7 @@
     {
       "path": "tools/test_work_publish.py",
       "disposition": "change-scoped",
-      "reason": "Exercise actual missing objects, warm closure and original identity without a time threshold."
+      "reason": "Exercise actual missing objects, the verified closure anchor with delta walk and dangling-anchor fallback, and original identity without a time threshold."
     },
     {
       "path": "tools/test_production_final.py",
