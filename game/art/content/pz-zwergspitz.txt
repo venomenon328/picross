@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Originalillustration im Auftrag des Picross-Projekts)
+changes: Original-PNG unverändert übernommen.
+source: Native Bildgenerierung in dieser beauftragten Codex-Sitzung
+usage_basis: Projektbezogene Originalgenerierung ohne fremde Bildvorlage. Ausgaberechte nach OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).

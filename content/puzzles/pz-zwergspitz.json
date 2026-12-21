@@ -1,0 +1,347 @@
+{
+  "added": {
+    "added_at": "2026-12-20T23:51:34Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T23:51:34Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1274415,
+      "file": "game/art/backgrounds/pz-zwergspitz.png",
+      "sha256": "90062ff4f0abe888765fd4086cedfdeebf366aa6ea93604821386626868d17a0"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 5250,
+    "file": "game/data/content/pz-zwergspitz.json",
+    "sha256": "466e82cf9b6b06b6490bdef5c8d620b8773d636b04d3b797c14f4eb347b81c99"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "01f4a639b81459a991a62e0b07f8bcf66693ce91e007b6661502fd8bbb4bb02a",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          5373,
+          86072
+        ],
+        "spans": 201,
+        "strong_waves": 0,
+        "wave_count": 9
+      },
+      "reason": null,
+      "result_hash": "0b1d34f81a42d51930b726e01f4296213ed0d36ed4c55dda1704d2c5ebae03c4",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 125,
+        "cells": 420,
+        "clue_length_histogram": {
+          "1": 46,
+          "10": 4,
+          "11": 1,
+          "13": 1,
+          "2": 45,
+          "3": 13,
+          "4": 9,
+          "5": 21,
+          "6": 11,
+          "7": 5,
+          "8": 8,
+          "9": 5
+        },
+        "colors": 4,
+        "geometric_slack": 247,
+        "height": 21,
+        "mandatory_gaps": 3,
+        "short_blocks": 91,
+        "total_clue_length": 590,
+        "total_clues": 169,
+        "width": 20
+      },
+      "trace_hash": "8145a1daea004a8a443f24d6c2a3caa5b948b1851ee3d8b15eeb3196b16268cb"
+    },
+    "logic_binding": {
+      "matrix_hash": "53c84b03a58670f21d4a0ccfd04866c2d0cb4b28e701324b7f9fa6ce71df9358"
+    },
+    "rating": {
+      "analysis_result_hash": "0b1d34f81a42d51930b726e01f4296213ed0d36ed4c55dda1704d2c5ebae03c4",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "5a73cc4e0464cd8b398b23bd8fb4f0f3c370e67ddc33c1b8b753e677938d3230",
+      "result": {
+        "boundary_margin": [
+          26312619043,
+          932137381280
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1419,
+            3290
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            27,
+            281
+          ],
+          "geometry_workload": [
+            4,
+            41
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            16119,
+            344288
+          ],
+          "search_peak": [
+            16119,
+            344288
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            23688289,
+            37904090
+          ]
+        },
+        "display_score": "0.921772",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            5373,
+            86072
+          ],
+          "spans": 201,
+          "strong_waves": 0,
+          "wave_count": 9
+        },
+        "near_boundary": true,
+        "score": [
+          859217893173,
+          932137381280
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.921772",
+            "level": 1,
+            "score": [
+              859217893173,
+              932137381280
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.871772",
+            "level": 1,
+            "score": [
+              812611024109,
+              932137381280
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.971772",
+            "level": 2,
+            "score": [
+              905824762237,
+              932137381280
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.912408",
+            "level": 1,
+            "score": [
+              6074926173,
+              6658124152
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.931135",
+            "level": 1,
+            "score": [
+              433973061063,
+              466068690640
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.796781",
+            "level": 1,
+            "score": [
+              3713547062777,
+              4660686906400
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.046762",
+            "level": 2,
+            "score": [
+              4878631868953,
+              4660686906400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 125,
+          "cells": 420,
+          "clue_length_histogram": {
+            "1": 46,
+            "10": 4,
+            "11": 1,
+            "13": 1,
+            "2": 45,
+            "3": 13,
+            "4": 9,
+            "5": 21,
+            "6": 11,
+            "7": 5,
+            "8": 8,
+            "9": 5
+          },
+          "colors": 4,
+          "geometric_slack": 247,
+          "height": 21,
+          "mandatory_gaps": 3,
+          "short_blocks": 91,
+          "total_clue_length": 590,
+          "total_clues": 169,
+          "width": 20
+        }
+      },
+      "source": {
+        "bytes": 5250,
+        "definition_id": "pz-zwergspitz",
+        "engine_logic_hash": "01f4a639b81459a991a62e0b07f8bcf66693ce91e007b6661502fd8bbb4bb02a",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "466e82cf9b6b06b6490bdef5c8d620b8773d636b04d3b797c14f4eb347b81c99"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-zwergspitz",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-zwergspitz",
+        "image": {
+          "bytes": 2708875,
+          "file": "game/art/content/pz-zwergspitz.png",
+          "sha256": "d85c891ced06ad508de28c2af2424507218aaa89d6535cd42af17d3785003446"
+        },
+        "name": "Zwergspitz",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-zwergspitz",
+      "kind": "fact",
+      "revision": "b73d67ea265bcc7a1c4979d06c7d35ddb124b82465dc1bbe5bae72c4d6408200",
+      "sources": [
+        {
+          "claim": "Zwergspitz als Variante des Deutschen Spitzes und Bezeichnung Pomeranian, Widerristhöhe 21 cm ± 3 cm, doppeltes Haarkleid aus langem Deckhaar und kurzer dichter Unterwolle, aufmerksamer Begleit- und Wachhund.",
+          "locator": "https://www.fci.be/Nomenclature/Standards/097g05-de.pdf#page=15",
+          "title": "Fédération Cynologique Internationale, FCI-Standard Nr. 97 – Deutsche Spitze, 20.09.2024, Abschnitt 3, S. 15–20"
+        },
+        {
+          "claim": "Die Begeisterung Königin Victorias für Pomeranians förderte ihre weltweite Beliebtheit.",
+          "locator": "https://www.akc.org/expert-advice/dog-breeds/spitz-dog-breeds/",
+          "title": "American Kennel Club – Get to Know the Spitz Breeds, Abschnitt Pomeranian"
+        }
+      ],
+      "version": "f28599b257b15d931686c858007b8ccd9a091d20ef94c6a475006b5db2b4ed6e"
+    },
+    "player": {
+      "id": "pz-zwergspitz",
+      "revision": "b73d67ea265bcc7a1c4979d06c7d35ddb124b82465dc1bbe5bae72c4d6408200",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-zwergspitz.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Zwergspitz, international Pomeranian genannt, gehört zu den Deutschen Spitzen. Laut Rassestandard misst er an der Schulter gerade einmal 18 bis 24 Zentimeter. Seine Fülle verdankt er einem doppelten Haarkleid: Unter dem langen Deckhaar steckt eine dichte, kurze Unterwolle. Trotz seiner geringen Größe ist er ein aufmerksamer Wachhund. Königin Victoria begeisterte sich für die kleinen Hunde und trug entscheidend zu ihrer weltweiten Beliebtheit bei.",
+        "variables": []
+      },
+      "version": "f28599b257b15d931686c858007b8ccd9a091d20ef94c6a475006b5db2b4ed6e"
+    }
+  },
+  "mode": "color",
+  "name": "Zwergspitz",
+  "reveal": {
+    "asset": {
+      "bytes": 2708875,
+      "file": "game/art/content/pz-zwergspitz.png",
+      "sha256": "d85c891ced06ad508de28c2af2424507218aaa89d6535cd42af17d3785003446"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 23793,
+            "file": "game/art/catalog/pz-zwergspitz-ui100.png",
+            "sha256": "ca8a06071b4529523180d87536613fc7c30788f6ae84f2b6775271fc140238fb"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 35641,
+            "file": "game/art/catalog/pz-zwergspitz-ui125.png",
+            "sha256": "85337f6542dae1da5cf4bd5f2da46a7b5606d8fadef383e5e80c32e3eae7d936"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-zwergspitz",
+  "visible": true
+}
