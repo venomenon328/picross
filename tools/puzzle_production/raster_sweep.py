@@ -439,6 +439,13 @@ def motif_preview(normalized, corridor):
     return render_sheet(normalized.crop(tuple(box)), entries), rows
 
 
+def definition_from_cells(puzzle_id, name, design, matrix):
+    logic = images.logic_from_matrix(matrix, design)
+    definition, _ = authoring_inspection.definition({'puzzle_id': puzzle_id}, design, matrix, logic,
+                                                    name, 1, puzzle_id + '.png')
+    return definition
+
+
 def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefix, profile='line',
         existing_candidate=None, taken=(), sheet=None):
     """Screen, rank and certify. Writes one current result directory per chosen candidate.
@@ -462,9 +469,7 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
             break
         identifier = f'{prefix}-{len(candidates) + 1}'
         require(identifier not in taken, 'Sweep candidate ID already occupied: ' + identifier)
-        logic = images.logic_from_matrix(row['matrix'], row['actual'])
-        definition, _ = authoring_inspection.definition({'puzzle_id': puzzle_id}, row['actual'], row['matrix'], logic,
-                                                        name, 1, puzzle_id + '.png')
+        definition = definition_from_cells(puzzle_id, name, row['actual'], row['matrix'])
         duplicate = existing_candidate(definition) if existing_candidate is not None else None
         if duplicate is not None:
             duplicates.append(duplicate)
