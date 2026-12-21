@@ -28,10 +28,10 @@ Abnahmeergebnisse bleiben an den jeweiligen Issue-/PR-Head gebunden.
 
 The [language selector](DISPLAY_SETTINGS.md#anz-d03--einstellungsseite-vorschau-persistenz)
 maps IDs to endonyms and artwork. The HZ source stores ordered colour/path pairs
-and a final pen contour for the four flags. The [generator](../../tools/z2_resources.py)
+and a final pen contour for the five flags. The [generator](../../tools/z2_resources.py)
 renders them at 108 × 66 (Germany) and 108 × 56 (United Kingdom),
-with 108 × 58 for the USA and 108 × 74 for Spain. Both exports
-carry all four SVG imports and the HZ notice independently of language release.
+with 108 × 58 for the USA, 108 × 74 for Spain and 108 × 68 for Sweden. Both exports
+carry all five SVG imports and the HZ notice independently of language release.
 The UI scales them proportionally to 36 × UI wide, bypassing monochrome tint.
 
 `tools/book_icons_kb.json`, die BP-Iconquelle und historische Fontnachweise bleiben

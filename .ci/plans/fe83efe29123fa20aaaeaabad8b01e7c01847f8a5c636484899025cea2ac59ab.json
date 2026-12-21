@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1326",
+  "package": "PE-I18N-sv-SE",
+  "modules": [
+    "tools.production",
+    "native.core",
+    "native.export"
+  ],
+  "purpose": "Reviewed Swedish partial locale: verify language projection, preference, actual icon geometry and pack registration, and German fallback.",
+  "omitted": "No additional translation of missing rows, no new title art, no editor changes, no gameplay or server changes. No live deployment, manual Windows acceptance or browser dispatch.",
+  "test_changes": [
+    {
+      "path": "game/tests/hz_b_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Extend active inventory and check the Swedish flag cross and quadrants in the existing native process."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify imported flag, released Swedish ID, catalog/selector text and German help fallback in the actual pack."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
