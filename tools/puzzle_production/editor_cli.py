@@ -24,9 +24,10 @@ def plan_file(root, request_path, output):
     root, request_path = io.external(root), io.external(request_path)
     output = diagnostic.report_target(output, [root, request_path])
     request = read(request_path, 256*1024)
-    if isinstance(request, dict) and request.get("format") == edit.RGB_REQUEST:
-        require(not request_path.is_relative_to(root), "RGB input must be outside checkout")
-        value = edit.plan(root, request)
+    if isinstance(request, dict) and request.get("format") in (edit.RGB_REQUEST, edit.PALETTE_REQUEST):
+        require(not request_path.is_relative_to(root), "Palette input must be outside checkout")
+        with tempfile.TemporaryDirectory(prefix="pe-palette-") as work:
+            value = edit.plan(root, request, work=Path(work))
         diagnostic.write_report(output, value)
         return {"status": "prepared", "output": str(output), "files": sorted(value["changes"]),
                 "before": value["before"], "after": value["after"], "plan_hash": value["plan_hash"]}
@@ -90,9 +91,10 @@ def _paper_view(view):
     report = view["assessment"]
     colors = {item["id"]: "#"+item["color"] for item in data["palette"]}
     used = {item["id"]: item["cells"] for item in report["used"]}
-    parts = []
+    parts = [f'<p>Revision {data["revision"]} · {view.get("mode", "mono" if len(colors) == 1 else "color")}</p>']
+    symbols = {item["id"]: escape(item["symbol"]) for item in data["palette"]}
     for key, rgb in sorted(colors.items()):
-        label = f"{key} · ≈ {color_name(rgb)} · {rgb} · {used.get(f'c{key}', 0)} Zellen"
+        label = f"{key} ({symbols[key]}) · ≈ {color_name(rgb)} · {rgb} · {used.get(f'c{key}', 0)} Zellen"
         parts.append(f'<div><span title="{label}" style="background:{rgb}"></span> {label}</div>')
     parts.append(f'<p>0 · leer · {report["empty_cells"]} Zellen</p>')
     warnings = []
@@ -117,7 +119,7 @@ def _paper_view(view):
 def preview(root, value):
     """Render only an intact, current plan. No writes or external resources."""
     sides = edit.validate(value)
-    require(value["action"] == "palette", "Expected an RGB plan")
+    require(value["action"] in ("palette", "palette-raster"), "Expected a palette plan")
     inputs = edit.Inputs(root)
     inputs.indices()
     for name, expected in value["reads"].items():
@@ -126,6 +128,13 @@ def preview(root, value):
     paper = io.read(Path(__file__).resolve().parents[2], "game/book/paper.png", edit.FILE_LIMIT)
     texture = base64.b64encode(paper).decode("ascii")
     after = value["after"]
+    message = "Spielstand und Hinweise bleiben erhalten."
+    if after["save"] == "restart":
+        assignments = " · ".join(f'{a["from"]} → {", ".join(map(str, a["to"])) or "unbenutzt"}'
+                                 for a in after["assignments"])
+        message = ("Neue Hinweise und Bewertung. Ältere Spielstände dieses Rätsels starten beim nächsten Laden "
+                   "neu. Fortschritt, Verlauf und Ansicht gehen verloren. Andere Rätsel bleiben erhalten. "
+                   f"Zuordnung der Zellen (alt → neu) {assignments}.")
     cells = ", ".join(f"{y}/{x}" for y, x in after["affected_cells"])
     return (f'<!doctype html><meta charset="utf-8"><title>RGB · {escape(value["id"])}</title>'
             f'<style>body{{font:16px sans-serif;background:#fff8e9 url(data:image/png;base64,{texture})}}'
@@ -133,7 +142,7 @@ def preview(root, value):
             'main{display:flex;gap:32px}section{min-width:max-content}</style>'
             f'<h1>{escape(value["id"])} · Revision {after["definition"]["revision"]}</h1>'
             f'<p>Plan {value["plan_hash"]}</p><p>{len(after["affected_cells"])} betroffene Zellen. '
-            'Spielstand und Hinweise bleiben erhalten. Sichtprüfung offen.</p>'
+            f'{message} Sichtprüfung offen.</p>'
             f'<details><summary>Betroffene Zellen (Zeile/Spalte)</summary>{cells}</details>'
             f'<main><section><h2>Vorher</h2>{_paper_view(value["before"])}</section>'
             f'<section><h2>Nachher</h2>{_paper_view(after)}</section></main>')

@@ -514,7 +514,7 @@ Lesen der Base64-Vergrößerung der betroffenen Bildbytes; alte Journale werden 
 | Form | Exakte Felder |
 | --- | --- |
 | `picross-puzzle-editor-plan-v1` | `format,action,id,entry,reads,changes,before,after,quality,plan_hash` |
-| `action` | `metadata`, `images`, `raster` or `palette`, plus internal `info` for [stock intake](MOTIF_INFO.md#registered-stock) only. Kategorienpflege ist metadata mit id/entry null. |
+| `action` | `metadata`, `images`, `raster`, `palette` or `palette-raster`, plus internal `info` for [stock intake](MOTIF_INFO.md#registered-stock) only. Kategorienpflege ist metadata mit id/entry null. |
 | `entry` | Der aus dem ausgewählten Record abgeleitete Identitätseintrag, bei Kategorienpflege null. Er begrenzt technische Zielpfade, keine erneute Produktionsabnahme. |
 | `reads` | Pfad → SHA-256 oder null für tatsächlich benötigte aktuelle Quellen/Abwesenheiten. Keine Namespace- oder Vollbestandsbindung. |
 | `changes` | Pfad → exakt `{old,new}`; jede Seite Base64 der tatsächlichen Bytes oder null. Nur unterschiedliche Seiten, ausschließlich tatsächliche Schreibmenge. |
@@ -606,6 +606,42 @@ git diff --stat
 ```
 
 Read back after a lost response. Only for a confirmed interrupted transaction, with no active writer, run `python -m $cli recover --target-root $root` and read the detail again. Recovery rolls back the bound changes. For a repeat, build a fresh request with today's hashes and current RGB as `from`. A stale request fails even if the desired colors are already present.
+
+### Add, merge or remove colors by chat or CLI
+
+[PALETTE-B](https://github.com/venomenon328/picross/issues/1401#palette-b) uses the same registered source, review, preview, apply and recovery steps as [RGB maintenance](#rgb-maintenance-by-chat-or-cli). The HTTP form stays unchanged. Confirm the full old palette and grid in `detail`. Before applying, show the ID, both modes, symbols, colors, assignments, affected cells, clues, warnings and save consequence from the verified plan.
+
+The closed `picross-editor-request-v4` has exactly these required fields.
+
+| Fields | Meaning |
+| --- | --- |
+| `format,id,record_sha256,definition_sha256` | Use v4 and the same ID and source bindings as v3. |
+| `colors` | Complete ordered array of 1–8 opaque sRGB strings as in v3. Position 1…K is the final ID. Assign every color or omit it and adjust the target IDs. No implicit removal, approximation or exception carry-over. |
+| `profile` | `line` or `paired`. |
+| `mapping,cells,matrix` | Choose exactly one of the two forms below. All numbers are integers. Target 0 explicitly clears a cell. Dimensions stay fixed. |
+
+1. Set `matrix=null`. Supply one `mapping` element per original foreground ID in numeric order. Each element is a final ID or 0. Read every source cell once. Empty stays empty. Then assign the explicit `cells` array (possibly empty) of exact `{row,column,id}` objects in final IDs, with unique one-based positions. For example, removing old 2 into old 1 and moving old 3 into position 2 uses `[1,1,2]`. No cascading replacement.
+2. Set `mapping=null,cells=null`. Supply the entire rectangular `matrix` of final IDs in row order, including empty cells.
+
+For the two-color example above, substitute this request before running `plan` and `preview`. It fills the empty center with a third color and changes the first RGB.
+
+```powershell
+@{
+  format = "picross-editor-request-v4"
+  id = $d.detail.id
+  record_sha256 = $d.record_sha256
+  definition_sha256 = $d.definition_sha256
+  colors = @("#000000", "#dd6600", "#00ffff")
+  profile = "line"
+  mapping = @(1, 2)
+  cells = @(@{ row = 2; column = 2; id = 3 })
+  matrix = $null
+} | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM "$work/request.json"
+```
+
+With identical final numeric cells and ID set, v3 delta rules apply, preserving symbols and skipping analysis even for a net no-op. Otherwise `palette-raster` assigns A…H by final ID, stores lowercase RGB, derives clues, sets `mono` for one used color or `color` for 2–8, and increments raster and rating revisions once. Both views add `mode`, set `save=restart` and list cells whose ID or RGB changes. The after view adds `assignments` with each source ID and the sorted destination IDs actually reached. Warn about the [older save restart](#93-sicherer-automatischer-save-neustart) even when the picture looks unchanged.
+
+Check all used target pairs before analysis. Require a complete independently verified deduction ending at this matrix and a fresh active assessment. Bind the method default in addition to the v3 reads. Write only definition, record and any changed runtime projection together. Preview, apply and rollback validate the actual delta, proof and assessment bindings without rerunning the solver. Retry with fresh detail and the final assignments after a confirmed write.
 
 ### 13.3 Aktive Quellen
 

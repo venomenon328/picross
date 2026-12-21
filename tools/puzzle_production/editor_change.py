@@ -18,6 +18,7 @@ from . import puzzle_record, puzzle_catalog
 from . import catalog_publication as publication, catalog_metadata as metadata
 from . import catalog_background as bg, editor_raster as raster, catalog_rating as rating, catalog_method
 
+PALETTE_REQUEST = "picross-editor-request-v4"
 RGB_REQUEST = "picross-editor-request-v3"
 PLAN = "picross-puzzle-editor-plan-v1"
 JOURNAL = "picross-puzzle-editor-journal-v1"
@@ -185,31 +186,68 @@ def _rgb_delta(old, previous, proposed, raw):
         stored["source"].update(bytes=len(new_raw), sha256=checksum(new_raw), runtime_revision=expected["revision"])
         stored["rating_hash"] = digest({k: v for k, v in stored.items() if k != "rating_hash"})
     after = raster.palette_view(expected, new_raw, changed)
-    report = after["assessment"]
-    if changed and report["negative_pairs"]:
-        raise ValueError("RGB distance below 10. Choose more distinct colors. "
-                         f"Negative pairs: {report['negative_pairs']}. Warnings: {report['warning_pairs']}")
+    if changed:
+        _check_pairs(after)
     return record, new_raw, raster.palette_view(previous, raw, changed), after
 
 
-def _rgb_plan(inputs, request, old, cats):
-    exact_keys(request, {"format", "id", "definition_sha256", "record_sha256", "updates"})
-    require(old is not None, "RGB edit requires a registered ID")
+def _check_pairs(after):
+    report = after["assessment"]
+    if report["negative_pairs"]:
+        raise ValueError("RGB distance below 10. Choose more distinct colors. "
+                         f"Negative pairs: {report['negative_pairs']}. Warnings: {report['warning_pairs']}")
+
+
+def _rated_record(old, raw, quality, mode):
+    record = deepcopy(old)
+    record["mode"] = mode
+    record["definition"] = ref(old["definition"]["file"], raw)
+    record["difficulty"] = puzzle_catalog.difficulty_fields(rating.active_record(quality["checked"]))
+    record["difficulty"]["rating_revision"] = integer(
+        old["difficulty"]["rating_revision"] + 1, 1, 1000000, "new rating revision")
+    return record
+
+
+def _palette_plan(inputs, request, old, cats, runtime, work):
+    rgb = request["format"] == RGB_REQUEST
+    fields = {"updates"} if rgb else {"colors", "mapping", "cells", "matrix", "profile"}
+    exact_keys(request, {"format", "id", "definition_sha256", "record_sha256"} | fields)
+    require(old is not None, "Palette edit requires a registered ID")
     name, path = puzzle_record.path(old["id"]), old["definition"]["file"]
     raw = inputs.raw[path]
     require(checksum(raw) == request["definition_sha256"] and
-            checksum(inputs.raw[name]) == request["record_sha256"], "Stale RGB source")
+            checksum(inputs.raw[name]) == request["record_sha256"], "Stale palette source")
     previous = io.json_bytes(raw, 2*1024*1024)
-    proposed = raster.recolor(previous, request["updates"])
-    record, new_raw, before, after = _rgb_delta(old, previous, proposed, raw)
+    if rgb:
+        proposed = raster.recolor(previous, request["updates"])
+    else:
+        require(request["profile"] in ("line", "paired"), "Invalid deduction profile")
+        proposed = raster.palette_target(previous, request)
+    quality = None
+    outputs = {}
+    if proposed["revision"] == previous["revision"]:
+        record, new_raw, before, after = _rgb_delta(old, previous, proposed, raw)
+        require(puzzle_record.runtime_row(old) == puzzle_record.runtime_row(record), "RGB projection changed")
+    else:
+        mode = "mono" if len(proposed["palette"]) == 1 else "color"
+        new_raw = encoded(proposed)
+        before, after = raster.transition_views(previous, raw, proposed, new_raw, old["mode"], mode)
+        _check_pairs(after)
+        quality, _ = _prepare_raster(inputs, dict(puzzle_record.entry(old), mode=mode),
+                                     raw, proposed, request["profile"], work)
+        record = _rated_record(old, new_raw, quality, mode)
+        row = puzzle_record.runtime_row(record)
+        if row != puzzle_record.runtime_row(old):
+            rows = [row if item["id"] == old["id"] else item for item in runtime["entries"]]
+            outputs[registry.RUNTIME] = encoded(dict(runtime, entries=rows))
     puzzle_record.validate(record, old["id"], new_raw, category_catalog=cats)
-    require(puzzle_record.runtime_row(old) == puzzle_record.runtime_row(record), "RGB projection changed")
+    outputs.update({path: new_raw, name: puzzle_record.encode(record)})
     changes = {key: {"old": pack(inputs.raw[key]), "new": pack(data)}
-               for key, data in ((path, new_raw), (name, puzzle_record.encode(record)))
+               for key, data in outputs.items()
                if data != inputs.raw[key]}
-    return {"format": PLAN, "action": "palette", "id": old["id"], "entry": puzzle_record.entry(old),
+    return {"format": PLAN, "action": "palette-raster" if quality else "palette", "id": old["id"], "entry": puzzle_record.entry(old),
             "reads": {key: checksum(data) for key, data in inputs.raw.items()}, "changes": changes,
-            "before": before, "after": after, "quality": None}
+            "before": before, "after": after, "quality": quality}
 
 
 def _seal(result):
@@ -232,10 +270,10 @@ def plan(root, request, *, uploads=None, work=None, expected=None, expected_defi
     require(isinstance(request, dict), "Expected an editor request")
     identifier = request.get("id")
     original,row = selected(inputs,cats,runtime,identifier) if identifier is not None else (None,None)
-    if request.get("format") == RGB_REQUEST:
+    if request.get("format") in (RGB_REQUEST, PALETTE_REQUEST):
         require(not uploads and expected_definition in (None, request.get("definition_sha256")),
-                "Conflicting RGB inputs")
-        return _seal(_rgb_plan(inputs, request, original, cats))
+                "Conflicting palette inputs")
+        return _seal(_palette_plan(inputs, request, original, cats, runtime, work))
     target_runtime = deepcopy(runtime)
     proposed = deepcopy(original)
     entry = puzzle_record.entry(original) if original else None
@@ -275,17 +313,11 @@ def plan(root, request, *, uploads=None, work=None, expected=None, expected_defi
             new_definition = raster.definition(definition, matrix)
             before["definition"] = definition
             if new_definition != definition:
-                require(work is not None, "Raster preparation requires a private workspace")
-                work = io.external(work)
-                require(not work.is_relative_to(inputs.root), "Raster workspace must be outside checkout")
-                quality, package = _prepare_raster(inputs, entry, definition_raw, new_definition, request["profile"], Path(work))
+                quality, _ = _prepare_raster(inputs, entry, definition_raw, new_definition, request["profile"], work)
                 definition_raw = encoded(new_definition)
                 put("game/"+entry["definition"], definition_raw)
-                active = rating.active_record(quality["checked"])
-                proposed["difficulty"] = puzzle_catalog.difficulty_fields(active)
-                proposed["difficulty"]["rating_revision"] = original["difficulty"]["rating_revision"] + 1
-                proposed["definition"] = ref("game/"+entry["definition"],definition_raw)
-                target_row["difficulty"] = rating.project(active)
+                proposed = _rated_record(proposed, definition_raw, quality, entry["mode"])
+                target_row["difficulty"] = puzzle_record.runtime_row(proposed)["difficulty"]
             definition = new_definition
         for kind in ("reveal", "background"):
             part = request[kind]
@@ -390,6 +422,9 @@ def _prepare_raster(inputs, entry, previous, definition, profile, work):
     from .verifier import verify
     from .contract import Budget
     require(profile in ("line", "paired"), "Invalid deduction profile")
+    require(work is not None, "Raster preparation requires a private workspace")
+    work = io.external(work)
+    require(not work.is_relative_to(inputs.root), "Raster workspace must be outside checkout")
     work.mkdir(parents=True, exist_ok=True)
     directory = work/"raster"; directory.mkdir()
     raw = encoded(definition)
@@ -424,7 +459,7 @@ def validate(value, *, journal=False):
     keys = {"format", "action", "id", "entry", "reads", "changes", "quality"}
     exact_keys(value, keys if journal else keys | {"before", "after", "plan_hash"})
     require(value["format"] == (JOURNAL if journal else PLAN), "Unsupported change format")
-    require(value["action"] in ("metadata", "images", "raster", "info", "palette"), "Invalid editor action")
+    require(value["action"] in ("metadata", "images", "raster", "info", "palette", "palette-raster"), "Invalid editor action")
     if not journal:
         require(value["plan_hash"] == digest({k: v for k, v in value.items() if k != "plan_hash"}), "Plan changed")
     allowed = set(INDEXES)
@@ -439,6 +474,14 @@ def validate(value, *, journal=False):
         require(isinstance(value["reads"], dict) and value["reads"].keys() == paths | allowed
                 and isinstance(value["changes"], dict) and (not value["changes"] or value["changes"].keys() == paths),
                 "Invalid RGB read/write set")
+    if value["action"] == "palette-raster":
+        require(entry is not None and isinstance(value["quality"], dict), "Missing palette proof")
+        paths = {puzzle_record.path(identifier), "game/"+entry["definition"]}
+        allowed |= paths | {catalog_method.PATH}
+        require(isinstance(value["reads"], dict) and value["reads"].keys() == allowed
+                and isinstance(value["changes"], dict)
+                and paths <= value["changes"].keys() <= paths | {registry.RUNTIME},
+                "Invalid palette raster read/write set")
     if value["action"] == "info":
         require(entry is not None and value["quality"] is None, "Invalid motif edit")
         name = puzzle_record.path(identifier)
@@ -476,10 +519,65 @@ def validate(value, *, journal=False):
         require(old != new and checksum(old) == value["reads"][name], "Invalid old target binding")
         require(name not in (bg.CAPABILITY, "content/difficulty-method.json"), "Read-only input cannot be edited")
         if name.startswith("game/data/content/"):
-            require(value["action"] in ("raster", "palette") and name == "game/"+entry["definition"], "Invalid definition write")
+            require(value["action"] in ("raster", "palette", "palette-raster") and name == "game/"+entry["definition"], "Invalid definition write")
         sides[name] = (old, new)
     require(len(encoded(value)) <= LIMIT, "Oversized editor transaction")
     return sides
+
+
+def _verify_raster(evidence, raw, definition, record):
+    from .verifier import verify
+    from .contract import Budget
+    require(isinstance(evidence, dict), "Raster proof missing")
+    exact_keys(evidence, {"method", "checked", "proof", "proof_data", "baseline", "baseline_data"})
+    puzzle = parsed_definition(raw)[1]
+    paired = evidence["baseline_data"] is not None
+    for key in ("proof", "baseline"):
+        proof = evidence[key+"_data"]
+        if key == "baseline" and proof is None:
+            require(evidence[key] is None, "Missing baseline data")
+            continue
+        require(isinstance(proof, dict) and evidence[key] == ref(key+".json", encoded(proof)),
+                "Invalid raster proof binding")
+        require((proof.get("format") == "picross-proof-v3") == (paired and key == "proof"),
+                "Paired proof requires a line baseline")
+        checked = verify(puzzle, proof, Budget())
+        if key == "proof":
+            require(checked["certified"], "Raster proof incomplete")
+            raster.check_end(definition, proof)
+    rating.validate(evidence["checked"], active=False, definition_bytes=raw, production_mode=record["mode"])
+    expected = puzzle_catalog.difficulty_fields(rating.active_record(evidence["checked"]))
+    expected["rating_revision"] = record["difficulty"]["rating_revision"]
+    require(expected == record["difficulty"], "New assessment differs from approved raster")
+
+
+def _verify_palette_raster(value, actual, target, old, record):
+    require(puzzle_record.entry(old) == value["entry"], "Foreign palette target")
+    path = old["definition"]["file"]
+    previous, proposed = (io.json_bytes(side[path], 2*1024*1024) for side in (actual, target))
+    request = {"colors": ["#"+item["color"] for item in proposed["palette"]],
+               "mapping": None, "cells": None, "matrix": proposed["solution"]}
+    expected = raster.palette_target(previous, request)
+    require(expected["revision"] == previous["revision"]+1 and encoded(expected) == target[path],
+            "Invalid palette raster delta")
+    mode = "mono" if len(expected["palette"]) == 1 else "color"
+    before, after = raster.transition_views(previous, actual[path], expected, target[path], old["mode"], mode)
+    _check_pairs(after)
+    if value["format"] == PLAN:
+        require(encoded([before, after]) == encoded([value["before"], value["after"]]),
+                "Palette preview differs from actual changes")
+    quality = value["quality"]
+    method = catalog_method.current(catalog_method.from_bytes(actual[catalog_method.PATH]))
+    require(quality.get("method") == method["method"], "Wrong palette rating method")
+    _verify_raster(quality, target[path], expected, record)
+    require(puzzle_record.encode(_rated_record(old, target[path], quality, mode)) == target[puzzle_record.path(old["id"])],
+            "Unexpected palette record change")
+    if registry.RUNTIME in value["changes"]:
+        original = io.json_bytes(actual[registry.RUNTIME], current_content.RUNTIME_LIMIT)
+        row = puzzle_record.runtime_row(record)
+        rows = [row if item["id"] == old["id"] else item for item in original["entries"]]
+        require(rows != original["entries"] and encoded(dict(original, entries=rows)) == target[registry.RUNTIME],
+                "Unexpected palette runtime change")
 
 
 @catalog_method.bound_validation
@@ -509,6 +607,9 @@ def validate_targets(root, value, sides, actual, *, journal_temps=()):
         puzzle_record.validate(record,key,definition_raw,category_catalog=cats)
         require(puzzle_record.runtime_row(old) == old_row and puzzle_record.runtime_row(record) == row,
                 "Editor projection differs")
+        if action == "palette-raster":
+            _verify_palette_raster(value, actual, target, old, record)
+            continue
         if action == "palette":
             require(puzzle_record.entry(old) == value["entry"], "Foreign RGB target")
             raw = actual[definition_path]
@@ -577,18 +678,7 @@ def validate_targets(root, value, sides, actual, *, journal_temps=()):
         if definition_path in sides:
             old_def, new_def = (io.json_bytes(raw, 2*1024*1024) for raw in sides[definition_path])
             require(new_def == raster.definition(old_def, new_def["solution"]) and new_def["revision"] == old_def["revision"]+1, "Invalid raster delta")
-            from .verifier import verify
-            from .contract import Budget
-            evidence = value["quality"]
-            require(isinstance(evidence, dict), "Raster proof missing")
-            proof = evidence["proof_data"]
-            checked = verify(parsed_definition(definition_raw)[1], proof, Budget())
-            require(checked["certified"], "Raster proof incomplete")
-            raster.check_end(new_def, proof)
-            active = rating.active_record(evidence["checked"])
-            expected = puzzle_catalog.difficulty_fields(active)
-            expected["rating_revision"] = record["difficulty"]["rating_revision"]
-            require(expected == record["difficulty"], "New assessment differs from approved raster")
+            _verify_raster(value["quality"], definition_raw, new_def, record)
     return target
 
 

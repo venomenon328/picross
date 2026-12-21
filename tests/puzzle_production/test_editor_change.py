@@ -589,3 +589,116 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(registry.recover(self.root)["status"], "rolled-back")
         self.assertEqual({k: v[0] for k, v in fingerprints(self.root).items()}, {k: v[0] for k, v in before.items()})
         self.assertEqual(edit.apply(self.root, plan)["status"], "updated")
+
+    def target(self, colors, mapping=None, cells=None, matrix=None):
+        detail = edit.detail(self.root, "pz-current", include_record_hash=True)
+        return {"format": edit.PALETTE_REQUEST, "id": "pz-current", "profile": "line",
+                "record_sha256": detail["record_sha256"], "definition_sha256": detail["definition_sha256"],
+                "colors": colors, "mapping": mapping, "cells": cells, "matrix": matrix}
+
+    def prepare(self, request):
+        with tempfile.TemporaryDirectory() as work:
+            return edit.plan(self.root, request, work=Path(work))
+
+    def test_merge_add_and_repeat_through_cli(self):
+        from tools.puzzle_production import editor_cli
+        from tests.puzzle_production.current_fixtures import fingerprints
+        request = self.target(["#123456"], [1, 1], [])
+        with tempfile.TemporaryDirectory() as work:
+            source, output = Path(work)/"request.json", Path(work)/"plan.json"
+            write_json(source, request)
+            editor_cli.plan_file(self.root, source, output)
+            plan = editor_cli.read(output)
+        self.assertIn("beim nächsten Laden", editor_cli.preview(self.root, plan))
+        self.assertEqual(plan["after"]["definition"]["rows"][0], [{"length": 3, "color": 1}])
+        self.assertEqual(len(plan["after"]["affected_cells"]), 8)
+        prior = puzzle_record.load(self.root, "pz-current", category_catalog=None)
+        for revision, mode in ((2, "mono"), (3, "color")):
+            self.assertEqual(plan["after"]["mode"], mode)
+            self.assertEqual(plan["after"]["definition"]["revision"], revision)
+            edit.apply(self.root, plan)
+            current = puzzle_record.load(self.root, "pz-current", category_catalog=None)
+            self.assertEqual(current["mode"], mode)
+            self.assertEqual(current["difficulty"]["rating_revision"], prior["difficulty"]["rating_revision"]+revision-1)
+            with self.assertRaises(ValueError):
+                edit.apply(self.root, plan)
+            with self.assertRaises(ValueError):
+                self.prepare(request)
+            saved = fingerprints(self.root)
+            colors = ["#"+item["color"] for item in plan["after"]["definition"]["palette"]]
+            noop = self.prepare(self.target(colors, matrix=plan["after"]["definition"]["solution"]))
+            self.assertEqual(edit.apply(self.root, noop)["status"], "noop")
+            self.assertEqual(saved, fingerprints(self.root))
+            if mode == "mono":
+                request = self.target(["#123456", "#FFCC00"], [1], [{"row": 2, "column": 2, "id": 2}])
+                plan = self.prepare(request)
+                self.assertEqual(plan["after"]["affected_cells"], [[2, 2]])
+
+    def test_same_id_set_distinguishes_rgb_from_reassignment(self):
+        colors = ["#000000", "#dd6600"]
+        with patch.object(edit, "_prepare_raster", side_effect=AssertionError("solver")):
+            plan = self.prepare(self.target(colors, [1, 2], []))
+            self.assertEqual(plan["action"], "palette")
+            edit.apply(self.root, plan)
+        plan = self.prepare(self.target(colors[::-1], [2, 1], []))
+        self.assertEqual(plan["after"]["definition"]["revision"], 2)
+        self.assertEqual(len(plan["after"]["affected_cells"]), 8)
+        edit.apply(self.root, plan)
+
+    def test_middle_id_and_simultaneous_mapping(self):
+        colors = ["#000000", "#dd6600", "#00ffff"]
+        edit.apply(self.root, self.prepare(self.target(colors, [1, 2], [{"row": 2, "column": 2, "id": 3}])))
+        request = self.target([colors[2], colors[0]], [2, 0, 1], [])
+        plan = self.prepare(dict(request, profile="paired"))
+        data = plan["after"]["definition"]
+        self.assertEqual(data["solution"], [[2, 0, 2], [0, 1, 0], [2, 0, 2]])
+        self.assertEqual(data["palette"], [{"id": 1, "color": "00ffff", "symbol": "A"},
+                                            {"id": 2, "color": "000000", "symbol": "B"}])
+        edit.apply(self.root, plan)
+
+    def test_target_limits_and_invalid_assignments(self):
+        colors = ["#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff", "#ff00ff"]
+        matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 0]]
+        plan = self.prepare(self.target(colors, matrix=matrix))
+        self.assertEqual(len(plan["after"]["assessment"]["pairs"]), 28)
+        edit.apply(self.root, plan)
+        request = self.target(colors, list(range(1, 9)), [])
+        cell = {"row": 1, "column": 1, "id": 2}
+        for change in (dict(colors=[]), dict(colors=colors+["#abcd00"]), dict(mapping=[1]),
+                       dict(mapping=[0]*8), dict(cells=[cell, cell]), dict(matrix=matrix),
+                       dict(cells=[dict(cell, row=True)]), dict(cells=[dict(cell, id=9)]),
+                       dict(colors=colors[:-1]+["#000000"], cells=[dict(cell, row=3, column=3)])):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.prepare(dict(request, **change))
+
+    def test_missing_proof_invalid_clues_and_rollback(self):
+        from tests.puzzle_production.current_fixtures import fingerprints
+        before = fingerprints(self.root)
+        with self.assertRaisesRegex(ValueError, "complete deduction proof"):
+            self.prepare(self.target(["#000000"], matrix=[[1,0,0],[0,1,0],[0,0,1]]))
+        plan = self.prepare(self.target(["#000000"], [1, 1], []))
+        for field in ("clue", "proof", "preview"):
+            bad = deepcopy(plan)
+            if field == "clue":
+                change = bad["changes"][self.path]
+                data = json.loads(edit.unpack(change["new"]))
+                data["rows"][0][0]["length"] = 1
+                change["new"] = edit.pack(edit.encoded(data))
+            elif field == "proof":
+                bad["quality"]["proof_data"] = None
+            else:
+                bad["after"]["save"] = "preserved"
+            bad.pop("plan_hash")
+            bad["plan_hash"] = digest(bad)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                edit.apply(self.root, bad)
+            self.assertEqual(before, fingerprints(self.root))
+
+        def stop(phase, name=None):
+            if phase == "after-target" and name == self.path:
+                raise RuntimeError("interrupted")
+        with patch.object(edit, "checkpoint", side_effect=stop), self.assertRaises(RuntimeError):
+            edit.apply(self.root, plan)
+        self.assertEqual(registry.recover(self.root)["status"], "rolled-back")
+        self.assertEqual({k: v[0] for k, v in fingerprints(self.root).items()}, {k: v[0] for k, v in before.items()})
+        self.assertEqual(edit.apply(self.root, plan)["status"], "updated")
