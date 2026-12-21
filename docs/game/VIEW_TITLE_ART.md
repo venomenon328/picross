@@ -23,6 +23,20 @@ Haupttitel. Die bisherigen Textlabels bleiben Ressourcenfallbacks. Alle anderen
 Schriftrollen stehen in [HAND_DRAWN_UI](HAND_DRAWN_UI.md); keine zusätzliche
 allgemeine Schriftoption.
 
+Weitere lokalisierte Originale und ihre Manifeste
+
+| Sprache | Katalog | Einstellungen | Hilfe |
+| --- | --- | --- | --- |
+| [es-ES](../../game/art/drawing/view_titles/manifest-es-ES.json) | Catálogo de puzles | Ajustes | Ayuda |
+| [fil-PH](../../game/art/drawing/view_titles/manifest-fil-PH.json) | Katalogo ng mga puzzle | Mga setting | Tulong |
+| [fr-FR](../../game/art/drawing/view_titles/manifest-fr-FR.json) | Catalogue de grilles | Paramètres | Aide |
+| [sv-SE](../../game/art/drawing/view_titles/manifest-sv-SE.json) | Pusselkatalog | Inställningar | Hjälp |
+
+Jedes dieser Manifeste bindet pro Bild die verwendete deutsche Vorlage und den
+Generierungsauftrag. Bei „Pusselkatalog“ zieht sich der untere g-Bogen wie bei
+„Einstellungen“ weit nach links. Die Texte und Bildbindungen gehören zum
+jeweiligen Sprachpaket. Die deutsche Freigabe überträgt sich nicht auf sie.
+
 ## BTI-D02 · Die freigegebene Zeichenhand
 
 Die aktive Familie ist BTI-B-V2-rev1. Lettering, Graphitfarbe, Schraffur,

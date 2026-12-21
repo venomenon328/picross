@@ -35,10 +35,39 @@ static func translated(r: SceneTree) -> void:
 	app.language.choose("es-ES")
 	await r.frames()
 	r.check(app.language_choice.text == "Español" and app.language_choice.icon != null
-		and app.language_text["language.label"] == "Idioma"
-		and app.catalog_title.accessibility_name == app.catalog_title.TITLES["catalog"]
-		and app.catalog_title.texture != null and not app.catalog_title.fallback.visible,
-		"Spanish selector, German title artwork until a Spanish title is reviewed")
+		and app.language_text["language.label"] == "Idioma",
+		"Spanish selector and language label")
+	var localized := {
+		"es-ES": {
+			"catalog": "Catálogo de puzles",
+			"help": "Ayuda",
+			"settings": "Ajustes"
+		},
+		"fil-PH": {
+			"catalog": "Katalogo ng mga puzzle",
+			"help": "Tulong",
+			"settings": "Mga setting"
+		},
+		"fr-FR": {
+			"catalog": "Catalogue de grilles",
+			"help": "Aide",
+			"settings": "Paramètres"
+		},
+		"sv-SE": {
+			"catalog": "Pusselkatalog",
+			"help": "Hjälp",
+			"settings": "Inställningar"
+		}
+	}
+	for locale: String in localized:
+		app.language.choose(locale)
+		await r.frames()
+		for heading: Control in headings:
+			var expected: String = localized[locale][heading.role]
+			var file: String = heading.role + "-" + locale + ".png"
+			r.check(heading.accessibility_name == expected and heading.fallback.text == expected
+				and heading.texture != null and heading.texture.resource_path.ends_with("/" + file)
+				and not heading.fallback.visible, "BTI: localized title " + file)
 	app.language.choose("en-GB")
 	await r.frames()
 	var words: Dictionary = app.title_words.duplicate(true)
