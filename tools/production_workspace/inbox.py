@@ -404,7 +404,8 @@ class Inbox:
         else:
             require(head is None and phase == 'reveal' and intent == 'offer' and not body['selection'], 'Neue unbenutzte Produktions-ID erforderlich.')
             source_hash = None
-            limits = {'raster_candidates': 16, 'repair_rounds': 3, 'image_corrections': 4}
+            # PW-RASTER-B: new orders activate 6+2 with AI screening and the larger raster budget.
+            limits = {'raster_candidates': 20, 'repair_rounds': 5, 'image_corrections': 4}
         brief_length = len(brief)
         if body['jid']:
             brief_length += len(record['brief']) + (2 if brief else 0)
@@ -415,7 +416,10 @@ class Inbox:
                  'source': {'main_commit': main['commit'], 'work_head': head, 'record_sha256': source_hash},
                  'choice': choice, 'declarations': declarations, 'limits': limits, 'brief': brief, 'inputs': body['inputs'], 'test_only': False, 'step': 'scan',
                  'status': 'Wartet auf die Lieferung.', 'files': {}, 'paused': False}
-        binding = {k: order[k] for k in ('request_id', 'puzzle_id', 'phase', 'intent', 'target', 'source', 'brief', 'choice', 'declarations', 'limits')}
+        if not body['jid']:
+            order['raster_flow'] = current.raster_inputs.FLOW
+        binding = {k: order[k] for k in ('request_id', 'puzzle_id', 'phase', 'intent', 'target', 'source', 'brief', 'choice',
+                                         'declarations', 'limits', 'raster_flow') if k in order}
         # The prompt contains only the remote folder binding.
         order['folder'] = dict(folder)
         order['child'] = job

@@ -41,6 +41,8 @@ def validate(data):
         extra.add('protection')
     if isinstance(value, dict) and op == 'repair' and 'region' in value:
         extra.add('region')
+    if isinstance(value, dict) and op == 'repair':
+        extra |= {'hypothesis', 'reserve'} & value.keys()  # PW-RASTER-B round rules
     change = exact_keys(value, FIELDS[op] | extra)
     if 'source' in change:
         source = exact_keys(change['source'], SOURCE)
@@ -106,6 +108,10 @@ def validate(data):
             require(len(set(map(tuple, points))) == len(points), 'Duplicate repair coordinate')
         if change['extra_changes_reason'] is not None:
             current.text(change['extra_changes_reason'], 'additional changes rationale')
+        if 'hypothesis' in change:
+            current.text(change['hypothesis'], 'repair hypothesis', 1024)
+        if 'reserve' in change:
+            require(change['reserve'] is True, 'Reserve round must be explicit')
     if op == 'diagnosis':
         require(type(change['uniqueness']) is bool, 'Explicit uniqueness request required')
         integer(change['max_nodes'], 0, 100000, 'diagnosis nodes')
@@ -257,6 +263,13 @@ def revise_parameters(job, change, root):
             job['instructions'].pop(candidate, None)
     job['parameters']['approved'] = deepcopy(new)
     replace_decision(job, 'motif', declaration)
+    # PW-RASTER-B: re-seal activated origins to the new context; stale screenings need a new look.
+    used = job['budgets']['used']
+    used['raster_candidates'] = max(used['raster_candidates'], len(job['rasters']))
+    for candidate in current.raster_inputs.rebind(job, lambda ref: io.json_bytes(bound_bytes(root, ref), 2 * current.LIMIT)):
+        retired.append(candidate)
+        job['findings'] = [r for r in job['findings'] if r['target'] != candidate]
+        job['instructions'].pop(candidate, None)
     job['state'] = 'raster_review' if job['rasters'] else 'motif_approved'
     return retired
 
@@ -312,6 +325,9 @@ def execute(options, job, root, scratch):
                 if job['format'] in current.findings.FORMATS:
                     key = current.qualification.raster_key(job, row)
                     require(key in job.get('qualification', {}).get('facts', {}), 'Assess the published raster before selection')
+                if current.raster_inputs.active(job):
+                    state = current.raster_inputs.screening_state(job, row)
+                    require(state == 'Geeignet', 'Selection requires a current suitable screening, not: ' + state)
                 draft['selected']['raster'] = candidate
                 replace_decision(draft, 'raster', change['declaration'])
                 draft['state'] = 'background_review'

@@ -225,7 +225,11 @@ class InboxTests(unittest.TestCase):
                 job = self.inbox.action('start', body)['started']
                 order = self.inbox.data['orders'][job]
                 projected = self.assert_producer_binding(order)
-                self.assertEqual(set(projected), {'request_id', 'puzzle_id', 'phase', 'intent', 'source', 'brief', 'limits'})
+                # PW-RASTER-B: new orders activate 6+2 with screening and the larger raster budget.
+                self.assertEqual(set(projected), {'request_id', 'puzzle_id', 'phase', 'intent', 'source', 'brief', 'limits',
+                                                  'raster_flow'})
+                self.assertEqual(order['limits'], {'raster_candidates': 20, 'repair_rounds': 5, 'image_corrections': 4})
+                self.assertEqual(projected['raster_flow'], current.raster_inputs.FLOW)
                 self.assertEqual(projected['brief'], order['brief'])
                 self.assertEqual(projected['source']['work_head'], None)
                 if supplied:
@@ -904,6 +908,18 @@ class InboxTests(unittest.TestCase):
                  'request': {**request, 'expected': source['record_sha256']}}
         delivery = contract.envelope(current.encoded(value), self.manifest, order)
         contract.delta(order, delivery['request'], previous)
+
+    def test_activated_new_record_and_unchanged_legacy_order(self):
+        """PW-RASTER-B: only an order carrying the marker creates an activated record."""
+        request = deepcopy(self.value['request'])
+        contract.delta(self.order, deepcopy(request), None)  # Unchanged legacy order without the marker.
+        self.assertNotIn('raster_flow', request['record'])
+        order = {**self.order, 'raster_flow': current.raster_inputs.FLOW}
+        with self.assertRaisesRegex(ValueError, 'Auftragsbindung'):
+            contract.delta(order, deepcopy(request), None)
+        request['record']['raster_flow'] = current.raster_inputs.FLOW
+        contract.delta(order, request, None)
+        self.assertTrue(current.raster_inputs.active(current.validate(request['record'])))
 
     def test_new_and_continued_external_inbox_generation(self):
         refs = current.work_assets.work_refs

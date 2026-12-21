@@ -1217,13 +1217,16 @@ with writer(Path(sys.argv[1])):
         with self.assertRaisesRegex(InvalidInput,'requires a v2 corridor'):
             current_tools.covered_design(normal,images.validate_design({**design,'trim':['height']}),[v1])
 
-    def matrix_job(self, color=False, *, edits=True, crop=False):
+    def matrix_job(self, color=False, *, edits=True, crop=False, flow=False):
         from PIL import Image
         from tools.puzzle_production import raster_inputs as inputs
         image = Image.new('RGBA', (80, 80), (30, 30, 30, 255))
         image.putpixel((0, 0), (0, 0, 0, 0))
         image.save(self.input/'reveal.png')
         self.job = current.upgrade(self.job)
+        if flow:  # PW-RASTER-B: only a new record carries the activation marker.
+            self.job['raster_flow'] = inputs.FLOW
+            self.job['budgets']['limits'] = dict(inputs.LIMITS)
         self.job.update(assets=[self.asset('end', 'reveal'), self.asset('template', 'motif')], state='reveal_review')
         self.publish()
         palette = [{'id': 'ink', 'rgb': '#101010'}]
@@ -1243,7 +1246,7 @@ with writer(Path(sys.argv[1])):
         self.publish()
         self.assertNotIn('origin', self.job)
         with self.assertRaises(ValueError):
-            inputs.design_context(dict(self.job, test_only=False), 0, palette)
+            inputs.design_context(dict(self.job, test_only=False, **({'raster_flow': 'other'} if flow else {})), 0, palette)
         missing = deepcopy(self.job)
         missing['assets'][0]['rights'] = None
         with self.assertRaises(ValueError):
@@ -1397,7 +1400,9 @@ with writer(Path(sys.argv[1])):
                     return certify(definition, *args, **kwargs)
                 with self.subTest(error=type(error), index=index), patch.object(current_tools, 'raster', limited):
                     results = inputs.direct(checked, 0, palette, [first, second])
-                    self.assertEqual(set(results[index]), {'error'})
+                    # B: an aborted certification is a started attempt and is charged once.
+                    self.assertEqual(set(results[index]), {'error', 'started'})
+                    self.assertIs(results[index]['started'], True)
                     sibling = results[1-index]
                     self.assertEqual(sibling['id'], (first, second)[1-index]['id'])
                     self.assertEqual(json.loads(sibling['files']['proof'])['status'], 'solved')
@@ -1458,6 +1463,221 @@ with writer(Path(sys.argv[1])):
         self.publish()
         self.assertEqual(self.job['rasters'][0], prior)
         self.assertEqual(self.read_diagnostics()['trimmed']['width'], 2)
+
+    def screened(self, outcomes):
+        from tools.puzzle_production import raster_inputs as inputs
+        verdicts = [dict(candidate=r['id'], definition_sha256=r['definition']['sha256'],
+                         preview_sha256=r['preview']['sha256'], outcome=outcomes[r['id']])
+                    for r in self.job['rasters'] if r['id'] in outcomes]
+        return inputs.screen(self.job, verdicts, actor='Synthetic AI screening', timestamp_utc='2026-12-21T10:00:00Z')
+
+    def published_cards(self):
+        with qualification.operation():
+            qualification._published(self.job)  # As the PW server reads a published record.
+            return self.read_diagnostics()
+
+    def test_flow_screening_gates_offers_and_choice(self):
+        """PW-RASTER-B: two direct drafts; only a current Geeignet is offered and choosable."""
+        from tools.puzzle_production import raster_inputs as inputs
+        checked, palette, draft = self.matrix_job(flow=True)
+        second = dict(draft, id='two', cells=[[1, 1, 1], [0, 1, 0], [0, 1, 0]])
+        results = inputs.direct(checked, 0, palette, [draft, second])
+        self.assertEqual([r['started'] for r in results], [True, True])
+        for result in results:
+            self.add_matrix(result)
+        self.publish()
+        offers = lambda: [o['id'] for o in current.projection(self.job, current.encoded(self.job))['offers']]
+        cards = self.published_cards()
+        self.assertEqual(offers(), [])
+        for key in ('one', 'two'):
+            self.assertEqual(cards[key]['screening'], 'fehlt')
+            self.assertIn('KI-Sichtung fehlt', cards[key]['missing'])
+            self.assertFalse(cards[key]['choosable'])
+        self.screened({'one': 'Geeignet', 'two': 'Korrekturbedarf'})
+        self.publish()
+        cards = self.published_cards()
+        self.assertEqual(offers(), ['one'])
+        self.assertTrue(cards['one']['choosable'])
+        self.assertEqual(cards['two']['screening'], 'Korrekturbedarf')
+        self.assertIn('KI-Sichtung: Korrekturbedarf', cards['two']['missing'])
+        self.assertFalse(cards['two']['choosable'])
+        self.screened({'two': 'Verwerfen'})
+        self.publish()
+        self.assertIn('KI-Sichtung: Verwerfen', self.published_cards()['two']['missing'])
+        # A stale binding blocks the offer, also after a later reload.
+        self.job['rasters'][0]['screening']['binding'] = 'f' * 64
+        self.publish()
+        cards = self.published_cards()
+        self.assertEqual((offers(), cards['one']['screening']), ([], 'veraltet'))
+        self.assertFalse(cards['one']['choosable'])
+        # A screened revision must be the published one.
+        with self.assertRaisesRegex(ValueError, 'Screened raster changed'):
+            inputs.screen(self.job, [dict(candidate='one', definition_sha256='0' * 64,
+                                          preview_sha256=self.job['rasters'][0]['preview']['sha256'], outcome='Geeignet')],
+                          actor='Synthetic AI screening', timestamp_utc='2026-12-21T10:00:00Z')
+        self.screened({'one': 'Geeignet'})
+        self.publish()
+        self.assertEqual(offers(), ['one'])
+        # The actual choice needs the current Geeignet: selecting the rejected sibling is blocked.
+        choice = deepcopy(self.job)
+        choice['rasters'][1]['review'] = judgment(current.CRITERIA['raster'])
+        choice['selected']['raster'] = 'two'
+        decide(choice, 'raster')
+        choice['state'] = 'background_review'
+        with self.assertRaisesRegex(ValueError, 'Selected candidate is blocked: two'):
+            current.Checked(choice, lambda n, limit: io.read(self.root, n, limit))
+        self.job['rasters'][0]['review'] = judgment(current.CRITERIA['raster'])
+        self.job['state'] = 'raster_ready'
+        self.publish()
+        self.job['selected']['raster'] = 'one'
+        decide(self.job, 'raster')
+        self.job['state'] = 'background_review'
+        self.publish()
+        self.assertEqual(self.job['selected']['raster'], 'one')
+        self.assertEqual(inputs.screening_state(self.job, self.job['rasters'][0]), 'Geeignet')
+
+    def test_flow_proof_still_required_after_positive_screening(self):
+        from tools.puzzle_production import raster_inputs as inputs, current_tools, raster_sweep
+        checked, palette, draft = self.matrix_job(flow=True)
+        design = dict(width=3, height=3, mode='mono', palette=palette)
+        matrix = [['empty', 'ink', 'empty'], ['ink', 'empty', 'empty'], ['empty', 'ink', 'ink']]
+        definition = raster_sweep.definition_from_cells(self.job['puzzle_id'], self.job['title'], design, matrix)
+        output = self.work / 'stalled'
+        result = current_tools.raster(definition, output, mode='mono')
+        self.assertFalse(result['certified'])
+        refs = {k: ref and self.file('stalled/' + ref['file'], (output / ref['file']).read_bytes())
+                for k, ref in result['files'].items()}
+        row = dict(id='sw1-1', label='Gestaut', review={}, exceptions=[], **refs)
+        row['origin'] = inputs.origin(self.job, row, 'sweep', 0, inputs.flow_palette(definition), [])
+        self.job['rasters'].append(row)
+        self.publish()
+        self.screened({'sw1-1': 'Geeignet'})
+        self.publish()
+        card = self.published_cards()['sw1-1']
+        self.assertEqual(card['screening'], 'Geeignet')
+        self.assertFalse(card['choosable'])
+        from tools.production_workspace.server import offer_ready
+        offer, = current.projection(self.job, current.encoded(self.job))['offers']
+        self.assertFalse(offer_ready(offer, card))
+
+    def test_flow_context_change_rebinds_and_requires_new_screening(self):
+        from tools.puzzle_production import raster_inputs as inputs
+        checked, palette, draft = self.matrix_job(flow=True)
+        result, = inputs.direct(checked, 0, palette, [draft])
+        self.add_matrix(result)
+        self.publish()
+        self.screened({'one': 'Geeignet'})
+        self.publish()
+        self.assertEqual(self.published_cards()['one']['screening'], 'Geeignet')
+        # A new approved motif declaration changes the bound context of every origin.
+        self.job['decisions'] = [d for d in self.job['decisions'] if d['scope'] != 'motif']
+        decide(self.job, 'motif')
+        self.job['decisions'][-1]['statement'] = 'Neue Korridorfreigabe'
+        self.job['decisions'][-1]['binding'] = current.binding(self.job, 'motif')
+        with self.assertRaisesRegex(ValueError, 'Stale raster origin'):
+            current.validate(self.job)
+        read = lambda ref: json.loads(io.read(self.root, ref['file'], current.LIMIT))
+        self.assertEqual(inputs.rebind(self.job, read), [])
+        self.publish()
+        card = self.published_cards()['one']
+        self.assertEqual(card['screening'], 'veraltet')
+        self.assertFalse(card['choosable'])
+        self.screened({'one': 'Geeignet'})
+        self.publish()
+        self.assertTrue(self.published_cards()['one']['choosable'])
+
+    def test_flow_local_direct_and_screening_sheet_commands(self):
+        """The Codex route: design context, two direct drafts in fresh folders and one contact sheet."""
+        from PIL import Image
+        from tools.puzzle_production import raster_inputs as inputs, current_tools
+        checked, palette, draft = self.matrix_job(flow=True)
+        commit(self.root, 'synthetic flow record')
+        record = self.root / current.path(self.job['puzzle_id'])
+        json_file(self.work, 'palette.json', palette)
+        context = current_tools.design_context(record, 0, palette)
+        self.assertEqual((context['reveal']['id'], context['protected_features']), ('end', ['tip']))
+        self.assertNotIn('template', json.dumps(context))
+        second = dict(draft, id='two', cells=[[1, 1, 1], [0, 1, 0], [0, 1, 0]])
+        invalid = dict(draft, id='bad', protected=[])
+        json_file(self.work, 'drafts.json', [draft, second])
+        out = self.work / 'direct'
+        from contextlib import redirect_stdout
+        from io import StringIO
+        with redirect_stdout(StringIO()) as printed:
+            self.assertEqual(current_tools.main(['direct', '--record', str(record), '--root', str(self.root),
+                                                 '--palette', str(self.work/'palette.json'), '--drafts',
+                                                 str(self.work/'drafts.json'), '--output-dir', str(out)]), 0)
+        self.assertEqual(json.loads(printed.getvalue())['status'], 'produced')
+        report = json.loads((out / 'direct.json').read_bytes())['results']
+        self.assertEqual([(r['id'], r['started']) for r in report], [('one', True), ('two', True)])
+        origin = json.loads((out / 'one' / 'origin.json').read_bytes())
+        self.assertEqual((origin['kind'], origin['context'], draft['context']),
+                         ('direct', inputs.context(self.job, 0)['context'], context['context']))
+        refused = current_tools.direct(record, self.root, 0, palette, [invalid], self.work / 'refused')
+        self.assertEqual(refused['results'][0]['started'], False)
+        sheet = self.work / 'sheet.png'
+        current_tools.screening_sheet(self.root / self.job['assets'][0]['file']['file'],
+                                      [('one', out/'one'/'definition.json'), ('two', out/'two'/'definition.json')], sheet)
+        with Image.open(sheet) as image:
+            self.assertEqual(image.format, 'PNG')
+
+    def test_flow_marker_and_origins_are_bound(self):
+        from tools.puzzle_production import raster_inputs as inputs
+        checked, palette, draft = self.matrix_job(flow=True)
+        # Every activated row needs a bound origin.
+        bare = dict(id='bare', label='bare', review={}, exceptions=[], proof=None, difficulty=None,
+                    definition=self.job['assets'][0]['file'], preview=None)
+        with self.assertRaisesRegex(ValueError, 'requires a bound origin'):
+            current.validate(dict(self.job, rasters=[bare]))
+        with self.assertRaisesRegex(ValueError, 'Unknown raster flow'):
+            current.validate(dict(self.job, raster_flow='pw-raster/v0'))
+        removed = deepcopy(self.job)
+        del removed['raster_flow']
+        self.job = removed
+        with self.assertRaisesRegex(ValueError, 'Cannot change the raster flow'):
+            self.publish()
+        with self.assertRaisesRegex(ValueError, 'activated'):
+            inputs.screen(removed, [], actor='x', timestamp_utc='2026-12-21T10:00:00Z')
+
+    def test_legacy_job_keeps_prior_meaning(self):
+        """Without the marker, round fields and screenings are refused and origins stay internal."""
+        from tools.puzzle_production import raster_inputs as inputs
+        checked, palette, draft = self.matrix_job()
+        self.assertFalse(inputs.active(self.job))
+        with self.assertRaisesRegex(ValueError, 'activated'):
+            inputs.check_round(self.job, {'hypothesis': 'x'}, 3)
+        inputs.check_round(self.job, {}, 6)
+        result, = inputs.direct(checked, 0, palette, [draft])
+        self.add_matrix(result)
+        self.job['rasters'][-1]['screening'] = dict(format=inputs.SCREENING, outcome='Geeignet', binding='0' * 64,
+                                                     actor='x', timestamp_utc='2026-12-21T10:00:00Z')
+        with self.assertRaisesRegex(ValueError, 'activated raster origin'):
+            current.validate(self.job)
+
+    def test_flow_budget_attempts_and_rounds(self):
+        from tools.puzzle_production import raster_inputs as inputs
+        limits = dict(inputs.LIMITS)
+        used = dict(raster_candidates=18, repair_rounds=0, image_corrections=0)
+        for expected in (19, 20):
+            used = inputs.charge(used, 'direct', limits=limits)
+            self.assertEqual(used['raster_candidates'], expected)
+        with self.assertRaisesRegex(ValueError, 'budget exhausted'):
+            inputs.charge(used, 'sweep', limits=limits)
+        self.assertEqual(inputs.charge(used, 'screen', limits=limits), used)
+        job = {'raster_flow': inputs.FLOW, 'rasters': []}
+        inputs.check_round(job, {}, 2)
+        for round_number in (3, 4):
+            with self.assertRaisesRegex(ValueError, 'new hypothesis'):
+                inputs.check_round(job, {}, round_number)
+            inputs.check_round(job, {'hypothesis': 'Offene Lasche schließen'}, round_number)
+        with self.assertRaisesRegex(ValueError, 'Reserve round'):
+            inputs.check_round(job, {'hypothesis': 'Andere Region'}, 5)
+        inputs.check_round(job, {'hypothesis': 'Andere Region', 'reserve': True}, 5)
+        rounds = dict(raster_candidates=0, repair_rounds=4, image_corrections=0)
+        fifth = inputs.charge(rounds, 'rp5', reserve=True, limits=limits)
+        self.assertEqual(fifth['repair_rounds'], 5)
+        with self.assertRaisesRegex(ValueError, 'budget exhausted'):
+            inputs.charge(fifth, 'rp5', reserve=True, limits=limits)
 
     def test_matrix_budget(self):
         from tools.puzzle_production import raster_inputs as inputs

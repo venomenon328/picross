@@ -47,7 +47,7 @@ Authoring 0.8.0 uses exactly one current record per job. The five steps stay fin
 
 ### Internal raster origin v1
 
-[PW-RASTER-A](https://github.com/venomenon328/picross/issues/1397#pw-raster-a) permits an optional `origin` on structured synthetic production rasters in step 3 only. Rows without it keep their prior meaning. The regular producer creates none. These drafts cannot be offered or selected. Their checked detail cards expose the origin. No visual verdict is implied.
+[PW-RASTER-A](https://github.com/venomenon328/picross/issues/1397#pw-raster-a) permits an optional `origin` on structured synthetic production rasters in step 3 only. Rows without it keep their prior meaning. Outside an [activated record](#activated-raster-flow-pw-raster-b) these drafts cannot be offered or selected. Their checked detail cards expose the origin. No visual verdict is implied.
 
 | Field | Contract |
 | --- | --- |
@@ -59,6 +59,16 @@ Authoring 0.8.0 uses exactly one current record per job. The five steps stay fin
 | binding | Digest of the candidate ID, preceding origin fields as an object, and the ordered definition, preview, proof and difficulty hashes |
 
 Use canonical JSON arrays for ordered digest inputs. Keep the origin immutable per ID. The builder checks predecessor identity for corrections. A correction requires a retained source with a bound origin, the same option and the same color roles. Check actual cell changes against `derivation.cell_edits`. Size changes require a verified [crop diagnosis](#pw-find-approved-extension-of-the-decision-data) for that source definition and option. Only permitted empty unprotected edges may be removed. Translate every retained feature anchor by the crop offset and preserve its value. A new revision needs its own result and ID. Check both routes together for duplicate dimensions, palette and cells, independent of numbering. Direct axes must satisfy the full corridor including minima. Require every color used, valid contrast, frame, current rights and full technical evidence. At most two direct rows and eight initial rows across both sources. Existing job budgets stay unchanged. See the [internal helper](../../tools/puzzle_production/README.md#synthetic-direct-rasters).
+
+### Activated raster flow (PW-RASTER-B)
+
+[PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b) activates the internal origin for new production records only. The PW writes `raster_flow: "pw-raster/v1"` into the first record of a new order together with the limits 20/5/4 (raster attempts, repair rounds, image corrections). The value is immutable: it cannot be added to an existing record or removed. Records without it keep every rule above, including the internal-only meaning of an origin.
+
+- **Origins:** every raster row of an activated record carries an origin. Sweep rows use the definition's roles (`ink` for mono, else `c1`…`c8` in definition ID order) and may declare no anchors (`protected: []`); their corrections inherit that list. Direct drafts keep the full anchors. A sweep or correction draft may lack proof or difficulty; it stays visible but is never offered. Direct drafts still need complete evidence.
+- **Re-seal:** a profile check may refresh the evidence hashes of unchanged cells, and an approved corridor or motif-decision change re-seals every origin to the new context. Kind, option, palette, anchors, parent and reveal never change. Rows that no longer fit the option are retired with their dependent corrections; their attempts stay counted.
+- **Screening:** an optional `screening` object `format,outcome,binding,actor,timestamp_utc` with format `pw-raster-screening/v1` and outcome `Geeignet`, `Korrekturbedarf` or `Verwerfen`. `binding` is the digest of candidate ID, definition and preview hashes, origin palette, reveal identity, context and option. A missing or differently bound screening reads as `fehlt` or `veraltet`. Only a current `Geeignet` together with all existing technical gates (certified proof, difficulty, corridor, frame, colour pairs, findings) makes a row choosable and offered, also for selection, readers and resume. Screenings cost no budget and never select.
+- **First round:** sweep and direct rows together stay within eight; at most two direct rows. A started direct attempt counts once, also as duplicate or without certification; input that fails before certification counts nothing.
+- **Repair rounds:** rounds 3 and 4 need a `hypothesis` text, which enters the plan hash; round 5 additionally needs `reserve: true`. Round two search ceilings stay binding. Non-activated records refuse both fields.
 
 ### Raster preview and binding
 

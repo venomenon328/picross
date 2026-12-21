@@ -1,4 +1,8 @@
-"""PW-RASTER-A. Internal synthetic inputs, no regular PW dispatch or choice."""
+"""PW-RASTER-A/B. Direct and swept raster origins, AI screening and the job budget.
+
+A prepared the internal library. B activates it for records that carry
+``raster_flow`` (new PW orders only); older records keep their prior meaning.
+"""
 from copy import deepcopy
 from pathlib import Path
 from subprocess import TimeoutExpired
@@ -9,16 +13,32 @@ from .contract import Aborted, digest, exact_keys, integer
 from .image_design import ID, rgb
 
 FORMAT = 'pw-raster-origin/v1'
+FLOW = 'pw-raster/v1'
+SCREENING = 'pw-raster-screening/v1'
+OUTCOMES = ('Geeignet', 'Korrekturbedarf', 'Verwerfen')
+SCREENING_MISSING = {'fehlt': 'KI-Sichtung fehlt', 'veraltet': 'KI-Sichtung veraltet',
+                     'Korrekturbedarf': 'KI-Sichtung: Korrekturbedarf', 'Verwerfen': 'KI-Sichtung: Verwerfen'}
+SOURCES = ('sweep', 'direct', 'correction')
 LIMITS = dict(raster_candidates=20, repair_rounds=5, image_corrections=4)
 REGULAR_ROUNDS = 4
 DIRECT = 2
+SWEEP = 6
 FIRST_ROUND = 8
 
 
-def charge(used, action, *, reserve=False):
-    """Charge once at admission, independently of the outcome. No implicit reset."""
+def active(job):
+    """B: only records created by a new PW order carry the activation marker."""
+    return job.get('raster_flow') == FLOW
+
+
+def charge(used, action, *, reserve=False, limits=LIMITS):
+    """Charge once at admission, independently of the outcome. No implicit reset.
+
+    ``limits`` defaults to the technical maxima; a job passes its own bound limits.
+    """
     exact_keys(used, set(LIMITS))
-    for key, limit in LIMITS.items():
+    exact_keys(limits, set(LIMITS))
+    for key, limit in limits.items():
         integer(used[key], 0, limit, key)
     result = dict(used)
     ap.require(action in ('direct', 'sweep', 'fixed', 'rp5', 'screen', 'image'), 'Unknown raster action')
@@ -29,17 +49,22 @@ def charge(used, action, *, reserve=False):
         if action == 'rp5':
             result['repair_rounds'] += 1
             ap.require(result['repair_rounds'] <= REGULAR_ROUNDS or reserve is True, 'Reserve round required')
-    for key, limit in LIMITS.items():
-        integer(result[key], 0, limit, key)
+    for key, limit in limits.items():
+        ap.require(result[key] <= limit, 'Raster budget exhausted: ' + key)
     return result
 
 
-def context(job, option):
-    """Stable across siblings. Never expose a motif or another raster to the designer."""
+def context(job, option, *, open_step=False):
+    """Stable across siblings. Never expose a motif or another raster to the designer.
+
+    Bindings stay computable after the choice; only creation needs the open step.
+    """
     from . import current_authoring as current
-    ap.require(job['test_only'] is True and job['format'] in current.findings.FORMATS
-               and job['operation'] == 'production' and job['state'] in ('motif_approved', 'raster_review')
-               and job['selected']['raster'] is None, 'Expected synthetic step 3')
+    ap.require((job['test_only'] is True or active(job)) and job['format'] in current.findings.FORMATS
+               and job['operation'] == 'production', 'Expected synthetic or activated step 3')
+    if open_step:
+        ap.require(job['state'] in ('motif_approved', 'raster_review', 'raster_ready')
+                   and job['selected']['raster'] is None, 'Expected an open raster choice')
     approved = job['parameters']['approved']
     integer(option, 0, len(approved) - 1, 'approved corridor')
     corridor = approved[option]
@@ -60,7 +85,7 @@ def context(job, option):
 
 def design_context(job, option, palette):
     from . import current_authoring as current
-    ctx = context(current.validate(job), option)
+    ctx = context(current.validate(job), option, open_step=True)
     return {**ctx, 'palette': deepcopy(palette), 'context': digest([ctx['context'], job, palette])}
 
 
@@ -94,7 +119,11 @@ def validate_origins(job):
         direct += kind == 'direct'
         initial += kind in ('direct', 'sweep')
         ap.require(initial <= FIRST_ROUND, 'First round limit exceeded')
-        ap.require(direct <= DIRECT and row['proof'] and row['difficulty'], 'Direct limit or missing evidence')
+        # B: an activated sweep or correction draft may still lack evidence; it is never offered then.
+        complete = row['proof'] and row['difficulty'] or active(job) and kind != 'direct'
+        ap.require(direct <= DIRECT and complete, 'Direct limit or missing evidence')
+        if 'screening' in row:
+            validate_screening(job, row)
         if kind == 'correction':
             exact_keys(parent, {'id', 'definition_sha256'})
             current.identifier(parent['id'])
@@ -110,7 +139,7 @@ def validate_origins(job):
         ap.require(data == expected, 'Stale raster origin')
 
 
-def check_cells(corridor, cells, palette, protected, *, direct):
+def check_cells(corridor, cells, palette, protected, *, direct, anchors=True):
     from .raster_sweep import palette_negative
     ap.require(isinstance(cells, list) and 1 <= len(cells) <= 50 and isinstance(cells[0], list)
                and 1 <= len(cells[0]) <= 50, 'Invalid matrix dimensions')
@@ -139,6 +168,9 @@ def check_cells(corridor, cells, palette, protected, *, direct):
     ap.require(params.used_foreground(cells) == set(range(1, len(names) + 1)), 'Unused foreground')
     ap.require(not params.frame_failures(params.frame_edges(cells)), 'Empty raster frame')
     features = corridor['derivation']['protected_features']
+    if not anchors and protected == []:
+        # B: an automatic sweep declares no anchors; the visual screening checks the features.
+        return names
     ap.require(isinstance(protected, list) and len(protected) == len(features), 'Missing feature protection')
     for feature, point in zip(features, protected):
         exact_keys(point, {'feature', 'x', 'y', 'value'})
@@ -181,11 +213,13 @@ def check_results(checked):
         key = matrix_key(definition)
         data = row['origin']
         corridor = checked.job['parameters']['approved'][data['option']]
-        check_cells(corridor, definition['solution'], data['palette'], data['protected'], direct=data['kind'] == 'direct')
+        flow = active(checked.job) and data['kind'] != 'direct'
+        check_cells(corridor, definition['solution'], data['palette'], data['protected'], direct=data['kind'] == 'direct',
+                    anchors=not flow)
         expected = {i: p['rgb'][1:].lower() for i, p in enumerate(data['palette'], 1)}
         ap.require(expected == {p['id']: p['color'].lower() for p in definition['palette']}
                    and result['mode'] == corridor['mode'] and row['id'] not in checked.legacy_previews
-                   and not checked.candidates[row['id']]['technical'], 'Raster differs from bound result')
+                   and (flow or not checked.candidates[row['id']]['technical']), 'Raster differs from bound result')
         ap.require(key not in seen, 'Duplicate raster')
         seen.add(key)
     # Validate both endpoints before interpreting the source's protected coordinates.
@@ -197,7 +231,11 @@ def check_results(checked):
 
 
 def direct(checked, option, palette, drafts, *, profile='line'):
-    """One or two independent drafts. Return only measured files, never caller evidence."""
+    """One or two independent drafts. Return only measured files, never caller evidence.
+
+    Each result names ``started``: true once the draft passed its input checks. A started
+    attempt is charged once, even when it ends as a duplicate or without a certified proof.
+    """
     from . import current_authoring as current, current_tools, raster_sweep
     job = checked.job
     ctx = design_context(job, option, palette)
@@ -214,6 +252,7 @@ def direct(checked, option, palette, drafts, *, profile='line'):
     results = []
     checked.recheck()
     for draft in drafts:
+        started = False
         try:
             exact_keys(draft, {'id', 'reveal', 'context', 'palette', 'cells', 'protected'})
             key = draft['id']
@@ -227,6 +266,7 @@ def direct(checked, option, palette, drafts, *, profile='line'):
             w, h = len(cells[0]), len(cells)
             rw, rh = checked.image_sizes[ctx['reveal']['id']]
             ap.require(2*w <= rw and 2*h <= rh, 'Reveal too small')
+            started = True
             design = dict(width=w, height=h, mode=corridor['mode'], palette=palette)
             values = ['empty', *names]
             matrix = [[values[cell] for cell in line] for line in cells]
@@ -240,12 +280,143 @@ def direct(checked, option, palette, drafts, *, profile='line'):
                 ap.require(result['certified'] and result['files']['difficulty'], 'Incomplete proof or rating')
                 files = {k: (output / ref['file']).read_bytes() for k, ref in result['files'].items()}
             data = origin(job, {'id': key, **result['files']}, 'direct', option, palette, draft['protected'])
-            results.append(dict(id=key, origin=data, files=files))
+            results.append(dict(id=key, origin=data, files=files, started=True))
         except TimeoutExpired:
-            results.append(dict(error='Raster certification timed out'))
+            results.append(dict(error='Raster certification timed out', started=started))
         except Aborted:
-            results.append(dict(error='Raster certification aborted'))
+            results.append(dict(error='Raster certification aborted', started=started))
         except ValueError as exc:
-            results.append(dict(error=str(exc)))
+            results.append(dict(error=str(exc), started=started))
     checked.recheck()
     return results
+
+
+def flow_palette(definition):
+    """B: origin roles of a generated raster in definition ID order (mono ``ink``, else c1..c8)."""
+    entries = sorted(definition['palette'], key=lambda p: p['id'])
+    ap.require([p['id'] for p in entries] == list(range(1, len(entries) + 1)), 'Unexpected palette numbering')
+    if len(entries) == 1 and definition.get('mode', 'mono') == 'mono':
+        return [{'id': 'ink', 'rgb': '#' + entries[0]['color'].lower()}]
+    return [{'id': f'c{p["id"]}', 'rgb': '#' + p['color'].lower()} for p in entries]
+
+
+def sources(job):
+    """Count raster rows per origin kind (sweep, direct, correction)."""
+    counts = dict.fromkeys(SOURCES, 0)
+    for row in job['rasters']:
+        kind = row.get('origin', {}).get('kind')
+        if kind in counts:
+            counts[kind] += 1
+    return counts
+
+
+def screening_binding(job, row):
+    """Bind one screening to the exact raster, palette, reveal and approved context."""
+    data = row['origin']
+    preview = row['preview'] and row['preview']['sha256']
+    return digest([row['id'], row['definition']['sha256'], preview, data['palette'], data['reveal'],
+                   data['context'], data['option']])
+
+
+def validate_screening(job, row):
+    from .authoring_package import sha, string, timestamp
+    ap.require(active(job) and 'origin' in row, 'Screening requires an activated raster origin')
+    value = exact_keys(row['screening'], {'format', 'outcome', 'binding', 'actor', 'timestamp_utc'})
+    ap.require(value['format'] == SCREENING and value['outcome'] in OUTCOMES, 'Invalid raster screening')
+    sha(value['binding'])
+    string(value['actor'], 'screening actor', 128)
+    timestamp(value['timestamp_utc'])
+
+
+def screening_state(job, row):
+    """``Geeignet``, ``Korrekturbedarf``, ``Verwerfen``, ``fehlt`` or ``veraltet``."""
+    value = row.get('screening')
+    if value is None:
+        return 'fehlt'
+    if value['binding'] != screening_binding(job, row):
+        return 'veraltet'
+    return value['outcome']
+
+
+def screening_missing(job, row):
+    state = screening_state(job, row)
+    return [] if state == 'Geeignet' else [SCREENING_MISSING[state]]
+
+
+def screen(job, verdicts, *, actor, timestamp_utc):
+    """Record one outcome per named revision. Costs no budget and never selects."""
+    ap.require(active(job) and job['operation'] == 'production' and job['selected']['raster'] is None
+               and job['state'] in ('raster_review', 'raster_ready'), 'Expected open activated raster offers')
+    ap.require(isinstance(verdicts, list) and 0 < len(verdicts) <= 20, 'Expected 1..20 screening outcomes')
+    rows = {r['id']: r for r in job['rasters']}
+    seen = set()
+    for verdict in verdicts:
+        exact_keys(verdict, {'candidate', 'definition_sha256', 'preview_sha256', 'outcome'})
+        key = verdict['candidate']
+        row = rows.get(key)
+        ap.require(row is not None and 'origin' in row and key not in seen, 'Unknown or duplicate screened raster')
+        seen.add(key)
+        preview = row['preview'] and row['preview']['sha256']
+        ap.require(verdict['definition_sha256'] == row['definition']['sha256'] and verdict['preview_sha256'] == preview,
+                   'Screened raster changed')
+        ap.require(verdict['outcome'] in OUTCOMES, 'Unknown screening outcome')
+        row['screening'] = dict(format=SCREENING, outcome=verdict['outcome'], binding=screening_binding(job, row),
+                                actor=actor, timestamp_utc=timestamp_utc)
+        validate_screening(job, row)
+    return sorted(seen)
+
+
+def check_round(job, change, round_number):
+    """B: rounds 3 and 4 need a new hypothesis, round 5 the explicit reserve."""
+    if not active(job):
+        ap.require('hypothesis' not in change and 'reserve' not in change, 'Round fields require an activated job')
+        return
+    # Round two ceilings (tool maxima, motivated extra changes) keep applying unchanged.
+    # The hypothesis enters the plan hash, so an identical plan cannot run twice.
+    if round_number >= 3:
+        ap.require(isinstance(change.get('hypothesis'), str) and change['hypothesis'].strip(),
+                   'Round 3 or later needs a new hypothesis')
+    ap.require(round_number <= REGULAR_ROUNDS or change.get('reserve') is True, 'Reserve round required')
+
+
+def resealed(old, new):
+    """B: an origin may only refresh its context or evidence hashes, never its source facts."""
+    keep = lambda o: {**o, 'binding': None, 'context': None}
+    return isinstance(old, dict) and isinstance(new, dict) and keep(old) == keep(new)
+
+
+def rebind(job, read_definition):
+    """B: after an approved context change, re-seal every activated origin to the new context.
+
+    Rows whose cells no longer fit their approved option are retired; their attempts still count.
+    Screenings keep their old binding and therefore read as stale until screened again.
+    """
+    if not active(job):
+        return []
+    retired = []
+    approved = job['parameters']['approved']
+    for row in job['rasters']:
+        data = row.get('origin')
+        if not data:
+            continue
+        try:
+            corridor = approved[data['option']]
+            ap.require(corridor.get('format') == params.FORMAT_V2, 'Expected v2 corridor')
+            solution = read_definition(row['definition'])['solution']
+            check_cells(corridor, solution, data['palette'], data['protected'], direct=data['kind'] == 'direct',
+                        anchors=data['kind'] == 'direct')
+        except (ValueError, IndexError):
+            retired.append(row['id'])
+    changed = True
+    while changed:  # A correction cannot outlive its retired source.
+        orphans = [r['id'] for r in job['rasters'] if r['id'] not in retired
+                   and (r.get('origin') or {}).get('parent') and r['origin']['parent']['id'] in retired]
+        retired.extend(orphans)
+        changed = bool(orphans)
+    job['rasters'] = [r for r in job['rasters'] if r['id'] not in retired]
+    for row in job['rasters']:
+        data = row.get('origin')
+        if data:
+            row['origin'] = origin(job, row, data['kind'], data['option'], data['palette'], data['protected'],
+                                   parent=data['parent'])
+    return retired

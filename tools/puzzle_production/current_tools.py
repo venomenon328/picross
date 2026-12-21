@@ -225,6 +225,65 @@ def motif_preview(source, corridor, output):
     return {'status':'produced','preview':str(output),'sizes':rows}
 
 
+def load_job(record):
+    record=io.external(record)
+    return current.validate(io.json_bytes(io.read(record.parent,record.name,current.LIMIT),current.LIMIT))
+
+
+def design_context(record, option, palette):
+    """PW-RASTER-B: the only design input for direct drafts besides the selected reveal bytes."""
+    from . import raster_inputs
+    job=load_job(record);ctx=raster_inputs.design_context(job,option,palette)
+    reveal=next(a for a in job['assets'] if a['id']==ctx['reveal']['id'])
+    return {**ctx,'reveal_file':reveal['file']['file'],
+            'protected_features':ctx['corridor']['derivation']['protected_features']}
+
+
+@io.bounded
+def direct(record, root, option, palette, drafts, output, *, profile='line'):
+    """PW-RASTER-B: certify one or two direct drafts into fresh result folders with origin.json."""
+    from . import raster_inputs
+    root=io.external(root);output=io.external(output)
+    require(not output.exists(),'Current direct output already exists')
+    job=load_job(record)
+    checked=current.Checked(job,lambda name,limit:io.read(root,name,limit))
+    results=raster_inputs.direct(checked,option,palette,drafts,profile=profile)
+    output.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.current-direct-',dir=output.parent) as temporary:
+        stage=Path(temporary)/'results';stage.mkdir()
+        report=[]
+        for draft,result in zip(drafts,results):
+            if 'error' in result:
+                report.append({'id':draft.get('id'),'started':result['started'],'error':result['error']});continue
+            folder=stage/result['id'];folder.mkdir()
+            for field,raw in result['files'].items():
+                (folder/({'preview':'preview.png'}.get(field,field+'.json'))).write_bytes(raw)
+            (folder/'origin.json').write_bytes(current.encoded(result['origin']))
+            report.append({'id':result['id'],'started':True,'certified':True})
+        (stage/'direct.json').write_bytes(current.encoded({'results':report}))
+        from .catalog_publication import rename
+        rename(stage,output,replace=False)
+    return {'status':'produced','results':report}
+
+
+@io.bounded
+def screening_sheet(reveal, definitions, output):
+    """PW-RASTER-B: the original reveal beside every exact raster for the AI screening."""
+    from . import images, raster_sweep
+    reveal=io.external(reveal);output=io.external(output)
+    require(not output.exists(),'Current sheet output already exists')
+    normal,_,_=images.normalize_bytes(io.read(reveal.parent,reveal.name,32*current.LIMIT),max_bytes=images.MAX_BYTES,
+                                      max_axis=images.MAX_AXIS,max_pixels=images.MAX_PIXELS)
+    entries=[]
+    for identifier,path in definitions:
+        path=io.external(path)
+        definition=io.json_bytes(io.read(path.parent,path.name,2*current.LIMIT),2*current.LIMIT)
+        entries.append((definition,raster_sweep.caption(identifier,definition,identifier)))
+    require(0<len(entries)<=20,'Expected 1..20 rasters')
+    output.parent.mkdir(parents=True,exist_ok=True);raster_sweep.render_sheet(normal,entries,title='Abschlussbild (Original)').save(output,format='PNG')
+    return {'status':'produced','sheet':str(output),'rasters':[i for i,_ in definitions]}
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
     sw=sub.add_parser('sweep',help='#1054 raster sweep inside an approved v2 corridor')
@@ -232,6 +291,15 @@ def main(argv=None):
     sw.add_argument('--puzzle-id',required=True);sw.add_argument('--name',required=True)
     sw.add_argument('--count',type=int,default=6);sw.add_argument('--prefix',default='sw1')
     sw.add_argument('--profile',choices=('line','paired'),default='line')
+    dc=sub.add_parser('design-context',help='PW-RASTER-B design context for direct drafts')
+    dc.add_argument('--record',required=True,type=Path);dc.add_argument('--option',type=int,default=0)
+    dc.add_argument('--palette',required=True,type=Path)
+    dr=sub.add_parser('direct',help='PW-RASTER-B certify one or two direct drafts')
+    for flag in ('--record','--root','--palette','--drafts','--output-dir'):dr.add_argument(flag,required=True,type=Path)
+    dr.add_argument('--option',type=int,default=0);dr.add_argument('--profile',choices=('line','paired'),default='line')
+    ss=sub.add_parser('screening-sheet',help='PW-RASTER-B reveal and rasters for the AI screening')
+    ss.add_argument('--reveal',required=True,type=Path);ss.add_argument('--output',required=True,type=Path)
+    ss.add_argument('--raster',nargs=2,action='append',metavar=('ID','DEFINITION'),required=True)
     mp=sub.add_parser('motif-preview',help='#1105 step-2 motif raster preview at corridor target and minimum')
     for flag in ('--input','--corridor','--output'):mp.add_argument(flag,required=True,type=Path)
     bg=sub.add_parser('background');bg.add_argument('--input',required=True,type=Path);bg.add_argument('--output',required=True,type=Path)
@@ -250,6 +318,12 @@ def main(argv=None):
             load=lambda p:io.json_bytes(io.read(p.absolute().parent,p.name,current.LIMIT),current.LIMIT)
             result=sweep(args.input,load(args.corridor),load(args.template),args.output_dir,puzzle_id=args.puzzle_id,
                          name=args.name,count=args.count,prefix=args.prefix,profile=args.profile)
+        elif args.command in ('design-context','direct'):
+            load=lambda p:io.json_bytes(io.read(p.absolute().parent,p.name,current.LIMIT),current.LIMIT)
+            if args.command=='design-context':result=design_context(args.record,args.option,load(args.palette))
+            else:result=direct(args.record,args.root,args.option,load(args.palette),load(args.drafts),args.output_dir,profile=args.profile)
+        elif args.command=='screening-sheet':
+            result=screening_sheet(args.reveal,[(i,Path(d)) for i,d in args.raster],args.output)
         elif args.command=='motif-preview':
             path=args.corridor.absolute()
             result=motif_preview(args.input,io.json_bytes(io.read(path.parent,path.name,current.LIMIT),current.LIMIT),args.output)

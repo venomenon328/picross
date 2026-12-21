@@ -1,6 +1,6 @@
 # Schritt 3: Rasterangebote
 
-**Version 0.8.0 · Dokumentrevision 16 · 14.12.2026 · PW-CANDIDATES-A**
+**Version 0.8.0 · Dokumentrevision 17 · 21.12.2026 · PW-RASTER-B**
 
 Einstieg: [Arbeitskarte 3](../cards/SCHRITT_3.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Zuständig:
@@ -59,7 +59,11 @@ die eigene Hintergrundbereitschaft voraus. Keine vorgezogenen Hintergrundblocker
    mit zwangsläufig leeren Außenkanten, insbesondere der entsprechende contour-Pfad,
    nicht unverändert als reguläres Ergebnis übernehmen; derzeit area bevorzugen.
    Mit v2 entfernt der automatische Randbeschnitt solche Kanten auf nicht festen Achsen.
-6. Passend gebundene unveränderte Nachweise wiederverwenden. Geänderte Logikeingänge
+6. Aktivierte Aufträge ([Karte 3](../cards/SCHRITT_3.md#aktivierter-ablauf-62),
+   [#1397](https://github.com/venomenon328/picross/issues/1397#pw-raster-b)) ergänzen die erste Runde um
+   zwei Direktentwürfe aus dem gewählten Abschlussbild und verlangen vor jedem Angebot die kurze
+   KI-Sichtung je Revision. Alle übrigen Regeln dieses Abschnitts gelten weiter.
+7. Passend gebundene unveränderte Nachweise wiederverwenden. Geänderte Logikeingänge
    erhalten die Neuprüfungen aus §4.4. Echte Raster klein, ohne Glättung vergrößert
    und mit Gitter beurteilen. Logischer Erfolg allein ist keine Auswahl.
 
