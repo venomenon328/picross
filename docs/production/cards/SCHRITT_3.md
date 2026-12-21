@@ -13,7 +13,7 @@ Zertifizierte Raster aus der freigegebenen Motivvorlage zur Wahl im PW veröffen
 Nur mit `raster_flow`.
 
 1. Sweep `count` 6 plus `direct`: zwei Zellmatrizen nur aus Reveal, Korridor, Farben, Schutzmerkmalen.
-2. Vor jedem Angebot alle Raster per `screening-sheet` grob mit dem Reveal vergleichen, je Revision `screening` `Geeignet`, `Korrekturbedarf` oder `Verwerfen`.
+2. Vor jedem Angebot aktuelle Raster per `screening-sheet` grob mit dem Reveal vergleichen, je Revision `screening` `Geeignet`, `Korrekturbedarf` oder `Verwerfen`.
 3. Wahl nur bei aktuellem `Geeignet`. Budget, Runden: [PW_REMOTE](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate).
 
 ## Ablauf
