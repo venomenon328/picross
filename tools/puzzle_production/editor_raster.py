@@ -90,11 +90,11 @@ def recolor(previous, updates):
     return result
 
 
-def palette_view(data, raw, changed):
+def palette_view(data, raw, changed, *, candidate=None):
     from .palette_quality import assess
     matrix = [["c"+str(i) if i else "empty" for i in row] for row in data["solution"]]
     colors = [{"id": "c"+str(c["id"]), "rgb": "#"+c["color"]} for c in data["palette"]]
-    identity = {"id": data["id"], "revision": data["revision"], "source_id": "runtime",
+    identity = {"id": candidate or data["id"], "revision": data["revision"], "source_id": "pw" if candidate else "runtime",
                 "normalized_sha256": io.checksum(raw)}
     return {"definition": data, "assessment": assess(matrix, colors, identity),
             "affected_cells": [[y, x] for y, row in enumerate(data["solution"], 1)
@@ -142,9 +142,9 @@ def palette_target(previous, request):
     return definition(previous, matrix, palette=palette)
 
 
-def transition_views(previous, raw, target, new_raw, old_mode, new_mode):
-    before = palette_view(previous, raw, set())
-    after = palette_view(target, new_raw, set())
+def transition_views(previous, raw, target, new_raw, old_mode, new_mode, *, candidates=(None, None)):
+    before = palette_view(previous, raw, set(), candidate=candidates[0])
+    after = palette_view(target, new_raw, set(), candidate=candidates[1])
     changed = []
     destinations = {c["id"]: set() for c in previous["palette"]}
     old_colors = {c["id"]: c["color"].lower() for c in previous["palette"]}

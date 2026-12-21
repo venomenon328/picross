@@ -125,10 +125,18 @@ def preview(root, value):
     for name, expected in value["reads"].items():
         require(io.checksum(inputs.read(name)) == expected, "Stale preview")
     edit.validate_targets(inputs.root, value, sides, inputs.raw)
+    return palette_paper(value)
+
+
+def palette_paper(value):
+    """Render a validated PE plan or the two measured views of a PW preview."""
     paper = io.read(Path(__file__).resolve().parents[2], "game/book/paper.png", edit.FILE_LIMIT)
     texture = base64.b64encode(paper).decode("ascii")
     after = value["after"]
     message = "Spielstand und Hinweise bleiben erhalten."
+    if after["save"] == "unregistered":
+        source, target = (escape(value[k]["assessment"]["candidate"]["id"]) for k in ("before", "after"))
+        message = f"{source} → {target}. Noch nicht registriert. Kein Spielstand betroffen. Neue Sichtung und Wahl erforderlich."
     if after["save"] == "restart":
         assignments = " · ".join(f'{a["from"]} → {", ".join(map(str, a["to"])) or "unbenutzt"}'
                                  for a in after["assignments"])
