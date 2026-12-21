@@ -158,6 +158,29 @@ and Guía del juego for the separate guide. Distinguish comparing data,
 recovering a profile and synchronising progress. Say what happens to the best
 result when restarting or deleting progress.
 
+### French editorial conventions (fr-FR)
+
+Address the player as *tu* consistently. Use the infinitive for action labels.
+Use *grille* for a single puzzle, *nonogramme* for the genre, *feuille* for the
+numbered puzzle sheet, *page* for book navigation, *indices* for number clues
+and *aide* for optional assistance. Use *Meilleur résultat* for the best rating,
+*Recommencer* for a new attempt that keeps it, and *Effacer la progression*
+when erasing the attempt and rating. Distinguish restoring from a backup,
+recreating the backup, comparing protected data, restoring a profile and
+synchronising progress. Explain the actual consequence and available action
+without losing the distinctions between recovery states.
+
+Use idiomatic names established in France for species and geographical names.
+Keep culturally specific names and their diacritics (Fūrin, Torii, Jebena).
+Use sentence case for foreign common names (Bánh mì, Halo-halo, Nasi lemak,
+Sepak takraw) while preserving proper names, brands and established exceptions.
+Keep the ampersand in compact category labels. Use metric units and decimal
+commas, typographic apostrophes, French quotation marks with nonbreaking
+spaces (U+00A0), a nonbreaking space before the colon and percent sign, a
+narrow nonbreaking space (U+202F) before question and exclamation marks and
+semicolons, and an ellipsis directly after the word. The normal UI font uses
+Plex Sans as its bundled fallback for the narrow nonbreaking space.
+
 ### Other installed languages
 
 [Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target
