@@ -451,7 +451,8 @@ static func device_recovery(t: SceneTree) -> void:
 	t.check(p.save(s, s.view_state) == 3, "recovery: open attempt")
 	var record := first_record(p, t)
 	var best := s.best_stars
-	write(p._journal.path, "damaged".to_utf8_buffer())
+	# Valid JSON, no journal envelope: unknown bytes without an engine parse error.
+	write(p._journal.path, "{\"damaged\":true}".to_utf8_buffer())
 	var leftover := p._store.path_for(p._store.key_for_definition(t.fixture.id), ".tmp")
 	write(leftover, "partial".to_utf8_buffer())
 	var Recovery = load("res://model/account_recovery.gd")
@@ -460,7 +461,7 @@ static func device_recovery(t: SceneTree) -> void:
 	var inspected: bool = recovery.inspect(cp, false)
 	var listing := {"progress_space": SPACE, "generation": Sync.EPOCH, "items": {}}
 	t.check(inspected and not recovery.finish(cp, listing) and FileAccess.get_file_as_string(leftover) == "partial"
-		and FileAccess.get_file_as_string(p._journal.path) == "damaged", "recovery removes nothing: a slot temp file stops it")
+		and FileAccess.get_file_as_string(p._journal.path) == "{\"damaged\":true}", "recovery removes nothing: a slot temp file stops it")
 	t.check(DirAccess.remove_absolute(leftover) == OK, "operator resolves the temp file")
 	recovery = Recovery.new(TimeSync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, SPACE, true)
 	t.check(recovery.inspect(cp, false) and recovery.unknown_bytes and recovery.finish(cp, listing), "recovery: v6 journal rebuilt")
