@@ -310,7 +310,8 @@ def palette_basis(root, job):
     source = GitSource(root)
     main = source.resolve('refs/remotes/origin/main')
     key = job['puzzle_id']
-    registry = io.json_bytes(source.read(main, 'game/data/registry.json', 16 * current.LIMIT), 16 * current.LIMIT)
+    limit = current.content.RUNTIME_LIMIT
+    registry = io.json_bytes(source.read(main, current.content.RUNTIME, limit), limit)
     require(source.blob(main, puzzle_record.path(key), missing=True) is None and
             all(entry['id'] != key for entry in registry['entries']), 'Registered puzzle: use PE')
     require(io.read(root, current.path(key), current.LIMIT) == current.encoded(job), 'Stale PW predecessor')

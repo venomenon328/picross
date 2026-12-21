@@ -1647,7 +1647,7 @@ class RemoteTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
         from tools import production_remote_raster as operations, production_remote_steps as steps
         f = self.f
-        f.job['budgets']['limits']['raster_candidates'] = 4
+        f.job['budgets']['limits']['raster_candidates'] = 5
         record, source, apply, cells, mask = self.color_session()
         if not remote_run:
             fixtures.git(f.root, 'update-ref', 'refs/remotes/origin/main', self.main)
@@ -1703,6 +1703,15 @@ class RemoteTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 apply('palette', dict(plan, **bad))
         self.assertEqual(commit(dict(plan, target=dict(plan['target'], colors=colors)))['status'], 'no-op')
+        diagnostic = dict(plan, profile='line', output='draft',
+                          target=dict(plan['target'], colors=['#214a81', colors[1]]))
+        self.assertFalse(commit(diagnostic)['certified'])
+        blocked = current.findings.subjects(record())['draft']
+        self.assertIsNone(blocked['difficulty'])
+        self.assertFalse(blocked['exceptions'])
+        facts = record()['qualification']['facts'][current.qualification.raster_key(record(), blocked)]
+        self.assertTrue(any('Logiknachweis' in item for item in facts['missing']))
+        self.assertTrue(any('palette' in item for item in facts['missing']))
         self.assertTrue(commit(plan)['certified'])
         self.assertEqual(record()['rasters'][0], original)
         declaration = {k: record()['decisions'][-1][k] for k in operations.DECLARATION}
@@ -1720,7 +1729,7 @@ class RemoteTests(unittest.TestCase):
                                  motif_sha256=plan['source']['motif_sha256'], declaration=declaration))
         added['source'] = source('clasp')
         self.assertTrue(commit(added)['certified'])
-        self.assertEqual(len(record()['rasters']), 3)
+        self.assertEqual(len(record()['rasters']), 4)
         choose('three')
         selected = source('three')
         protected = dict(before_sha256=selected['definition_sha256'], motif_sha256=selected['motif_sha256'], cells=cells)
@@ -1731,7 +1740,7 @@ class RemoteTests(unittest.TestCase):
         self.assertTrue(commit(removed)['certified'])
         self.assertIsNone(record()['selected']['raster'])
         self.assertEqual([r['id'] for r in record()['rasters']], ['three', 'two'])
-        self.assertEqual(record()['budgets']['used']['raster_candidates'], 4)
+        self.assertEqual(record()['budgets']['used']['raster_candidates'], 5)
         self.assertEqual(record()['budgets']['used']['repair_rounds'], 0)
         with self.assertRaises(ValueError):
             apply('select', dict(source=source('two'), declaration=declaration, finding_decisions=[]))
@@ -1748,7 +1757,7 @@ class RemoteTests(unittest.TestCase):
         apply('parameters', revised)
         self.assertIsNone(record()['selected']['raster'])
         self.assertEqual(source('two')['definition_sha256'], chosen['definition_sha256'])
-        self.assertEqual(record()['budgets']['used']['raster_candidates'], 4)
+        self.assertEqual(record()['budgets']['used']['raster_candidates'], 5)
 
     def test_combined_fixed_publication_recovery_and_result_originals(self):
         from zipfile import ZipFile

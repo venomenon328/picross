@@ -136,7 +136,7 @@ def profile(db, commit, job, role):
     if role == 'tools':
         # Imports and method freezes resolve relative to the trusted modules.
         return names | {'tools/*.py', 'tools/puzzle_production/', 'tools/production_workspace/',
-                        'content/difficulty-method.json', 'content/categories.json'}
+                        'content/difficulty-method.json', 'content/categories.json', 'game/book/paper.png'}
     names.update((*registration.SHARED, current.INDEX, current.path(job), '.gitattributes', '.gitignore'))
     source = GitSource(db)
     index = index_value(source.read(commit, current.INDEX, 8 * current.LIMIT))
