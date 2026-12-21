@@ -1,10 +1,11 @@
 """PW-RASTER-A. Internal synthetic inputs, no regular PW dispatch or choice."""
 from copy import deepcopy
 from pathlib import Path
+from subprocess import TimeoutExpired
 import tempfile
 
 from . import authoring_package as ap, raster_parameters as params
-from .contract import digest, exact_keys, integer
+from .contract import Aborted, digest, exact_keys, integer
 from .image_design import ID, rgb
 
 FORMAT = 'pw-raster-origin/v1'
@@ -100,10 +101,9 @@ def validate_origins(job):
             prior = rows.get(parent['id'])
             ap.require(prior and prior is not row and parent['definition_sha256'] == prior['definition']['sha256'],
                        'Invalid correction source')
-            if 'origin' in prior:
-                source = prior['origin']
-                ap.require(isinstance(source, dict) and all(source.get(k) == data[k]
-                           for k in ('protected', 'option', 'palette')), 'Changed correction protection or palette')
+            source = prior.get('origin')
+            ap.require(isinstance(source, dict) and all(source.get(k) == data[k] for k in ('option', 'palette')),
+                       'Missing correction origin or changed corridor or palette')
         else:
             ap.require(parent is None, 'Unexpected correction source')
         expected = origin(job, row, kind, data['option'], data['palette'], data['protected'], parent=parent)
@@ -150,6 +150,26 @@ def check_cells(corridor, cells, palette, protected, *, direct):
     return names
 
 
+def check_correction(checked, row, source, corridor):
+    before = checked.rasters[source['id']]['definition']
+    after = checked.rasters[row['id']]['definition']
+    protected = source['origin']['protected']
+    if 'crop_diagnosis' in row:
+        # Checked.current_raster already verified the full rectangle, mask and edits.
+        crop = row['crop_diagnosis']
+        ap.require(crop['before']['sha256'] == source['definition']['sha256']
+                   and crop['parameters_sha256'] == digest(corridor)
+                   and 'crop' in checked.rasters[row['id']]['diagnostics'], 'Wrong correction crop basis')
+        left, top, _, _ = crop['rectangle']
+        protected = [dict(p, x=p['x'] - left, y=p['y'] - top) for p in protected]
+    else:
+        ap.require((before['width'], before['height']) == (after['width'], after['height']),
+                   'Correction resize requires verified crop')
+        ap.require(corridor['derivation']['cell_edits'] or before['solution'] == after['solution'],
+                   'Cell edits not approved')
+    ap.require(row['origin']['protected'] == protected, 'Changed correction protection')
+
+
 def check_results(checked):
     seen = {matrix_key(checked.rasters[r['id']]['definition'])
             for r in checked.job['rasters'] if 'origin' not in r}
@@ -162,12 +182,18 @@ def check_results(checked):
         data = row['origin']
         corridor = checked.job['parameters']['approved'][data['option']]
         check_cells(corridor, definition['solution'], data['palette'], data['protected'], direct=data['kind'] == 'direct')
-        expected = [p['rgb'][1:].lower() for p in data['palette']]
-        ap.require(expected == [p['color'].lower() for p in definition['palette']]
+        expected = {i: p['rgb'][1:].lower() for i, p in enumerate(data['palette'], 1)}
+        ap.require(expected == {p['id']: p['color'].lower() for p in definition['palette']}
                    and result['mode'] == corridor['mode'] and row['id'] not in checked.legacy_previews
                    and not checked.candidates[row['id']]['technical'], 'Raster differs from bound result')
         ap.require(key not in seen, 'Duplicate raster')
         seen.add(key)
+    # Validate both endpoints before interpreting the source's protected coordinates.
+    rows = {r['id']: r for r in checked.job['rasters']}
+    for row in rows.values():
+        data = row.get('origin')
+        if data and data['kind'] == 'correction':
+            check_correction(checked, row, rows[data['parent']['id']], checked.job['parameters']['approved'][data['option']])
 
 
 def direct(checked, option, palette, drafts, *, profile='line'):
@@ -215,6 +241,10 @@ def direct(checked, option, palette, drafts, *, profile='line'):
                 files = {k: (output / ref['file']).read_bytes() for k, ref in result['files'].items()}
             data = origin(job, {'id': key, **result['files']}, 'direct', option, palette, draft['protected'])
             results.append(dict(id=key, origin=data, files=files))
+        except TimeoutExpired:
+            results.append(dict(error='Raster certification timed out'))
+        except Aborted:
+            results.append(dict(error='Raster certification aborted'))
         except ValueError as exc:
             results.append(dict(error=str(exc)))
     checked.recheck()

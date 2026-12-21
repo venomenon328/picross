@@ -14,7 +14,7 @@
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Keep small synthetic matrix, provenance, independent evidence and cumulative budget regressions."
+      "reason": "Keep synthetic matrix, evidence and budget tests, including ID-based RGB, partial aborts, edit permissions and verified crops."
     }
   ],
   "core_change": null,
