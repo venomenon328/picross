@@ -98,10 +98,9 @@ _originals = ContextVar('pw_final_originals', default=None)
 
 
 @contextmanager
-def local_originals(root, record):
+def local_originals(root, references):
     """Only during installed FINAL. Local bytes never replace release checks."""
-    from . import current_authoring
-    known = {r['file']: r for r in current_authoring.references(record) if 'asset' in r}
+    known = {r['file']: r for r in references if 'asset' in r}
     token = _originals.set((root, known))
     try:
         yield

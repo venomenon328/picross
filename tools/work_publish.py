@@ -1080,7 +1080,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
         r['asset'] = identity
     # Exercise the public reader and verify active product files against the
     # exact Git parent that will back the production snapshot.
-    with work_assets.local_originals(root, previous) if _records.get() is not None and previous else nullcontext():
+    with work_assets.local_originals(root, current.references(previous)) if _records.get() is not None and previous else nullcontext():
         current.Checked(result, lambda n, limit: source.read(parent, n, limit))
     encoded = current.encoded(result)
     checked.recheck()
@@ -1440,7 +1440,7 @@ def hydrate(root, job, expected, recheck):
     raw = GitSource(root).read(expected, name, MIB)
     record = current.validate(io.json_bytes(raw, MIB))
     require(record['format'] in current.PUBLISHED_FORMATS and record['puzzle_id'] == job, 'Bound external record required')
-    with work_assets.local_originals(root, record) if _records.get() is not None else nullcontext():
+    with work_assets.local_originals(root, current.references(record)) if _records.get() is not None else nullcontext():
         checked = current.Checked(record, lambda n, limit: io.read(root,n,limit))
     draft = local_record(record)
     assets = [ref for ref in current.references(record) if 'asset' in ref]

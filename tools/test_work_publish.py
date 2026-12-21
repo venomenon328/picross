@@ -1370,8 +1370,7 @@ except BuildError:
                 ref['asset'] = dict(repository=role.repository if role else pub.REPO, job=job, release_id=11, asset_id=101)
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
             self.assertEqual(len(cache), 2)
-            with (patch.object(current, 'references', return_value=[ref]),
-                  work_assets.local_originals(self.root, {}), patch.object(work_assets, 'get') as download,
+            with (work_assets.local_originals(self.root, [ref]), patch.object(work_assets, 'get') as download,
                   patch.object(pub.io, 'read', return_value=raw) as local):
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
                 download.assert_not_called()

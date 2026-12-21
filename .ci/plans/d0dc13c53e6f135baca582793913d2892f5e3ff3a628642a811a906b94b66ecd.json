@@ -8,8 +8,8 @@
     "tools.pw.remote",
     "tools.ci"
   ],
-  "purpose": "Exercise shared store and lease recovery, installed FINAL and bounded REST diagnostics, remote preparation and shared Git transport instrumentation. Compare three warm synthetic runs per state separately in the PR.",
-  "omitted": "No adapter, catalog, installer, game, browser or deployment contract changes. No interactive or installed speed claim. Confirm the 30 s target separately on an authorized live integration.",
+  "purpose": "Exercise shared store and lease recovery, installed FINAL and bounded REST diagnostics, remote preparation and shared Git transport instrumentation. Compare three warm synthetic runs per state separately in the PR. Verify the regenerated CMD launcher and the two transitive import assignments required by the tools.ci audit on this base (raster_inputs since #1400).",
+  "omitted": "No adapter, catalog, installer, game, browser or deployment contract changes. No interactive or installed speed claim. Confirm the 30 s target separately on an authorized live integration. Only source routing metadata changes for solver and images. The import audit checks the exact mapping, with no change to domain implementations or suite membership.",
   "test_changes": [
     {
       "path": "tools/test_work_publish.py",
