@@ -8601,6 +8601,108 @@
     },
     {
       "image": null,
+      "key": "ui.play.replay.next",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e1b8215705a4257c5f66abfc0eb8fe0bb8dac333da353408d895536095d9449d",
+      "source": "e2c770538776cf25edd742765cd3e4e379dad5dd4caf9b986a2d7d72e06c46ea",
+      "text": "Next move",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.partial",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fd476b56b356953d136a02e3b5867b86ba8a2e1749c0c8fa93d255de41461011",
+      "source": "c079f39cce2f917e3e808a773c5e1d0b0709b286774faa701668007c2c9191f2",
+      "text": "From local progress",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.pause",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "71c7fc2e6115b32b5cc0f4c48ff2f74ec968882ce3a1b7bff6a9a9210a51581d",
+      "source": "460f9451d6f14609c17944675ccfc620d00a1c5865cb4f261be77445dd1538c3",
+      "text": "Pause",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.position",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b542a24a4ef0cdfb3166be64b5fc78ff86bfc3f6fa11268c587a1674f3347948",
+      "source": "06ac1f88ce6e4a49b90989923155facfa5f0af87cc0bb5b0d405b65b57958be7",
+      "text": "{current}/{total}",
+      "variables": [
+        "current",
+        "total"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.previous",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "052815dc5ccf9b6f36eb39fbeb2a4057b45c1eaf24ce063eb3fa1ca7bcd0ca84",
+      "source": "949493ac9b213cf6bcac2c08c54cd82a03677200052c3ad11d236052576ff9b8",
+      "text": "Previous move",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.resume",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ac74fbda079200fccd17a215a74d09f2dc7e81d764e9b0004184b7c40184cbb0",
+      "source": "0b1fdfc42bbc10c01253e101a733e674dd2e183369a75a9c33fdb1513de2f9ee",
+      "text": "Resume",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.seek",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f151e3e10c111da5e693b999470a49ca8cdf47a8c784d6103a85e7d30b2e788d",
+      "source": "c21e9e5ad47a5b402b55012676e5ef49edbf5d2f20b47e46249e3fcf32ce0ed3",
+      "text": "Go to move",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.start",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b79d2711759fa2c3e93e2aa6ae334949976e6837921b1057559d19572c442c1e",
+      "source": "d9267bc32f8e35324a6ff70e2dd845e9001e5c14dc0a53857c3ed63fed5e9206",
+      "text": "Replay",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.stop",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "dbda6d2a21dfdaa88e1936dd6d502e62c0819d854accf5d35e7cee15a5c7b865",
+      "source": "012bb92df3ef5487f399d5c2747a75a32827f7712fd654d1a46fb3d4827012e2",
+      "text": "Stop",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.play.reset.body",
       "kind": "ui",
       "origin": "ai",

@@ -3954,6 +3954,108 @@
     },
     {
       "image": null,
+      "key": "ui.play.replay.next",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "949c0edc95b993a82e36d3bda1e1d455c9114efc2d4abc1b16677fdec403d8f5",
+      "source": "e2c770538776cf25edd742765cd3e4e379dad5dd4caf9b986a2d7d72e06c46ea",
+      "text": "Jugada siguiente",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.partial",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8e0305e26a0f2265ed558c9d1722142456e5e74546a6062db2b43e7974918dc1",
+      "source": "c079f39cce2f917e3e808a773c5e1d0b0709b286774faa701668007c2c9191f2",
+      "text": "Desde el progreso local",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.pause",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f70a4e151baabaf4c93caf5217edfe717a1789a9ed314242a479c2ce950f8631",
+      "source": "460f9451d6f14609c17944675ccfc620d00a1c5865cb4f261be77445dd1538c3",
+      "text": "Pausa",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.position",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1eb4fdde2f404810011e95dffc5ac9ab64e0806f20afef1c1eced48c7fe98ead",
+      "source": "06ac1f88ce6e4a49b90989923155facfa5f0af87cc0bb5b0d405b65b57958be7",
+      "text": "{current}/{total}",
+      "variables": [
+        "current",
+        "total"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.previous",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4c4fa47199d579306fd54d87a325f3ea7a77c27c275430519a6306b14aa8642f",
+      "source": "949493ac9b213cf6bcac2c08c54cd82a03677200052c3ad11d236052576ff9b8",
+      "text": "Jugada anterior",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.resume",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e4cdad4f8961f61134c166cf7dc0c92eb47b5f945f55d5ac0a13993d781fab2c",
+      "source": "0b1fdfc42bbc10c01253e101a733e674dd2e183369a75a9c33fdb1513de2f9ee",
+      "text": "Continuar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.seek",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9b393c80aac401d6c6df1fa4abb62640575b5aec881f07f82c9e6fdf0c25b42f",
+      "source": "c21e9e5ad47a5b402b55012676e5ef49edbf5d2f20b47e46249e3fcf32ce0ed3",
+      "text": "Ir a la jugada",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.start",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a23bcca1c679560be71cf43e2647e00106b19043bc11a424ab1cf7aeb6c2c932",
+      "source": "d9267bc32f8e35324a6ff70e2dd845e9001e5c14dc0a53857c3ed63fed5e9206",
+      "text": "Repetición",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.stop",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "84f6db401d1f8c0efe739052a04bd77b0459dec88cb833bc1575f2f5786bd784",
+      "source": "012bb92df3ef5487f399d5c2747a75a32827f7712fd654d1a46fb3d4827012e2",
+      "text": "Salir",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.play.reset.body",
       "kind": "ui",
       "origin": "ai",

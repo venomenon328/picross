@@ -61,6 +61,7 @@ static func run(p: SceneTree) -> Array:
 		p.finish_stroke(last)
 		var view: Control = app.reveal_view
 		p.check(not app.completion_switch.visible and app.completion_switch.disabled,"AR switch unavailable during reveal")
+		p.check(not app.replay_bar.is_visible_in_tree(), "Replay unavailable during reveal")
 		app._select_completion(true)
 		p.check(not view.grid_selected,"AR early selection rejected")
 		if result.is_empty():
@@ -238,8 +239,136 @@ static func run(p: SceneTree) -> Array:
 		app.return_to_work()
 		p.check(not view.grid_selected,"AR information reentry image")
 		row.reentry_image = not view.grid_selected
+		if rated: await replay_visit(p, result.is_empty())
 		result.append(row)
 	return result
+
+# EA normally loads legacy slots. Give the same real sheet an isolated,
+# profile-bound attempt for this visit, without touching those disk slots.
+static func replay_visit(p: SceneTree, received: bool) -> void:
+	var fixtures := preload("res://tests/solution_replay_cases.gd")
+	var app: Control = p.app
+	var bar: Control = app.replay_bar
+	var original: RefCounted = app.session
+	var index: int = app.sessions.find(original)
+	var owner := fixtures.profile()
+	var game := owner.new_session(original.definition, {"status":"fresh"})
+	game.view_state = original.view_state.duplicate(true)
+	var target: Array = original.player.cells.duplicate()
+	var basis: Array = game.player.cells.duplicate()
+	var blank := target.find(-1)
+	if blank < 0: blank = target.find(0)
+	if received:
+		basis[blank] = 0
+		game.player.cells.assign(basis)
+		game.account_baseline = {"cells":basis.duplicate(),"completed":false,"undo_used":false}
+	if not received:
+		fixtures.edit(p, game, blank, 0)
+	fixtures.edit(p, game, blank, -1)
+	fixtures.edit(p, game, blank, 0)
+	basis[blank] = -1
+	var marked := basis.duplicate()
+	marked[blank] = 1
+	fixtures.edit(p, game, blank, 1)
+	fixtures.edit(p, game, blank, 0)
+	fixtures.edit(p, game, blank, -1)
+	var erased := marked.duplicate()
+	erased[blank] = -1
+	var changes: Array = []
+	for i: int in range(target.size()):
+		if erased[i] != target[i]:
+			changes.append({"index":i,"before":erased[i],"after":target[i]})
+	p.check(game.player.commit(changes), "Replay atomic fixture finish")
+	game.evaluate()
+	for i: int in range(target.size()):
+		if target[i] == 0: target[i] = -1
+	app.account_profile = owner
+	app.sessions[index] = game
+	app.session = game
+	app.board.session = game
+	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	bar.discard()
+	app.open_puzzle()
+	await p.frames()
+	p.check(not bar.visible, "Replay unavailable until profile confirmation")
+	owner._blocked = ""
+	await p.frames()
+	p.check(bar.start.is_visible_in_tree() and bar.partial.visible == received, "Replay entry and local basis")
+	app._ask_reset_id(str(game.definition.id), "ending")
+	await p.frames()
+	p.check(not bar.visible and app.reset_dialog.visible, "Replay blocked by pending restart")
+	p.click(app.reset_dialog.get_cancel_button())
+	await p.frames()
+	var before := fixtures.state(game,owner)
+	var bytes: Dictionary = p.save_bytes()
+	var marker: Dictionary = app.recent.record.duplicate(true)
+	var view: Control = app.reveal_view
+	app._select_completion(true)
+	var area: Rect2 = view.area
+	p.click(bar.start)
+	p.check(bar.playing and view.replay_cells == basis and not view.stable_ink.visible, "Replay starts at zero over grid")
+	p.check(view.area.size.y > area.size.y and not app.completion_title.visible
+		and not app.completion_ratings.visible, "Replay reserves caption space for cells")
+	p.click(bar.toggle)
+	p.check(bar.paused and bar.partial.visible == received, "Replay pause and partial label")
+	p.check(bar.count == 3 and view.replay_ink.commands.is_empty(), "Replay omits X from basis and step count")
+	for k: int in [1,2,3,2,0]:
+		bar.slider.value = k
+		p.check(view.replay_cells == [basis,marked,erased,target][k] and bar.paused, "Replay exact manual position %d" % k)
+	p.click(bar.following)
+	p.check(view.replay_cells == marked and view.replay_ink.commands.size() == 1, "Replay single step draws fill")
+	p.click(bar.previous)
+	p.check(view.replay_cells == basis, "Replay single step to basis")
+	var rail: Rect2 = bar.slider.get_global_rect()
+	p.event(Vector2(rail.end.x-1,rail.get_center().y),true)
+	p.event(Vector2(rail.end.x-1,rail.get_center().y),false)
+	p.check(view.replay_cells == target and bar.paused and not app.reset_dialog.visible, "Replay drag to N consumes release")
+	p.check_completion_shortcuts()
+	bar.jump(0)
+	p.click(bar.toggle)
+	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	p.check(bar.paused and bar.playing, "Replay focus loss pauses")
+	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	p.surface.push_input(escape,true)
+	p.check(not bar.playing and view.grid_selected and view.replay_cells.is_empty(), "Replay Escape restores grid")
+	p.check(view.area == area and app.completion_title.visible and app.completion_ratings.visible,
+		"Replay restores caption, ratings and grid bounds")
+	app._select_completion(false)
+	p.click(bar.start)
+	bar.advance(16.0)
+	p.check(view.replay_cells == target and bar.playing, "Replay automatic end holds exact matrix")
+	bar.advance(1.0)
+	p.check(not bar.playing and view.art.visible, "Replay returns to picture")
+	p.click(bar.start)
+	p.click(bar.stop)
+	p.check(not bar.playing and view.art.visible, "Replay explicit stop")
+	p.check(before == fixtures.state(game,owner) and bytes == p.save_bytes() and marker == app.recent.record
+		and app.save_timer.is_stopped(), "Replay preserves history, cursor, help, rating, time, profile, view, marker and disk")
+	p.click(bar.start)
+	game.slot_generation += 1
+	bar.jump(1)
+	p.check(not bar.visible and bar.snapshot == null and view.replay_ink.commands.is_empty(), "Replay slot change drops snapshot before seek")
+	game.slot_generation -= 1
+	await p.frames()
+	p.click(bar.start)
+	app.account_profile = fixtures.profile()
+	await p.frames()
+	p.check(not bar.visible and bar.snapshot == null and view.replay_cells.is_empty(), "Replay foreign profile discarded")
+	app.account_profile = owner
+	bar.discard()
+	game.player.history[0][0].after = 9999
+	await p.frames()
+	p.check(not bar.visible, "Replay corrupt history rejected")
+	bar.discard()
+	app.account_profile = null
+	app.sessions[index] = original
+	app.session = original
+	app.board.session = original
+	app.open_puzzle()
+	await p.frames()
 
 static func check_ratings(p: SceneTree, app: Control) -> void:
 	var ratings: Rect2 = app.completion_ratings.get_rect()

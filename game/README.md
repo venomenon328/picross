@@ -505,6 +505,19 @@ nicht bearbeiten oder zoomen. Beide Ansichten bleiben vollständig sichtbar.
 Jeder neue Besuch beginnt mit Bild; Resize, UI-Skalierung, Fokusverlust und
 gewöhnliches Refresh erhalten die Auswahl. Umschalten speichert nichts.
 
+Mit **Lösungsweg** kannst du nach der Enthüllung oder beim erneuten Öffnen
+deine Züge ansehen. Die Schaltfläche erscheint, wenn für diesen Versuch ein
+gültiger Verlauf auf diesem Gerät vorliegt. **Ab lokalem Stand** bedeutet,
+dass die Wiedergabe bei einem übernommenen Spielstand beginnt.
+
+Jeder Strich, der Farbe setzt, ändert oder entfernt, zählt als ein Zug.
+X-Markierungen bleiben unsichtbar und zählen nicht als eigene Züge. **Pause** hält die Wiedergabe an.
+Ziehe den Regler zu einem Zug oder gehe mit **−** und **+** einen Zug zurück
+oder vor. Die Anzeige zeigt den aktuellen Zug und die Gesamtzahl. Auch am
+letzten Zug kannst du so stehen bleiben. Nach einem Fenster- oder Tabwechsel
+geht es mit **Fortsetzen** weiter. Am Ende, mit **Beenden** oder mit Esc
+kehrst du zur vorherigen Ansicht zurück. Dein Spielstand bleibt unverändert.
+
 Bereits gelöste Blätter öffnen direkt das fertige Bild. Fenster- oder UI-Größenänderung und Fokusverlust beenden eine laufende Enthüllung; sie wird danach nicht wiederholt. Bestätigtes Zurücksetzen unter dem Bild öffnet dasselbe Blatt leer. Abbrechen erhält den Stand und die gewählte Bild-/Rasteransicht. Der Reset einer Katalogkarte bleibt im Katalog. Nach erneutem Lösen läuft die Enthüllung wieder.
 
 Die früheren 100×100-Blätter werden nicht mehr angeboten.
