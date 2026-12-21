@@ -1176,7 +1176,10 @@ class TranslationReconciliationTests(unittest.TestCase):
         original_name = self.row(self.name, "Old motif")
         local_name = self.row(self.name, "My motif")
         edits = {self.name["key"]: self.edit(local_name, original_name)}
-        results = self.reconcile([fresh, original_name], edits)
+        before = self.reconcile([old, original_name], edits)
+        self.assertEqual((before[self.key].status, before[self.key].effective), ("public", old))
+        self.assertEqual(before[self.name["key"]].effective, local_name)
+        results = self.reconcile([fresh, original_name], self.remaining(before))
         self.assertEqual(results[self.key].effective, fresh)
         self.assertEqual(results[self.key].status, "public")
         self.assertEqual(results[self.name["key"]].effective, local_name)
