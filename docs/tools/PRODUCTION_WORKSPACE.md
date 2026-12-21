@@ -334,3 +334,19 @@ Session-authenticated POST `/api/private-texts` takes exactly `action,key,expect
 - `export` freezes selected saved suggestions in the original before download. `download` repeats that exact pending transfer even after production ends. `received` requires the full PE confirmation, `abort` a deliberate cancellation. Neither deletes export copies. The archive outlives receipt, branch and completion cleanup. `delete` requires a preview, explicit handle confirmation, current revision and no pending transfer. Only the owner removes download copies separately.
 
 No English draft, response, evidence or transfer is part of a production order, production clipboard, diagnosis, record, Git operation or completion cleanup. Uncommitted form values live only in their tab. Keep the dialog open until saving is confirmed.
+
+## PW-RASTER approved target
+
+[Decision and delivery packages #1397](https://github.com/venomenon328/picross/issues/1397). This is the approved target for new step 3 orders after activation in B. A prepares the matrix input and compatible readers. The current [step 3 rules](../production/authoring/PUZZLE_AUTHORING_STEP_3.md) govern existing orders. No automatic migration or budget reset.
+
+1. Keep the actual reveal, template and corridor choice in step 2. In the first round aim for six [sweep](PW_REMOTE.md#step-3-on-the-published-candidate) candidates from that template plus two distinct AI cell designs directly from the chosen reveal. For direct design supply the original reveal, approved constraints, colour roles and protected features. Exclude template and sweep images and matrices from the design input. The template approval still binds the context. This extends RS-01 for these two designs only.
+2. Bind each source and revision. Validate direct matrices against the same approved constraints and derive clues, proof, rating and exact preview from those cells. Deduplicate across both sources by dimensions, palette and cells. Preserve usable results on a partial failure. Report shortfalls without filling a quota.
+3. Before offering any revision, have the AI compare its actual rendered cells with the original reveal. A shared contact sheet is sufficient. Screen only for gross errors in identity, proportions, essential features, contours, stray pixels and colour areas. Record one outcome per revision. No essay or extra owner interaction.
+   - **Geeignet** permits an offer only with the full independent deduction proof, difficulty binding and all other existing technical gates.
+   - **Korrekturbedarf** keeps the draft out of the offer. Check a correction as a new successor.
+   - **Verwerfen** excludes the draft. Missing or stale judgments also prevent an offer and selection.
+4. Bind the judgment to the exact raster, palette, reveal and approved context. Recheck affected revisions after changes. Early technical filtering remains valid. Preserve the existing diagnostic route for zero offers. The owner chooses among eligible results. Complete Q-R01 through Q-H03 for that choice before selection and step 4.
+
+New orders allow 20 cumulative raster attempts and five repair rounds. Stop on success. Use up to four regular targeted rounds, reserving the fifth for specific follow-up work. Each further round needs a changed hypothesis or region. Keep round two search ceilings for later rounds and retain feature protection. Image corrections stay at four.
+
+Count each admitted sweep row, each started valid direct attempt (including duplicate or unsuccessful results) and each fixed derivation attempt once. An executed RP-5 search consumes one attempt and one repair round even on failure. Screening, visual judgments and unchanged retries of the same confirmed operation consume no additional budget. Keep the eight-entry first round and the 20-row record limit. Existing decisions, independent checks and owner authority remain in force.

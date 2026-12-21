@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1397",
+  "package": "PW-RASTER-SPEC",
+  "modules": [],
+  "purpose": "Record approved step 3 target and check documentation links.",
+  "omitted": "Documentation only. Runtime modules belong to implementation packages A and B.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
