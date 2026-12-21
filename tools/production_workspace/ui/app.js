@@ -949,6 +949,12 @@ function assetCard(value,id,asset,selectable=true,comparisonOf=null){
  const card=value.facts.candidates?.[asset.id];
  const offered=value.offers.some(o=>o.asset_ids.includes(asset.id));
  if(card?.diagnostics)rasterDiagnosis(caption,value,asset,card);
+ if(card?.screening){
+  // PW-RASTER-B: source and short AI screening per revision; only "Geeignet" can be offered.
+  const origin=card.origin||{};
+  const source=origin.kind==='direct'?'Direktentwurf aus dem Abschlussbild':origin.kind==='correction'?'Korrektur von '+origin.parent?.id:'Sweep aus der Motivvorlage';
+  caption.append(node('p',`${source} · KI-Sichtung: ${card.screening}`,card.screening==='Geeignet'?'hint':'validation'));
+ }
  if(card&&offered&&selectable){
   const status=node('p',undefined,'readiness');status.dataset.readiness=asset.id;caption.append(status);
  }
@@ -1208,7 +1214,9 @@ async function open(id,explicit=false,loadedDetail=null,source=listing){
   const final=PW.closing(value);
   if(final)finalOverview(view,value,id);
   if(!comparing)editorialPanel(view,value);
-  const groups=final?(value.facts.state==='background_review'?[['background']]:[]):[['reveal','motif'],['raster'],['raster_draft']];
+  const sources=value.facts.raster_sources;
+  const screeningStage=sources&&PW.step(value)===3&&!value.facts.originals?.record?.selected?.raster;
+  const groups=final?(value.facts.state==='background_review'?[['background']]:[]):screeningStage?[['reveal','raster','raster_draft'],['motif']]:[['reveal','motif'],['raster'],['raster_draft']];
   let gallery=view;
   if(value.facts.state==='background_review'){gallery=node('details',undefined,'backgroundOptions');gallery.id='backgroundOptions';gallery.open=true;gallery.append(node('summary','Kontextzeichnungen vergleichen & wählen'));view.append(gallery);}
   const shownComparisons=new Set();
@@ -1221,7 +1229,8 @@ async function open(id,explicit=false,loadedDetail=null,source=listing){
     return true;
    });
    if(!assets.length)continue;
-   if(!comparing)gallery.append(node('h3',roles.length===2?'Abschlussbild & Motiv im Vergleich':roleNames[roles[0]],'sectionTitle'));
+   if(!comparing)gallery.append(node('h3',roles.length===3?'Originalabschlussbild & Raster im Vergleich':roles.length===2?'Abschlussbild & Motiv im Vergleich':roleNames[roles[0]],'sectionTitle'));
+   if(!comparing&&roles.length===3)gallery.append(node('p',`Sweep ${sources.sweep} von ${sources.targets.sweep} · Direktentwürfe ${sources.direct} von ${sources.targets.direct} · Korrekturen ${sources.correction}. Angeboten werden nur zertifizierte Raster mit KI-Sichtung „Geeignet“.`,'hint'));
    const cards=node('div',undefined,'cards');gallery.append(cards);for(const asset of assets)cards.append(assetCard(value,id,asset));
   }
   workflow(view,value);

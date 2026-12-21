@@ -444,10 +444,12 @@ const PW = (()=>{
     const choice=intent.parameter===undefined&&proposed.length===1?proposed[0]:proposed.find(({index})=>index===intent.parameter);
     if(!choice)throw Error('Bitte eine vollständige Parameteralternative wählen.');
     const sweep=choice.option.format==='picross-raster-parameters-v2'?' per Raster-Sweep':'';
-    lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. Rasterkandidaten${sweep} erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`);
+    if(flow(value))lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. ${firstRound(value)}`);
+    else lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. Rasterkandidaten${sweep} erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`);
    }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Rasterkandidaten erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.');
   }else if(order===3){
-   lines.push('Schritt 3: Die freigegebene Rasterproduktion bis zu zertifizierten Rasterangeboten fortsetzen und veröffentlichen (Wahl im PW).');
+   if(flow(value))lines.push('Schritt 3: Die freigegebene Rasterproduktion fortsetzen. Jedes neue oder ungesichtete Raster per KI-Sichtung mit dem Originalabschlussbild vergleichen; nur zertifizierte Raster mit „Geeignet“ veröffentlichen (Wahl im PW).');
+   else lines.push('Schritt 3: Die freigegebene Rasterproduktion bis zu zertifizierten Rasterangeboten fortsetzen und veröffentlichen (Wahl im PW).');
   }else if(order===4){
    if(!selected||selected.kind!=='raster')throw Error('Bitte ein zertifiziertes Rasterangebot wählen.');
    lines.push(`Schritt 4: Ich wähle Rasterangebot ${selected.id}. Fehlende Urteile zuerst per assessment veröffentlichen, dann select; bei einem nicht erfüllten Urteil stattdessen den Befund melden. Danach qualifizierte Hintergrundangebote als background_review veröffentlichen (Wahl im PW).`);
@@ -482,6 +484,12 @@ const PW = (()=>{
   else if(isClosing)lines.push('Commit, Push und Draft-PR nach Authoring Schritt 5 §§8–9; kein Merge.');
   return lines.join('\n\n');
  }
- return {steps,step,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
+ // PW-RASTER-B: only records of new orders carry the activation marker.
+ function flow(value){return value?.facts?.originals?.record?.raster_flow==='pw-raster/v1';}
+ function firstRound(value){
+  const reveal=value.facts.originals.record.selected.reveal;
+  return `Erste Runde: sechs Sweep-Raster aus der Motivvorlage und zwei eigenständige KI-Zellmatrizen direkt aus Abschlussbild ${reveal} (ohne Motivvorlage oder Sweep als Vorlage). Jedes Raster per KI-Sichtung mit dem Originalabschlussbild vergleichen; nur zertifizierte Raster mit „Geeignet“ veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`;
+ }
+ return {steps,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

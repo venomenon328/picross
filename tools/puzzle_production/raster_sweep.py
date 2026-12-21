@@ -293,10 +293,11 @@ def label(row, rank):
     return f"{row['width']} × {row['height']} · {mode} · Sweep {rank} · {kind}"
 
 
-def render_sheet(motif, entries, *, max_width=1600):
+def render_sheet(motif, entries, *, max_width=1600, title='Motivvorlage'):
     """#1105: one PNG for a visual choice: the motif, then each raster with grid and caption.
 
     ``motif`` is an RGBA image or None; ``entries`` are (current definition, caption).
+    ``title`` names the first image; the PW-RASTER-B screening sheet starts with the original reveal.
     One image replaces a preview per candidate, so a chat review stays cheap.
     """
     from PIL import ImageDraw
@@ -308,7 +309,7 @@ def render_sheet(motif, entries, *, max_width=1600):
         height = max(120, min(320, largest * cell))
         motif = motif.resize((max(1, round(motif.width * height / motif.height)), height), Image.Resampling.LANCZOS)
         tiles.append((Image.alpha_composite(Image.new('RGBA', motif.size, (255, 255, 255, 255)), motif).convert('RGB'),
-                      'Motivvorlage'))
+                      title))
     for definition, caption in entries:
         colors = {0: (255, 255, 255), **{p['id']: tuple(bytes.fromhex(p['color'])) for p in definition['palette']}}
         w, h = definition['width'], definition['height']
