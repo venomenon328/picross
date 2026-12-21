@@ -237,8 +237,33 @@ func run() -> void:
 	check(help_text.resolve("basics.tab") == help_text.DE["basics.tab"], "PCK missing Swedish help falls back to German")
 	check("fil-PH" in preferences.additional() and selector.LANGUAGES.get("fil-PH", {}).get("name") == "Filipino"
 		and selector.LANGUAGES.get("fil-PH", {}).get("flag") == "flag-ph", "PCK selectable Filipino endonym and flag")
-	catalog.replace("fil-PH", local.bundled("catalog", "fil-PH"), local.bundled("categories", "fil-PH"))
+	catalog.replace("fil-PH", local.bundled("catalog", "fil-PH"), local.bundled("categories", "fil-PH"),
+		local.bundled("names", "fil-PH"))
 	check(catalog.sheet(3) == "Puzzle 03" and catalog.resolve("best", {"count":2}) == "Pinakamataas na marka: 2 sa 3 bituin", "PCK reviewed Filipino catalog and plural")
+	# The revised Filipino copy must resolve through the exported runtime, including
+	# both plural forms, source-bound earned names and the other updated scopes.
+	check(catalog.resolve("filter.open") == "Hindi pa nalulutas"
+		and catalog.resolve("mode.mono") == "Isang kulay"
+		and catalog.resolve("mode.color") == "Maraming kulay", "PCK Filipino catalog terminology")
+	check(catalog.resolve("filter.matches", {"count":1}) == "Tugma: 1"
+		and catalog.resolve("filter.matches", {"count":2}) == "Mga tugma: 2", "PCK Filipino revised plural forms")
+	check(catalog.category_name({"id":"voegel", "name":"Vögel"}) == "Mga ibon", "PCK Filipino category")
+	check(catalog.earned_name("pz-heiltrank", "Heiltrank") == "Healing potion"
+		and catalog.earned_name("pz-gottesanbeterin", "Gottesanbeterin") == "Sambasamba"
+		and catalog.earned_name("pz-schnecke", "Schnecke") == "Susô"
+		and catalog.earned_name("pz-schnecke", "Andere Schnecke") == "Andere Schnecke",
+		"PCK Filipino edited names and stale binding fallback")
+	play.replace("fil-PH", local.bundled("play", "fil-PH"))
+	check(play.resolve("replay.start") == "Replay"
+		and play.resolve("help.reveal_left", {"count":2}) == "Punan ang isang cell · Natitira: 2"
+		and play.colour(Color.RED, 1) == "Piliin ang pula (key 1) · lilipat sa Punan",
+		"PCK Filipino play and hint substitution")
+	settings.replace("fil-PH", local.bundled("settings", "fil-PH"))
+	check(settings.resolve("mode.borderless") == "Borderless window"
+		and settings.resolve("clues.preview") == "Preview ng mga clue", "PCK Filipino settings")
+	messages = local.read_preview(local.bundled("account","fil-PH"),"picross-account-preview/v1","fil-PH")
+	check(local.overrides(messages, account.DE).get("reconcile") == "Suriin ang protektadong data",
+		"PCK Filipino account terminology")
 	words = selector.resolve("fil-PH", local.bundled("language", "fil-PH"))
 	check(words["language.label"] == "Wika", "PCK Filipino language label")
 	help_text.replace("fil-PH", local.bundled("help", "fil-PH"))

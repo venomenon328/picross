@@ -5,10 +5,11 @@
   "modules": [
     "native.catalog.pages",
     "native.catalog.information",
-    "tools.production"
+    "tools.production",
+    "native.export"
   ],
-  "purpose": "Information tests native multi-colour hover, selection, RGB and sheet changes. Pages tests live language switching, accessibility, nearest names and fallback. Both reuse existing navigation cases. Production checks localization extraction and bundled translations.",
-  "omitted": "No full catalog or solver checks. Input handling, puzzle data and save formats are unchanged. Standard Windows build, no export-specific or browser checks.",
+  "purpose": "Information tests native multi-colour hover, selection, RGB and sheet changes. Pages tests live language switching, accessibility, nearest names and fallback. Both reuse existing navigation cases. Production checks localization extraction and bundled translations. Export checks the actual bundled Filipino colour name and Punan wording through the existing external PCK probe, including the editorial changes from #1417; it supplies the Windows build.",
+  "omitted": "No full catalog or solver checks beyond the regular export/PCK contract. Input handling, puzzle data and save formats are unchanged. No browser checks.",
   "test_changes": [
     {
       "path": "game/tests/kat2_probe.gd",
@@ -18,6 +19,11 @@
     {
       "path": "game/tests/navigation_cases.gd",
       "reason": "Replace obsolete numeric label expectation with current palette name/shortcut contract.",
+      "disposition": "change-scoped"
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "reason": "Keep the existing exported Filipino terminology regression compatible with the new RGB-to-name contract and check the full translated tooltip through PlayText.colour.",
       "disposition": "change-scoped"
     }
   ],
