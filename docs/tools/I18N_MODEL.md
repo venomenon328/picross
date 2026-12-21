@@ -193,7 +193,8 @@ sikkerhedskopi for backups and gendanne, nulstille and synkronisere for
 restoring, resetting and syncing. Use Indstillinger and Hjælp in the game and
 Vejledning for the separate guide. Use sentence case, the established Danish
 names of species and landmarks, »guillemets« in prose, metric units, decimal
-commas and a space before %. Omit the comma before subordinate clauses. Until
+commas and a space before %. Put a comma before subordinate clauses
+(startkomma) consistently. Use lagring for saving errors and states. Until
 title artwork is delivered, the Danish titles show as text labels. Use
 `python -m tools.i18n_audit --locale da-DK --forms one other`.
 
