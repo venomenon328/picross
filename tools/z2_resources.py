@@ -10,7 +10,7 @@ SOURCE = ROOT / "docs/design/book_inventory"
 DEST = ROOT / "game/art/book"
 KB_ICONS = Path(__file__).with_name("book_icons_kb.json")
 HZ_ICONS = Path(__file__).with_name("book_icons_hz.json")
-FLAGS = {"flag-de": 66, "flag-gb": 56, "flag-us": 58, "flag-es": 74, "flag-se": 68, "flag-ph": 56, "flag-it": 74, "flag-br": 78}
+FLAGS = {"flag-de": 66, "flag-gb": 56, "flag-us": 58, "flag-es": 74, "flag-se": 68, "flag-ph": 56, "flag-dk": 82, "flag-it": 74, "flag-br": 78}
 ACTIVE_ICONS = set(FLAGS) | {"help-check", "help-reveal", "fill", "erase", "undo", "redo", "minus", "plus", "help", "menu", "quit", "nav-album", "nav-information", "nav-work", "play", "reset", "arrow-left", "arrow-right", "arrow-up", "arrow-down", "chevron-down", "chevron-up", "check", "check-empty", "checkbox-empty", "checkbox-checked", "scroll-up", "scroll-down", "scroll-left", "scroll-right"}
 
 
@@ -21,7 +21,7 @@ def active_icons():
         assert len(entry) == 4
         if name in FLAGS:
             assert all(isinstance(v, str) for v in (entry[0], entry[1], entry[3]))
-            assert len({color for color, path in entry[2] if path}) >= (2 if name == "flag-se" else 3)
+            assert len({color for color, path in entry[2] if path}) >= (2 if name in ("flag-se", "flag-dk") else 3)
         else:
             assert all(isinstance(v, str) for v in entry)
     return icons

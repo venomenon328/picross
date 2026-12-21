@@ -190,6 +190,23 @@ narrow nonbreaking space (U+202F) before question and exclamation marks and
 semicolons, and an ellipsis directly after the word. The normal UI font uses
 Plex Sans as its bundled fallback for the narrow nonbreaking space.
 
+### Danish editorial conventions (da-DK)
+
+[Danish](../../content/i18n/da-DK.json) is a registered addition with `one` and
+`other` and covers all current German texts including motif notes. Write
+Rigsdansk following Retskrivningsordbogen. Address the player as du and use
+imperatives on buttons. Use opgave for one puzzle, nonogram for the genre, ark
+for the puzzle sheet, side for book pages, ledetal for the number clues and
+hjælp for optional assistance. Use felt and gitter for cells and the grid,
+sikkerhedskopi for backups and gendanne, nulstille and synkronisere for
+restoring, resetting and syncing. Use Indstillinger and Hjælp in the game and
+Vejledning for the separate guide. Use sentence case, the established Danish
+names of species and landmarks, »guillemets« in prose, metric units, decimal
+commas and a space before %. Put a comma before subordinate clauses
+(startkomma) consistently. Use lagring for saving errors and states. Until
+title artwork is delivered, the Danish titles show as text labels. Use
+`python -m tools.i18n_audit --locale da-DK --forms one other`.
+
 ### Other installed languages
 
 [Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target
