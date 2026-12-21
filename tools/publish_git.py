@@ -117,6 +117,18 @@ def push_context(args, asset_origin):
 
 
 def git(root, *args, data=None, asset_origin=None):
+    operation = next((name for name in ('ls-remote', 'push', 'fetch') if name in args), 'git-local')
+    with writer_wait.measure(operation):
+        try:
+            return _dispatch_git(root, args, data, asset_origin)
+        except (ValueError, subprocess.TimeoutExpired) as exc:
+            if isinstance(exc, subprocess.TimeoutExpired) or str(exc) in (
+                    'Git transport timed out', 'Git push: transport timed out; read back the expected ref'):
+                writer_wait.count('Timeout-' + operation)
+            raise
+
+
+def _dispatch_git(root, args, data, asset_origin):
     value = push_context(args, asset_origin)
     if value is None:
         return _git(root, *args, data=data, asset_origin=asset_origin)
@@ -283,14 +295,14 @@ def _remote_head(root, ref, *, asset_origin=None):
     return oid
 
 
-def publish(root, branch, head, expected, *, api=False):
+def publish(root, branch, head, expected, *, api=False, warm_store=False):
     if api:
         return _publish(root, branch, head, expected, api=True)
     with publication_scope([('refs/heads/' + branch, expected, head)]):
-        return _publish(root, branch, head, expected)
+        return _publish(root, branch, head, expected, warm_store=warm_store)
 
 
-def _publish(root, branch, head, expected, *, api=False):
+def _publish(root, branch, head, expected, *, api=False, warm_store=False):
     ref = 'refs/heads/' + branch
     git(root, 'check-ref-format', ref)
     if branch == 'main' or branch.startswith('-'):
@@ -302,7 +314,11 @@ def _publish(root, branch, head, expected, *, api=False):
     if not main:
         raise ValueError('Remote changed; refresh before publishing')
     bases = [main] + ([actual] if actual else [])
-    git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', REMOTE, *bases)
+    if warm_store:
+        from .production_git_workspace import ensure_objects
+        ensure_objects(root, *bases)
+    else:
+        git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', REMOTE, *bases)
     git(root, 'merge-base', '--is-ancestor', CLEAN_MAIN, main)
     if actual:
         git(root, 'merge-base', '--is-ancestor', CLEAN_MAIN, actual)

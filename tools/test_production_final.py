@@ -167,7 +167,7 @@ class FinalTests(unittest.TestCase):
                           patch.object(fw.ws, 'git') as ancestry, patch.object(fw.prs, 'lookup', return_value=pr),
                           patch.object(fw.pw, 'api', side_effect=api), patch.object(fw.remote, 'workflow'),
                           patch.object(fw.prs, 'ci_status', side_effect=ci), patch.object(fw, 'delivery_note'),
-                          patch.object(fw.final_pr, 'receipt'), patch.object(fw.github_rest, 'ready_for_review') as ready,
+                          patch.object(fw, 'verify_generation'), patch.object(fw.final_pr, 'receipt'), patch.object(fw.github_rest, 'ready_for_review') as ready,
                           patch.object(fw.final_pr, 'merge_rules', side_effect=rules) as rules_spy):
                         controller.advance(JOB)
                         ready.assert_not_called()
@@ -263,6 +263,52 @@ class FinalTests(unittest.TestCase):
             self.assertNotIn(b'synthetic-secret', (Path(tmp)/final.STATE).read_bytes())
             self.assertEqual(restored.orders[JOB]['request'], op['request'])
 
+    def test_timing_uses_job_events_and_excludes_external_error_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            controller = final.Final(Mock(repository=Mock(state=root)))
+            controller.orders[JOB] = dict(operation('draft'), automatic=True)
+            controller.running.add(JOB)
+            controller.started[JOB] = final.monotonic()
+            def fail(op, save):
+                with fw.writer_wait.measure('Kompatibilität'):
+                    fw.writer_wait.count('Timeout-REST-GET')
+                    raise TimeoutError('secret/private')
+            controller.writer.advance = fail
+            controller.advance(JOB)
+            raw = (root / final.STATE).read_text(encoding='utf-8')
+            self.assertIn('Kompatibilität 1/', raw)
+            self.assertIn('Timeout-REST-GET 1', raw)
+            self.assertNotIn('secret/private', raw)
+            self.assertLessEqual(len(controller.orders[JOB]['events']), final.HISTORY)
+
+    def test_delivery_proof_is_versioned_and_never_grants_a_write(self):
+        op = operation('integrate')
+        op.update(pr=7, work=WORK, product=PRODUCT, origin=ORIGIN)
+        req = op['request']
+        cache = {}
+        ci = dict(status='pending', run=8, attempt=1, test_merge=MAIN)
+        def note():
+            return fw.delivery_note(Path('.'), req, op, ci, None, cache)
+        with (patch.object(fw, 'delivery_proof', return_value=({}, 'proof')) as proof,
+              patch.object(fw, 'asset_generation', return_value='first') as generation):
+            first = note()
+            self.assertEqual(note(), first)
+            ci.update(attempt=2, test_merge=WORK)
+            self.assertNotEqual(note(), first)
+            proof.assert_called_once()
+            generation.return_value = 'changed'
+            with self.assertRaisesRegex(ValueError, 'Originalgeneration'):
+                note()
+            for row, key in ((op, 'work'), (op, 'base'), (op, 'product'), (req, 'record_sha256')):
+                proof.reset_mock()
+                row[key] = 'f' * len(row[key])
+                note()
+                proof.assert_called_once()
+            with patch.object(fw, 'delivery_proof', return_value=({}, 'new')) as new:
+                self.assertTrue(note().startswith('new'))
+                new.assert_called_once()
+
     def test_registered_resume_reads_attempt_through_ready_and_merge(self):
         for missing in ('steps', 'test merge'):
             with self.subTest(missing=missing):
@@ -330,13 +376,16 @@ class FinalTests(unittest.TestCase):
                   patch.object(fw.git, 'remote_head', side_effect=lambda _, ref: MAIN if ref.endswith('/main') else
                                WORK if '/pw/' in ref else PRODUCT), patch.object(fw.prs, 'lookup', return_value=pr),
                   patch.object(fw.remote, 'workflow', return_value=19), patch.object(fw, 'delivery_note'),
-                  patch.object(fw.final_pr, 'receipt') as receipt, patch.object(fw.final_pr, 'merge_rules', return_value={}) as rules,
+                  patch.object(fw, 'verify_generation'), patch.object(fw.final_pr, 'receipt') as receipt, patch.object(fw.final_pr, 'merge_rules', return_value={}) as rules,
                   patch.object(fw.github_rest, 'ready_for_review', side_effect=ready)):
                 ctrl.action('resume', {'job': JOB})
                 for status in ('queued', 'in_progress'):
                     run['status'] = status
                     ctrl.advance(JOB)
                     self.assertEqual(ctrl.orders[JOB]['ci']['status'], 'pending')
+                unchanged = receipt.call_count
+                ctrl.advance(JOB)
+                self.assertEqual(receipt.call_count, unchanged)
                 run.update(status='completed', conclusion='success')
                 if missing == 'test merge':
                     pr.update(mergeable=None, merge_commit_sha=None, mergeable_state='unknown')
@@ -367,7 +416,7 @@ class FinalTests(unittest.TestCase):
                 ctrl = controller()
                 ctrl.advance(JOB)
                 self.assertEqual(writes, ['ready', 'merge'])
-                self.assertEqual(rules.call_count, 2)
+                self.assertEqual({call.args[1]['draft'] for call in rules.call_args_list}, {True, False})
                 self.assertTrue(ctrl.running)
                 self.assertEqual(ctrl.orders[JOB]['execution'], op['execution'])
                 self.assertNotIn(b'synthetic-secret', (root/final.STATE).read_bytes())

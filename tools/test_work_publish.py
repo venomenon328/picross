@@ -332,6 +332,26 @@ assert code == 0 and not calls, (code, calls)
         with patch.object(pub, 'asset_api', side_effect=[assets, []]):
             self.assertEqual(check_release_inventory(None, 11, tag, published), 100)
 
+    def test_missing_blob_behind_present_commit_requires_bound_fetch(self):
+        paths, _ = self.managed()
+        db = Path(paths['store'])
+        name = 'game/art/unused/unselected.bin'
+        oid = fixtures.git(db, 'rev-parse', self.main + ':' + name)
+        # Repack the isolated fixture as loose objects in a fresh bare store.
+        target = self.area / 'closure.git'
+        fixtures.git(db, 'init', '--bare', str(target))
+        fixtures.git(target, '-c', 'fetch.unpackLimit=10000', 'fetch', str(db), self.main)
+        blob = target / 'objects' / oid[:2] / oid[2:]
+        self.assertTrue(blob.is_file())
+        with patch.object(guard, 'git', wraps=guard.git) as calls:
+            pub.workspace.ensure_objects(target, self.main)
+            self.assertFalse(any('fetch' in c.args for c in calls.call_args_list))
+            blob.rename(target / 'omitted-blob')
+            self.assertEqual(fixtures.git(target, 'cat-file', '-t', self.main), 'commit')
+            pub.workspace.ensure_objects(target, self.main)
+            self.assertTrue(any('fetch' in c.args and oid in c.args for c in calls.call_args_list))
+            self.assertEqual(fixtures.git(target, 'cat-file', '-s', oid), '8192')
+
     def test_shared_sparse_job_publish_recovery_and_completion(self):
         from tools import production_git_workspace as space, production_worktree_publish as follow
         from tools.puzzle_production import catalog_integration as integration, target_adapter
@@ -1350,6 +1370,18 @@ except BuildError:
                 ref['asset'] = dict(repository=role.repository if role else pub.REPO, job=job, release_id=11, asset_id=101)
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
             self.assertEqual(len(cache), 2)
+            with (patch.object(current, 'references', return_value=[ref]),
+                  work_assets.local_originals(self.root, {}), patch.object(work_assets, 'get') as download,
+                  patch.object(pub.io, 'read', return_value=raw) as local):
+                self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
+                download.assert_not_called()
+                local.return_value = b'bad!'
+                with self.assertRaisesRegex(ValueError, 'Local original changed'):
+                    work_assets.read(ref, 8, releases=cache)
+                local.return_value = raw
+                cache[work_assets.cache_key(tag, 11, origin)]['id'] = 12
+                with self.assertRaisesRegex(ValueError, 'release missing'):
+                    work_assets.read(ref, 8, releases=cache)
             redirect = work_assets.AssetRedirect(origin)
             request = work_assets.Request('https://api.github.com/repos/synthetic/assets/releases/assets/101')
             request.add_unredirected_header('Authorization', 'Bearer synthetic')

@@ -251,7 +251,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
         execution.preparation_basis(basis, observed['main'])
     else:
         pw.require_basis(observed['main'], basis, 'Stale main')
-    original = pw.remote_record(expected, job)
+    original = pw.pinned_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
     record = pw.bound_record(original, job)
     require(not work_refs.FIXTURE or work_refs.fixture_job(job) and record['test_only'] is True,
@@ -264,7 +264,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     worker = workflow(WORKFLOW)
     if op in ('step3', 'step4', 'step5') and work != expected:
         require(work and owner(work, parent=expected) == request_id, 'Work changed outside this request')
-        record = pw.bound_record(pw.remote_record(work, job), job)
+        record = pw.bound_record(pw.pinned_record(work, job), job)
     if op == 'step3' and {'design', 'sweep'}.intersection(req['input']):
         data = req['input'].get('sweep', req['input'])
         motif = next((a for a in record['assets'] if a['id'] == record['selected']['motif']), None)
@@ -333,7 +333,7 @@ def measured(timings, key):
 def retire(root, req, auth, token):
     # A fresh process needs the pinned Git objects, even after the work ref was removed.
     base, db = ws.store_for(root, pw.REPO)
-    git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, req['expected'], req['main'])
+    ws.ensure_objects(db, req['expected'], req['main'])
     pr = pw.api('pulls/' + str(req['pr']))
     prs.associated(req, pr, req['product'], prs.pr_owner(req), merged=True)
     ws.git(db, 'merge-base', '--is-ancestor', pr['merge_commit_sha'], req['main'])
@@ -360,15 +360,20 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
                     check_invocation=check_tools, checkpoint=checkpoint, shared_workspace=False, execution=execution)
 
 
-def local_step5(root, req, auth, token, check_invocation):
+def local_step5(root, req, auth, token, check_invocation=None):
     request(req)
     require(req['format'] == delivery.WIRE_V2 and req['operation'] == 'step5',
             'Only bound Step 5 requests may use the installed writer')
-    check_invocation()
+    def check():
+        if check_invocation is not None:
+            check_invocation()
+        pw.require_basis(git.remote_head(root, 'refs/heads/main'), req['main'], 'Main changed during acquisition')
+
+    check()
     from . import production_final_prepare as preparation
     with preparation.writer(root, req):
         return _execute(root, req, auth, token, diagnose=False, recover_delivery=False,
-                        check_invocation=check_invocation, checkpoint=None, shared_workspace=True)
+                        check_invocation=check, checkpoint=None, shared_workspace=True)
 
 
 def validate_private_intent(intent, req, execution):
@@ -385,7 +390,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
     times = dict.fromkeys(('queue', 'bootstrap', 'fetch_originals', 'computation', 'publication', 'ci', 'wait'))
     def check_source():
         check_invocation()
-        if execution is None:
+        if execution is None and not shared_workspace:
             pw.require_basis(git.remote_head(root, 'refs/heads/main'), req['main'], 'Main changed during acquisition')
 
     with ExitStack() as locks, pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
@@ -474,7 +479,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         if shared_workspace:
             from . import production_final_prepare as preparation
         if local_preparation:
-            data, intent = preparation.prepare(area, req, auth, token, check_source)
+            with writer_wait.measure('Vorbereitung'):
+                data, intent = preparation.prepare(area, req, auth, token, check_source)
         elif shared_workspace and replay:
             preparation.finish_pair(area, req, req['main'], work, product)
         elif not recovery and io.safe(area, 'picross-production').exists():
@@ -512,8 +518,9 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 publication = {**intent, 'recover_pushed': True} if replay else intent
                 if execution and product is not None and not replay:
                     publication = {**publication, 'record_pair': execution.record_pair}
-                work = pw.push_job(data, job, expected, auth=auth, token=token,
-                                   remote_request=publication)
+                with writer_wait.measure('Publikation'):
+                    work = pw.push_job(data, job, expected, auth=auth, token=token,
+                                       remote_request=publication)
         elif work == expected:
             if execution:
                 require(report['job_lease'] == 'free', 'Job claim is occupied; resolve it with the original private owner')
@@ -541,7 +548,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                         and git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product
                         and git.remote_head(root, 'refs/heads/' + pw.job_branch(job)) is None,
                         'Work, product, release or job claim changed; verify the original transaction before continuing')
-                check_assets(pw.bound_record(pw.remote_record(expected, job), job), fresh, job)
+                check_assets(pw.bound_record(pw.pinned_record(expected, job), job), fresh, job)
                 check_source()
             if execution:
                 execution.effect('checkpoint' if saved else 'computation')
@@ -624,14 +631,14 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                                 'next': 'Within retention, rerun the failed worker jobs of this same Actions run.'}
         require(git.remote_head(root, 'refs/heads/content/pw/' + job) == work and
                 owner(work, parent=expected) == req_id, 'Work publication not confirmed')
-        published = pw.remote_record(work, job)
+        published = pw.pinned_record(work, job)
         if local_preparation:
             preparation.finish_pair(area, req, req['main'], work, product)
         pw.verify_published_assets(root, job, expected, work, published)
         result.update(work=work, published_record_sha256=sha256(published).hexdigest(), status='published',
                       next='Inspect the published raster offer.')
         if 'delivery' in req:
-            prior = pw.bound_record(pw.remote_record(expected, job), job)
+            prior = pw.bound_record(pw.pinned_record(expected, job), job)
             record = pw.bound_record(published, job)
             result['deliver'] = delivery.result_available(req, prior, record)
         if op == 'step3' and 'choice' in req['input']:
@@ -928,7 +935,7 @@ def confirm_worker_result(root, req, result, execution):
     basis = execution.check()
     if 'published_record_sha256' in result:
         head = result['work']
-        raw = pw.remote_record(head, req['job'])
+        raw = pw.pinned_record(head, req['job'])
         require(io.checksum(raw) == result['published_record_sha256'], 'Different published record at acknowledgment')
         pw.verify_published_assets(root, req['job'], req['expected'], head, raw)
         product = result.get('head')
