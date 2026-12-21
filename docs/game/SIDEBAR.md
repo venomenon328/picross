@@ -7,6 +7,13 @@ palette, help counts, disabled reasons, warnings and check results through
 [PlayText](../../game/ui/play_text.gd). Refresh the current values even without
 a new hover or count change. Preserve warning priority, note lifetime and hit areas.
 
+The palette tooltip and accessibility name use the displayed RGB, not its ID,
+for the approximate colour name. PlayText selects the nearest ordered Oklab
+reference (millionth quantization and squared distance), using the existing
+PE preview vocabulary as a display-only reference. The first sample wins ties.
+Only the key binding still shows a number. The name is resolved from the current
+language with the usual per-message fallback; no name is written to a puzzle or save.
+
 Dieser Vertrag führt die gemeinsame Sidebargeometrie und ihre drei Rasterrahmen.
 Die Regeln im aktuellen Git-Stand sind vom Nachweis einer konkreten Lieferung zu
 unterscheiden; Review und persönliche Abnahme stehen in Issue/PR.

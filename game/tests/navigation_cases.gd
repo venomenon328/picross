@@ -13,7 +13,7 @@ static func inventory(r: SceneTree) -> void:
 		r.check(not button.tooltip_text.strip_edges().is_empty() and not button.accessibility_name.strip_edges().is_empty(),"NAV-A: icon tooltip/name defined, including disabled: "+button.action_id)
 		if button.action_id.begins_with("color-"):
 			var id := button.action_id.trim_prefix("color-")
-			var caption := "Farbe %s wählen (Taste %s) · aktiviert Füllen" % [id, id]
+			var caption: String = r.app.play_text.colour(button.swatch, int(id))
 			r.check(button.tooltip_text == caption and button.accessibility_name == caption,"NAV-A: dynamic colour function/name")
 		elif button.action_id in ["fill","erase","undo","redo","minus","plus","help","menu","reset"]:
 			var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
