@@ -191,6 +191,7 @@ The isolated test mode `PICROSS_PW_REMOTE_TEST=1` binds only `venomenon328/picro
 | Open domains, cross lines, solution witnesses if needed | proof available | `diagnosis` | 0/0. Bind the definition and proof read. Search only on explicit request for an open case. |
 | Profile check | local raster helper | `profile_check` | 0/0. Definition, revision and design verdicts stay bound. Check changed proof, difficulty and Q-H03. |
 | Fixed correction, empty edge crop | local fixed derivation, crop reader | `fixed` | 1/0 per actual derivation attempt. Full unchanged crop without edit 0/0. After a cell or size change, new revision and raster check. |
+| Palette on an unregistered regular raster | [local step 3](../../tools/puzzle_production/README.md#pw-palette-correction) | `palette` | Preview and unchanged result 0/0. Fixed attempt 1/0 including duplicates. New ID, technical checks, inspection and choice. |
 | RP-5 | search core with import bundle | `repair` | 1/1 for the search actually run, including no find or abort. Record a new usable state only on a find. |
 | Adjust corridor, motif protection or budget | builder | `parameters`, `budget` | 0/0. Bind the actual statement. Update only the affected technical facts. |
 | Technical exception, finding acceptance, choice | PW-B and PW-FIND | `exception`, `findings`, `select` | 0/0. Bind the concrete evidence or accepted findings to the candidate. The declared choice leads directly to `background_review`. |
@@ -204,12 +205,13 @@ None of these operations uses an image correction. Invalid inputs fail before an
 | `diagnosis` | `uniqueness` (bool), `max_nodes` (0–100000). The response holds open domains with original coordinates, rows/columns, profile and end reason. With a requested search, resources, checked witnesses and, for two solutions, their difference positions are added. |
 | `profile_check` | `profile` (line or paired), `rationale`. A complete certification is reused. The current runtime format uses v2 clues also for one foreground colour. The concrete paired proof names its matching wire profile. |
 | `fixed` | `output,label,profile,rationale,cells,mask_sha256,edits,crop,max_changes`. The mask is a full boolean matrix; its hash covers the canonical file bytes including LF of `{before_sha256,motif_sha256,cells}`. `edits` uses numeric IDs and 0 for empty; `crop` is the half-open original rectangle. Example of one edit: `{"x":4,"y":0,"before":0,"after":1}`. |
+| `palette` | Same fields as fixed through `mask_sha256`, plus `expected_palette,target,plan_sha256`. Use the same optional `feature_cells`. See [PW-B](PW_B_CONTRACT.md#palette-corrections). |
 | `repair` | The same fields up to and including `mask_sha256`, plus `config,extra_changes_reason`. The config object holds the [RP-5 search parameters](../../examples/rp5/README.md). Leave free only regions allowed by the hypothesis. A higher cell budget in a later round needs a concrete prior reason, otherwise `extra_changes_reason` is null. |
 | `exception` | `criterion,evidence,declaration`. For a diagnosed edge finding use `frame`, for a concrete negative colour pair e.g. `palette:1:2`. The worker saves the declared evidence bytes and binds the definition. |
 | `findings`, `select` | `finding_decisions` holds, per handled finding, `id,expected,action,treatment,actor,timestamp_utc,statement`. `expected` is its current PW-FIND binding hash. The choice also holds `declaration`. For an acceptance already in force, the empty list is enough. |
 
 **Correction successors ([PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a)).**
-For `fixed` and a successful `repair` find, `output` is a fresh candidate ID
+For `fixed`, `palette` and a successful `repair` find, `output` is a fresh candidate ID
 with unused payload paths, and `label` names the immediate `source.candidate`
 per [PW-B](PW_B_CONTRACT.md#candidate-corrections-and-visible-identity). The worker
 adds the prefix when given only the description. Keep the
@@ -218,7 +220,7 @@ in-place overwrite, extra creation confirmation or automatic successor selection
 The 20-row limit and cumulative operation budgets remain; capacity is a concrete
 blocker, never authority to silently remove the source.
 
-Only `fixed` may reopen an already selected raster: `operation=production`,
+`fixed` and `palette` may reopen an already selected raster: `operation=production`,
 source is exactly `selected.raster`, and state is `background_review`,
 `content_ready` or `editorially_approved`. Preflight and execution check the
 same complete current source binding. With a valid newly published successor,
@@ -230,8 +232,11 @@ The successor remains unchosen. A publishable draft with open proof may reopen
 the choice, but is no qualified offer; apply step 3's existing diagnostic rules.
 Invalid input, technical failure, no-op or duplicate without a new candidate
 must not reopen it. `registered` and background maintenance are excluded.
-Do not widen `profile_check`, diagnosis, parameters, budget, repair or selection
-authority through this exception; the operation matrix above remains binding.
+Profile check, diagnosis, budget, repair and selection still require an open choice.
+
+For an incompatible target, first obtain a real corridor decision. Only for a return from a selected raster, include its full `source` in the separate `parameters` request alongside `previous,motif_sha256,approved,declaration`. This explicitly reopens step 3 under the same phase and source restrictions, requires changed parameters and must retain the correction basis. Then read the new record and build a fresh preview. No implicit corridor change in `palette`.
+
+Submit `palette` with null `plan_sha256` for a read-only `diagnosed` response. Show the returned `palette` comparison, including warnings. On authority to proceed, copy its `plan_hash` into `plan_sha256` on the same input and predecessor. Only this second request can include v2 result delivery. Request `preview` and `cells-clues` for the successor. Retry a lost response with the identical full request, including the original expected work commit.
 
 **Raster sweep (`sweep`, #1054).** Fields instead of `source`: `motif_sha256,template,profile,count,prefix`.
 - `template` holds exactly `source_id,origin,rights,briefing,working_mode,background,alpha_below,palette` of an image design (mono: only `ink`). Size, crop, fit, trim and variants come from the single approved `picross-raster-parameters-v2` option; a record with v1 or several v2 options is refused.

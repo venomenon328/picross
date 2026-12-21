@@ -1637,6 +1637,119 @@ class RemoteTests(unittest.TestCase):
 
         return record, source, apply, cells, mask
 
+    def test_remote_palette(self):
+        self.palette_sequence(remote_run=True)
+
+    def test_local_palette(self):
+        self.palette_sequence(remote_run=False)
+
+    def palette_sequence(self, *, remote_run):
+        from tempfile import TemporaryDirectory
+        from tools import production_remote_raster as operations, production_remote_steps as steps
+        f = self.f
+        f.job['budgets']['limits']['raster_candidates'] = 4
+        record, source, apply, cells, mask = self.color_session()
+        if not remote_run:
+            fixtures.git(f.root, 'update-ref', 'refs/remotes/origin/main', self.main)
+
+            def record():
+                return json.loads((f.root / current.path(self.job)).read_bytes())
+
+            def source(key):
+                j = record()
+                row = current.findings.subjects(j)[key]
+                return operations.source_binding(j, row, json.loads(operations.bound_bytes(f.root, row['definition'])))
+
+            def apply(op, options):
+                with TemporaryDirectory(dir=f.work) as tmp:
+                    return steps.step3({'input': {op: options}}, record(), f.root, Path(tmp)), None
+
+        def commit(change):
+            before = record()
+            preview, _ = apply('palette', change)
+            self.assertEqual(record(), before)
+            update = dict(change, plan_sha256=preview['palette']['plan_hash'])
+            result, request = apply('palette', update)
+            if remote_run:
+                self.assertEqual(self.execute(request)['work'], result['work'])
+            elif result['status'] != 'no-op':
+                with self.assertRaises(ValueError):
+                    apply('palette', update)
+            return result
+
+        original = record()['rasters'][0]
+        colors = ['#a43821', '#214a80']
+        expected = [dict(id=i, color=c[1:], symbol=chr(64+i)) for i, c in enumerate(colors, 1)]
+        plan = dict(source=source('clasp'), cells=cells, mask_sha256=mask, output='rgb', profile='paired',
+                    label='Schließe', rationale='Andere Farbwirkung', expected_palette=expected, plan_sha256=None,
+                    target=dict(colors=['#882211', colors[1]], mapping=[1, 2], cells=[], matrix=None))
+        added = dict(plan, output='three',
+                     target=dict(plan['target'], colors=colors+['#008800'], cells=[dict(row=1, column=5, id=3)]))
+        from tools.puzzle_production import puzzle_record
+        blob = GitSource.blob
+
+        def registered(git_source, commit, name, missing=False):
+            if name == puzzle_record.path(self.job):
+                return 'c'*40
+            return blob(git_source, commit, name, missing)
+
+        with patch.object(GitSource, 'blob', registered), self.assertRaisesRegex(ValueError, 'Registered puzzle'):
+            apply('palette', plan)
+        with self.assertRaisesRegex(ValueError, 'constraint'):
+            apply('palette', added)
+        for bad in (dict(mask_sha256='0'*64), dict(expected_palette=[]), dict(plan_sha256='0'*64),
+                    dict(source=dict(plan['source'], revision=2)),
+                    dict(target=dict(plan['target'], cells=[dict(row=1, column=2, id=0)]))):
+            with self.assertRaises(ValueError):
+                apply('palette', dict(plan, **bad))
+        self.assertEqual(commit(dict(plan, target=dict(plan['target'], colors=colors)))['status'], 'no-op')
+        self.assertTrue(commit(plan)['certified'])
+        self.assertEqual(record()['rasters'][0], original)
+        declaration = {k: record()['decisions'][-1][k] for k in operations.DECLARATION}
+
+        def choose(key):
+            row = current.findings.subjects(record())[key]
+            apply('assessment', dict(candidate=key, definition_sha256=row['definition']['sha256'],
+                                    preview_sha256=row['preview']['sha256'], review=fixtures.judgment(current.CRITERIA['raster']),
+                                    observations=[], ready=True))
+            apply('select', dict(source=source(key), declaration=declaration, finding_decisions=[]))
+
+        approved = deepcopy(record()['parameters']['approved'])
+        approved[0]['constraints']['foreground_colors'] = dict(kind='approximate', minimum=2, maximum=3, target=2)
+        apply('parameters', dict(previous=plan['source']['parameters_sha256'], approved=approved,
+                                 motif_sha256=plan['source']['motif_sha256'], declaration=declaration))
+        added['source'] = source('clasp')
+        self.assertTrue(commit(added)['certified'])
+        self.assertEqual(len(record()['rasters']), 3)
+        choose('three')
+        selected = source('three')
+        protected = dict(before_sha256=selected['definition_sha256'], motif_sha256=selected['motif_sha256'], cells=cells)
+        removed = dict(plan, source=selected, output='two', mask_sha256=io.checksum(current.encoded(protected)),
+                       feature_cells=[dict(feature='Clasp contours and openings', cells=[[1, 0]])],
+                       expected_palette=expected+[dict(id=3, color='008800', symbol='C')],
+                       target=dict(colors=colors, mapping=[1, 2, 1], cells=[], matrix=None))
+        self.assertTrue(commit(removed)['certified'])
+        self.assertIsNone(record()['selected']['raster'])
+        self.assertEqual([r['id'] for r in record()['rasters']], ['three', 'two'])
+        self.assertEqual(record()['budgets']['used']['raster_candidates'], 4)
+        self.assertEqual(record()['budgets']['used']['repair_rounds'], 0)
+        with self.assertRaises(ValueError):
+            apply('select', dict(source=source('two'), declaration=declaration, finding_decisions=[]))
+        choose('two')
+        self.assertEqual(record()['selected']['raster'], 'two')
+        chosen = source('two')
+        exhausted = dict(plan, source=chosen, output='four', feature_cells=removed['feature_cells'],
+                         mask_sha256=io.checksum(current.encoded(dict(protected, before_sha256=chosen['definition_sha256']))))
+        with self.assertRaisesRegex(ValueError, 'budget exhausted'):
+            commit(exhausted)
+        self.assertEqual(record()['selected']['raster'], 'two')
+        revised = dict(source=chosen, previous=chosen['parameters_sha256'], approved=[structured_parameters()],
+                       motif_sha256=chosen['motif_sha256'], declaration=declaration)
+        apply('parameters', revised)
+        self.assertIsNone(record()['selected']['raster'])
+        self.assertEqual(source('two')['definition_sha256'], chosen['definition_sha256'])
+        self.assertEqual(record()['budgets']['used']['raster_candidates'], 4)
+
     def test_combined_fixed_publication_recovery_and_result_originals(self):
         from zipfile import ZipFile
         from tools import production_remote_raster as operations
@@ -1928,7 +2041,7 @@ class RemoteTests(unittest.TestCase):
             self.assertEqual(draft['decisions'], [d for d in basis['decisions'] if d['scope'] != 'raster'])
             self.assertIsNone(draft['selected']['background'])
 
-        for other in operations.FIELDS.keys() - {'fixed'}:
+        for other in operations.FIELDS.keys() - {'fixed', 'palette'}:
             with self.subTest(op=other), self.assertRaisesRegex(ValueError, 'open raster'):
                 operations.check_published({other: correction}, basis, read)
         full = [*basis['rasters'], *(dict(basis['rasters'][0], id=f'r-{n}') for n in range(19))]
