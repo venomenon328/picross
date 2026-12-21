@@ -34,7 +34,9 @@ const TimeStatus = TimeSaving.Status
 var time_clock: AttemptTimeEvents.AttemptTime.Clock = AttemptTimeEvents.AttemptTime.Clock.new()
 var time_writer: TimeSaving
 # Writers of a replaced profile that still own an outstanding publication.
-var time_retiring: Array[TimeSaving] = []
+# BS-O3 (ZEIT-HÄRTUNG-B): each entry holds the writer, its profile and root,
+# its session and Recent, and whether its confirmed edit still moves the marker.
+var time_retiring: Array[Dictionary] = []
 # TRANSITION while a navigation flushes, before the page shows its target.
 var time_handover := false
 # A navigation refused while its own publication waits for its confirmation
@@ -1128,6 +1130,11 @@ func _reset_selected() -> void:
 	recent.clear_matching(id)
 	slot_status[index] = "fresh"
 	slot_errors[index] = ""
+	# ZEIT-HÄRTUNG-B: a v6 card repair may keep the progress (time fallback or
+	# Backup). Its fixed time fallback names itself in the slot message.
+	if account_profile != null and account_profile._timed and sessions[index]._has_work():
+		slot_status[index] = "loaded"
+	if account_profile != null and account_profile._timed: slot_errors[index] = account_profile.time_notice(id)
 	if target == session:
 		board.hover = Vector2i(-1, -1)
 		_clear_check_feedback()
@@ -2121,12 +2128,8 @@ func _time_bind(item: Session) -> TimeSaving:
 ## Poll on every frame and page event, also without input. Without due work
 ## this stays in memory: no file, archive or catalog work per frame.
 func _time_service() -> void:
-	for old: TimeSaving in time_retiring.duplicate():
-		# A replaced profile's writer keeps serving its outstanding ticket.
-		if old.flush() == TimeStatus.PENDING:
-			continue
-		old.detach()
-		time_retiring.erase(old)
+	# A replaced profile's writer keeps serving its outstanding ticket.
+	_time_service_retiring()
 	if time_hold and (time_writer == null or time_writer._session != session or session.gesture.active
 			or time_hold_mark != [session.player.history.size(), session.player.cursor]
 			or time_writer.status() in [TimeStatus.FAILED, TimeStatus.BLOCKED, TimeStatus.STALE]):
@@ -2192,11 +2195,52 @@ func _end_time_handover() -> void:
 		sync_attempt_time()
 
 ## A profile change pauses with PROFILE first. A writer that cannot detach yet
-## keeps serving its outstanding publication until confirmed.
+## keeps serving its outstanding publication until confirmed. BS-O3: the
+## pending marker update of its edit moves with it, also when the switch was
+## forced past safe_switch, and follows only its confirmation.
 func _time_retire_writer() -> void:
 	if time_writer == null:
 		return
-	if time_writer._session == session: _time_capture_view()
+	var own: bool = time_writer._session == session
+	if own: _time_capture_view()
+	var id := str(time_writer._session.definition.id)
+	var entry := {"writer": time_writer, "profile": account_profile, "root": account_profile._root,
+		"recent": account_profile._recent, "session": time_writer._session, "marker": own and pending_edits.has(id)}
+	if entry.marker: pending_edits.erase(id)
 	time_writer.flush()
-	if not time_writer.detach(): time_retiring.append(time_writer)
+	if not _time_retired(entry): time_retiring.append(entry)
 	time_writer = null
+
+## True once an outgoing writer is done. PENDING keeps serving. FAILED and
+## BLOCKED keep their ticket: never retried per frame, only on an attempt to
+## reopen the same root (time_reopen_blocked).
+func _time_retired(entry: Dictionary) -> bool:
+	var old: TimeSaving = entry.writer
+	var state := old.flush()
+	if state in [TimeStatus.PENDING, TimeStatus.FAILED, TimeStatus.BLOCKED]: return false
+	if state == TimeStatus.CONFIRMED and entry.marker:
+		var marker: RecentPuzzle = entry.recent
+		marker.edited(entry.session)
+	old.detach()
+	return true
+
+func _time_service_retiring() -> void:
+	for entry: Dictionary in time_retiring.duplicate():
+		if _time_retired(entry): time_retiring.erase(entry)
+
+## BS-O3: reopening a root whose outgoing writer still holds an open ticket
+## retries that ticket once. True while it stays open: the caller refuses the
+## reopen visibly. A BLOCKED profile has no retry; a new instance's recovery
+## decides, so its entry ends here.
+func time_reopen_blocked(root: String) -> bool:
+	_time_service_retiring()
+	for entry: Dictionary in time_retiring.duplicate():
+		if entry.root != root: continue
+		var old: TimeSaving = entry.writer
+		if old.status() == TimeStatus.BLOCKED:
+			time_retiring.erase(entry)
+			continue
+		old.retry()
+		if _time_retired(entry): time_retiring.erase(entry)
+		else: return true
+	return false

@@ -183,3 +183,31 @@ Before a live deployment check that no live account starts with `timetest`:
 ```sh
 docker compose exec -T db psql -XAt -U picross -c "SELECT count(*) FROM accounts WHERE username LIKE 'timetest%'"
 ```
+
+## Updating the API to an exact commit (ZEIT-HÄRTUNG-B)
+
+Build the image from a `git archive` of the exact commit, never from the
+working checkout: the archive carries the file modes recorded in git, while a
+root-owned checkout can carry other owners and modes into the image.
+
+```sh
+commit=<full 40-character commit SHA>
+work=$(mktemp -d)
+git -C /path/to/picross fetch origin "$commit"
+git -C /path/to/picross archive --format=tar "$commit" server/save_sync | tar -x -C "$work"
+docker build -t "picross-save-sync-api:$commit" "$work/server/save_sync"
+rm -rf "$work"
+```
+
+In the service directory with its `.env`, set `SYNC_IMAGE=picross-save-sync-api:<commit>`,
+take the backup described above, then replace only the API container:
+
+```sh
+docker compose up -d --wait --no-deps --no-build api
+```
+
+`--no-build` refuses to build from the local directory and `--no-deps` leaves
+the database running. Apply new migrations with `sync.admin migrate` as in
+local operation. Without a new migration, roll back by setting the previous
+image tag and repeating the same command; after a migration, restore the
+backup as described above.

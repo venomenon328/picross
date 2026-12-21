@@ -148,5 +148,29 @@ class Delivery(unittest.TestCase):
             self.assertFalse(command.call_args.kwargs.get('text',False))
 
 
+class TimeTestReleaseLock(unittest.TestCase):
+    """ZS-O2: release exports ignore the time test switches."""
+    PRESETS = Path(__file__).resolve().parents[1]/'game/export_presets.cfg'
+
+    def test_repository_presets_carry_no_custom_feature(self):
+        text = self.PRESETS.read_text(encoding='utf-8')
+        values = [line.split('=', 1)[1] for line in text.splitlines() if line.startswith('custom_features=')]
+        self.assertTrue(all(value == '""' for value in values))
+        self.assertNotIn(build_web_player.TIME_TEST_FEATURE, text)
+
+    def test_only_the_test_copy_of_the_web_preset_reads_the_switch(self):
+        text = self.PRESETS.read_text(encoding='utf-8')
+        changed = build_web_player.enable_time_test(text)
+        added = [line for line in changed.splitlines() if line not in text.splitlines()]
+        self.assertEqual(added, [f'custom_features="{build_web_player.TIME_TEST_FEATURE}"'])
+        web = changed.split('[preset.1]')[1].split('[preset.1.options]')[0]
+        self.assertIn(build_web_player.TIME_TEST_FEATURE, web)
+        self.assertNotIn(build_web_player.TIME_TEST_FEATURE, changed.split('[preset.1]')[0])
+        with self.assertRaises(ValueError):
+            build_web_player.enable_time_test(changed.replace('custom_features="picross_time_test"', 'custom_features="other"'))
+        with self.assertRaises(ValueError):
+            build_web_player.enable_time_test(text.replace('platform="Web"', 'platform="Linux"'))
+
+
 if __name__ == '__main__':
     unittest.main()

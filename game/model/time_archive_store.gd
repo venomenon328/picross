@@ -6,6 +6,11 @@ const Timing = preload("res://model/attempt_time.gd")
 const Protocol = preload("res://model/sync_protocol.gd")
 const Recent = preload("res://model/recent_puzzle.gd")
 const FORMAT := "picross-time-ref/v1"
+## ZEIT-HÄRTUNG-B: contract limit for the archive bytes of one sheet, Primary
+## and Backup archive together. The records list grows by one record per
+## completed attempt of the current definition revision; the measured growth
+## is in docs/game/SAVE_SYNC.md and guarded by time_hardening_cases.gd.
+const SHEET_LIMIT := 65536
 
 var _root: String
 var _profile: Profile
@@ -137,6 +142,9 @@ func _publish(path: String, bytes: PackedByteArray) -> Error:
 	var temporary := directory.path_join(Session.new_uuid() + ".tmp")
 	if not Recent.safe_file(temporary) or FileAccess.file_exists(temporary):
 		return ERR_FILE_BAD_PATH
+	# Test hook: a full disk or storage quota refuses the first new byte.
+	if _profile != null and _profile._store != null and _profile._store.fail_step == "time_quota":
+		return ERR_FILE_CANT_WRITE
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()

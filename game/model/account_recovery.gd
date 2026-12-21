@@ -5,6 +5,7 @@ const Protocol = preload("res://model/sync_protocol.gd")
 const Store = preload("res://model/account_save_store.gd")
 const Journal = preload("res://model/sync_journal.gd")
 const Definition = preload("res://model/definition.gd")
+const TimeTest = preload("res://model/time_test_mode.gd")
 var space := ""
 var root: String
 var context: Dictionary
@@ -19,11 +20,14 @@ var effect_key := ""
 var old_epoch := false
 var old_device := false
 var unknown_bytes := false
+## ZEIT-HÄRTUNG-B: rebuild a journal v6 (time test mode only).
+var timed := false
 
-func _init(server: String, account: String, device: String, gen: String, progress_space: String = "") -> void:
+func _init(server: String, account: String, device: String, gen: String, progress_space: String = "", v6: bool = false) -> void:
 	context = {"server":server,"account":account,"device":device}
 	generation = gen
-	root = "user://p1/accounts".path_join(server.sha256_text()).path_join(account)
+	var base := TimeTest.base().path_join("accounts") if TimeTest.active() else "user://p1/accounts"
+	root = base.path_join(server.sha256_text()).path_join(account)
 	space = progress_space
 	if not space.is_empty():
 		if not Protocol.space_id(space): return
@@ -31,6 +35,8 @@ func _init(server: String, account: String, device: String, gen: String, progres
 		root = root.path_join("spaces/v3" if space == Protocol.PRECAMPAIGN else "spaces").path_join(space)
 	journal = Journal.new(root)
 	journal.space = space
+	timed = v6 and space == Protocol.PRECAMPAIGN
+	journal.timed = timed
 	store = Store.new(root.path_join("saves"))
 	store.space = space
 
@@ -107,8 +113,10 @@ func order() -> Dictionary:
 		"request_hash":Protocol.request_hash(original),"puzzle_id":str(original.path).get_base_dir().get_file()}
 	var prefix := "/v1"
 	if not space.is_empty():
-		prefix = ("/v3/spaces/" if space == Protocol.PRECAMPAIGN else "/v2/spaces/") + space
-		raw.format = Protocol.scoped_format("request-abandon",space)
+		# The abandon receipt follows the protocol of the held request.
+		var v4 := timed and str(original.get("path","")).begins_with("/v4/")
+		prefix = ("/v4/spaces/" if v4 else "/v3/spaces/" if space == Protocol.PRECAMPAIGN else "/v2/spaces/") + space
+		raw.format = Protocol.scoped_format("request-abandon",space,v4)
 		raw.progress_space = space
 	return {"original":original.duplicate(true),"context":context.duplicate(),"generation":generation,
 		"source_hash":source_hash,"path":prefix+"/device/abandon","method":"POST","body":JSON.stringify(raw,"",true,true)}
@@ -121,7 +129,7 @@ func finish(cp: Dictionary, listings: Dictionary) -> bool:
 		for id: Variant in listings:
 			var row: Variant = listings[id]
 			if not row is Dictionary or row.size() != 3 or row.get("puzzle_id") != id or not Protocol.count(row.get("server_revision")) or not Protocol.count(row.get("conflict_count")): return false
-	if not Protocol.valid_checkpoint(cp,context.account,context.device,space) or not journal.acquire(): return false
+	if not valid_checkpoint(cp) or not journal.acquire(): return false
 	var ok := current_source() and archive(journal.path) and archive(journal.path+".tmp")
 	if ok: ok = publish_recovery(cp,listings)
 	journal.release()
@@ -152,17 +160,83 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 			if FileAccess.file_exists(path):
 				var existing := store._parse(path,definition)
 				if existing.status != "valid": return false
-				if not space.is_empty() and suffix in [".json",".bak"]: Store.remember(next.highs,existing.data,false)
+				if not space.is_empty() and suffix in [".json",".bak"]:
+					# v6 archives bind the frozen score of their bytes. Without a
+					# readable journal the device's own saved score is the floor;
+					# the service reconciles it on the next sync.
+					Store.remember(next.highs,existing.data,false,int(existing.data.performance.best_stars) if timed else -1)
 		var primary := store._parse(store.path_for(key),definition)
 		if primary.status == "missing":
 			if FileAccess.file_exists(store.path_for(key,".bak")) or FileAccess.file_exists(store.path_for(key,".tmp")): return false
 			continue
 		var progress := Protocol.progress(store.with_highs(primary.data),space)
+		var time := {}
+		if timed:
+			time = _recover_time(next, key, definition)
+			if time.is_empty(): return false
 		var version: int = int(next.local)+1
 		next.local = version
 		var digest := JSON.stringify(progress,"",true,true).sha256_text()
 		next.slots[definition.id] = {"local":version,"digest":digest}
+		next.slots[definition.id].merge(time)
 		next.entries[str(version)] = {"local":version,"id":definition.id,"operation":"snapshot","value":progress,"status":"recovery_choice",
 			"base_server_revision":listings.get(definition.id,{}).get("server_revision",0),"parent_local":0}
 	journal.digest = source_hash
+	if timed and not _shell(next)._valid_image(): return false
 	return journal.publish(next)
+
+# A bare v6 profile over the image under construction, for archives only.
+func _shell(next: Dictionary) -> RefCounted:
+	var shell = load("res://model/account_profile.gd").new()
+	shell._root = root
+	shell._space = space
+	shell._context = context.duplicate()
+	shell._timed = true
+	shell._blocked = ""
+	shell._store = store
+	shell._journal = journal
+	shell._state = Journal.normalize_integers(JSON.parse_string(JSON.stringify(next, "", true, true)))
+	return shell
+
+## The recovered journal names no archive yet. Each role gets a new
+## reference (Backup first) from the fixed fallback: results of every
+## readable archive of the sheet stay; an open attempt keeps the largest
+## lower bound of its own archives, marked incomplete, else an unknown start.
+## Recovery removes nothing: with a slot temp file it stops, and the file
+## stays for the operator.
+func _recover_time(next: Dictionary, key: String, definition: Dictionary) -> Dictionary:
+	if FileAccess.file_exists(store.path_for(key, ".tmp")): return {}
+	var shell = _shell(next)
+	var repair = load("res://model/time_repair.gd").new(shell)
+	var extra: Dictionary = repair.records(key, definition)
+	var result := {"primary": null, "backup": null}
+	for role: String in ["backup", "primary"]:
+		var path := store.path_for(key, ".json" if role == "primary" else ".bak")
+		if not FileAccess.file_exists(path): continue
+		var bytes := FileAccess.get_file_as_bytes(path)
+		var data: Dictionary = store._parse_bytes(bytes, definition).data
+		var sources := _sources(shell, definition, data, bytes)
+		var session = repair.fallback(definition, bytes, sources, extra, load("res://model/attempt_time.gd").Clock.new())
+		if session == null: return {}
+		# Backup first. The caller numbers the Primary slot with the next value.
+		var generation: int = int(next.local) + 1
+		if role == "backup": next.local = generation
+		shell._state = Journal.normalize_integers(JSON.parse_string(JSON.stringify(next, "", true, true)))
+		var prepared: Dictionary = repair._files._prepare_reference(session, repair._files._expected(session, generation, bytes, true))
+		if prepared.error != OK: return {}
+		result[role] = prepared.reference
+	return result
+
+func _sources(shell: RefCounted, definition: Dictionary, data: Dictionary, bytes: PackedByteArray) -> Array:
+	var Session = load("res://model/session.gd")
+	var sources := []
+	var directory := root.path_join("time-archives")
+	if not DirAccess.dir_exists_absolute(directory): return sources
+	for name: String in DirAccess.get_files_at(directory):
+		var raw := FileAccess.get_file_as_bytes(directory.path_join(name))
+		var candidate = Session.new(definition)
+		Store.apply(store._parse_bytes(bytes, definition).data, candidate)
+		if candidate.attempt_id != data.attempt.id: continue
+		if candidate.import_time(shell.time_profile(), raw) == OK and candidate.timing != null: sources.append(candidate)
+	sources.sort_custom(func(a, b) -> bool: return int(a.timing.checkpoint().active_ms) > int(b.timing.checkpoint().active_ms))
+	return sources

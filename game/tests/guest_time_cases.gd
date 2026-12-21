@@ -3,7 +3,7 @@ const Legacy = preload("res://tests/legacy_time_cases.gd")
 const J = Legacy.J
 const Profile = J.Profile
 const Session = J.Session
-const Migration = preload("res://model/guest_time_migration.gd")
+const Migration = preload("res://model/time_migration.gd")
 
 class WriteFailure extends Profile.Timed:
 	var count := 0
@@ -41,8 +41,9 @@ static func run(t: SceneTree) -> void:
 	t.check(J.open(p, true, true, null, false) and m.migrate(p) == "migrated", "empty migration")
 	p = profile("empty")
 	t.check(J.open(p, true, false) and p.status().local == 0 and m.migrate(p) == "not_v5", "empty v6")
-	p = profile("account")
-	t.check(J.open(p, false, true, null, false) and m.migrate(p) == "unsupported_profile", "no accounts")
+	var real := Legacy.Local.new()
+	real.area = "real-profile"
+	t.check(J.open(real, false, true, null, false) and m.migrate(real) == "unsupported_profile", "only isolated roots")
 	multiple(t)
 	invalid(t)
 	for stop: String in ["write", "before", "after"]: interruption(t, stop)

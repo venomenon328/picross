@@ -8,6 +8,8 @@ const Timing = Profile.Timing
 const Session = Profile.Session
 const Definition = Profile.Definition
 const Archive = preload("res://tests/time_archive_store_cases.gd")
+const TimeTest = Profile.TimeTest
+const Migration = preload("res://model/time_migration.gd")
 const MINUTE := 60000
 const NIGHT := 8 * 60 * MINUTE
 
@@ -53,10 +55,17 @@ func run() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 func play() -> void:
+	# ZEIT-HÄRTUNG-B: --test names the isolated time test profile; with
+	# --journal=v5 it opens on v5 over v3, otherwise it migrates to v6 first.
+	if options.has("test"): check(TimeTest.configure(options.test, options.get("journal", "") == "v5"), "test mode")
+	if TimeTest.legacy():
+		play_v5()
+		return
 	var definition := Definition.load_fixture("t01")
 	profile = Profile.new()
 	if options.get("web", "") == "1": adapter = WebAdapter.new()
-	var root := "user://p1/accounts"
+	var root := (TimeTest.base() if TimeTest.active() else "user://p1").path_join("accounts")
+	if TimeTest.timed(): migrate()
 	if not profile.open_space(Protocol.PRECAMPAIGN, options.server, options.account, options.device, options.generation,
 			not DirAccess.dir_exists_absolute(root), adapter, true):
 		check(false, "open timed profile")
@@ -65,6 +74,9 @@ func play() -> void:
 	if session.timing == null: check(session.bind_time(session._time_profile, Timing.Origin.FRESH, clock), "fresh timer")
 	# --adopt=0: an offline device that has not seen the other devices' state.
 	reconcile(session, options.get("adopt", "1") != "0")
+	var resumed := profile.resume_request()
+	report.resumed = {} if resumed.is_empty() else {"path": resumed.path, "body": resumed.body}
+	report.migrated_time = session.timing.checkpoint() if session.timing != null else {}
 	report.adopted_ms = session.timing.checkpoint().get("active_ms", -1) if session.timing != null else -1
 	check(session.timing != null and not session.timing.running(), "adopted time stays paused (Z2)")
 	if int(options.minutes) > 0: play_minutes(session)
@@ -182,3 +194,47 @@ func http(method: int, path: String, body: String = "") -> Dictionary:
 	if parsed is Dictionary: result.body = parsed
 	client.close()
 	return result
+
+## A v5 device over v3 in the time test profile (fixture for the migration).
+## --hold=1 prepares the request of a second edit and stops before sending it.
+func play_v5() -> void:
+	var definition := Definition.load_fixture("t01")
+	profile = Profile.new()
+	var root := TimeTest.base().path_join("accounts")
+	if not profile.open_space(Protocol.PRECAMPAIGN, options.server, options.account, options.device, options.generation,
+			not DirAccess.dir_exists_absolute(root), null, false):
+		check(false, "open v5 profile")
+		return
+	var checkpoint := http(HTTPClient.METHOD_GET, profile.api_path("/device/checkpoint"))
+	check(checkpoint.status == 200 and profile.bind_checkpoint(checkpoint.body, options.generation), "bind v3 checkpoint")
+	var session := profile.new_session(definition)
+	var listing := http(HTTPClient.METHOD_GET, profile.api_path("/puzzles"))
+	for row: Dictionary in listing.body.get("items", []):
+		if row.puzzle_id != definition.id: continue
+		var record := http(HTTPClient.METHOD_GET, profile.api_path("/puzzles/" + definition.id))
+		check(record.status == 200 and profile.accept_record(session, record.body), "v5 adopts the server state")
+	edit(session)
+	check(profile.save(session, session.view_state) > 0 and profile.update_recent(session), "v5 save")
+	deliver()
+	upload()
+	if options.get("hold", "") == "1":
+		edit(session)
+		check(profile.save(session, session.view_state) > 0, "v5 held save")
+		deliver()
+		var held := next_request()
+		check(not held.is_empty() and str(held.path).begins_with("/v3/"), "v5 request prepared, not sent")
+		report.held = {"path": held.get("path", ""), "body": held.get("body", "")}
+	report.record = http(HTTPClient.METHOD_GET, profile.api_path("/puzzles/" + definition.id)).get("body")
+
+func edit(session: Session) -> void:
+	var index := first_open_cell(session)
+	session.player.commit([{"index": index, "before": -1, "after": int(session.definition.solution[index / 20][index % 20])}])
+
+## The upgrade of the isolated v5 account profile before the v6 open.
+func migrate() -> void:
+	var root := TimeTest.base().path_join("accounts").path_join(str(options.server).sha256_text()) \
+		.path_join(str(options.account)).path_join("spaces/v3").path_join(Protocol.PRECAMPAIGN)
+	report.migration = Migration.upgrade(Profile.new(), root, func(old: Profile, _adapter: RefCounted) -> bool:
+		return old.open_space(Protocol.PRECAMPAIGN, options.server, options.account, options.device, options.generation,
+			false, null, false))
+	check(report.migration in ["", "migrated"], "migration " + str(report.migration))

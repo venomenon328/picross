@@ -997,6 +997,7 @@ def time_clients(p, cache, work):
     assert again["adopted_ms"] == -1 and [r["active_ms"] for r in again["records"]] == [2_700_000]
     assert first.http("GET", record).body == final
     offline_clients(p, godot, work)
+    migrated_clients(p, godot, work)
 
 
 def offline_clients(p, godot, work):
@@ -1041,6 +1042,47 @@ def offline_clients(p, godot, work):
     final = d.http("GET", path).body
     assert final["save"]["completed"] is True and final["time"]["active_ms"] == 12 * MINUTE
     assert final["completions"] == booked
+
+
+def migrated_clients(p, godot, work):
+    """ZEIT-HÄRTUNG-B: a v5 account profile with a held v3 request migrates to v6.
+
+    The held request leaves with its exact bytes and path and is booked once.
+    The migrated state has no measured time: it continues as an incomplete
+    lower bound. A remaining v5 device keeps writing over v3, which leaves the
+    stored time alone, and a fresh v6 device adopts that time.
+    """
+    m = Client(p, "timetest-migration")
+    m.register()
+    old5, v6 = copy.copy(m), copy.copy(m)
+    for client in (old5, v6):
+        client.token = client.device = client.generation = None
+        client.login()
+    path = "/v4/spaces/precampaign-v1/puzzles/T-01"
+    test = "sync-migration"
+    old = time_client(godot, work, m, "migrate-old", test=test, journal="v5", hold=1)
+    held = old["held"]
+    assert held["path"].startswith("/v3/") and "time" not in old["record"]
+    before = m.http("GET", "/v4/spaces/precampaign-v1/device/checkpoint").body["last_request_seq"]
+    new = time_client(godot, work, m, "migrate-new", profile="migrate-old", test=test, minutes=5, adopt=0)
+    assert new["migration"] == "migrated" and new["resumed"] == held
+    assert new["migrated_time"]["incomplete"] is True and new["migrated_time"]["active_ms"] == 0
+    assert m.http("GET", "/v4/spaces/precampaign-v1/device/checkpoint").body["last_request_seq"] == before + 2
+    record = m.http("GET", path).body
+    assert record["time"]["incomplete"] is True and record["time"]["active_ms"] == 5 * MINUTE
+    assert record["completions"] == [] and new["records"] == []
+    # A second start migrates nothing and sends nothing again.
+    again = time_client(godot, work, m, "migrate-again", profile="migrate-old", test=test, minutes=0, adopt=0)
+    assert again["migration"] == "" and again["resumed"] == {} and again["receipts"] == []
+    assert m.http("GET", path).body == record
+    # Mixed devices: a v5 device writes over v3; the stored time stays.
+    mixed = time_client(godot, work, old5, "migrate-v5-device", test=test, journal="v5")
+    assert "time" not in mixed["record"]
+    after = m.http("GET", path).body
+    assert after["time"] == record["time"] and after["server_revision"] == record["server_revision"] + 1
+    joined = time_client(godot, work, v6, "migrate-v6-device", minutes=0)
+    assert joined["adopted_ms"] == 5 * MINUTE and joined["records"] == []
+    assert m.http("GET", path).body["completions"] == []
 
 
 def archive(a, b, restored, work, cache):

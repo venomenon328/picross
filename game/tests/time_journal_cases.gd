@@ -194,8 +194,8 @@ static func roundtrip(t: SceneTree, guest: bool) -> void:
 	var fallback := restarted.new_session(t.fixture)
 	t.check(fallback != null and fallback.slot_generation == 1 and fallback.timing.checkpoint().active_ms == 12345
 		and fallback.view_state.zoom == 24 and restarted.save(fallback, fallback.view_state) == 0
-		and restarted.repair_from_backup(t.fixture) == 0 and restarted.restart_error_slot(id) == null
 		and FileAccess.get_file_as_string(primary) == "broken", "read-only A backup")
+	# ZEIT-HÄRTUNG-B: v6 repairs exist; their cases are in time_hardening_cases.gd.
 
 	Sync.write(primary, b.get_string_from_utf8())
 	restored.view_state.zoom = 40
@@ -295,7 +295,11 @@ static func interruptions(t: SceneTree) -> void:
 				t.check(s.completed and s.time_records().size() == 1 and s.time_records()[0].active_ms == 300
 					and s.timing.checkpoint().is_empty() and FileAccess.get_file_as_bytes(backup) == original,
 					"one frozen completion and real rotation")
-	t.check(FileAccess.get_sha256(predecessor) == hash, "recovery cannot infer disposal from an intent")
+	# ZEIT-HÄRTUNG-B: intent recovery removes nothing; the damaged target above
+	# stayed. Once a confirmed open no longer references the predecessor, its
+	# orphan sweep removes it with the exact hash.
+	t.check(hash != "" and not FileAccess.file_exists(predecessor) and p.time_sweep_report().get("kept", {}).is_empty(),
+		"recovery cannot infer disposal from an intent")
 	Sync.write(primary, "broken")
 	p = interrupted_profile(t, false)
 	s = p.new_session(t.fixture)
@@ -457,12 +461,14 @@ static func cleanup_failures(t: SceneTree) -> void:
 			and restart.status().entries.keys() == ["2"], "reopen dispatches every generation outside the lock")
 		for item: Array in reader.deliveries: item[1].call(item[0], true)
 		var loaded := restart.new_session(t.fixture)
+		# ZEIT-HÄRTUNG-B: no replay on restart. The confirmed open sweeps only
+		# proven orphans: the copy and the displaced archive. A foreign name
+		# and bytes that are no archive stay.
 		t.check(loaded != null and loaded.slot_generation == 2 and loaded.timing.checkpoint().active_ms == 20
 			and FileAccess.get_file_as_string(p._journal.path) == journal and adapter.deliveries.size() == 1
-			and FileAccess.get_file_as_string(foreign) == original and FileAccess.get_file_as_string(temp) == original
-			and (not FileAccess.file_exists(old) if fault == "missing" else
-				FileAccess.get_file_as_string(old) == ("other" if fault == "bytes" else original)),
-			"no scan, replay or deletion on restart " + fault)
+			and not FileAccess.file_exists(foreign) and FileAccess.get_file_as_string(temp) == original
+			and (FileAccess.get_file_as_string(old) == "other" if fault == "bytes" else not FileAccess.file_exists(old)),
+			"no replay, only proven orphans removed on restart " + fault)
 
 static func callbacks(t: SceneTree) -> void:
 	var p := Isolated.new()
@@ -758,10 +764,9 @@ static func resumed_rotation(t: SceneTree, kind: String, guest: bool, earlier: b
 			and candidate == reference.primary, label + "same result as an undisturbed save")
 		var actual := archive_names(p)
 		if earlier:
-			# A restart never proves the removal of the earlier Backup archive.
+			# ZEIT-HÄRTUNG-B: the confirmed open removes the proven earlier Backup archive.
 			var displaced := Profile.Timed.new(p._root, p)._path(prior.slots[id].backup).get_file()
-			t.check(not reference.archives.has(displaced) and actual.has(displaced), label + "orphan kept")
-			actual.erase(displaced)
+			t.check(not reference.archives.has(displaced) and not actual.has(displaced), label + "orphan removed at the confirmed open")
 		t.check(actual == reference.archives, label + "same archives")
 	restored.timing.set_playable(true)
 	clock.ticks += 7

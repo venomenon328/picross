@@ -11,6 +11,7 @@ const Timed = preload("res://model/time_journal.gd")
 const TimedHelp = preload("res://model/timed_help.gd")
 const Timing = preload("res://model/attempt_time.gd")
 const TimeTest = preload("res://model/time_test_mode.gd")
+const Repair = preload("res://model/time_repair.gd")
 const ROOT = "user://p1/accounts"
 var _timed := false
 var _writer_ref: WeakRef
@@ -23,6 +24,11 @@ var _checkpoint_seen := false
 var _timed_help: TimedHelp
 var _retirement: Timed.Retirement
 var _cleanup_failure := {}
+## ZEIT-HÄRTUNG-B: one orphan sweep per open, once the open is confirmed.
+var _sweep_due := false
+var _sweep_report := {}
+## ZEIT-HÄRTUNG-B: fallback notices per sheet ID until the next load.
+var _time_notices := {}
 var _pending_help := {}
 var _pending_attempt := {}
 var _store: Store
@@ -99,7 +105,11 @@ func open(server: String, account: String, device: String, generation: String, i
 	if success and _timed and not initialize and (_adapter != _journal or OS.has_feature("web")):
 		# Register the entire reopen barrier before any synchronous reply.
 		for key: String in _durable.keys(): _arm_confirmation(int(key))
+		_sweep_due = true
 		for ticket: Dictionary in _awaiting.values(): _send_confirmation(ticket)
+	elif success and _timed and not initialize:
+		_sweep_due = true
+	_sweep_if_confirmed()
 	return success
 
 func _open_locked(generation: String, initialize: bool) -> bool:
@@ -177,7 +187,6 @@ func _valid_image() -> bool:
 	if not intent.is_empty():
 		if not _valid_entry(intent,true) or intent.local != _state.local + 1 or intent.operation not in ["snapshot","reset"]:
 			return false
-	if _timed and _state.get("abandon") != {}: return false
 	if not _journal.previous_format and (not _state.get("abandon") is Dictionary or (not _state.abandon.is_empty() and (_state.request.is_empty() or _state.abandon != abandon_order(_state.request)))):
 		return false
 	var req: Dictionary = _state.request
@@ -188,6 +197,11 @@ func _valid_image() -> bool:
 		if entry.is_empty() or not req.body is String or not Protocol.count(req.base): return false
 		if not _journal.previous_format and entry.base_server_revision != req.base: return false
 		var expected := _request_for(entry, int(_state.sequence)+1, int(req.base))
+		# A conflict decision prepared before an account migration keeps its
+		# exact v3 bytes and path (ZEIT-HÄRTUNG-B). Snapshots are v3 anyway
+		# unless they carry a confirmed attempt time.
+		if _timed and entry.operation != "snapshot" and str(req.path).begins_with("/v3/"):
+			expected = _request_for(entry, int(_state.sequence)+1, int(req.base), false)
 		if expected.is_empty() or not Journal.Registry.unique_keys(req.body) or JSON.parse_string(req.body) != JSON.parse_string(expected.body): return false
 		if _timed:
 			if req != expected: return false
@@ -623,8 +637,44 @@ func _accept_timed(session: Session, record: Dictionary, clock: Timing.Clock) ->
 	_journal.release()
 	return _confirm(version) > 0
 
+## The notice of the fixed time fallback of a sheet, else empty.
+func time_notice(id: String) -> String:
+	return str(_time_notices.get(id, ""))
+
+func _repair_timed(definition: Dictionary, operation: String, target: Session = null, keep_edits: bool = false) -> Dictionary:
+	if _space != Protocol.PRECAMPAIGN or not flush_confirmed() or not _begin(): return {}
+	var key := _store.key_for_definition(str(definition.id))
+	var result := {}
+	if _safe_slot(key) and definition == Definition.load_fixture(key):
+		var repair := Repair.new(self)
+		var clock: Timing.Clock = target.timing._clock if target != null and target.timing != null else Timing.Clock.new()
+		match operation:
+			"backup":
+				# Edits of another attempt never move onto the adopted Backup.
+				var slot: Dictionary = _state.slots.get(definition.id, {})
+				if not keep_edits or (target != null and slot.get("backup") != null and target.attempt_id == slot.backup.binding.attempt):
+					result = repair.adopt_backup(key, definition, clock)
+			"drop":
+				if repair.drop_backup(key, definition, clock): result = {"version": 0}
+			"restart":
+				result = repair.repair(key, definition, clock)
+		if result.has("session"):
+			var session: Session = result.session
+			_time_bases[definition.id] = session.timing.checkpoint() if session.timing != null else {}
+			if not repair.notice.is_empty(): _time_notices[definition.id] = repair.notice
+	_journal.release()
+	if int(result.get("version", 0)) > 0: _confirm(int(result.version))
+	return result
+
 func repair_from_backup(definition: Dictionary, target: Session = null, keep_edits: bool = false) -> int:
-	if _timed: return 0
+	if _timed:
+		var adopted := _repair_timed(definition, "backup", target, keep_edits)
+		if adopted.is_empty(): return 0
+		if target != null:
+			var session: Session = adopted.session
+			if not keep_edits: Store.apply(_store.slot_snapshot(session, session.view_state), target)
+			target.slot_generation = adopted.version
+		return adopted.version
 	if target != null and (not _current_session(target) or target.definition != definition): return 0
 	if not flush_confirmed() or not _begin(): return 0
 	var key := _store.key_for_definition(str(definition.id))
@@ -641,7 +691,7 @@ func repair_from_backup(definition: Dictionary, target: Session = null, keep_edi
 	return _confirm(version)
 
 func discard_invalid_backup(definition: Dictionary) -> bool:
-	if _timed: return false
+	if _timed: return not _repair_timed(definition, "drop").is_empty()
 	if not _begin(): return false
 	var key := _store.key_for_definition(str(definition.id))
 	var ok := _safe_slot(key) and definition == Definition.load_fixture(key) and _store._discard_invalid_backup(definition).is_empty()
@@ -719,6 +769,18 @@ func _retire_confirmed(version: int) -> void:
 
 func last_time_cleanup_failure() -> Dictionary:
 	return _cleanup_failure.duplicate()
+
+## The report of the last orphan sweep: removed names and kept names with
+## their reason. Empty until a confirmed v6 open ran one.
+func time_sweep_report() -> Dictionary:
+	return _sweep_report.duplicate(true)
+
+func _sweep_if_confirmed() -> void:
+	if not _sweep_due or not flush_confirmed() or not _pending_attempt.is_empty() or _timed_help != null: return
+	if not _begin(): return
+	_sweep_due = false
+	_sweep_report = Timed.new(_root, self).sweep_orphans()
+	_journal.release()
 
 func _slot_hashes(key: String) -> Array:
 	var hashes := []
@@ -838,6 +900,7 @@ func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -
 		if success:
 			if _timed: _retire_confirmed(int(expected.local))
 			else: _release_help(int(expected.local))
+		_sweep_if_confirmed()
 
 func locally_confirmed(version: int) -> bool:
 	return _blocked.is_empty() and _durable.get(str(version),false)
@@ -861,13 +924,14 @@ func decision(id: String, operation: String, value: Variant, basis: int = -1) ->
 func _v4(entry: Dictionary) -> bool:
 	return entry.has("attempt_time") or (_timed and entry.operation != "snapshot")
 
-func _request_for(entry: Dictionary, sequence: int, base: int) -> Dictionary:
-	var body := Protocol.mutation(entry, sequence, base, _space, _timed)
+func _request_for(entry: Dictionary, sequence: int, base: int, v4: Variant = null) -> Dictionary:
+	var timed: bool = _v4(entry) if v4 == null else bool(v4) and _timed
+	var body := Protocol.mutation(entry, sequence, base, _space, timed)
 	if body.is_empty(): return {}
 	var raw := JSON.stringify(body, "", true, true)
 	if raw.to_utf8_buffer().size() > 16*1024*1024: return {}
 	return {"context":_root,"device":_context.device,"generation":_state.generation,"local":int(entry.local),
-		"seq":sequence,"base":base,"method":"POST","path":api_path("/puzzles/%s/mutations" % entry.id, _v4(entry)),"body":raw}
+		"seq":sequence,"base":base,"method":"POST","path":api_path("/puzzles/%s/mutations" % entry.id, timed),"body":raw}
 
 ## Web writes can become durable together after the last edit. Coalesce only
 ## interchangeable snapshots. A different attempt may carry an unsent high.
@@ -946,17 +1010,21 @@ func resume_request() -> Dictionary:
 	_journal.release()
 	return request
 
+## The service stores the abandon receipt in the protocol version of the
+## route. A v6 profile therefore abandons a held v3 request over v3 and its
+## own v4 requests over v4, so the receipt matches the original request.
 func abandon_order(original: Dictionary) -> Dictionary:
 	var body := {"format":"picross-request-abandon/v1","request_seq":int(original.seq),"expected_last_request_seq":int(original.seq)-1,
 		"puzzle_id":str(original.path).get_base_dir().get_file(),"request_hash":Protocol.request_hash(original)}
+	var v4 := _timed and str(original.get("path","")).begins_with("/v4/")
 	if not _space.is_empty():
-		body.format = Protocol.scoped_format("request-abandon",_space)
+		body.format = Protocol.scoped_format("request-abandon",_space,v4)
 		body.progress_space = _space
-	return {"path":api_path("/device/abandon"),"method":"POST","context":original.context,"device":original.device,
+	return {"path":api_path("/device/abandon",v4),"method":"POST","context":original.context,"device":original.device,
 		"generation":original.generation,"body":JSON.stringify(body,"",true,true)}
 
 func prepare_abandon(original: Dictionary) -> bool:
-	if _timed: return false
+	if _timed and _guest: return false
 	if not flush_confirmed() or original.is_empty() or not _begin(): return false
 	var ok := false
 	if _same_request(original) and _state.abandon.is_empty():
@@ -1047,7 +1115,9 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 		if _state.sequence > 0:
 			var last: Dictionary = _state.receipt
 			if last.is_empty():
-				if _state.archive.get("recovery",{}).get("checkpoint") != checkpoint: return false
+				# The same device watermark, read over v3 before a migration or v4.
+				var stored: Variant = _state.archive.get("recovery",{}).get("checkpoint")
+				if not stored is Dictionary or _watermark(stored) != _watermark(checkpoint): return false
 			elif Protocol.request_hash(last.request) != checkpoint.last_request_hash or last.status != checkpoint.response_status or not Journal.Registry.unique_keys(checkpoint.response_body) or Protocol.integral(JSON.parse_string(checkpoint.response_body)) != Protocol.integral(last.reply): return false
 		_checkpoint_seen = true
 		return true
@@ -1057,6 +1127,11 @@ func bind_checkpoint(checkpoint: Dictionary, generation: String) -> bool:
 		var receipt: Variant = JSON.parse_string(checkpoint.response_body)
 		_checkpoint_seen = receipt is Dictionary and receive(request,generation,int(checkpoint.response_status),receipt)
 	return _checkpoint_seen
+
+static func _watermark(checkpoint: Dictionary) -> Dictionary:
+	var result: Dictionary = Protocol.integral(checkpoint)
+	result.erase("format")
+	return result
 
 func time_profile() -> String:
 	return "guest" if _guest else str(_context.server).sha256_text() + "/" + str(_context.account)
@@ -1082,8 +1157,13 @@ func new_session(definition: Dictionary, loaded: Dictionary = {}, clock: Timing.
 
 ## Only the confirmed error-card action may replace unreadable current-slot files.
 ## Archive the exact bytes before staging the fresh snapshot in the normal journal.
+## v6: the least destructive repair first (time fallback, Backup, fresh card).
 func restart_error_slot(id: String) -> Session:
-	if _timed: return null
+	if _timed:
+		var key := _store.key_for_definition(id)
+		if key.is_empty(): return null
+		var repaired := _repair_timed(Definition.load_fixture(key), "restart")
+		return repaired.get("session")
 	if _space != Protocol.PRECAMPAIGN or not flush_confirmed() or not _begin(): return null
 	var key := _store.key_for_definition(id)
 	var fresh: Session

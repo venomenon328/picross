@@ -1,5 +1,9 @@
 extends RefCounted
-## Explicit, native-only transaction. Never invoked by profile open or recovery.
+## Explicit v5 -> v6 transaction for an idle guest or account profile of
+## precampaign-v1 (ZEIT-GASTMIGRATION-A, extended by ZEIT-HÄRTUNG-B). Never
+## invoked by an ordinary profile open or by recovery. Only isolated roots are
+## eligible: a native `user://migration-test-<name>` base or the root of the
+## explicit time test mode, natively and on the web. Real profiles stay on v5.
 const Profile = preload("res://model/account_profile.gd")
 const Journal = Profile.Journal
 const Store = Profile.Store
@@ -7,13 +11,50 @@ const Protocol = Profile.Protocol
 const Timed = Profile.Timed
 const Recent = Profile.Recent
 const Session = Profile.Session
+const TimeTest = Profile.TimeTest
+const ISOLATED := "\\Auser://migration-test-[a-z0-9-]+\\z"
+const DECISIONS := ["discard", "resolve", "restore"]
+
+## Web: the v5 source opened for an upgrade at start was just read from the
+## IndexedDB mirror and has no write of this page. Its reopen barrier would
+## only persist the same bytes again, so it counts as confirmed. The v6 open
+## after the exchange arms its own barrier and confirms only after the real
+## IDBFS callback. Never used for a profile that wrote in this page.
+class Loaded extends RefCounted:
+	func confirm_local(ticket: Dictionary, callback: Callable) -> void:
+		callback.call(ticket, true)
+
+## True when root holds a readable, checksummed v5 journal of precampaign-v1.
+static func pending(root: String) -> bool:
+	var journal := Journal.new(root)
+	journal.space = Protocol.PRECAMPAIGN
+	return not journal.read_image().is_empty()
+
+## Time test mode only: before a v6 open of root, migrate an existing v5
+## journal there. open_v5 opens the given unopened Profile on v5 in that root.
+## Returns "" when nothing needed migration, else the migration status. The
+## v5 journal stays untouched unless the status is "migrated".
+static func upgrade(old: Profile, root: String, open_v5: Callable) -> String:
+	if not TimeTest.timed() or not pending(root): return ""
+	if not open_v5.call(old, Loaded.new() if OS.has_feature("web") else null):
+		return old._blocked if not old._blocked.is_empty() else "unsupported_profile"
+	return new().migrate(old)
+
+static func _isolated(p: Profile) -> bool:
+	var base := p._profile_base()
+	if Protocol.matches(base, ISOLATED): return not OS.has_feature("web")
+	return TimeTest.active() and base == TimeTest.base()
+
+static func _expected_root(p: Profile) -> String:
+	var base := p._profile_base()
+	if p._guest: return base.path_join("guest-spaces/v3").path_join(Protocol.PRECAMPAIGN)
+	return base.path_join("accounts").path_join(str(p._context.server).sha256_text()) \
+		.path_join(str(p._context.account)).path_join("spaces/v3").path_join(Protocol.PRECAMPAIGN)
 
 func migrate(p: Profile) -> String:
 	if p._timed: return "not_v5"
-	if not p._guest or p._space != Protocol.PRECAMPAIGN or p._journal == null \
-			or OS.has_feature("web") or p._adapter != p._journal \
-			or not Protocol.matches(p._profile_base(), "\\Auser://migration-test-[a-z0-9-]+\\z") \
-			or p._root != p._profile_base().path_join("guest-spaces/v3/precampaign-v1") \
+	if p._space != Protocol.PRECAMPAIGN or p._journal == null or (p._adapter != p._journal and not p._adapter is Loaded) \
+			or not _isolated(p) or p._root != _expected_root(p) \
 			or p._store.root != p._root.path_join("saves") or p._journal.path != p._root.path_join("journal.json"):
 		return "unsupported_profile"
 	if not p._blocked.is_empty(): return p._blocked
@@ -48,12 +89,39 @@ func _inventory(p: Profile, expected: Dictionary) -> String:
 		name = directory.get_next()
 	return "" if seen.size() == expected.size() else "missing_slot"
 
+# A guest has no queue. An account keeps its queue, prepared v3 request,
+# receipt, sequence, server revisions, conflicts, abandon order and archived
+# receipts exactly. Journal v6 binds every queued snapshot to the current
+# raster revision of its sheet, so an old-raster entry has no v6 form.
+func _queue(p: Profile, image: Dictionary) -> String:
+	if p._guest:
+		if image.sequence != 0: return "unsupported_state"
+		for field: String in ["entries", "request", "receipt", "abandon", "revisions", "archive"]:
+			if not image[field].is_empty(): return "unsupported_state"
+		return ""
+	for entry: Dictionary in image.entries.values():
+		var key := p._store.key_for_definition(entry.id)
+		if key.is_empty(): return "unsupported_state"
+		if entry.operation in DECISIONS: continue
+		if entry.operation != "snapshot" or not image.slots.has(entry.id) \
+				or int(entry.value.definition_revision) != int(Profile.Definition.load_fixture(key).revision):
+			return "unsupported_state"
+	return ""
+
 func _collect(p: Profile, image: Dictionary, roles: Array, expected: Dictionary) -> String:
-	if not p._valid_image() or p._store.highs != p._state.highs: return "invalid_journal"
-	if image.sequence != 0 or image.reconcile != "" or image.highs.size() != image.slots.size() \
-			or (image.slots.is_empty() and image.local != 0): return "unsupported_state"
-	for field: String in ["entries", "request", "receipt", "abandon", "revisions", "archive"]:
-		if not image[field].is_empty(): return "unsupported_state"
+	# Validate the bytes as read, like an ordinary open: JSON numbers, not the
+	# integer values of the open writer's memory.
+	var live := p._state
+	p._state = image
+	var valid := p._valid_image()
+	p._state = live
+	if not valid: return "invalid_journal"
+	if p._store.highs != p._state.highs: return "invalid_ledger"
+	if image.reconcile != "" or image.highs.size() != image.slots.size() \
+			or (image.slots.is_empty() and image.local != 0 and p._guest):
+		return "unsupported_state"
+	var error := _queue(p, image)
+	if error != "": return error
 	var attempts := {}
 	for ledger: Dictionary in image.highs.values():
 		for uuid: String in ledger.typed:
@@ -69,7 +137,13 @@ func _collect(p: Profile, image: Dictionary, roles: Array, expected: Dictionary)
 		var pair := p._legacy_slot(definition, image)
 		if pair.status != "ready": return pair.status
 		var primary: Dictionary = pair.primary.data
-		if primary.attempt != pair.known or primary.performance.best_stars != Store.best(image.highs[id], true):
+		var best := Store.best(image.highs[id], p._guest)
+		if p._guest:
+			if primary.attempt != pair.known or primary.performance.best_stars != best: return "attempt_mismatch"
+		# The service can raise an account ledger after this Primary was saved:
+		# more typed uses and a higher best. The frozen completion basis stays.
+		elif (primary.attempt.completion_uses != null and primary.attempt.completion_uses != pair.known.completion_uses) \
+				or primary.performance.best_stars > best:
 			return "attempt_mismatch"
 		if pair.backup.status != "missing":
 			if pair.backup.status != "valid": return "invalid_backup"
@@ -94,7 +168,7 @@ func _collect(p: Profile, image: Dictionary, roles: Array, expected: Dictionary)
 # writer's mode, digest, confirmations or session ownership.
 func _reader(p: Profile, state: Dictionary) -> Profile:
 	var target := Profile.new()
-	target._guest = true
+	target._guest = p._guest
 	target._timed = true
 	target._space = p._space
 	target._context = p._context
@@ -141,7 +215,10 @@ func _locked(p: Profile) -> String:
 	var state: Dictionary = Journal.normalize_integers(source.image.duplicate(true))
 	var target := _reader(p, state)
 	var files := _archives(target)
-	for slot: Dictionary in state.slots.values(): slot.backup = null
+	var previous := {}
+	for id: String in state.slots:
+		previous[id] = int(state.slots[id].local)
+		state.slots[id].backup = null
 	for role: Dictionary in roles:
 		var slot: Dictionary = state.slots[role.definition.id]
 		state.local += 1
@@ -149,6 +226,12 @@ func _locked(p: Profile) -> String:
 		if prepared.error != OK: return "archive_error"
 		slot[role.name] = prepared.reference
 		slot.local = state.local
+	# A server revision confirmed the old Primary generation. The same bytes
+	# now carry their new generation. Queue entries keep their own numbers.
+	for id: String in state.revisions:
+		var revision: Dictionary = state.revisions[id]
+		if previous.has(id) and int(revision.confirmed_local) == previous[id]:
+			revision.confirmed_local = int(state.slots[id].local)
 	error = _verify(target, expected)
 	if error != "": return error
 	source = p._legacy_source()

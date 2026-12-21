@@ -728,11 +728,11 @@ already checks this round trip. It grants no profile write binding.
 
 ### Migrating an isolated guest
 
-Use [GuestTimeMigration](../../game/model/guest_time_migration.gd) only in a
+Use [TimeMigration](../../game/model/time_migration.gd) only in a
 disposable native test environment. Override `AccountProfile._profile_base()`
 with `user://migration-test-<name>` (lowercase ASCII letters, digits and hyphens).
 Open the idle guest with `open_guest("precampaign-v1")`, then call
-`GuestTimeMigration.new().migrate(profile)`. No adapter, account or player
+`TimeMigration.new().migrate(profile)`. No adapter, account or player
 root is eligible. Opening a profile never invokes this operation.
 
 Only `migrated` confirms the whole profile. Discard the old instance and open a
@@ -1038,3 +1038,7 @@ and leaves the player on v5.
   progress and equal time.
 - Conflicts show the affected version as before; each version carries its
   own time. An older service without v4 keeps the work locally pending.
+- [ZEIT-HÄRTUNG-B](SAVE_SYNC.md#zeit-härtung-b--hardening-the-time-test-profile)
+  migrates v5 guests and accounts of the test root before the v6 open, removes
+  proven orphans only at confirmed opens, and makes repairs and device recovery
+  work for v6. Release exports ignore the test switches.

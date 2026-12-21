@@ -1,0 +1,597 @@
+extends RefCounted
+## ZEIT-HÄRTUNG-B: account migration v5 -> v6, mixed devices, orphans, storage
+## limits, repair paths and the release lock of the time test mode. Isolated
+## roots only; an injected clock and no network.
+const Legacy = preload("res://tests/legacy_time_cases.gd")
+const J = Legacy.J
+const Profile = J.Profile
+const Session = J.Session
+const Protocol = Profile.Protocol
+const Sync = J.Sync
+const Clock = J.Clock
+const Timing = J.Timing
+const Migration = preload("res://model/time_migration.gd")
+const TimeSync = preload("res://tests/time_sync_cases.gd")
+const SPACE := "precampaign-v1"
+const MINUTE := 60000
+const Fixture = preload("res://tests/book_fixture.gd")
+const Help = preload("res://tests/timed_help_cases.gd")
+const Status = preload("res://model/time_saving.gd").Status
+
+static func profile(area: String) -> Legacy.Local:
+	var p := Legacy.Local.new()
+	p.area = "migration-test-" + area
+	return p
+
+static func v3_checkpoint(last: int = 0, request: Dictionary = {}, status: Variant = null, reply: Variant = null) -> Dictionary:
+	return {"format": "picross-device-checkpoint/v3", "progress_space": SPACE, "account_id": Sync.ACCOUNT,
+		"device_id": Sync.DEVICE, "last_request_seq": last,
+		"last_request_hash": null if request.is_empty() else Protocol.request_hash(request),
+		"response_status": status, "response_body": null if reply == null else JSON.stringify(reply)}
+
+static func v3_reply(request: Dictionary, code: String, revision: int, candidate: Variant = null) -> Dictionary:
+	var body: Dictionary = JSON.parse_string(request.body)
+	var result := Sync.reply(request, code, revision, candidate)
+	result.format = "picross-sync/v3"
+	result.progress_space = SPACE
+	if body.operation == "snapshot" and code in ["ok", "conflict_saved"]:
+		var score: Dictionary = body.save.attempt.duplicate(true)
+		score.performance = body.save.performance.duplicate()
+		result.achievement = score
+	return result
+
+static func play(s: Session, index: int, value: int) -> void:
+	s.player.commit([{"index": index, "before": -1, "after": value}])
+
+static func run(t: SceneTree) -> void:
+	account_migration(t)
+	unknown_time(t)
+	mixed_devices(t)
+	orphans(t)
+	growth(t)
+	quota(t)
+	for damage: String in ["missing", "damaged"]: archive_fallback(t, damage)
+	adopt_backup(t)
+	drop_backup(t)
+	restart_card(t)
+	abandon(t)
+	device_recovery(t)
+	web_upgrade(t)
+	release_lock(t)
+
+## A v5 account with a receipt, a saved conflict, a prepared v3 decision and a
+## pending snapshot migrates without changing one request byte. The service
+## books the held request once; the v5 edit line stays on v3.
+static func account_migration(t: SceneTree) -> void:
+	var p := profile("account")
+	t.check(J.open(p, false, true, null, false) and p.bind_checkpoint(v3_checkpoint(), Sync.EPOCH), "v5 account")
+	var first := Profile.Definition.load_fixture("t01")
+	var second := Profile.Definition.load_fixture("t02")
+	var s := p.new_session(first)
+	play(s, 0, 1)
+	t.check(p.save(s, s.view_state) == 1, "first snapshot")
+	var request := p.prepare(1, 0)
+	var candidate := Session.new_uuid()
+	t.check(request.path.begins_with("/v3/") and p.receive(request, Sync.EPOCH, 409, v3_reply(request, "conflict_saved", 1, candidate)),
+		"v3 conflict receipt")
+	var decision := p.decision(first.id, "resolve", candidate, 1)
+	var held := p.prepare(decision, 1)
+	t.check(decision == 2 and held.path.begins_with("/v3/") and JSON.parse_string(held.body).format == "picross-sync/v3",
+		"prepared v3 decision")
+	var other := p.new_session(second)
+	play(other, 1, 1)
+	t.check(p.save(other, other.view_state) == 3, "pending snapshot of another sheet")
+	var before: Dictionary = p.status()
+	var result := Migration.new().migrate(p)
+	t.check(result == "migrated", "account migration: " + result)
+	if result != "migrated": return
+	var v6 := profile("account")
+	t.check(J.open(v6, false, false), "v6 reopen")
+	var after: Dictionary = v6.status()
+	for field: String in ["request", "receipt", "entries", "sequence", "revisions", "abandon", "archive", "highs", "generation"]:
+		t.check(JSON.stringify(after[field]) == JSON.stringify(Profile.Journal.normalize_integers(before[field].duplicate(true)) if before[field] is Dictionary else before[field]),
+			"carried " + field)
+	t.check(after.local == before.local + 2 and after.slots[first.id].local == 4 and after.slots[second.id].local == 5,
+		"new generations above the queue")
+	var receipt: Dictionary = before.receipt
+	t.check(v6.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE, 1).merged({"last_request_hash": Protocol.request_hash(receipt.request),
+		"response_status": 409, "response_body": JSON.stringify(receipt.reply)}, true), Sync.EPOCH), "v4 watermark of the v3 receipt")
+	var order: Variant = JSON.parse_string(v6.abandon_order(held).body)
+	t.check(v6.abandon_order(held).path == "/v3/spaces/%s/device/abandon" % SPACE and order.format == "picross-request-abandon/v3",
+		"a held v3 request is abandoned over v3")
+	var resumed := v6.resume_request()
+	t.check(resumed == held and resumed.body.to_utf8_buffer() == held.body.to_utf8_buffer() and resumed.path == held.path,
+		"exact v3 bytes and path")
+	var booked := v6.receive(resumed, Sync.EPOCH, 200, v3_reply(resumed, "ok", 2, candidate))
+	t.check(booked and v6.status().sequence == 2
+		and not v6.status().entries.has("1") and not v6.status().entries.has("2"), "held decision booked once")
+	t.check(not v6.receive(resumed, Sync.EPOCH, 200, v3_reply(resumed, "ok", 2, candidate)) and v6.status().sequence == 2,
+		"no second booking")
+	var snapshot := v6.prepare(3, 0)
+	t.check(snapshot.path.begins_with("/v3/") and not JSON.parse_string(snapshot.body).has("time"),
+		"carried v5 snapshot stays v3: the service keeps the stored time")
+	t.check(v6.receive(snapshot, Sync.EPOCH, 200, v3_reply(snapshot, "ok", 1)) and v6.status().entries.is_empty(), "v3 snapshot receipt")
+	var clock := Clock.new()
+	var again := v6.new_session(second, {}, clock)
+	var records := again.time_records() if again != null else []
+	t.check(again != null and again.player.cells[1] == 1 and again.timing != null and again.timing.checkpoint().started
+		and again.timing.checkpoint().incomplete and again.timing.checkpoint().start_unix == null, "migrated work: start unknown, incomplete")
+	again.timing.set_playable(true)
+	again.timing.activity(Timing.Action.CELL)
+	clock.ticks += 3 * MINUTE
+	t.check(v6.save(again, again.view_state) == 6, "first v4 save after migration")
+	var timed := v6.prepare(6, 1)
+	var sent: Variant = JSON.parse_string(timed.get("body", "null"))
+	t.check(timed.get("path", "").begins_with("/v4/") and sent is Dictionary and int(sent.time.active_ms) == 3 * MINUTE
+		and sent.time.incomplete and sent.time.start_unix == null, "only the measured remainder, never an invented total")
+
+## A v4 record of a sheet that only v3 writers ever stored has no time. The
+## adopted attempt becomes incomplete with an unknown start, never 0 complete.
+static func unknown_time(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var b := TimeSync.device("hardening-unknown", TimeSync.SECOND_DEVICE)
+	var r := b.new_session(t.fixture, {}, clock) if b != null else null
+	if r == null:
+		t.check(false, "unknown: device opens")
+		return
+	# The progress bytes of another device; the service holds no time for them.
+	var a := TimeSync.device("hardening-unknown-a", Sync.DEVICE)
+	var w := a.new_session(t.fixture, {}, clock) if a != null else null
+	if w == null or not w.bind_time(w._time_profile, Timing.Origin.FRESH, clock):
+		t.check(false, "unknown: writer opens")
+		return
+	w.timing.set_playable(true)
+	play(w, 22, int(t.fixture.solution[1][2]))
+	w.timing.activity(Timing.Action.CELL)
+	clock.ticks += MINUTE
+	t.check(a.save(w, w.view_state) == 1 and a.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH), "unknown: writer saves")
+	var record := TimeSync.record(a.prepare(1, 0), 4)
+	record.time = null
+	var normalized: Dictionary = JSON.parse_string(JSON.stringify(record))
+	t.check(b.valid_space_record(normalized, t.fixture.id) and b.accept_record(r, normalized, clock), "v3 state without time adopted")
+	var point := r.timing.checkpoint()
+	t.check(point.started and point.incomplete and point.start_unix == null and int(point.active_ms) == 0
+		and r.time_records().is_empty(), "unknown and incomplete, never a 0 result")
+	r.timing.set_playable(true)
+	r.timing.activity(Timing.Action.ZOOM)
+	clock.ticks += MINUTE
+	t.check(b.save(r, r.view_state) > 0 and b.status().entries.values().back().attempt_time.incomplete, "the remainder stays incomplete")
+
+## A v6 device and a v5 device of one account: the v5 writer stores no time
+## (v3 keeps it), the v6 device adopts the record and keeps its own minutes.
+static func mixed_devices(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var a := TimeSync.device("hardening-mixed-a", Sync.DEVICE)
+	var s := a.new_session(t.fixture, {}, clock) if a != null else null
+	if s == null or not s.bind_time(s._time_profile, Timing.Origin.FRESH, clock):
+		t.check(false, "mixed: v6 device opens")
+		return
+	s.timing.set_playable(true)
+	play(s, 22, int(t.fixture.solution[1][2]))
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks = 20 * MINUTE
+	s.timing.set_playable(false)
+	t.check(a.save(s, s.view_state) == 1 and a.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH), "v6 saves 20 min")
+	var request := a.prepare(1, 0)
+	t.check(a.receive(request, Sync.EPOCH, 200, TimeSync.timed_reply(request, "ok", 1)), "v4 receipt")
+	# The v5 device writes over v3. The service keeps the stored 20 minutes.
+	var v5 := TimeSync.record(request, 2)
+	v5.save.cells[23] = 0
+	v5.device_name = "v5"
+	var r := a.new_session(t.fixture, {}, clock)
+	t.check(a.accept_record(r, v5, clock), "v6 adopts the v3 write")
+	var point := r.timing.checkpoint()
+	t.check(int(point.active_ms) == 20 * MINUTE and not r.timing.running() and r.player.cells[23] == 0,
+		"no time lost by the v3 write")
+	r.timing.set_playable(true)
+	r.timing.activity(Timing.Action.CELL)
+	clock.ticks += 5 * MINUTE
+	t.check(a.save(r, r.view_state) > 0, "own minutes added once")
+	var entry: Dictionary = a.status().entries.values().back()
+	t.check(int(entry.attempt_time.active_ms) == 25 * MINUTE and entry.base_server_revision == 2, "20 + 5, booked once")
+
+## ZS-O2: a release binary without the editor or the test export feature
+## never reads the switches.
+static func release_lock(t: SceneTree) -> void:
+	var TimeTest := Profile.TimeTest
+	t.check(not TimeTest.readable(PackedStringArray(["release", "web", "template"]))
+		and not TimeTest.readable(PackedStringArray(["release", "windows", "template"]))
+		and TimeTest.readable(PackedStringArray(["web", TimeTest.FEATURE]))
+		and TimeTest.readable(PackedStringArray(["editor"])), "release exports ignore the time test mode")
+
+static func write(path: String, bytes: PackedByteArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+## Only proven orphans go, at the confirmed open, with the exact hash.
+static func orphans(t: SceneTree) -> void:
+	var p := profile("orphans")
+	var clock := Clock.new()
+	t.check(J.open(p, true, true), "orphans: v6 guest")
+	var s := p.new_session(t.fixture, {}, clock)
+	J.start(t, s, clock)
+	play(s, 0, 1)
+	clock.ticks += MINUTE
+	t.check(p.save(s, s.view_state) == 1, "orphans: saved")
+	var files := Profile.Timed.new(p._root, p)
+	var slot: Dictionary = p.status().slots[t.fixture.id]
+	var directory := p._root.path_join("time-archives")
+	var live := files._path(slot.primary).get_file()
+	var bytes := FileAccess.get_file_as_bytes(directory.path_join(live))
+	var archive := J.Session.TimeArchive.decode(bytes)
+	t.check(not archive.is_empty(), "orphans: live archive")
+	var copy := "a".repeat(64) + ".json"
+	write(directory.path_join(copy), bytes)
+	var temporary := Session.new_uuid() + ".tmp"
+	write(directory.path_join(temporary), bytes)
+	write(directory.path_join("notes.txt"), "keep".to_utf8_buffer())
+	write(directory.path_join("b".repeat(64) + ".json"), "{".to_utf8_buffer())
+	var foreign: Dictionary = archive.duplicate(true)
+	foreign.binding.profile = "c".repeat(64) + "/" + Sync.ACCOUNT
+	write(directory.path_join("c".repeat(64) + ".json"), J.Session.TimeArchive.encode(foreign))
+	var other: Dictionary = archive.duplicate(true)
+	other.binding.puzzle = "T-99"
+	write(directory.path_join("d".repeat(64) + ".json"), J.Session.TimeArchive.encode(other))
+	var busy := files.sweep_orphans()
+	t.check(busy.kept.get("*") == "busy" and FileAccess.file_exists(directory.path_join(copy)), "no sweep without the writer lock")
+	var reopened := profile("orphans")
+	t.check(J.open(reopened, true, false), "orphans: confirmed reopen")
+	var report := reopened.time_sweep_report()
+	t.check(report.removed.size() == 2 and report.removed.has(copy) and report.removed.has(temporary), "proven orphans removed")
+	t.check(report.kept.get("notes.txt") == "unknown" and report.kept.get("b".repeat(64) + ".json") == "invalid"
+		and report.kept.get("c".repeat(64) + ".json") == "foreign" and report.kept.get("d".repeat(64) + ".json") == "no_slot",
+		"doubtful files kept with a reason")
+	t.check(FileAccess.get_file_as_bytes(directory.path_join(live)) == bytes, "referenced archive untouched")
+	var again := profile("orphans")
+	t.check(J.open(again, true, false) and again.time_sweep_report().removed.is_empty(), "a second open removes nothing more")
+
+static func sheet_bytes(p: Profile, id: String) -> int:
+	var files := Profile.Timed.new(p._root, p)
+	var slot: Dictionary = p.status().slots[id]
+	var total := 0
+	for ref: Variant in [slot.primary, slot.backup]:
+		if ref != null: total += FileAccess.get_file_as_bytes(files._path(ref)).size()
+	return total
+
+static func complete(p: Profile, s: Session, clock: Clock) -> int:
+	s.timing.set_playable(true)
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks += MINUTE
+	J.Archive.solve(s)
+	return p.save(s, s.view_state)
+
+## Measured growth of one sheet: each completion adds one record to the
+## archives. The contract limit must hold far beyond realistic replay counts.
+static func growth(t: SceneTree) -> void:
+	var p := profile("growth")
+	var clock := Clock.new()
+	t.check(J.open(p, true, true), "growth: v6 guest")
+	var s := p.new_session(t.fixture, {}, clock)
+	J.start(t, s, clock)
+	var sizes := []
+	for round: int in 6:
+		if round > 0:
+			t.check(p.new_attempt(s) > 0, "growth: new attempt")
+		t.check(complete(p, s, clock) > 0, "growth: completion saved")
+		sizes.append(sheet_bytes(p, t.fixture.id))
+	var per: int = int(ceil(float(sizes[5] - sizes[1]) / 4.0))
+	print("TIME_GROWTH sizes=", sizes, " per_completion=", per, " limit=", Profile.Timed.SHEET_LIMIT)
+	t.check(per > 0 and per <= 640 and sizes.max() < Profile.Timed.SHEET_LIMIT, "growth per completion within budget")
+	t.check(sizes[5] + 100 * per <= Profile.Timed.SHEET_LIMIT, "limit holds beyond 100 more completions")
+
+## A full disk or quota fails before the journal changes: nothing is lost,
+## nothing is half overwritten, the error is visible and a retry succeeds.
+static func quota(t: SceneTree) -> void:
+	var p := profile("quota")
+	var clock := Clock.new()
+	t.check(J.open(p, true, true), "quota: v6 guest")
+	var s := p.new_session(t.fixture, {}, clock)
+	J.start(t, s, clock)
+	play(s, 0, 1)
+	clock.ticks += MINUTE
+	t.check(p.save(s, s.view_state) == 1, "quota: first save")
+	var before := Legacy.inventory(p._root)
+	var journal := FileAccess.get_file_as_bytes(p._journal.path)
+	play(s, 1, 1)
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks += MINUTE
+	p._store.fail_step = "time_quota"
+	t.check(p.save(s, s.view_state) == 0 and not p.last_error().is_empty() and p._blocked.is_empty(), "quota: visible error")
+	t.check(Legacy.inventory(p._root) == before and FileAccess.get_file_as_bytes(p._journal.path) == journal,
+		"quota: every file byte-identical")
+	p._store.fail_step = ""
+	t.check(p.save(s, s.view_state) == 2, "quota: retry after space returns")
+	var reopened := profile("quota")
+	var r := reopened.new_session(t.fixture, {}, clock) if J.open(reopened, true, false) else null
+	t.check(r != null and r.player.cells[1] == 1 and int(r.timing.checkpoint().active_ms) == 2 * MINUTE, "quota: no time lost")
+
+## A completed first attempt, then a second attempt with two saves.
+static func history(t: SceneTree, area: String, clock: Clock) -> Legacy.Local:
+	var p := profile(area)
+	t.check(J.open(p, true, true), area + ": v6 guest")
+	var s := p.new_session(t.fixture, {}, clock)
+	J.start(t, s, clock)
+	t.check(complete(p, s, clock) == 1 and p.new_attempt(s) == 2, area + ": first completion")
+	s.timing.set_playable(true)
+	play(s, 0, 1)
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks += 2 * MINUTE
+	t.check(p.save(s, s.view_state) == 3, area + ": open attempt saved")
+	play(s, 1, 1)
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks += MINUTE
+	t.check(p.save(s, s.view_state) == 4, area + ": second save")
+	return p
+
+static func first_record(p: Profile, t: SceneTree) -> Dictionary:
+	var files := Profile.Timed.new(p._root, p)
+	for ref: Variant in [p.status().slots[t.fixture.id].primary, p.status().slots[t.fixture.id].backup]:
+		if ref == null: continue
+		var data := J.Session.TimeArchive.decode(FileAccess.get_file_as_bytes(files._path(ref)))
+		for record: Dictionary in data.get("records", []): return record
+	return {}
+
+## A missing or damaged Primary archive: the fixed fallback with a notice.
+static func archive_fallback(t: SceneTree, damage: String) -> void:
+	var clock := Clock.new()
+	var p := history(t, "fallback-" + damage, clock)
+	var record := first_record(p, t)
+	var files := Profile.Timed.new(p._root, p)
+	var slot: Dictionary = p.status().slots[t.fixture.id]
+	var archive := files._path(slot.primary)
+	if damage == "missing": DirAccess.remove_absolute(archive)
+	else: write(archive, "{\"records\":[]}".to_utf8_buffer())
+	var reopened := profile("fallback-" + damage)
+	t.check(J.open(reopened, true, false) and reopened.new_session(t.fixture, {}, clock) == null
+		and reopened.load_slot(t.fixture, clock).has("time_error"), damage + ": error card, nothing written on load")
+	var s := reopened.restart_error_slot(t.fixture.id)
+	if s == null:
+		t.check(false, damage + ": fallback session")
+		return
+	var point := s.timing.checkpoint()
+	var backup_based: bool = slot.backup != null and slot.backup.binding.attempt == slot.primary.binding.attempt
+	t.check(not reopened.time_notice(t.fixture.id).is_empty() and point.started and point.incomplete and point.start_unix == null
+		and int(point.active_ms) <= 3 * MINUTE and (int(point.active_ms) > 0) == backup_based, damage + ": no invented time, notice")
+	t.check(s.player.cells[0] == 1 and s.player.cells[1] == 1 and s._records.get(record.get("binding", {}).get("attempt", "")) == record,
+		damage + ": progress and completion kept")
+	t.check(FileAccess.file_exists(archive) == (damage == "damaged"), damage + ": damaged bytes stay")
+	s.timing.set_playable(true)
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks += MINUTE
+	t.check(reopened.save(s, s.view_state) > 0 and J.open(profile("fallback-" + damage), true, false), damage + ": saves and reopens")
+
+## A damaged Primary save: the Backup pair takes over, the bytes go aside.
+static func adopt_backup(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var p := history(t, "adopt", clock)
+	var record := first_record(p, t)
+	var primary := p._store.path_for("t01")
+	var backup := p._store.path_for("t01", ".bak")
+	var kept := FileAccess.get_file_as_bytes(backup)
+	write(primary, "broken".to_utf8_buffer())
+	var reopened := profile("adopt")
+	t.check(J.open(reopened, true, false) and reopened.load_slot(t.fixture, clock).status == "recovered", "adopt: Backup offered")
+	t.check(reopened.repair_from_backup(t.fixture) > 0, "adopt: repaired")
+	t.check(FileAccess.get_file_as_bytes(primary) == kept and not FileAccess.file_exists(backup)
+		and FileAccess.file_exists(p._root.path_join("recovery").path_join("broken".sha256_text() + ".json")), "adopt: exact bytes, copy kept")
+	var again := profile("adopt")
+	var s := again.new_session(t.fixture, {}, clock) if J.open(again, true, false) else null
+	t.check(s != null and s._records.get(record.binding.attempt) == record and s.player.cells[0] == 1, "adopt: reopens with results")
+
+## A damaged Backup goes after its copy; the Primary keeps every result.
+static func drop_backup(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var p := history(t, "drop", clock)
+	write(p._store.path_for("t01", ".bak"), "broken backup".to_utf8_buffer())
+	var reopened := profile("drop")
+	t.check(J.open(reopened, true, false) and reopened.load_slot(t.fixture, clock).status == "backup_invalid", "drop: invalid Backup")
+	t.check(reopened.discard_invalid_backup(t.fixture) and not FileAccess.file_exists(p._store.path_for("t01", ".bak"))
+		and FileAccess.file_exists(p._root.path_join("recovery").path_join("broken backup".sha256_text() + ".bak")), "drop: copy kept")
+	var again := profile("drop")
+	t.check(J.open(again, true, false) and again.new_session(t.fixture, {}, clock) != null, "drop: reopens")
+
+## Both saves unreadable: a fresh card that keeps best and completions.
+static func restart_card(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var p := history(t, "restart", clock)
+	var record := first_record(p, t)
+	var best: int = p.new_session(t.fixture, {}, clock).best_stars
+	write(p._store.path_for("t01"), "x".to_utf8_buffer())
+	write(p._store.path_for("t01", ".bak"), "y".to_utf8_buffer())
+	var reopened := profile("restart")
+	t.check(J.open(reopened, true, false) and reopened.new_session(t.fixture, {}, clock) == null, "restart: error card")
+	var fresh := reopened.restart_error_slot(t.fixture.id)
+	t.check(fresh != null and fresh.best_stars == best and best > 0 and fresh._records.get(record.binding.attempt) == record
+		and fresh.player.cells.count(-1) == fresh.player.cells.size(), "restart: fresh card keeps best and completion")
+	var again := profile("restart")
+	var s := again.new_session(t.fixture, {}, clock) if J.open(again, true, false) else null
+	t.check(s != null and s._records.size() == 1 and FileAccess.file_exists(p._root.path_join("recovery").path_join("x".sha256_text() + ".json")),
+		"restart: reopens, damaged bytes kept")
+
+## Request abandon on v6: a v4 request over v4, the receipt archived.
+static func abandon(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var a := TimeSync.device("hardening-abandon", Sync.DEVICE)
+	var s := a.new_session(t.fixture, {}, clock) if a != null else null
+	if s == null or not s.bind_time(s._time_profile, Timing.Origin.FRESH, clock):
+		t.check(false, "abandon: device opens")
+		return
+	s.timing.set_playable(true)
+	play(s, 0, 1)
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks += MINUTE
+	t.check(a.save(s, s.view_state) == 1 and a.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH), "abandon: saved")
+	var request := a.prepare(1, 0)
+	t.check(a.prepare_abandon(request), "abandon: order prepared")
+	var order: Dictionary = a.status().abandon
+	var body: Variant = JSON.parse_string(order.get("body", "null"))
+	t.check(str(order.get("path", "")) == "/v4/spaces/%s/device/abandon" % SPACE and body is Dictionary
+		and body.format == "picross-request-abandon/v4" and body.request_hash == Protocol.request_hash(request), "abandon: v4 order")
+	var reply := TimeSync.timed_reply(request, "request_abandoned", 0)
+	t.check(a.receive(request, Sync.EPOCH, 409, reply) and a.status().entries["1"].status == "request_abandoned"
+		and a.status().archive.has(Protocol.request_hash(request)) and a.status().abandon.is_empty(), "abandon: receipt archived")
+	t.check(TimeSync.device("hardening-abandon", Sync.DEVICE, false) != null, "abandon: v6 reopens with archive")
+
+## Device recovery rebuilds a journal v6 from the slot files: results stay,
+## the open attempt keeps its largest own lower bound, marked incomplete.
+static func device_recovery(t: SceneTree) -> void:
+	var TimeTest := Profile.TimeTest
+	TimeTest.configure("hardening-recovery")
+	var clock := Clock.new()
+	var p := Profile.new()
+	t.check(p.open_space(SPACE, TimeSync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true, null, true), "recovery: v6 account")
+	var s := p.new_session(t.fixture, {}, clock)
+	J.start(t, s, clock)
+	t.check(complete(p, s, clock) == 1 and p.new_attempt(s) == 2, "recovery: completion")
+	s.timing.set_playable(true)
+	play(s, 0, 1)
+	s.timing.activity(Timing.Action.CELL)
+	clock.ticks += 3 * MINUTE
+	t.check(p.save(s, s.view_state) == 3, "recovery: open attempt")
+	var record := first_record(p, t)
+	var best := s.best_stars
+	write(p._journal.path, "damaged".to_utf8_buffer())
+	var leftover := p._store.path_for(p._store.key_for_definition(t.fixture.id), ".tmp")
+	write(leftover, "partial".to_utf8_buffer())
+	var Recovery = load("res://model/account_recovery.gd")
+	var recovery = Recovery.new(TimeSync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, SPACE, true)
+	var cp := v3_checkpoint()
+	var inspected: bool = recovery.inspect(cp, false)
+	var listing := {"progress_space": SPACE, "generation": Sync.EPOCH, "items": {}}
+	t.check(inspected and not recovery.finish(cp, listing) and FileAccess.get_file_as_string(leftover) == "partial"
+		and FileAccess.get_file_as_string(p._journal.path) == "damaged", "recovery removes nothing: a slot temp file stops it")
+	t.check(DirAccess.remove_absolute(leftover) == OK, "operator resolves the temp file")
+	recovery = Recovery.new(TimeSync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, SPACE, true)
+	t.check(recovery.inspect(cp, false) and recovery.unknown_bytes and recovery.finish(cp, listing), "recovery: v6 journal rebuilt")
+	var again := Profile.new()
+	var r := again.new_session(t.fixture, {}, clock) if again.open_space(SPACE, TimeSync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, false, null, true) else null
+	if r == null:
+		t.check(false, "recovery: reopens on v6")
+		TimeTest.configure("")
+		return
+	var point := r.timing.checkpoint()
+	t.check(r._records.get(record.binding.attempt) == record and r.best_stars == best and r.player.cells[0] == 1, "recovery: results and progress kept")
+	t.check(point.started and point.incomplete and point.start_unix == null and int(point.active_ms) == 3 * MINUTE, "recovery: lower bound, incomplete")
+	t.check(again.status().entries.values().all(func(e: Dictionary) -> bool: return e.status == "recovery_choice")
+		and again.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH), "recovery: choice and v4 watermark")
+	TimeTest.configure("")
+
+## BS-O3 on the real book root (native.core). Deferred confirmations.
+static func book(t: SceneTree) -> void:
+	await forced_marker(t)
+	await failed_retire(t)
+
+static func frames(t: SceneTree, count: int = 4) -> void:
+	for _i: int in count: await t.process_frame
+
+static func drain(t: SceneTree, adapter: RefCounted, start: int = 0) -> void:
+	var index := start
+	while index < adapter.deliveries.size():
+		Help.reply(adapter.deliveries[index], true)
+		index += 1
+		await frames(t)
+
+## An open sheet with one edit whose publication waits for confirmation.
+static func edited_app(t: SceneTree, area: String, adapter: RefCounted, clock: Clock) -> Control:
+	var p := profile(area)
+	t.check(J.open(p, true, true, adapter), area + ": deferred v6 guest")
+	var app: Control = Fixture.attach(t.root)
+	await frames(t)
+	app.time_clock = clock
+	app.rebind_profile(p)
+	await frames(t)
+	app.open_puzzle()
+	await frames(t)
+	# A real cell input starts the clock through the page; the same action here.
+	app.session.timing.set_playable(true)
+	app.session.timing.activity(Timing.Action.CELL)
+	play(app.session, 0, 1)
+	app._on_commit()
+	await frames(t)
+	if app.time_writer != null and adapter.deliveries.is_empty(): app.time_writer.save()
+	await frames(t)
+	t.check(app.time_writer != null and adapter.deliveries.size() == 1 and app.pending_edits.has(str(app.session.definition.id)),
+		area + ": edit published, confirmation open")
+	return app
+
+## A switch forced past safe_switch keeps the old edit's marker update and
+## applies it only after the old writer's confirmation.
+static func forced_marker(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var adapter := Sync.Deferred.new()
+	var app: Control = await edited_app(t, "bs-marker", adapter, clock)
+	var old: Profile = app.account_profile
+	var id := str(app.session.definition.id)
+	t.check(old.recent_record().get("id", "") != id, "BS-O3 marker waits")
+	var other := profile("bs-marker-new")
+	t.check(J.open(other, true, true), "BS-O3 second guest")
+	app.rebind_profile(other)
+	await frames(t)
+	t.check(app.time_retiring.size() == 1 and app.time_retiring[0].marker and not app.pending_edits.has(id),
+		"BS-O3 forced switch carries the marker update")
+	await drain(t, adapter)
+	var reader := profile("bs-marker")
+	t.check(app.time_retiring.is_empty() and J.open(reader, true, false) and reader.recent_record().get("id", "") == id,
+		"BS-O3 old marker follows the confirmation")
+	t.check(other.recent_record().get("id", "") != id, "BS-O3 new profile marker untouched")
+	Fixture.dispose(app)
+
+## An outgoing writer whose ticket failed keeps it. Reopening its root
+## retries once and is refused visibly until the ticket is confirmed.
+static func failed_retire(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var adapter := Sync.Deferred.new()
+	var app: Control = await edited_app(t, "bs-failed", adapter, clock)
+	var old: Profile = app.account_profile
+	var id := str(app.session.definition.id)
+	var other := profile("bs-failed-new")
+	t.check(J.open(other, true, true), "BS-O3 failed second guest")
+	app.rebind_profile(other)
+	await frames(t)
+	Help.reply(adapter.deliveries[0], false)
+	await frames(t, 6)
+	t.check(app.time_retiring.size() == 1 and app.time_retiring[0].writer.status() == Status.FAILED
+		and adapter.deliveries.size() == 1, "BS-O3 failed ticket kept, no retry loop")
+	t.check(app.time_reopen_blocked(old._root) and adapter.deliveries.size() == 2, "BS-O3 reopen refused, one retry")
+	t.check(not app.time_reopen_blocked(other._root), "BS-O3 another root opens")
+	await drain(t, adapter, 1)
+	t.check(not app.time_reopen_blocked(old._root) and app.time_retiring.is_empty(), "BS-O3 reopen after the confirmed retry")
+	var reader := profile("bs-failed")
+	var s := reader.new_session(Profile.Definition.load_fixture(reader._store.key_for_definition(id)), {}, clock) \
+		if J.open(reader, true, false) else null
+	t.check(s != null and s.player.cells[0] == 1 and reader.recent_record().get("id", "") == id, "BS-O3 edit and marker kept")
+	Fixture.dispose(app)
+
+## The web path of the test-mode upgrade: a v5 guest of this mode migrates
+## before the v6 open; v6 confirms only after the (deferred) storage callback;
+## a reload shows exactly the confirmed state; a second start migrates nothing.
+static func web_upgrade(t: SceneTree) -> void:
+	var TimeTest := Profile.TimeTest
+	TimeTest.configure("hardening-web", true)
+	var v5 := Profile.new()
+	t.check(TimeTest.legacy() and v5.open_guest(SPACE, true, null, false), "web: v5 guest of the test mode")
+	var s := v5.new_session(t.fixture)
+	play(s, 0, 1)
+	play(s, 5, 1)
+	t.check(v5.save(s, s.view_state) == 1 and v5.update_recent(s), "web: v5 progress and marker")
+	var root := v5._root
+	var marker := FileAccess.get_file_as_bytes(v5._recent.path)
+	TimeTest.configure("hardening-web")
+	var status := Migration.upgrade(Profile.new(), root, func(old: Profile, _adapter: RefCounted) -> bool:
+		return old.open_guest(SPACE, false, Migration.Loaded.new(), false))
+	t.check(status == "migrated", "web: upgrade " + status)
+	var adapter := Sync.Deferred.new()
+	var v6 := Profile.new()
+	t.check(v6.open_guest(SPACE, false, adapter, true) and not v6.flush_confirmed() and not adapter.deliveries.is_empty()
+		and v6.time_sweep_report().is_empty() and v6.new_session(t.fixture) == null, "web: nothing confirmed before the callback")
+	for delivery: Array in adapter.deliveries.duplicate(): Help.reply(delivery, true)
+	t.check(v6.flush_confirmed() and v6.time_sweep_report().has("removed"), "web: confirmed after the callback, then swept")
+	var clock := Clock.new()
+	var reload := Profile.new()
+	var r := reload.new_session(t.fixture, {}, clock) if reload.open_guest(SPACE, false, null, true) else null
+	t.check(r != null and r.player.cells[0] == 1 and r.player.cells[5] == 1 and r.timing.checkpoint().incomplete
+		and FileAccess.get_file_as_bytes(reload._recent.path) == marker, "web: reload shows the confirmed state")
+	t.check(Migration.upgrade(Profile.new(), root, func(old: Profile, _adapter: RefCounted) -> bool:
+		return old.open_guest(SPACE, false, null, false)) == "", "web: a second start migrates nothing")
+	TimeTest.configure("")

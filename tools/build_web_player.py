@@ -35,6 +35,36 @@ def extract_web_templates(archive: Path, destination: Path) -> None:
         raise ValueError('Missing single-thread web templates')
 
 
+TIME_TEST_FEATURE = 'picross_time_test'
+
+
+def enable_time_test(preset: str) -> str:
+    """ZS-O2: only the isolated test export reads the time test switches.
+
+    Add the custom feature to exactly the web preset of the disposable copy.
+    The repository presets carry no custom feature, so release exports ignore
+    `--picross-time-test=` and `?picross-time-test=`.
+    """
+    sections = preset.split('\n[')
+    changed = 0
+    for index, section in enumerate(sections):
+        head = section.split('\n', 1)[0]
+        if not head.lstrip('[').startswith('preset.') or '.options]' in head:
+            continue
+        if 'platform="Web"' not in section:
+            continue
+        if 'custom_features=' in section:
+            if 'custom_features=""' not in section:
+                raise ValueError('Web preset already has custom features')
+            sections[index] = section.replace('custom_features=""', f'custom_features="{TIME_TEST_FEATURE}"', 1)
+        else:
+            sections[index] = section.replace('platform="Web"\n', f'platform="Web"\ncustom_features="{TIME_TEST_FEATURE}"\n', 1)
+        changed += 1
+    if changed != 1:
+        raise ValueError('Expected exactly one web preset')
+    return '\n['.join(sections)
+
+
 def build(cache: Path, output: Path, *, test: bool = False, development: bool = False, test_reveal_revision: int = 1) -> dict:
     if test_reveal_revision not in (1, 2) or test_reveal_revision != 1 and not test:
         raise ValueError('Image revision is only supported by the isolated test player')
@@ -72,7 +102,8 @@ def build(cache: Path, output: Path, *, test: bool = False, development: bool = 
             from at_fixtures import install
             install(project, test_reveal_revision)
             preset = project/'export_presets.cfg'
-            preset.write_text(preset.read_text(encoding='utf-8').replace('data/*.json,', 'data/fixtures/*.json,data/*.json,'), encoding='utf-8', newline='\n')
+            preset.write_text(enable_time_test(preset.read_text(encoding='utf-8').replace('data/*.json,', 'data/fixtures/*.json,data/*.json,')),
+                              encoding='utf-8', newline='\n')
             shutil.copyfile(root/'tools/web_tests/probe.gd', project/'book/web_probe.gd')
             shutil.copyfile(root/'tools/web_tests/book_root.gd', project/'book/web_root.gd')
             scene = project/'main.tscn'
