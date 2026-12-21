@@ -52,8 +52,9 @@ ROUTE_BUDGETS = {
 # German text runs a little denser than 4 chars/token; the budgets compare like with like.
 # Raised once by 100 for steps 2, 3 and 5 for the correction-order rule (#1054).
 # Raised for step 2 (raster preview, detail rule) and step 3 (contact-sheet choice) (#1105).
+# Raised by 100 for step 3 when PALETTE-D (#1408) and PW-RASTER-B (#1397) met on card 3.
 _CARDS = ("AGENTS.md", "docs/production/cards/GEMEINSAM.md")
-for _step, _norm, _budget in ((1, "REVEAL", 3500), (2, "MOTIF", 3600), (3, "RASTER", 4100),
+for _step, _norm, _budget in ((1, "REVEAL", 3500), (2, "MOTIF", 3600), (3, "RASTER", 4200),
                               (4, "BACKGROUND", 5800), (5, None, 2800)):
     ROUTE_BUDGETS[f"production step {_step}"] = (
         _CARDS + (f"docs/production/cards/SCHRITT_{_step}.md",)
