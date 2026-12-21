@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-SPEICHER-A",
+  "modules": [
+    "native.core"
+  ],
+  "purpose": "Verify immutable local time archives, explicit v3 generation binding, retries and recovery with synthetic profiles in native.core. The regular Windows player build remains required. Check interrupted reference adoption and unchanged slot, journal and request bytes once for review.",
+  "omitted": "History UI, completion UI, catalog, graphics, adapters, export, browser and server paths are unchanged. No proof of power-loss safety, IDBFS confirmation or device sync.",
+  "test_changes": [
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the store cases inside the existing native.core process and its disposable user profile."
+    },
+    {
+      "path": "game/tests/time_archive_store_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Detect cross-generation or cross-profile reads, time resets, lost completions, damaged files and partial writes with a controlled clock and synthetic slots."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

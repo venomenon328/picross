@@ -20,91 +20,89 @@
   },
   "category_id": "gebaeude-bauwerke",
   "definition": {
-    "bytes": 17759,
+    "bytes": 15309,
     "file": "game/data/content/pz-hagia-sophia.json",
-    "sha256": "9272cda5e1cd876d4b87a1cf5748f2643bd4782965a0e3aaca8d48e8b0c5f7b4"
+    "sha256": "5945667ee42c5874c5f9ba33a22923f10f86365316842763e73468080e5d62d8"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "ec3c7f0eaf65e678bc73b651c162dce9f38e7d116541e77d4caff262e1ac170c",
+      "analysis_hash": "645886a748e760c58ecb7fcd76098b6bc97980ff84186cb68ac552bcd3693d10",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 2,
+        "max_line_family": 1,
         "max_pair_cost": 0,
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          5,
-          28
+          25972,
+          567633
         ],
-        "spans": 583,
-        "strong_waves": 1,
-        "wave_count": 16
+        "spans": 453,
+        "strong_waves": 0,
+        "wave_count": 10
       },
       "reason": null,
-      "result_hash": "e44070228f0254e563d60508ac9739e10a16baa44d5f1a0cbda7f76e0a684f1f",
+      "result_hash": "761719cfddeb4d2dda907a98d638969c08f56a7909140dc9523c7f058eec4571",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 547,
+        "adjacent_color_changes": 437,
         "cells": 1189,
         "clue_length_histogram": {
-          "1": 291,
-          "10": 2,
+          "1": 187,
+          "10": 4,
           "11": 3,
-          "12": 3,
+          "12": 7,
           "13": 1,
-          "15": 2,
-          "16": 1,
-          "19": 3,
-          "2": 140,
-          "3": 97,
-          "4": 52,
-          "41": 1,
-          "5": 14,
-          "6": 8,
-          "7": 15,
-          "8": 2,
-          "9": 7
+          "15": 5,
+          "16": 5,
+          "17": 2,
+          "2": 104,
+          "3": 122,
+          "4": 18,
+          "5": 39,
+          "6": 15,
+          "7": 20,
+          "9": 3
         },
         "colors": 4,
-        "geometric_slack": 735,
+        "geometric_slack": 706,
         "height": 29,
-        "mandatory_gaps": 25,
-        "short_blocks": 431,
-        "total_clue_length": 1618,
-        "total_clues": 642,
+        "mandatory_gaps": 28,
+        "short_blocks": 291,
+        "total_clue_length": 1644,
+        "total_clues": 535,
         "width": 41
       },
-      "trace_hash": "326051d921f1cdfb17437901ae3ac64f329b67c0ade5df099a0b0fcd20642514"
+      "trace_hash": "ee9f34a6316dd74ef03c3bbd8987753aa0eee25b7f42af84e46fc515f6c22b7f"
     },
     "logic_binding": {
-      "matrix_hash": "0f096a5650f906a694a832c22fd2993434b7c6c8cf1e6798df9a7daecf0b996e"
+      "matrix_hash": "a75463724cd06fb84efe0754e62ad04296623f4b20a409736200037894d2daae"
     },
     "rating": {
-      "analysis_result_hash": "e44070228f0254e563d60508ac9739e10a16baa44d5f1a0cbda7f76e0a684f1f",
+      "analysis_result_hash": "761719cfddeb4d2dda907a98d638969c08f56a7909140dc9523c7f058eec4571",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "6d294a0a0894b854fb6c7e19561383b24e54151097a39c65ee41c63b5f25e68f",
+      "rating_hash": "52b20adc6f9fb583c307356ec70b36f3e68fdc04cc061188848be0919f153d55",
       "result": {
         "boundary_margin": [
-          2776124151,
-          11265501520
+          36089598941637,
+          89098886969092
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            3311,
-            4010
+            1089,
+            1390
           ],
           "demand": [
-            3,
-            2
+            1,
+            4
           ],
           "fragmentation_workload": [
-            271,
-            2210
+            309,
+            2665
           ],
           "geometry_workload": [
             1089,
@@ -115,157 +113,199 @@
             1
           ],
           "search": [
-            15,
-            112
+            6493,
+            189211
           ],
           "search_peak": [
-            15,
-            112
+            6493,
+            189211
           ],
           "search_recurrence": [
             0,
             1
           ],
           "technique": [
-            3,
-            2
+            1,
+            4
           ],
           "workload": [
-            3153338901,
-            2816375380
+            2521029057,
+            2354484860
           ]
         },
-        "display_score": "2.753573",
+        "display_score": "1.355051",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 3,
+        "level": 2,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 2,
+          "max_line_family": 1,
           "max_pair_cost": 0,
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            5,
-            28
+            25972,
+            567633
           ],
-          "spans": 583,
-          "strong_waves": 1,
-          "wave_count": 16
+          "spans": 453,
+          "strong_waves": 0,
+          "wave_count": 10
         },
         "near_boundary": false,
         "score": [
-          31020380409,
-          11265501520
+          150916926952843,
+          111373608711365
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.753573",
-            "level": 3,
+            "display_score": "1.355051",
+            "level": 2,
             "score": [
-              31020380409,
-              11265501520
+              150916926952843,
+              111373608711365
             ]
           },
           "demand_minus20": {
-            "display_score": "2.453573",
-            "level": 3,
+            "display_score": "1.305051",
+            "level": 2,
             "score": [
-              27640729953,
-              11265501520
+              581392986069099,
+              445494434845460
             ]
           },
           "demand_plus20": {
-            "display_score": "3.053573",
-            "level": 4,
+            "display_score": "1.405051",
+            "level": 2,
             "score": [
-              6880006173,
-              2253100304
+              125188485910729,
+              89098886969092
             ]
           },
           "search_minus20": {
-            "display_score": "2.726787",
-            "level": 3,
+            "display_score": "1.348188",
+            "level": 2,
             "score": [
-              1919914119,
-              704093845
+              150152543443044,
+              111373608711365
             ]
           },
           "search_plus20": {
-            "display_score": "2.780359",
-            "level": 3,
+            "display_score": "1.361914",
+            "level": 2,
             "score": [
-              2237295351,
-              804678680
+              151681310462642,
+              111373608711365
             ]
           },
           "workload_minus20": {
-            "display_score": "2.529644",
-            "level": 3,
+            "display_score": "1.140904",
+            "level": 2,
             "score": [
-              142488546441,
-              56327507600
+              2541332110152833,
+              2227472174227300
             ]
           },
           "workload_plus20": {
-            "display_score": "2.977502",
-            "level": 3,
+            "display_score": "1.569198",
+            "level": 2,
             "score": [
-              167715257649,
-              56327507600
+              3495344967960887,
+              2227472174227300
             ]
           }
         },
         "sensitivity_levels": [
-          3,
-          4
+          2,
+          2
         ],
         "structure": {
-          "adjacent_color_changes": 547,
+          "adjacent_color_changes": 437,
           "cells": 1189,
           "clue_length_histogram": {
-            "1": 291,
-            "10": 2,
+            "1": 187,
+            "10": 4,
             "11": 3,
-            "12": 3,
+            "12": 7,
             "13": 1,
-            "15": 2,
-            "16": 1,
-            "19": 3,
-            "2": 140,
-            "3": 97,
-            "4": 52,
-            "41": 1,
-            "5": 14,
-            "6": 8,
-            "7": 15,
-            "8": 2,
-            "9": 7
+            "15": 5,
+            "16": 5,
+            "17": 2,
+            "2": 104,
+            "3": 122,
+            "4": 18,
+            "5": 39,
+            "6": 15,
+            "7": 20,
+            "9": 3
           },
           "colors": 4,
-          "geometric_slack": 735,
+          "geometric_slack": 706,
           "height": 29,
-          "mandatory_gaps": 25,
-          "short_blocks": 431,
-          "total_clue_length": 1618,
-          "total_clues": 642,
+          "mandatory_gaps": 28,
+          "short_blocks": 291,
+          "total_clue_length": 1644,
+          "total_clues": 535,
           "width": 41
         }
       },
       "source": {
-        "bytes": 17759,
+        "bytes": 15309,
         "definition_id": "pz-hagia-sophia",
-        "engine_logic_hash": "ec3c7f0eaf65e678bc73b651c162dce9f38e7d116541e77d4caff262e1ac170c",
+        "engine_logic_hash": "645886a748e760c58ecb7fcd76098b6bc97980ff84186cb68ac552bcd3693d10",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "9272cda5e1cd876d4b87a1cf5748f2643bd4782965a0e3aaca8d48e8b0c5f7b4"
+        "runtime_revision": 3,
+        "sha256": "5945667ee42c5874c5f9ba33a22923f10f86365316842763e73468080e5d62d8"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-hagia-sophia",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-hagia-sophia",
+        "image": {
+          "bytes": 2769542,
+          "file": "game/art/content/pz-hagia-sophia.png",
+          "sha256": "7244086ea1d5a7092bd1690cd2cd2d0a668c93b513c79076540a317ceec955b2"
+        },
+        "name": "Hagia Sophia",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-hagia-sophia",
+      "kind": "fact",
+      "revision": "beec69876e7d4779dce0df8562fb77096c16b70fe2ff1133d7c7b824e9a1c294",
+      "sources": [
+        {
+          "claim": "Name, Ursprung als Kirche in Konstantinopel, Kuppeldurchmesser und vier tragende Bögen",
+          "locator": "https://www.metmuseum.org/essays/hagia-sophia-532-37",
+          "title": "Hagia Sophia, 532–37 - The Metropolitan Museum of Art"
+        }
+      ],
+      "version": "89a701226349a26b9b815c1807989362ddde9e3ed68e15fb70f31ccfea774af0"
+    },
+    "player": {
+      "id": "pz-hagia-sophia",
+      "revision": "beec69876e7d4779dce0df8562fb77096c16b70fe2ff1133d7c7b824e9a1c294",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-hagia-sophia.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Hagia Sophia bedeutet „Heilige Weisheit“. Das Bauwerk in Istanbul, dem früheren Konstantinopel, entstand als Kirche. Wer in der Mitte nach oben schaut, blickt in eine Kuppel von rund 31 Metern Durchmesser. Vier große Bögen tragen ihre Last. Schon Menschen, die den Bau in früher Zeit beschrieben, verglichen die Kuppel mit dem Himmelsgewölbe.",
+        "variables": []
+      },
+      "version": "89a701226349a26b9b815c1807989362ddde9e3ed68e15fb70f31ccfea774af0"
+    }
+  },
   "mode": "color",
   "name": "Hagia Sophia",
   "reveal": {

@@ -20,13 +20,13 @@
   },
   "category_id": "landschaften-natur",
   "definition": {
-    "bytes": 3884,
+    "bytes": 4417,
     "file": "game/data/content/pz-geysir.json",
-    "sha256": "fdfa06d26f343327671061ba340ba3cb97eea8babbc2a8e679e0f7dfc20a6705"
+    "sha256": "9ad8d1efd1353fca62fdd0a7828180c710ca4830951526f2bba53cf2053f6023"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "5e14e90a3e3753e7dfe7460b7fab81877ea6894ce581cb2d9ad33bb94369c0dd",
+      "analysis_hash": "1a7d4e34b9d42a242239a6ae8972d0954dabff3cc68cc4e115572265dde3734f",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,88 +35,88 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          0,
-          1
+          38,
+          875
         ],
-        "spans": 84,
+        "spans": 178,
         "strong_waves": 0,
-        "wave_count": 5
+        "wave_count": 10
       },
       "reason": null,
-      "result_hash": "da254d15e4e274b48deda5ce622003add7d86c0b5eb398be83698b4343829cda",
+      "result_hash": "aa65671bd6a4804bea87bb292d6d6ee2d233586b2c77792f8d7b316363c206d1",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 84,
-        "cells": 308,
+        "adjacent_color_changes": 97,
+        "cells": 368,
         "clue_length_histogram": {
-          "1": 22,
+          "1": 14,
           "10": 2,
-          "11": 1,
-          "12": 7,
-          "14": 3,
-          "15": 1,
+          "14": 1,
           "16": 1,
-          "2": 37,
-          "3": 5,
-          "4": 12,
-          "5": 24,
-          "6": 4,
-          "7": 1
+          "18": 2,
+          "2": 46,
+          "3": 36,
+          "4": 16,
+          "5": 6,
+          "6": 5,
+          "7": 1,
+          "8": 1,
+          "9": 7
         },
         "colors": 4,
-        "geometric_slack": 118,
-        "height": 22,
-        "mandatory_gaps": 0,
-        "short_blocks": 59,
-        "total_clue_length": 498,
-        "total_clues": 120,
-        "width": 14
+        "geometric_slack": 232,
+        "height": 23,
+        "mandatory_gaps": 2,
+        "short_blocks": 60,
+        "total_clue_length": 502,
+        "total_clues": 138,
+        "width": 16
       },
-      "trace_hash": "006bb06bd96c1dc9e706026c7f86611eb4de772f4f3f8c214bef45ce60be4618"
+      "trace_hash": "220662c965ec04713c0ea13c358864e4f1ecec188488bf85a4e3501192c18dbe"
     },
     "logic_binding": {
-      "matrix_hash": "e1225da42396e26657c7b114aee601f740a6cce14cc5a99b41d247c51125d8ea"
+      "matrix_hash": "eda9d1a41a20cebe84f09b37468c20b157270618527488fd697a4105f10dc579"
     },
     "rating": {
-      "analysis_result_hash": "da254d15e4e274b48deda5ce622003add7d86c0b5eb398be83698b4343829cda",
+      "analysis_result_hash": "aa65671bd6a4804bea87bb292d6d6ee2d233586b2c77792f8d7b316363c206d1",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "c0f4e32ad7913946c9c23835e14c16b96d73c4cefc8506cba24906e3ac994382",
+      "rating_hash": "3f562352714538967a5283bf5e4da70b5ad4643b5d2ffecf0091edf4e4c1c74a",
       "result": {
         "boundary_margin": [
-          519289,
-          2031960
+          552515609,
+          4305504000
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            11,
-            35
+            539,
+            1490
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            93,
-            1640
+            31,
+            344
           ],
           "geometry_workload": [
-            13,
-            177
+            67,
+            768
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            0,
-            1
+            57,
+            1750
           ],
           "search_peak": [
-            0,
-            1
+            57,
+            1750
           ],
           "search_recurrence": [
             0,
@@ -127,11 +127,11 @@
             4
           ],
           "workload": [
-            903083,
-            2031960
+            13263433,
+            24602880
           ]
         },
-        "display_score": "0.694439",
+        "display_score": "0.821672",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -142,73 +142,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            0,
-            1
+            38,
+            875
           ],
-          "spans": 84,
+          "spans": 178,
           "strong_waves": 0,
-          "wave_count": 5
+          "wave_count": 10
         },
         "near_boundary": false,
         "score": [
-          1411073,
-          2031960
+          3537713191,
+          4305504000
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.694439",
+            "display_score": "0.821672",
             "level": 1,
             "score": [
-              1411073,
-              2031960
+              3537713191,
+              4305504000
             ]
           },
           "demand_minus20": {
-            "display_score": "0.644439",
+            "display_score": "0.771672",
             "level": 1,
             "score": [
-              261895,
-              406392
+              3322437991,
+              4305504000
             ]
           },
           "demand_plus20": {
-            "display_score": "0.744439",
+            "display_score": "0.871672",
             "level": 1,
             "score": [
-              1512671,
-              2031960
+              3752988391,
+              4305504000
             ]
           },
           "search_minus20": {
-            "display_score": "0.694439",
+            "display_score": "0.815158",
             "level": 1,
             "score": [
-              1411073,
-              2031960
+              17548329539,
+              21527520000
             ]
           },
           "search_plus20": {
-            "display_score": "0.694439",
+            "display_score": "0.828187",
             "level": 1,
             "score": [
-              1411073,
-              2031960
+              17828802371,
+              21527520000
             ]
           },
           "workload_minus20": {
-            "display_score": "0.605551",
+            "display_score": "0.713852",
             "level": 1,
             "score": [
-              3076141,
-              5079900
+              768373259,
+              1076376000
             ]
           },
           "workload_plus20": {
-            "display_score": "0.783327",
+            "display_score": "0.929492",
             "level": 1,
             "score": [
-              331602,
-              423325
+              666988891,
+              717584000
             ]
           }
         },
@@ -217,47 +217,91 @@
           1
         ],
         "structure": {
-          "adjacent_color_changes": 84,
-          "cells": 308,
+          "adjacent_color_changes": 97,
+          "cells": 368,
           "clue_length_histogram": {
-            "1": 22,
+            "1": 14,
             "10": 2,
-            "11": 1,
-            "12": 7,
-            "14": 3,
-            "15": 1,
+            "14": 1,
             "16": 1,
-            "2": 37,
-            "3": 5,
-            "4": 12,
-            "5": 24,
-            "6": 4,
-            "7": 1
+            "18": 2,
+            "2": 46,
+            "3": 36,
+            "4": 16,
+            "5": 6,
+            "6": 5,
+            "7": 1,
+            "8": 1,
+            "9": 7
           },
           "colors": 4,
-          "geometric_slack": 118,
-          "height": 22,
-          "mandatory_gaps": 0,
-          "short_blocks": 59,
-          "total_clue_length": 498,
-          "total_clues": 120,
-          "width": 14
+          "geometric_slack": 232,
+          "height": 23,
+          "mandatory_gaps": 2,
+          "short_blocks": 60,
+          "total_clue_length": 502,
+          "total_clues": 138,
+          "width": 16
         }
       },
       "source": {
-        "bytes": 3884,
+        "bytes": 4417,
         "definition_id": "pz-geysir",
-        "engine_logic_hash": "5e14e90a3e3753e7dfe7460b7fab81877ea6894ce581cb2d9ad33bb94369c0dd",
+        "engine_logic_hash": "1a7d4e34b9d42a242239a6ae8972d0954dabff3cc68cc4e115572265dde3734f",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 3,
-        "sha256": "fdfa06d26f343327671061ba340ba3cb97eea8babbc2a8e679e0f7dfc20a6705"
+        "runtime_revision": 5,
+        "sha256": "9ad8d1efd1353fca62fdd0a7828180c710ca4830951526f2bba53cf2053f6023"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-geysir",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-geysir",
+        "image": {
+          "bytes": 2378644,
+          "file": "game/art/content/pz-geysir.png",
+          "sha256": "028a44d43feefc2845de0a3fac15db3b910bf3f2a2f4bd5ca1c193c92cfa587b"
+        },
+        "name": "Geysir",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-geysir",
+      "kind": "fact",
+      "revision": "e8253241437c358aca700428affc197c8c23b843cd90bfc373444adf098fc765",
+      "sources": [
+        {
+          "claim": "Heißwasser aus Niederschlägen, unterirdische Spalten und Ausbruchsmuster des Grand Geyser in Yellowstone",
+          "locator": "https://www.nps.gov/places/000/grand-geyser.htm",
+          "title": "Grand Geyser (U.S. National Park Service)"
+        }
+      ],
+      "version": "9274ecb9c3e83a6621efac70c2878726ec02c7a79b89e54d8aaebdcd6dc75314"
+    },
+    "player": {
+      "id": "pz-geysir",
+      "revision": "e8253241437c358aca700428affc197c8c23b843cd90bfc373444adf098fc765",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-geysir.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Anfang einer heißen Fontäne kann eine Schneeflocke sein. Im Yellowstone-Nationalpark versickert Wasser aus Schnee und Regen tief im Untergrund. Dort erhitzt es sich und steigt durch Felsspalten wieder auf. An einem Geysir schießt es bisweilen hoch in die Luft. Beim Grand Geyser folgen während eines einzigen Ausbruchs manchmal mehrere kräftige Schübe aufeinander.",
+        "variables": []
+      },
+      "version": "9274ecb9c3e83a6621efac70c2878726ec02c7a79b89e54d8aaebdcd6dc75314"
+    }
+  },
   "mode": "color",
   "name": "Geysir",
   "reveal": {

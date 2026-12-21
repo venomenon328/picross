@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-ALTSTAND-A",
+  "modules": [
+    "native.core"
+  ],
+  "purpose": "Check read-only v5 provenance, exact file preservation and detached time imports in native.core with the regular Windows x64 build. Record the one-off profile swap in the PR through review.",
+  "omitted": "Unchanged history, catalog, completion UI, adapters, graphics, export, browser and server paths. No crash-safe migration or real platform events tested.",
+  "test_changes": [
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Register the bounded v5 preview regression in the existing logic process."
+    },
+    {
+      "path": "game/tests/legacy_time_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Catch source misclassification, unintended writes and invented times using isolated files and a controlled clock."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

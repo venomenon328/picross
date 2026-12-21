@@ -31,9 +31,17 @@ def rating_result(value):
     return {key: value[key] for key in ("current_source", "logic_binding", "production_mode")} | {"rating": value["rating"], "compact_analysis": value["compact_analysis"]}
 
 
+def same_info(record, value):
+    if 'editorial' not in value:
+        return True
+    from . import authoring_info
+    info = record.get('info')
+    return info is not None and info == authoring_info.pair(info['internal']['context'], value['editorial']['note'])
+
+
 def same(current, incoming):
     value = incoming.value
-    return (current["entry"] == incoming.entry and current["definition"] == incoming.definition_raw and
+    return (same_info(current["record"], value) and current["entry"] == incoming.entry and current["definition"] == incoming.definition_raw and
             current["metadata"] == value["metadata"] and current["reveal_bytes"] == incoming.reveal["asset"] and
             current["notice"] == incoming.reveal["notice"] and
             current["record"]["background"]["status"] == value["background"]["status"] and
@@ -83,6 +91,7 @@ def check_new_target(snapshot, entry, method):
 
 
 def project_registration(snapshot, record, changes):
+    puzzle_record.initial_info(record, snapshot.catalog)
     identifier = record["id"]
     definition = changes[record["definition"]["file"]]
     puzzle_record.validate(record, identifier, definition, category_catalog=snapshot.catalog)
@@ -137,6 +146,17 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
         require(same(snapshot.delivery, incoming), "Occupied ID differs; use the explicit revision operation")
         incoming.recheck(); snapshot.recheck()
         return {"status": "no-op", "registered": True, "id": entry["id"], "changes": [], "category": category}
+    from . import authoring_info as notes
+    editorial = incoming.value.get('editorial')
+    if editorial is not None:
+        # Both intake paths have verified the decision. Reject subsequent in-memory substitutions.
+        require(incoming.value == io.json_bytes(incoming.raw['manifest.json'], 1024*1024),
+                'Integration input differs from verified manifest')
+        require(entry['reveal'] in ('art/content/' + entry['id'] + '.png', 'art/content/' + entry['id'] + '.svg'),
+                'Unexpected initial reveal target')
+    elif not incoming.value['test_only']:
+        require((entry['id'], incoming.value.get('legacy_source')) == notes.PRIOR and
+                io.checksum(incoming.reveal['asset']) == notes.PRIOR_REVEAL, 'Deutscher Motivtext erforderlich.')
     if snapshot.tracked.names is not None:
         from tools import production_git_workspace as workspace
         binding = workspace.read_binding(snapshot.root)
@@ -164,11 +184,11 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
             "user_saves_modified":False}
     # A bound source already supplies the qualified geometry. Profile names
     # are fixed, so a read-only plan can check every collision before rendering.
-    if not apply and incoming.recheck_source is not None:
+    if not apply and editorial is None and incoming.recheck_source is not None:
         return plan
     catalog, profiles = operation.profiles(original)
     require(set(profiles) == profile_names, 'Catalog profile paths differ from plan')
-    if not apply:
+    if not apply and editorial is None:
         return plan
     date = added.registration(entry["id"])
     active = rating.active_record(incoming.checked)
@@ -177,6 +197,12 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
               "added":{k:date[k] for k in ("added_at","provenance")},
               "difficulty":puzzle_catalog.difficulty_fields(active), "background":bg,
               "reveal":{"image_revision":1,"asset":original,"catalog":{k:v for k,v in catalog.items() if k != "source_sha256"}}}
+    if editorial is not None:
+        record.update(format=puzzle_record.INFO_FORMAT,
+                      info=notes.pair(puzzle_record.context(record, snapshot.catalog), editorial['note']))
+        puzzle_record.encode(record)
+        if not apply:
+            return plan
     changes.update(profiles)
     incoming.recheck(); snapshot.recheck()
     journal = project_registration(snapshot, record, changes)

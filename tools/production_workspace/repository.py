@@ -11,7 +11,7 @@ from time import monotonic, sleep
 from urllib.parse import urlsplit
 from urllib.parse import urlencode
 
-from tools.puzzle_production import authoring_package as ap, catalog_io as io
+from tools.puzzle_production import authoring_package as ap, categories, catalog_io as io
 from tools.puzzle_production import github_rest
 from tools.puzzle_production.authoring_builder import index_value
 from tools.puzzle_production.contract import exact_keys
@@ -688,9 +688,10 @@ class Repository:
         if self.main_catalog is None or self.main_catalog[0] != main:
             try:
                 registered = deliveries.registered_ids(source, main)
+                catalog = categories.ordered(io.json_bytes(source.read(main, categories.PATH, categories.MAX_BYTES), categories.MAX_BYTES))
             except (ValueError, OSError, KeyError, TypeError) as exc:
                 raise ap.InvalidInput('Mainkatalog ist nicht lesbar oder ungültig. Quellen aktualisieren.') from exc
-            self.main_catalog = (main, registered)
+            self.main_catalog = (main, registered, catalog)
         registered = self.main_catalog[1]
         jobs, errors, sources = [], [], []
         bindings = {}
@@ -742,7 +743,7 @@ class Repository:
                     comparisons[left + ':' + right] = relation
                     comparisons[right + ':' + left] = {'ahead': 'behind', 'behind': 'ahead'}.get(relation, relation)
         return {'jobs': jobs, 'errors': errors, 'sources': sources, 'synced_at': self.synced_at,
-                'completion': completion, 'relations': comparisons, 'remote_confirmed': fresh_remote,
+                'completion': completion, 'categories': self.main_catalog[2], 'relations': comparisons, 'remote_confirmed': fresh_remote,
                 'sync_error': None, 'mode': origin}
 
     @staticmethod

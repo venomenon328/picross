@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Unveränderte Originaldatei
+source: Native Bildgenerierung in ChatGPT für das Motiv Eisbär
+usage_basis: Für dieses Picross-Projekt beauftragtes neues KI-generiertes Original; keine Fremdvorlage oder Fremdassets.

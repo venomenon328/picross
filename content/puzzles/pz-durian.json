@@ -11,257 +11,301 @@
   },
   "background": {
     "asset": {
-      "bytes": 167102,
+      "bytes": 1791628,
       "file": "game/art/backgrounds/pz-durian.png",
-      "sha256": "3fe3d8d44b602b95ed870a5cb4e3415c296d63fdfdfdaa60c6cdfcdd2b0bc9b5"
+      "sha256": "0ab5f8820bb7261723e6fd82c508eadbeb6bd7d0e701c45725c35ecc79053a5b"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "obst-nuesse",
   "definition": {
-    "bytes": 3149,
+    "bytes": 5155,
     "file": "game/data/content/pz-durian.json",
-    "sha256": "9bede38481447321a13c45bdf574cb96df5be58ee8084986452bdae83019d68e"
+    "sha256": "692bb9ab89268f9acfd900eeaad6fd9ca6e6339f2bf6db98b40fc6f3d27f808f"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "d49e72fce1b4d7b6d3f8aa94eea4508d91864a5433691fae85146ef8b3c52430",
+      "analysis_hash": "df60cbd4d9c476f56b88e39357be9b0a2d90e5cb3ece62d5fcd0f4e2b02efb94",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 12,
+        "narrow_waves": 7,
         "pair_waves": 0,
         "peak_strain": [
-          340400,
-          463239
+          932339,
+          1118481
         ],
-        "spans": 234,
-        "strong_waves": 0,
+        "spans": 356,
+        "strong_waves": 1,
         "wave_count": 32
       },
       "reason": null,
-      "result_hash": "6fd1a60f436ab996580d4d1ccc24e558b9e555be6409c70b0e0d315d93b826af",
+      "result_hash": "41b70fa6deed177881785529fa9e2c0dc48976040a4ffef46998825dfa89f0cf",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
-        "cells": 500,
+        "cells": 644,
         "clue_length_histogram": {
-          "1": 2,
-          "10": 4,
+          "1": 24,
+          "10": 1,
           "11": 1,
-          "12": 1,
-          "13": 1,
-          "14": 1,
-          "15": 1,
-          "2": 10,
-          "3": 19,
-          "4": 12,
-          "5": 9,
-          "6": 7,
-          "7": 4,
-          "8": 3,
-          "9": 1
+          "13": 2,
+          "14": 2,
+          "16": 1,
+          "2": 21,
+          "21": 1,
+          "22": 1,
+          "3": 28,
+          "4": 21,
+          "5": 16,
+          "6": 13,
+          "7": 10,
+          "8": 8
         },
         "colors": 1,
-        "geometric_slack": 587,
-        "height": 20,
-        "mandatory_gaps": 33,
-        "short_blocks": 12,
-        "total_clue_length": 380,
-        "total_clues": 76,
-        "width": 25
+        "geometric_slack": 529,
+        "height": 23,
+        "mandatory_gaps": 99,
+        "short_blocks": 45,
+        "total_clue_length": 660,
+        "total_clues": 150,
+        "width": 28
       },
-      "trace_hash": "b71257e9c2dc9f838e9eddd53d183aeede7e16bb338bf2d63759f5428f6fbf4b"
+      "trace_hash": "0ffb0a8736ed1fa6d5c3bda35fd23a02fd00d40023a75002287918ed53550582"
     },
     "logic_binding": {
-      "matrix_hash": "738f406c060b18e4f1e828fa1c4beff09f67dc6590e97fc280330e46997fcb11"
+      "matrix_hash": "72243a47edee6693201fb92d909cc87eb57c183090754d28a1e1c0fbb1622141"
     },
     "rating": {
-      "analysis_result_hash": "6fd1a60f436ab996580d4d1ccc24e558b9e555be6409c70b0e0d315d93b826af",
+      "analysis_result_hash": "41b70fa6deed177881785529fa9e2c0dc48976040a4ffef46998825dfa89f0cf",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "f23eeafc4a588c016a9bd77a6cccb0058a6ddbcdf6c49d22fb6544eaa6fcd688",
+      "rating_hash": "fbbda7ebd5873706919994b5f0497132f8c0ddf715b63b9356d870cef6469d09",
       "result": {
         "boundary_margin": [
-          5075773387,
-          14303276190
+          4662888994457,
+          31236305426235
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            99,
-            590
+            121,
+            310
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            627,
-            6280
+            123,
+            1090
           ],
           "geometry_workload": [
-            1,
-            9
+            34,
+            261
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            835213,
-            1235304
+            10162115,
+            14167426
           ],
           "search_peak": [
-            85100,
-            154413
+            932339,
+            1491308
           ],
           "search_recurrence": [
-            1,
-            8
+            7,
+            76
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            252601,
-            666936
+            2793191,
+            4409595
           ]
         },
-        "display_score": "1.304868",
+        "display_score": "2.850722",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 2,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 12,
+          "narrow_waves": 7,
           "pair_waves": 0,
           "peak_strain": [
-            340400,
-            463239
+            932339,
+            1118481
           ],
-          "spans": 234,
-          "strong_waves": 0,
+          "spans": 356,
+          "strong_waves": 1,
           "wave_count": 32
         },
         "near_boundary": false,
         "score": [
-          7465554307,
-          5721310476
+          89046027284248,
+          31236305426235
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.304868",
-            "level": 2,
+            "display_score": "2.850722",
+            "level": 3,
             "score": [
-              7465554307,
-              5721310476
+              89046027284248,
+              31236305426235
             ]
           },
           "demand_minus20": {
-            "display_score": "1.254868",
-            "level": 2,
+            "display_score": "2.550722",
+            "level": 3,
             "score": [
-              8974360979,
-              7151638095
+              31870054262551,
+              12494522170494
             ]
           },
           "demand_plus20": {
-            "display_score": "1.354868",
-            "level": 2,
+            "display_score": "3.150722",
+            "level": 4,
             "score": [
-              19379049577,
-              14303276190
+              196833837824237,
+              62472610852470
             ]
           },
           "search_minus20": {
-            "display_score": "1.169644",
-            "level": 2,
+            "display_score": "2.707265",
+            "level": 3,
             "score": [
-              66918965051,
-              57213104760
+              169129892269811,
+              62472610852470
             ]
           },
           "search_plus20": {
-            "display_score": "1.440092",
-            "level": 2,
+            "display_score": "2.994180",
+            "level": 3,
             "score": [
-              9154680121,
-              6357011640
+              187054216867181,
+              62472610852470
             ]
           },
           "workload_minus20": {
-            "display_score": "1.229118",
-            "level": 2,
+            "display_score": "2.724035",
+            "level": 3,
             "score": [
-              70321667713,
-              57213104760
+              425443973023057,
+              156181527131175
             ]
           },
           "workload_plus20": {
-            "display_score": "1.380618",
-            "level": 2,
+            "display_score": "2.977409",
+            "level": 3,
             "score": [
-              78989418427,
-              57213104760
+              155005433273141,
+              52060509043725
             ]
           }
         },
         "sensitivity_levels": [
-          2,
-          2
+          3,
+          4
         ],
         "structure": {
           "adjacent_color_changes": 0,
-          "cells": 500,
+          "cells": 644,
           "clue_length_histogram": {
-            "1": 2,
-            "10": 4,
+            "1": 24,
+            "10": 1,
             "11": 1,
-            "12": 1,
-            "13": 1,
-            "14": 1,
-            "15": 1,
-            "2": 10,
-            "3": 19,
-            "4": 12,
-            "5": 9,
-            "6": 7,
-            "7": 4,
-            "8": 3,
-            "9": 1
+            "13": 2,
+            "14": 2,
+            "16": 1,
+            "2": 21,
+            "21": 1,
+            "22": 1,
+            "3": 28,
+            "4": 21,
+            "5": 16,
+            "6": 13,
+            "7": 10,
+            "8": 8
           },
           "colors": 1,
-          "geometric_slack": 587,
-          "height": 20,
-          "mandatory_gaps": 33,
-          "short_blocks": 12,
-          "total_clue_length": 380,
-          "total_clues": 76,
-          "width": 25
+          "geometric_slack": 529,
+          "height": 23,
+          "mandatory_gaps": 99,
+          "short_blocks": 45,
+          "total_clue_length": 660,
+          "total_clues": 150,
+          "width": 28
         }
       },
       "source": {
-        "bytes": 3149,
+        "bytes": 5155,
         "definition_id": "pz-durian",
-        "engine_logic_hash": "d49e72fce1b4d7b6d3f8aa94eea4508d91864a5433691fae85146ef8b3c52430",
+        "engine_logic_hash": "df60cbd4d9c476f56b88e39357be9b0a2d90e5cb3ece62d5fcd0f4e2b02efb94",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "9bede38481447321a13c45bdf574cb96df5be58ee8084986452bdae83019d68e"
+        "runtime_revision": 3,
+        "sha256": "692bb9ab89268f9acfd900eeaad6fd9ca6e6339f2bf6db98b40fc6f3d27f808f"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-durian",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-durian",
+        "image": {
+          "bytes": 1776638,
+          "file": "game/art/content/pz-durian.png",
+          "sha256": "6f705befae76442dd7e950778eeab997f78fdcfb76dd6badd4102a4d5b757832"
+        },
+        "name": "Durian",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-durian",
+      "kind": "fact",
+      "revision": "41bc8cb8e8e9805505f557a6dc7c2f8114d167c52c940252ea9eff4685ed5eed",
+      "sources": [
+        {
+          "claim": "Nächtliche Blüte, Fledermausbestäubung und Blattunterseiten des Durianbaums",
+          "locator": "https://www.nparks.gov.sg/publications-resources/articles/who--what-and-where-of-wallace",
+          "title": "Who, What and Where of Wallace"
+        }
+      ],
+      "version": "ecd4dafc552a50eea42ebe29ce5f56dd710589dfb992c9450993d4f3dc3f4538"
+    },
+    "player": {
+      "id": "pz-durian",
+      "revision": "41bc8cb8e8e9805505f557a6dc7c2f8114d167c52c940252ea9eff4685ed5eed",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-durian.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die stachelige Durian erkennt man leicht, solange Früchte am Baum hängen. Aber woran erkennt man den Baum in der übrigen Zeit? Ein Blick unter die Blätter hilft. Ihre Unterseiten schimmern kupferfarben bis golden. Nachts öffnen sich die gelben Blüten und verströmen einen kräftigen Duft. Damit locken sie ihre wichtigsten Bestäuber an, die Fledermäuse.",
+        "variables": []
+      },
+      "version": "ecd4dafc552a50eea42ebe29ce5f56dd710589dfb992c9450993d4f3dc3f4538"
+    }
+  },
   "mode": "mono",
   "name": "Durian",
   "reveal": {

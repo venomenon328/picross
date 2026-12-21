@@ -5,18 +5,42 @@ from pathlib import Path
 import re
 import subprocess
 if __package__:
+    from . import ci_plan
     from .production_workspace import processes
 else:
+    import ci_plan
     from production_workspace import processes
 
 FORMAT = 'production-ci-plan/v1'
-PLAN_PATH = '.ci/package.json'
+# Original singleton generators on main. Bind storage to the product parent,
+# independently of the payload format or the presence of either plan.
+OLD_GENERATORS = frozenset({
+    '2b4c9b3015af5484faba26aae505567cdbbe91db', '5823f882b38cef29fb9dfaa74d4e405e8d2416c3',
+    '5918eebe8eee7583daf531c8ebf39f16ed2d35a0', 'a5ab650f6d36de03d9b926628a07f9bec7937b83',
+})
 ID = re.compile(r'pz-[a-z0-9][a-z0-9-]{0,59}')
 RUNTIME = 'game/data/registry.json'
 
 
 def product_branch(job):
     return 'content/integrate-' + job
+
+
+def product_path(repository, job):
+    return ci_plan.plan_path(repository, product_branch(job))
+
+
+def original_path(git, parent, repository, job):
+    entry = git('--no-replace-objects', 'ls-tree', '-z', parent, '--', 'tools/ci_production_plan.py')
+    if entry.startswith(b'100644 blob ') and entry.split()[2].decode() in OLD_GENERATORS:
+        return ci_plan.LEGACY
+    return product_path(repository, job)
+
+
+def prepare_plan(git, base, repository, job, raw):
+    path = product_path(repository, job)
+    ci_plan.inventory(git, base, addition=(path, raw))
+    return path
 
 
 def changed_metadata(base, head, *, root):
@@ -67,7 +91,7 @@ def registry_additions(before, after, job, format_name, tables):
     return additions
 
 
-def validate(plan, changes, branch, read):
+def validate(plan, changes, branch, read, *, repository, historical=False):
     job = plan.get('puzzle_id')
     expected = package(job)
     if (plan.keys() != expected.keys() or any(
@@ -83,11 +107,21 @@ def validate(plan, changes, branch, read):
     record = puzzle_record.decode(read(record_path, raw=True), job)
     definition = f'data/content/{job}.json'
     reveal = runtime.get('reveal')
+    from tools.puzzle_production import authoring_info as notes, current_content
+    from tools import work_refs
+    if record["format"] == puzzle_record.FORMAT and not historical and repository != work_refs.TEST_REPO:
+        if job != notes.PRIOR[0] or record["reveal"]["asset"]["sha256"] != notes.PRIOR_REVEAL:
+            raise ValueError("New production requires a reviewed German note")
     if (record["save_slot"] != job or record["definition"]["file"] != "game/"+definition or
             reveal not in (f"art/content/{job}.png", f"art/content/{job}.svg")):
         raise ValueError("Record or runtime does not match the new puzzle")
     catalog = categories.validate(read(categories.PATH))
     puzzle_record.validate(record, job, read("game/"+definition, raw=True), category_catalog=catalog)
+    puzzle_record.initial_info(record, catalog)
+    if record["format"] == puzzle_record.INFO_FORMAT or job == notes.PRIOR[0]:
+        path = "game/" + reveal
+        if current_content.ref(path, read(path, raw=True)) != record["reveal"]["asset"]:
+            raise ValueError("Wrong initial reveal bytes")
     if puzzle_record.runtime_row(record) != runtime:
         raise ValueError("Record projection does not match the new runtime row")
     new_runtime = read(RUNTIME)
@@ -113,8 +147,11 @@ def validate(plan, changes, branch, read):
         raise ValueError('Background projection differs')
     expected_changes = dict.fromkeys(additions, ('000000', '100644', 'A'))
     expected_changes[RUNTIME] = ('100644', '100644', 'M')
-    expected_changes[PLAN_PATH] = ('100644', '100644', 'M') if changes.get(PLAN_PATH, ())[:1] == ('100644',) else (
-        '000000', '100644', 'A')
+    if historical:
+        expected_changes[ci_plan.LEGACY] = (('100644', '100644', 'M')
+                                           if changes.get(ci_plan.LEGACY, ())[:1] == ('100644',) else ci_plan.ADD)
+    else:
+        expected_changes[product_path(repository, job)] = ci_plan.ADD
     if changes != expected_changes:
         extra = changes.keys() - expected_changes.keys()
         missing = expected_changes.keys() - changes.keys()
@@ -128,17 +165,33 @@ def main():
     parser.add_argument('job')
     args = parser.parse_args()
     plan = package(args.job)
-    branch = subprocess.check_output(['git', 'branch', '--show-current'], text=True).strip()
+    def git(*args):
+        return subprocess.check_output(['git', *args])
+
+    branch = git('branch', '--show-current').decode().removesuffix('\n')
     if branch != product_branch(args.job):
         parser.error('Run on ' + product_branch(args.job))
-    # Use an explicit binary write for identical UTF-8/LF bytes on Windows and Linux.
-    path = Path(PLAN_PATH)
-    prior = subprocess.run(['git', 'show', 'HEAD:' + PLAN_PATH], capture_output=True)
+    url = git('remote', 'get-url', '--push', '--all', 'origin').decode().removesuffix('\n')
+    match = re.fullmatch(r'(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?', url)
+    if not match:
+        parser.error('Expected one GitHub origin for the product branch')
     raw = (json_value(plan) + '\n').encode()
-    if path.is_symlink() or path.exists() and path.read_bytes().replace(b'\r\n', b'\n') not in (raw, prior.stdout):
-        parser.error('Uncommitted package plan exists')
-    path.parent.mkdir(exist_ok=True)
-    path.write_bytes(raw)
+    name = prepare_plan(git, 'HEAD', match[1], args.job, raw)
+    path = Path(name)
+    staged = git('ls-files', '--stage', '-z', '--', name)
+    oid = subprocess.check_output(['git', 'hash-object', '--stdin'], input=raw).decode().strip()
+    if staged and staged != f'100644 {oid} 0\t{name}\0'.encode():
+        parser.error('Foreign staged package plan')
+    if any(p.is_symlink() or getattr(p, 'is_junction', lambda: False)() for p in (path, *path.parents)):
+        parser.error('Indirect package plan path')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open('xb') as stream:
+            stream.write(raw)
+    except FileExistsError:
+        if not path.is_file() or path.read_bytes() != raw:
+            parser.error('Uncommitted package plan exists')
+    print(name)
 
 
 if __name__ == '__main__':

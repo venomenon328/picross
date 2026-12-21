@@ -7,13 +7,11 @@ var preview: Miniature
 
 func _ready() -> void:
 	action_id = "catalog-recent"
-	tooltip_text = "Zuletzt bearbeitetes Rätsel fortsetzen"
-	accessibility_name = tooltip_text
+	# Bound by present() before the tile becomes interactive.
 	paper_transparent = true
 	super._ready()
-	for title: String in ["Zuletzt bearbeitetes Rätsel fortsetzen", ""]:
+	for index: int in range(2):
 		var item := Label.new()
-		item.text = title
 		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		add_child(item)
@@ -24,8 +22,12 @@ func _ready() -> void:
 	add_child(preview)
 	resized.connect(layout)
 
-func present(item) -> void:
-	detail.text = item.neutral_title()
+func present(item, words) -> void:
+	caption.text = words.resolve("recent.open")
+	detail.text = words.sheet(item)
+	tooltip_text = caption.text
+	accessibility_name = caption.text
+	accessibility_description = detail.text
 	preview.cells = item.player.cells.duplicate()
 	preview.width = item.player.width
 	preview.height = item.player.height

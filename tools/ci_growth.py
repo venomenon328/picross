@@ -101,14 +101,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', required=True)
     parser.add_argument('--head', required=True)
+    parser.add_argument('--tested-checkout', help='Required test merge SHA for pull requests')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
+    tested = args.head
+    if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
+        from ci_modular import event_payload, verified_pr
+        if (args.base, args.head, args.tested_checkout) != verified_pr(event_payload(), root=Path.cwd()):
+            raise ValueError('Growth coordinates differ from the original PR event')
+        tested = args.tested_checkout
+        os.environ['GIT_NO_REPLACE_OBJECTS'] = '1'
+    elif args.tested_checkout is not None and args.tested_checkout != args.head:
+        raise ValueError('Only a PR may compare a separate test merge')
     remote = {'repository': os.environ['GITHUB_REPOSITORY'], 'token': os.environ['GH_TOKEN']} if os.environ.get('GITHUB_ACTIONS') == 'true' else {}
-    result = compare(tree(args.base, **remote), tree(args.head, **remote))
+    result = compare(tree(args.base, **remote), tree(tested, **remote))
     if remote:
         from work_ref_check import check
         result['outgoing_commits'] = check(args.base, args.head)
-    result.update(base_commit=args.base, source_head=args.head)
+    result.update(base_commit=args.base, source_head=args.head, tested_checkout=tested)
     args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(result, sort_keys=True))
 

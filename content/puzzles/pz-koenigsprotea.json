@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-koenigsprotea",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-koenigsprotea",
+        "image": {
+          "bytes": 2269866,
+          "file": "game/art/content/pz-koenigsprotea.png",
+          "sha256": "e6a1a3cec05a452a041e8cbb46f8a1fe1268cdcf152149e7a9b805a519e04221"
+        },
+        "name": "Königsprotea",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-koenigsprotea",
+      "kind": "fact",
+      "revision": "8c41af81dad4ae47bf1023e1bbd79d8cc7a27b4c7bf0a6e18b6f47bf15c8e591",
+      "sources": [
+        {
+          "claim": "Südafrikas Nationalblume, Hochblätter und Namensbezug zum Cricket",
+          "locator": "https://www.kew.org/read-and-watch/national-flowers-at-kew-gardens",
+          "title": "5 beautiful national flowers growing at Kew | Kew"
+        }
+      ],
+      "version": "d26bb2ff677045123ae42f7b9c9a969536d64a7a97f3a2c0265679d1267d4c88"
+    },
+    "player": {
+      "id": "pz-koenigsprotea",
+      "revision": "8c41af81dad4ae47bf1023e1bbd79d8cc7a27b4c7bf0a6e18b6f47bf15c8e591",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-koenigsprotea.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei der Königsprotea spielen die Blätter eine überzeugende Rolle als Blütenblätter. Die großen rosa Spitzen rundherum sind besonders geformte Hochblätter. Die eigentlichen Blüten sitzen dicht gedrängt in der Mitte. In Südafrika hat die Nationalblume sogar eine sportliche Seite. Die Cricketnationalmannschaft des Landes ist auch unter dem Spitznamen „The Proteas“ bekannt.",
+        "variables": []
+      },
+      "version": "d26bb2ff677045123ae42f7b9c9a969536d64a7a97f3a2c0265679d1267d4c88"
+    }
+  },
   "mode": "color",
   "name": "Königsprotea",
   "reveal": {

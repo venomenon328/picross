@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Picross-Projekts
+changes: Unveränderte Original-PNG-Datei
+source: Native Einzelgenerierung in ChatGPT/Codex für dieses Motiv
+usage_basis: Auftragsbezogen neu generierter Output; Nutzungsgrundlage gemäß OpenAI-Nutzungsbedingungen (Output), soweit rechtlich zulässig: https://openai.com/policies/eu-terms-of-use/. Keine Fremdbildvorlage.

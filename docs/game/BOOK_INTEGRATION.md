@@ -81,6 +81,15 @@ bleibt eben. Dieser Sicherheitsrand verkleinert keine funktionalen Budgets.
 
 ### NAV-A · Kopf und Katalogfuß
 
+Use the [catalogue](../../game/ui/catalog_text.gd) open actions throughout the book.
+[Settings](../../game/ui/settings_text.gd) supplies whole current-view and return
+messages. Update tooltips and accessible names together at creation, language
+change and layout. The return destination follows the visit origin, including
+the puzzle after completion. Preserve section, focus and both scroll positions
+within the new bounds. On return from help, focus the fixed settings icon
+if focusing the scale selector would scroll the reader back up. Illustrated titles and their fallback labels stay separate.
+The German wording below remains binding.
+
 Auf der sicheren sichtbaren Papierseite steht eine ortsfeste Kopfgruppe:
 
 | Ansicht | Gruppe und Lage |
@@ -111,13 +120,20 @@ Karteninhalt folgen CATALOG_PRESENTATION; Filter-/Sortierreihenfolge folgt
 CATALOG_SORTING. Nur echte Seitenwechsel animieren. Unveränderte Ziele oder
 Randbefehle bewegen nichts.
 
-| Route | Dauer | Gebundene Darstellung |
-| --- | ---: | --- |
-| Katalogseite wechseln | 0,85 s | Vorwärts rechts→links, rückwärts umgekehrt. Ziel beginnt mit beiden Offsets null; Abbruch erhält beide Quellwerte. |
-| Neues, begonnenes oder gelöstes Rätsel öffnen | 3,0 s | Drei getrennte Blätter nach links; Kamera fährt im zweiten Teil nah auf die rechte Rätselseite. Zusätzliche Blätter bleiben neutral. Ungelöste Ziele zeigen die Arbeit, gelöste den stabilen Abschluss in Bildansicht. |
-| Arbeit/stabiler Abschluss → Katalog | 1,8 s | Herauszoomen mit drei Blättern links→rechts; Quellsnapshot enthält aktuelle Bearbeitung. |
-| Katalog/Arbeit → Information oder zurück | 0,85 s | Ein Blatt; nah links für Einstellungen, nah rechts für Hilfe, weit mittig für Katalog. |
-| Einstellungen ↔ Hilfe | 0,65 s | Reiner Kamerapan zwischen den beiden nahen Seiten. |
+Bind the duration to the accepted route before the first capture await. The
+[local choice](DISPLAY_SETTINGS.md#book-transitions) applies to the next
+accepted request, including resume and a queued page when it actually starts.
+Advance the same curves by elapsed motion time divided by the bound duration.
+Preparation, capture, input release and the independent completion reveal keep
+their own timing.
+
+| Route | Normal | Short | Gebundene Darstellung |
+| --- | ---: | ---: | --- |
+| Katalogseite wechseln | 0,85 s | 0,40 s | Vorwärts rechts→links, rückwärts umgekehrt. Ziel beginnt mit beiden Offsets null; Abbruch erhält beide Quellwerte. |
+| Neues, begonnenes oder gelöstes Rätsel öffnen | 3,0 s | 1,20 s | Drei getrennte Blätter nach links; Kamera fährt im zweiten Teil nah auf die rechte Rätselseite. Zusätzliche Blätter bleiben neutral. Ungelöste Ziele zeigen die Arbeit, gelöste den stabilen Abschluss in Bildansicht. |
+| Arbeit/stabiler Abschluss → Katalog | 1,8 s | 0,75 s | Herauszoomen mit drei Blättern links→rechts; Quellsnapshot enthält aktuelle Bearbeitung. |
+| Katalog/Arbeit → Information oder zurück | 0,85 s | 0,85 s | Ein Blatt; nah links für Einstellungen, nah rechts für Hilfe, weit mittig für Katalog. |
+| Einstellungen ↔ Hilfe | 0,65 s | 0,65 s | Reiner Kamerapan zwischen den beiden nahen Seiten. |
 
 Smoothstep verbindet gebundene Endlagen ohne Overshoot. Schrift wird nie
 gespiegelt. Die Arbeitskamera zeigt obere Buchkante, Deckel und Seitenblock;
@@ -244,6 +260,22 @@ Geänderter Bestand und Verlassen entwerten die Bindung.
 | Normales Ende | Gebundenes Ziel; Releasebarriere bleibt bis zum Loslassen bestehen. |
 | Beenden | Generation entwerten und Ressourcen lösen, anschließend Pflichtflush/Schließvertrag ausführen. |
 
+**Attempt time.** A pending or running motion pauses a bound attempt clock with
+`TRANSITION`. The worksheet becomes playable only after the motion has settled on
+it and its release barrier has ended. Catalog, information sections, focus and
+quit map as in [P1 attempt time events](PROTOTYPE_P1.md#attempt-time-events).
+Each motion boundary updates the clock immediately.
+
+**Attempt time saving.** For an isolated v6 profile the page owns one writer and
+polls it on every frame, also without input. Catalog, information, sheet,
+profile, card reset and both quit paths first stop the clock, end gestures and
+flush. They start their motion only after a confirmed or untouched state; a
+pending or failed save refuses the motion without waiting, and the clock counts
+again once the sheet is usable. A refusal for the publication the boundary
+made itself keeps the stop until the next sheet input; see the P1 navigation
+order. A motion's presentation never writes. Order,
+retry and loss window: [P1 book save coordination](PROTOTYPE_P1.md#book-save-coordination).
+
 Erzwungene Zielstabilisierung wartet nicht auf einen noch ungeladenen Hintergrund.
 Bereits publizierte Hintergründe bleiben erhalten; für noch nicht publizierte
 Besuche gilt die Bereitschafts-/Auslassentscheidung bei Stabilisierung aus
@@ -279,16 +311,33 @@ Kontoaktion zurück.
 Ressourcen, optische Zentrierung, Titelvorrang und Fallbacks stehen ausschließlich
 in [VIEW_TITLE_ART](VIEW_TITLE_ART.md). Navigation folgt NAV-A oben; historische
 untere Informationsbuttons werden nicht zusätzlich gezeichnet.
+Beim Start und beim Sprachwechsel erhalten auch verdeckte Seiten ihren
+aktuellen Schriftzug samt Hülle, Namen und Ersatzlabel vor der nächsten
+Buchaufnahme. Der Wechsel erhält Controls, Lesestelle, Kapitel und Rückweg.
+Der Blatttitel der Partie bleibt Text.
 
 ## Spielerhilfe · HIL-1 / #500
 
 Der gemeinsame `help_panel` enthält vier direkt anwählbare Kapitel, kurze
-Absätze und passive Lehrdiagramme aus `ui/help_panel.gd`, `help_examples.gd`
+Absätze und passive Lehrdiagramme aus `ui/help_panel.gd`, `help_text.gd`, `help_examples.gd`
 und `help_example.gd`. Die rechte eigene Scroll-/Clipfläche, Papier-/Falzränder,
 obere Rücknavigation und der Meldungsraum aus `information.gd` bleiben Grundlage.
 Ein neuer Informationsbesuch setzt Hilfe auf Spielprinzip zurück. Die Kapitelwahl
 zeigt dessen Anfang; ein Pan zu Einstellungen und zurück erhält Kapitel und
 Scrollstand. Das ist transienter Besuchskontext, kein Saveformat oder neue Option.
+
+**Localised help.** [HelpText](../../game/ui/help_text.gd) owns German copy and
+the ordered teaching blocks. [Bundled resources](../tools/I18N_MODEL.md#bundled-text)
+supply the English text. The language preference alone controls availability.
+Refresh the existing tabs, accessible names, tooltips and labels in all chapters
+on a language change. Recompute font advances, wrapping, tab and underline widths
+and scroll limits even at the same viewport and scale. Preserve the active
+chapter, its independently focused tab and the top visible block with the
+relative offset within it, clamped to the available range. Leave focus on
+settings until the return pan. Restore the reading position after container
+layout and before capturing help. A new selection or visit cancels pending
+restoration. The illustrated title, outer navigation and active puzzle hints
+are separate from the four chapters.
 
 **HIL-REG-A / #548:** Die vier Kapitelzugänge stehen außerhalb des Artikelclips
 in einem festen, linksbündigen Register. Bei ausreichend gemessener Papierbreite
@@ -331,6 +380,19 @@ Anmeldung im selben Profil erhält das bisherige Rückziel. Eine laufende
 Kontoaktion lässt sich abwarten. Ein ausgegebener Wiederherstellungscode bleibt
 bis zum bewussten Schließen erreichbar.
 
+Refresh [account messages](SAVE_SYNC.md#account-messages) in place on language changes. Invalidate both the status and profile choice caches, retaining unchanged buttons and their bindings. Update accessible names, form labels, copy result, open confirmation, catalogue header, save retry and exit feedback. Preserve focus, selection, masked input, issued code visibility and modal locks. Loading or switching [bundled text](../tools/I18N_MODEL.md#bundled-text) must never submit a form or trigger a sync.
+
+## Live play text
+
+Use [PlayText](../../game/ui/play_text.gd) for the neutral worksheet heading,
+tools, feedback and confirmations. Resolve visible and hidden pages at startup
+and on language changes. Discard stale page captures. Refresh open dialogs
+without confirming or retargeting them. After the slot and completion check, use the [current motif name](../tools/I18N_MODEL.md#offline-previews) for the completion caption and its accessible name. Refresh on both views, language changes behind settings, layout and reopening. Insert the same literal in confirmations only when earned for the dialog's own ID. Keep the worksheet and resume text neutral. Distinguish
+a guest reset from a new account attempt that preserves the best result.
+Adopting a backup replaces the damaged primary. Renewing a backup copies the
+valid primary. Keep diagnostic detail internal and marker, slot and sync retries
+separate. A language change alone leaves play, history and saves untouched.
+
 ## Speicher- und Fehlergrenzen
 
 Vor einer Zielanimation werden gültige Ziel-ID und nötiger Flush geprüft.
@@ -370,5 +432,26 @@ Normquelle oder dauerhafte Prüfpflicht. Aktuelle Prüfungen folgen dem
 
 Die vierte Reihe der rechten Toolbox zeigt Fehlerprüfung und Feldaufdeckung samt
 Restvorrat. Eine abgeschlossene Prüfung kennzeichnet die momentanen Fehler. Die
-nächste bestätigte Bearbeitung entfernt die Kennzeichnung. Der Abschluss nennt
-die Sterne des Versuchs und die dauerhaft beste Wertung.
+nächste bestätigte Bearbeitung entfernt die Kennzeichnung.
+
+## Completion ratings
+
+Approved target: [STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
+The completion view shows the current attempt and lasting best rating as
+separate rows of [HZ-D05-S stars](HAND_DRAWN_UI.md#hz-d05-s--performance-stars).
+Localize both role labels (German defaults “Dieser Versuch” and “Bestleistung”)
+and their accessible ratings. Keep the current attempt's stars larger than the
+best-rating row. Update both drawn view labels and the selected view description
+in place without replaying the reveal or recording a new result.
+
+Use the existing validated attempt/completion basis and best-performance values
+from [P1](PROTOTYPE_P1.md); a worse attempt may show one earned star while the
+best row still shows three. Without a valid completion rating basis, keep the
+rating presentation hidden. Do not infer a rating from completion alone or
+discard valid normalized values solely because a save is older.
+
+Integrate both rows in the normal book capture hierarchy without covering the
+motif title, Bild/Raster switch, reset or proportional image/raster area. Both
+stable views, reopening a solved sheet, refresh, resize and UI100/UI125 preserve
+the same rating and hierarchy. Drawing and view changes neither recompute
+performance nor change session/save state or restart the reveal.

@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Kontextzeichnung im Auftrag des Nutzers
+changes: Originaldatei unverändert. Fertige Profil-PNG als deterministische HG31-Ableitung der ganzen Leinwand.
+source: Native Bildgenerierung in der laufenden Codex-Sitzung, eigenständige Kontextzeichnung.
+usage_basis: Auftragsbezogen generierter Output zur Nutzung im Picross-Projekt gemäß OpenAI-Nutzungsbedingungen.

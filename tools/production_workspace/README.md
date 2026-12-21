@@ -18,16 +18,21 @@ Unter „Einstellungen für Google Drive“ einmal die private Stammordner-ID un
 zugehörigen synchronisierten Windows-Ordner speichern. Im Produktionsbereich
 das Motiv beschreiben oder die gewünschte Variante wählen. Bei ChatGPT-Bildarbeit
 „Auftrag starten und kopieren“ wählen und den Auftrag im Chat senden. Eine
-ausgewählte Referenzdatei dort anhängen. Die Werkstatt zeigt den Empfang bis
+ausgewählte Referenzdatei dort separat anhängen. Nach dem Wiederöffnen kennt
+die Werkstatt den Dateinamen. Wähle die Datei für die Byteprüfung erneut aus.
+Die Werkstatt zeigt den Empfang bis
 zur bestätigten Veröffentlichung. Dort den neuen Arbeitsstand öffnen oder einen
 angezeigten Bereinigungsrest fortsetzen.
 
 Für die lokale Endabnahme in Schritt 5 gilt die gewählte Anmeldung für Git
 und GitHub gemeinsam. „GitHub-CLI-Anmeldung“ verwendet die aktive Anmeldung
-für github.com. „Umgebungstoken“ verwendet GH_TOKEN oder GITHUB_TOKEN vom
+für github.com und ist bei einem neuen Profil voreingestellt. „Umgebungstoken“ verwendet GH_TOKEN oder GITHUB_TOKEN vom
 Programmstart. Nach Änderung eines Windows-Tokens die Werkstatt vollständig
 neu starten. Die Auswahl bleibt für neue Aufträge im selben Browserprofil
-unter derselben lokalen Adresse gespeichert.
+unter derselben lokalen Adresse gespeichert. Fehlt der Zugang, prüfe die
+gewählte Anmeldung. PW wechselt sie nicht selbst. Wähle direkt am Schlussauftrag
+zwischen Draft-PR und Integration nach erfüllten Pflichtgates. Ein laufender
+Auftrag behält seinen Umfang auch beim Fortsetzen.
 
 Bei einem neuen Halt zeigt das Integrationsprotokoll die betroffene Teilphase,
 die letzte Bestätigung und den nächsten Bedienungsschritt. Unter „Technische
@@ -224,6 +229,14 @@ python -m tools.production_workspace.build_launcher
 
 Der Regressionstest vergleicht die eingebetteten Bytes mit den Quellen.
 
+## Deutsch und Englisch am Motiv
+
+1. Öffne **DE / EN · Texte** beim Briefing oder am aktuellen Motiv. Trage den deutschen Namen getrennt vom Bildwunsch ein. **Privat speichern** sichert den Text in diesem Profil. Offene Eingaben bleiben nur im Tab. Vor Schritt 1 gibt es noch keinen Übersetzungsauftrag.
+2. Lass beim ersten Codex-Auftrag die Auftragskennung im Briefing stehen. Bestätige beim Empfang den veröffentlichten Arbeitsstand. Prüfe Kennung, Produktions-ID, Bild und beide Fassungen, bevor du den lokalen Entwurf zuordnest. Ein gleicher Titel genügt nie. Bei einer Sperre lies die Texte und setze den ursprünglichen Empfang fort.
+3. Bearbeite den deutschen Spielertext mit Art, Belegen und Ausnahmegrund. Warte auf die Veröffentlichung. Für einen gesperrten Namen nutze die gebundene Korrektur. Vor Schritt 5 prüfe das tatsächliche Bild, den Namen, die Kategorie und alle Aussagen erneut. Bestätige die aktuelle Fassung auch vor dem Kopieren. Englisch ist freiwillig.
+4. Speichere englische Vorschläge privat. Für eine KI-Hilfe kopiere nur den Auftrag des gewählten Feldes. Prüfe die Antwort und korrigiere oder verwerfe sie. Vergleiche bei Änderungen zuerst beide Fassungen. Markiere gespeicherte Felder und wähle **Auswahl exportieren**.
+5. Unter **Private Texte** findest du gespeicherte Originale auch nach Produktionsende. Lade bei Bedarf dieselbe Übergabe erneut herunter. Füge die Bestätigung aus dem PE ein oder brich die Übergabe bewusst ab. Erst dann kannst du das Original nach Prüfung löschen. Entferne heruntergeladene Kopien separat.
+
 ## Bedienung und Quellenstatus
 
 Neben der Hauptaktion wählst du ChatGPT oder Codex. Die Werkstatt merkt
@@ -248,6 +261,12 @@ Sende den kopierten ChatGPT-Auftrag in einem neuen Chat. Setze nach einer
 Unterbrechung am zuletzt gesichert veröffentlichten Stand an. Offene
 Eingaben, Wahlen und der Umfang eines Schlussauftrags bleiben beim
 Ausführungswechsel erhalten.
+Im Atelier stehen die Abschlussbilder nebeneinander. Öffne die Großansicht und
+kehre mit Escape zur Karte zurück. „Wählen“ merkt eine Variante vor. Prüfe beim
+Kopierknopf, welche Angaben mitgehen. „Zurück zur Auswahl“ führt zur Karte.
+„Fortsetzen“ nimmt die Wahl und zusätzliche Wünsche in Schritt 2 mit.
+„Arbeit wieder aufnehmen“ bleibt bei Schritt 1 und übernimmt dort nur geänderte
+Rastervorgaben. Beim Zurückwechseln sind die übrigen Angaben wieder verfügbar.
 Die Wiederaufnahme veröffentlicht noch offene Arbeit derselben Phase. Eine
 vorgemerkte Wahl oder Befundänderung wird dabei nicht abgesendet. Bereits
 veröffentlichte Hintergründe werden mit Codex lokal und mit ChatGPT über
@@ -259,6 +278,9 @@ leer. Nach „Auftrag starten und kopieren“ sind Vorschau und Kopie an den
 gespeicherten Auftrag gebunden. Erneutes Kopieren und Neustart verwenden
 denselben Text, auch wenn er vor einem Programmupdate erzeugt wurde. Neue
 Vorlagen und geänderte Einstellungen gelten erst für einen neu gestarteten Auftrag.
+Bei „Ausgang unklar“ wähle „Originalbeleg prüfen“. Warte auf die Bestätigung
+für genau diesen Auftrag. Nach bestätigter Veröffentlichung mit Rest bleibt
+„Bereinigung fortsetzen“. Bei verweigerter Kopie den markierten Text manuell kopieren.
 
 Reguläre Aufträge lesen aktuelle Regeln aus main und Produktionsdaten aus dem
 festen Recordlink. Ein aktivierter ChatGPT-Bildauftrag bindet dagegen auch seine
@@ -319,8 +341,17 @@ verwenden; Breite und Höhe haben eigene Aufhebungswahlen. Die andere Achse blei
 wirksam. Aufheben hat Vorrang vor dem jeweiligen Feld. Leeren oder „Offen“ allein
 sperrt den Auftrag, solange dadurch eine bestehende Vorgabe entfallen würde.
 Freigegebene Korridore werden über die Korrektur erneut zur Entscheidung vorgelegt.
-Job-, Revisions-, Quellwechsel und „Neueren Stand laden“ verwerfen ungesendete
-Absichten; ein bloßer Refresh erhält sie. Entwurfswerte überlagern keine Gitdaten.
+Eine Suche und das Öffnen derselben Quelle erhalten die Eingaben, auch bei
+ausdrücklicher Quellwahl zum Entfernen. Bei einem Wechsel zeigt PW die
+betroffenen Vormerkungen. Abbrechen erhält sie. Vergleiche ältere deutsche
+Eingaben samt Belegen mit der aktuellen Quelle vor der Übertragung.
+
+„Verwerfen rückgängig“ stellt den zuletzt verworfenen Motivtext wieder her.
+In der Redaktion macht „Rückgängig“ das Übernehmen eines Vorschlags oder das
+Verwerfen der Eingaben samt Belegen und Begründung einmal rückgängig.
+Das geht im selben Tab bis zur nächsten Bearbeitung, Speicherung oder
+zum Wechsel. Bei der Rückkehr von Monochrom zu Farbig kannst du die vorherige
+Farbzahl ausdrücklich wieder einsetzen oder ohne sie weiterarbeiten.
 
 System/Hell/Dunkel verwendet ausschließlich die bestehende Browserwahl `pw-theme`.
 „System“ bleibt gespeichert und folgt der Systemdarstellung. Reload und ein

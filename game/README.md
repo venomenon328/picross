@@ -24,9 +24,18 @@ Betrifft der Fehler allein den Fortsetzen-Merker, lässt sich dieser im Katalog
 erneut speichern.
 
 **Buchintegration B-B / #493, #498:** Windows und Web starten den regulären
-Rätselkatalog als räumliches Buch. Kurzes Blättern
-dauert 0,85 Sekunden; drei einzelne Blätter führen in insgesamt drei Sekunden
-zur großen rechten Arbeitsseite mit Bindung links. Überarbeitete Papiertextur,
+Rätselkatalog als räumliches Buch. Unter **Einstellungen → Anzeige → Buchbewegung**
+(**Settings → Display → Book transitions**) wählst du **Normal** oder **Kurz**.
+Beim Öffnen und Fortsetzen führen drei Blätter zur rechten Rätselseite.
+Die Bewegung dauert normalerweise 3 Sekunden, mit **Kurz** 1,2 Sekunden.
+Die Rückkehr zum Katalog dauert 1,8 oder 0,75 Sekunden, das Blättern im Katalog
+0,85 oder 0,4 Sekunden. Die Vorbereitung der Seiten kommt jeweils dazu.
+Hilfe, Einstellungen und die Enthüllung des Bilds behalten ihr Tempo.
+
+Die Wahl gilt ab dem nächsten Wechsel und bleibt auf diesem Gerät für Gast und
+Konto erhalten. Warte im selben Browserprofil auf der gleichen Website auf die
+Speicherbestätigung. Bei einem Fehler kannst du die Speicherung wiederholen.
+Überarbeitete Papiertextur,
 sichtbare Buchkante, ruhende Wölbung und transparente Controls erhalten die
 Arbeitsbudgets. N03 revidiert Leder-/Randanschlüsse sowie Hover und leere
 Tooltips bei erhaltenen sinnvollen Hilfen. N04 ergänzt ein eigenes Tischbild,
@@ -36,7 +45,7 @@ Beim Blättern kannst du den nächsten Wechsel vormerken, sobald der Zielpfeil
 vollständig frei liegt. Drücke und löse den Pfeil einmal. Beide Pfeile zeigen
 die Sperre, bis das Buch den vorgemerkten Wechsel beginnt. Escape verwirft die
 Vormerkung und bringt dich während der Bewegung zur Ausgangsseite zurück.
-Der linke Pfeil im rechten Arbeitskopf führt in 1,8 Sekunden zum vorherigen
+Der linke Pfeil im rechten Arbeitskopf führt zum vorherigen
 Katalogkontext mit beiden Scrollständen zurück. Daneben öffnen Zahnrad und Fragezeichen
 Einstellungen links beziehungsweise Hilfe rechts in naher Ansicht. Zwischen
 beiden Seiten wird nur gepannt; der Rückpfeil oben rechts führt zum ursprünglichen
@@ -136,7 +145,8 @@ Die Entwicklungsfassung enthält die [Kategorienprojektion nach KAT-1](../docs/g
 
 Direkt neben der Kategorie steht „Sortieren nach“: Kategorie, Größe,
 Schwierigkeit oder Hinzugefügt. Der Pfeil wechselt auf- und absteigend.
-Kategorie folgt der redaktionellen Reihenfolge, Größe der Zellanzahl. Bei einem
+Kategorie sortiert nach dem angezeigten Namen (A–Z oder Z–A), Größe nach der
+Zellanzahl. Die Kategorienauswahl bleibt nach „Alle Rätsel“ immer alphabetisch. Bei einem
 neuen Kriterium beginnt die Richtung aufsteigend; „Hinzugefügt“ zeigt zuerst die
 neuesten Rätsel. Ohne Datum oder Einstufung steht ein Blatt immer hinten.
 Gleichstände behalten ihre feste Blattreihenfolge; Blattnummern ändern sich nicht.
@@ -283,17 +293,20 @@ Feldname und Auswahl stehen nebeneinander. Die rahmenlosen Fragezeichen bei
 **Fenstergröße** und **Rätselansicht** öffnen beim Darüberfahren oder per
 Tastaturfokus eine Erklärung. Die Fenstergrößenhilfe bleibt auch im Vollbild
 erreichbar. **UI-Skalierung** bietet **100 %** und **125 %** für die laufende Sitzung.
-Anzeigemodus und UI-Skalierung nutzen ohne Fragezeichen die volle Zeilenbreite.
+Anzeigemodus, Sprache, UI-Skalierung und Buchbewegung nutzen ohne Fragezeichen die volle Zeilenbreite.
+Unter **Anzeige → Sprache** (Display → Language) kannst du jederzeit **Deutsch**,
+**English (UK)**, **English (US)** oder **Español** wählen, auch als Gast ohne offenes Rätsel. Ohne gültige gespeicherte
+Wahl startet das Spiel auf britischem Englisch. Eine frühere Wahl von Englisch gilt als **English (UK)**. Deutsch bleibt erhalten, wenn du es gewählt hast.
+Die Auswahl gilt sofort für Gäste und Spielkonten im selben Windows-Benutzerprofil
+bzw. Browserprofil auf derselben Website. Auch eine erneute Wahl von **English (UK)** speichert
+diese Sprache. Warte im Browser auf die Speicherbestätigung. Bei einem Fehler wähle
+**Sprachwahl erneut speichern** oder **Retry saving language choice**.
 Die drei großen Seitentitel **Rätselkatalog**, **Hilfe** und **Einstellungen** sind
 offen schraffierte Graphit-Schriftzugbilder der freigegebenen V2-rev1-Familie; die Einstellungsgruppen behalten ihre
 Bakso-Überschriften. Die Titel stehen fest über dem scrollbaren Inhalt.
 Der **Rückpfeil oben rechts** auf Einstellungen und Hilfe kehrt zum Besuchsursprung
 zurück. Tooltip und Zugänglichkeitsname erläutern das jeweilige Katalog-/Rätselziel.
-Daneben stehen **Zahnrad** und **?** fest am Kopf der sichtbaren Papierseite,
-auch auf der linken Einstellungsseite. Ein Doppelrahmen kennzeichnet die offene
-Ansicht. Ein Klick darauf erhält Kapitel und Lesestelle. Im Katalog steht ein
-handgezeichnetes **X** rechts neben Zahnrad und Hilfe. Tooltip und zugänglicher Name
-lauten **Beenden**.
+Im Katalog steht das **X** für **Beenden** rechts neben Zahnrad und Hilfe.
 Diese Zugänge funktionieren auch ohne laufendes Rätsel.
 Unten links blättert **←** die ganze Doppelseite zurück, unten rechts **→** weiter.
 Die separaten Worte **Seite n von m** stehen neben dem linken Pfeil. Die Tooltips
@@ -304,7 +317,7 @@ Bei knapper Höhe bleibt der Inhalt durch vertikales Scrollen erreichbar.
 Beenden steht im Katalog; auch das normale Fensterschließen sichert den Stand. Das deaktivierte Größenfeld
 zeigt im Vollbild die Desktopauflösung; im Fenster den gewählten Preset.
 
-Jede Änderung wird sofort für **15 Sekunden** ausprobiert. **Beibehalten** speichert;
+Jede Änderung von Anzeigemodus oder Fenstergröße wird für **15 Sekunden** ausprobiert. **Beibehalten** speichert;
 **Abbrechen**, Escape oder Ablauf stellt die vorherige funktionierende Anzeige wieder her.
 Alt-Tab bestätigt nichts. Bei nicht verfügbarem Modus oder verändertem Monitor hilft
 ein sichtbarer Fallback; er überschreibt die gespeicherte Auswahl erst nach ausdrücklicher
@@ -330,6 +343,9 @@ sind direkt erreichbar: **Spielprinzip**, **Farbige Rätsel**, **Bedienung** und
 **Lösungstipps**. Die Hilfe funktioniert auch ohne geöffnetes Rätsel. Sie erklärt
 Begriffe vor ihrer Verwendung und zeigt passive Beispiele mit denselben Zahlen,
 Stiftfüllungen, Rasterlinien und X wie das Spiel.
+Unter **Bedienung → Hilfen und Sterne** zeigt ein Beispiel, wie „Fehler prüfen“
+und „Feld aufdecken“ zusammen die Sterne für deinen Versuch bestimmen und
+wann sich deine Bestleistung verbessert.
 
 Die Beispiele zeigen eine vollständig bestimmte Siebenerzeile, ein schrittweises
 5×5-Lehrbild, die Überlappung eines Fünferblocks in sieben Feldern und den
@@ -339,8 +355,13 @@ vorhandenes Symbol und Wirkung; die Anzeigenlegende erklärt auch Hinweiszustän
 Leerlinienzeichen und Überlaufmarker. Diese Markierungen bestätigen keine Lösung.
 
 Jeder neue Besuch beginnt bei Spielprinzip, jede Kapitelwahl oben. Zwischen Hilfe
-und Einstellungen bleiben das Hilfekapitel und seine Lesestelle erhalten. Der
-Rückpfeil oben rechts führt zum gebundenen Katalog oder Rätsel zurück.
+und Einstellungen bleiben das Hilfekapitel und seine Lesestelle erhalten.
+Das Spiel enthält bereits englische Texte für Katalog, Kategorien, Sprachwahl,
+Spielerhilfe, Anzeige, Rätselansicht, Buchnavigation, Spielerkonto und Sync.
+Auch Fortsetzen, Arbeitsblatt, Wiederherstellung und Abschluss sind übersetzt.
+Verdiente Motivnamen sind ebenfalls übersetzt. Fehlt eine aktuelle Übersetzung, erscheint der deutsche Name.
+Der Webrahmen enthält die englischen und spanischen Lade-, Start- und Beendenmeldungen. Auch „Puzzle Catalogue“ (UK), „Puzzle Catalog“ (US), „Help“ und „Settings“ sind als Schriftzüge enthalten. Spanisch ist noch unvollständig; fehlende Texte erscheinen auf Deutsch.
+Die Sprache wechselst du über das Zahnrad.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 
 ## Bearbeiten und zurücknehmen
@@ -380,8 +401,8 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 - Radierer links neutralisiert alle Markierungen; rechts gilt die Kreuzregel.
   Rückgängig/Wiederholen stellt ganze Striche mit exakten Vorzuständen wieder her.
 - Bei Farbrätseln: Farbe über die unbeschrifteten Farbfelder in den Originalfarben wählen.
-  Eckmarkierungen zeigen die Auswahl; Status und Tooltip nennen die vorhandenen Farben 1 bis 8.
-  Ihre Ziffer wählt die Farbe. F aktiviert Füllen, R den Radierer. Strg+Z nimmt einen Strich zurück,
+  Eckmarkierungen zeigen die Auswahl; der Tooltip nennt den ungefähren Farbnamen und die Ziffertaste.
+  Die Tasten 1 bis 8 wählen die jeweiligen Farben. F aktiviert Füllen, R den Radierer. Strg+Z nimmt einen Strich zurück,
   Strg+Y oder Strg+Umschalt+Z wiederholt ihn. Strg+Linksklick übernimmt die Farbe einer
   sichtbaren Hinweiszahl oder einer eigenen Füllung und aktiviert Füllen.
   Farbwahl aktiviert Füllen, auch nach Radierer. Die frühere A–D-Beschriftung
@@ -398,7 +419,7 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 
 - Offene Hinweise bleiben kräftig. Eindeutig vollständig gesetzte Zahlen werden
   deutlich blasser; sind ihre Blöcke zusätzlich an beiden Enden abgegrenzt, bleibt
-  die Zahl gleich blass und erhält ein handschriftliches X über die ganze Zahl.
+  die Zahl gleich blass und erhält ein X über die ganze Zahl.
   X, echter Linienrand und direkt andere Füllfarbe begrenzen; unbekannte Nachbarn
   nicht. Beide Achsen und der vollständige Tooltip zeigen dieselben Zustände.
   „Erfüllte Hinweise markieren“ gilt für die Sitzung: Aus zeigt normale Zahlen,
@@ -484,11 +505,29 @@ nicht bearbeiten oder zoomen. Beide Ansichten bleiben vollständig sichtbar.
 Jeder neue Besuch beginnt mit Bild; Resize, UI-Skalierung, Fokusverlust und
 gewöhnliches Refresh erhalten die Auswahl. Umschalten speichert nichts.
 
+Mit **Lösungsweg** kannst du nach der Enthüllung oder beim erneuten Öffnen
+deine Züge ansehen. Die Schaltfläche erscheint, wenn für diesen Versuch ein
+gültiger Verlauf auf diesem Gerät vorliegt. **Ab lokalem Stand** bedeutet,
+dass die Wiedergabe bei einem übernommenen Spielstand beginnt.
+
+Jeder Strich, der Farbe setzt, ändert oder entfernt, zählt als ein Zug.
+X-Markierungen bleiben unsichtbar und zählen nicht als eigene Züge. **Pause** hält die Wiedergabe an.
+Ziehe den Regler zu einem Zug oder gehe mit **−** und **+** einen Zug zurück
+oder vor. Die Anzeige zeigt den aktuellen Zug und die Gesamtzahl. Auch am
+letzten Zug kannst du so stehen bleiben. Nach einem Fenster- oder Tabwechsel
+geht es mit **Fortsetzen** weiter. Am Ende, mit **Beenden** oder mit Esc
+kehrst du zur vorherigen Ansicht zurück. Dein Spielstand bleibt unverändert.
+
 Bereits gelöste Blätter öffnen direkt das fertige Bild. Fenster- oder UI-Größenänderung und Fokusverlust beenden eine laufende Enthüllung; sie wird danach nicht wiederholt. Bestätigtes Zurücksetzen unter dem Bild öffnet dasselbe Blatt leer. Abbrechen erhält den Stand und die gewählte Bild-/Rasteransicht. Der Reset einer Katalogkarte bleibt im Katalog. Nach erneutem Lösen läuft die Enthüllung wieder.
 
 Die früheren 100×100-Blätter werden nicht mehr angeboten.
 
 ## Entwicklung und technische Prüfung
+
+Der reguläre Windows- und Webbau erzeugt [Motivtexte](../docs/tools/I18N_MODEL.md#building-and-checking-earned-info) vor dem Import im isolierten Projekt. Ein direkter Start aus dem Quellbaum ohne dieses Paar liefert leere Texte. Für einen lokalen Vergleich im Repository `python -m tools.i18n_audit --pack <PCK-Pfad>` mit dem zugehörigen Stand ausführen.
+
+`earned_info(id)` prüft die Sitzung des aktuellen Profils wie beim verdienten Motivnamen. Vor dem Abschluss und bei defektem Slot bleibt das Ergebnis leer. Die Bestwertung erhält den Zugriff beim erneuten Spielen. Bei jedem Sprachwechsel gilt wieder die aktuelle deutsche Fassung, solange keine passende bestätigte Übersetzung vorliegt. Es gibt noch keine sichtbare Notiz.
+
 
 Regulärer Entwicklerstart im Repository-Root mit Godot Standard 4.7.2-stable:
 
@@ -570,7 +609,14 @@ Fassungsauswahl wird derzeit nicht angeboten. Im Katalog steht der Kontostatus
 
 Rechts unter Zoom befinden sich die zwei Hilfeaktionen. Die Zahl am Symbol
 zeigt die übrigen Einsätze dieses Typs. Eine Fehlerprüfung vergleicht alle
-eingetragenen Zellen. Ein Klick auf „Feld aufdecken“ füllt unmittelbar ein zufällig ausgewähltes,
+eingetragenen Zellen. Unten auf dem Blatt steht nach der lokalen Bestätigung,
+wie viele Fehler markiert wurden oder dass keine gefunden wurden. Unbekannte
+Felder bleiben ungeprüft. Du kannst den Zeiger bewegen und zoomen, ohne eine
+weitere Hilfe zu verbrauchen. Änderst du das Raster oder verlässt du das
+Blatt, verschwinden Notiz und Markierungen. Eine neue Prüfung kostet wieder
+einen Einsatz.
+
+Ein Klick auf „Feld aufdecken“ füllt unmittelbar ein zufällig ausgewähltes,
 bisher unbekanntes Motivfeld mit seiner richtigen Farbe. Leere Lösungsfelder
 und bereits markierte Zellen werden nicht gewählt. Zeile und Spalte zeigen
 für zwei Sekunden die Fundstelle, zuletzt sanft ausblendend; du kannst dabei

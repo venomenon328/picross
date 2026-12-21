@@ -23,238 +23,280 @@
   },
   "category_id": "blumen-pflanzen",
   "definition": {
-    "bytes": 11221,
+    "bytes": 11908,
     "file": "game/data/content/rote_nelke_001.json",
-    "sha256": "f54a0ec597198a25a77677d0cde321bea69ad1ecaff934ad0b9236edd82b2556"
+    "sha256": "a62989eb82a9280d250aff0bc63902d529e9548b13862da32e8ec24981305e19"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "68a9aab34d32f3647c57e064a4a2639333da38aca832513d00c2c90f13118265",
+      "analysis_hash": "cd5ea8b160de52872fafb439759e93956cf245c2d714c76488390712be606607",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 3,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 23,
+        "narrow_waves": 19,
         "pair_waves": 0,
         "peak_strain": [
-          29999,
-          32875
+          90321,
+          101764
         ],
-        "spans": 511,
-        "strong_waves": 8,
-        "wave_count": 53
+        "spans": 529,
+        "strong_waves": 4,
+        "wave_count": 58
       },
       "reason": null,
-      "result_hash": "2e1cd16a7bc418b0af4e6c0ff4c86521b85764f12f8a3003000e007fc615e17f",
+      "result_hash": "a25c89d84894db3da6bf9b5cb776bee07d508278f56d6282699bace7b0278574",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 301,
+        "adjacent_color_changes": 333,
         "cells": 960,
         "clue_length_histogram": {
-          "1": 175,
-          "10": 2,
-          "11": 1,
-          "2": 104,
-          "3": 47,
-          "4": 24,
-          "5": 12,
-          "6": 10,
-          "7": 1,
-          "8": 1
+          "1": 136,
+          "10": 1,
+          "2": 119,
+          "3": 90,
+          "4": 30,
+          "5": 17,
+          "6": 7,
+          "7": 5,
+          "8": 2
         },
         "colors": 4,
-        "geometric_slack": 1119,
+        "geometric_slack": 956,
         "height": 32,
-        "mandatory_gaps": 15,
-        "short_blocks": 279,
-        "total_clue_length": 786,
-        "total_clues": 377,
+        "mandatory_gaps": 12,
+        "short_blocks": 255,
+        "total_clue_length": 952,
+        "total_clues": 407,
         "width": 30
       },
-      "trace_hash": "df65bf4022a349e795558d4f684b65835dcf93b3976b765f0e2d0aa3cc2e8710"
+      "trace_hash": "cdd66ebf7fd6565d5a0bd148a445f85d1c38bd9e3e2b29c0bbcc2b05749d0fcc"
     },
     "logic_binding": {
-      "matrix_hash": "9ccf298b218a59faaab43eebe9b5dfdcaca84dca3bb4ee5587d13c148778b276"
+      "matrix_hash": "8fbdde5fde1d9658d76b96fff84c9d7e3ab2b51e5faa08a99639de25b4ce70b3"
     },
     "rating": {
-      "analysis_result_hash": "2e1cd16a7bc418b0af4e6c0ff4c86521b85764f12f8a3003000e007fc615e17f",
+      "analysis_result_hash": "a25c89d84894db3da6bf9b5cb776bee07d508278f56d6282699bace7b0278574",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "f27db29f8e74ca8762025edd5837ae06ad462bbd9260847756aafbb8dc9492c0",
+      "rating_hash": "9a2de4e28ba718d37edecd952ca1f2da9d9bf0d7ee5c0d1616c9b27f95b50d19",
       "result": {
         "boundary_margin": [
-          42744575300113,
-          72839323326000
+          483823001105,
+          1763663946408
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            3707,
-            5370
+            4037,
+            5670
           ],
           "demand": [
-            113,
-            44
+            12,
+            7
           ],
           "fragmentation_workload": [
-            479,
-            3940
+            71,
+            580
           ],
           "geometry_workload": [
             43,
             272
           ],
           "repetition": [
-            7,
-            22
+            3,
+            14
           ],
           "search": [
-            195301,
-            230125
+            10333369,
+            12618736
           ],
           "search_peak": [
-            89997,
-            131500
+            270963,
+            407056
           ],
           "search_recurrence": [
-            23,
-            140
+            19,
+            124
           ],
           "technique": [
-            9,
-            4
+            3,
+            2
           ],
           "workload": [
-            139553743,
-            143873040
+            22194649,
+            22362480
           ]
         },
-        "display_score": "4.386834",
+        "display_score": "3.525672",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 5,
+        "level": 4,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 3,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 23,
+          "narrow_waves": 19,
           "pair_waves": 0,
           "peak_strain": [
-            29999,
-            32875
+            90321,
+            101764
           ],
-          "spans": 511,
-          "strong_waves": 8,
-          "wave_count": 53
+          "spans": 529,
+          "strong_waves": 4,
+          "wave_count": 58
         },
         "near_boundary": false,
         "score": [
-          319534003938913,
-          72839323326000
+          31090499976227,
+          8818319732040
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "4.386834",
-            "level": 5,
+            "display_score": "3.525672",
+            "level": 4,
             "score": [
-              319534003938913,
-              72839323326000
+              31090499976227,
+              8818319732040
             ]
           },
           "demand_minus20": {
-            "display_score": "3.873197",
-            "level": 5,
+            "display_score": "3.182815",
+            "level": 4,
             "score": [
-              282121078776013,
-              72839323326000
+              28067076068099,
+              8818319732040
             ]
           },
           "demand_plus20": {
-            "display_score": "4.900470",
+            "display_score": "3.868529",
             "level": 5,
             "score": [
-              356946929101813,
-              72839323326000
+              974683539553,
+              251951992344
             ]
           },
           "search_minus20": {
-            "display_score": "4.217099",
-            "level": 5,
+            "display_score": "3.361893",
+            "level": 4,
             "score": [
-              1535853212807477,
-              364196616630000
+              11858500596503,
+              3527327892816
             ]
           },
           "search_plus20": {
-            "display_score": "4.556568",
-            "level": 5,
+            "display_score": "3.689450",
+            "level": 4,
             "score": [
-              1659486826581653,
-              364196616630000
+              65069496922393,
+              17636639464080
             ]
           },
           "workload_minus20": {
-            "display_score": "4.192838",
-            "level": 5,
+            "display_score": "3.327173",
+            "level": 4,
             "score": [
-              38175436211431,
-              9104915415750
+              293400723740791,
+              88183197320400
             ]
           },
           "workload_plus20": {
-            "display_score": "4.580829",
-            "level": 5,
+            "display_score": "3.724171",
+            "level": 4,
             "score": [
-              55610753031063,
-              12139887221000
+              109469758594583,
+              29394399106800
             ]
           }
         },
         "sensitivity_levels": [
-          5,
+          4,
           5
         ],
         "structure": {
-          "adjacent_color_changes": 301,
+          "adjacent_color_changes": 333,
           "cells": 960,
           "clue_length_histogram": {
-            "1": 175,
-            "10": 2,
-            "11": 1,
-            "2": 104,
-            "3": 47,
-            "4": 24,
-            "5": 12,
-            "6": 10,
-            "7": 1,
-            "8": 1
+            "1": 136,
+            "10": 1,
+            "2": 119,
+            "3": 90,
+            "4": 30,
+            "5": 17,
+            "6": 7,
+            "7": 5,
+            "8": 2
           },
           "colors": 4,
-          "geometric_slack": 1119,
+          "geometric_slack": 956,
           "height": 32,
-          "mandatory_gaps": 15,
-          "short_blocks": 279,
-          "total_clue_length": 786,
-          "total_clues": 377,
+          "mandatory_gaps": 12,
+          "short_blocks": 255,
+          "total_clue_length": 952,
+          "total_clues": 407,
           "width": 30
         }
       },
       "source": {
-        "bytes": 11221,
+        "bytes": 11908,
         "definition_id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
-        "engine_logic_hash": "68a9aab34d32f3647c57e064a4a2639333da38aca832513d00c2c90f13118265",
+        "engine_logic_hash": "cd5ea8b160de52872fafb439759e93956cf245c2d714c76488390712be606607",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "f54a0ec597198a25a77677d0cde321bea69ad1ecaff934ad0b9236edd82b2556"
+        "runtime_revision": 2,
+        "sha256": "a62989eb82a9280d250aff0bc63902d529e9548b13862da32e8ec24981305e19"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Blumen & Pflanzen",
+        "category_id": "blumen-pflanzen",
+        "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+        "image": {
+          "bytes": 1349321,
+          "file": "game/art/content/rote_nelke_001.png",
+          "sha256": "c30cc030c4b4621ccedb3a5fff9b00be1fc07a54f03b35cf3d4de0e494a29232"
+        },
+        "name": "Rote Nelke",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+      "kind": "fact",
+      "revision": "1f970442fb4e612d18277838e0cd88d17de3e00239c15036b21b867fd80abc43",
+      "sources": [
+        {
+          "claim": "Krause Blütenblätter, Duft und Umwandlung von Staubblättern in blütenblattartige Formen",
+          "locator": "https://plants.ces.ncsu.edu/plants/dianthus-caryophyllus/",
+          "title": "Dianthus caryophyllus (Border Carnation, Carnation, Clove Gilly-flower, Clove Pink, Gillyflower, Pinks, Sweet William, Wild Carnation) | North Carolina Extension Gardener Plant Toolbox"
+        }
+      ],
+      "version": "2d5e07b47a331129c42c694a10073f3d3b3bbe06e7281db981a6f17190be3fd7"
+    },
+    "player": {
+      "id": "pz-d7e68d1138a3448c8b2a4b07e8632350",
+      "revision": "1f970442fb4e612d18277838e0cd88d17de3e00239c15036b21b867fd80abc43",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-d7e68d1138a3448c8b2a4b07e8632350.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Woher hat eine gefüllte Nelke ihre auffallend vielen Blütenblätter? Bei Gartennelken nehmen oft sogar die Staubblätter die Form von Blütenblättern an. So stehen in einer einzigen Blüte viele dicht gedrängte, am Rand gekräuselte Blätter beieinander. Über dem schmalen grünen Kelch entsteht ein üppiger roter Schopf. Viele dieser Nelken duften außerdem.",
+        "variables": []
+      },
+      "version": "2d5e07b47a331129c42c694a10073f3d3b3bbe06e7281db981a6f17190be3fd7"
+    }
+  },
   "mode": "color",
   "name": "Rote Nelke",
   "reveal": {

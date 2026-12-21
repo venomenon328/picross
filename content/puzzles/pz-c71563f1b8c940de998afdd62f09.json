@@ -23,114 +23,120 @@
   },
   "category_id": "insekten-kleine-tiere",
   "definition": {
-    "bytes": 11050,
+    "bytes": 9030,
     "file": "game/data/content/stirnlappenbasilisk_001.json",
-    "sha256": "0c13e049c23fbc0a58b3251a5644950045101fc3d3bcf36b4d2e0cc8194190e6"
+    "sha256": "b5e6a8ea926f5bc4c5e48aa536926dbeb3d418cb52843e68d377d167e332aaf3"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "c569b15b15293e8571ccbf11e5aa9a37569e2e1cce849d21e3ead77db6b2cde4",
+      "analysis_hash": "91d02efa0436407e9d0f4afda80e7add4ae93562fab5522d36d01652a765ef99",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 23,
+        "narrow_waves": 18,
         "pair_waves": 0,
         "peak_strain": [
-          112949,
-          121660
+          481824,
+          522631
         ],
-        "spans": 639,
-        "strong_waves": 6,
-        "wave_count": 55
+        "spans": 508,
+        "strong_waves": 2,
+        "wave_count": 46
       },
       "reason": null,
-      "result_hash": "046a2193846f7eaf7d5156d8f575bb245636ccc4200b72aa4580e89532607a00",
+      "result_hash": "9103c3d6cf2d6d61459e01d888831248186e2e45681b8651b73601089fa55e78",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 247,
+        "adjacent_color_changes": 134,
         "cells": 1250,
         "clue_length_histogram": {
-          "1": 206,
-          "11": 2,
-          "2": 76,
-          "3": 27,
-          "4": 14,
-          "5": 9,
-          "6": 8,
-          "7": 2,
-          "8": 1
+          "1": 66,
+          "10": 3,
+          "11": 1,
+          "13": 3,
+          "15": 1,
+          "16": 1,
+          "2": 92,
+          "26": 1,
+          "3": 31,
+          "4": 23,
+          "5": 16,
+          "6": 7,
+          "7": 6,
+          "8": 4,
+          "9": 2
         },
         "colors": 3,
-        "geometric_slack": 1841,
+        "geometric_slack": 1666,
         "height": 25,
-        "mandatory_gaps": 27,
-        "short_blocks": 282,
-        "total_clue_length": 632,
-        "total_clues": 345,
+        "mandatory_gaps": 48,
+        "short_blocks": 158,
+        "total_clue_length": 786,
+        "total_clues": 257,
         "width": 50
       },
-      "trace_hash": "72663553827e0348adb1a254039567269681ac674bea7bdbe37f6bc4278fe409"
+      "trace_hash": "a8c2dd79af011ce160be28492c5a423beecffd746a9aa1b8ccdae2081a222949"
     },
     "logic_binding": {
-      "matrix_hash": "dbf78c41b5f9cdf22fa2b9044e797ed4cea54e0b42767b9a1068197f2dbc8d87"
+      "matrix_hash": "e571d2bb929db42301f38a8cf94671268d3f93889c34bdd1d668e1f5a8448a89"
     },
     "rating": {
-      "analysis_result_hash": "046a2193846f7eaf7d5156d8f575bb245636ccc4200b72aa4580e89532607a00",
+      "analysis_result_hash": "9103c3d6cf2d6d61459e01d888831248186e2e45681b8651b73601089fa55e78",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "5b43c2a586ce7425c79e4a99db6ddb5b0b5a04349dd62e8d291bcad6606f25ba",
+      "rating_hash": "6b2a21fc266ddba648d2c88378b964330965a4daa63fccb0edb0d3cee14e44e1",
       "result": {
         "boundary_margin": [
-          63661499687,
-          318053791440
+          95522331119,
+          313248297208
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            671,
-            1010
+            2387,
+            4170
           ],
           "demand": [
-            16,
-            9
+            8,
+            5
           ],
           "fragmentation_workload": [
-            1767,
-            14380
+            229,
+            1960
           ],
           "geometry_workload": [
             23,
             132
           ],
           "repetition": [
-            5,
-            18
+            1,
+            10
           ],
           "search": [
-            83759,
-            97328
+            8795253,
+            10452620
           ],
           "search_peak": [
-            338847,
-            486640
+            361368,
+            522631
           ],
           "search_recurrence": [
-            23,
-            140
+            3,
+            20
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            4608223,
-            4792854
+            517555,
+            599368
           ]
         },
-        "display_score": "3.599840",
+        "display_score": "3.304941",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 4,
@@ -138,121 +144,171 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 23,
+          "narrow_waves": 18,
           "pair_waves": 0,
           "peak_strain": [
-            112949,
-            121660
+            481824,
+            522631
           ],
-          "spans": 639,
-          "strong_waves": 6,
-          "wave_count": 55
+          "spans": 508,
+          "strong_waves": 2,
+          "wave_count": 46
         },
         "near_boundary": false,
         "score": [
-          228988581557,
-          63610758288
+          1035267222743,
+          313248297208
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.599840",
+            "display_score": "3.304941",
             "level": 4,
             "score": [
-              228988581557,
-              63610758288
+              1035267222743,
+              313248297208
             ]
           },
           "demand_minus20": {
-            "display_score": "3.244285",
-            "level": 4,
+            "display_score": "2.984941",
+            "level": 3,
             "score": [
-              1031857115273,
-              318053791440
+              23375694190911,
+              7831207430200
             ]
           },
           "demand_plus20": {
-            "display_score": "3.955396",
-            "level": 5,
+            "display_score": "3.624941",
+            "level": 4,
             "score": [
-              419342900099,
-              106017930480
+              28387666946239,
+              7831207430200
             ]
           },
           "search_minus20": {
-            "display_score": "3.427723",
+            "display_score": "3.136653",
             "level": 4,
             "score": [
-              272550113599,
-              79513447860
+              24563782268549,
+              7831207430200
             ]
           },
           "search_plus20": {
-            "display_score": "3.771957",
+            "display_score": "3.473229",
             "level": 4,
             "score": [
-              599842680587,
-              159026895720
+              27199578868601,
+              7831207430200
             ]
           },
           "workload_minus20": {
-            "display_score": "3.407545",
+            "display_score": "3.132241",
             "level": 4,
             "score": [
-              1083782572129,
-              318053791440
+              490584582651,
+              156624148604
             ]
           },
           "workload_plus20": {
-            "display_score": "3.792136",
+            "display_score": "3.477642",
             "level": 4,
             "score": [
-              1206103243441,
-              318053791440
+              136170660023,
+              39156037151
             ]
           }
         },
         "sensitivity_levels": [
-          4,
-          5
+          3,
+          4
         ],
         "structure": {
-          "adjacent_color_changes": 247,
+          "adjacent_color_changes": 134,
           "cells": 1250,
           "clue_length_histogram": {
-            "1": 206,
-            "11": 2,
-            "2": 76,
-            "3": 27,
-            "4": 14,
-            "5": 9,
-            "6": 8,
-            "7": 2,
-            "8": 1
+            "1": 66,
+            "10": 3,
+            "11": 1,
+            "13": 3,
+            "15": 1,
+            "16": 1,
+            "2": 92,
+            "26": 1,
+            "3": 31,
+            "4": 23,
+            "5": 16,
+            "6": 7,
+            "7": 6,
+            "8": 4,
+            "9": 2
           },
           "colors": 3,
-          "geometric_slack": 1841,
+          "geometric_slack": 1666,
           "height": 25,
-          "mandatory_gaps": 27,
-          "short_blocks": 282,
-          "total_clue_length": 632,
-          "total_clues": 345,
+          "mandatory_gaps": 48,
+          "short_blocks": 158,
+          "total_clue_length": 786,
+          "total_clues": 257,
           "width": 50
         }
       },
       "source": {
-        "bytes": 11050,
+        "bytes": 9030,
         "definition_id": "pz-c71563f1b8c940de998afdd62f09",
-        "engine_logic_hash": "c569b15b15293e8571ccbf11e5aa9a37569e2e1cce849d21e3ead77db6b2cde4",
+        "engine_logic_hash": "91d02efa0436407e9d0f4afda80e7add4ae93562fab5522d36d01652a765ef99",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "0c13e049c23fbc0a58b3251a5644950045101fc3d3bcf36b4d2e0cc8194190e6"
+        "runtime_revision": 2,
+        "sha256": "b5e6a8ea926f5bc4c5e48aa536926dbeb3d418cb52843e68d377d167e332aaf3"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-c71563f1b8c940de998afdd62f09",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-c71563f1b8c940de998afdd62f09",
+        "image": {
+          "bytes": 1122126,
+          "file": "game/art/content/stirnlappenbasilisk_001.png",
+          "sha256": "1a66386a87d6303dbc68131170333d847496e18b48e6ba236f4577d2ddcebb24"
+        },
+        "name": "Stirnlappenbasilisk",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-c71563f1b8c940de998afdd62f09",
+      "kind": "fact",
+      "revision": "63951a6efaf4a1e902de979585ebef24841f4eb64b182d181f1f04b24b7d008b",
+      "sources": [
+        {
+          "claim": "Aufrechter Lauf auf den Hinterbeinen und Rolle der Zehen beim Wasserlauf",
+          "locator": "https://www.mnhn.fr/en/the-plumed-basilisk?page=1",
+          "title": "The plumed basilisk | MNHN"
+        }
+      ],
+      "version": "434534b8b11f9b75e569cc757cdb6b9a2f963c7f66bd54801e946177c1310ca4"
+    },
+    "player": {
+      "id": "pz-c71563f1b8c940de998afdd62f09",
+      "revision": "63951a6efaf4a1e902de979585ebef24841f4eb64b182d181f1f04b24b7d008b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-c71563f1b8c940de998afdd62f09.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Für einen kurzen Sprint braucht der Stirnlappenbasilisk unter seinen Füßen nicht unbedingt festen Boden. Die Echse kann sich aufrichten und auf den Hinterbeinen über Wasser rennen. Dabei kommt es auf zwei Dinge an. Der Basilisk muss schnell genug sein, und die besonders geformten Zehen seiner Hinterfüße helfen ihm bei diesem Kunststück.",
+        "variables": []
+      },
+      "version": "434534b8b11f9b75e569cc757cdb6b9a2f963c7f66bd54801e946177c1310ca4"
+    }
+  },
   "mode": "color",
   "name": "Stirnlappenbasilisk",
   "reveal": {

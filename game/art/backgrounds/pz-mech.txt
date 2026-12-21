@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Nutzers)
+changes: Originalbild unverändert; fertige PNG ausschließlich proportional nach HG31 abgeleitet.
+source: Native Kontextzeichnung für das Mech-Projekt, ohne fremde Bildvorlage.
+usage_basis: Eigens für das Picross-Projekt beauftragte Originalgenerierung zur Nutzung durch den Auftraggeber.

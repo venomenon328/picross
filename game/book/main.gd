@@ -14,6 +14,7 @@ enum State { CATALOG, PREPARING, OPENING, WORK, INFORMATION }
 var state: State = State.CATALOG
 var generation: int = 0
 var selected_id: String = ""
+var duration: float = 0.0
 var elapsed: float = 0.0
 var release_barrier: bool = false
 var held_buttons: int = 0
@@ -79,6 +80,7 @@ func _ready() -> void:
 	app.album.page_requested.connect(request_page)
 	app.album.diagnosis_changed.connect(func() -> void: interrupt("catalog-change"))
 	app.catalog_shown.connect(_catalog)
+	app.language.language_changed.connect(_catalog_language_changed)
 	app.scale_changing.connect(func() -> void: interrupt("ui-scale"))
 	app.exit_requested.connect(request_quit)
 	get_viewport().size_changed.connect(_resize)
@@ -206,6 +208,21 @@ func _pose(progress: float) -> void:
 		catalog_materials(target_page)
 	if motion_kind == "page" and progress >= 1.0: catalog_materials(target_page)
 
+func _catalog_language_changed(_locale: String) -> void:
+	# A captured source page has immutable pixels. Settle the already accepted
+	# navigation on its live destination instead of replaying obsolete text.
+	if state in [State.PREPARING, State.OPENING] and motion_kind != "page":
+		interrupt("language")
+	# Return contexts capture scroll and selection separately from live controls.
+	# Follow only an ID that belonged to that spread before the language change.
+	if app.album.preference.criterion != "category": return
+	for visit: Dictionary in [return_context, information_routes.origin.get("catalog", {})]:
+		if visit.is_empty(): continue
+		var anchor: String = visit.get("anchor", "")
+		var index: int = app.album.filtered_ids.find(anchor)
+		if index >= 0: visit.page = floori(index / float(app.album.PAGE_SIZE))
+	if motion_kind == "page" and prepared_generation >= 0: target_page = app.album.page_index
+
 func _catalog() -> void:
 	if settling: return
 	if prepared_generation >= 0: _clear_page_buttons()
@@ -227,15 +244,25 @@ func _resize() -> void:
 	app._layout_book()
 
 func context() -> Dictionary:
-	return {"page":app.album.page_index,"scroll":app.album.scroll_vertical,"right_scroll":app.album.right_scroll.scroll_vertical,"category":app.album.category_id,
+	return {"anchor":app.album.selected_id if app.album.selected_id in app.album.visible_ids else "",
+		"page":app.album.page_index,"scroll":app.album.scroll_vertical,"right_scroll":app.album.right_scroll.scroll_vertical,"category":app.album.category_id,
 		"criterion":app.album.preference.criterion,"direction":app.album.preference.direction,
 		"selection":app.album.selected_id,"session":str(app.session.definition.id) if app.session != null else ""}
+
+func _duration(kind: String) -> float:
+	var short := app.book_motion.selection == 1
+	match kind:
+		"open": return 1.2 if short else DURATION
+		"return": return 0.75 if short else RETURN_DURATION
+		"page": return 0.4 if short else PAGE_DURATION
+		_: return information_routes.duration()
 
 func _begin(kind: String, prior: Dictionary = {}) -> void:
 	_clear_page_input()
 	prepared_generation = -1
 	source_context = context() if prior.is_empty() else prior.duplicate(true)
 	motion_kind = kind
+	duration = _duration(kind)
 	generation += 1
 	state = State.PREPARING
 	preparation_started = Time.get_ticks_usec()
@@ -247,6 +274,7 @@ func _begin(kind: String, prior: Dictionary = {}) -> void:
 	app.process_mode = Node.PROCESS_MODE_DISABLED
 	held_buttons = Input.get_mouse_button_mask()
 	release_barrier = true
+	app.sync_attempt_time()
 	_prepare(generation)
 
 func request_open(id: String) -> bool:
@@ -259,6 +287,7 @@ func request_open(id: String) -> bool:
 	app.begin_background_visit()
 	selected_id = id
 	return_context = prior.duplicate(true)
+	if id in app.album.visible_ids: return_context.anchor = id
 	direction = 1
 	_begin("open",prior)
 	return true
@@ -457,7 +486,6 @@ func _process(_delta: float) -> void:
 		var now: int = Time.get_ticks_usec()
 		frames_ms.append((now-last_frame_usec)/1000.0)
 		last_frame_usec = now
-		var duration: float = information_routes.duration() if information_routes.moving() else DURATION if motion_kind == "open" else RETURN_DURATION if motion_kind == "return" else PAGE_DURATION
 		elapsed = minf(duration,(now-wall_started)/1000000.0)
 		_pose(elapsed/duration)
 		if motion_kind == "page" and elapsed < duration:
@@ -471,6 +499,7 @@ func _process(_delta: float) -> void:
 		release_barrier = false
 		app.album.locked = false
 		app.process_mode = Node.PROCESS_MODE_INHERIT
+		app.sync_attempt_time()
 		if prepared_generation >= 0:
 			var follow := queued_page
 			_clear_page_input()
@@ -563,6 +592,7 @@ func _finish_settle() -> void:
 	app.presentation_locked = false
 	settling = false
 	motion_kind = ""
+	app.sync_attempt_time()
 
 func request_quit() -> void:
 	# Invalidate all pending awaits before asking the existing native/Web

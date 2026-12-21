@@ -6,7 +6,7 @@ import sys
 
 from tools import production_remote as remote, production_remote_pr as prs, production_remote_reader as reader
 from tools import production_recovery as recovery, production_final_prepare as preparation, work_refs
-from tools.puzzle_production import current_delivery, github_rest
+from tools.puzzle_production import categories, current_delivery, github_rest
 from tools.puzzle_production.contract import exact_keys
 from tools.puzzle_production import writer_wait
 from . import final_pr
@@ -34,11 +34,11 @@ def check_scope(job, scope):
     work_refs.require_new_job(job)
 
 
-def decision(job, record, main, head, checksum, choice, scope, auth, edits):
+def decision(job, record, main, head, checksum, choice, scope, auth, edits, category_id=None):
     check_scope(job, scope)
     require(auth in ('gh', 'env'), 'Anmeldung ausdrücklich wählen.')
     require(record['puzzle_id'] == job and record['operation'] == 'production' and
-            record['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4) and
+            record['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4, current.findings.PUBLISHED_V5) and
             record['state'] in ('background_review', 'content_ready', 'editorially_approved') and
             record['test_only'] is work_refs.FIXTURE and record.get('qualification'),
             'Qualifizierter veröffentlichter Schritt-5-Auftrag erforderlich.')
@@ -46,6 +46,9 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits):
     require(choice in ('none', 'standard') or any(a['role'] == 'background' and a['id'] == choice
             for a in record['assets']), 'Unbekannte Hintergrundwahl.')
     draft = deepcopy(record)
+    if category_id is not None:
+        from tools.production_remote_steps import complete_category
+        complete_category(draft, category_id)
     draft['selected']['background'] = choice
     now = datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
     declaration = {'actor': 'PW-Nutzer', 'timestamp_utc': now}
@@ -66,6 +69,9 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits):
     statements = {'background': 'Ich wähle den Hintergrund ' + choice + '.',
                   'final': 'Ich erteile die Endabnahme für die angezeigte Kombination.',
                   'integration': 'Ich beauftrage die Registrierung dieser Lieferung.'}
+    if 'info' in draft:
+        current.notes.ready(draft['info'])
+        statements['final'] += ' ' + current.notes.CONSENT
     decisions = []
     for key, statement in statements.items():
         binding = current.binding(draft, key)
@@ -76,11 +82,58 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits):
             decisions.append(dict(scope=key, binding=binding, statement=statement, **declaration))
     request = remote.request(dict(format='pw-remote-v2', repository=pw.REPO, job=job, operation='step5',
         expected=head, record_sha256=checksum, tools=main, main=main, issue=None,
-        input=dict(background=choice, decisions=decisions, finding_decisions=findings)))
+        input=dict(background=choice, decisions=decisions, finding_decisions=findings,
+                   **({'category_id': category_id} if category_id is not None else {}))))
     return dict(format='pw-local-final-v1', request=request, execution=dict(scope=scope, **declaration),
                 auth=auth, step='publish', origin=None, work=None, product=None, base=main,
                 pr=None, ci=None, recovery=None, merge=None)
 
+
+
+# Explicit owner decision for the existing, still unpublished production generation.
+# No other job or later generation inherits this scope.
+CATEGORY_AMENDMENT = ('pz-tibetische-gebetsfahnen', '1e652bc45d3418fedb5f1e4c6e2a738be5f0f61c', 'mythen-fantasie')
+
+
+def resume_category(op):
+    req = op.get('request') or {}
+    job, generation, category = CATEGORY_AMENDMENT
+    if (op['step'] == 'publish' and (req.get('job'), req.get('expected')) == (job, generation)
+            and not req['input'].get('category_id') and not op.get('replacement')
+            and not op.get('product') and not op.get('pr')):
+        return category
+    return None
+
+
+def category_replacement(op, record, main, catalog):
+    """Renew only the final/integration declarations, on an explicitly resumed order."""
+    from tools.production_remote_steps import complete_category, final_decisions
+    req = op['request']
+    amendment = exact_keys(op['category_amendment'], {'category_id', 'actor', 'timestamp_utc'})
+    category = resume_category(op)
+    require(category is not None and amendment['category_id'] == category and amendment['actor'] == 'PW-Nutzer',
+            'Ungebundene Kategorieergänzung.')
+    categories.lookup(catalog, category)
+    # First prove the old approvals against their actual predecessor. Preserve the
+    # original background and finding declarations, including their actor and time.
+    draft = final_decisions(req, record)
+    complete_category(draft, category)
+    fresh = {k: amendment[k] for k in ('actor', 'timestamp_utc')}
+    statements = {'final': 'Ich bestätige die angezeigte Endauswahl mit der ergänzten Kategorie.',
+                  'integration': 'Ich beauftrage die Registrierung dieser Lieferung mit der ergänzten Kategorie.'}
+    if 'info' in draft:
+        current.notes.ready(draft['info'])
+        statements['final'] += ' ' + current.notes.CONSENT
+    data = deepcopy(req['input'])
+    data['category_id'] = category
+    data['decisions'] = [d for d in data['decisions'] if d['scope'] not in statements]
+    data['decisions'].extend(dict(scope=scope, binding=current.binding(draft, scope), statement=statement, **fresh)
+                             for scope, statement in statements.items())
+    replacement = remote.request({**req, 'main': main, 'tools': main, 'input': data})
+    final_decisions(replacement, record)
+    return dict(format=op['format'], request=replacement, execution=dict(scope=op['execution']['scope'], **fresh),
+                auth=op['auth'], step='publish', origin=None, work=None, product=None, base=main,
+                pr=None, ci=None, recovery=None, merge=None)
 
 def origin_message(req, execution):
     return 'PW local final v1\n\n' + reader.canonical({'request': req, 'execution': execution})
@@ -156,7 +209,7 @@ def delivery_note(db, req, op, ci, rules):
     result = record['integration']['result']
     require(record['state'] == 'registered' and record['integration']['commit'] == product and
             current_delivery.same(result, current_delivery.from_source(source, product, job)), 'Lieferbindung fehlt.')
-    recovery.product_diff(db, job, base, product)
+    recovery.product_diff(db, job, base, product, request=req)
     declarations = {d['scope']: d for d in record['decisions']}
     for key in ('background', 'final', 'integration'):
         require(declarations[key]['binding'] == current.binding(record, key), 'Endabnahmebindung veraltet.')
@@ -204,7 +257,7 @@ class Writer:
             _, db = ws.store_for(self.root, pw.REPO)
             try:
                 return self._advance(op, save, db, token)
-            except reader.BaseChanged:
+            except (reader.BaseChanged, pw.BasisAdvanced):
                 # A stale API response alone does not authorize a new basis.
                 check_main(db, op['base'])
                 raise
@@ -222,6 +275,66 @@ class Writer:
             require(evidence['message'] == origin_message(req, op['execution']), 'Abweichender Schlussauftrag.')
         if op['step'] == 'publish':
             op['phase'] = 'publish'
+            replacement = op.get('replacement')
+            if op.get('category_amendment') and not replacement:
+                require(resume_category(op) is not None, 'Ungebundene Kategorieergänzung.')
+                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
+                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                if work == req['expected'] and product is None and prs.lookup(job) is None:
+                    raw = pw.remote_record(work, job)
+                    require(io.checksum(raw) == req['record_sha256'], 'Quellrecord der Schlussentscheidung verändert.')
+                    record = pw.bound_record(raw, job)
+                    compatible(db, main, record)
+                    catalog = io.json_bytes(GitSource(db).read(main, categories.PATH, categories.MAX_BYTES),
+                                            categories.MAX_BYTES)
+                    op['replacement'] = category_replacement(op, record, main, catalog)
+                    del op['category_amendment']
+                    save()
+                    return
+                # A formerly uncertain successful publication still belongs to the old request.
+                require(op['origin'] and work and work != req['expected'] and product and
+                        remote.owner(work, parent=req['expected']) == reader.digest(req) and
+                        remote.owner(product, parent=req['main']) == reader.digest(req),
+                        'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                del op['category_amendment']
+                save()
+                return
+            if replacement:
+                require(replacement['request']['expected'] == req['expected'] and
+                        replacement['request']['record_sha256'] == req['record_sha256'],
+                        'Arbeitsgeneration für neuen Schlussauftrag verändert.')
+                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
+                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                if op['origin'] and work and work != req['expected'] and product:
+                    # If the original atomic publication won the race, only its exact
+                    # confirmed pair may proceed. Never install a replacement over it.
+                    marker = reader.digest(req)
+                    require(remote.owner(work, parent=req['expected']) == marker and
+                            remote.owner(product, parent=req['main']) == marker,
+                            'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                    completed = pw.bound_record(pw.remote_record(work, job), job)
+                    require(completed['state'] == 'registered' and completed['integration']['commit'] == product,
+                            'Arbeitsgeneration bestätigt die Produktlieferung nicht.')
+                    del op['replacement']
+                    save()
+                    return
+                require(work == req['expected'] and product is None and prs.lookup(job) is None,
+                        'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                before = preparation.predecessor(req)
+                compatible(db, main, before)
+                with preparation.writer(self.root, req):
+                    preparation.rebind(self.root, req, main)
+                check_basis()
+                require(git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected'] and
+                        git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) is None and
+                        prs.lookup(job) is None, 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+                history = {k: op[k] for k in ('events', 'diagnoses', 'automatic') if k in op}
+                replacement['request'].update(main=main, tools=main)
+                replacement['base'] = main
+                op.clear()
+                op.update(replacement, **history)
+                save()
+                return
             if main != req['main']:
                 work = git.remote_head(db, 'refs/heads/content/pw/' + job)
                 product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))

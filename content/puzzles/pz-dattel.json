@@ -20,13 +20,13 @@
   },
   "category_id": "obst-nuesse",
   "definition": {
-    "bytes": 2807,
+    "bytes": 4728,
     "file": "game/data/content/pz-dattel.json",
-    "sha256": "a0588c79ccc82dfb440fc3609399fdcdebd72bffaf84daf27b6cb7167122f128"
+    "sha256": "6b7904b2479d67e89dd0f9ce61ab37d7cf22e53d62f67d5d8dd7e1a5705c2d76"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "a04a45e505d73cb007ef67674476daf675c6d907180a2829ff0ae6ee0a0677ce",
+      "analysis_hash": "25c182f5f8e2a16622b142e0b29d8cccd08817e04e453cc2dace7c6d54fbbc77",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,85 +35,82 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          5,
-          243
+          169,
+          16720
         ],
-        "spans": 79,
+        "spans": 125,
         "strong_waves": 0,
         "wave_count": 7
       },
       "reason": null,
-      "result_hash": "2b8ce53b8199f1c15d940fe5efb7cb467c62e5375542678aa2ef09a261363e82",
+      "result_hash": "359e9d0690c4358ecdc91a33337d71a3047f33655dfda1c34aabb9eff3d2931f",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 60,
-        "cells": 176,
+        "adjacent_color_changes": 134,
+        "cells": 234,
         "clue_length_histogram": {
-          "1": 34,
-          "10": 1,
-          "2": 20,
-          "3": 9,
-          "4": 5,
-          "5": 10,
-          "6": 3,
-          "7": 2,
-          "8": 2,
-          "9": 1
+          "1": 73,
+          "2": 53,
+          "3": 21,
+          "4": 13,
+          "5": 3,
+          "7": 1,
+          "8": 1
         },
         "colors": 4,
-        "geometric_slack": 114,
-        "height": 11,
+        "geometric_slack": 144,
+        "height": 13,
         "mandatory_gaps": 0,
-        "short_blocks": 54,
-        "total_clue_length": 238,
-        "total_clues": 87,
-        "width": 16
+        "short_blocks": 126,
+        "total_clue_length": 324,
+        "total_clues": 165,
+        "width": 18
       },
-      "trace_hash": "1ae81e76ed1fea4b2ac9f55bcd7e9c11e104cf3cb91933280078817ba3e5e612"
+      "trace_hash": "f536c31ec5e6b4fcea6f2f831070c4658ea7600a8ddc1a108c09f0a65514d050"
     },
     "logic_binding": {
-      "matrix_hash": "0dfedc59fbe6c215e91839f76445fb4b41668f2b44711949314983f9e4b3c331"
+      "matrix_hash": "d32b73b68d62c433aa96a275de520af10c3855bded7f77e13e01834edf13afdf"
     },
     "rating": {
-      "analysis_result_hash": "2b8ce53b8199f1c15d940fe5efb7cb467c62e5375542678aa2ef09a261363e82",
+      "analysis_result_hash": "359e9d0690c4358ecdc91a33337d71a3047f33655dfda1c34aabb9eff3d2931f",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "9310d7b1d288fba153e0118f432226df075fbd294692eb32434966eea8c7b9e6",
+      "rating_hash": "761678a2dc2c1270ecf8ff2627f0194fd6308161076c91abc8a03b3a72b9fce0",
       "result": {
         "boundary_margin": [
-          15869747,
-          42414840
+          7808972441,
+          56500558400
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            517,
-            2470
+            11,
+            26
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            63,
-            1060
+            321,
+            4100
           ],
           "geometry_workload": [
-            1,
-            24
+            67,
+            1268
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            5,
-            324
+            507,
+            66880
           ],
           "search_peak": [
-            5,
-            324
+            507,
+            66880
           ],
           "search_recurrence": [
             0,
@@ -124,11 +121,11 @@
             4
           ],
           "workload": [
-            487633,
-            1570920
+            4681983,
+            8448050
           ]
         },
-        "display_score": "0.575844",
+        "display_score": "0.811789",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -139,73 +136,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            5,
-            243
+            169,
+            16720
           ],
-          "spans": 79,
+          "spans": 125,
           "strong_waves": 0,
           "wave_count": 7
         },
         "near_boundary": false,
         "score": [
-          24424351,
-          42414840
+          45866558039,
+          56500558400
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.575844",
+            "display_score": "0.811789",
             "level": 1,
             "score": [
-              24424351,
-              42414840
+              45866558039,
+              56500558400
             ]
           },
           "demand_minus20": {
-            "display_score": "0.525844",
+            "display_score": "0.761789",
             "level": 1,
             "score": [
-              22303609,
-              42414840
+              43041530119,
+              56500558400
             ]
           },
           "demand_plus20": {
-            "display_score": "0.625844",
+            "display_score": "0.861789",
             "level": 1,
             "score": [
-              26545093,
-              42414840
+              48691585959,
+              56500558400
             ]
           },
           "search_minus20": {
-            "display_score": "0.572758",
+            "display_score": "0.810273",
             "level": 1,
             "score": [
-              24293441,
-              42414840
+              11445223703,
+              14125139600
             ]
           },
           "search_plus20": {
-            "display_score": "0.578931",
+            "display_score": "0.813306",
             "level": 1,
             "score": [
-              8185087,
-              14138280
+              22976110633,
+              28250279200
             ]
           },
           "workload_minus20": {
-            "display_score": "0.513762",
+            "display_score": "0.700948",
             "level": 1,
             "score": [
-              13619458,
-              26509275
+              198019687891,
+              282502792000
             ]
           },
           "workload_plus20": {
-            "display_score": "0.637927",
+            "display_score": "0.922631",
             "level": 1,
             "score": [
-              67643923,
-              106037100
+              260645892499,
+              282502792000
             ]
           }
         },
@@ -214,44 +211,85 @@
           1
         ],
         "structure": {
-          "adjacent_color_changes": 60,
-          "cells": 176,
+          "adjacent_color_changes": 134,
+          "cells": 234,
           "clue_length_histogram": {
-            "1": 34,
-            "10": 1,
-            "2": 20,
-            "3": 9,
-            "4": 5,
-            "5": 10,
-            "6": 3,
-            "7": 2,
-            "8": 2,
-            "9": 1
+            "1": 73,
+            "2": 53,
+            "3": 21,
+            "4": 13,
+            "5": 3,
+            "7": 1,
+            "8": 1
           },
           "colors": 4,
-          "geometric_slack": 114,
-          "height": 11,
+          "geometric_slack": 144,
+          "height": 13,
           "mandatory_gaps": 0,
-          "short_blocks": 54,
-          "total_clue_length": 238,
-          "total_clues": 87,
-          "width": 16
+          "short_blocks": 126,
+          "total_clue_length": 324,
+          "total_clues": 165,
+          "width": 18
         }
       },
       "source": {
-        "bytes": 2807,
+        "bytes": 4728,
         "definition_id": "pz-dattel",
-        "engine_logic_hash": "a04a45e505d73cb007ef67674476daf675c6d907180a2829ff0ae6ee0a0677ce",
+        "engine_logic_hash": "25c182f5f8e2a16622b142e0b29d8cccd08817e04e453cc2dace7c6d54fbbc77",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "a0588c79ccc82dfb440fc3609399fdcdebd72bffaf84daf27b6cb7167122f128"
+        "runtime_revision": 4,
+        "sha256": "6b7904b2479d67e89dd0f9ce61ab37d7cf22e53d62f67d5d8dd7e1a5705c2d76"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-dattel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-dattel",
+        "image": {
+          "bytes": 2032823,
+          "file": "game/art/content/pz-dattel.png",
+          "sha256": "4acb00a774cc7d04d6d6b7511784e943558762cd93387516eb67c13b6f9424dc"
+        },
+        "name": "Dattel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dattel",
+      "kind": "fact",
+      "revision": "367d2a3042cb3e1c6b902895e9549f2a51bfdbd66bd04b613f57ddcb5c19ed86",
+      "sources": [
+        {
+          "claim": "Getrennte Geschlechter bei Dattelpalmen und Bestäubung mit männlichen Blütenzweigen",
+          "locator": "https://www.fao.org/4/Y4360E/y4360e0c.htm",
+          "title": "CHAPTER VIII: POLLINATION AND BUNCH MANAGEMENT"
+        }
+      ],
+      "version": "0f782fb1e6f0cd3d5f794ede9975fd97b3296f30f700ae1ed26369b678f14db9"
+    },
+    "player": {
+      "id": "pz-dattel",
+      "revision": "367d2a3042cb3e1c6b902895e9549f2a51bfdbd66bd04b613f57ddcb5c19ed86",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dattel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In einem Hain voller Dattelpalmen tragen manche Bäume ihr Leben lang keine einzige Dattel. Männliche und weibliche Blüten wachsen nämlich auf verschiedenen Palmen. Die männlichen liefern den Pollen, die weiblichen bilden die Früchte. In Plantagen helfen Menschen nach, indem sie blühende Zweige der männlichen Palme zwischen die weiblichen Blüten stecken.",
+        "variables": []
+      },
+      "version": "0f782fb1e6f0cd3d5f794ede9975fd97b3296f30f700ae1ed26369b678f14db9"
+    }
+  },
   "mode": "color",
   "name": "Dattel",
   "reveal": {

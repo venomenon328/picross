@@ -88,7 +88,7 @@ def adopt(base, db, data, req, before):
         ws.check_product(data, job, product)
         require(ws.git(db, 'show', '-s', '--format=%B', product) == message,
                 'Fremder lokaler Produktcommit.')
-        recovery.product_diff(db, job, req['main'], product)
+        recovery.product_diff(db, job, req['main'], product, request=req)
         state['product'] = product
         if local['state'] == 'registered':
             result = current_delivery.from_source(GitSource(db), product, job)
@@ -118,7 +118,8 @@ def prepare(root, req, auth, token, check):
         with ws.job_writer(db, req['job']):
             state = adopt(base, db, data, req, before)
     if state is None:
-        ws.prepare(root, job, main, main, req['expected'])
+        ws.prepare(root, job, main, main, req['expected'],
+                   remote_basis=lambda expected, actual: pw.require_basis(actual, expected, 'Main changed during workspace preparation'))
         pw.resume(data, job, req['expected'], auth=auth, token=token)
         require(io.read(data, name, current.LIMIT) == current.encoded(before), 'Fremder lokaler Arbeitsstand.')
         state = dict(request=digest(req), expected=req['expected'], main=main, product=None, completion=None)
@@ -134,14 +135,16 @@ def prepare(root, req, auth, token, check):
                 with ws.job_writer(db, req['job']):
                     check()
                     clean = ws.recovery_target(base, db, job, main)
+                    path, plan_raw = steps.new_plan(db, main, req)
                     operation = catalog_integration.Registration(incoming)
                     plan = operation.run(clean)
                     require(plan['status'] == 'planned', 'Erstregistrierung nicht mehr frei.')
                     def commit_files(changes):
                         require(set(changes) == {r['path'] for r in plan['changes']}, 'Lieferplan verändert.')
-                        files = {**changes, '.ci/package.json': current.encoded(steps.package(req))}
+                        files = {**changes, path: plan_raw}
                         candidate = pw.metadata_commit(db, main, files, 'Integrate ' + job + '\n\nPW-Remote: ' + digest(req))
-                        steps.verify_delivery(db, job, main, candidate, {p: io.checksum(v) for p, v in files.items()})
+                        steps.verify_delivery(db, job, main, candidate, {p: io.checksum(v) for p, v in files.items()},
+                                              repository=req['repository'])
                         return candidate
                     result = operation.run(clean, apply=True, commit_files=commit_files)
                     state['product'] = result['commit']
@@ -196,10 +199,10 @@ def rebind(root, req, main):
     base, db, data = layout(root, req)
     job = req['job']
     def check():
-        require(git.remote_head(db, 'refs/heads/main') == main and
-                git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected'] and
+        require(git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected'] and
                 git.remote_head(db, 'refs/heads/content/integrate-' + job) is None,
                 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
+        pw.require_basis(git.remote_head(db, 'refs/heads/main'), main, 'Main changed during final rebind')
     check()
     git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, req['main'], main)
     ws.git(db, 'merge-base', '--is-ancestor', req['main'], main)
@@ -210,12 +213,16 @@ def rebind(root, req, main):
             if data.exists():
                 private = ws.gitdir(data)
                 pending = (publication.JOURNAL, pw.CATALOG_OWNER, pw.job_claim_file(job), 'pw-local-asset-' + job + '.json')
-                if (io.read(data, current.path(job), current.LIMIT) == current.encoded(before)
+                if (ws.git(data, 'rev-parse', 'HEAD') == req['expected']
+                        and io.read(data, current.path(job), current.LIMIT) in
+                        (current.encoded(before), pw.remote_record(req['expected'], job))
                         and not any((private / path).exists() for path in pending)):
+                    ws.check_work(data, job)
                     check()
                     return
             stage = adopt(base, db, data, req, before)
         if not stage:
+            require(not data.exists(), 'Private Schlussvorbereitung nicht eindeutig. Originaljournal prüfen.')
             check()
             return
     private = ws.gitdir(data)

@@ -537,8 +537,8 @@ func reveal_feedback_case(index: int, config: Vector3, target: Vector2i) -> void
 	var baseline := root.get_texture().get_image()
 	var before := s.player.cells.duplicate()
 	var cursor := s.player.cursor
-	check(not button.disabled and button.tooltip_text == "Zufälliges gefülltes Feld aufdecken"
-		and button.accessibility_name.begins_with("Feld aufdecken"), "KR-C06 tooltip and accessible stock")
+	check(not button.disabled and button.tooltip_text == "Fill in a random unmarked cell correctly"
+		and button.accessibility_name.begins_with("Reveal a cell"), "KR-C06 tooltip and accessible stock")
 	var profile = app.account_profile
 	check(app._flush_current(), "KR-C03 baseline is durably saved")
 	var delayed := preload("res://tests/sync_cases.gd").Deferred.new()

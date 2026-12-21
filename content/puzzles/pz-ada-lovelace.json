@@ -20,129 +20,120 @@
   },
   "category_id": "menschen-berufe",
   "definition": {
-    "bytes": 7023,
+    "bytes": 8690,
     "file": "game/data/content/pz-ada-lovelace.json",
-    "sha256": "ed8299a54cb974767ce653d2f0f2c7fdc1a264b2500da724bfb3d0c6ff189d31"
+    "sha256": "0a0c69bc0fb09db0744b9ea9a5d196ffbbe337e899122bd8796f8b7725d2f122"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "61a30b0d16bea21cd37db5db13d0647a8ac16c535ef01ef486d206d8c2760c56",
+      "analysis_hash": "9a0eb78c0f9fe6ef56bbcab9618ceb42154b4e214c8e20788a4a8f7ec5ff1ab4",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 32,
+        "narrow_waves": 38,
         "pair_waves": 0,
         "peak_strain": [
-          532763,
-          622117
+          785813,
+          867240
         ],
-        "spans": 475,
-        "strong_waves": 5,
-        "wave_count": 66
+        "spans": 638,
+        "strong_waves": 4,
+        "wave_count": 67
       },
       "reason": null,
-      "result_hash": "fc15901cef477110c9245471b9ec202894ce9b448b881b8716665ee4dfa71f83",
+      "result_hash": "6b3ee0128fdf1cd2fd77fbccf0ba57d11d2c61cc9801a4438505bd3aa64cdc05",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 1107,
         "clue_length_histogram": {
-          "1": 23,
+          "1": 21,
           "10": 7,
-          "11": 7,
-          "12": 10,
-          "13": 6,
-          "14": 4,
-          "15": 3,
-          "16": 1,
-          "17": 3,
-          "19": 2,
-          "2": 41,
-          "20": 1,
-          "21": 1,
-          "22": 1,
-          "23": 1,
-          "25": 1,
-          "27": 4,
-          "3": 26,
-          "4": 12,
-          "5": 7,
-          "6": 8,
-          "7": 6,
-          "8": 6,
-          "9": 4
+          "11": 3,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "17": 1,
+          "2": 60,
+          "3": 44,
+          "4": 57,
+          "5": 18,
+          "6": 11,
+          "7": 16,
+          "8": 8,
+          "9": 7
         },
         "colors": 1,
-        "geometric_slack": 887,
+        "geometric_slack": 929,
         "height": 41,
-        "mandatory_gaps": 117,
-        "short_blocks": 64,
-        "total_clue_length": 1210,
-        "total_clues": 185,
+        "mandatory_gaps": 191,
+        "short_blocks": 81,
+        "total_clue_length": 1094,
+        "total_clues": 259,
         "width": 27
       },
-      "trace_hash": "c35717c7a5d20e492c496a68c598cda0194d031dbcb5438b51f73fc58318e223"
+      "trace_hash": "07cc32f74219e98cbce05d63acc54bf7eb0bec60cc0e6d51aac0bcab9340cc7c"
     },
     "logic_binding": {
-      "matrix_hash": "c732559b8d397a6604f8849d83e8539d2898b36ecd5f574f589e9da1296347e8"
+      "matrix_hash": "6e301e1e31e41f9fe9599a589019d896aae2d523ffd77e6112cf5a511eaeb99c"
     },
     "rating": {
-      "analysis_result_hash": "fc15901cef477110c9245471b9ec202894ce9b448b881b8716665ee4dfa71f83",
+      "analysis_result_hash": "6b3ee0128fdf1cd2fd77fbccf0ba57d11d2c61cc9801a4438505bd3aa64cdc05",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "a8555a7b375b52c53cabb55e641d0f4bcd0eab0eb65f2c968b64144141287399",
+      "rating_hash": "9de2ca25c15bc1650ba3faaeb61fb62db330a0ebc14f9ac8721412085a7b1cc3",
       "result": {
         "boundary_margin": [
-          560408093387,
-          1747091171100
+          291420566253049,
+          834017417402400
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            319,
-            690
+            2409,
+            4190
           ],
           "demand": [
-            7,
-            4
+            12,
+            7
           ],
           "fragmentation_workload": [
-            217,
-            1850
+            1791,
+            14360
           ],
           "geometry_workload": [
             1007,
             6028
           ],
           "repetition": [
-            1,
-            4
+            3,
+            14
           ],
           "search": [
-            22558115,
-            27373148
+            5027569,
+            5781600
           ],
           "search_peak": [
-            1598289,
-            2488468
+            785813,
+            1156320
           ],
           "search_recurrence": [
-            2,
-            11
+            19,
+            100
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            287271607,
-            384737100
+            7858837241,
+            9067377880
           ]
         },
-        "display_score": "3.320766",
+        "display_score": "3.450582",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 4,
@@ -150,152 +141,187 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 32,
+          "narrow_waves": 38,
           "pair_waves": 0,
           "peak_strain": [
-            532763,
-            622117
+            785813,
+            867240
           ],
-          "spans": 475,
-          "strong_waves": 5,
-          "wave_count": 66
+          "spans": 638,
+          "strong_waves": 4,
+          "wave_count": 67
         },
         "near_boundary": false,
         "score": [
-          5801681606687,
-          1747091171100
+          2877845619876071,
+          834017417402400
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.320766",
+            "display_score": "3.450582",
             "level": 4,
             "score": [
-              5801681606687,
-              1747091171100
+              2877845619876071,
+              834017417402400
             ]
           },
           "demand_minus20": {
-            "display_score": "2.970766",
-            "level": 3,
+            "display_score": "3.107725",
+            "level": 4,
             "score": [
-              2595099848401,
-              873545585550
+              2591896791052391,
+              834017417402400
             ]
           },
           "demand_plus20": {
-            "display_score": "3.670766",
+            "display_score": "3.793439",
             "level": 4,
             "score": [
-              1603290879143,
-              436772792775
+              3163794448699751,
+              834017417402400
             ]
           },
           "search_minus20": {
-            "display_score": "3.155947",
+            "display_score": "3.276666",
             "level": 4,
             "score": [
-              1378431817178,
-              436772792775
+              1707997809131233,
+              521260885876500
             ]
           },
           "search_plus20": {
-            "display_score": "3.485586",
+            "display_score": "3.624498",
             "level": 4,
             "score": [
-              3044817972331,
-              873545585550
+              2519078954285141,
+              695014514502000
             ]
           },
           "workload_minus20": {
-            "display_score": "3.171432",
+            "display_score": "3.277239",
             "level": 4,
             "score": [
-              6925976916512,
-              2183863963875
+              546654889998127,
+              166803483480480
             ]
           },
           "workload_plus20": {
-            "display_score": "3.470100",
+            "display_score": "3.623925",
             "level": 4,
             "score": [
-              5052151400137,
-              1455909309250
+              3022416789761507,
+              834017417402400
             ]
           }
         },
         "sensitivity_levels": [
-          3,
+          4,
           4
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 1107,
           "clue_length_histogram": {
-            "1": 23,
+            "1": 21,
             "10": 7,
-            "11": 7,
-            "12": 10,
-            "13": 6,
-            "14": 4,
-            "15": 3,
-            "16": 1,
-            "17": 3,
-            "19": 2,
-            "2": 41,
-            "20": 1,
-            "21": 1,
-            "22": 1,
-            "23": 1,
-            "25": 1,
-            "27": 4,
-            "3": 26,
-            "4": 12,
-            "5": 7,
-            "6": 8,
-            "7": 6,
-            "8": 6,
-            "9": 4
+            "11": 3,
+            "12": 2,
+            "13": 2,
+            "14": 2,
+            "17": 1,
+            "2": 60,
+            "3": 44,
+            "4": 57,
+            "5": 18,
+            "6": 11,
+            "7": 16,
+            "8": 8,
+            "9": 7
           },
           "colors": 1,
-          "geometric_slack": 887,
+          "geometric_slack": 929,
           "height": 41,
-          "mandatory_gaps": 117,
-          "short_blocks": 64,
-          "total_clue_length": 1210,
-          "total_clues": 185,
+          "mandatory_gaps": 191,
+          "short_blocks": 81,
+          "total_clue_length": 1094,
+          "total_clues": 259,
           "width": 27
         }
       },
       "source": {
-        "bytes": 7023,
+        "bytes": 8690,
         "definition_id": "pz-ada-lovelace",
-        "engine_logic_hash": "61a30b0d16bea21cd37db5db13d0647a8ac16c535ef01ef486d206d8c2760c56",
+        "engine_logic_hash": "9a0eb78c0f9fe6ef56bbcab9618ceb42154b4e214c8e20788a4a8f7ec5ff1ab4",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 3,
-        "sha256": "ed8299a54cb974767ce653d2f0f2c7fdc1a264b2500da724bfb3d0c6ff189d31"
+        "runtime_revision": 4,
+        "sha256": "0a0c69bc0fb09db0744b9ea9a5d196ffbbe337e899122bd8796f8b7725d2f122"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-ada-lovelace",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-ada-lovelace",
+        "image": {
+          "bytes": 2296780,
+          "file": "game/art/content/pz-ada-lovelace.png",
+          "sha256": "efba8307f8c01b4e1d124f3433fc27212646beb488df2607b2e87d60d807bd10"
+        },
+        "name": "Ada Lovelace",
+        "revision": 2
+      },
+      "exception": null,
+      "id": "pz-ada-lovelace",
+      "kind": "fact",
+      "revision": "e403bc1dce303a025add87d1e4fbb234640205035d72bb18ebc9ea52c4ed00c1",
+      "sources": [
+        {
+          "claim": "Übersetzung von Menabreas Text, Anmerkungen und Verarbeitung musikalischer Zeichen",
+          "locator": "https://collection.sciencemuseumgroup.org.uk/people/cp38764/ada-lovelace",
+          "title": "Ada Lovelace"
+        }
+      ],
+      "version": "e462e6dcef9f566288edcad8f5f581191c4d71766dea9f6ccb1b76033f4ff3b4"
+    },
+    "player": {
+      "id": "pz-ada-lovelace",
+      "revision": "e403bc1dce303a025add87d1e4fbb234640205035d72bb18ebc9ea52c4ed00c1",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-ada-lovelace.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Was könnte eine Rechenmaschine mit Musik anfangen? Ada Lovelace beschäftigte sich mit einer Maschine, die Charles Babbage entworfen hatte. Sie übersetzte einen Aufsatz darüber und ergänzte ihn um eigene Anmerkungen. Darin ging sie weit über das Rechnen hinaus. Sie erkannte, dass sich mit einer solchen Maschine auch andere Zeichen verarbeiten ließen, sogar Musiknoten.",
+        "variables": []
+      },
+      "version": "e462e6dcef9f566288edcad8f5f581191c4d71766dea9f6ccb1b76033f4ff3b4"
+    }
+  },
   "mode": "mono",
   "name": "Ada Lovelace",
   "reveal": {
     "asset": {
-      "bytes": 2276507,
+      "bytes": 2296780,
       "file": "game/art/content/pz-ada-lovelace.png",
-      "sha256": "37bf429fe13f7eeea71ca406e12aecc25f51a13d99122323d07cac8bb1bd05a6"
+      "sha256": "efba8307f8c01b4e1d124f3433fc27212646beb488df2607b2e87d60d807bd10"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 21628,
+            "bytes": 21443,
             "file": "game/art/catalog/pz-ada-lovelace-ui100.png",
-            "sha256": "3f19783bb41feeef3571d6acc16fbad493791991750244f12414057ed123efd1"
+            "sha256": "11aab60881c265c7d76f3d2a329bf14875e906de72f1ace50829694d60c77a4b"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -303,9 +329,9 @@
         },
         {
           "asset": {
-            "bytes": 32264,
+            "bytes": 32002,
             "file": "game/art/catalog/pz-ada-lovelace-ui125.png",
-            "sha256": "c5c28c559eba5bd87258961a7d94f8dbc9e11e5444971ac2fc2d54de0a6353d5"
+            "sha256": "15de178e940217d0f5af328473774ea6423011fe30bf22049b794ee343bf82a5"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -315,7 +341,7 @@
       "source_height": 1374,
       "source_width": 1145
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-ada-lovelace",
   "visible": true

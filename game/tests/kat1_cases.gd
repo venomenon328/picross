@@ -38,9 +38,11 @@ static func run(runner: SceneTree) -> void:
 	changed = {"format": "picross-runtime-registry-v2", "categories": [], "entries": []}
 	runner.check(Registry.validate(changed).is_empty(), "KAT1 valid empty catalog is distinct from invalid data")
 	# Resolve frozen saves only inside this compatibility check, never in the player.
-	var fixture_cache: Dictionary = Registry.cached.duplicate(true)
+	var fixture_cache: Dictionary = Registry.cached
+	var legacy: Dictionary = fixture_cache.duplicate(true)
 	for key: String in ["f01", "f02"]:
-		Registry.cached.entries.append({"id": "F-0" + key.right(1), "key": key, "save_slot": key, "definition": "tests/fixtures/kat1/definitions/" + key + ".json", "reveal": "", "visible": false, "category_id": "voegel"})
+		legacy.entries.append({"id": "F-0" + key.right(1), "key": key, "save_slot": key, "definition": "tests/fixtures/kat1/definitions/" + key + ".json", "reveal": "", "visible": false, "category_id": "voegel"})
+	Registry.cached = legacy
 	var store: Store = Store.new(Store.test_root_override + "-kat1-legacy")
 	DirAccess.make_dir_recursive_absolute(store.root)
 	for key: String in ["f01", "f02"]:
@@ -62,9 +64,11 @@ static func run(runner: SceneTree) -> void:
 		runner.check(JSON.parse_string(JSON.stringify(snapshot)) == loaded.data, "KAT1 old save semantics unchanged " + key)
 		runner.check(session.completed == (key == "f02"), "KAT1 partial and earned completion survive")
 		runner.check(not session.reveal().is_empty() == (key == "f02"), "KAT1 old save reveal boundary")
-		var original_cache: Dictionary = Registry.cached.duplicate(true)
-		Registry.cached.categories[0].name = "TEST ONLY renamed"
-		Registry.cached.entries[-2 if key == "f01" else -1].category_id = "fahrzeuge-verkehr"
+		var original_cache: Dictionary = Registry.cached
+		var renamed: Dictionary = original_cache.duplicate(true)
+		renamed.categories[0].name = "TEST ONLY renamed"
+		renamed.entries[-2 if key == "f01" else -1].category_id = "fahrzeuge-verkehr"
+		Registry.cached = renamed
 		runner.check(store.load_slot(definition) == loaded, "KAT1 metadata has no save identity")
 		runner.check(FileAccess.get_file_as_bytes(destination) == bytes, "KAT1 loading and metadata preserve old save bytes")
 		Registry.cached = original_cache

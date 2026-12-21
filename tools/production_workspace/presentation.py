@@ -19,6 +19,7 @@ REQUEST = 'picross-production-presentation-request-v1'
 CURRENT_FORMAT = 'picross-production-presentation-v2'
 FINDING_FORMAT = 'picross-production-presentation-v3'
 ORIGIN_FORMAT = 'picross-production-presentation-v4'
+INFO_FORMAT = 'picross-production-presentation-v5'
 CURRENT_REQUEST = 'picross-production-presentation-request-v2'
 ROLES = ('reveal', 'motif', 'raster', 'raster_draft', 'background')
 OPTION = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z')
@@ -58,7 +59,7 @@ def reference(value, measured):
 def validate(value, measured=True):
     value = parse(data(value))
     exact_keys(value, {'format', 'puzzle_id', 'revision', 'record', 'title', 'assets', 'offers'})
-    ap.require(value['format'] in ((FORMAT, CURRENT_FORMAT, FINDING_FORMAT, ORIGIN_FORMAT) if measured else (REQUEST, CURRENT_REQUEST)), 'Unbekanntes Projektionsformat.')
+    ap.require(value['format'] in ((FORMAT, CURRENT_FORMAT, FINDING_FORMAT, ORIGIN_FORMAT, INFO_FORMAT) if measured else (REQUEST, CURRENT_REQUEST)), 'Unbekanntes Projektionsformat.')
     ap.require(isinstance(value['puzzle_id'], str) and ap.ID.fullmatch(value['puzzle_id']), 'Ungültige Rätsel-ID.')
     ap.require(isinstance(value['revision'], str) and ap.REVISION.fullmatch(value['revision']), 'Ungültige Revision.')
     reference(value['record'], measured)
@@ -67,7 +68,7 @@ def validate(value, measured=True):
                'Äußerer Record muss der aktuellen kanonischen Revision entsprechen.')
     text(value['title'])
     ids = set()
-    asset_limit = 140 if value['format'] in (FINDING_FORMAT, ORIGIN_FORMAT) else 100
+    asset_limit = 140 if value['format'] in (FINDING_FORMAT, ORIGIN_FORMAT, INFO_FORMAT) else 100
     ap.require(isinstance(value['assets'], list) and len(value['assets']) <= asset_limit, 'Zu viele Assets.')
     for a in value['assets']:
         exact_keys(a, {'id', 'role', 'caption', 'location'})
@@ -81,7 +82,7 @@ def validate(value, measured=True):
             from tools.puzzle_production import work_assets
             ap.require(loc['storage'] in ('repository','definition') and loc['commit'] is None, 'Unexpected external location')
             work_assets.validate({**work_assets.local_ref(loc), 'asset':loc['asset']}, value['puzzle_id'], 32*JSON_LIMIT,
-                                 origin=work_assets.work_refs.external_assets() if value['format'] == ORIGIN_FORMAT else None)
+                                 origin=work_assets.work_refs.external_assets() if value['format'] in (ORIGIN_FORMAT, INFO_FORMAT) else None)
         exact_keys(loc, ({'asset'} if external else set()) | {'commit', 'storage', 'container', 'file'} | ({'sha256', 'bytes'} if measured else set()))
         if loc['commit'] is not None:
             check_commit(loc['commit'])
@@ -108,13 +109,13 @@ def validate(value, measured=True):
             else:
                 production_path(loc['container'])
     offered = set()
-    ap.require(isinstance(value['offers'], list) and len(value['offers']) <= (100 if value['format'] in (FINDING_FORMAT, ORIGIN_FORMAT) else 20), 'Zu viele Angebote.')
+    ap.require(isinstance(value['offers'], list) and len(value['offers']) <= (100 if value['format'] in (FINDING_FORMAT, ORIGIN_FORMAT, INFO_FORMAT) else 20), 'Zu viele Angebote.')
     for offer in value['offers']:
         exact_keys(offer, {'id', 'kind', 'label', 'record', 'asset_ids'})
         ap.require(isinstance(offer['id'], str) and OPTION.fullmatch(offer['id']) and offer['id'] not in offered,
                    'Angebots-ID fehlt oder ist doppelt.')
         offered.add(offer['id'])
-        ap.require(offer['kind'] in (('reveal', 'raster', 'background', 'motif') if value['format'] in (FINDING_FORMAT, ORIGIN_FORMAT) else ('reveal', 'raster', 'background')), 'Unbekannte Angebotsart.')
+        ap.require(offer['kind'] in (('reveal', 'raster', 'background', 'motif') if value['format'] in (FINDING_FORMAT, ORIGIN_FORMAT, INFO_FORMAT) else ('reveal', 'raster', 'background')), 'Unbekannte Angebotsart.')
         text(offer['label'])
         reference(offer['record'], measured)
         ap.require(isinstance(offer['asset_ids'], list) and 0 < len(offer['asset_ids']) <= 100 and

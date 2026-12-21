@@ -1,4 +1,5 @@
 """PG's committed input projection, isolated Godot import and export audit."""
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -9,6 +10,10 @@ from tools import p1_preflight as toolchain
 TOOLS = {
     'tools/__init__.py', 'tools/app_products.py', 'tools/msi_database.py',
     'tools/build_main_player.py', 'tools/player_delivery_texts.py', 'tools/p1_preflight.py',
+    'content/categories.json', 'content/i18n/en.json', 'content/i18n/en-US.json',
+    'content/i18n/es-ES.json',
+    'tools/i18n_model.py', 'tools/i18n_sources.py', 'tools/i18n_preview.py',
+    'tools/i18n_info.py', 'tools/motif_info.py',
     'tools/background_import.py', '.github/workflows/game-installer.yml', '.gitattributes',
 }
 COMMON = {
@@ -21,6 +26,7 @@ COMMON = {
 }
 BACKGROUND = {
     '__init__', 'analysis_contract', 'analysis_io', 'authoring_package', 'background_contract', 'catalog_added',
+    'catalog_difficulty', 'catalog_publication', 'puzzle_catalog', 'reveal_source',
     'catalog_background', 'catalog_io', 'catalog_method', 'catalog_rating',
     'catalog_profiles', 'puzzle_record', 'current_rating', 'categories', 'content_registry', 'contract', 'current_content',
     'operation_diagnostics',
@@ -61,6 +67,7 @@ def runtime(path):
 def selected(path):
     return (path in TOOLS or path in LICENSES or path in {'game/README.md'}
             or runtime(path)
+            or re.fullmatch(r'content/i18n/[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?\.json', path) is not None
             or re.fullmatch(r'content/puzzles/pz-[a-z0-9][a-z0-9-]{0,59}\.json', path) is not None
             or path.removeprefix('tools/game_app/') in GAME_APP
             or path.removeprefix('tools/production_workspace/') in COMMON
@@ -69,19 +76,29 @@ def selected(path):
                 and Path(path).suffix == '.py' and Path(path).stem in BACKGROUND))
 
 
-def stage_project(root, project, inputs):
-    """Materialize only the runtime projection. Verify every selected checkout byte."""
+def stage_project(root, project, inputs, commit):
+    """Keep editorial inputs outside res:// and project only verified bytes."""
+    from tools.app_products import PG
+    from tools.production_workspace import payload
+
+    if (inputs != payload.fingerprint(root, app=PG) or
+            payload.git(root, 'rev-parse', 'HEAD').decode().strip() != commit):
+        raise ValueError('Game inputs differ from committed inventory')
+    if (project.parent.resolve() == root.resolve() or project.name != 'game' or
+            project.exists() or (project.parent / 'content').exists()):
+        raise ValueError('Game staging requires an isolated workspace')
     for row in inputs['files']:
         name = row['file']
         original = root / name
         if original.is_symlink() or not original.is_file():
             raise ValueError('Missing or linked committed game input: ' + name)
-        if original.stat().st_size != row['bytes'] or toolchain.sha256_file(original) != row['sha256']:
+        raw = original.read_bytes()
+        if len(raw) != row['bytes'] or sha256(raw).hexdigest() != row['sha256']:
             raise ValueError('Checkout differs from committed game input: ' + name)
-        if runtime(name):
-            target = project / name.removeprefix('game/')
+        if runtime(name) or name.startswith('content/'):
+            target = project.parent / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(original.read_bytes())
+            target.write_bytes(raw)
 
 
 GODOT_NOTICE_COMMIT = 'ed1daf0bf001b61586d9930840f2f1394092c079'
@@ -91,7 +108,7 @@ GODOT_NOTICES = {
 }
 
 
-def write_export_audit(output, inputs, commit, cache, editor, backgrounds, player, export_log):
+def write_export_audit(output, inputs, commit, cache, editor, backgrounds, info, player, export_log):
     for name, (target, digest) in GODOT_NOTICES.items():
         url = f'https://raw.githubusercontent.com/godotengine/godot/{GODOT_NOTICE_COMMIT}/{name}'
         cached = cache / target
@@ -116,6 +133,7 @@ def write_export_audit(output, inputs, commit, cache, editor, backgrounds, playe
         'export': {'preset': 'P1 Windows x86_64', 'mode': 'debug', 'app_name': 'picross · P1'},
         'project_inputs': [row['file'] for row in inputs['files'] if runtime(row['file'])],
         'generated_background_import': backgrounds,
+        'motif_info': info,
         'exported_resources': entries,
         'player_files': [
             {'file': member.relative_to(player).as_posix(), 'bytes': member.stat().st_size,

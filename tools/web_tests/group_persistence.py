@@ -48,7 +48,8 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     owner.close()
     # A competing real document must be rejected before filesystem hydration.
     second = context.new_page(); second.goto(url)
-    second.wait_for_function('document.getElementById("message").textContent.includes("anderen Tab")')
+    second.wait_for_function('document.getElementById("message").textContent.includes("another tab")')
+    assert second.evaluate('document.documentElement.lang') == 'en-GB'
     assert not second.evaluate('window.picrossStorage.ready')
     assert not second.evaluate('!!picrossStorage.engine')
     assert second.evaluate('testIdbOpens===0')
@@ -56,7 +57,7 @@ def exercise(pw, name, root, update, url, output, evidence, session):
 
     passed('exclusive handoff and rejected second tab never hydrate early')
     choose_sort(page, 1); preference_saved(page)
-    control(page, text='Blatt 01'); wait(page, 'picrossProbe.work')
+    control(page, text='Sheet 01'); wait(page, 'picrossProbe.work')
     draw(page, (2,2), (5,2)); draw(page, (2,3), (4,3), button='right')
     control(page, name='undo')
     expected = state(page, 'cells', 'history', 'cursor', 'view')
@@ -68,7 +69,7 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     assert second.evaluate('testIdbOpens === 0')
     second.close()
     assert state(page, 'sort')['sort']['criterion'] == 'size'
-    control(page, text='Blatt 01')
+    control(page, text='Sheet 01')
     assert state(page, *expected) == expected
     evidence['reload'] = expected
     passed('acknowledged IndexedDB reload restores history, redo and preference')
@@ -77,7 +78,7 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     context = session.launch(1.25); page, errors = open_page(context, url)
     assert state(page, 'sort')['sort']['criterion'] == 'size'
     assert page.evaluate('devicePixelRatio') == 1.25
-    control(page, text='Blatt 01')
+    control(page, text='Sheet 01')
     assert state(page, *expected) == expected
     control(page, name='redo')
     data = state(page, 'cells', 'history', 'cursor')
@@ -94,7 +95,7 @@ def exercise(pw, name, root, update, url, output, evidence, session):
       }; }""")
     draw(page, (3,4)); wait(page, '!!picrossStorage.error')
     expected_retry = state(page, 'cells', 'history', 'cursor')
-    control(page, name='menu'); control(page, text='Beenden')
+    control(page, name='catalog-return'); control(page, name='catalog-quit', tooltip='Quit')
     assert page.locator('#retry').is_visible() and not page.locator('#message').is_visible()
     page.screenshot(path=str(output/f'{name}-storage-error.png'))
     # Return undefined: Playwright invokes a function-valued expression result.
@@ -104,7 +105,7 @@ def exercise(pw, name, root, update, url, output, evidence, session):
     assert all(error == 'Failed to save IDB file system: test quota' for error in errors), errors
     errors.clear()
     page.reload(); wait(page, 'window.picrossProbe && picrossProbe.album'); saved(page)
-    control(page, text='Blatt 01')
+    control(page, text='Sheet 01')
     assert state(page, *expected_retry) == expected_retry
     evidence['retry'] = expected_retry
     assert not errors, errors

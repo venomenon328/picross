@@ -88,11 +88,15 @@ func run() -> void:
 	root.add_child(surface)
 	surface.notify_mouse_entered()
 	await new_app()
+	# The neutral heading and rating cases start from the German wording.
+	app.language.choose("de")
 	if mode == "restart":
 		app.select_puzzle(2)
 		await frames()
 		check(app.session.completed, "EA actual second process loads completed slot")
 		final_checks()
+		check(app.session.completion_help_count == -1 and not app.completion_ratings.visible,
+			"STERN-A reopening a valid schema-1 completion without rating evidence keeps ratings hidden")
 		check(not app.reveal_view.grid_selected and not app.completion_switch.button_pressed and app.completion_switch.visible, "AR real process restart starts at image")
 	else:
 		for context: Array in [[1280,720,1.25]]:

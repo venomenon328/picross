@@ -22,6 +22,8 @@ Zertifizierte Raster aus der freigegebenen Motivvorlage zur Wahl im PW veröffen
 5. **Ohne zertifizierten Kandidaten:** `stalled` bei tragfähigem, bestätigtem Linienfixpunkt: `profile_check` mit `paired`; belegtes `multiple`: direkt nach §4.4; danach gezielt `diagnosis`, `fixed` oder `repair`. Vorher [Schritt 3 §4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen) und [FIXED_RASTER](../FIXED_RASTER.md) bzw. [RP-5](../../../tools/puzzle_production/README.md#rp-5-motif-protected-repair) lesen, bei Paarlogik [PAIRED_LINES](../PAIRED_LINES.md). Erfolglos: Nichtfund, Ursache und nächsten Schritt melden; Entwürfe höchstens als Diagnose nach [Qualität §5](../PUZZLE_QUALITY.md#5-diagnostische-sichtung), nie als Angebot.
 6. **Weitere Runden:** Ein weiterer Sweep braucht ein benanntes unerfülltes Kriterium und eine neue Hypothese, z. B. eine andere Palette. Ein anderer Größenbereich braucht eine neue Freigabe (`parameters`); mehr Budget braucht `budget`. Höchstens acht aufgenommene Kandidaten je Runde; `raster_candidates` zählt kumulativ (Standard neuer Aufträge 16).
 
+**Palette ändern:** Registrierte ID über PE. Sonst [PW-B](../../tools/PW_B_CONTRACT.md#palette-corrections) lesen. [Lokal](../../../tools/puzzle_production/README.md#pw-palette-correction) oder [remote](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate) mit `palette` erst Vorschau zeigen, nur beauftragt übernehmen. Nach Wahl vom gewählten Raster zu Schritt 3 zurück. Nachfolger neu sichten und wählen.
+
 ## Harte Kriterien (Werkzeug prüft, Akteur bestätigt)
 
 - Maße höchstens 50, gültige Werte. Mono genau 1, Farbig 2–8 tatsächlich verwendete Farben, passend zum Korridor: feste Achsen exakt, sonst höchstens das Maximum.

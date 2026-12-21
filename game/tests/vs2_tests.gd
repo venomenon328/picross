@@ -86,6 +86,7 @@ func run() -> void:
 	await process_frame
 	app._reset_selected()
 	app.open_puzzle()
+	await zoom_limits()
 	app.board.restore_view(app.board.capture_view().merged({"zoom":24,"overview":false},true))
 	var cells: Array = app.session.player.cells.duplicate()
 	var history: Array = app.session.player.history.duplicate(true)
@@ -156,6 +157,55 @@ func run() -> void:
 		FileAccess.open(output.path_join("vs2-matrix.json"),FileAccess.WRITE).store_string(JSON.stringify({"records":records,"pictures":pictures,"checks":checks,"failures":failures},"\t"))
 	print("VS2_TESTS_", "OK" if failures == 0 else "FAILED", " checks=", checks, " failures=", failures)
 	quit(0 if failures == 0 else 1)
+
+func zoom_limits() -> void:
+	# T-01 at UI100. Isolate real fit from the book's automatic board resize.
+	var b := preload("res://ui/full_view_board.gd").new()
+	b.session = Session.new(app.session.definition)
+	b.book_layout = true
+	canvas.add_child(b)
+	var signals := [0,0]
+	b.viewport_layout_requested.connect(func() -> void: signals[0] += 1)
+	b.view_changed.connect(func() -> void: signals[1] += 1)
+	b.size = Vector2(2200,570)
+	check(b.fit_ceiling == 25.5 and b.view.cell_size == 24, "fractional fit fixture")
+	b.zoom(1,Vector2.ZERO)
+	check(b.view.cell_size == 25.5 and b.requested_cell == 26 and signals == [1,1], "last partial increase saves step")
+	b.zoom(-1,Vector2.ZERO)
+	check(b.view.cell_size == 24 and b.requested_cell == 24, "minus from fractional fit")
+	b.requested_cell = 72
+	b.size.y = 540
+	var before := b.capture_view()
+	var prior := signals.duplicate()
+	check(b.view.cell_size == 24 and b.zoom_decision(1).limit == b.ZoomLimit.SPACE, "exact fit is a space limit")
+	b.zoom(1,Vector2.ZERO)
+	check(b.capture_view() == before and signals == prior, "query and rejected plus preserve wish, anchors and save signals")
+	b.size.y = 1700
+	check(b.view.cell_size == 72 and b.zoom_decision(1).limit == b.ZoomLimit.MAXIMUM, "resize restores maximum")
+	b.size.y = 540
+	check(b.view.cell_size == 24 and b.requested_cell == 72, "shrink retains wish")
+	for height: int in [278,250,20]:
+		b.size.y = height
+		check(b.layout_valid == (height != 20) and b.view.cell_size <= 12, "single size or invalid")
+		check(b.zoom_decision(1).limit == b.ZoomLimit.SPACE and b.zoom_decision(-1).limit == (b.ZoomLimit.SPACE if height == 20 else b.ZoomLimit.MINIMUM), "both directions blocked for their own reasons")
+		b.zoom(-1,Vector2.ZERO)
+		b.zoom(1,Vector2.ZERO)
+		check(b.requested_cell == 72 and signals == prior, "neither direction writes at tiny fit")
+	b.free()
+
+	var minus: Button = app.actions.minus
+	var plus: Button = app.actions.plus
+	app.board.restore_view(app.board.capture_view().merged({"zoom":12},true))
+	await process_frame
+	check(minus.disabled and not plus.disabled and minus.accessibility_name == "Zoom out" and minus.accessibility_description == "Already zoomed all the way out" and minus.tooltip_text.ends_with(minus.accessibility_description), "minimum has accessible reason")
+	var p := point(Vector2i(2,2))
+	mouse(p,MOUSE_BUTTON_MIDDLE,true)
+	await process_frame
+	check(plus.disabled and minus.disabled and plus.accessibility_description == "Zoom temporarily locked", "ruler blocks both controls")
+	app.board.zoom(1,Vector2.ZERO)
+	mouse(p,MOUSE_BUTTON_MIDDLE,false)
+	await process_frame
+	check(app.board.requested_cell == 12 and not plus.disabled and plus.accessibility_description.is_empty() and plus.tooltip_text == "Zoom in" and minus.disabled, "release restores geometry without replay")
 
 func native_clue_boundaries() -> void:
 	var oracle = preload("res://tests/p12_cases.gd")
@@ -234,6 +284,7 @@ func matrix(corpus: bool) -> void:
 				data.merge({"id":app.session.definition.id,"corpus":corpus,"client":[client.x,client.y],"ui_scale":ui,"board_rect":Measurements.rect_values(board.get_global_rect())})
 				check(not data.layout_valid or data.grid_fit, "all four outer frame edges fit")
 				check(mode == 0 or data.hidden_tokens == 0, "V retains all hints")
+				check(app.actions.plus.disabled and not app.actions.plus.accessibility_description.is_empty(), "upper limit reaches the real button in both views")
 				var old: float = board.view.cell_size
 				for i: int in range(22): board.zoom(1,board.view.viewport.get_center())
 				check(board.view.cell_size <= board.fit_ceiling and is_equal_approx(board.view.cell_size,old), "all zoom-up routes stop at fit")

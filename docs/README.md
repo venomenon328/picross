@@ -13,9 +13,10 @@ Scope: where each kind of rule lives, and how AI-facing docs are written. Start 
 | [production/authoring/](production/authoring/PUZZLE_AUTHORING.md) | Production core and its five phases: flow, choices, handovers |
 | [production/images/](production/images/README.md) | Design norm per image type; no second flow description |
 | [production/](production/PUZZLE_PRODUCTION.md) | Technical production, quality, image profiles, raster derivation, integration |
-| [tools/](tools/PRODUCTION_WORKSPACE.md) | PW, batch, puzzle editor, updates, [PW-IMPORT](tools/PW_IMPORT.md), [PLAN-WEB](tools/PLAN_WEB.md) with [chapter overview](tools/PLAN_WEB_CHAPTERS.md), [writes](tools/PLAN_WEB_WRITES.md) and [comments](tools/PLAN_WEB_COMMENTS.md), [git publication](tools/GIT_PUBLICATION.md) |
+| [tools/](tools/PRODUCTION_WORKSPACE.md) | PW, batch, puzzle editor, [offline translation model](tools/I18N_MODEL.md), updates, [PW-IMPORT](tools/PW_IMPORT.md), [PLAN-WEB](tools/PLAN_WEB.md) with [chapter overview](tools/PLAN_WEB_CHAPTERS.md), [writes](tools/PLAN_WEB_WRITES.md) and [comments](tools/PLAN_WEB_COMMENTS.md), [git publication](tools/GIT_PUBLICATION.md) |
 | [difficulty/](difficulty/PUZZLE_DIFFICULTY.md) | Fixed [orientation v3](difficulty/DIFFICULTY_PREVIEW.md), its [productive integration](difficulty/SD2_INTEGRATION.md), separate [catalog adoption](difficulty/SD_CATALOG.md) |
 | [ci/](ci/CI_WORKFLOW_V2.md) | Package plans, modules, toolchain, group contracts |
+| [releases/](releases/README.md) | Product version policy and paired German release notes for PG, PW and PE |
 | [operations/](operations/WEB_HOSTING.md) | Web build, persistence, manual deployment, [Windows game installer](operations/WINDOWS_GAME_APP.md) |
 | [workflow/](workflow/Entwicklungsworkflow_Cheat-Sheet.html) | Offline development sheet (operator aid) |
 | [design/](design/README.md), [font-inputs/](font-inputs/delight_coffee.zip) | Required originals, approvals, usage rights, resource origin |
@@ -36,5 +37,5 @@ Scope: where each kind of rule lives, and how AI-facing docs are written. Start 
   - Never hide contracts in footnotes, screenshots or HTML aids.
 - **Stable anchors.** Rule sections use stable IDs or unique headings. When a heading another doc links to changes, update the links or keep a compatibility `<a id="…">`. `check_docs` validates anchors.
 - **Moves.** A file move updates links and real file readers together. Bound snapshots, originals, approvals, method data and usage rights keep their bytes and are not relabeled to new paths or revisions.
-- **Pinned production docs.** Changes to `AGENTS.md`, `docs/production/**`, `PW_B_CONTRACT.md` or `PW_IMPORT.md` affect open PW orders ([profile](PROJECT_PROFILE.md#merge-and-operations)); `authoring_rulebook.py` and `production_git_workspace.py` bind some paths in code.
+- **Pinned production docs.** Changes to `AGENTS.md`, `docs/production/**`, `PW_B_CONTRACT.md` or `PW_IMPORT.md` affect open PW orders except for regular edits to the existing `docs/production/MOTIF_IDEAS.md` ([profile](PROJECT_PROFILE.md#merge-and-operations)); `authoring_rulebook.py` and `production_git_workspace.py` bind some paths in code.
 - Image production norm words are defined in the [image index](production/images/README.md#img-02-normwörter).

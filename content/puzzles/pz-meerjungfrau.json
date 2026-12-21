@@ -1,0 +1,350 @@
+{
+  "added": {
+    "added_at": "2026-12-20T12:36:24Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T12:36:24Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1142595,
+      "file": "game/art/backgrounds/pz-meerjungfrau.png",
+      "sha256": "0b6ec99797759e321b2e9404ef304154b8e88f912ab1dcf507445f1daeff788e"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 8331,
+    "file": "game/data/content/pz-meerjungfrau.json",
+    "sha256": "52853f61f349269637acbd266dc8a69cf88a3de80286d0b2d63464547eb6a4e4"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "8ae8d630e33e9cad287680f2a90a54d339d1f39ad0138e430c648c39246d112d",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 7,
+        "pair_waves": 0,
+        "peak_strain": [
+          18791,
+          25404
+        ],
+        "spans": 308,
+        "strong_waves": 0,
+        "wave_count": 24
+      },
+      "reason": null,
+      "result_hash": "9c2aa7c5c6dc2a71d28d2de50faf964073eb96f532319b540797e5a6e0e3e23c",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 213,
+        "cells": 702,
+        "clue_length_histogram": {
+          "1": 64,
+          "11": 1,
+          "12": 1,
+          "2": 84,
+          "3": 46,
+          "4": 23,
+          "5": 20,
+          "6": 17,
+          "7": 5,
+          "8": 8,
+          "9": 6
+        },
+        "colors": 5,
+        "geometric_slack": 555,
+        "height": 27,
+        "mandatory_gaps": 9,
+        "short_blocks": 148,
+        "total_clue_length": 840,
+        "total_clues": 275,
+        "width": 26
+      },
+      "trace_hash": "caf966bff0f869ec74bf13001e7699e19658fddb90d8c8c36f61d707fd4f4ca7"
+    },
+    "logic_binding": {
+      "matrix_hash": "20467ed7fd1e847cc0dead5a82ffb674a96083548487a25040f03905fd17469a"
+    },
+    "rating": {
+      "analysis_result_hash": "9c2aa7c5c6dc2a71d28d2de50faf964073eb96f532319b540797e5a6e0e3e23c",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "dde11f686de2f4f1d7151abfdc4dd2382d8e529a1c8497c89ff55cdb495046d7",
+      "result": {
+        "boundary_margin": [
+          29811413,
+          468195720
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            517,
+            870
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            843,
+            7760
+          ],
+          "geometry_workload": [
+            301,
+            2204
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            416305,
+            643568
+          ],
+          "search_peak": [
+            18791,
+            33872
+          ],
+          "search_recurrence": [
+            7,
+            76
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            10767947,
+            12827280
+          ]
+        },
+        "display_score": "1.736327",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 7,
+          "pair_waves": 0,
+          "peak_strain": [
+            18791,
+            25404
+          ],
+          "spans": 308,
+          "strong_waves": 0,
+          "wave_count": 24
+        },
+        "near_boundary": true,
+        "score": [
+          812940883,
+          468195720
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.736327",
+            "level": 2,
+            "score": [
+              812940883,
+              468195720
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.686327",
+            "level": 2,
+            "score": [
+              789531097,
+              468195720
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.786327",
+            "level": 2,
+            "score": [
+              836350669,
+              468195720
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.606953",
+            "level": 2,
+            "score": [
+              1504737011,
+              936391440
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.865701",
+            "level": 3,
+            "score": [
+              1747026521,
+              936391440
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.568436",
+            "level": 2,
+            "score": [
+              7343348699,
+              4681957200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.904218",
+            "level": 3,
+            "score": [
+              2971822987,
+              1560652400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 213,
+          "cells": 702,
+          "clue_length_histogram": {
+            "1": 64,
+            "11": 1,
+            "12": 1,
+            "2": 84,
+            "3": 46,
+            "4": 23,
+            "5": 20,
+            "6": 17,
+            "7": 5,
+            "8": 8,
+            "9": 6
+          },
+          "colors": 5,
+          "geometric_slack": 555,
+          "height": 27,
+          "mandatory_gaps": 9,
+          "short_blocks": 148,
+          "total_clue_length": 840,
+          "total_clues": 275,
+          "width": 26
+        }
+      },
+      "source": {
+        "bytes": 8331,
+        "definition_id": "pz-meerjungfrau",
+        "engine_logic_hash": "8ae8d630e33e9cad287680f2a90a54d339d1f39ad0138e430c648c39246d112d",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "52853f61f349269637acbd266dc8a69cf88a3de80286d0b2d63464547eb6a4e4"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-meerjungfrau",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-meerjungfrau",
+        "image": {
+          "bytes": 2565854,
+          "file": "game/art/content/pz-meerjungfrau.png",
+          "sha256": "88ec3821e7243c43a003f91a394cf728f1b71398af413ef01d0c5894b0fc0a07"
+        },
+        "name": "Meerjungfrau",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-meerjungfrau",
+      "kind": "fact",
+      "revision": "92dc2c665997304a7994d0ec50451e042506e1b565df096e43ef08d97c3ee62b",
+      "sources": [
+        {
+          "claim": "Meerjungfrauen als mythologische Wesen mit menschlichem weiblichem Oberkörper und Fischschwanz, Sagen vieler Kulturen; Veröffentlichung von Andersens Märchen 1837.",
+          "locator": "https://www.ebsco.com/research-starters/religion-and-philosophy/mermaid/",
+          "title": "Lindsay Rohland: Mermaid (EBSCO Research Starters)"
+        },
+        {
+          "claim": "Im Märchen erklärt die Großmutter eine Lebensdauer von 300 Jahren. Die Heldin würde diese für Menschsein und eine unsterbliche Seele opfern.",
+          "locator": "https://andersen.sdu.dk/vaerk/hersholt/TheLittleMermaid.html",
+          "title": "H. C. Andersen: The Little Mermaid, Übersetzung von Jean Hersholt (H. C. Andersen Centre, University of Southern Denmark)"
+        },
+        {
+          "claim": "Die Skulptur von Edvard Eriksen sitzt am Kopenhagener Hafen auf einem Felsen, Enthüllung am 23. August 1913.",
+          "locator": "https://www.visitcopenhagen.com/copenhagen/planning/the-little-mermaid-gdk586951",
+          "title": "VisitCopenhagen: The Little Mermaid"
+        }
+      ],
+      "version": "b998b768d9da4584874b0aab8c6fb5563c0d54dfc85b1a84d2adf094d09e1af9"
+    },
+    "player": {
+      "id": "pz-meerjungfrau",
+      "revision": "92dc2c665997304a7994d0ec50451e042506e1b565df096e43ef08d97c3ee62b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-meerjungfrau.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Meerjungfrauen sind sagenhafte Meereswesen, deren menschlicher Oberkörper in einen Fischschwanz übergeht. Sie tauchen in Erzählungen vieler Kulturen auf. Im Märchen „Die kleine Meerjungfrau“ von Hans Christian Andersen aus dem Jahr 1837 können Meeresmenschen dreihundert Jahre alt werden. Die Heldin ist dennoch bereit, dieses lange Leben für eine unsterbliche Seele aufzugeben. Eine berühmte Meerjungfrauenfigur sitzt seit 1913 auf einem Felsen am Kopenhagener Hafen.",
+        "variables": []
+      },
+      "version": "b998b768d9da4584874b0aab8c6fb5563c0d54dfc85b1a84d2adf094d09e1af9"
+    }
+  },
+  "mode": "color",
+  "name": "Meerjungfrau",
+  "reveal": {
+    "asset": {
+      "bytes": 2565854,
+      "file": "game/art/content/pz-meerjungfrau.png",
+      "sha256": "88ec3821e7243c43a003f91a394cf728f1b71398af413ef01d0c5894b0fc0a07"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25693,
+            "file": "game/art/catalog/pz-meerjungfrau-ui100.png",
+            "sha256": "8f4fcc33de24f9e620b1f048beba1b49af8f0db7040a14ee42bf7245aabf8d5d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 38692,
+            "file": "game/art/catalog/pz-meerjungfrau-ui125.png",
+            "sha256": "c02bfbcdbd7860c674ab974cce5151a2ac5c459eb7b45b07254b9364753e1782"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-meerjungfrau",
+  "visible": true
+}

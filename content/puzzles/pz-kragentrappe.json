@@ -20,84 +20,84 @@
   },
   "category_id": "voegel",
   "definition": {
-    "bytes": 6826,
+    "bytes": 5422,
     "file": "game/data/content/pz-kragentrappe.json",
-    "sha256": "a76803b0506f79d0cb59a1f0d703969509698ba5862a554d361420627f161c20"
+    "sha256": "0c565206eae5aba818b23f3b35d7d9162ede1fb0809fc377c910f33ea4b707e9"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "a820cb1d0beaaadd215b420b70c9f1f56090972661664c41f021a9703954f28f",
+      "analysis_hash": "a16bf8c6ad5f5febe5ccad016f0a718ec2127b5e5d2310a22c49e69a7be9ccdb",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 14,
+        "narrow_waves": 6,
         "pair_waves": 0,
         "peak_strain": [
-          26418,
-          30545
+          88,
+          141
         ],
-        "spans": 362,
-        "strong_waves": 5,
-        "wave_count": 43
+        "spans": 277,
+        "strong_waves": 2,
+        "wave_count": 26
       },
       "reason": null,
-      "result_hash": "09d260f5a2b761b52d9d437018fd4102a048e1e0cd0039746941e9b372a08581",
+      "result_hash": "f2479dc74839ffa071cb7fb5cd764540021041cf091ae3dceffea31967d90cf1",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 162,
+        "adjacent_color_changes": 102,
         "cells": 594,
         "clue_length_histogram": {
-          "1": 135,
+          "1": 60,
           "10": 1,
-          "11": 1,
-          "2": 42,
+          "2": 43,
           "3": 21,
-          "4": 10,
-          "5": 5,
-          "6": 4,
-          "7": 1,
+          "4": 9,
+          "5": 8,
+          "6": 12,
+          "7": 4,
+          "8": 1,
           "9": 1
         },
         "colors": 4,
-        "geometric_slack": 770,
+        "geometric_slack": 767,
         "height": 27,
-        "mandatory_gaps": 10,
-        "short_blocks": 177,
-        "total_clue_length": 408,
-        "total_clues": 221,
+        "mandatory_gaps": 9,
+        "short_blocks": 103,
+        "total_clue_length": 412,
+        "total_clues": 160,
         "width": 22
       },
-      "trace_hash": "892207b4668d39005bd4f24afb07ec9ceb89bf78a955d0dec0d6539c07516750"
+      "trace_hash": "4050a3f74f8e42a4150018be5c485a0504389002a535566ef749b002005dd2a4"
     },
     "logic_binding": {
-      "matrix_hash": "424f9ab94348fb45d37a33458f6545fa7a7529d6be783644dcbbcf71760e6d9d"
+      "matrix_hash": "f9c0e5e889c802e8c0c91db314d28e4ec268a012a1e246fb6f1c16f07821ed92"
     },
     "rating": {
-      "analysis_result_hash": "09d260f5a2b761b52d9d437018fd4102a048e1e0cd0039746941e9b372a08581",
+      "analysis_result_hash": "f2479dc74839ffa071cb7fb5cd764540021041cf091ae3dceffea31967d90cf1",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "d29e8c2bbc2ea0631657e1ff28299c4fb34c04110979eff1750492acecd70618",
+      "rating_hash": "59c39e644a02dd17499c110921e9c996411d00891290bf6addb4509b3d1d7b2a",
       "result": {
         "boundary_margin": [
-          3004248944903,
-          10225952110920
+          2815493,
+          13614960
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            1991,
-            3810
+            33,
+            80
           ],
           "demand": [
-            7,
-            4
+            8,
+            5
           ],
           "fragmentation_workload": [
-            201,
-            1768
+            25,
+            238
           ],
           "geometry_workload": [
             247,
@@ -105,107 +105,107 @@
           ],
           "repetition": [
             1,
-            4
+            10
           ],
           "search": [
-            1244117,
-            1588340
+            311,
+            564
           ],
           "search_peak": [
-            39627,
-            61090
+            22,
+            47
           ],
           "search_recurrence": [
-            7,
-            52
+            1,
+            12
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            1273022123,
-            1673915880
+            61971,
+            96560
           ]
         },
-        "display_score": "3.293787",
+        "display_score": "2.793206",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 4,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 14,
+          "narrow_waves": 6,
           "pair_waves": 0,
           "peak_strain": [
-            26418,
-            30545
+            88,
+            141
           ],
-          "spans": 362,
-          "strong_waves": 5,
-          "wave_count": 43
+          "spans": 277,
+          "strong_waves": 2,
+          "wave_count": 26
         },
         "near_boundary": false,
         "score": [
-          33682105277663,
-          10225952110920
+          38029387,
+          13614960
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.293787",
-            "level": 4,
+            "display_score": "2.793206",
+            "level": 3,
             "score": [
-              33682105277663,
-              10225952110920
+              38029387,
+              13614960
             ]
           },
           "demand_minus20": {
-            "display_score": "2.943787",
+            "display_score": "2.473206",
             "level": 3,
             "score": [
-              30103022038841,
-              10225952110920
+              168362999,
+              68074800
             ]
           },
           "demand_plus20": {
-            "display_score": "3.643787",
+            "display_score": "3.113206",
             "level": 4,
             "score": [
-              7452237703297,
-              2045190422184
+              211930871,
+              68074800
             ]
           },
           "search_minus20": {
-            "display_score": "3.137130",
-            "level": 4,
+            "display_score": "2.682922",
+            "level": 3,
             "score": [
-              160400729454169,
-              51129760554600
+              36527879,
+              13614960
             ]
           },
           "search_plus20": {
-            "display_score": "3.450443",
-            "level": 4,
+            "display_score": "2.903490",
+            "level": 3,
             "score": [
-              176420323322461,
-              51129760554600
+              2635393,
+              907664
             ]
           },
           "workload_minus20": {
-            "display_score": "3.141686",
-            "level": 4,
+            "display_score": "2.664848",
+            "level": 3,
             "score": [
-              40158408559727,
-              12782440138650
+              11338064,
+              4254675
             ]
           },
           "workload_plus20": {
-            "display_score": "3.445888",
-            "level": 4,
+            "display_score": "2.921563",
+            "level": 3,
             "score": [
-              29364569756287,
-              8521626759100
+              99442423,
+              34037400
             ]
           }
         },
@@ -214,44 +214,88 @@
           4
         ],
         "structure": {
-          "adjacent_color_changes": 162,
+          "adjacent_color_changes": 102,
           "cells": 594,
           "clue_length_histogram": {
-            "1": 135,
+            "1": 60,
             "10": 1,
-            "11": 1,
-            "2": 42,
+            "2": 43,
             "3": 21,
-            "4": 10,
-            "5": 5,
-            "6": 4,
-            "7": 1,
+            "4": 9,
+            "5": 8,
+            "6": 12,
+            "7": 4,
+            "8": 1,
             "9": 1
           },
           "colors": 4,
-          "geometric_slack": 770,
+          "geometric_slack": 767,
           "height": 27,
-          "mandatory_gaps": 10,
-          "short_blocks": 177,
-          "total_clue_length": 408,
-          "total_clues": 221,
+          "mandatory_gaps": 9,
+          "short_blocks": 103,
+          "total_clue_length": 412,
+          "total_clues": 160,
           "width": 22
         }
       },
       "source": {
-        "bytes": 6826,
+        "bytes": 5422,
         "definition_id": "pz-kragentrappe",
-        "engine_logic_hash": "a820cb1d0beaaadd215b420b70c9f1f56090972661664c41f021a9703954f28f",
+        "engine_logic_hash": "a16bf8c6ad5f5febe5ccad016f0a718ec2127b5e5d2310a22c49e69a7be9ccdb",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "a76803b0506f79d0cb59a1f0d703969509698ba5862a554d361420627f161c20"
+        "runtime_revision": 2,
+        "sha256": "0c565206eae5aba818b23f3b35d7d9162ede1fb0809fc377c910f33ea4b707e9"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-kragentrappe",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-kragentrappe",
+        "image": {
+          "bytes": 1094531,
+          "file": "game/art/content/pz-kragentrappe.png",
+          "sha256": "7f5b111ed16aa5ae4b3c388060ffd67476ab90dc521ec6bb9d6907c6ed2a6e03"
+        },
+        "name": "Kragentrappe",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kragentrappe",
+      "kind": "fact",
+      "revision": "6e9040007ca28f28b0bbd9d9de78b201f7ed788d12f26bd369c80c8aae3e3286",
+      "sources": [
+        {
+          "claim": "Balzgefieder, schwarz gezeichneter Hals und Flügelzeichnung der nordafrikanischen Kragentrappe",
+          "locator": "https://eurasianbustardalliance.org/wp-content/uploads/2024/09/Kessler-et-al-2024-_Houbara-Bustard-Chlamydotis-undulata-Birds-of-the-World.pdf#page=26",
+          "title": "Houbara Bustard - Chlamydotis undulata - Birds of the World"
+        }
+      ],
+      "version": "887c51ac82f552b10f550dbf271f1762c726186962912ed2f953d2bae29e0f91"
+    },
+    "player": {
+      "id": "pz-kragentrappe",
+      "revision": "6e9040007ca28f28b0bbd9d9de78b201f7ed788d12f26bd369c80c8aae3e3286",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kragentrappe.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ihren auffälligen Kragen trägt die Kragentrappe besonders eindrucksvoll zur Schau, wenn sie um einen Partner wirbt. Dann stellt sie die langen Federn an Kopf und Hals auf. Bei der nordafrikanischen Kragentrappe fällt in Ruhe ein schwarzer Streifen seitlich am Hals auf. Breitet der Vogel die Flügel aus, kommt ein kräftiger weißer Fleck zum Vorschein.",
+        "variables": []
+      },
+      "version": "887c51ac82f552b10f550dbf271f1762c726186962912ed2f953d2bae29e0f91"
+    }
+  },
   "mode": "color",
   "name": "Kragentrappe",
   "reveal": {

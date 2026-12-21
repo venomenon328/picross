@@ -1,0 +1,339 @@
+{
+  "added": {
+    "added_at": "2026-12-20T18:51:54Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T18:51:54Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1451222,
+      "file": "game/art/backgrounds/pz-lofoten-stockfisch.png",
+      "sha256": "3016dd47357a26d3efac5716fe18fd19079c926a17720a72a9066bce25ccce1b"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 7343,
+    "file": "game/data/content/pz-lofoten-stockfisch.json",
+    "sha256": "cfbaee511da43816c9ca3a916e99219fc693990df712375fdbcfa7bbbfff9389"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "d41ae5faa1775c94ee1c19eb2f16c08bcf2c1a25c2ca1cb2c120b9fc75ed9f4e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          26077,
+          102432
+        ],
+        "spans": 286,
+        "strong_waves": 1,
+        "wave_count": 16
+      },
+      "reason": null,
+      "result_hash": "83a35bc0e2a9ab274717e7ef78a63ca42e0fe5a06af8d9b8f810548181e777f8",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 132,
+        "cells": 558,
+        "clue_length_histogram": {
+          "1": 126,
+          "18": 2,
+          "2": 70,
+          "3": 18,
+          "31": 1,
+          "4": 19,
+          "5": 9,
+          "6": 3
+        },
+        "colors": 3,
+        "geometric_slack": 523,
+        "height": 18,
+        "mandatory_gaps": 67,
+        "short_blocks": 196,
+        "total_clue_length": 526,
+        "total_clues": 248,
+        "width": 31
+      },
+      "trace_hash": "7997333b5e8ad4e027c14bd76deddf02660bf6080a8397d74c9ca61162da0aaa"
+    },
+    "logic_binding": {
+      "matrix_hash": "a90d092141836a43c72a84c070772244a2bc56222df9b1ef1b06c2e26b68eda3"
+    },
+    "rating": {
+      "analysis_result_hash": "83a35bc0e2a9ab274717e7ef78a63ca42e0fe5a06af8d9b8f810548181e777f8",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "2e0843d0dcd2437731b65a488da78faa1c9e2c1b797a08254700412d69653922",
+      "result": {
+        "boundary_margin": [
+          533483999303,
+          1017606606720
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            143,
+            255
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            51,
+            488
+          ],
+          "geometry_workload": [
+            229,
+            1916
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            26077,
+            136576
+          ],
+          "search_peak": [
+            26077,
+            136576
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            46780121,
+            59606760
+          ]
+        },
+        "display_score": "2.475746",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            26077,
+            102432
+          ],
+          "spans": 286,
+          "strong_waves": 1,
+          "wave_count": 16
+        },
+        "near_boundary": false,
+        "score": [
+          2519335820857,
+          1017606606720
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.475746",
+            "level": 3,
+            "score": [
+              2519335820857,
+              1017606606720
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.175746",
+            "level": 3,
+            "score": [
+              2214053838841,
+              1017606606720
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.775746",
+            "level": 3,
+            "score": [
+              2824617802873,
+              1017606606720
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.437560",
+            "level": 3,
+            "score": [
+              620119170961,
+              254401651680
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.513933",
+            "level": 3,
+            "score": [
+              255819495787,
+              101760660672
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.318784",
+            "level": 3,
+            "score": [
+              11798048878573,
+              5088033033600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.632709",
+            "level": 3,
+            "score": [
+              4465103109999,
+              1696011011200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 132,
+          "cells": 558,
+          "clue_length_histogram": {
+            "1": 126,
+            "18": 2,
+            "2": 70,
+            "3": 18,
+            "31": 1,
+            "4": 19,
+            "5": 9,
+            "6": 3
+          },
+          "colors": 3,
+          "geometric_slack": 523,
+          "height": 18,
+          "mandatory_gaps": 67,
+          "short_blocks": 196,
+          "total_clue_length": 526,
+          "total_clues": 248,
+          "width": 31
+        }
+      },
+      "source": {
+        "bytes": 7343,
+        "definition_id": "pz-lofoten-stockfisch",
+        "engine_logic_hash": "d41ae5faa1775c94ee1c19eb2f16c08bcf2c1a25c2ca1cb2c120b9fc75ed9f4e",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "cfbaee511da43816c9ca3a916e99219fc693990df712375fdbcfa7bbbfff9389"
+      }
+    },
+    "rating_revision": 2
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-lofoten-stockfisch",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-lofoten-stockfisch",
+        "image": {
+          "bytes": 2540096,
+          "file": "game/art/content/pz-lofoten-stockfisch.png",
+          "sha256": "41ceee07b849f6e85a43b5834fc4017d0ca9409c44558ebe52eb2a51f53f3c13"
+        },
+        "name": "Lofoten-Stockfisch",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-lofoten-stockfisch",
+      "kind": "fact",
+      "revision": "a6ef1322c9b39c4f7a78cb3d8bf163d77615c917285ca7f3d249ab19463b4482",
+      "sources": [
+        {
+          "claim": "Kabeljau von den Lofoten wird natürlich getrocknet. Paarweises Binden oberhalb der Schwanzflossen, Aufhängen und Trocknen für zwei bis vier Monate. Lange Haltbarkeit ermöglichte Fernhandel; im Mittelalter diente Stockfisch als Zahlungsmittel und ersetzte Butter als Pachtzahlung.",
+          "locator": "https://assets.publishing.service.gov.uk/media/66585ad87b792ffff71a8549/Torrfisk_fra_Lofoten.pdf",
+          "title": "Product Specification for Tørrfisk fra Lofoten, Abschnitte 2, 5 und 6"
+        },
+        {
+          "claim": "Zwei Fische werden an den Schwänzen verbunden und auf traditionelle Trockengestelle gehängt; natürliche Trocknung in arktischer Luft über mehrere Monate.",
+          "locator": "https://www.brodreneandreassen.no/en/quality",
+          "title": "Quality & Production – Brødrene Andreassen Værøy AS, Hanging und Drying"
+        }
+      ],
+      "version": "fd3fd0f14e6b99677227e32d2c19f2812083823997635187f51ecef016eb4a9c"
+    },
+    "player": {
+      "id": "pz-lofoten-stockfisch",
+      "revision": "a6ef1322c9b39c4f7a78cb3d8bf163d77615c917285ca7f3d249ab19463b4482",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-lofoten-stockfisch.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf den norwegischen Lofoten trocknet Kabeljau monatelang an der kühlen Meeresluft zu Stockfisch. Je zwei Fische werden an den Schwanzflossen zusammengebunden und über einem Holzgestell aufgehängt. Der trockene Fisch ist so haltbar, dass er seit Jahrhunderten als Handelsware über weite Strecken verschifft werden kann. Im mittelalterlichen Norwegen diente Stockfisch sogar als Zahlungsmittel und konnte Butter als Pachtzahlung ersetzen.",
+        "variables": []
+      },
+      "version": "fd3fd0f14e6b99677227e32d2c19f2812083823997635187f51ecef016eb4a9c"
+    }
+  },
+  "mode": "color",
+  "name": "Lofoten-Stockfisch",
+  "reveal": {
+    "asset": {
+      "bytes": 2540096,
+      "file": "game/art/content/pz-lofoten-stockfisch.png",
+      "sha256": "41ceee07b849f6e85a43b5834fc4017d0ca9409c44558ebe52eb2a51f53f3c13"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 32070,
+            "file": "game/art/catalog/pz-lofoten-stockfisch-ui100.png",
+            "sha256": "23b890e1bbf827fe049d64c9415cc4555b83ce2ab392092bf31561f2dd2bb778"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 47653,
+            "file": "game/art/catalog/pz-lofoten-stockfisch-ui125.png",
+            "sha256": "e18059d8c256f56cb8922681924e9479b8cba4ce7cd8dd78d8967feb3e001693"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-lofoten-stockfisch",
+  "visible": true
+}

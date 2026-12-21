@@ -1,0 +1,340 @@
+{
+  "added": {
+    "added_at": "2026-12-20T22:04:00Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T22:04:00Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 2099354,
+      "file": "game/art/backgrounds/pz-olluco.png",
+      "sha256": "bee6fe0f68b8274ffdaf64c8d78ecf4147b31ae66ac0767a058f4642e03a79a4"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gemuese-pilze-kraeuter",
+  "definition": {
+    "bytes": 3265,
+    "file": "game/data/content/pz-olluco.json",
+    "sha256": "3fc654313010607b80088e4b1be63a35856c11ee3b163d7d7710ab1d58254fff"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "c53bb3a651c9eb2b979fcae5d405359e0ba9a6ed36e01ea6d7356b1833a3ad5a",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 2,
+        "pair_waves": 0,
+        "peak_strain": [
+          329,
+          400
+        ],
+        "spans": 161,
+        "strong_waves": 1,
+        "wave_count": 17
+      },
+      "reason": null,
+      "result_hash": "f701d0f3734617682bc2b4e8dae6171116f72e6ff1e20c46746c9320f40befce",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 64,
+        "cells": 255,
+        "clue_length_histogram": {
+          "1": 35,
+          "2": 27,
+          "3": 21,
+          "4": 7,
+          "5": 8,
+          "6": 3
+        },
+        "colors": 3,
+        "geometric_slack": 267,
+        "height": 15,
+        "mandatory_gaps": 5,
+        "short_blocks": 62,
+        "total_clue_length": 238,
+        "total_clues": 101,
+        "width": 17
+      },
+      "trace_hash": "213b0ef0fd25d141d9209faf5698879fabba15a1b409be4b9c61969590ea84d8"
+    },
+    "logic_binding": {
+      "matrix_hash": "a65f6da0fd8312e2f0d329bd20bb60c1b0ec2f1a2fa1a61614be7b90fe854062"
+    },
+    "rating": {
+      "analysis_result_hash": "f701d0f3734617682bc2b4e8dae6171116f72e6ff1e20c46746c9320f40befce",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "1b9e726e906d1bc91352a8a605a6496b27da1178788b30ad8a6a106b28c03182",
+      "result": {
+        "boundary_margin": [
+          40748602781,
+          92288347200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            671,
+            2610
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            108,
+            1205
+          ],
+          "geometry_workload": [
+            31,
+            524
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            7309,
+            11200
+          ],
+          "search_peak": [
+            987,
+            1600
+          ],
+          "search_recurrence": [
+            1,
+            28
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            66888449,
+            164800620
+          ]
+        },
+        "display_score": "2.558464",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 2,
+          "pair_waves": 0,
+          "peak_strain": [
+            329,
+            400
+          ],
+          "spans": 161,
+          "strong_waves": 1,
+          "wave_count": 17
+        },
+        "near_boundary": false,
+        "score": [
+          236116438819,
+          92288347200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.558464",
+            "level": 3,
+            "score": [
+              236116438819,
+              92288347200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.258464",
+            "level": 3,
+            "score": [
+              208429934659,
+              92288347200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.858464",
+            "level": 3,
+            "score": [
+              263802942979,
+              92288347200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.427946",
+            "level": 3,
+            "score": [
+              280088951879,
+              115360434000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.688982",
+            "level": 3,
+            "score": [
+              620404290337,
+              230720868000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.477289",
+            "level": 3,
+            "score": [
+              228624932531,
+              92288347200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.639639",
+            "level": 3,
+            "score": [
+              81202648369,
+              30762782400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 64,
+          "cells": 255,
+          "clue_length_histogram": {
+            "1": 35,
+            "2": 27,
+            "3": 21,
+            "4": 7,
+            "5": 8,
+            "6": 3
+          },
+          "colors": 3,
+          "geometric_slack": 267,
+          "height": 15,
+          "mandatory_gaps": 5,
+          "short_blocks": 62,
+          "total_clue_length": 238,
+          "total_clues": 101,
+          "width": 17
+        }
+      },
+      "source": {
+        "bytes": 3265,
+        "definition_id": "pz-olluco",
+        "engine_logic_hash": "c53bb3a651c9eb2b979fcae5d405359e0ba9a6ed36e01ea6d7356b1833a3ad5a",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "3fc654313010607b80088e4b1be63a35856c11ee3b163d7d7710ab1d58254fff"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-olluco",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-olluco",
+        "image": {
+          "bytes": 1928377,
+          "file": "game/art/content/pz-olluco.png",
+          "sha256": "d2e4ada4b9ec42d62c455640d6d819d9de2a2e11163bf894d63355eca3a6a4e1"
+        },
+        "name": "Olluco",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-olluco",
+      "kind": "fact",
+      "revision": "e0d8dd3582501795107f0ffdce93f4059dba5e9131f96a876876386713fd7ea0",
+      "sources": [
+        {
+          "claim": "Seit Jahrtausenden im Hochland der Anden kultiviert. Traditionelles Gefrieren, Austreten von Wasser und Trocknen zur Lagerung; essbare Blätter.",
+          "locator": "https://www.fao.org/4/i1466e/i1466e.pdf#page=31",
+          "title": "FAO: Traditional High Andean Cuisine, Olluco or Melloco / Earth Gems (Ullucus tuberosus)"
+        },
+        {
+          "claim": "Melloco ist ein gebräuchlicher Name; Knollen werden in Suppen und Salaten verwendet.",
+          "locator": "https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=2120",
+          "title": "FAO Ecocrop: Ullucus tuberosus"
+        },
+        {
+          "claim": "In gelben und roten Knollen wurden Betaxanthine und in roten Knollen zudem Betacyanine nachgewiesen; beide gehören zur Gruppe der Betalain-Pigmente.",
+          "locator": "https://agris.fao.org/search/en/records/65de25de7c7033e84be9d6d9",
+          "title": "Svenson et al. (2008): Betalains in Red and Yellow Varieties of the Andean Tuber Crop Ulluco (Ullucus tuberosus), J. Agric. Food Chem. 56(17), 7730–7737"
+        }
+      ],
+      "version": "d68feb102cdae0ebeb6ad719c6346250e39c7618425aa1c4a8f59750353978e4"
+    },
+    "player": {
+      "id": "pz-olluco",
+      "revision": "e0d8dd3582501795107f0ffdce93f4059dba5e9131f96a876876386713fd7ea0",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-olluco.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Olluco (Ullucus tuberosus) wird seit Jahrtausenden im Hochland der Anden angebaut. Die Knollen heißen in Ecuador auch Melloco und werden unter anderem in Suppen und Salaten gegessen. Ihre gelben und roten Farbtöne verdanken sie den Betalainen, einer Gruppe natürlicher Pflanzenfarbstoffe. Eine traditionelle Methode macht die Knollen lange haltbar: Man lässt sie gefrieren, tritt anschließend Wasser aus ihnen heraus und trocknet sie. Sogar die Blätter der Olluco-Pflanze sind essbar.",
+        "variables": []
+      },
+      "version": "d68feb102cdae0ebeb6ad719c6346250e39c7618425aa1c4a8f59750353978e4"
+    }
+  },
+  "mode": "color",
+  "name": "Olluco",
+  "reveal": {
+    "asset": {
+      "bytes": 1928377,
+      "file": "game/art/content/pz-olluco.png",
+      "sha256": "d2e4ada4b9ec42d62c455640d6d819d9de2a2e11163bf894d63355eca3a6a4e1"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20836,
+            "file": "game/art/catalog/pz-olluco-ui100.png",
+            "sha256": "94bb4aa2445ce9bca04e92b525446e811bfb89cd750fe6cb963cb33e67f841a5"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 30510,
+            "file": "game/art/catalog/pz-olluco-ui125.png",
+            "sha256": "95e92ebb9883b34162fc2cd35d78651874f8107ce0f1e964576136299a771fe7"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-olluco",
+  "visible": true
+}

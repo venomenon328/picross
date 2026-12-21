@@ -23,288 +23,328 @@
   },
   "category_id": "gerichte-herzhaftes",
   "definition": {
-    "bytes": 5378,
+    "bytes": 5770,
     "file": "game/data/content/hamburger_001.json",
-    "sha256": "8093d5b08ec2d54d05be584c9d013cc904ee87ecca8be117a7e4f45f49478d7e"
+    "sha256": "26c16e181a34734d1c1a19c8c7c10542d3340674d232a5168b2ec816361d7d9a"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "ed849d6f05760111b687eb4596e2c1053d75dfae6f80bfc12b46f618cd18ecb6",
+      "analysis_hash": "7e316df93c8ae266753ab7a42fe95b96baf2362f39e65ee5d9d27b435afbbb61",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 2,
+        "max_line_family": 1,
         "max_pair_cost": 0,
-        "narrow_waves": 2,
+        "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          156,
-          343
+          2788,
+          82593
         ],
-        "spans": 279,
-        "strong_waves": 1,
-        "wave_count": 18
+        "spans": 189,
+        "strong_waves": 0,
+        "wave_count": 7
       },
       "reason": null,
-      "result_hash": "e21657650fd3acdf686c15344e47aa4e58376bac990b21efaa9d4b31398eaa17",
+      "result_hash": "61860b62ec3146c4a2cb23d7a832520c96393388c8b0dad5e0796c5be848ea76",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
-        "cells": 550,
+        "cells": 600,
         "clue_length_histogram": {
-          "1": 24,
-          "10": 2,
-          "12": 1,
-          "13": 1,
-          "15": 1,
+          "1": 32,
+          "10": 3,
+          "15": 2,
           "19": 1,
-          "2": 49,
-          "21": 2,
-          "23": 2,
+          "2": 54,
+          "21": 3,
+          "23": 5,
           "25": 1,
-          "3": 29,
-          "4": 12,
-          "5": 17,
-          "6": 6,
-          "7": 11,
-          "8": 4,
-          "9": 3
+          "3": 33,
+          "4": 26,
+          "5": 7,
+          "6": 4,
+          "7": 5,
+          "8": 1,
+          "9": 1
         },
         "colors": 1,
-        "geometric_slack": 275,
-        "height": 22,
-        "mandatory_gaps": 119,
-        "short_blocks": 73,
-        "total_clue_length": 706,
-        "total_clues": 166,
+        "geometric_slack": 331,
+        "height": 24,
+        "mandatory_gaps": 133,
+        "short_blocks": 86,
+        "total_clue_length": 736,
+        "total_clues": 178,
         "width": 25
       },
-      "trace_hash": "6d40af4f4431d0808679e3a65333c6053529411a9e340415a1f86a8467e9dd76"
+      "trace_hash": "6b401162bec41cb0d36f342fa2b677dc3f7f7afc23873cc39e9ae66a23335f2f"
     },
     "logic_binding": {
-      "matrix_hash": "94b1161767652f266cf41b2eb00e618bafc3bb9fdf4a69e2ee0c48132196f5a7"
+      "matrix_hash": "ec9c0f4eb0b7bc2ce91d26dcbded5341856e9b58b7a8edd39d137495e78a5026"
     },
     "rating": {
-      "analysis_result_hash": "e21657650fd3acdf686c15344e47aa4e58376bac990b21efaa9d4b31398eaa17",
+      "analysis_result_hash": "61860b62ec3146c4a2cb23d7a832520c96393388c8b0dad5e0796c5be848ea76",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "8a761e90497197ccd6826d745ec584e870ae14d33fefa4e8b8e7d7260b3c180d",
+      "rating_hash": "46d5ac1cca4015db565a5046f68aeb8e01d70d7975be44244348e7d99929897c",
       "result": {
         "boundary_margin": [
-          180562303,
-          381355289
+          456621133,
+          50063471640
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            693,
-            1630
+            759,
+            1690
           ],
           "demand": [
-            3,
-            2
+            1,
+            4
           ],
           "fragmentation_workload": [
-            381,
-            3590
+            123,
+            1345
           ],
           "geometry_workload": [
-            9,
-            76
+            1,
+            8
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            517,
-            1372
+            697,
+            27531
           ],
           "search_peak": [
-            117,
-            343
+            697,
+            27531
           ],
           "search_recurrence": [
-            1,
-            28
+            0,
+            1
           ],
           "technique": [
-            3,
-            2
+            1,
+            4
           ],
           "workload": [
-            2889417,
-            4447292
+            242057,
+            363688
           ]
         },
-        "display_score": "2.526525",
+        "display_score": "0.940879",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 3,
+        "level": 1,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 2,
+          "max_line_family": 1,
           "max_pair_cost": 0,
-          "narrow_waves": 2,
+          "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            156,
-            343
+            2788,
+            82593
           ],
-          "spans": 279,
-          "strong_waves": 1,
-          "wave_count": 18
+          "spans": 189,
+          "strong_waves": 0,
+          "wave_count": 7
         },
-        "near_boundary": false,
+        "near_boundary": true,
         "score": [
-          963503564,
-          381355289
+          9420735385,
+          10012694328
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.526525",
-            "level": 3,
+            "display_score": "0.940879",
+            "level": 1,
             "score": [
-              963503564,
-              381355289
+              9420735385,
+              10012694328
             ]
           },
           "demand_minus20": {
-            "display_score": "2.226525",
-            "level": 3,
+            "display_score": "0.890879",
+            "level": 1,
             "score": [
-              8490969773,
-              3813552890
+              44600503343,
+              50063471640
             ]
           },
           "demand_plus20": {
-            "display_score": "2.826525",
-            "level": 3,
+            "display_score": "0.990879",
+            "level": 2,
             "score": [
-              10779101507,
-              3813552890
+              49606850507,
+              50063471640
             ]
           },
           "search_minus20": {
-            "display_score": "2.451160",
-            "level": 3,
+            "display_score": "0.935816",
+            "level": 1,
             "score": [
-              18695258789,
-              7627105780
+              46850186389,
+              50063471640
             ]
           },
           "search_plus20": {
-            "display_score": "2.601889",
-            "level": 3,
+            "display_score": "0.945943",
+            "level": 1,
             "score": [
-              19844883771,
-              7627105780
+              15785722487,
+              16687823880
             ]
           },
           "workload_minus20": {
-            "display_score": "2.396584",
-            "level": 3,
+            "display_score": "0.807767",
+            "level": 1,
             "score": [
-              18279001249,
-              7627105780
+              20219802829,
+              25031735820
             ]
           },
           "workload_plus20": {
-            "display_score": "2.656465",
-            "level": 3,
+            "display_score": "1.073992",
+            "level": 2,
             "score": [
-              20261141311,
-              7627105780
+              6720968524,
+              6257933955
             ]
           }
         },
         "sensitivity_levels": [
-          3,
-          3
+          1,
+          2
         ],
         "structure": {
           "adjacent_color_changes": 0,
-          "cells": 550,
+          "cells": 600,
           "clue_length_histogram": {
-            "1": 24,
-            "10": 2,
-            "12": 1,
-            "13": 1,
-            "15": 1,
+            "1": 32,
+            "10": 3,
+            "15": 2,
             "19": 1,
-            "2": 49,
-            "21": 2,
-            "23": 2,
+            "2": 54,
+            "21": 3,
+            "23": 5,
             "25": 1,
-            "3": 29,
-            "4": 12,
-            "5": 17,
-            "6": 6,
-            "7": 11,
-            "8": 4,
-            "9": 3
+            "3": 33,
+            "4": 26,
+            "5": 7,
+            "6": 4,
+            "7": 5,
+            "8": 1,
+            "9": 1
           },
           "colors": 1,
-          "geometric_slack": 275,
-          "height": 22,
-          "mandatory_gaps": 119,
-          "short_blocks": 73,
-          "total_clue_length": 706,
-          "total_clues": 166,
+          "geometric_slack": 331,
+          "height": 24,
+          "mandatory_gaps": 133,
+          "short_blocks": 86,
+          "total_clue_length": 736,
+          "total_clues": 178,
           "width": 25
         }
       },
       "source": {
-        "bytes": 5378,
+        "bytes": 5770,
         "definition_id": "pz-b3368aea28ac4a11bf09e0dc9c48",
-        "engine_logic_hash": "ed849d6f05760111b687eb4596e2c1053d75dfae6f80bfc12b46f618cd18ecb6",
+        "engine_logic_hash": "7e316df93c8ae266753ab7a42fe95b96baf2362f39e65ee5d9d27b435afbbb61",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "8093d5b08ec2d54d05be584c9d013cc904ee87ecca8be117a7e4f45f49478d7e"
+        "runtime_revision": 4,
+        "sha256": "26c16e181a34734d1c1a19c8c7c10542d3340674d232a5168b2ec816361d7d9a"
       }
     },
-    "rating_revision": 4
+    "rating_revision": 6
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+        "image": {
+          "bytes": 2704937,
+          "file": "game/art/content/hamburger_001.png",
+          "sha256": "78363648201513f7deb320fb4f43bead1347778c18c1c3c4a08e7ee0f69315bc"
+        },
+        "name": "Hamburger",
+        "revision": 3
+      },
+      "exception": null,
+      "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+      "kind": "fact",
+      "revision": "ccb0205f93404f1a01776466a023e6565f43903a246783e6befc3eb5bf6cf8c9",
+      "sources": [
+        {
+          "claim": "Rindfleisch, Größe des Bratlings und Zeitpunkt für die Käsescheibe",
+          "locator": "https://www.bbcgoodfood.com/recipes/really-easy-beefburgers",
+          "title": "Really easy beefburgers"
+        }
+      ],
+      "version": "0b9178cf1867b019cc263a4e28b8e83b31ef943fd49d171d6a5cc3b1876f21f8"
+    },
+    "player": {
+      "id": "pz-b3368aea28ac4a11bf09e0dc9c48",
+      "revision": "ccb0205f93404f1a01776466a023e6565f43903a246783e6befc3eb5bf6cf8c9",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-b3368aea28ac4a11bf09e0dc9c48.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie groß soll die Scheibe aus Rinderhack für einen Hamburger sein? Das Brötchen selbst liefert die Schablone. Man formt das Fleisch ungefähr so breit wie die Brötchenhälften. Für die Variante mit Käse kommt beim Wenden eine Scheibe obendrauf. Während die zweite Seite brät, schmilzt der Käse. So wird aus dem Hamburger ein Cheeseburger.",
+        "variables": []
+      },
+      "version": "0b9178cf1867b019cc263a4e28b8e83b31ef943fd49d171d6a5cc3b1876f21f8"
+    }
+  },
   "mode": "mono",
   "name": "Hamburger",
   "reveal": {
     "asset": {
-      "bytes": 3592091,
+      "bytes": 2704937,
       "file": "game/art/content/hamburger_001.png",
-      "sha256": "aedc3cf877f4ac0547a61f592a078d6d13c4fd4cec945fd7980510506de26a92"
+      "sha256": "78363648201513f7deb320fb4f43bead1347778c18c1c3c4a08e7ee0f69315bc"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 29266,
+            "bytes": 30440,
             "file": "game/art/catalog/pz-b3368aea28ac4a11bf09e0dc9c48-ui100.png",
-            "sha256": "760f52591685c8e5e9569c24df63d0be0377072b4684c9d71f41ac60fc209123"
+            "sha256": "e036d6bae7178a5a5eb6c62d8a79e885717deeb733e9b0dbe76bd5d0cddb074c"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 168
+          "width": 128
         },
         {
           "asset": {
-            "bytes": 43642,
+            "bytes": 45480,
             "file": "game/art/catalog/pz-b3368aea28ac4a11bf09e0dc9c48-ui125.png",
-            "sha256": "2762251353d3fcef75f10448fa10a6a151313d67a12b76b7da71cd7ac15e4f2c"
+            "sha256": "5d64955323b669d19aef3b3b17b296760df354d4a9e37b9c5b2229975b400b01"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 210
+          "width": 160
         }
       ],
-      "source_height": 1024,
-      "source_width": 1536
+      "source_height": 1176,
+      "source_width": 1337
     },
-    "image_revision": 2
+    "image_revision": 3
   },
   "save_slot": "hamburger_001",
   "visible": true

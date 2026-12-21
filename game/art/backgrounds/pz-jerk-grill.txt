@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, auftragsbezogene KI-Zeichnung
+changes: Vollständiges transparentes 3:1-Original; offizielle proportionale HG31-PNG-Ableitung.
+source: Native ImageGen-Einzelbildgenerierung im beauftragten Codex-Produktionsschritt 4.
+usage_basis: Eigens für die Picross-Produktion Jerk-Grill erzeugte Kontextillustration ohne externe Bildvorlage.

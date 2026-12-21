@@ -71,7 +71,9 @@ class Stock:
         clean.update(env or {})
         target = str(cwd or self.db)
         try:
-            result = processes.run(["git", "-C", target, *args], timeout=timeout, env=clean, input=data,
+            # Readers such as status must never refresh the live index: an
+            # interrupted reader could leave a lock outside the PE journal.
+            result = processes.run(["git", "--no-optional-locks", "-C", target, *args], timeout=timeout, env=clean, input=data,
                                    capture_output=True)
         except FileNotFoundError:
             raise ValueError("Git ist nicht installiert oder nicht im Suchpfad.") from None
@@ -149,6 +151,10 @@ class Stock:
     def entry(self, name):
         require(re.fullmatch(r"[0-9a-f]{32}", name), "Ungültiger Pflegeeintrag.")
         value = io.json_bytes(io.read(self.queue/name, "entry.json", 1024*1024), 1024*1024)
+        from . import info_queue
+        if value.get("format") == info_queue.FORMAT:
+            info_queue.verify(self.queue/name, value)
+            return value
         require(value.get("format") == ENTRY, "Ungültiger Pflegeeintrag.")
         return value
 
@@ -193,11 +199,22 @@ class Stock:
         rows = self.entries()
         index = next((i for i, row in enumerate(rows) if row["name"] == name), None)
         require(index is not None, "Pflegeeintrag nicht gefunden.")
-        names, touched = [name], set(self.entry(name)["changes"])
+        first = self.entry(name)
+        names, touched = [name], set(first["changes"])
+        categories_changed = set()
+        def category_dependency(entry):
+            request = entry.get("request")
+            if request and request["id"] is None:
+                categories_changed.update(op.get("id") for op in request["metadata"])
+        category_dependency(first)
         for row in rows[index+1:]:
-            paths = set(self.entry(row["name"])["changes"])
-            if paths & touched:
-                names.append(row["name"]); touched |= paths
+            later = self.entry(row["name"])
+            paths = set(later["changes"])
+            depends = "info" in later and later["info"]["internal"]["context"]["category_id"] in categories_changed
+            if paths & touched or depends:
+                names.append(row["name"])
+                touched |= paths
+                category_dependency(later)
         return names
 
     def clear(self):
@@ -218,7 +235,11 @@ class Stock:
         """Final hash per own path after the applied entries, plus touched indexes."""
         result = {}
         for row in (self.entries() if rows is None else rows):
-            for path, pair in self.entry(row["name"])["changes"].items():
+            entry = self.entry(row["name"])
+            if "seal" in row or "seal" in entry:
+                from . import info_queue
+                require(row == info_queue.row(row["name"], entry), info_queue.ERROR)
+            for path, pair in entry["changes"].items():
                 result[path] = pair["new"]
         return result
 
@@ -262,6 +283,9 @@ def replay_check(root, entry):
 def replay(root, folder, work, entry):
     """Plan and apply one queued entry exactly; raise Conflict on any deviation."""
     from tools.puzzle_production import editor_change as change, editor_image_input
+    from . import info_queue
+    if entry.get("format") == info_queue.FORMAT or "seal" in entry:
+        return info_queue.replay(root, folder, entry)
     if replay_check(root, entry) == "done":
         return {"status": "done"}
     uploads = {}

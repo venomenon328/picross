@@ -1,0 +1,348 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:40:05Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:40:05Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1385127,
+      "file": "game/art/backgrounds/pz-eiffelturm.png",
+      "sha256": "689e9f00f58310b5857fe7fa7800f4fc0554ff880e31c221353308d953efd419"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 3196,
+    "file": "game/data/content/pz-eiffelturm.json",
+    "sha256": "5113aba1a7a6a06d549d201af1c0c17c47f158eb9043732f9127a50075bbe8cc"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "10b6ce77abbf5b74103dcb635cd7bfe347a60141a9009117339e543663d62ad0",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 9,
+        "pair_waves": 0,
+        "peak_strain": [
+          130895,
+          175134
+        ],
+        "spans": 183,
+        "strong_waves": 2,
+        "wave_count": 19
+      },
+      "reason": null,
+      "result_hash": "c5485a27fe33867f12b1a87f42a27226f5459a150a3458caced22655e4236204",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 578,
+        "clue_length_histogram": {
+          "1": 9,
+          "11": 4,
+          "12": 2,
+          "2": 14,
+          "20": 1,
+          "3": 19,
+          "4": 6,
+          "5": 4,
+          "7": 7,
+          "9": 3
+        },
+        "colors": 1,
+        "geometric_slack": 836,
+        "height": 34,
+        "mandatory_gaps": 18,
+        "short_blocks": 23,
+        "total_clue_length": 302,
+        "total_clues": 69,
+        "width": 17
+      },
+      "trace_hash": "9bb028514b045a06e149b15d0a4b71b5c89f70c9ef1548c301556a506640c706"
+    },
+    "logic_binding": {
+      "matrix_hash": "59c3b8026d5cb0b725e2c9cd04afa9a30cf052d146b941120ec8046f0ba68207"
+    },
+    "rating": {
+      "analysis_result_hash": "c5485a27fe33867f12b1a87f42a27226f5459a150a3458caced22655e4236204",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "21cb6f103ef498ce9615581e809547ce0afafb8e47a2a85a5796f8ba5ae89295",
+      "result": {
+        "boundary_margin": [
+          92871317981731,
+          240700691438760
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            319,
+            2290
+          ],
+          "demand": [
+            8,
+            5
+          ],
+          "fragmentation_workload": [
+            447,
+            5260
+          ],
+          "geometry_workload": [
+            239,
+            1956
+          ],
+          "repetition": [
+            1,
+            10
+          ],
+          "search": [
+            1091399,
+            1634584
+          ],
+          "search_peak": [
+            130895,
+            233512
+          ],
+          "search_recurrence": [
+            3,
+            28
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            102039019,
+            294510030
+          ]
+        },
+        "display_score": "2.614163",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 9,
+          "pair_waves": 0,
+          "peak_strain": [
+            130895,
+            175134
+          ],
+          "spans": 183,
+          "strong_waves": 2,
+          "wave_count": 19
+        },
+        "near_boundary": false,
+        "score": [
+          629230756334549,
+          240700691438760
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.614163",
+            "level": 3,
+            "score": [
+              629230756334549,
+              240700691438760
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.294163",
+            "level": 3,
+            "score": [
+              2761032675370729,
+              1203503457193800
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.934163",
+            "level": 3,
+            "score": [
+              3531274887974761,
+              1203503457193800
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.480624",
+            "level": 3,
+            "score": [
+              74635995138919,
+              30087586429845
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.747701",
+            "level": 3,
+            "score": [
+              330686775778873,
+              120350345719380
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.544869",
+            "level": 3,
+            "score": [
+              3062758107756197,
+              1203503457193800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.683457",
+            "level": 3,
+            "score": [
+              1076516485196431,
+              401167819064600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 578,
+          "clue_length_histogram": {
+            "1": 9,
+            "11": 4,
+            "12": 2,
+            "2": 14,
+            "20": 1,
+            "3": 19,
+            "4": 6,
+            "5": 4,
+            "7": 7,
+            "9": 3
+          },
+          "colors": 1,
+          "geometric_slack": 836,
+          "height": 34,
+          "mandatory_gaps": 18,
+          "short_blocks": 23,
+          "total_clue_length": 302,
+          "total_clues": 69,
+          "width": 17
+        }
+      },
+      "source": {
+        "bytes": 3196,
+        "definition_id": "pz-eiffelturm",
+        "engine_logic_hash": "10b6ce77abbf5b74103dcb635cd7bfe347a60141a9009117339e543663d62ad0",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "5113aba1a7a6a06d549d201af1c0c17c47f158eb9043732f9127a50075bbe8cc"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-eiffelturm",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-eiffelturm",
+        "image": {
+          "bytes": 1702738,
+          "file": "game/art/content/pz-eiffelturm.png",
+          "sha256": "edc5fb791e75819948393df81f75398a1cd0e939d4a0c28372b71e1f73516c66"
+        },
+        "name": "Eiffelturm",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-eiffelturm",
+      "kind": "fact",
+      "revision": "7353b67f2cea1d415adad88a2e92c1391f911ae4d68ab682b52d5619aaf2834b",
+      "sources": [
+        {
+          "claim": "Im Schnitt alle sieben Jahre neu gestrichen, überwiegend von Hand mit dem Pinsel, rund 60 Tonnen Farbe je Kampagne",
+          "locator": "https://www.toureiffel.paris/en/the-monument/painting-eiffel-tower",
+          "title": "Painting the Eiffel Tower – Tour Eiffel (offizielle Website)"
+        },
+        {
+          "claim": "Wärme dehnt das Eisen aus; einseitige Sonne lässt den Turm leicht von der Sonne weg neigen",
+          "locator": "https://www.toureiffel.paris/en/news/history-and-culture/why-does-eiffel-tower-change-size",
+          "title": "Why does the Eiffel Tower change size? – Tour Eiffel (offizielle Website)"
+        },
+        {
+          "claim": "Errichtet für die Weltausstellung 1889 in Paris",
+          "locator": "https://www.toureiffel.paris/en/the-monument",
+          "title": "The Eiffel Tower – Tour Eiffel (offizielle Website)"
+        }
+      ],
+      "version": "47bbf895f27b34cacbcbfbec3464672e8173a91a8d2a10baa5b4984b3d201891"
+    },
+    "player": {
+      "id": "pz-eiffelturm",
+      "revision": "7353b67f2cea1d415adad88a2e92c1391f911ae4d68ab682b52d5619aaf2834b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-eiffelturm.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Eiffelturm braucht regelmäßig einen frischen Anstrich. Im Schnitt alle sieben Jahre streichen Malerteams die Eisenkonstruktion neu, größtenteils von Hand mit dem Pinsel. Für eine Kampagne kommen rund 60 Tonnen Farbe zusammen. Gebaut wurde der Turm für die Weltausstellung 1889 in Paris. Ganz still steht er trotzdem nicht: Scheint die Sonne nur auf eine Seite, dehnt sich das Eisen dort aus, und der Turm neigt sich ein kleines Stück von der Sonne weg.",
+        "variables": []
+      },
+      "version": "47bbf895f27b34cacbcbfbec3464672e8173a91a8d2a10baa5b4984b3d201891"
+    }
+  },
+  "mode": "mono",
+  "name": "Eiffelturm",
+  "reveal": {
+    "asset": {
+      "bytes": 1702738,
+      "file": "game/art/content/pz-eiffelturm.png",
+      "sha256": "edc5fb791e75819948393df81f75398a1cd0e939d4a0c28372b71e1f73516c66"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 8486,
+            "file": "game/art/catalog/pz-eiffelturm-ui100.png",
+            "sha256": "db4e7df05dd057ab5fb287dafb103fc01771393cd6ccf082ca88b6e989c38781"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 75
+        },
+        {
+          "asset": {
+            "bytes": 12559,
+            "file": "game/art/catalog/pz-eiffelturm-ui125.png",
+            "sha256": "b0c55222e9a430e72316f057e08c1634bce58e13fec434255bb1b85477072347"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 94
+        }
+      ],
+      "source_height": 1536,
+      "source_width": 1024
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-eiffelturm",
+  "visible": true
+}

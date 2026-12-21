@@ -1,0 +1,34 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-KATEGORIEN-A",
+  "modules": [
+    "tools.production",
+    "tools.editor"
+  ],
+  "purpose": "Validate bounded category extraction, three offline projections and PE conflicts over loopback. Check real exports and Chromium once at the PR head.",
+  "omitted": "Category rules, production, packaging and game runtime are unchanged. The required Windows build does not exercise PE.",
+  "test_changes": [
+    {
+      "path": "tools/test_i18n_sources.py",
+      "disposition": "change-scoped",
+      "reason": "Check literal names by ID, order independence and strict raw input limits."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Separate reviewed overrides, stable existing bytes and empty or omitted category outputs."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise guarded reads, old drafts, protected work and source conflicts with isolated inputs."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

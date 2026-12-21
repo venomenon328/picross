@@ -1,0 +1,343 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:54:35Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:54:35Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1306074,
+      "file": "game/art/backgrounds/pz-pilzhaus.png",
+      "sha256": "b794e3e08dabdb543dadd496a6e89c28b186ba0ce495bfea81cc6dcd4e882752"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 5573,
+    "file": "game/data/content/pz-pilzhaus.json",
+    "sha256": "6d391f8a181090b7a2b9d6dbb6f776563483513add46636449d452d97baacd74"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "217b47f6f4867e5f564dce734db3ae74b437cd49bdf8f5e4644129e757f042f4",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          18,
+          1075
+        ],
+        "spans": 204,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "d1d805aa1d96ac3f539cef77b89d22090b6dacc231a0e2b9abc7d7ee6827ac16",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 141,
+        "cells": 420,
+        "clue_length_histogram": {
+          "1": 36,
+          "10": 1,
+          "2": 56,
+          "3": 26,
+          "4": 28,
+          "5": 13,
+          "6": 1,
+          "7": 9,
+          "8": 2,
+          "9": 10
+        },
+        "colors": 5,
+        "geometric_slack": 252,
+        "height": 20,
+        "mandatory_gaps": 0,
+        "short_blocks": 92,
+        "total_clue_length": 588,
+        "total_clues": 182,
+        "width": 21
+      },
+      "trace_hash": "7d209589cc7a8f15b34ca1ef2132903c2053fe3999984980028139600db0535d"
+    },
+    "logic_binding": {
+      "matrix_hash": "4d6d62b0dbb880e26abcdad1763af09958a860273902ed3212525a6b038d4550"
+    },
+    "rating": {
+      "analysis_result_hash": "d1d805aa1d96ac3f539cef77b89d22090b6dacc231a0e2b9abc7d7ee6827ac16",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "9a1e809ff16d9dfe8e3659031088dbcf81948cfded9820ad16fda530dc3cad5d",
+      "result": {
+        "boundary_margin": [
+          312513839,
+          8561833200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            781,
+            1710
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            549,
+            5680
+          ],
+          "geometry_workload": [
+            4,
+            41
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            27,
+            2150
+          ],
+          "search_peak": [
+            27,
+            2150
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            25922087,
+            39822480
+          ]
+        },
+        "display_score": "0.913499",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            18,
+            1075
+          ],
+          "spans": 204,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": true,
+        "score": [
+          7821227701,
+          8561833200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.913499",
+            "level": 1,
+            "score": [
+              7821227701,
+              8561833200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.863499",
+            "level": 1,
+            "score": [
+              7393136041,
+              8561833200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.963499",
+            "level": 2,
+            "score": [
+              8249319361,
+              8561833200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.910988",
+            "level": 1,
+            "score": [
+              38998617809,
+              42809166000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.916011",
+            "level": 1,
+            "score": [
+              39213659201,
+              42809166000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.783311",
+            "level": 1,
+            "score": [
+              167664449,
+              214045830
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.043687",
+            "level": 2,
+            "score": [
+              1489312907,
+              1426972200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 141,
+          "cells": 420,
+          "clue_length_histogram": {
+            "1": 36,
+            "10": 1,
+            "2": 56,
+            "3": 26,
+            "4": 28,
+            "5": 13,
+            "6": 1,
+            "7": 9,
+            "8": 2,
+            "9": 10
+          },
+          "colors": 5,
+          "geometric_slack": 252,
+          "height": 20,
+          "mandatory_gaps": 0,
+          "short_blocks": 92,
+          "total_clue_length": 588,
+          "total_clues": 182,
+          "width": 21
+        }
+      },
+      "source": {
+        "bytes": 5573,
+        "definition_id": "pz-pilzhaus",
+        "engine_logic_hash": "217b47f6f4867e5f564dce734db3ae74b437cd49bdf8f5e4644129e757f042f4",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "6d391f8a181090b7a2b9d6dbb6f776563483513add46636449d452d97baacd74"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-pilzhaus",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-pilzhaus",
+        "image": {
+          "bytes": 2817261,
+          "file": "game/art/content/pz-pilzhaus.png",
+          "sha256": "6870176b037f8998e8ef366030492f90efa6aa5aed00d8cae5021a9cf97660fe"
+        },
+        "name": "Pilzhaus",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-pilzhaus",
+      "kind": "mixed",
+      "revision": "aeaa0ca970fbbc375102bc90f55d10d05092de6f3b5bd8513560d0d6c6079bfd",
+      "sources": [
+        {
+          "claim": "Englischer und keltischer Volksglaube deutet Pilzkreise als Tanzplätze von Feen und Elfen; die Fruchtkörper erscheinen am Rand eines sich kreisförmig unter der Erde ausbreitenden Myzels.",
+          "locator": "https://www.woodlandtrust.org.uk/blog/what-is-a-fairy-ring/",
+          "title": "Woodland Trust: What is a fairy ring and what causes them?"
+        },
+        {
+          "claim": "Der Fliegenpilz besitzt einen roten Hut mit weißen Flocken; diese entstehen beim Wachstum aus den Resten der ursprünglichen Gesamthülle des jungen Fruchtkörpers.",
+          "locator": "https://industrienatur-ruhr.de/industrienatur/arten/pilze/fliegenpilz/",
+          "title": "Industrienatur im Ruhrgebiet: Fliegenpilz (Amanita muscaria)"
+        }
+      ],
+      "version": "0448c80ed0baf4d9b2bc0158ec9a3f5cf28dde7c52fdc8c36908cc7e2a502a8a"
+    },
+    "player": {
+      "id": "pz-pilzhaus",
+      "revision": "aeaa0ca970fbbc375102bc90f55d10d05092de6f3b5bd8513560d0d6c6079bfd",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-pilzhaus.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Pilzhaus ist ein Fantasiebau für winzige Märchenwesen. Im englischen und keltischen Volksglauben entstanden Pilzkreise dort, wo Feen oder Elfen im Kreis tanzten. In Wirklichkeit wachsen die Pilze am Rand eines sich im Boden ausbreitenden Pilzgeflechts. Für ein märchenhaftes Dach bietet sich der Fliegenpilz an. Seine weißen Tupfen sind Überreste der Hülle, die den jungen Fruchtkörper einst umschloss.",
+        "variables": []
+      },
+      "version": "0448c80ed0baf4d9b2bc0158ec9a3f5cf28dde7c52fdc8c36908cc7e2a502a8a"
+    }
+  },
+  "mode": "color",
+  "name": "Pilzhaus",
+  "reveal": {
+    "asset": {
+      "bytes": 2817261,
+      "file": "game/art/content/pz-pilzhaus.png",
+      "sha256": "6870176b037f8998e8ef366030492f90efa6aa5aed00d8cae5021a9cf97660fe"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 26148,
+            "file": "game/art/catalog/pz-pilzhaus-ui100.png",
+            "sha256": "6ae49c75b64d01e0e7686c3379cad6eede5892fef62e024379962718060acdb0"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 39111,
+            "file": "game/art/catalog/pz-pilzhaus-ui125.png",
+            "sha256": "77ffcae4e0848d9d5240133071138f8ecc945409d555fcbdeda4143e501845d0"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-pilzhaus",
+  "visible": true
+}

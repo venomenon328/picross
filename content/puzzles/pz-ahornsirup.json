@@ -1,0 +1,347 @@
+{
+  "added": {
+    "added_at": "2026-12-20T04:03:27Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T04:03:27Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 959036,
+      "file": "game/art/backgrounds/pz-ahornsirup.png",
+      "sha256": "183499ea45b6ffa32a9e1db348dae3be9bff35d6db2f191199427163bde51c69"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 4708,
+    "file": "game/data/content/pz-ahornsirup.json",
+    "sha256": "d283e0c00e5b27597ddedc5dc37a39b835ea6c0a791bb80044f4d336fd1aa593"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "67aa5c1cac5d388df2e6d2c7e6103f5514df66efad946a4081cf422e8adf5305",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          57,
+          280
+        ],
+        "spans": 134,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "3a116b3683811a2538be9591055da195bd8d1f5fdbdce058a2ccb2ca6d58b329",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 112,
+        "cells": 345,
+        "clue_length_histogram": {
+          "1": 33,
+          "11": 3,
+          "12": 2,
+          "13": 2,
+          "2": 48,
+          "3": 23,
+          "4": 12,
+          "5": 14,
+          "6": 5,
+          "7": 2,
+          "8": 5,
+          "9": 3
+        },
+        "colors": 4,
+        "geometric_slack": 178,
+        "height": 23,
+        "mandatory_gaps": 2,
+        "short_blocks": 81,
+        "total_clue_length": 510,
+        "total_clues": 152,
+        "width": 15
+      },
+      "trace_hash": "44ff1879c3a4fa16800286fa0c8577c9b6473b802a623abd62a0c9cd982ec981"
+    },
+    "logic_binding": {
+      "matrix_hash": "17f3ec21524fad17c35cc727694db2c0901c4b0f54bb6d5d6d63dbf11b6bcad5"
+    },
+    "rating": {
+      "analysis_result_hash": "3a116b3683811a2538be9591055da195bd8d1f5fdbdce058a2ccb2ca6d58b329",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "4ab83df1fb626e875dcb28158b79c14bda60efbd39b91dd7c123e80efa6e310b",
+      "result": {
+        "boundary_margin": [
+          5270887,
+          696390240
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            77,
+            195
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            333,
+            4280
+          ],
+          "geometry_workload": [
+            49,
+            596
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            171,
+            1120
+          ],
+          "search_peak": [
+            171,
+            1120
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            13800721,
+            24871080
+          ]
+        },
+        "display_score": "0.957569",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            57,
+            280
+          ],
+          "spans": 134,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": true,
+        "score": [
+          133368323,
+          139278048
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.957569",
+            "level": 2,
+            "score": [
+              133368323,
+              139278048
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.907569",
+            "level": 1,
+            "score": [
+              632022103,
+              696390240
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.007569",
+            "level": 2,
+            "score": [
+              701661127,
+              696390240
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.927033",
+            "level": 1,
+            "score": [
+              201742763,
+              217621950
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.988105",
+            "level": 2,
+            "score": [
+              1720265971,
+              1740975600
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.846591",
+            "level": 1,
+            "score": [
+              2947787887,
+              3481951200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.068547",
+            "level": 2,
+            "score": [
+              1240209421,
+              1160650400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 112,
+          "cells": 345,
+          "clue_length_histogram": {
+            "1": 33,
+            "11": 3,
+            "12": 2,
+            "13": 2,
+            "2": 48,
+            "3": 23,
+            "4": 12,
+            "5": 14,
+            "6": 5,
+            "7": 2,
+            "8": 5,
+            "9": 3
+          },
+          "colors": 4,
+          "geometric_slack": 178,
+          "height": 23,
+          "mandatory_gaps": 2,
+          "short_blocks": 81,
+          "total_clue_length": 510,
+          "total_clues": 152,
+          "width": 15
+        }
+      },
+      "source": {
+        "bytes": 4708,
+        "definition_id": "pz-ahornsirup",
+        "engine_logic_hash": "67aa5c1cac5d388df2e6d2c7e6103f5514df66efad946a4081cf422e8adf5305",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "d283e0c00e5b27597ddedc5dc37a39b835ea6c0a791bb80044f4d336fd1aa593"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-ahornsirup",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-ahornsirup",
+        "image": {
+          "bytes": 2626367,
+          "file": "game/art/content/pz-ahornsirup.png",
+          "sha256": "d52f4e03fb492a7e87ca0f26edf5017b3c520af9e23fe7f0cc050568b3744190"
+        },
+        "name": "Ahornsirup",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-ahornsirup",
+      "kind": "fact",
+      "revision": "641a7ac58874296b0d591398d3d91becfa6b748e15fd3d1917327b5a727287db",
+      "sources": [
+        {
+          "claim": "Zuckerahorn als bevorzugte Saftquelle; Zapfzeit gegen Winterende und Saftfluss nach Frostnächten bei Erwärmung; Einkochen konzentriert den Saft, Wärme entwickelt Farbe und Geschmack.",
+          "locator": "https://extension.umn.edu/natural-resources/forestry-and-wildlife/forestry/gathering-wild-grown-plants-and-fungi/homemade-maple-syrup",
+          "title": "University of Minnesota Extension – Homemade maple syrup (reviewed 2024)"
+        },
+        {
+          "claim": "Québecer Produktion; im Mittel 40 Liter Saft pro Liter Sirup; Ernte nach winterlicher Kälte bei milderen Frühlingstemperaturen; bernsteinfarbene Sirupklasse mit reichem Geschmack; Verwendung auf Pfannkuchen.",
+          "locator": "https://maplefromcanada.ca/products/maple-syrup/",
+          "title": "Maple from Canada – Maple Syrup"
+        }
+      ],
+      "version": "ed22c5e19c58daa67e2dac169aac4673dac0650a928ca4b0aa2b957e97198d9b"
+    },
+    "player": {
+      "id": "pz-ahornsirup",
+      "revision": "641a7ac58874296b0d591398d3d91becfa6b748e15fd3d1917327b5a727287db",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-ahornsirup.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ahornsirup entsteht aus dem Saft von Ahornbäumen, besonders dem Zuckerahorn. Die Ernte beginnt gegen Ende des Winters, wenn auf frostige Nächte mildere Tage folgen. In Québec braucht es im Mittel rund 40 Liter Baumsaft für einen einzigen Liter Sirup. Beim Einkochen verdampft Wasser, und der typische Geschmack sowie die bernsteinfarbene Färbung entwickeln sich. Kein Wunder, dass ein kleiner Schuss auf dem Pfannkuchen so aromatisch ist.",
+        "variables": []
+      },
+      "version": "ed22c5e19c58daa67e2dac169aac4673dac0650a928ca4b0aa2b957e97198d9b"
+    }
+  },
+  "mode": "color",
+  "name": "Ahornsirup",
+  "reveal": {
+    "asset": {
+      "bytes": 2626367,
+      "file": "game/art/content/pz-ahornsirup.png",
+      "sha256": "d52f4e03fb492a7e87ca0f26edf5017b3c520af9e23fe7f0cc050568b3744190"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 18656,
+            "file": "game/art/catalog/pz-ahornsirup-ui100.png",
+            "sha256": "9e7ce7e427cf03de3e0499c59336979781c4c5eb5cef1a3390063122aa417dfc"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 83
+        },
+        {
+          "asset": {
+            "bytes": 27397,
+            "file": "game/art/catalog/pz-ahornsirup-ui125.png",
+            "sha256": "2391ff571d00c8e0ced2561ab1c0e7cae3f50d42dc56114359bbcd724f2a4029"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 103
+        }
+      ],
+      "source_height": 1465,
+      "source_width": 1074
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-ahornsirup",
+  "visible": true
+}

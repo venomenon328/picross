@@ -1,0 +1,121 @@
+{
+  "format": "picross-view-title-art-v1",
+  "locale": "es-ES",
+  "style": "BTI-B-V2-rev1",
+  "created": "2026-12-21",
+  "tool": "Built-in OpenAI image_gen.imagegen",
+  "model": null,
+  "version": null,
+  "seed": null,
+  "parameters": {
+    "transparent_background": true
+  },
+  "processing": "Separate generations. Original RGBA PNGs copied byte for byte. No retouching or conversion. Lossless mipmapped Godot import.",
+  "approval": null,
+  "rights": "Commissioned generated outputs for picross #1412. Style references are the project's three German originals. No external lettering or font. No separate third-party licence supplied. No claim of exclusivity or broader grant. German approvals apply only to the German files.",
+  "reference_commit": "aa41ca0400f9cdee28d2a121818e0d379cbe5f2b",
+  "assets": [
+    {
+      "role": "catalog",
+      "title": "Catálogo de puzles",
+      "file": "catalog-es-ES.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1572456,
+      "sha256": "802a9b87956c0a663ace8e83f9c3e1bce5af8b99731021329593153f4f55da8f",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        11,
+        9,
+        2172,
+        708
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        14,
+        86,
+        2161,
+        648
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Catálogo de puzles” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Ultra-wide shallow landscape 3:1 or wider. Keep word gaps compact but clear, distinct lower-case g loop with a lively little leftward flick. No separate underline. Clear rising acute over á. Single z in puzles. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-87158624-e187-4199-88ae-1bc008e13676.png",
+      "references_in_order": [
+        {
+          "file": "catalog.png",
+          "sha256": "0931abd9e2b67211b6895575f7ab157d10547348d62d2e99c4ba067ee4772cc4"
+        }
+      ]
+    },
+    {
+      "role": "help",
+      "title": "Ayuda",
+      "file": "help-es-ES.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2198901,
+      "sha256": "c6c76e5454c37218b7786c9b0dca506062acc0f87f8f5fe66541437ac84e80d2",
+      "alpha_extrema": [
+        0,
+        254
+      ],
+      "alpha_bounds": [
+        0,
+        7,
+        1514,
+        1024
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        48,
+        161,
+        1493,
+        896
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Ayuda” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Compact landscape 3:2, preserve natural short word proportions. The y descender curls left into a single tapered sweep under the A. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-afb97cdf-bdd3-413d-aaac-d6cf9c950e09.png",
+      "references_in_order": [
+        {
+          "file": "help.png",
+          "sha256": "5ae830d1fe70007c67ed04570c034b446a3007c8ec78676cc335875bf3f8e87a"
+        }
+      ]
+    },
+    {
+      "role": "settings",
+      "title": "Ajustes",
+      "file": "settings-es-ES.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1539890,
+      "sha256": "3bc03ccc6a4a8ba99dbb82662769c13f92e5997518103a93aa66742a27e807b3",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        39,
+        0,
+        2166,
+        724
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        111,
+        19,
+        2110,
+        716
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Ajustes” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Wide 3:1 landscape. Let the dotted j descend and sweep left below the A, no separate line. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-5101a76d-2588-4388-8f34-53ddbc44f6a6.png",
+      "references_in_order": [
+        {
+          "file": "settings.png",
+          "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+        }
+      ]
+    }
+  ]
+}

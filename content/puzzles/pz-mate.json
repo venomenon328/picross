@@ -254,8 +254,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-mate",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-mate",
+        "image": {
+          "bytes": 1826648,
+          "file": "game/art/content/pz-mate.png",
+          "sha256": "f1e509eefe8cc1bb0b0ef772b76b6c58a1c56a8bf02bd9f7e5762fbb898f3177"
+        },
+        "name": "Mate",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mate",
+      "kind": "fact",
+      "revision": "bfeb297bf35319952dd17f422b5c02a51770389f9c07f70f71c126eb0adfc81f",
+      "sources": [
+        {
+          "claim": "Zubereitung im Kürbisgefäß, gemeinsames Ausschenken und Zusätze",
+          "locator": "https://www.argentina.gob.ar/node/357980",
+          "title": "Mate | Argentina.gob.ar"
+        },
+        {
+          "claim": "Argentinische Mate-Runde und metallene Bombilla",
+          "locator": "https://www.argentina.travel/en/activities/mate",
+          "title": "Visit Argentina - Mate"
+        }
+      ],
+      "version": "641a17028ad072d3e39d3690102e2f0685af04a9d9eddf69d29bc1d9e2b79b24"
+    },
+    "player": {
+      "id": "pz-mate",
+      "revision": "bfeb297bf35319952dd17f422b5c02a51770389f9c07f70f71c126eb0adfc81f",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mate.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei einer Mate-Runde in Argentinien hat oft eine Person die ganze Zeit zu tun. Sie füllt Yerba Mate in ein Gefäß, zum Beispiel einen ausgehöhlten Kürbis, gießt heißes Wasser dazu und reicht den Aufguss reihum. Getrunken wird durch ein Metallröhrchen, die Bombilla. Manche geben noch Kräuter oder Stücke von Fruchtschalen hinein.",
+        "variables": []
+      },
+      "version": "641a17028ad072d3e39d3690102e2f0685af04a9d9eddf69d29bc1d9e2b79b24"
+    }
+  },
   "mode": "color",
   "name": "Mate",
   "reveal": {

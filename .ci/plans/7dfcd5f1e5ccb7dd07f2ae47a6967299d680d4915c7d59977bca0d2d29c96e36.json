@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1167",
+  "package": "KAT-REPLAY-A",
+  "modules": [
+    "native.catalog"
+  ],
+  "purpose": "Check exclusive card content on replay and diagnosis changes, plus catalog navigation, filters, reset and recovery. Verify transparent centers once in rendered UI 100/125 for both layouts.",
+  "omitted": "No changes to gameplay, persistence, completion or browser paths. No platform-specific visual coverage beyond the Linux probe.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_layout_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep the four visibility checks in catalog/pages because payload and rating alone miss overlapping layers. No new process or reference images."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

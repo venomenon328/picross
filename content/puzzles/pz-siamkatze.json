@@ -1,0 +1,357 @@
+{
+  "added": {
+    "added_at": "2026-12-19T17:36:46Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T17:36:46Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 567200,
+      "file": "game/art/backgrounds/pz-siamkatze.png",
+      "sha256": "0fdc9f16b752618a0629b3fc7f6e0a620e08f7f0942bbfb05e5531f4d0a8c9ad"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 4370,
+    "file": "game/data/content/pz-siamkatze.json",
+    "sha256": "735b473f286ba92e70ec550b172c2e01e366c60efff7238f6d7b84bddf328830"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "26f490d7a021ad411bedb87b6190d584ed2e189efa90af38f6aa0f2c678766b9",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          23731,
+          149184
+        ],
+        "spans": 224,
+        "strong_waves": 0,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "563d731470136b3b67ff02cee27e2841f1b33a6ad02420b4feb281c5ea0c9153",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 71,
+        "cells": 510,
+        "clue_length_histogram": {
+          "1": 25,
+          "10": 6,
+          "11": 3,
+          "12": 2,
+          "13": 1,
+          "14": 1,
+          "15": 2,
+          "16": 1,
+          "18": 1,
+          "2": 32,
+          "3": 16,
+          "4": 9,
+          "5": 3,
+          "6": 8,
+          "7": 3,
+          "8": 7,
+          "9": 3
+        },
+        "colors": 3,
+        "geometric_slack": 467,
+        "height": 30,
+        "mandatory_gaps": 5,
+        "short_blocks": 57,
+        "total_clue_length": 548,
+        "total_clues": 123,
+        "width": 17
+      },
+      "trace_hash": "b5a579c55e734deeb8b6d6442a82e6abf757f3392cf611f4cd1c6e973faca910"
+    },
+    "logic_binding": {
+      "matrix_hash": "034a738174ccaf759f4f7f068069f60275110b5ed5ccef771ddbe2cc5e7b95ce"
+    },
+    "rating": {
+      "analysis_result_hash": "563d731470136b3b67ff02cee27e2841f1b33a6ad02420b4feb281c5ea0c9153",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "c66f61ceb79d6ae58816dbc9fe46513cbbbc0265ed3e77310cda4125f971ed07",
+      "result": {
+        "boundary_margin": [
+          493796851,
+          9931534080
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            913,
+            2830
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            291,
+            3040
+          ],
+          "geometry_workload": [
+            41,
+            364
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            23731,
+            198912
+          ],
+          "search_peak": [
+            23731,
+            198912
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            8313927,
+            15657824
+          ]
+        },
+        "display_score": "0.900280",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            23731,
+            149184
+          ],
+          "spans": 224,
+          "strong_waves": 0,
+          "wave_count": 10
+        },
+        "near_boundary": true,
+        "score": [
+          1788232105,
+          1986306816
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.900280",
+            "level": 1,
+            "score": [
+              1788232105,
+              1986306816
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.850280",
+            "level": 1,
+            "score": [
+              8444583821,
+              9931534080
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.950280",
+            "level": 2,
+            "score": [
+              9437737229,
+              9931534080
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.876419",
+            "level": 1,
+            "score": [
+              15232325761,
+              17380184640
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.924141",
+            "level": 1,
+            "score": [
+              10707824051,
+              11586789760
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.794085",
+            "level": 1,
+            "score": [
+              55205356499,
+              69520738560
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.006475",
+            "level": 2,
+            "score": [
+              69970890851,
+              69520738560
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 71,
+          "cells": 510,
+          "clue_length_histogram": {
+            "1": 25,
+            "10": 6,
+            "11": 3,
+            "12": 2,
+            "13": 1,
+            "14": 1,
+            "15": 2,
+            "16": 1,
+            "18": 1,
+            "2": 32,
+            "3": 16,
+            "4": 9,
+            "5": 3,
+            "6": 8,
+            "7": 3,
+            "8": 7,
+            "9": 3
+          },
+          "colors": 3,
+          "geometric_slack": 467,
+          "height": 30,
+          "mandatory_gaps": 5,
+          "short_blocks": 57,
+          "total_clue_length": 548,
+          "total_clues": 123,
+          "width": 17
+        }
+      },
+      "source": {
+        "bytes": 4370,
+        "definition_id": "pz-siamkatze",
+        "engine_logic_hash": "26f490d7a021ad411bedb87b6190d584ed2e189efa90af38f6aa0f2c678766b9",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "735b473f286ba92e70ec550b172c2e01e366c60efff7238f6d7b84bddf328830"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-siamkatze",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-siamkatze",
+        "image": {
+          "bytes": 1693026,
+          "file": "game/art/content/pz-siamkatze.png",
+          "sha256": "b1c375d7282ae65d352bfa82e19cde31c5e86b6529e571025cac1769e1f65f0e"
+        },
+        "name": "Siamkatze",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-siamkatze",
+      "kind": "fact",
+      "revision": "112d2097036af9a7cbe22f8a8c15fa40ccd2ffe44f49898fc529fd7dd2a5a88a",
+      "sources": [
+        {
+          "claim": "Herkunft Siam (heute Thailand), blaue Augen und dunkle Abzeichen an Maske, Ohren, Gliedmaßen und Schwanz; helle Jungtiere, Abzeichen entwickeln sich nach ein bis zwei Wochen.",
+          "locator": "https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/siamese/",
+          "title": "Siamese – The Governing Council of the Cat Fancy"
+        },
+        {
+          "claim": "Varianten des TYR-Gens kodieren temperaturabhängige Pigmentbildung; an warmen Körperstellen entsteht weniger Pigment, an kühleren Extremitäten mehr.",
+          "locator": "https://vgl.ucdavis.edu/test/colorpoint-restriction",
+          "title": "Colorpoint Restriction – Veterinary Genetics Laboratory, University of California, Davis"
+        }
+      ],
+      "version": "22a42a09a52967b2b790a8bb33c360115d72d69bf99bea551c528ab06f04df60"
+    },
+    "player": {
+      "id": "pz-siamkatze",
+      "revision": "112d2097036af9a7cbe22f8a8c15fa40ccd2ffe44f49898fc529fd7dd2a5a88a",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-siamkatze.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Siamkatze stammt aus Thailand, das früher Siam hieß. Ihre blauen Augen und die dunklen Abzeichen an Gesicht, Ohren, Pfoten und Schwanz sind charakteristisch. Eine Variante des Gens für das Enzym Tyrosinase macht die Bildung des Fellfarbstoffs temperaturabhängig. An den wärmeren Körperstellen entsteht weniger Pigment. Siamkätzchen kommen mit hellem Fell zur Welt und entwickeln ihre dunklen Abzeichen erst in den ersten Lebenswochen.",
+        "variables": []
+      },
+      "version": "22a42a09a52967b2b790a8bb33c360115d72d69bf99bea551c528ab06f04df60"
+    }
+  },
+  "mode": "color",
+  "name": "Siamkatze",
+  "reveal": {
+    "asset": {
+      "bytes": 1693026,
+      "file": "game/art/content/pz-siamkatze.png",
+      "sha256": "b1c375d7282ae65d352bfa82e19cde31c5e86b6529e571025cac1769e1f65f0e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 13653,
+            "file": "game/art/catalog/pz-siamkatze-ui100.png",
+            "sha256": "1080b6eee98549a2f3a1e5a6a63f964fc69d3b3922149d35dec8ee5d5933029d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 90
+        },
+        {
+          "asset": {
+            "bytes": 20132,
+            "file": "game/art/catalog/pz-siamkatze-ui125.png",
+            "sha256": "5345526ef58a89fc8bdc353ddcd673e0fa165355f82efbd5231c5c56aa975e97"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 113
+        }
+      ],
+      "source_height": 1402,
+      "source_width": 1122
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-siamkatze",
+  "visible": true
+}

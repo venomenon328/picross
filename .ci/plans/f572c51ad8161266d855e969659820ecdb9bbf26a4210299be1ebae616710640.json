@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1171",
+  "package": "ZOOM-GRENZEN-A",
+  "modules": [
+    "native.graphics"
+  ],
+  "purpose": "Verify zoom limits, input gating and controls in VS2 alongside measured layout, clues and rendering. One-off isolated player input and footer checks before review.",
+  "omitted": "Unchanged save format, accounts, browser and exporters. No extra history or platform matrix. Native focus and tooltip presentation may vary.",
+  "test_changes": [
+    {
+      "path": "game/tests/vs2_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Cover effective steps, preserved wishes, no-op signals and real button state in the existing VS2 process."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -169,14 +169,15 @@ func run() -> void:
 	# Fresh product lifecycle with no session: both valid empty and invalid data.
 	var registry: Dictionary = Registry.cached.duplicate(true)
 	for invalid: bool in [false,true]:
-		Registry.cached = registry.duplicate(true)
-		Registry.cached.entries = []
+		var empty: Dictionary = registry.duplicate(true)
+		empty.entries = []
+		Registry.cached = empty
 		Registry.load_error = "synthetic invalid registry" if invalid else ""
 		book = load("res://main.tscn").instantiate()
 		root.add_child(book)
 		await frames()
 		check(book.app.session == null and book.context().session == "","null session context")
-		check(book.app.album.empty_message.text.begins_with("Katalog konnte" if invalid else "Hier gibt"),"empty and invalid catalogs distinct")
+		check(book.app.album.empty_message.text.begins_with("Could not load the catalogue" if invalid else "No puzzles yet"),"empty and invalid catalogs distinct")
 		check(book.information_routes.request("settings"),"null session settings reachable")
 		await settled()
 		check(book.information_routes.request("help"),"null session help reachable")
@@ -187,8 +188,9 @@ func run() -> void:
 		check(book.app.album.visible and book.capture == null,"null session returns without retained resources")
 		book.free()
 		await frames()
-	Registry.cached = registry.duplicate(true)
-	Registry.cached.entries = []
+	var emptied: Dictionary = registry.duplicate(true)
+	emptied.entries = []
+	Registry.cached = emptied
 	Registry.load_error = ""
 	book = load("res://main.tscn").instantiate()
 	root.add_child(book)

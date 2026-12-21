@@ -1,0 +1,15 @@
+{
+  "core_change": null,
+  "evidence": {
+    "expires": null,
+    "mode": "none",
+    "purpose": null
+  },
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1418",
+  "modules": [],
+  "omitted": "Translation data only. No logic, assets or schema changes. No permanent fixtures, native interaction or server modules.",
+  "package": "ES-MOTIVOS",
+  "purpose": "Verify reviewed Spanish player text with the standard Windows build and core. Check names and changed UI bindings once with the source model.",
+  "test_changes": []
+}

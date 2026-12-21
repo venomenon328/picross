@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Original-Kontextzeichnung im Auftrag des Picross-Projekts)
+changes: Original-PNG bytegleich übernommen; getrennte deterministische HG31-Ableitung mit vollständiger proportionaler Skalierung auf 2304 × 768.
+source: Native Bildgenerierung im aktuellen Codex-Auftrag, eigenständige 3:1-Komposition
+usage_basis: Projektbezogene Originalgenerierung ohne fremde Bildvorlage. Ausgaberechte nach OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).

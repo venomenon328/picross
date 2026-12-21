@@ -1,0 +1,349 @@
+{
+  "added": {
+    "added_at": "2026-12-20T01:29:44Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T01:29:44Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 761951,
+      "file": "game/art/backgrounds/pz-granatapfel.png",
+      "sha256": "6141bd9ca3436d832b57a38777b4c0c6e4c2fe51c397579eede758ed7166c8d6"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "obst-nuesse",
+  "definition": {
+    "bytes": 5696,
+    "file": "game/data/content/pz-granatapfel.json",
+    "sha256": "17655e04b336cbeb43fa9cad1767d0dd1a1f647a03bfe6f51aa0598736a3ce41"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "96abc93b2f8f736f3a71afb863873425f6ca04b1a96c5dd2f18ccd8c74792e7b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          417333,
+          1965280
+        ],
+        "spans": 231,
+        "strong_waves": 0,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "7db15b120ea2edaf395878542dee2b324a9e72cbb14a022ee96afcd1e89954b2",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 139,
+        "cells": 441,
+        "clue_length_histogram": {
+          "1": 65,
+          "10": 2,
+          "12": 2,
+          "14": 1,
+          "16": 1,
+          "2": 53,
+          "3": 16,
+          "4": 23,
+          "5": 8,
+          "6": 5,
+          "7": 4,
+          "8": 3,
+          "9": 5
+        },
+        "colors": 3,
+        "geometric_slack": 323,
+        "height": 21,
+        "mandatory_gaps": 7,
+        "short_blocks": 118,
+        "total_clue_length": 552,
+        "total_clues": 188,
+        "width": 21
+      },
+      "trace_hash": "57e0b3f073ed9e45ef0708fe5416324a3f98813cc161b7fe93f42eb359ef5836"
+    },
+    "logic_binding": {
+      "matrix_hash": "799c1644357a86013543a2de80457c58adb3bb3060a2263d255ae959b0e5111d"
+    },
+    "rating": {
+      "analysis_result_hash": "7db15b120ea2edaf395878542dee2b324a9e72cbb14a022ee96afcd1e89954b2",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "889c03cd672bbb91d790a9103452e093b8819bbb2d5147ef403a25ddef1811ce",
+      "result": {
+        "boundary_margin": [
+          800234366771,
+          6168251391360
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            407,
+            870
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            63,
+            622
+          ],
+          "geometry_workload": [
+            341,
+            3364
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            1251999,
+            7861120
+          ],
+          "search_peak": [
+            1251999,
+            7861120
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            10521721,
+            15693060
+          ]
+        },
+        "display_score": "1.079734",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            417333,
+            1965280
+          ],
+          "spans": 231,
+          "strong_waves": 0,
+          "wave_count": 14
+        },
+        "near_boundary": false,
+        "score": [
+          6660073188563,
+          6168251391360
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.079734",
+            "level": 2,
+            "score": [
+              6660073188563,
+              6168251391360
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.029734",
+            "level": 2,
+            "score": [
+              1270332123799,
+              1233650278272
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.129734",
+            "level": 2,
+            "score": [
+              6968485758131,
+              6168251391360
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.047881",
+            "level": 2,
+            "score": [
+              8079495292867,
+              7710314239200
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.111587",
+            "level": 2,
+            "score": [
+              17141375357081,
+              15420628478400
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.945640",
+            "level": 1,
+            "score": [
+              29164740373439,
+              30841256956800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.213828",
+            "level": 2,
+            "score": [
+              12478663837397,
+              10280418985600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 139,
+          "cells": 441,
+          "clue_length_histogram": {
+            "1": 65,
+            "10": 2,
+            "12": 2,
+            "14": 1,
+            "16": 1,
+            "2": 53,
+            "3": 16,
+            "4": 23,
+            "5": 8,
+            "6": 5,
+            "7": 4,
+            "8": 3,
+            "9": 5
+          },
+          "colors": 3,
+          "geometric_slack": 323,
+          "height": 21,
+          "mandatory_gaps": 7,
+          "short_blocks": 118,
+          "total_clue_length": 552,
+          "total_clues": 188,
+          "width": 21
+        }
+      },
+      "source": {
+        "bytes": 5696,
+        "definition_id": "pz-granatapfel",
+        "engine_logic_hash": "96abc93b2f8f736f3a71afb863873425f6ca04b1a96c5dd2f18ccd8c74792e7b",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "17655e04b336cbeb43fa9cad1767d0dd1a1f647a03bfe6f51aa0598736a3ce41"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-granatapfel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-granatapfel",
+        "image": {
+          "bytes": 2434380,
+          "file": "game/art/content/pz-granatapfel.png",
+          "sha256": "059521d6a1f018e395bb11c82a93a5420441c114cb36daa7e87bdf759f6c10fc"
+        },
+        "name": "Granatapfel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-granatapfel",
+      "kind": "fact",
+      "revision": "c472674575a0c1996376bb5de7be018880f0740c3a00da3d1ffc617aba6b83b0",
+      "sources": [
+        {
+          "claim": "Botanische Beere mit ledriger Schale und bleibendem Kelch; Samen in Kammern mit rötlichem Fruchtfleisch; im alten Ägypten bekannt; Schalenpigmente zum Färben persischer Teppiche.",
+          "locator": "https://useful-plants.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=127797",
+          "title": "Naturalis – Useful Plants: Punica granatum"
+        },
+        {
+          "claim": "Kammern durch Membranen und weißes schwammiges Gewebe unterteilt; jeder Fruchtfleischsack umschließt einen Samen; Granatapfel in ägyptischer Mythologie und Kunst.",
+          "locator": "https://apps.cals.arizona.edu/arboretum/taxon.aspx?id=238",
+          "title": "University of Arizona Campus Arboretum – Punica granatum"
+        }
+      ],
+      "version": "af7d52fab9b357e52adb1465c998dd15f1836cd92c4bed6e4407636e196a3049"
+    },
+    "player": {
+      "id": "pz-granatapfel",
+      "revision": "c472674575a0c1996376bb5de7be018880f0740c3a00da3d1ffc617aba6b83b0",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-granatapfel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer einen Granatapfel aufbricht, findet eine botanische Überraschung. Die Frucht mit ihrer lederartigen Schale zählt zu den Beeren. Ihre kleine Krone ist der stehen gebliebene Kelch der Blüte. Im Inneren liegen viele Samen in einzelnen Kammern, umhüllt von saftigem, meist rötlichem Fruchtfleisch. Der Granatapfel war schon im alten Ägypten bekannt. In Persien nutzte man sogar die Farbstoffe seiner Schale, um Teppiche zu färben.",
+        "variables": []
+      },
+      "version": "af7d52fab9b357e52adb1465c998dd15f1836cd92c4bed6e4407636e196a3049"
+    }
+  },
+  "mode": "color",
+  "name": "Granatapfel",
+  "reveal": {
+    "asset": {
+      "bytes": 2434380,
+      "file": "game/art/content/pz-granatapfel.png",
+      "sha256": "059521d6a1f018e395bb11c82a93a5420441c114cb36daa7e87bdf759f6c10fc"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24517,
+            "file": "game/art/catalog/pz-granatapfel-ui100.png",
+            "sha256": "4b2edc7db7a67eabe04579bd81b4c9a862b7cfda5450b592418f6eb66b009dda"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 36543,
+            "file": "game/art/catalog/pz-granatapfel-ui125.png",
+            "sha256": "2939abaaf908de9a4b060eb2f6b78496afe3441bc38d3d73e96e5818ce0e1567"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-granatapfel",
+  "visible": true
+}

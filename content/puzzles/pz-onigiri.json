@@ -242,8 +242,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-onigiri",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-onigiri",
+        "image": {
+          "bytes": 1864961,
+          "file": "game/art/content/pz-onigiri.png",
+          "sha256": "21fea280feb2a5d4a562f264d81fab2a941eab3fed7cbba4f62012fff72085af"
+        },
+        "name": "Onigiri",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-onigiri",
+      "kind": "fact",
+      "revision": "1684c52b940618a929c72f353bbdb720c8ee2f7c237648d3fd1b1c33085f69ed",
+      "sources": [
+        {
+          "claim": "Japanische Reisdreiecke, Füllung mit eingelegter Pflaume und Feuchtigkeit der Nori-Hülle",
+          "locator": "https://www.justonecookbook.com/onigiri-rice-balls/",
+          "title": "Onigiri Recipe (4 Easy Fillings) • Just One Cookbook"
+        }
+      ],
+      "version": "2167b70ba93f35464790144cfa139586f7a1bd02913c26c2606ba55fb351d13e"
+    },
+    "player": {
+      "id": "pz-onigiri",
+      "revision": "1684c52b940618a929c72f353bbdb720c8ee2f7c237648d3fd1b1c33085f69ed",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-onigiri.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die japanischen Reisbällchen Onigiri haben häufig drei Ecken. In der Mitte kann sich eine kleine Überraschung verbergen, zum Beispiel eine eingelegte Pflaume. Außen liegt oft ein Streifen Nori um den Reis. Wer das Algenblatt knusprig mag, wickelt es erst kurz vor dem Essen darum. Sonst zieht es Feuchtigkeit aus dem Reis und wird weich.",
+        "variables": []
+      },
+      "version": "2167b70ba93f35464790144cfa139586f7a1bd02913c26c2606ba55fb351d13e"
+    }
+  },
   "mode": "mono",
   "name": "Onigiri",
   "reveal": {

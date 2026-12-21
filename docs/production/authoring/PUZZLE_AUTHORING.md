@@ -1,6 +1,6 @@
 # Picross: Produktionsregeln
 
-**Version 0.8.0 · Dokumentrevision 17 · 05.12.2026 · PROD-SPEED-C**
+**Version 0.8.0 · Dokumentrevision 19 · 17.12.2026 · MOTIVINFO-PW-A**
 
 In den Schritten 1 bis 4 jedes zur Wahl gestellte Angebot an seinen tatsächlichen Dateien vollständig qualifizieren. Zulässige offene Mängel vor der Wahl mit ihren konkreten Folgen zeigen. Die Schlussentscheidung bindet die vorliegenden Befunde. Schritt 5 prüft Zuordnung, Befugnisse und Lieferung.
 
@@ -146,32 +146,38 @@ Vordergrundfarbe.
 
 ## Gemeinsame Bildkorrektur
 
-Zur Qualifikation vor der ersten vollständigen Auswahlvorlage gehören gezielte
-Korrektur oder Neugenerierung mangelhafter Einzelkandidaten. Sie sind Teil des
-Bildauftrags und erfordern keine vorgezogene Wahl ungeeigneter Bytes. Die
-Bildtypnorm und insbesondere die Abschlussbild-Kernanforderungen nach
-[Qualität §3.1](../PUZZLE_QUALITY.md#31-abschlussbildphase) bleiben verbindlich.
-Der [PW-IMPORT-Weg](../../tools/PW_IMPORT.md) bindet Korrekturauftrag, Bildbytes
-und fachliches Urteil an die betroffene Variante.
+Targeted correction/regeneration before the first full offer is part of the
+image order; it needs no premature choice of deficient bytes. The image norm,
+especially the blocking reveal requirements in [Quality §3.1](../PUZZLE_QUALITY.md#31-abschlussbildphase),
+still applies. After presentation, a real correction order names its basis and
+change; the basis may be unchosen, blocked or already selected.
 
-Nach vollständiger Vorlage nur die gewählte Darstellung korrigieren;
-ausgenommen ist die eigenständige
-[Format- und dadurch nötige Kompositionskorrektur laufender Hintergrundkandidaten](PUZZLE_AUTHORING_STEP_4.md#631-formatkorrektur-vor-der-bildwahl),
-die bereits vor der Bildwahl zum Produktionsauftrag gehört, einschließlich
-gezielter zeichnerischer Erweiterung oder passender Neugenerierung im bestehenden
-Bildkorrekturbudget. Ob ein Bildmangel besteht, bestimmt ausschließlich die
-zuständige Bildtypnorm mit den zugehörigen Qualitätskriterien.
-Schutzmerkmale und aktuellen korrigierten Kandidaten sichern; ersetzte Fassungen
-nach Ende ihrer aktuellen Nutzung entfernen. Nach zwei erfolglosen Bildkorrekturrunden
-Ursache/geänderten Plan vorlegen.
-Bereits verbrauchte Budgets fortführen. Die vorgesehene Kandidatenzahl ist kein
-Grund, nach einer erfolglosen Runde unqualifizierte Bilder als fertiges Angebot
-auszugeben; eine weitere Runde folgt dem geänderten Plan und den tatsächlich
-geltenden Budgetbefugnissen.
-Ungeeignete Abstraktion: Vereinfachung/Größe/Palette überdenken; anderes Reveal neu
-freigeben. Die Grenzen einer Revealänderung stehen in
-[RV-02](../images/REVEAL.md#rv-02-illustration).
-Materielles/Neuprüfungen: Schritt 3 §4.4.
+**Approved [PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152) target:**
+a correction normally creates one successor with a fresh ID and unused payload
+paths. This needs no second permission to create a candidate. Keep the source,
+its original bytes and valid evidence unchanged and available beside the
+successor until an actual choice. These are current alternatives, not an archive.
+[PW-B](../../tools/PW_B_CONTRACT.md#candidate-corrections-and-visible-identity)
+owns naming and dependent choice reopening; [PW-IMPORT](../../tools/PW_IMPORT.md)
+binds the image delta. Implementation and evidence remain in the issue.
+
+A correction request authorizes no choice of future bytes. For a selected basis,
+reopen the affected choice and invalidate only dependent decisions/evidence;
+unaffected choices remain valid. Complete only genuinely due checks under
+[step 3 §4.4](PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen).
+After the owner's actual new choice, remove discarded own alternatives under
+§6.2, without a second deletion confirmation.
+
+The pre-choice [background format/composition correction](PUZZLE_AUTHORING_STEP_4.md#631-formatkorrektur-vor-der-bildwahl)
+remains part of its production order, within the actual image budget. The
+responsible image norm decides whether a defect exists. Continue cumulative
+budgets; after two unsuccessful image rounds, explain the cause and revised
+plan. A target offer count never justifies presenting deficient images as
+qualified. Another round needs the applicable budget authority.
+
+For an unsuitable abstraction reconsider simplification, size or palette.
+A different reveal requires a new actual choice; [RV-02](../images/REVEAL.md#rv-02-illustration)
+bounds changes to it. Never adapt the reveal to excuse an unsuccessful raster.
 
 ## 6. Dateien, Übergabe und Wiederaufnahme
 
@@ -284,3 +290,5 @@ separater Auftrag nach WORKSPACE, fachlicher Schritt-5-§9-Abschluss bleibt.
 Neue Briefingentwürfe behaupten keine ID/Quelle/Freigabe; spätere eigene
 Hintergrundrevisionen folgen dem gezielten Bildwechsel aus Schritt 5 §9,
 keinem Alt-Sheet-Sitzungsimport.
+
+New productions carry one German draft from step 1 to joint final approval. Apply the [editorial checklist](../../tools/MOTIF_INFO.md#editorial-checklist). Keep the component intact in steps 3 and 4 across new rasters, corrections, none and standard. Only a changed subject or edit needs renewed editorial attention.

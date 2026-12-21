@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1250",
+  "package": "PG-060-C",
+  "modules": [
+    "tools.updates"
+  ],
+  "purpose": "Protect both PG reservations, require exact plan approval for 128 and exercise continuation and client selection.",
+  "omitted": "No game logic, browser or server changes. No production writes or installation. Check live evidence separately.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Keep synthetic PG inventory and recovery guards with the installer regression suite."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

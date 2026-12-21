@@ -4,6 +4,8 @@ const Recent = preload("res://model/recent_puzzle.gd")
 const Registry = preload("res://model/content_registry.gd")
 const FORMAT = "picross-local-sync/v3"
 const Protocol = preload("res://model/sync_protocol.gd")
+const TIMED_FORMAT := "picross-local-sync/v6"
+var timed := false
 var space := ""
 var previous_format := false
 var legacy := false
@@ -31,6 +33,28 @@ func release() -> void:
 		DirAccess.remove_absolute(path + ".lock")
 		locked = false
 
+func _format() -> String:
+	if space.is_empty(): return FORMAT
+	if space != Protocol.PRECAMPAIGN: return "picross-local-sync/v4"
+	return TIMED_FORMAT if timed else "picross-local-sync/v5"
+
+# Godot decodes even integer tokens as doubles. Require the exact spelling
+# after normalization so rounded fractions cannot alias a generation.
+static func normalize_integers(value: Variant) -> Variant:
+	if value is Dictionary:
+		for key: String in value:
+			value[key] = normalize_integers(value[key])
+	elif value is Array:
+		for index: int in value.size():
+			value[index] = normalize_integers(value[index])
+	elif value is float and Protocol.count(value, -1):
+		return int(value)
+	return value
+
+func _payload(state: Dictionary, as_timed: bool = timed) -> String:
+	if not as_timed: return JSON.stringify(state, "", true, true)
+	return JSON.stringify(normalize_integers(state.duplicate(true)), "", true, true)
+
 func read_image() -> Dictionary:
 	if not Recent.safe_file(path) or not FileAccess.file_exists(path):
 		return {}
@@ -46,7 +70,7 @@ func read_image() -> Dictionary:
 	legacy = record.get("format") == "picross-local-sync/v1"
 	previous_format = record.get("format") == "picross-local-sync/v2"
 	if not space.is_empty():
-		if record.get("format") != ("picross-local-sync/v5" if space == Protocol.PRECAMPAIGN else "picross-local-sync/v4"): return {}
+		if record.get("format") != _format(): return {}
 	elif not legacy and not previous_format and record.get("format") != FORMAT: return {}
 	var payload: String = record.payload
 	if payload.sha256_text() != record.get("sha256") or not Registry.unique_keys(payload):
@@ -54,17 +78,28 @@ func read_image() -> Dictionary:
 	var state: Variant = JSON.parse_string(payload)
 	if not state is Dictionary:
 		return {}
+	if timed and JSON.stringify(normalize_integers(state), "", true, true) != payload:
+		return {}
 	digest = raw.sha256_text()
 	return state
 
 func publish(state: Dictionary) -> bool:
+	return _publish_image(state, _format(), timed)
+
+# Keep the writer lock and the v5 digest as the exchange precondition.
+func _publish_migration(state: Dictionary, expected: String) -> bool:
+	if timed or space != Protocol.PRECAMPAIGN or expected == "" or digest != expected: return false
+	if FileAccess.file_exists(path + ".tmp"): return false
+	return _publish_image(state, TIMED_FORMAT, true)
+
+func _publish_image(state: Dictionary, format: String, as_timed: bool) -> bool:
 	if not locked or not Recent.safe_file(path) or not Recent.safe_file(path + ".tmp"):
 		return false
 	var exists := FileAccess.file_exists(path)
 	if exists != (digest != "") or (exists and FileAccess.get_sha256(path) != digest):
 		return false
-	var payload := JSON.stringify(state, "", true, true)
-	var raw := JSON.stringify({"format":FORMAT if space.is_empty() else ("picross-local-sync/v5" if space == Protocol.PRECAMPAIGN else "picross-local-sync/v4"), "payload":payload, "sha256":payload.sha256_text()}) + "\n"
+	var payload := _payload(state, as_timed)
+	var raw := JSON.stringify({"format":format, "payload":payload, "sha256":payload.sha256_text()}) + "\n"
 	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:

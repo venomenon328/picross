@@ -1,6 +1,6 @@
 # Schritt 2: Motivvorlage
 
-**Version 0.8.0 · Dokumentrevision 15 · 08.12.2026 · RASTER-CLEAN-C**
+**Version 0.8.0 · Dokumentrevision 17 · 17.12.2026 · MOTIVINFO-PW-A**
 
 Einstieg: [Arbeitskarte 2](../cards/SCHRITT_2.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen.
@@ -13,10 +13,10 @@ Vor dem Motivangebot jede Vorlage zusammen mit der gewählten Revealreferenz und
 
 ### 2.1 Konfiguration nach Bildfreigabe
 
-Nach Bildfreigabe bei offener Konfiguration zwei bis drei sinnvolle Möglichkeiten
-knapp vergleichen und eine empfehlen. Motivtreue, Darstellbarkeit, Logikrisiko
-und Spielgefühl getrennt begründen; Rechtecke gleichberechtigt berücksichtigen.
-Dies verlangt nicht mehrere tatsächliche Abstraktionsbilder.
+After reveal approval, compare two or three useful configurations where open
+and recommend one. Explain fidelity, representability, logic risk and play feel
+separately; consider rectangles equally. Template alternatives under §2.4 share
+that recommended configuration and one common corridor.
 
 - Regulär höchstens 50 Zellen je Achse; größere technische Werkzeuggrenzen sind
   keine Produktfreigabe. Klein (längste Achse bis 20), mittel (21–35) und groß
@@ -58,21 +58,29 @@ Dies verlangt nicht mehrere tatsächliche Abstraktionsbilder.
 
 ### 2.4 Abstraktionsfreigabe
 
-4. Danach standardmäßig eine begründete Abstraktion aus den gespeicherten Bytes
-   für die empfohlene Konfiguration erstellen. Weitere Varianten nur für konkrete
-   offene Darstellungs-/Detailfragen, nicht zur Erfüllung einer Quote. Die
-   Vorlage nach [MV-02](../images/MOTIF.md#mv-02-darstellbarkeit) für die
-   Mindestbreite des Korridors zeichnen und mit der Rastervorschau
-   (`motif-raster`, [#1105](https://github.com/venomenon328/picross/issues/1105))
-   in Ziel- und Mindestbreite belegen; sie ist kein Rasterangebot und zertifiziert
-   nichts. Reveal, Motivvorlage und Vorschau nebeneinander vorlegen; Verluste und
-   Parameterkorridor benennen.
-5. Vor Rasterproduktion echte Freigabe der Motivdatei samt Revision/Hash,
-   Revealbezug, Invarianten und zulässigen Maß-/Modus-/Cropvarianten abwarten.
-   Bildfreigabe ersetzt keine Motivfreigabe; Schweigen ist keine Entscheidung.
+The implementer verified [PW-MOTIF-OPTIONS](https://github.com/venomenon328/picross/issues/1152#pw-motif-options)
+with two templates and their previews, and tested selection and sweep binding.
+Independent review (PMO-A01) is required before merge. Existing orders stay bound.
 
-Übergabe: motif_review mit Reveal-/Motivvergleich, Verlusten und Parameterkorridor;
-vor Rasterarbeit tatsächliche Motiv-/Parameterfreigabe abwarten.
+4. Offer 1–3 initial templates from the exact selected reveal bytes, normally
+   2–3 meaningfully different abstractions. One requires an explicit request
+   or a brief reason why no useful second strategy exists; avoid near-duplicates.
+   All candidates share the recommended configuration and exactly one v2 corridor.
+   Preserve identity, perspective/pose, proportions and protected features under
+   [MV-01–MV-03](../images/MOTIF.md). Vary silhouette/negative-space emphasis,
+   internal structure or characteristic detail/flat-colour weighting; explain trade-offs.
+   Judge Q-M01–Q-M03 separately per candidate. Compare reveal, template and its
+   `motif-raster` preview at target/minimum width
+   ([#1105](https://github.com/venomenon328/picross/issues/1105)); disclose losses.
+   The preview is no raster offer or certification. Recheck affected candidates
+   after a common corridor change. Correction successors may temporarily remain
+   beside their source beyond the initial cap; existing correction budgets apply.
+5. Await actual selection/approval binding the chosen motif file/revision/hash,
+   reveal, invariants and complete common corridor, including permitted
+   size/mode/crop variants. Only that template enters step 3; do not run sweeps
+   per offered template. Reveal approval or silence is not motif/parameter approval.
+
+Handover: `motif_review`; actual choice is required before raster work.
 
 ### PW-FIND · Annahme und Motivfreigabe
 
@@ -84,3 +92,5 @@ geschützte Merkmale und eine vollständige zulässige Parameteralternative blei
 gebunden. Eine Annahme ändert keine festen Maße, Farbzahl oder Motivgrenzen.
 Korrigierte Motivbytes benötigen ihre tatsächliche Wahl trotz zulässig
 fortgeführter Befundannahmen.
+
+Check the full German draft against the chosen original, recheck sources and revise as needed under the [editorial checklist](../../tools/MOTIF_INFO.md#editorial-checklist). Bind that reveal even when wording is unchanged. Keep a differing suggestion alongside manual edits until the owner resolves it.

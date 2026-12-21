@@ -22,73 +22,74 @@
   "definition": {
     "bytes": 7452,
     "file": "game/data/content/pz-himeji-jo.json",
-    "sha256": "c5278c8c90d01bb1b166ce40088ea4ee7a49590a021c322fa47ff901572045c9"
+    "sha256": "999fcf3fca9fc2ada58590d3e304b72a892f56c26694d1da5a67ac868da92f08"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "767fb0f2d3c95982e18770aadecec73aa752b06c149dfa626ea97a80df460cb9",
+      "analysis_hash": "a58a70574038d7801dad2e60a0740fa78f9ca76b4e589f370f9f0c9cafde656b",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 12,
+        "narrow_waves": 17,
         "pair_waves": 0,
         "peak_strain": [
-          506250,
-          555023
+          47403,
+          51875
         ],
-        "spans": 341,
-        "strong_waves": 1,
-        "wave_count": 32
+        "spans": 338,
+        "strong_waves": 2,
+        "wave_count": 41
       },
       "reason": null,
-      "result_hash": "e2f9d087a22b1fc95c0190e7f1f60a8614450411d024b41ed72a0a29417856cd",
+      "result_hash": "914801b4c3d0b9b0fcaedc9ff16971a864c4caa26ae59fb5e5aa50b3163343d5",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 768,
         "clue_length_histogram": {
-          "1": 111,
+          "1": 126,
           "10": 2,
-          "11": 1,
-          "12": 2,
+          "14": 1,
           "18": 1,
-          "2": 60,
+          "2": 53,
+          "20": 1,
+          "22": 1,
           "24": 1,
-          "3": 23,
+          "3": 17,
           "32": 1,
-          "4": 8,
-          "5": 6,
-          "6": 8,
-          "7": 6,
-          "8": 7,
+          "4": 7,
+          "5": 12,
+          "6": 5,
+          "7": 4,
+          "8": 5,
           "9": 1
         },
         "colors": 1,
-        "geometric_slack": 707,
+        "geometric_slack": 725,
         "height": 24,
         "mandatory_gaps": 183,
-        "short_blocks": 171,
-        "total_clue_length": 646,
+        "short_blocks": 179,
+        "total_clue_length": 628,
         "total_clues": 238,
         "width": 32
       },
-      "trace_hash": "98d77c611d8a801f0ac6568709d57ed748f3c36645bf8d8f3c44d69e557f9b9c"
+      "trace_hash": "474eb77bedae26d3177e904c5c4d4e8622c1984507ff095b3cc706a3eb7a7657"
     },
     "logic_binding": {
-      "matrix_hash": "52468c4451982b4e4cbaa43d89d08e0aeb7d14cdb8fea656cbb8fb5ecf477d6d"
+      "matrix_hash": "df0e34f9bb272e115ee1d107b2d227b7e9ed544f1fa8fe49b89ce0a238afd5d2"
     },
     "rating": {
-      "analysis_result_hash": "e2f9d087a22b1fc95c0190e7f1f60a8614450411d024b41ed72a0a29417856cd",
+      "analysis_result_hash": "914801b4c3d0b9b0fcaedc9ff16971a864c4caa26ae59fb5e5aa50b3163343d5",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "9430e85280caddfe247703bb5364f0a5dcf6b47137babe146c308baed049fce4",
+      "rating_hash": "f5b379e7b5c901a4566d306d978d2c02ba663e2d367da85ef65104e4966b784d",
       "result": {
         "boundary_margin": [
-          29709262418461,
-          271555747995280
+          16948744826267,
+          73079962010000
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
@@ -97,43 +98,43 @@
             1990
           ],
           "demand": [
-            3,
-            2
+            8,
+            5
           ],
           "fragmentation_workload": [
-            927,
-            8420
+            459,
+            4180
           ],
           "geometry_workload": [
             167,
             1168
           ],
           "repetition": [
-            0,
-            1
+            1,
+            10
           ],
           "search": [
-            3592523,
-            4440184
+            1251484,
+            1504375
           ],
           "search_peak": [
-            759375,
-            1110046
+            142209,
+            207500
           ],
           "search_recurrence": [
-            1,
-            8
+            17,
+            116
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            391567477,
-            489269360
+            194319041,
+            242891440
           ]
         },
-        "display_score": "3.109404",
+        "display_score": "3.231921",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 4,
@@ -141,76 +142,76 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 12,
+          "narrow_waves": 17,
           "pair_waves": 0,
           "peak_strain": [
-            506250,
-            555023
+            47403,
+            51875
           ],
-          "spans": 341,
-          "strong_waves": 1,
-          "wave_count": 32
+          "spans": 338,
+          "strong_waves": 2,
+          "wave_count": 41
         },
         "near_boundary": false,
         "score": [
-          844376506404301,
-          271555747995280
+          236188630856267,
+          73079962010000
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.109404",
+            "display_score": "3.231921",
             "level": 4,
             "score": [
-              844376506404301,
-              271555747995280
+              236188630856267,
+              73079962010000
             ]
           },
           "demand_minus20": {
-            "display_score": "2.809404",
+            "display_score": "2.911921",
             "level": 3,
             "score": [
-              762909782005717,
-              271555747995280
+              212803043013067,
+              73079962010000
             ]
           },
           "demand_plus20": {
-            "display_score": "3.409404",
+            "display_score": "3.551921",
             "level": 4,
             "score": [
-              185168646160577,
-              54311149599056
+              259574218699467,
+              73079962010000
             ]
           },
           "search_minus20": {
-            "display_score": "2.947585",
-            "level": 3,
+            "display_score": "3.065541",
+            "level": 4,
             "score": [
-              800433720679419,
-              271555747995280
+              1120148204101943,
+              365399810050000
             ]
           },
           "search_plus20": {
-            "display_score": "3.271223",
+            "display_score": "3.398300",
             "level": 4,
             "score": [
-              888319292129183,
-              271555747995280
+              1241738104460727,
+              365399810050000
             ]
           },
           "workload_minus20": {
-            "display_score": "2.949342",
-            "level": 3,
+            "display_score": "3.071916",
+            "level": 4,
             "score": [
-              2002276788117267,
-              678889369988200
+              56123870641023,
+              18269990502500
             ]
           },
           "workload_plus20": {
-            "display_score": "3.269466",
+            "display_score": "3.391925",
             "level": 4,
             "score": [
-              1109802871952119,
-              339444684994100
+              123940889574221,
+              36539981005000
             ]
           }
         },
@@ -222,28 +223,29 @@
           "adjacent_color_changes": 0,
           "cells": 768,
           "clue_length_histogram": {
-            "1": 111,
+            "1": 126,
             "10": 2,
-            "11": 1,
-            "12": 2,
+            "14": 1,
             "18": 1,
-            "2": 60,
+            "2": 53,
+            "20": 1,
+            "22": 1,
             "24": 1,
-            "3": 23,
+            "3": 17,
             "32": 1,
-            "4": 8,
-            "5": 6,
-            "6": 8,
-            "7": 6,
-            "8": 7,
+            "4": 7,
+            "5": 12,
+            "6": 5,
+            "7": 4,
+            "8": 5,
             "9": 1
           },
           "colors": 1,
-          "geometric_slack": 707,
+          "geometric_slack": 725,
           "height": 24,
           "mandatory_gaps": 183,
-          "short_blocks": 171,
-          "total_clue_length": 646,
+          "short_blocks": 179,
+          "total_clue_length": 628,
           "total_clues": 238,
           "width": 32
         }
@@ -251,17 +253,61 @@
       "source": {
         "bytes": 7452,
         "definition_id": "pz-himeji-jo",
-        "engine_logic_hash": "767fb0f2d3c95982e18770aadecec73aa752b06c149dfa626ea97a80df460cb9",
+        "engine_logic_hash": "a58a70574038d7801dad2e60a0740fa78f9ca76b4e589f370f9f0c9cafde656b",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 3,
-        "sha256": "c5278c8c90d01bb1b166ce40088ea4ee7a49590a021c322fa47ff901572045c9"
+        "runtime_revision": 4,
+        "sha256": "999fcf3fca9fc2ada58590d3e304b72a892f56c26694d1da5a67ac868da92f08"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-himeji-jo",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-himeji-jo",
+        "image": {
+          "bytes": 2590496,
+          "file": "game/art/content/pz-himeji-jo.png",
+          "sha256": "349cae9f52fe7d09125a5a95aee5a42f3527534674e5a27c929490943f20dd45"
+        },
+        "name": "Himeji-jō",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-himeji-jo",
+      "kind": "fact",
+      "revision": "66802623e14d1f6d71e2b1d37fdd0e9087b85a7cc9b0192c0d8720f7543ffd30",
+      "sources": [
+        {
+          "claim": "Weißer Verputz, Beiname und Verteidigung durch Engstellen und Vorrichtungen an Toren",
+          "locator": "https://www.japan.travel/en/world-heritage/himeji-jo-castle/",
+          "title": "Himeji Castle (UNESCO) | World Heritage | Travel Japan - Japan National Tourism Organization (Official Site)"
+        }
+      ],
+      "version": "087fd6fa61eba2f42f10536198fecf1b820c9b7ccb4e3a060580b7efb08e621a"
+    },
+    "player": {
+      "id": "pz-himeji-jo",
+      "revision": "66802623e14d1f6d71e2b1d37fdd0e9087b85a7cc9b0192c0d8720f7543ffd30",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-himeji-jo.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein weißer Reiher breitet seine Flügel aus. An diesen Anblick erinnern die weiß verputzten Mauern der japanischen Burg Himeji, die deshalb auch Burg des Weißen Reihers heißt. Der elegante Bau hatte es in sich. In engen Durchgängen konnten Angreifer in der Falle sitzen, und an den Toren gab es Vorrichtungen, um Steine auf sie herabfallen zu lassen.",
+        "variables": []
+      },
+      "version": "087fd6fa61eba2f42f10536198fecf1b820c9b7ccb4e3a060580b7efb08e621a"
+    }
+  },
   "mode": "mono",
   "name": "Himeji-jō",
   "reveal": {

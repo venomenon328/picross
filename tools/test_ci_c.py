@@ -179,6 +179,191 @@ class BackgroundEvidenceGate(unittest.TestCase):
                     check_phases(report, checks('catalog'), directory)
 
 
+
+class CatalogSplitGate(unittest.TestCase):
+    """CI-KAT-A: both internal catalog halves through the real reader with fresh hashes."""
+    IDENTITY = dict(source_commit='a'*40, base_commit='b'*40, tested_checkout_commit='c'*40,
+                    github_run_id='123', github_run_attempt='1', github_event_name='pull_request',
+                    source_tree_dirty=False)
+
+    def test_contract_partitions_all_modes_and_keeps_full_selection_closed(self):
+        from native_contract import (CATALOG_MODES, CATALOG_SPLITS, PACKAGE_GROUPS, catalog_phases,
+                                     requested_groups)
+        a, b = CATALOG_SPLITS['catalog.split-a'], CATALOG_SPLITS['catalog.split-b']
+        self.assertEqual(a, ('pages', 'kk'))
+        self.assertFalse(set(a) & set(b))
+        self.assertEqual(sorted(a + b), sorted(CATALOG_MODES))
+        self.assertEqual(list(b), [m for m in CATALOG_MODES if m in b])
+        # regular -> restart share one save root, so both stay in one half and in order.
+        self.assertLess(b.index('regular'), b.index('restart'))
+        union = [p for g in CATALOG_SPLITS for p in catalog_phases(g)]
+        self.assertEqual(sorted(p for p in union if p != 'kat2-imported-base-copies'),
+                         sorted(p for p in catalog_phases('catalog') if p != 'kat2-imported-base-copies'))
+        self.assertEqual(set(checks('catalog.split-a')) | set(checks('catalog.split-b')), set(checks('catalog')))
+        self.assertFalse(set(CATALOG_SPLITS) & set(PACKAGE_GROUPS))
+        for groups in (['catalog.split-a'], ['catalog.split-a', 'catalog.split-b'], ['catalog', 'catalog.split-b']):
+            with self.assertRaises(ValueError):
+                requested_groups(groups)
+        for groups in (['catalog.split-a', 'catalog.split-b'], ['core', 'catalog.split-a'], ['catalog.split-c']):
+            with self.assertRaises(ValueError):
+                requested_groups(groups, internal=True)
+        self.assertEqual(requested_groups(['catalog.split-b'], internal=True), ['catalog.split-b'])
+        base = ['--cache-dir', 'cache', '--output-dir', 'out']
+        self.assertEqual(requested(parse_args(base+['--groups', 'catalog.split-a'])), ['catalog.split-a'])
+        self.assertEqual(requested(parse_args(base)), list(GROUPS))
+
+    def probe(self, mode):
+        """Original probe and its native transcript, as kat2_probe writes them."""
+        import hashlib
+        import math
+        from native_contract import CATALOG_CASES
+        probe = dict(format='picross-kat2-native-v1', test_only=True, mode=mode, failures=[], checks=7)
+        log = ''
+        if mode in CATALOG_CASES:
+            probe['catalog_cases'] = [dict(id=name, checks=1) for name in CATALOG_CASES[mode]]
+            probe['checks'] = len(CATALOG_CASES[mode])
+            log = ''.join(f'KAT2_CASE {name} checks=1 elapsed_ms=1\n' for name in CATALOG_CASES[mode])
+        if mode == 'ke':
+            probe['resize_samples'] = [dict(width=w, height=math.floor(w*9/16+0.5), ui_scale=1.25, role=role,
+                minimum_width=400, gap=15, available=w/2-200, columns=columns) for w, role, columns in
+                [(1280, 'reference', 1), (1920, 'reference', 1), (2560, 'reference', 2),
+                 (2022, 'below', 1), (2038, 'above', 2)]]
+        if mode == 'information':
+            damaged = hashlib.sha256(b'{TEST ONLY damaged quit').hexdigest()
+            hashes = {'t01.json': damaged, 't01.bak': damaged, 't02.json': 'a'*64}
+            probe.update(quit_slot_hashes=hashes, after_quit_slot_hashes=hashes.copy(),
+                         regular_quit='success; process exit 0 and all slot bytes unchanged')
+            return probe, ('KAT2_PROBE_OK information checks=6 timings_ms={}\n'
+                           'KAT2_PROBE_OK information checks=7 timings_ms={}\n'
+                           'KAT2_QUIT_ATTEMPT catalog-origin information\n')
+        return probe, log + f"KAT2_PROBE_OK {mode} checks={probe['checks']} timings_ms={{}}\n"
+
+    def fixture(self, group, mutate=None):
+        from native_contract import CATALOG_GROUPS, catalog_phases
+        root = Path(tempfile.mkdtemp(dir=self.temp))
+        directory, workspace = root/group, '/tmp/'+group
+        selected = directory/'selected/kat2'
+        modes = CATALOG_GROUPS[group]
+        plan = dict(source_head='a'*40, base_commit='b'*40, tested_checkout='c'*40, run_id='123', run_attempt='1',
+                    event='pull_request', modules=['native.'+group], player={'required': False},
+                    package=dict(modules=['tools.ci', 'native.catalog'], evidence=dict(mode='none')),
+                    native_groups=[group], native_expected=coverage([group]),
+                    plan_path='.ci/plans/'+'d'*64+'.json', plan_sha256='e'*64)
+        identity = dict(self.IDENTITY, package_plan={k: plan[k] for k in ('plan_path', 'plan_sha256')})
+        probes, logs = {}, {}
+        for mode in modes:
+            probes[mode], logs[mode] = self.probe(mode)
+        copies = [dict(project=workspace+'/kat2-'+m+'/game', base_sha256='b'*64, files=2, bytes=20, seconds=.1)
+                  for m in modes]
+        summary = dict(format='picross-kat2-product-v1', test_only=True,
+                       reports=[probes[m] for m in modes], part=group)
+        report = dict(identity, status='success', native_group=group, host='Linux', kat2=summary, checks=[],
+                      work_measurements={}, scope={s: dict(enabled=s == 'catalog',
+                      status='success' if s == 'catalog' else 'not_applicable') for v in SCOPES.values() for s in v},
+                      isolation=dict(workspace=workspace, project=workspace+'/p1', output='/tmp/output/'+group,
+                      profiles={k: workspace+'/'+k for k in ('XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME')}))
+        python = {'current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources',
+                  'kat2-adapter-export', 'kat2-adapter-register', 'kat2-imported-base-copies'}
+        common = ['current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources', 'version', 'import']
+        for name in common + catalog_phases(group):
+            row = dict(name=name, status='success', seconds=.1, exit_code=0, timed_out=False)
+            report['checks'].append(row)
+            if name in python:
+                continue
+            payload = 'import or version\n'
+            if name == 'background-contract':
+                row['required_marker'], payload = 'BACKGROUND_TESTS_OK', 'BACKGROUND_TESTS_OK {"checks":3}\n'
+            elif name.removeprefix('kat2-') in modes:
+                row['required_marker'], payload = 'KAT2_PROBE_OK', logs[name.removeprefix('kat2-')]
+            path = directory/'logs'/(name+'.log')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(payload.encode())
+            row['log'] = dict(file=path.name, retained_bytes=path.stat().st_size,
+                              original_bytes=path.stat().st_size, abbreviated=False, sha256=digest(path))
+        if callable(mutate):
+            mutate(probes, copies, report, plan)
+        write(selected/'import-copies.json', dict(format='picross-native-import-copies-v1', copies=copies,
+              base_sha256='b'*64, base_files=2, base_bytes=20, base_unchanged=True))
+        write(selected/'summary.json', summary)
+        for mode in modes:
+            write(selected/(mode+'.json'), probes[mode])
+        if 'at' in modes:
+            write(selected/'at-fixture.json', dict(test_only=True))
+            for name in ('at-catalog-1280.png', 'at-hover-1280.png'):
+                (selected/name).write_bytes(b'synthetic png bytes; AT pixel reader is patched')
+        if mutate == 'missing':
+            (selected/(modes[-1]+'.json')).unlink()
+        if mutate == 'foreign':
+            write(selected/('information.json' if group == 'catalog.split-a' else 'kk.json'), probes[modes[0]])
+        report['selected_evidence'] = dict(files=bind_files(directory/'selected'), omitted=[])
+        write(directory/'product-report.json', report)
+        write(root/(group+'-process.log'), {'exit': 0})
+        result = dict(format='picross-native-result-v1', status='success', identity=identity, host='Linux',
+                      groups=[group], expected=coverage([group]), selection_attempt='1',
+                      results=[dict(group=group, status='success', exit_code=0)],
+                      files=bind_files(root, exclude={'native-result.json'}))
+        write(root/'native-result.json', result)
+        with patch('at_evidence.native') as pixels:
+            validated = validate_all(plan, root, None, dict(product_attempt='1'), '1')
+        self.assertEqual(pixels.called, 'at' in modes)
+        return validated
+
+    def test_both_halves_pass_and_reject_wrong_or_partial_evidence(self):
+        self.temp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.temp, True)
+        def phase(name):
+            return lambda p, c, r, b: next(row for row in r['checks'] if row['name'] == name)
+        def swap(first, second):
+            def mutate(p, c, r, b):
+                rows = r['checks']
+                i, j = [[row['name'] for row in rows].index(n) for n in (first, second)]
+                rows[i], rows[j] = rows[j], rows[i]
+            return mutate
+        common = [
+            'missing', 'foreign',
+            lambda p, c, r, b: r['kat2'].pop('part'),
+            lambda p, c, r, b: r['kat2'].update(part='catalog'),
+            lambda p, c, r, b: r['kat2']['reports'].reverse(),
+            lambda p, c, r, b: r.update(native_group='catalog'),
+            lambda p, c, r, b: c.reverse(),
+            lambda p, c, r, b: c.pop(),
+            lambda p, c, r, b: c[0].update(project='/tmp/catalog/kat2-'+next(iter(p))+'/game'),
+            lambda p, c, r, b: r['checks'].pop(),
+            lambda p, c, r, b: r['checks'].append(dict(r['checks'][-1])),
+            lambda p, c, r, b: b['package'].update(evidence=dict(mode='review')),
+            lambda p, c, r, b: b['package'].update(modules=['tools.ci']),
+            lambda p, c, r, b: b['package'].update(modules=['native.catalog', 'native.catalog.pages']),
+            lambda p, c, r, b: b.update(event='workflow_dispatch'),
+            lambda p, c, r, b: b.update(modules=['native.catalog']),
+            lambda p, c, r, b: b.update(player={'required': True}),
+            lambda p, c, r, b: b.update(plan_sha256='f'*64),
+        ]
+        cases = {
+            'catalog.split-a': common + [
+                lambda p, c, r, b: p['kk']['catalog_cases'].pop(),
+                lambda p, c, r, b: p['pages']['catalog_cases'].reverse(),
+                lambda p, c, r, b: p.update(pages=p['kk'], kk=p['pages']),
+                swap('kat2-pages', 'kat2-kk'), swap('kat2-pages-import', 'kat2-pages')],
+            'catalog.split-b': common + [
+                lambda p, c, r, b: p['ke']['resize_samples'].pop(),
+                lambda p, c, r, b: p['ke']['catalog_cases'].pop(),
+                lambda p, c, r, b: p['information'].update(regular_quit='missing'),
+                lambda p, c, r, b: p['information']['after_quit_slot_hashes'].update({'t02.json': 'f'*64}),
+                lambda p, c, r, b: p['restart'].update(checks=0),
+                lambda p, c, r, b: p['adapter'].update(failures=['failed']),
+                lambda p, c, r, b: phase('background-contract')(p, c, r, b).pop('required_marker'),
+                lambda p, c, r, b: phase('kat2-adapter-register')(p, c, r, b).update(status='failure'),
+                swap('kat2-regular', 'kat2-restart'), swap('background-contract', 'kat2-regular'),
+                lambda p, c, r, b: r['checks'].remove(phase('background-contract')(p, c, r, b))],
+        }
+        for group, mutations in cases.items():
+            with self.subTest(group=group):
+                self.assertEqual(self.fixture(group)['groups'], [group])
+            for mutation in mutations:
+                with self.subTest(group=group, mutation=mutation), self.assertRaises(ValueError):
+                    self.fixture(group, mutation)
+
+
 class Selection(unittest.TestCase):
     def test_independent_groups_common_paths_and_union(self):
         for path, groups in [
@@ -277,7 +462,12 @@ class Selection(unittest.TestCase):
         self.assertEqual(requested(parse_args(base)),list(GROUPS))
         for group in GROUPS:
             self.assertEqual(requested(parse_args(base+['--groups',group])),[group])
-        for value in ('', 'catalog,catalog', 'bogus', '../catalog'):
+        parts = ['catalog.pages', 'catalog.information']
+        self.assertEqual(requested(parse_args(base+['--groups', ','.join(parts)])), parts)
+        self.assertEqual(requested(parse_args(base+['--integration'])), list(GROUPS))
+        self.assertEqual(classify([], 'all')['native_groups'], list(GROUPS))
+        for value in ('', 'catalog,catalog', 'bogus', '../catalog', 'catalog,catalog.pages',
+                      'catalog.pages,catalog.pages', 'catalog.information,catalog', 'catalog.at'):
             with self.assertRaises(ValueError): requested(parse_args(base+['--groups',value]))
         self.assertEqual(requested(parse_args(base+['--no-integration','--no-pilots','--no-visual','--no-perf-b'])),['core','export'])
 
@@ -332,6 +522,96 @@ class NativeGate(unittest.TestCase):
     def check(self):
         self.save()
         return validate_all(self.plan,self.root,None,dict(product_attempt='2'),'3')
+
+    def catalog_fixture(self, mode, mutate):
+        """Rebuild all hashes, even for inconsistent selections and forged originals."""
+        import hashlib
+        from native_contract import CATALOG_CASES
+        group = 'catalog.' + mode
+        directory = self.root/group
+        selected = directory/'selected'
+        workspace = '/tmp/' + group
+        self.plan.update(modules=['native.'+group], native_groups=[group], native_expected=coverage([group]),
+                         plan_path='.ci/plans/'+'d'*64+'.json', plan_sha256='e'*64)
+        identity = dict(self.result['identity'], github_run_attempt='1',
+                        package_plan={k:self.plan[k] for k in ('plan_path','plan_sha256')})
+        probe = dict(format='picross-kat2-native-v1', test_only=True, mode=mode, failures=[], checks=7)
+        if mode == 'pages':
+            probe['catalog_cases'] = [dict(id=name, checks=1) for name in CATALOG_CASES[mode]]
+            log = ''.join(f'KAT2_CASE {name} checks=1 elapsed_ms=1\n' for name in CATALOG_CASES[mode])
+            log += 'KAT2_PROBE_OK pages checks=7 timings_ms={}\n'
+        else:
+            damaged = hashlib.sha256(b'{TEST ONLY damaged quit').hexdigest()
+            hashes = {'t01.json':damaged, 't01.bak':damaged, 't02.json':'a'*64}
+            probe.update(quit_slot_hashes=hashes, after_quit_slot_hashes=hashes.copy(),
+                         regular_quit='success; process exit 0 and all slot bytes unchanged')
+            log = ('KAT2_PROBE_OK information checks=6 timings_ms={}\n'
+                   'KAT2_PROBE_OK information checks=7 timings_ms={}\nKAT2_QUIT_ATTEMPT catalog-origin information\n')
+        copies = [dict(project=workspace+'/kat2-'+mode+'/game', base_sha256='b'*64, files=2, bytes=20, seconds=.1)]
+        summary = dict(format='picross-kat2-product-v1', test_only=True, reports=[probe])
+        report = dict(identity, status='success', native_group=group, host='Linux', kat2=summary, checks=[],
+                      work_measurements={}, scope={s:dict(enabled=s=='catalog',
+                      status='success' if s=='catalog' else 'not_applicable') for v in SCOPES.values() for s in v},
+                      isolation=dict(workspace=workspace, project=workspace+'/p1', output='/tmp/output/'+group,
+                      profiles={k:workspace+'/'+k for k in ('XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')}))
+        phases = ['current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources', 'version', 'import']
+        if mode == 'pages':
+            phases.append('kat2-pages-import')
+        for name in phases + ['kat2-'+mode, 'kat2-imported-base-copies']:
+            row = dict(name=name, status='success', seconds=.1, exit_code=0, timed_out=False)
+            report['checks'].append(row)
+            if name in ('version', 'import', 'kat2-pages-import', 'kat2-'+mode):
+                path = directory/'logs'/(name+'.log')
+                path.parent.mkdir(parents=True, exist_ok=True)
+                payload = 'import or version'
+                if name == 'kat2-'+mode:
+                    row['required_marker'] = 'KAT2_PROBE_OK'
+                    payload = log.replace('QUIT_ATTEMPT', 'missing') if mutate == 'log' else log
+                path.write_bytes(payload.encode())
+                row['log'] = dict(file=path.name, retained_bytes=path.stat().st_size,
+                                  original_bytes=path.stat().st_size, abbreviated=False, sha256=digest(path))
+        if callable(mutate):
+            mutate(probe, copies, report, self.plan)
+        write(selected/'kat2/import-copies.json', dict(format='picross-native-import-copies-v1',
+              copies=copies, base_sha256='b'*64, base_files=2, base_bytes=20, base_unchanged=True))
+        write(selected/'kat2/summary.json', summary)
+        write(selected/'kat2'/(mode+'.json'), probe)
+        if mutate == 'missing':
+            (selected/'kat2'/(mode+'.json')).unlink()
+        if mutate == 'extra':
+            write(selected/'kat2/regular.json', probe)
+        files = bind_files(selected)
+        if mutate == 'duplicate':
+            files.append(files[0])
+        report['selected_evidence'] = dict(files=files, omitted=[])
+        write(directory/'product-report.json', report)
+        write(self.root/(group+'-process.log'), {'exit':0})
+        self.result.update(identity=identity, groups=[group], expected=coverage([group]),
+                           results=[dict(group=group, status='success', exit_code=0)],
+                           files=bind_files(self.root, exclude={'native-result.json'}))
+        self.save()
+        return validate_all(self.plan, self.root, None, dict(product_attempt='1'), '1')
+
+    def test_isolated_catalog_originals_and_plan_binding(self):
+        for mode in ('pages', 'information'):
+            self.root = Path(self.temp.name)/mode
+            self.catalog_fixture(mode, None)
+            for mutation in ('missing', 'duplicate', lambda p,c,r,b: p.update(mode='regular'),
+                    lambda p,c,r,b: p.update(checks=0), lambda p,c,r,b: p.update(failures=['failed']),
+                    lambda p,c,r,b: c.clear(), lambda p,c,r,b: c.append(c[0]),
+                    lambda p,c,r,b: c[0].update(project='/tmp/wrong/game'),
+                    lambda p,c,r,b: c[0].update(base_sha256='a'*64),
+                    lambda p,c,r,b: r['checks'].reverse(), lambda p,c,r,b: r['checks'].pop(), lambda p,c,r,b: r.update(kat2={}),
+                    lambda p,c,r,b: b.update(plan_path='other'), lambda p,c,r,b: b.update(plan_sha256='f'*64),
+                    lambda p,c,r,b: b.update(modules=['native.catalog']),
+                    lambda p,c,r,b: b.update(modules=['native.catalog.information' if mode=='pages' else 'native.catalog.pages']),
+                    *([lambda p,c,r,b: p['catalog_cases'].reverse()] if mode=='pages' else [
+                        'log', lambda p,c,r,b: p.update(regular_quit='missing'),
+                        lambda p,c,r,b: p.update(quit_slot_hashes={}), lambda p,c,r,b: p.update(catalog_cases=[]),
+                        lambda p,c,r,b: p['after_quit_slot_hashes'].update({'t02.json':'f'*64})]),
+                    'extra'):
+                with self.subTest(mode=mode, mutation=mutation), self.assertRaises(ValueError):
+                    self.catalog_fixture(mode, mutation)
 
     def test_success_and_source_run_retry_mutations(self):
         self.assertEqual(self.check()['groups'],['core'])

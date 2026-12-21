@@ -20,85 +20,84 @@
   },
   "category_id": "voegel",
   "definition": {
-    "bytes": 2872,
+    "bytes": 3144,
     "file": "game/data/content/pz-nashornvogel.json",
-    "sha256": "12c67f0c24a837a103a391cd098c6026fcf769ebba88e89e50fd8216324273eb"
+    "sha256": "81620268a846e6887e45e8ac2e2f77493326dfab5f804b4892c77bf8d47c8d56"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "2cd4b757656d3cf08f54816be46583944067baf8330b287eea4c78f24aa20b5c",
+      "analysis_hash": "26ec04b116f69144961aa54de6a261b97655c207a96a796594ec014d99b36c67",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 0,
+        "narrow_waves": 2,
         "pair_waves": 0,
         "peak_strain": [
-          227503,
-          1495296
+          52,
+          99
         ],
-        "spans": 138,
-        "strong_waves": 0,
-        "wave_count": 9
+        "spans": 147,
+        "strong_waves": 1,
+        "wave_count": 16
       },
       "reason": null,
-      "result_hash": "570b94c317b6f401581bb4c8861d5873f72abf4871b86cdf7cbe29c8853874a6",
+      "result_hash": "b78d0962108d277ab40c4ddac3a2e712c41843038654693173f17ed20e9ed95f",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 41,
+        "adjacent_color_changes": 47,
         "cells": 323,
         "clue_length_histogram": {
-          "1": 34,
-          "10": 1,
-          "11": 1,
-          "12": 1,
-          "2": 7,
-          "3": 7,
-          "4": 4,
+          "1": 24,
+          "11": 2,
+          "2": 19,
+          "3": 13,
+          "4": 8,
           "5": 5,
-          "6": 9,
-          "7": 3,
-          "9": 4
+          "6": 6,
+          "7": 2,
+          "8": 7,
+          "9": 2
         },
         "colors": 3,
-        "geometric_slack": 390,
+        "geometric_slack": 337,
         "height": 19,
-        "mandatory_gaps": 2,
-        "short_blocks": 41,
-        "total_clue_length": 254,
-        "total_clues": 76,
+        "mandatory_gaps": 5,
+        "short_blocks": 43,
+        "total_clue_length": 304,
+        "total_clues": 88,
         "width": 17
       },
-      "trace_hash": "f20d537c5e150c8bc6cbfbe5c3d2a3dd8ce9f71a2a295d2c9c15b66372695078"
+      "trace_hash": "a2c7e14f2a33446fa8cd6bf377efd1b87eb78ae72a94f9449cba3b1963e3c43b"
     },
     "logic_binding": {
-      "matrix_hash": "8efef3d082282b606c2529aee5e59344f2e020dcc47a5df4254758408893dd50"
+      "matrix_hash": "14d91615e36e6f4e5b140a21fff01e014b2e8b9df7f3859d0e3c0c10e62ff640"
     },
     "rating": {
-      "analysis_result_hash": "570b94c317b6f401581bb4c8861d5873f72abf4871b86cdf7cbe29c8853874a6",
+      "analysis_result_hash": "b78d0962108d277ab40c4ddac3a2e712c41843038654693173f17ed20e9ed95f",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "f78f01bcff6fe008f31ff1404a653c8db057d3d0f5d65f6873bd6a6a83635639",
+      "rating_hash": "8b40ca6b8594c596c7bcbe2703c4b4a043153aeb31a32546a93a74a398a9587d",
       "result": {
         "boundary_margin": [
-          67850591969,
-          261866204160
+          658474891,
+          1305856090
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            99,
-            590
+            33,
+            155
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            357,
-            4360
+            96,
+            1135
           ],
           "geometry_workload": [
             223,
@@ -109,151 +108,194 @@
             1
           ],
           "search": [
-            227503,
-            1993728
+            397,
+            924
           ],
           "search_peak": [
-            227503,
-            1993728
+            13,
+            33
           ],
           "search_recurrence": [
-            0,
-            1
+            1,
+            28
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            60777251,
-            185984520
+            38116819,
+            101755020
           ]
         },
-        "display_score": "0.690896",
+        "display_score": "2.304248",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 1,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 0,
+          "narrow_waves": 2,
           "pair_waves": 0,
           "peak_strain": [
-            227503,
-            1495296
+            52,
+            99
           ],
-          "spans": 138,
-          "strong_waves": 0,
-          "wave_count": 9
+          "spans": 147,
+          "strong_waves": 1,
+          "wave_count": 16
         },
         "near_boundary": false,
         "score": [
-          180922301983,
-          261866204160
+          3009015853,
+          1305856090
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.690896",
-            "level": 1,
+            "display_score": "2.304248",
+            "level": 3,
             "score": [
-              180922301983,
-              261866204160
+              3009015853,
+              1305856090
             ]
           },
           "demand_minus20": {
-            "display_score": "0.640896",
-            "level": 1,
+            "display_score": "2.004248",
+            "level": 3,
             "score": [
-              33565798355,
-              52373240832
+              1308629513,
+              652928045
             ]
           },
           "demand_plus20": {
-            "display_score": "0.740896",
-            "level": 1,
+            "display_score": "2.604248",
+            "level": 3,
             "score": [
-              194015612191,
-              261866204160
+              340077268,
+              130585609
             ]
           },
           "search_minus20": {
-            "display_score": "0.668074",
-            "level": 1,
+            "display_score": "2.218317",
+            "level": 3,
             "score": [
-              14578835473,
-              21822183680
+              17380816069,
+              7835136540
             ]
           },
           "search_plus20": {
-            "display_score": "0.713718",
-            "level": 1,
+            "display_score": "2.390178",
+            "level": 3,
             "score": [
-              18689857829,
-              26186620416
+              18727374167,
+              7835136540
             ]
           },
           "workload_minus20": {
-            "display_score": "0.625539",
-            "level": 1,
+            "display_score": "2.229329",
+            "level": 3,
             "score": [
-              273012380169,
-              436443673600
+              87335480527,
+              39175682700
             ]
           },
           "workload_plus20": {
-            "display_score": "0.756253",
-            "level": 1,
+            "display_score": "2.379166",
+            "level": 3,
             "score": [
-              990185879323,
-              1309331020800
+              93205470653,
+              39175682700
             ]
           }
         },
         "sensitivity_levels": [
-          1,
-          1
+          3,
+          3
         ],
         "structure": {
-          "adjacent_color_changes": 41,
+          "adjacent_color_changes": 47,
           "cells": 323,
           "clue_length_histogram": {
-            "1": 34,
-            "10": 1,
-            "11": 1,
-            "12": 1,
-            "2": 7,
-            "3": 7,
-            "4": 4,
+            "1": 24,
+            "11": 2,
+            "2": 19,
+            "3": 13,
+            "4": 8,
             "5": 5,
-            "6": 9,
-            "7": 3,
-            "9": 4
+            "6": 6,
+            "7": 2,
+            "8": 7,
+            "9": 2
           },
           "colors": 3,
-          "geometric_slack": 390,
+          "geometric_slack": 337,
           "height": 19,
-          "mandatory_gaps": 2,
-          "short_blocks": 41,
-          "total_clue_length": 254,
-          "total_clues": 76,
+          "mandatory_gaps": 5,
+          "short_blocks": 43,
+          "total_clue_length": 304,
+          "total_clues": 88,
           "width": 17
         }
       },
       "source": {
-        "bytes": 2872,
+        "bytes": 3144,
         "definition_id": "pz-nashornvogel",
-        "engine_logic_hash": "2cd4b757656d3cf08f54816be46583944067baf8330b287eea4c78f24aa20b5c",
+        "engine_logic_hash": "26ec04b116f69144961aa54de6a261b97655c207a96a796594ec014d99b36c67",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 3,
-        "sha256": "12c67f0c24a837a103a391cd098c6026fcf769ebba88e89e50fd8216324273eb"
+        "runtime_revision": 4,
+        "sha256": "81620268a846e6887e45e8ac2e2f77493326dfab5f804b4892c77bf8d47c8d56"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-nashornvogel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-nashornvogel",
+        "image": {
+          "bytes": 1384072,
+          "file": "game/art/content/pz-nashornvogel.png",
+          "sha256": "a2afcf6fb715db3a90e492ef33e00416043344cbfa704282792ec8daf90e8334"
+        },
+        "name": "Nashornvogel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-nashornvogel",
+      "kind": "fact",
+      "revision": "22c06c8e104c4c09a65c18f5ede2b1e879e397846bf774ac4632bdd2ce788566",
+      "sources": [
+        {
+          "claim": "Wabenstruktur des Schnabels, Reichweite beim Fressen und Helm aus Keratin",
+          "locator": "https://lazoo.org/explore-your-zoo/our-animals/birds/hornbills/",
+          "title": "Hornbills - Los Angeles Zoo and Botanical Gardens"
+        }
+      ],
+      "version": "b91450ef3bb3a1b3cabac0382f112fa51823e64bf22929be31faaac990f554ec"
+    },
+    "player": {
+      "id": "pz-nashornvogel",
+      "revision": "22c06c8e104c4c09a65c18f5ede2b1e879e397846bf774ac4632bdd2ce788566",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-nashornvogel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Mit seinem gewaltigen Schnabel kommt der Nashornvogel selbst an Früchte ganz außen an einem Ast. Wie hält er dabei bloß den Kopf oben? Im Inneren des Schnabels spart eine Struktur wie bei einer Bienenwabe Gewicht. Der auffällige Helm auf dem Schnabel besteht aus Keratin, dem Stoff, aus dem auch unsere Fingernägel sind.",
+        "variables": []
+      },
+      "version": "b91450ef3bb3a1b3cabac0382f112fa51823e64bf22929be31faaac990f554ec"
+    }
+  },
   "mode": "color",
   "name": "Nashornvogel",
   "reveal": {

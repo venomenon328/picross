@@ -218,6 +218,38 @@ class ClosingViewTests(unittest.TestCase):
         with self.assertRaises(ValueError): ctx._selection()
 
 
+def motif_asset(fixture, key, cut):
+    from tests.puzzle_production.test_current_authoring import judgment
+    from tools.puzzle_production import current_authoring as current
+
+    image = Image.new('RGBA', (24, 16), '#202020')
+    image.paste((0, 0, 0, 0), (0, 8, cut, 16))
+    stream = BytesIO()
+    image.save(stream, format='PNG')
+    return {'id': key, 'role': 'motif', 'label': key, 'rights': fixture.incoming['reveal']['rights'],
+            'file': fixture.file(key + '-option.png', stream.getvalue()),
+            'review': judgment(current.CRITERIA['motif'])}
+
+
+def add_motif_options(fixture):
+    """Same three originals and proposed corridor in PW, intake and the remote choice."""
+    from tools.puzzle_production import raster_parameters
+
+    job = fixture.job
+    job['state'] = 'motif_review'
+    job['parameters']['proposed'] = [{
+        'format': raster_parameters.FORMAT_V2, 'mode': 'mono', 'methods': ['area'], 'source_crop': None,
+        'constraints': {
+            'width': dict(kind='approximate', target=6, minimum=4, maximum=7),
+            'height': dict(kind='open', target=None, minimum=2, maximum=7),
+            'foreground_colors': dict(kind='exact', target=1, minimum=None, maximum=None)},
+        'derivation': {'cell_edits': False, 'protected_features': ['Obere Kante']}}]
+    for key, cut in [('motif-a', 8), ('motif-b', 4), ('motif-c', 12)]:
+        job['assets'].append(motif_asset(fixture, key, cut))
+        if key != 'motif-b':
+            fixture.finding(key, 'corner', 'Q-M02', 'area-use')['description'] = f'Offene Ecke bei {key}'
+
+
 class MotifParameterTests(unittest.TestCase):
     def setUp(self):
         from tests.puzzle_production.test_current_authoring import CurrentAuthoringTests, decide
@@ -227,7 +259,7 @@ class MotifParameterTests(unittest.TestCase):
         self.addCleanup(fixture.doCleanups)
         self.repo = fixture.root
         job = current.upgrade(fixture.job)
-        job.update(state='motif_review', assets=[fixture.asset('reveal-a', 'reveal'), fixture.asset('motif-a', 'motif')])
+        job['assets'] = [fixture.asset('reveal-a', 'reveal')]
         job['selected']['reveal'] = 'reveal-a'
         decide(job, 'reveal')
         fixture.job = job
@@ -246,8 +278,15 @@ class MotifParameterTests(unittest.TestCase):
                        constraint('exact', 2, None, None), [(20, 23), (21, 25)], ['left', 'right'], 'Kontur A')
         second = option(constraint('exact', 19, 19, 19), constraint('approximate', 24, 23, 25),
                         constraint('open', None, 2, 3), [(19, 24)], [], 'Silhouette B')
+        fixture.job = deepcopy(job)
+        add_motif_options(fixture)
+        fixture.publish()
+        self.initial = commit(self.repo)
+        fixture.job = job
+        job['assets'].append(fixture.asset('motif-a', 'motif'))
+        job['state'] = 'motif_review'
         self.commits = []
-        for proposed in ([], [first], [first, second], [second, first]):
+        for proposed in ([first], [first, second], [second, first], []):
             fixture.job['parameters']['proposed'] = proposed
             fixture.publish()
             self.commits.append(commit(self.repo))
@@ -256,7 +295,7 @@ class MotifParameterTests(unittest.TestCase):
         configure(self.repo, self.state)
 
     def service(self):
-        git(self.repo, 'update-ref', 'refs/heads/main', self.commits[1])
+        git(self.repo, 'update-ref', 'refs/heads/main', self.initial)
         service = Service(Repository(self.state))
         service.listing()
         detail = service.detail
@@ -267,15 +306,64 @@ class MotifParameterTests(unittest.TestCase):
             return {**value, 'source_url': 'https://github.com/fixture/test/tree/' + value['commit']}
 
         service.detail = synthetic_source
-        stages = iter((2, 3, 0))
+        stages = iter(self.commits)
         refresh = service.repository.refresh
 
         def advance_source():
-            git(self.repo, 'update-ref', 'refs/heads/main', self.commits[next(stages, 0)])
+            git(self.repo, 'update-ref', 'refs/heads/main', next(stages, self.commits[-1]))
             return refresh()
 
         service.repository.refresh = advance_source
         return service
+
+    def test_private_w7_identity_revision_and_export(self):
+        from tools.production_workspace.private_texts import Drafts, filename
+        from tools.puzzle_production.motif_transfer import packet
+        service = self.service()
+        listing = service.status()
+        job = listing['jobs'][0]
+        view = dict(jid=job['id'], snapshot=listing['snapshot'], commit=job['commit'])
+
+        def call(action, key=None, expected=None, data=None, source=None):
+            return service.texts.action(dict(action=action, key=key, expected=expected, data=data, view=source))
+
+        key = call('open')['key']
+        data = dict(texts=dict(name='Cloud whale', info=''), de=dict(name='Wolkenwal', info=''), confirm=None, ai={})
+        saved = call('save', key, data=data)
+        service.texts = Drafts(service)
+        revision = saved['saved']['digest']
+        self.assertEqual(call('open', key)['saved']['digest'], revision)
+        with self.assertRaises(ValueError):
+            call('save', key, data=data)
+        with self.assertRaises(ValueError):
+            call('open', key, source=view)
+        self.assertNotIn('Cloud whale', json.dumps(service.status()))
+        detail = service.detail(job['id'])
+        self.assertNotIn('Cloud whale', json.dumps(detail))
+        detail['facts']['originals']['record']['brief'] += '\n' + saved['code']
+        with patch.object(service, 'detail', return_value=detail):
+            mapping = call('find', source=view)
+            self.assertTrue(mapping['mapping'])
+            data['de'] = mapping['source']
+            with self.assertRaises(ValueError):
+                call('save', key, revision, data, view)
+            data['confirm'] = mapping['id']
+            bound = call('save', key, revision, data, view)['saved']
+        service.texts = Drafts(service)
+        self.assertEqual(call('find', source=view)['saved'], bound)
+        prompt = call('prompt', key, bound['digest'], dict(kind='name'), view)['prompt']
+        self.assertNotIn('Cloud whale', prompt)
+        self.assertEqual(len(json.loads(prompt)['german']), 1)
+        pending = call('export', key, bound['digest'], ['name'], view)['saved']
+        with self.assertRaises(ValueError):
+            call('delete', key, pending['digest'], key)
+        receipt = call('download', key, pending['digest'])['packet']
+        self.assertEqual(packet(json.dumps(receipt).encode())['id'], job['puzzle_id'])
+        result = call('received', key, pending['digest'], receipt['digest'])
+        self.assertIsNone(result['saved']['pending'])
+        (self.state / filename(key)).write_bytes(b'broken')
+        self.assertTrue(call('list')['rows'][0]['error'])
+        self.assertEqual((self.state / filename(key)).read_bytes(), b'broken')
 
     def test_motif_parameter_form_and_source_adoption(self):
         service = self.service()
@@ -610,6 +698,74 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse(offer_ready(motif, pending), 'choosable applies to raster offers only')
         self.assertTrue(offer_ready(motif, {'missing': [], 'findings': [{'eligible': True}]}))
         self.assertFalse(offer_ready(raster, {'missing': ['Kein Proof'], 'findings': []}))
+
+    def test_grid_request_validates_optional_form_fields(self):
+        module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
+        script = r"""
+const assert = require('node:assert/strict');
+const PW = require(process.argv[1]);
+assert.deepEqual(PW.gridRequest({width:'25'}), ['Breite: ungefähr 25 Zellen.']);
+assert.deepEqual(PW.gridRequest({height:'20'}), ['Höhe: ungefähr 20 Zellen.']);
+assert.deepEqual(PW.gridRequest({width:'',height:'',colors:''}), []);
+assert.doesNotThrow(()=>PW.gridRequest({width:'1',height:'50',sizeAccuracy:'exact'}));
+assert.doesNotThrow(()=>PW.gridRequest({colors:'4',mode:'color',colorAccuracy:'exact'}));
+assert.doesNotThrow(()=>PW.gridRequest({colors:'1',colorAccuracy:'exact'}));
+for(const [field,value] of [['width','0'],['height','51'],['width','2.5'],['height','abc']])
+  assert.throws(()=>PW.gridRequest({[field]:value}), /ganze Zahl von 1 bis 50/);
+assert.throws(()=>PW.gridRequest({colors:'9',mode:'color'}), /ganze Zahl von 2 bis 8/);
+"""
+        result = subprocess.run(['node', '-e', script, str(module.resolve())], capture_output=True,
+                                text=True, encoding='utf-8', timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_workspace_order_effect_and_payload_share_intentions(self):
+        module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
+        script = r"""
+const assert = require('node:assert/strict');
+const pw = require(process.argv[1]);
+for (const saved of [undefined, {}, {auth:'gh'}, {auth:'env'}])
+  assert.equal(pw.options(saved).auth,saved?.auth||'gh');
+const commit='a'.repeat(40);
+const value={commit,source_url:'https://github.com/fixture/test/tree/'+commit,puzzle_id:'pz-test',revision:'r01',
+ record:{file:'content/authoring/pz-test/r01/record.json'},assets:[{id:'B',role:'reveal'}],
+ offers:[{id:'B',kind:'reveal'}],facts:{state:'reveal_review',authoring_version:'0.8.0',
+ candidates:{B:{missing:[],findings:[{id:'F',binding:'proof',eligible:true}]}}}};
+const form={selection:'B',kind:'reveal',grid:{width:'17'},parameters:'Stern',
+ findings:{proof:{accepted:true,treatment:'Behalten'}}};
+for(const executor of pw.executors){
+ const options=pw.options({executors:{1:executor,2:executor}});
+ for(const action of ['continue','resume']){
+  const input={...form,action},resume=action==='resume';
+  const effect=pw.orderEffect(value,input,options);
+  assert.ok(effect.startsWith('Schritt '+(resume?1:2)+' · '+executor));
+  assert.match(effect,/17 Zellen/);
+  assert.equal(effect.includes('Bleibt lokal · Wahl B, Befunde, „Stern“'),resume);
+  assert.equal(effect.includes('Start bindet'),executor==='ChatGPT');
+  if(executor==='Codex'){
+   const prompt=pw.prompt(value,input,options);
+   assert.match(prompt,/17 Zellen/);
+   for(const word of ['Abschlussbild B','Stern','Behalten'])assert.equal(prompt.includes(word),!resume);
+  }else{
+   const body=pw.inboxInputs(value,input,action);
+   assert.match(body.grid.join(' '),/17 Zellen/);
+   assert.equal(body.parameters,resume?'':'Stern');
+   assert.deepEqual(pw.inboxFindings(value,input),resume?{}:form.findings);
+  }
+ }
+}
+value.facts={...value.facts,state:'registered',composition:{raster:'R',reveal:'B'},background_choice:'none'};
+value.assets.push({id:'R',role:'raster'});
+for(const merge of [false,true]){
+ const options=pw.options({merge});
+ const prompt=pw.prompt(value,{},options);
+ assert.match(prompt,/Git-\/PR-Abschluss/);
+ assert.equal(prompt.includes('Squash-Merge'),merge);
+ assert.equal(pw.orderEffect(value,{},options).includes('Draft-PR'),!merge);
+}
+"""
+        result = subprocess.run(['node', '-e', script, str(module.resolve())], capture_output=True,
+                                text=True, encoding='utf-8', timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_diagnostic_prompt_keeps_selection_and_declared_exceptions_distinct(self):
         module = Path(__file__).parent / 'production_workspace/ui/workflow.js'

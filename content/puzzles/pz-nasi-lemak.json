@@ -250,8 +250,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-nasi-lemak",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-nasi-lemak",
+        "image": {
+          "bytes": 2031563,
+          "file": "game/art/content/pz-nasi-lemak.png",
+          "sha256": "e7d7b4cbdafdf6c735cd5fcb77fcc05c3d1be9b28456d86b6082665b21a6a213"
+        },
+        "name": "Nasi Lemak",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-nasi-lemak",
+      "kind": "fact",
+      "revision": "4e02801c340723dea1998e84dd4f3bba6d6662b77677f6ff7c6b4dab90c54f25",
+      "sources": [
+        {
+          "claim": "Malaysischer Kokosreis mit Pandan und typische Beilagen",
+          "locator": "https://rasamalaysia.com/nasi-lemak-recipe/",
+          "title": "Nasi Lemak - Rasa Malaysia"
+        }
+      ],
+      "version": "b33e0da1640f522f93a26f65abb3093fbbb515ee55888976487262f85881d3ef"
+    },
+    "player": {
+      "id": "pz-nasi-lemak",
+      "revision": "4e02801c340723dea1998e84dd4f3bba6d6662b77677f6ff7c6b4dab90c54f25",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-nasi-lemak.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Schon der erste Löffel Reis verrät, was Nasi Lemak so besonders macht. Für das malaysische Gericht gart der Reis in einer Mischung aus Kokosmilch und Wasser. Duftende Pandanblätter kommen gleich mit in den Topf. Dazu passen knusprige kleine Sardellen, Gurkenscheiben und ein hart gekochtes Ei. Für die Schärfe sorgt ein Klecks Sambal.",
+        "variables": []
+      },
+      "version": "b33e0da1640f522f93a26f65abb3093fbbb515ee55888976487262f85881d3ef"
+    }
+  },
   "mode": "color",
   "name": "Nasi Lemak",
   "reveal": {

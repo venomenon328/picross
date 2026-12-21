@@ -16,6 +16,10 @@ var ruler_release_barrier: bool = false
 const ClueOverlay = preload("res://ui/clue_overlay.gd")
 const ClueStatusDrawing = preload("res://ui/clue_typography.gd")
 signal color_picked(id: int)
+## A deliberate player action for the attempt clock (AttemptTime.Action).
+## Layout, scaling and restored views never emit it.
+signal time_action(action: int)
+const AttemptTime = preload("res://model/attempt_time.gd")
 var pick_allowed: Callable
 var pick_owned := false
 
@@ -33,6 +37,16 @@ var book_layout: bool = false
 var book_inset: Vector2 = Vector2(210,126)
 var book_grid_size: Vector2 = Vector2(720,720)
 var clue_tooltip_rect: Rect2
+var clue_title: String = preload("res://ui/play_text.gd").DE["clue.title"]:
+	set(value):
+		if clue_title == value: return
+		clue_title = value
+		clue_overlay_key = ""
+		clue_overlay_geometry = {}
+		if not clue_hover_axis.is_empty():
+			tooltip_geometry()
+			queue_redraw()
+
 var clue_overlay_geometry: Dictionary = {}
 var clue_overlay_key: String = ""
 var clue_pointer_global: Vector2
@@ -59,7 +73,11 @@ var row_clue_steps: Array[int] = []
 var column_clue_steps: Array[int] = []
 var row_clue_reads: Array[Dictionary] = []
 var column_clue_reads: Array[Dictionary] = []
-var hover: Vector2i = Vector2i(-1, -1)
+var hover: Vector2i = Vector2i(-1, -1):
+	set(value):
+		var left_cell := hover.x >= 0 and value.x < 0
+		hover = value
+		if left_cell: pointed.emit(value)
 var clue_hover_axis: String = ""
 var clue_hover_index: int = -1
 var clue_context_axis: String = ""
@@ -225,6 +243,7 @@ func zoom(direction: int, anchor: Vector2) -> void:
 	overview = false
 	_zoom_to_with_layout(step, anchor)
 	normalize_clue_steps()
+	time_action.emit(AttemptTime.Action.ZOOM)
 	view_changed.emit()
 	edited.emit()
 	queue_redraw()
@@ -427,6 +446,7 @@ func _gui_input(event: InputEvent) -> void:
 					pan_last = event.position
 					pan_origin = event.position
 					pan_drag_distance = 0.0
+					time_action.emit(AttemptTime.Action.CLUE)
 				else:
 					pan_target = ""
 					pan_line_index = -1
@@ -461,6 +481,7 @@ func start_ruler(event: InputEventMouseButton) -> bool:
 	ruler_end = cell
 	ruler_bracket.update_span(view, cell, cell, true)
 	sync_gesture_counter(event.position)
+	time_action.emit(AttemptTime.Action.RULER)
 	return true
 
 func move_ruler(point: Vector2) -> void:
@@ -1122,7 +1143,7 @@ func _draw_clue_tooltip() -> void:
 	var geometry: Dictionary = tooltip_geometry()
 	var box: Rect2 = geometry.rect
 	ClueOverlay.paint(self, box, ui_scale)
-	draw_string(ClueOverlay.title_font(), box.position + geometry.title_baseline, ClueOverlay.TITLE, HORIZONTAL_ALIGNMENT_LEFT, -1, geometry.title_size, INK)
+	draw_string(ClueOverlay.title_font(), box.position + geometry.title_baseline, geometry.title, HORIZONTAL_ALIGNMENT_LEFT, -1, geometry.title_size, INK)
 	for i: int in range(entries.size()):
 		draw_clue_number(clue_font(), box.position + geometry.positions[i], entries[i].text, geometry.font_size, entries[i].color, entries[i].get("status", ClueCompletion.Status.OPEN), clue_identity(clue_hover_axis, clue_hover_index, i))
 

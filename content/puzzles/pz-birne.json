@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-birne",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-birne",
+        "image": {
+          "bytes": 1684666,
+          "file": "game/art/content/birne_001.png",
+          "sha256": "c3554f13119addaf9735b4127c1a27095b2045ef45e671a20233a847b6ea54d4"
+        },
+        "name": "Birne",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-birne",
+      "kind": "fact",
+      "revision": "b90d32e4f24d540f3b2a9ca98244a0dcfa2c351e88e4a024f7baf02856f29a81",
+      "sources": [
+        {
+          "claim": "Pflückzeit, innere Überreife und Nachreifen nach Kühllagerung",
+          "locator": "https://extension.oregonstate.edu/ask-extension/featured/when-are-pears-ready-be-picked",
+          "title": "When are pears ready to be picked? | OSU Extension Service"
+        }
+      ],
+      "version": "b7d9dc8e0c5e60b0ce0c9e5abd08027233407b11c0270ab1bce4de1aa6d2a7c4"
+    },
+    "player": {
+      "id": "pz-birne",
+      "revision": "b90d32e4f24d540f3b2a9ca98244a0dcfa2c351e88e4a024f7baf02856f29a81",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-birne.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei vielen Birnen fallen Pflückreife und Genussreife auf zwei ganz verschiedene Tage. Wartet man am Baum, bis die Schale gelb und das Fruchtfleisch weich ist, kann die Birne innen schon überreif sein. Für den Vorrat pflückt man sie noch fest, lagert sie kühl und lässt sie nach Bedarf bei Zimmertemperatur nachreifen.",
+        "variables": []
+      },
+      "version": "b7d9dc8e0c5e60b0ce0c9e5abd08027233407b11c0270ab1bce4de1aa6d2a7c4"
+    }
+  },
   "mode": "mono",
   "name": "Birne",
   "reveal": {
@@ -300,5 +344,5 @@
     "image_revision": 1
   },
   "save_slot": "birne_001",
-  "visible": true
+  "visible": false
 }

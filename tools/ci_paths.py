@@ -14,6 +14,10 @@ def idea_request_path(path: str) -> bool:
     return re.fullmatch(rf"{IDEA_REQUESTS}/{UUID4}\.json", path) is not None
 
 
+def is_plan_path(path: str) -> bool:
+    return re.fullmatch(r"\.ci/plans/[0-9a-f]{64}\.json", path) is not None
+
+
 def content_path(path: str) -> bool:
     """Only inert authoring/adapter outputs; never runtime code or shared art."""
     if path.startswith('content/authoring/') and any(

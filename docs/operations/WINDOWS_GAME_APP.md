@@ -12,7 +12,7 @@ signierte Metadaten, Kataloggrenzen und Draft-Recovery. Die
 | --- | --- |
 | Adapter, Anwendung und Einstieg | PG, Picross, `Picross-Game.exe` |
 | Programm und Updaterzustand | `%LOCALAPPDATA%/Programs/PicrossGame` und `%LOCALAPPDATA%/PicrossGame` |
-| MSI, Versionslinie und Tag | `Picross-Spiel-X.Y.Z-windows-x64.msi`, `0.1.x`, `pg-vX.Y.Z` |
+| MSI, Versionslinie und Tag | `Picross-Spiel-X.Y.Z-windows-x64.msi`, `0.1.1–0.1.131` → `0.6.131+`, `pg-vX.Y.Z` |
 | Anker und erster Kandidat | `0.1.0` und `0.1.1` |
 | UpgradeCode | `C1DB6F47-0935-41B8-978E-627D4015B360` |
 | ProductCode | UUIDv5 aus UpgradeCode und Appversion |
@@ -22,6 +22,8 @@ signierte Metadaten, Kataloggrenzen und Draft-Recovery. Die
 | Betriebsparameter | `pg-app-release` (ausschließlich Branch `main`), `PG_RELEASE_ENABLED`, `PG_UPDATE_SIGNING_ENABLED`, `PG_UPDATE_SIGNING_KEY` |
 
 ## Installation und Start
+
+**Wechsel auf 0.6.131** — Speichere dein Spiel und schließe Picross. Installiere nach Veröffentlichung das MSI aus dem offiziellen PG-Release einmal über die vorhandene Installation. Öffne Picross und prüfe die Buildnummer, deinen Spielstand und die Einstellung für die automatische Suche. Ab 0.6.131 bietet der Launcher weitere Updates nach Zustimmung an. Bei geändertem Paket folgt 0.6.132.
 
 Das MSI installiert für den aktuellen Benutzer. Der Startmenüeintrag **Picross**
 und die optionale Desktopverknüpfung öffnen den eigenständigen Windows-x64-Launcher. Seine Python-, Tk- und
@@ -77,6 +79,10 @@ einem erfolgreichen Update. Fehler, ausstehender Neustart und unbestätigte
 Übergaben autorisieren keine Wiederholung. Der frühere private Spielpfad
 `--update-restart` erfüllt ausschließlich den Spielwunsch ausgelieferter Helfer.
 
+## Motivtexte im Windows-Bau
+
+PG bindet auch Kategorien, Puzzle-Records, `content/i18n/en.json` und die Projektionswerkzeuge an Commit und Fingerprint. Beim Staging bleiben redaktionelle Eingänge außerhalb des Godot-Projekts. Der reguläre Windows-Bau erzeugt das [Sprachpaar](../tools/I18N_MODEL.md#building-and-checking-earned-info) vor dem Import. Das PG-Exportaudit enthält unter `motif_info` Größe und SHA-256 beider PCK-Einträge. Die Prüfung vergleicht den ausgelieferten Inhalt mit der aktuellen Projektion. Eine bestätigte englische Änderung allein wirkt beim nächsten Bau.
+
 ## Diagnose und Veröffentlichung
 
 `tools.game_app.build` startet den gebundenen regulären Windows-Debugexport
@@ -86,6 +92,8 @@ Godot importiert in einem eigenen leeren Projektverzeichnis. Der Exportaudit
 bindet diese Eingänge, die Pins und die tatsächlich erzeugten Bytes. Das
 MSI-Inventar und `--compare-build` binden alle entpackten Dateien an den Build.
 Die Engineversion steht getrennt von der Appversion im Baubericht.
+
+The default diagnostic for [PG-BUILD-060](../tools/PRODUCTION_UPDATES.md#pg-build-060) builds 0.6.132. Its frozen client checks a synthetic paginated history and a test signature over the actual candidate. It rejects automatic installation from 0.1.131 before payload download and exercises the update from 0.6.131. Set `diagnostic_version=0.6.131` to inspect the manual MSI separately. Neither run installs an MSI. The owner verifies the actual upgrade and subsequent update on Windows 11 with the published installers.
 
 Der [Installerworkflow](../../.github/workflows/game-installer.yml) kann
 diagnostisch am fixierten Branchcommit bauen. Alternativ führt Windows lokal
@@ -133,8 +141,10 @@ gehört zu C.
 Für Veröffentlichungen akzeptiert der Publisher ausschließlich eine tatsächliche
 erfolgreiche Package CI eines Main-Pushs. Die eigene PG-Auswahl erkennt auch
 geänderte Runtime-Inhalte ohne reguläres Playerartefakt. Identische Eingaben
-erzeugen keinen Bau. Patch +1 folgt aus der verifizierten eigenen signierten
-Releaseautorität. Der Kandidat wird als Draft geschrieben, vollständig binär
+erzeugen keinen Bau. The [PG recovery contract](../tools/PRODUCTION_UPDATES.md#pg-rec-129)
+specifies the transition from public build 0.1.128 to 0.1.130, preserving
+0.1.126, 0.1.127 and 0.1.129 as unpublished reservations. It also governs
+readback after each write (four attempts within 45 seconds). Der Kandidat wird als Draft geschrieben, vollständig binär
 zurückgeladen und nach erneuter Quell-, Autoritäts-, Trust- und Katalogprüfung
 sichtbar gemacht. Die Inbetriebnahme der PG-Parameter gehört zu GAME-APP-C.
 Gemeinsame Kernänderungen können reguläre PW-/PE-Publisher bei einem späteren

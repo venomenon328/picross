@@ -27,6 +27,10 @@ def main():
                 db.execute(Path("migrations/003.sql").read_text())
             if version and version["version"] in (1, 2, 3):
                 db.execute(Path("migrations/004.sql").read_text())
+            if version and version["version"] in (1, 2, 3, 4):
+                db.execute(Path("migrations/005.sql").read_text())
+            if version and version["version"] in (1, 2, 3, 4, 5):
+                db.execute(Path("migrations/006.sql").read_text())
             instance(db)
         else:
             instance(db)

@@ -20,13 +20,13 @@
   },
   "category_id": "gebaeude-bauwerke",
   "definition": {
-    "bytes": 2325,
+    "bytes": 2737,
     "file": "game/data/content/pz-moai.json",
-    "sha256": "4a7cdc0dd0a178a2fca36e45882f2a02453b5305e281906dcc0e0475cfff6ca3"
+    "sha256": "4b3c2035a31c12329cc725d779d0c029f0a6b658a0290654e4dc2c0541772be2"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "16e26f69ef06cc71a2c6897dc0f4240d77f0bfec5a53dc6d78d47cea0a1bb258",
+      "analysis_hash": "88f9247e1f4af6d14fa5c69d4d496b6364f5459c1851807d2cdfacbbb3f6e057",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,76 +35,73 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          11,
-          228
+          385,
+          1938
         ],
-        "spans": 96,
+        "spans": 142,
         "strong_waves": 0,
-        "wave_count": 8
+        "wave_count": 10
       },
       "reason": null,
-      "result_hash": "3546751dff873680d9581347fc549c2e9e588e36f7ac0e101f8a8b78bfdf2fb9",
+      "result_hash": "dd64c3c07243b75863915a8711213d38b3e22c6e2469ef62f730b2659686b3bf",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 351,
         "clue_length_histogram": {
-          "1": 4,
-          "10": 1,
-          "11": 8,
+          "1": 7,
+          "10": 3,
+          "11": 5,
           "12": 2,
-          "14": 1,
-          "16": 1,
-          "18": 2,
-          "19": 1,
-          "2": 4,
-          "27": 1,
-          "3": 3,
-          "4": 2,
-          "5": 4,
-          "6": 1,
-          "7": 7,
-          "8": 7,
-          "9": 4
+          "13": 4,
+          "19": 2,
+          "2": 8,
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 2,
+          "7": 6,
+          "8": 4,
+          "9": 9
         },
         "colors": 1,
-        "geometric_slack": 258,
+        "geometric_slack": 201,
         "height": 27,
-        "mandatory_gaps": 14,
-        "short_blocks": 8,
-        "total_clue_length": 430,
-        "total_clues": 53,
+        "mandatory_gaps": 31,
+        "short_blocks": 15,
+        "total_clue_length": 470,
+        "total_clues": 71,
         "width": 13
       },
-      "trace_hash": "3482b6d9c7cf11cc0b8ba29825182c43733d7221fc2e5bbb3891875755cb766b"
+      "trace_hash": "cd093a337441c0110263fe84db5e2873eb1285f51276189fff01f54f5427bc60"
     },
     "logic_binding": {
-      "matrix_hash": "b6d4cae1f13bdc03f7a432428185d4d72be6c691e4b376b056414320a0e5b1ff"
+      "matrix_hash": "6dcd046ec5926abefd20c7edebbc091143e7d7408c4b2389a9f53c5132a699d2"
     },
     "rating": {
-      "analysis_result_hash": "3546751dff873680d9581347fc549c2e9e588e36f7ac0e101f8a8b78bfdf2fb9",
+      "analysis_result_hash": "dd64c3c07243b75863915a8711213d38b3e22c6e2469ef62f730b2659686b3bf",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "59c288355e45fbdb155d7c095a7b6eb7fa7d7c556355f39188e409a9104d67f3",
+      "rating_hash": "8de67aef2352b086634ad7b9d20352159e9e6c21585587c86e1c1e7d1f5f39cb",
       "result": {
         "boundary_margin": [
-          59916385,
-          133907136
+          27750287,
+          117956370
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            143,
-            2130
+            31,
+            210
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            207,
-            3520
+            23,
+            296
           ],
           "geometry_workload": [
             17,
@@ -115,12 +112,12 @@
             1
           ],
           "search": [
-            11,
-            304
+            385,
+            2584
           ],
           "search_peak": [
-            11,
-            304
+            385,
+            2584
           ],
           "search_recurrence": [
             0,
@@ -131,11 +128,11 @@
             4
           ],
           "workload": [
-            7624549,
-            35238720
+            461231,
+            1460760
           ]
         },
-        "display_score": "0.502553",
+        "display_score": "0.714741",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -146,73 +143,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            11,
-            228
+            385,
+            1938
           ],
-          "spans": 96,
+          "spans": 142,
           "strong_waves": 0,
-          "wave_count": 8
+          "wave_count": 10
         },
         "near_boundary": false,
         "score": [
-          336476971,
-          669535680
+          168616529,
+          235912740
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.502553",
+            "display_score": "0.714741",
             "level": 1,
             "score": [
-              336476971,
-              669535680
+              168616529,
+              235912740
             ]
           },
           "demand_minus20": {
-            "display_score": "0.452553",
+            "display_score": "0.664741",
             "level": 1,
             "score": [
-              303000187,
-              669535680
+              39205223,
+              58978185
             ]
           },
           "demand_plus20": {
-            "display_score": "0.552553",
+            "display_score": "0.764741",
             "level": 1,
             "score": [
-              73990751,
-              133907136
+              90206083,
+              117956370
             ]
           },
           "search_minus20": {
-            "display_score": "0.495316",
+            "display_score": "0.684942",
             "level": 1,
             "score": [
-              331631647,
-              669535680
+              323173243,
+              471825480
             ]
           },
           "search_plus20": {
-            "display_score": "0.509790",
+            "display_score": "0.744540",
             "level": 1,
             "score": [
-              68264459,
-              133907136
+              351292873,
+              471825480
             ]
           },
           "workload_minus20": {
-            "display_score": "0.459279",
+            "display_score": "0.651592",
             "level": 1,
             "score": [
-              192189803,
-              418459800
+              1537187677,
+              2359127400
             ]
           },
           "workload_plus20": {
-            "display_score": "0.545826",
+            "display_score": "0.777891",
             "level": 1,
             "score": [
-              304541881,
-              557946400
+              611714301,
+              786375800
             ]
           }
         },
@@ -224,48 +221,94 @@
           "adjacent_color_changes": 0,
           "cells": 351,
           "clue_length_histogram": {
-            "1": 4,
-            "10": 1,
-            "11": 8,
+            "1": 7,
+            "10": 3,
+            "11": 5,
             "12": 2,
-            "14": 1,
-            "16": 1,
-            "18": 2,
-            "19": 1,
-            "2": 4,
-            "27": 1,
-            "3": 3,
-            "4": 2,
-            "5": 4,
-            "6": 1,
-            "7": 7,
-            "8": 7,
-            "9": 4
+            "13": 4,
+            "19": 2,
+            "2": 8,
+            "3": 2,
+            "4": 10,
+            "5": 7,
+            "6": 2,
+            "7": 6,
+            "8": 4,
+            "9": 9
           },
           "colors": 1,
-          "geometric_slack": 258,
+          "geometric_slack": 201,
           "height": 27,
-          "mandatory_gaps": 14,
-          "short_blocks": 8,
-          "total_clue_length": 430,
-          "total_clues": 53,
+          "mandatory_gaps": 31,
+          "short_blocks": 15,
+          "total_clue_length": 470,
+          "total_clues": 71,
           "width": 13
         }
       },
       "source": {
-        "bytes": 2325,
+        "bytes": 2737,
         "definition_id": "pz-moai",
-        "engine_logic_hash": "16e26f69ef06cc71a2c6897dc0f4240d77f0bfec5a53dc6d78d47cea0a1bb258",
+        "engine_logic_hash": "88f9247e1f4af6d14fa5c69d4d496b6364f5459c1851807d2cdfacbbb3f6e057",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 4,
-        "sha256": "4a7cdc0dd0a178a2fca36e45882f2a02453b5305e281906dcc0e0475cfff6ca3"
+        "runtime_revision": 5,
+        "sha256": "4b3c2035a31c12329cc725d779d0c029f0a6b658a0290654e4dc2c0541772be2"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-moai",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-moai",
+        "image": {
+          "bytes": 2352390,
+          "file": "game/art/content/pz-moai.png",
+          "sha256": "eb7466b3695e4eccfb87ec38f85c3429eb4e9866c8ac8df5b196054c80db32d9"
+        },
+        "name": "Moai",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-moai",
+      "kind": "fact",
+      "revision": "ab5b5dc50a56fa0cda03fed8d1c222001ed427516ea402697674c809404099d5",
+      "sources": [
+        {
+          "claim": "Steinbruch Rano Raraku und 15 restaurierte Figuren auf der Plattform Tongariki",
+          "locator": "https://www.rapanuinationalpark.com/en/?ts=1688587739",
+          "title": "Rapa Nui National Park"
+        },
+        {
+          "claim": "Bearbeitung, Transport und längliche Gesichter der Steinfiguren",
+          "locator": "https://www.pbs.org/video/easter-island-mysteries-myths-si3O92/",
+          "title": "Joseph Rosendo’s Travelscope | Easter Island – Mysteries & Myths | Season 6 | PBS"
+        }
+      ],
+      "version": "5b8fa82e035557a39fdbeb4a79f10b1fad8de3bfa390de4149a72144e1f742ed"
+    },
+    "player": {
+      "id": "pz-moai",
+      "revision": "ab5b5dc50a56fa0cda03fed8d1c222001ed427516ea402697674c809404099d5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-moai.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die langen Gesichter der Moai gehören zur Insel Rapa Nui, auch Osterinsel genannt. Im Steinbruch am Vulkan Rano Raraku schlugen die Bildhauer gewaltige Figuren aus dem Fels. Manche dieser tonnenschweren Statuen mussten anschließend weit über die Insel transportiert werden. Auf der Plattform Ahu Tongariki stehen heute fünfzehn restaurierte Moai in einer Reihe.",
+        "variables": []
+      },
+      "version": "5b8fa82e035557a39fdbeb4a79f10b1fad8de3bfa390de4149a72144e1f742ed"
+    }
+  },
   "mode": "mono",
   "name": "Moai",
   "reveal": {

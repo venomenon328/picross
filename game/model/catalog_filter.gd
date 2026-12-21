@@ -1,12 +1,13 @@
 extends RefCounted
 ## K-A: one session selection; no persistence or derived difficulty ratings.
+const State = preload("res://model/catalog_state.gd")
 const DEFAULTS: Dictionary = {"category":"", "status":"all", "mode":"all", "lower":0, "upper":0, "width":0, "height":0}
-const STATUSES: Array[String] = ["all", "open", "new", "started", "solved"]
+const STATUSES: Array[String] = ["all", "open", "new", "started", "solved", "improve"]
 const MODES: Array[String] = ["all", "mono", "color"]
 
 static func _dimension(value: String, label: String) -> Dictionary:
 	if value.is_empty(): return {"value":0}
-	var message: String = label + ": ganze Zahl von 1 bis 99 oder leer."
+	var message: String = "invalid." + label
 	if value.length() > 2: return {"error":message}
 	for character: String in value:
 		if character < "0" or character > "9": return {"error":message}
@@ -16,22 +17,18 @@ static func _dimension(value: String, label: String) -> Dictionary:
 
 static func validate(category: String, status: String, mode: String, lower: int, upper: int, width: String, height: String) -> Dictionary:
 	if not status in STATUSES or not mode in MODES or lower < 0 or lower > 5 or upper < 0 or upper > 5:
-		return {"error":"Bitte gültige Filterwerte wählen."}
+		return {"error":"invalid.selection"}
 	if lower > 0 and upper > 0 and lower > upper:
-		return {"error":"Schwierigkeit: Die Untergrenze darf nicht über der Obergrenze liegen."}
-	var horizontal: Dictionary = _dimension(width,"Maximale Breite")
-	var vertical: Dictionary = _dimension(height,"Maximale Höhe")
+		return {"error":"invalid.range"}
+	var horizontal: Dictionary = _dimension(width,"width")
+	var vertical: Dictionary = _dimension(height,"height")
 	if horizontal.has("error"): return horizontal
 	if vertical.has("error"): return vertical
 	return {"selection":{"category":category, "status":status, "mode":mode, "lower":lower, "upper":upper, "width":horizontal.value, "height":vertical.value}}
 
-static func matches(selection: Dictionary, category: String, status: String, color: bool, width: int, height: int, difficulty: Variant) -> bool:
+static func matches(selection: Dictionary, category: String, state: State, color: bool, width: int, height: int, difficulty: Variant) -> bool:
 	if not str(selection.category).is_empty() and selection.category != category: return false
-	match selection.status:
-		"open":
-			if not status in ["new", "started"]: return false
-		"new", "started", "solved":
-			if selection.status != status: return false
+	if not state.matches_status(selection.status): return false
 	if selection.mode == "mono" and color or selection.mode == "color" and not color: return false
 	if selection.width > 0 and width > selection.width: return false
 	if selection.height > 0 and height > selection.height: return false

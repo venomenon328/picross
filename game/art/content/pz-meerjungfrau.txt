@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Unveränderte native PNG-Originalbytes.
+source: Native Bildgenerierung in dieser Produktion auf Grundlage des textlichen Motivbriefings.
+usage_basis: Eigenständig erzeugtes KI-Original zur Verwendung im beauftragten Picross-Projekt. OpenAI Europe Terms of Use, Abschnitt Ownership of content: https://openai.com/policies/eu-terms-of-use/

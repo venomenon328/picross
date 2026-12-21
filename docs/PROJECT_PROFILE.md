@@ -70,7 +70,7 @@ Then read only what the change touches. Read a listed document in full unless a 
 
 ## Checks and environments
 
-- The checks `docs` and `ci-required`, build-free change classes, modules and artifact handling are defined only in [CI](ci/CI_WORKFLOW_V2.md). The PR's `.ci/package.json` holds the concrete selection.
+- The checks `docs` and `ci-required`, build-free change classes, modules and artifact handling are defined only in [CI](ci/CI_WORKFLOW_V2.md). The PR adds its own [branch plan](ci/CI_WORKFLOW_V2.md#package-plan) with the concrete selection.
 - Local core (Python 3.11+, stdlib only):
   ```sh
   python -m unittest discover -s tools -p 'test_ci_modular.py' -v
@@ -88,5 +88,5 @@ Then read only what the change touches. Read a listed document in full unless a 
 - A merge starts Package CI on `main`; it does not deploy the game.
 - Separately approved app release workflows may publish after a successful `main` CI when the payload changed; protocol, flags and release authority are in [PRODUCTION_UPDATES](tools/PRODUCTION_UPDATES.md). Check the actual operational status in the issue or release. These docs activate no channels or secrets.
 - Extra game releases, tags and manual hosting need their own order.
-- **PW rule pinning:** open PW production orders are bound to `main`. A merge that changes `AGENTS.md`, `docs/production/**`, `docs/tools/PW_B_CONTRACT.md` or `docs/tools/PW_IMPORT.md` makes those orders refuse publication until they are re-bound (`inbox_writer.py`). Coordinate such merges with the owner.
+- **PW rule pinning:** open PW production orders are bound to `main`. A merge that changes `AGENTS.md`, `docs/production/**`, `docs/tools/PW_B_CONTRACT.md` or `docs/tools/PW_IMPORT.md` makes those orders refuse publication until they are re-bound (`inbox_writer.py`). A regular content edit to the existing `docs/production/MOTIF_IDEAS.md` is planning and does not invalidate orders. Check every other changed path as usual. Coordinate rule changes with the owner.
 - The owner applies the ChatGPT [project settings](project/CHATGPT_PROJECT_INSTRUCTIONS.md) and [production project settings](project/CHATGPT_PRODUCTION_PROJECT_INSTRUCTIONS.md) manually. A git merge changes neither external project settings nor the central `venomenon328/dev-rules` repository.

@@ -250,6 +250,7 @@ jobs:
         id: authorize
         env:
           GH_TOKEN: ${{ github.token }}
+          PG_RECOVERY_PLAN_SHA256: ${{ vars.PG_RECOVERY_PLAN_SHA256 }}
           PG_RELEASE_ENABLED: ${{ vars.PG_RELEASE_ENABLED }}
           PG_UPDATE_SIGNING_ENABLED: ${{ vars.PG_UPDATE_SIGNING_ENABLED }}
         run: python -m tools.game_app.release_channel authorize --plan "$RUNNER_TEMP/pg-plan/plan.json" --build "$RUNNER_TEMP/pg-product"
@@ -291,6 +292,7 @@ jobs:
       - name: Recheck source CI, main, authority, draft and every uploaded byte
         env:
           GH_TOKEN: ${{ github.token }}
+          PG_RECOVERY_PLAN_SHA256: ${{ vars.PG_RECOVERY_PLAN_SHA256 }}
           PG_RELEASE_ENABLED: ${{ vars.PG_RELEASE_ENABLED }}
           PG_UPDATE_SIGNING_ENABLED: ${{ vars.PG_UPDATE_SIGNING_ENABLED }}
           PG_UPDATE_SIGNING_KEY: ${{ secrets.PG_UPDATE_SIGNING_KEY }}

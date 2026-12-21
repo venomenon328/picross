@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 734802,
+      "bytes": 727637,
       "file": "game/art/backgrounds/pz-pak-choi.png",
-      "sha256": "f8740c21ff7d37bd4acc58367cc29ac8ec1d5ed77245d161aa1987d8ccfb94cd"
+      "sha256": "7eb1b2291505596e12e65d0f25b15ac5efb2d5177bdadb7261a7a2d24feb6e37"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "gemuese-pilze-kraeuter",
@@ -250,8 +250,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-pak-choi",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-pak-choi",
+        "image": {
+          "bytes": 2400186,
+          "file": "game/art/content/pz-pak-choi.png",
+          "sha256": "21e41487c23607167054570d26ed9e136d7009044fa39fc96b7b002adbb067f5"
+        },
+        "name": "Pak Choi",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-pak-choi",
+      "kind": "fact",
+      "revision": "002f14eb8f48993ef371d906d5861ac263df04603b28a81c8aaca718f68b2b0c",
+      "sources": [
+        {
+          "claim": "Blattkohl mit saftigen Stielen, wiederholte Ernte junger Blätter und kurze Garzeit",
+          "locator": "https://www.rhs.org.uk/vegetables/pak-choi/grow-your-own",
+          "title": "How to grow Pak Choi | RHS Guide"
+        }
+      ],
+      "version": "9641a0759cf882714ee99fbfa8f5e81142c5a2ec542c662b45a83a8a4bc07ef8"
+    },
+    "player": {
+      "id": "pz-pak-choi",
+      "revision": "002f14eb8f48993ef371d906d5861ac263df04603b28a81c8aaca718f68b2b0c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-pak-choi.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Pak Choi lohnt sich ein bisschen Ungeduld. Schon ungefähr vier Wochen nach der Aussaat kann man die ersten zarten Blätter für einen Salat schneiden und danach mehrmals nachernten. Lässt man den Kohl länger wachsen, bildet er eine kräftige Blattrosette. In der Pfanne bleiben die breiten hellen Stiele bei kurzem Braten schön knackig.",
+        "variables": []
+      },
+      "version": "9641a0759cf882714ee99fbfa8f5e81142c5a2ec542c662b45a83a8a4bc07ef8"
+    }
+  },
   "mode": "color",
   "name": "Pak Choi",
   "reveal": {

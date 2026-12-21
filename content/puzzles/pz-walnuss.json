@@ -20,232 +20,276 @@
   },
   "category_id": "obst-nuesse",
   "definition": {
-    "bytes": 2736,
+    "bytes": 3766,
     "file": "game/data/content/pz-walnuss.json",
-    "sha256": "576e5c4e09e8d0631d86441df14e5311e9000ef39bce9b6596788d178a87806b"
+    "sha256": "bbbc61986fc89b208edefbc19b75e48a9117801f248ae7bb7465125ff1dac896"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "8b208e785e3023b28fe5249a85072faf98bbed354e328eea98c7aa7f7eb58e2f",
+      "analysis_hash": "dbca9727da2afdbc4fc4791c6a6a2689e0081698baaa93845f40c846531f50ae",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 14,
+        "narrow_waves": 10,
         "pair_waves": 0,
         "peak_strain": [
-          2233,
-          2925
+          2925,
+          3658
         ],
-        "spans": 161,
-        "strong_waves": 0,
-        "wave_count": 29
+        "spans": 221,
+        "strong_waves": 1,
+        "wave_count": 30
       },
       "reason": null,
-      "result_hash": "bb69064d78aa3ad2e1586155cc30d090feda8adde1b521a0778a65eea9e6587c",
+      "result_hash": "05f063a84021130a5c29c4d651b0a2051ba0b0fb386ecb81cad6fe6e18cc2766",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
-        "cells": 225,
+        "cells": 306,
         "clue_length_histogram": {
-          "1": 22,
-          "2": 29,
-          "3": 18,
-          "4": 7,
-          "5": 4,
-          "7": 1,
-          "9": 3
+          "1": 32,
+          "10": 1,
+          "2": 40,
+          "3": 28,
+          "4": 8,
+          "5": 10,
+          "6": 2
         },
         "colors": 1,
-        "geometric_slack": 180,
-        "height": 15,
-        "mandatory_gaps": 54,
-        "short_blocks": 51,
-        "total_clue_length": 216,
-        "total_clues": 84,
-        "width": 15
+        "geometric_slack": 226,
+        "height": 18,
+        "mandatory_gaps": 86,
+        "short_blocks": 72,
+        "total_clue_length": 300,
+        "total_clues": 121,
+        "width": 17
       },
-      "trace_hash": "7f89c9797624a4b0dff7412bdcdbef73cdec53625baea6469e0b5a388cae6f48"
+      "trace_hash": "e64a1d91a5396a5b80891ce68bd277345edc00b55c872d6e6de82af103f13706"
     },
     "logic_binding": {
-      "matrix_hash": "9b012c442c2c7ef6036b7a1d0f3dc4a56c0968af7ae7af63c5ae42a925cd1270"
+      "matrix_hash": "b9a00f6f43b0ac81570e6ed59aebd30a70e0c37fe09b21baee0c91c52632815f"
     },
     "rating": {
-      "analysis_result_hash": "bb69064d78aa3ad2e1586155cc30d090feda8adde1b521a0778a65eea9e6587c",
+      "analysis_result_hash": "05f063a84021130a5c29c4d651b0a2051ba0b0fb386ecb81cad6fe6e18cc2766",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "dca0eb9d4e781f76e7f366ef1c347078955f93b651ee2144f05c2d9fc3abd5a1",
+      "rating_hash": "6ee7de8b082b8dccfb75a419f49a98df9232d7ece0b893948825fdbc7fbe2490",
       "result": {
         "boundary_margin": [
-          19861123,
-          57333900
+          1014178391103,
+          3432542023240
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            121,
-            610
+            891,
+            2810
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            219,
-            2410
+            87,
+            860
           ],
           "geometry_workload": [
-            1,
-            20
+            103,
+            1412
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            1379,
-            1950
+            114815,
+            160952
           ],
           "search_peak": [
-            2233,
-            3900
+            8775,
+            14632
           ],
           "search_recurrence": [
-            7,
-            52
+            5,
+            44
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            99741,
-            294020
+            20950757,
+            42652990
           ]
         },
-        "display_score": "1.296412",
+        "display_score": "2.704540",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 2,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 14,
+          "narrow_waves": 10,
           "pair_waves": 0,
           "peak_strain": [
-            2233,
-            2925
+            2925,
+            3658
           ],
-          "spans": 161,
-          "strong_waves": 0,
-          "wave_count": 29
+          "spans": 221,
+          "strong_waves": 1,
+          "wave_count": 30
         },
         "near_boundary": false,
         "score": [
-          18582082,
-          14333475
+          9283447678617,
+          3432542023240
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.296412",
-            "level": 2,
+            "display_score": "2.704540",
+            "level": 3,
             "score": [
-              18582082,
-              14333475
+              9283447678617,
+              3432542023240
             ]
           },
           "demand_minus20": {
-            "display_score": "1.246412",
-            "level": 2,
+            "display_score": "2.404540",
+            "level": 3,
             "score": [
-              71461633,
-              57333900
+              1650737014329,
+              686508404648
             ]
           },
           "demand_plus20": {
-            "display_score": "1.346412",
-            "level": 2,
+            "display_score": "3.004540",
+            "level": 4,
             "score": [
-              77195023,
-              57333900
+              10313210285589,
+              3432542023240
             ]
           },
           "search_minus20": {
-            "display_score": "1.154976",
-            "level": 2,
+            "display_score": "2.561870",
+            "level": 3,
             "score": [
-              165548141,
-              143334750
+              2198431843483,
+              858135505810
             ]
           },
           "search_plus20": {
-            "display_score": "1.437847",
-            "level": 2,
+            "display_score": "2.847210",
+            "level": 3,
             "score": [
-              68697833,
-              47778250
+              4886583991651,
+              1716271011620
             ]
           },
           "workload_minus20": {
-            "display_score": "1.228565",
-            "level": 2,
+            "display_score": "2.606302",
+            "level": 3,
             "score": [
-              70438429,
-              57333900
+              44731205272753,
+              17162710116200
             ]
           },
           "workload_plus20": {
-            "display_score": "1.364258",
-            "level": 2,
+            "display_score": "2.802778",
+            "level": 3,
             "score": [
-              78218227,
-              57333900
+              48103271513417,
+              17162710116200
             ]
           }
         },
         "sensitivity_levels": [
-          2,
-          2
+          3,
+          4
         ],
         "structure": {
           "adjacent_color_changes": 0,
-          "cells": 225,
+          "cells": 306,
           "clue_length_histogram": {
-            "1": 22,
-            "2": 29,
-            "3": 18,
-            "4": 7,
-            "5": 4,
-            "7": 1,
-            "9": 3
+            "1": 32,
+            "10": 1,
+            "2": 40,
+            "3": 28,
+            "4": 8,
+            "5": 10,
+            "6": 2
           },
           "colors": 1,
-          "geometric_slack": 180,
-          "height": 15,
-          "mandatory_gaps": 54,
-          "short_blocks": 51,
-          "total_clue_length": 216,
-          "total_clues": 84,
-          "width": 15
+          "geometric_slack": 226,
+          "height": 18,
+          "mandatory_gaps": 86,
+          "short_blocks": 72,
+          "total_clue_length": 300,
+          "total_clues": 121,
+          "width": 17
         }
       },
       "source": {
-        "bytes": 2736,
+        "bytes": 3766,
         "definition_id": "pz-walnuss",
-        "engine_logic_hash": "8b208e785e3023b28fe5249a85072faf98bbed354e328eea98c7aa7f7eb58e2f",
+        "engine_logic_hash": "dbca9727da2afdbc4fc4791c6a6a2689e0081698baaa93845f40c846531f50ae",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 3,
-        "sha256": "576e5c4e09e8d0631d86441df14e5311e9000ef39bce9b6596788d178a87806b"
+        "runtime_revision": 4,
+        "sha256": "bbbc61986fc89b208edefbc19b75e48a9117801f248ae7bb7465125ff1dac896"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-walnuss",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-walnuss",
+        "image": {
+          "bytes": 2511477,
+          "file": "game/art/content/pz-walnuss.png",
+          "sha256": "d194b4340c600f63c780d62fc85318a65a2e5ef86afc3dbbe13e65eddc09db76"
+        },
+        "name": "Walnuss",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-walnuss",
+      "kind": "fact",
+      "revision": "7b5f68485d1fdf4e4c451d466f1de41d33a00e93f59da5fa5d1707dbfc1bb49e",
+      "sources": [
+        {
+          "claim": "Äußere Hülle, harte Schale und Bruchprobe am getrockneten Kern",
+          "locator": "https://ipm.ucanr.edu/home-and-landscape/walnut-harvesting-and-storage/",
+          "title": "Walnut - Harvesting and Storage / Home and Landscape / UC Statewide IPM Program (UC IPM)"
+        }
+      ],
+      "version": "07cb2e0e76ee4d247370030afdc716e9c60b27cdebbf2699e3108ae8db7eaf1a"
+    },
+    "player": {
+      "id": "pz-walnuss",
+      "revision": "7b5f68485d1fdf4e4c451d466f1de41d33a00e93f59da5fa5d1707dbfc1bb49e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-walnuss.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bis man an den gefurchten Kern einer Walnuss kommt, müssen zwei Hüllen weichen. Die äußere platzt am Baum auf und gibt damit das Zeichen für die Ernte. Danach trocknet die Nuss in ihrer harten Schale. Ob der Kern schon trocken genug ist, zeigt eine einfache Probe. Er bricht glatt durch, statt sich zu biegen.",
+        "variables": []
+      },
+      "version": "07cb2e0e76ee4d247370030afdc716e9c60b27cdebbf2699e3108ae8db7eaf1a"
+    }
+  },
   "mode": "mono",
   "name": "Walnuss",
   "reveal": {

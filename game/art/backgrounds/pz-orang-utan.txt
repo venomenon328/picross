@@ -1,0 +1,4 @@
+author: KI-generierte Originalzeichnung für diesen Produktionsauftrag
+changes: Original-PNG unverändert. Bereitstellung zusätzlich als proportionale Ganzbildableitung im vereinbarten HG31-Profil.
+source: ChatGPT ImageGen, direkt für pz-orang-utan erzeugt, ohne externe Bildvorlage
+usage_basis: Für diesen Auftrag erzeugter OpenAI-Output. Die Rechte am Output richten sich nach den anwendbaren OpenAI-Nutzungsbedingungen.

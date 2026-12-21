@@ -267,8 +267,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-dbbebc72556d4f0c9a37ab69275480e9",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-dbbebc72556d4f0c9a37ab69275480e9",
+        "image": {
+          "bytes": 1829142,
+          "file": "game/art/content/giraffe_001.png",
+          "sha256": "1c047af76afe3862377047299624019487fc80ffbaa7bf8993f498b4b4120ee1"
+        },
+        "name": "Giraffe",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dbbebc72556d4f0c9a37ab69275480e9",
+      "kind": "fact",
+      "revision": "49d7bd0a9184f158dec5a12c3a9a13d3bc8bfb36dd8e293203490dc142c5eb0a",
+      "sources": [
+        {
+          "claim": "Blattnahrung und Zungenlänge bei der Nubischen Giraffe",
+          "locator": "https://www.edinburghzoo.org.uk/animals/animal-inhabitants/nubian-giraffe",
+          "title": "Nubian giraffe"
+        }
+      ],
+      "version": "88a64aa27a18965bd5b36d9487d8a33527abf7e004d3d256d0a7c36094dc18ad"
+    },
+    "player": {
+      "id": "pz-dbbebc72556d4f0c9a37ab69275480e9",
+      "revision": "49d7bd0a9184f158dec5a12c3a9a13d3bc8bfb36dd8e293203490dc142c5eb0a",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dbbebc72556d4f0c9a37ab69275480e9.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der lange Hals bringt die Giraffe in die Nähe der Blätter. Für die letzten Zentimeter hat sie ein weiteres erstaunlich langes Werkzeug. Bei der Nubischen Giraffe kann die Zunge bis zu 45 Zentimeter messen. Damit greift sie nach ihrem Futter. Allein mit Fressen kann eine Giraffe deutlich mehr als einen halben Tag verbringen.",
+        "variables": []
+      },
+      "version": "88a64aa27a18965bd5b36d9487d8a33527abf7e004d3d256d0a7c36094dc18ad"
+    }
+  },
   "mode": "mono",
   "name": "Giraffe",
   "reveal": {

@@ -20,13 +20,13 @@
   },
   "category_id": "landschaften-natur",
   "definition": {
-    "bytes": 3146,
+    "bytes": 3169,
     "file": "game/data/content/pz-meteora.json",
-    "sha256": "d127d14b5826b488c4ef0096b41148c26812fcee77d6153d5f83d112950cb50a"
+    "sha256": "9f8a6e0aa5ab11020b1e4cd59b7a51f489b0741b244f65f7627375e47716933c"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "900372bcbec08e77df1a986496c16ccb9f74a9e33ea8c8772ac066283a410225",
+      "analysis_hash": "c45ac432e6ffb0c830e41215c7dc41fce6bbe9721c522e42499f42cdd93d144d",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,78 +35,78 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          47,
-          2304
+          221,
+          18048
         ],
-        "spans": 140,
+        "spans": 138,
         "strong_waves": 0,
         "wave_count": 6
       },
       "reason": null,
-      "result_hash": "ce7d56f9cb3e554326a430b5ccc95fd1ec93d6a519a6d2bdbed5d477248939cf",
+      "result_hash": "7f6440594a0378b99fda986d19e7e60da4907bef6f43e6cf06a780aee166c364",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 437,
         "clue_length_histogram": {
-          "1": 5,
+          "1": 6,
           "10": 5,
           "11": 2,
           "13": 5,
-          "14": 3,
+          "14": 4,
           "15": 1,
-          "16": 2,
+          "16": 1,
           "17": 1,
           "18": 1,
           "19": 1,
-          "2": 12,
+          "2": 10,
           "23": 2,
-          "3": 11,
-          "4": 10,
+          "3": 10,
+          "4": 9,
           "5": 7,
-          "6": 7,
-          "7": 2,
+          "6": 9,
+          "7": 3,
           "8": 3,
-          "9": 1
+          "9": 2
         },
         "colors": 1,
-        "geometric_slack": 283,
+        "geometric_slack": 266,
         "height": 19,
-        "mandatory_gaps": 39,
-        "short_blocks": 17,
-        "total_clue_length": 552,
-        "total_clues": 81,
+        "mandatory_gaps": 40,
+        "short_blocks": 16,
+        "total_clue_length": 568,
+        "total_clues": 82,
         "width": 23
       },
-      "trace_hash": "007238695000f6bc05a0010a46fec9c23cb4b79642683554d536abd38045f1ba"
+      "trace_hash": "82787dc8a587f93b758d8b627cee1a020300f12df7addfe72dd1402423fe3060"
     },
     "logic_binding": {
-      "matrix_hash": "22acc86061ad6b18eba9ce75574f49b1ab56213b6b10023d1daa596a0171c62c"
+      "matrix_hash": "17042a49c3e8576fdf7a2589ecc6d37dcca31be5168dbc09c44e4d05e9c66231"
     },
     "rating": {
-      "analysis_result_hash": "ce7d56f9cb3e554326a430b5ccc95fd1ec93d6a519a6d2bdbed5d477248939cf",
+      "analysis_result_hash": "7f6440594a0378b99fda986d19e7e60da4907bef6f43e6cf06a780aee166c364",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "2b7e1d894926e41676f6f4b93b8f7e9982608b90fe0409ce78597d3018817e06",
+      "rating_hash": "ae549fc5a296af3e66e9a9a131b886d67a4d7c9923164eb1a15ed7fe554fb433",
       "result": {
         "boundary_margin": [
-          18014309557,
-          56803507200
+          38654257061,
+          120748700160
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            451,
-            2410
+            21,
+            110
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            351,
-            4400
+            69,
+            872
           ],
           "geometry_workload": [
             337,
@@ -117,12 +117,12 @@
             1
           ],
           "search": [
-            47,
-            3072
+            221,
+            24064
           ],
           "search_peak": [
-            47,
-            3072
+            221,
+            24064
           ],
           "search_recurrence": [
             0,
@@ -133,11 +133,11 @@
             4
           ],
           "workload": [
-            326235647,
-            887554800
+            14880617,
+            40142520
           ]
         },
-        "display_score": "0.632866",
+        "display_score": "0.629878",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -148,73 +148,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            47,
-            2304
+            221,
+            18048
           ],
-          "spans": 140,
+          "spans": 138,
           "strong_waves": 0,
           "wave_count": 6
         },
         "near_boundary": false,
         "score": [
-          35949022283,
-          56803507200
+          76057008091,
+          120748700160
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.632866",
+            "display_score": "0.629878",
             "level": 1,
             "score": [
-              35949022283,
-              56803507200
+              76057008091,
+              120748700160
             ]
           },
           "demand_minus20": {
-            "display_score": "0.582866",
+            "display_score": "0.579878",
             "level": 1,
             "score": [
-              33108846923,
-              56803507200
+              70019573083,
+              120748700160
             ]
           },
           "demand_plus20": {
-            "display_score": "0.682866",
+            "display_score": "0.679878",
             "level": 1,
             "score": [
-              38789197643,
-              56803507200
+              82094443099,
+              120748700160
             ]
           },
           "search_minus20": {
-            "display_score": "0.629806",
+            "display_score": "0.628042",
             "level": 1,
             "score": [
-              8943802367,
-              14200876800
+              18958805167,
+              30187175040
             ]
           },
           "search_plus20": {
-            "display_score": "0.635926",
+            "display_score": "0.631715",
             "level": 1,
             "score": [
-              18061417549,
-              28401753600
+              38139397757,
+              60374350080
             ]
           },
           "workload_minus20": {
-            "display_score": "0.559353",
+            "display_score": "0.555740",
             "level": 1,
             "score": [
-              158866030007,
-              284017536000
+              335524144519,
+              603743500800
             ]
           },
           "workload_plus20": {
-            "display_score": "0.706380",
+            "display_score": "0.704017",
             "level": 1,
             "score": [
-              66874730941,
-              94672512000
+              141681978797,
+              201247833600
             ]
           }
         },
@@ -226,50 +226,94 @@
           "adjacent_color_changes": 0,
           "cells": 437,
           "clue_length_histogram": {
-            "1": 5,
+            "1": 6,
             "10": 5,
             "11": 2,
             "13": 5,
-            "14": 3,
+            "14": 4,
             "15": 1,
-            "16": 2,
+            "16": 1,
             "17": 1,
             "18": 1,
             "19": 1,
-            "2": 12,
+            "2": 10,
             "23": 2,
-            "3": 11,
-            "4": 10,
+            "3": 10,
+            "4": 9,
             "5": 7,
-            "6": 7,
-            "7": 2,
+            "6": 9,
+            "7": 3,
             "8": 3,
-            "9": 1
+            "9": 2
           },
           "colors": 1,
-          "geometric_slack": 283,
+          "geometric_slack": 266,
           "height": 19,
-          "mandatory_gaps": 39,
-          "short_blocks": 17,
-          "total_clue_length": 552,
-          "total_clues": 81,
+          "mandatory_gaps": 40,
+          "short_blocks": 16,
+          "total_clue_length": 568,
+          "total_clues": 82,
           "width": 23
         }
       },
       "source": {
-        "bytes": 3146,
+        "bytes": 3169,
         "definition_id": "pz-meteora",
-        "engine_logic_hash": "900372bcbec08e77df1a986496c16ccb9f74a9e33ea8c8772ac066283a410225",
+        "engine_logic_hash": "c45ac432e6ffb0c830e41215c7dc41fce6bbe9721c522e42499f42cdd93d144d",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "d127d14b5826b488c4ef0096b41148c26812fcee77d6153d5f83d112950cb50a"
+        "runtime_revision": 2,
+        "sha256": "9f8a6e0aa5ab11020b1e4cd59b7a51f489b0741b244f65f7627375e47716933c"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-meteora",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-meteora",
+        "image": {
+          "bytes": 2283387,
+          "file": "game/art/content/pz-meteora.png",
+          "sha256": "ee6d9f87a2dc84211284e60499a7081bde137d6359e3eb605174c23643b3e2d0"
+        },
+        "name": "Meteora",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-meteora",
+      "kind": "fact",
+      "revision": "fed2ef05886b57bb2a6d37e34c691861cef77825b59d9e6114fccd194fd5e7da",
+      "sources": [
+        {
+          "claim": "Griechenland, Besiedlung der Sandsteinfelsen und Fresken aus dem 16. Jahrhundert",
+          "locator": "https://whc.unesco.org/pg.cfm?cid=31&id_site=455",
+          "title": "Meteora - UNESCO World Heritage Centre"
+        }
+      ],
+      "version": "aa19f6436ff26d8a84caa8b745873f43fb43a8a5f8c528154f3a931bbe63517e"
+    },
+    "player": {
+      "id": "pz-meteora",
+      "revision": "fed2ef05886b57bb2a6d37e34c691861cef77825b59d9e6114fccd194fd5e7da",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-meteora.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf den Sandsteinfelsen von Meteora in Griechenland wirken selbst Klöster winzig. Schon seit dem 11. Jahrhundert ließen sich Mönche auf den schwer zugänglichen Felspfeilern nieder. Im Lauf der Zeit entstanden dort ganze Klosteranlagen. Wer den Blick von den steilen Felswänden lösen kann, findet auch drinnen Kunstwerke, darunter Wandmalereien aus dem 16. Jahrhundert.",
+        "variables": []
+      },
+      "version": "aa19f6436ff26d8a84caa8b745873f43fb43a8a5f8c528154f3a931bbe63517e"
+    }
+  },
   "mode": "mono",
   "name": "Meteora",
   "reveal": {

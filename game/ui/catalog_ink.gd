@@ -72,12 +72,12 @@ func _draw() -> void:
 			draw_colored_polygon(contour,ink_color)
 			contour.append(contour[0])
 			draw_polyline(contour,ink_color,0.8*u,true)
-		"Neu":
+		"new":
 			draw_arc(center,5*u,0.3,TAU-0.15,19,GRAPHITE,1.3*u,true)
-		"Begonnen": pencil(center,0.5,Color("9b773b"),0.55*u)
-		"Gelöst":
+		"started": pencil(center,0.5,Color("9b773b"),0.55*u)
+		"solved":
 			draw_polyline(PackedVector2Array([center+Vector2(-6,0)*u,center+Vector2(-2,5)*u,center+Vector2(1,1)*u,center+Vector2(7,-6)*u]),Color("557250"),2*u,true)
-		"Ungültig":
+		"invalid":
 			draw_line(center-Vector2(0,6)*u,center+Vector2(0,2)*u,Color("925348"),2*u,true)
 			draw_circle(center+Vector2(0,6)*u,u,Color("925348"))
 		"unknown":

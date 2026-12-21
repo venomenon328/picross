@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-AUDIT-PW",
+  "modules": [],
+  "purpose": "Check the PW task matrix, tool link and branch plan with docs and ci-required (source). One-off Windows and browser trials cover K01–K05 in the PR.",
+  "omitted": "Only Markdown and this plan change. No player, tool regression module or permanent tests. External orders, publication, updates and removal are excluded from the synthetic trial.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

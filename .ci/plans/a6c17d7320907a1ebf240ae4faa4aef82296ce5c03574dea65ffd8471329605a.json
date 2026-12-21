@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-PROJEKTION-A",
+  "modules": ["tools.production"],
+  "purpose": "Verify the offline PE draft projection, review boundaries, deterministic bytes and exclusive publication alongside the codec and source tests.",
+  "omitted": "No changes to player, editor, production integration or CI logic. Check PE save and Godot consumption once in isolation. No language release or UI acceptance.",
+  "test_changes": [
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise the new draft boundary and fallback selection with small synthetic inputs."
+    }
+  ],
+  "core_change": null,
+  "evidence": {"mode": "none", "purpose": null, "expires": null}
+}

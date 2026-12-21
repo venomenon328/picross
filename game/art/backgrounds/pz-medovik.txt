@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Kontextzeichnung für diesen Auftrag
+changes: Originalbild unverändert; fertige PNG ausschließlich gemäß HG31-Profil aus vollständiger Leinwand abgeleitet.
+source: Native Bildgenerierung in ChatGPT/Codex nach Medovik-Kontextbriefing, 19.12.2026.
+usage_basis: Eigens für den Auftrag generierter Output zur Nutzung im Picross-Projekt gemäß OpenAI-Nutzungsbedingungen (https://openai.com/policies/eu-terms-of-use/).

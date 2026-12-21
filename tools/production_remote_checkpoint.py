@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zipfile import ZipFile
 
-from . import production_git_workspace as ws, production_remote_delivery as delivery, publish_git as git, work_publish as pw
+from . import ci_production_plan as plans, production_git_workspace as ws, production_remote_delivery as delivery, publish_git as git, work_publish as pw
 from .production_workspace.sources import GitSource, check_commit
 from .puzzle_production import authoring_package as ap, catalog_io as io, current_authoring as current, current_content as content, current_delivery
 from .puzzle_production.authoring_package import require
@@ -13,6 +13,19 @@ from .puzzle_production.contract import digest, exact_keys
 UPLOAD_STEP = 'Retain checked draft after acquisition timeout'
 PAUSE_STEP = 'Pause until the bound worker is retried'
 FORMAT = 'pw-remote-timeout-v1'
+
+
+def timeout_artifact(get, ctx, upload):
+    name = delivery.artifact_name(ctx)
+    rows = get(f'actions/runs/{ctx["run"]}/artifacts?name={name}')
+    require(rows['total_count'] == len(rows['artifacts']) == 1, 'Required timeout draft missing or expired')
+    row, = rows['artifacts']
+    delivery.metadata(row, ctx, row['id'], datetime.now(timezone.utc))
+    created = delivery.expiry(row['created_at'])
+    require(delivery.expiry(upload['started_at']) <= created < delivery.expiry(upload['completed_at']) + timedelta(seconds=1),
+            'Timeout artifact belongs to a different upload step')
+    require(row['size_in_bytes'] <= ap.MAX_TOTAL + 4 * current.LIMIT, 'Timeout archive too large')
+    return row
 
 
 class Checkpoint:
@@ -32,11 +45,17 @@ class Checkpoint:
         """Require positive evidence before computing again on a fresh runner."""
         from .production_remote_inspect import download_uploaded
         from .production_remote_reader import PUBLISH_STEP
+        from .production_remote_status import pages
         run = self.binding['run']
         for attempt in range(self.attempt - 1, 0, -1):
-            jobs = pw.api(f'actions/runs/{run}/attempts/{attempt}/jobs?per_page=100')
-            require(jobs['total_count'] == len(jobs['jobs']), 'Incomplete prior worker job list')
-            workers = [j for j in jobs['jobs'] if j['name'] == 'worker']
+            path = f'actions/runs/{run}/attempts/{attempt}/jobs'
+            if self.execution:
+                jobs = list(pages(pw.api, path, 'jobs'))
+            else:
+                response = pw.api(path + '?per_page=100')
+                require(response['total_count'] == len(response['jobs']), 'Incomplete prior worker job list')
+                jobs = response['jobs']
+            workers = [j for j in jobs if j['name'] == 'worker']
             if not workers:
                 continue  # Only other jobs may have been rerun.
             worker, = workers
@@ -60,21 +79,12 @@ class Checkpoint:
             ctx = self.context(attempt)
             if self.execution:
                 ctx['tool_commit'] = self.execution.invocation['execution']
-            name = delivery.artifact_name(ctx)
-            rows = pw.api(f'actions/runs/{run}/artifacts?name={name}')
-            require(rows['total_count'] == len(rows['artifacts']) == 1, 'Required timeout draft missing or expired')
-            row, = rows['artifacts']
-            delivery.metadata(row, ctx, row['id'], datetime.now(timezone.utc))
-            created = delivery.expiry(row['created_at'])
-            require(delivery.expiry(upload['started_at']) <= created < delivery.expiry(upload['completed_at']) + timedelta(seconds=1),
-                    'Timeout artifact belongs to a different upload step')
-            require(row['size_in_bytes'] <= ap.MAX_TOTAL + 4 * current.LIMIT, 'Timeout archive too large')
+            row = timeout_artifact(pw.api, ctx, upload)
             archive = io.safe(self.root, 'pw-timeout-input.zip')
             download_uploaded(row['id'], archive, size=row['size_in_bytes'])
             require(io.file_hash(self.root, archive.name, row['size_in_bytes']) == row['digest'][7:],
                     'Timeout archive digest differs')
             if self.execution:
-                from .production_remote_status import pages
                 job_id = worker['id']
                 require(worker['check_run_url'] == f'https://api.github.com/repos/{pw.REPO}/check-runs/{job_id}',
                         'Different checkpoint check run')
@@ -177,14 +187,13 @@ class Checkpoint:
             raw = get('record.json', current.LIMIT)
             basis = req['main']
             if self.execution:
-                from .production_remote_reader import execution_binding
                 proof = meta['context']['execution_binding']
-                basis = proof['basis']
-                inv = {**self.execution.invocation, 'worker_attempt': ctx['attempt']}
-                require(proof in proofs and proof == execution_binding(req, inv['ref'], inv['commit'], inv, basis),
-                        'Foreign checkpoint execution')
+                basis = check_commit(proof['basis'])
+                expected_proof = current.encoded(self.execution.proof(basis, attempt=ctx['attempt']))
+                require(current.encoded(proof) == expected_proof
+                        and any(current.encoded(p) == expected_proof for p in proofs), 'Foreign checkpoint execution')
                 protected = {r['file'] for r in current.references(before)} | {current.path(job)}
-                self.execution.history.compatible(req, inv['execution'], basis, protected)
+                self.execution.compatible(basis, protected)
                 self.execution.history.introduced(basis, self.execution.check())
                 ctx = {**ctx, 'execution_binding': proof}
             version = 'pw-remote-timeout-v3' if self.execution else checkpoint_format(before)
@@ -235,7 +244,7 @@ def predecessor(data, req):
 
 
 def checkpoint_format(record):
-    return 'pw-remote-timeout-v2' if record['format'] == current.findings.PUBLISHED_V4 else FORMAT
+    return 'pw-remote-timeout-v2' if record['format'] in current.findings.V4 else FORMAT
 
 
 def release_digest(data, before, job):
@@ -253,8 +262,9 @@ def changed_originals(job, before, draft):
             if current.own(job, r['file']) and old.get(r['file']) != r['sha256']}
 
 
-def product_paths(draft):
-    return {n for n, ref in draft['integration']['result']['files'].items() if ref} | {content.RUNTIME, '.ci/package.json'}
+def product_paths(root, basis, req, draft):
+    path = plans.original_path(lambda *args: git.git(root, *args), basis, req['repository'], req['job'])
+    return {n for n, ref in draft['integration']['result']['files'].items() if ref} | {content.RUNTIME, path}, path
 
 
 def save_product(data, req, draft, oid, put, *, basis=None):
@@ -265,7 +275,8 @@ def save_product(data, req, draft, oid, put, *, basis=None):
             ws.git(data, 'show', '-s', '--format=%B', oid) == 'Integrate ' + req['job'] + '\n\nPW-Remote: ' + digest(req),
             'Different prepared product commit')
     changed = git.git(data, 'diff', '--name-only', '--no-renames', '-z', basis, oid).split(b'\0')[:-1]
-    allowed = product_paths(draft)
+    allowed, plan = product_paths(data, basis, req, draft)
+    require({name.decode() for name in changed} == allowed, 'Incomplete or foreign prepared product')
     source = GitSource(data)
     require(current_delivery.from_source(source, oid, req['job']) == draft['integration']['result'],
             'Prepared product differs from the completed draft')
@@ -274,7 +285,7 @@ def save_product(data, req, draft, oid, put, *, basis=None):
         name = path.decode()
         require(name in allowed and git.git(data, 'ls-tree', oid, '--', name).startswith(b'100644 blob '),
                 'Unbound product file in timeout draft')
-        if name == '.ci/package.json':
+        if name == plan:
             from .production_remote_steps import package
             payload = current.encoded(package(req))
             require(git.git(data, 'hash-object', '--stdin', data=payload).decode().strip() ==
@@ -292,13 +303,16 @@ def restore_product(paths, req, draft, rows, get, *, basis=None):
     basis = basis or req['main']
     product = Path(paths['integration'])
     oid = check_commit(draft['integration']['commit'])
-    require(req['operation'] == 'step5' and isinstance(rows, dict) and rows.keys() <= product_paths(draft) and
+    from .production_remote_steps import package
+    allowed, plan = product_paths(product, basis, req, draft)
+    require(req['operation'] == 'step5' and isinstance(rows, dict) and rows.keys() == allowed and
             ws.git(product, 'rev-parse', 'HEAD') == paths['main'] and not ws.changes(product), 'Foreign product basis')
     files = {}
     for name, checksum in rows.items():
         payload = get(ap.sha(checksum), ap.MAX_FILE)
         require(io.checksum(payload) == checksum, 'Product blob differs')
         files[ap.relative(name)] = payload
+    require(files[plan] == current.encoded(package(req)), 'Foreign product package plan')
     commit = get('product.commit', 16384)
     require(git.git(product, 'hash-object', '-t', 'commit', '--stdin', data=commit).decode().strip() == oid,
             'Product commit differs')

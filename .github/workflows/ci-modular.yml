@@ -28,6 +28,8 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       started_at: ${{ steps.clock.outputs.started_at }}
+      binding: ${{ steps.selection.outputs.binding }}
+      plan_identity: ${{ steps.selection.outputs.plan_identity }}
       parts: ${{ steps.selection.outputs.parts }}
     steps:
       - name: Start soft CI clock
@@ -55,10 +57,14 @@ jobs:
           CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           CI_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_growth.py --base "$CI_BASE" --head "$CI_HEAD" --output "${{ runner.temp }}/growth.json"
+        run: >-
+          python3 tools/ci_growth.py --base "$CI_BASE" --head "$CI_HEAD"
+          --tested-checkout "$GITHUB_SHA" --output "${{ runner.temp }}/growth.json"
 
   verify:
     needs: docs
+    env:
+      CI_PLAN_BINDING: ${{ needs.docs.outputs.binding }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -75,7 +81,7 @@ jobs:
           persist-credentials: false
       - name: Resolve the same source-bound module selection
         id: plan
-        run: python3 tools/ci_modular.py plan --part '${{ matrix.part }}'
+        run: python3 tools/ci_modular.py plan --part '${{ matrix.part }}' --binding "$CI_PLAN_BINDING"
       - name: Restore verified official toolchain archives
         id: toolchain
         if: steps.plan.outputs.toolchain == 'true'
@@ -116,7 +122,7 @@ jobs:
           python3 tools/ci_modular.py run
           --output-dir "${{ runner.temp }}/package-output"
           --cache-dir "${{ runner.temp }}/p1-toolchain-cache"
-          --part '${{ matrix.part }}'
+          --part '${{ matrix.part }}' --binding "$CI_PLAN_BINDING"
       - name: Save verified official archives
         if: success() && steps.plan.outputs.toolchain == 'true' && steps.toolchain.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -146,20 +152,18 @@ jobs:
     if: ${{ always() && !inputs.review_attachment }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Require the core and every requested source-bound execution part
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Re-read the same event: the matrix must be exactly the bound selection's parts.
+      - name: ${{ needs.docs.outputs.plan_identity || 'Require the core and every requested source-bound execution part' }}
         env:
           DOCS_RESULT: ${{ needs.docs.result }}
           PARTS_RESULT: ${{ needs.verify.result }}
           EXPECTED_PARTS: ${{ needs.docs.outputs.parts }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          assert os.environ['DOCS_RESULT'] == 'success', 'Core did not succeed'
-          parts = json.loads(os.environ['EXPECTED_PARTS'])
-          assert isinstance(parts, list) and parts and len(parts) == len(set(parts)), 'Missing/duplicate execution parts'
-          assert os.environ['PARTS_RESULT'] == 'success', 'Requested execution parts failed, were cancelled or skipped'
-          print('All requested execution parts succeeded: ' + ', '.join(parts))
-          PY
+          CI_PLAN_BINDING: ${{ needs.docs.outputs.binding }}
+        run: python3 tools/ci_modular.py gate --binding "$CI_PLAN_BINDING"
 
 
   review-attachment:

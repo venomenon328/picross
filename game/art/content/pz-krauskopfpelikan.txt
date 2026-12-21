@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Illustration)
+changes: Unveränderte generierte Originalbytes übernommen
+source: Native Einzelbildgenerierung mit OpenAI ImageGen, ohne fremde Bildvorlage
+usage_basis: Originäre KI-Neugenerierung im ausdrücklichen Produktionsauftrag des Picross-Projekts

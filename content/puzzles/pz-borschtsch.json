@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-borschtsch",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-borschtsch",
+        "image": {
+          "bytes": 2445708,
+          "file": "game/art/content/pz-borschtsch.png",
+          "sha256": "24be6de837a04889025eb0fc252bb7777a1561fa2535bb6a43d50d041b73aec5"
+        },
+        "name": "Borschtsch",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-borschtsch",
+      "kind": "fact",
+      "revision": "b418e51c27d0a92c688f725fbabf4216d1b34314432738d468f79daf21f3eb59",
+      "sources": [
+        {
+          "claim": "Ukrainische Varianten mit Roter Bete, Kohl, Kartoffeln und geräucherten Rippchen sowie saurer Sahne",
+          "locator": "https://klopotenko.com/en/making-moms-homemade-borsch-in-an-instant-pot/",
+          "title": "Borsch recipe with smoked ribs. How to cook borsch in an instant pot by Ievgen Klopotenko"
+        }
+      ],
+      "version": "d9cdc859b0552772f320f9c9ca4f83046fbdad6f8f2bb4f156c514b472e21970"
+    },
+    "player": {
+      "id": "pz-borschtsch",
+      "revision": "b418e51c27d0a92c688f725fbabf4216d1b34314432738d468f79daf21f3eb59",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-borschtsch.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Löffel saure Sahne zieht rosa Schlieren durch den tiefroten Borschtsch. Die Farbe dieser Suppe kommt von der Roten Bete. In der Ukraine gibt es viele Rezepte dafür. Neben Kartoffeln und Kohl landen je nach Küche ganz unterschiedliche Zutaten im Topf. Der ukrainische Koch Jewhen Klopotenko gibt seiner Variante mit geräucherten Rippchen eine rauchige Note.",
+        "variables": []
+      },
+      "version": "d9cdc859b0552772f320f9c9ca4f83046fbdad6f8f2bb4f156c514b472e21970"
+    }
+  },
   "mode": "color",
   "name": "Borschtsch",
   "reveal": {

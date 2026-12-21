@@ -20,13 +20,13 @@
   },
   "category_id": "technik-erfindungen",
   "definition": {
-    "bytes": 4200,
+    "bytes": 4614,
     "file": "game/data/content/pz-quipu.json",
-    "sha256": "12949442996433de7e8e1345d5a4f46ee3a5e91610da536d9e9da6109e3796c3"
+    "sha256": "c91a58537cdceafaf8e28d07849637c49f2905a89bd5bc9729defb55785e8430"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "94c85d1f80676bceebfe83f44511eeb6a2cf5c40b9ad29f6f6de6b69d7f409ef",
+      "analysis_hash": "cd5bad8689c5284aa88be48c502fefa81c7c58342ae9cb23027bf6bc7893eb83",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,68 +35,67 @@
         "narrow_waves": 3,
         "pair_waves": 0,
         "peak_strain": [
-          31913,
-          41745
+          4900,
+          6579
         ],
-        "spans": 172,
+        "spans": 233,
         "strong_waves": 2,
         "wave_count": 19
       },
       "reason": null,
-      "result_hash": "4fcd62e56f2c518ee9afc16ec5593efd8f1f103fe364660568fadd872e02adbd",
+      "result_hash": "4daa0448876dac58fd269b850bd69ff83f30a9c5d82c8177d0a818b01dc6eae1",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 567,
         "clue_length_histogram": {
-          "1": 56,
-          "18": 2,
-          "2": 44,
+          "1": 73,
+          "17": 2,
+          "2": 28,
           "21": 1,
           "27": 1,
-          "3": 8,
-          "4": 1,
-          "5": 2,
-          "8": 1
+          "3": 26,
+          "4": 2,
+          "9": 1
         },
         "colors": 1,
-        "geometric_slack": 792,
+        "geometric_slack": 742,
         "height": 21,
-        "mandatory_gaps": 68,
-        "short_blocks": 100,
-        "total_clue_length": 274,
-        "total_clues": 116,
+        "mandatory_gaps": 86,
+        "short_blocks": 101,
+        "total_clue_length": 306,
+        "total_clues": 134,
         "width": 27
       },
-      "trace_hash": "53dd080e8b2e71a232ae9209b3de96c60b8bd417ef633306702d8d1034d71b37"
+      "trace_hash": "392fcfbe78c4d286d7a2436360744b9e24780387fd979b7d2ee7bddec05aa76e"
     },
     "logic_binding": {
-      "matrix_hash": "6b466f109b54b3332c4ca72040bc8314fc36f97ddc57c8313bde839b23a20b4c"
+      "matrix_hash": "350121950b035bc30994593ab86056741ec5a5a52a5e78e09c91a5291547438e"
     },
     "rating": {
-      "analysis_result_hash": "4fcd62e56f2c518ee9afc16ec5593efd8f1f103fe364660568fadd872e02adbd",
+      "analysis_result_hash": "4daa0448876dac58fd269b850bd69ff83f30a9c5d82c8177d0a818b01dc6eae1",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "3e697e6ed6c9bfda3ceb2c7a4a8f99d2dedc2171f6ef1fd7b92f29a6880f89ac",
+      "rating_hash": "121ebd60d6130caa42b5d518e1a44145084cfbe7130b30a1d19bbd0dc109d182",
       "result": {
         "boundary_margin": [
-          401932697,
-          1507050160
+          23877853543,
+          108413725490
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            209,
-            690
+            517,
+            1470
           ],
           "demand": [
             8,
             5
           ],
           "fragmentation_workload": [
-            29,
-            336
+            309,
+            3130
           ],
           "geometry_workload": [
             467,
@@ -107,12 +106,12 @@
             10
           ],
           "search": [
-            8674,
-            13915
+            26693,
+            43860
           ],
           "search_peak": [
-            31913,
-            55660
+            1225,
+            2193
           ],
           "search_recurrence": [
             1,
@@ -123,11 +122,11 @@
             2
           ],
           "workload": [
-            6351311,
-            12454960
+            508245581,
+            889852740
           ]
         },
-        "display_score": "2.733298",
+        "display_score": "2.779752",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 3,
@@ -138,73 +137,73 @@
           "narrow_waves": 3,
           "pair_waves": 0,
           "peak_strain": [
-            31913,
-            41745
+            4900,
+            6579
           ],
-          "spans": 172,
+          "spans": 233,
           "strong_waves": 2,
           "wave_count": 19
         },
         "near_boundary": false,
         "score": [
-          4119217783,
-          1507050160
+          301363322927,
+          108413725490
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.733298",
+            "display_score": "2.779752",
             "level": 3,
             "score": [
-              4119217783,
-              1507050160
+              301363322927,
+              108413725490
             ]
           },
           "demand_minus20": {
-            "display_score": "2.413298",
+            "display_score": "2.459752",
             "level": 3,
             "score": [
-              18184808659,
-              7535250800
+              1333354653851,
+              542068627450
             ]
           },
           "demand_plus20": {
-            "display_score": "3.053298",
+            "display_score": "3.099752",
             "level": 4,
             "score": [
-              23007369171,
-              7535250800
+              1680278575419,
+              542068627450
             ]
           },
           "search_minus20": {
-            "display_score": "2.608627",
+            "display_score": "2.658033",
             "level": 3,
             "score": [
-              19656660019,
-              7535250800
+              8645019034663,
+              3252411764700
             ]
           },
           "search_plus20": {
-            "display_score": "2.857970",
+            "display_score": "2.901472",
             "level": 3,
             "score": [
-              21535517811,
-              7535250800
+              9436780340957,
+              3252411764700
             ]
           },
           "workload_minus20": {
-            "display_score": "2.631310",
+            "display_score": "2.665521",
             "level": 3,
             "score": [
-              215517177,
-              81904900
+              8669372168099,
+              3252411764700
             ]
           },
           "workload_plus20": {
-            "display_score": "2.835287",
+            "display_score": "2.893984",
             "level": 3,
             "score": [
-              10682298773,
-              3767625400
+              9412427207521,
+              3252411764700
             ]
           }
         },
@@ -216,40 +215,83 @@
           "adjacent_color_changes": 0,
           "cells": 567,
           "clue_length_histogram": {
-            "1": 56,
-            "18": 2,
-            "2": 44,
+            "1": 73,
+            "17": 2,
+            "2": 28,
             "21": 1,
             "27": 1,
-            "3": 8,
-            "4": 1,
-            "5": 2,
-            "8": 1
+            "3": 26,
+            "4": 2,
+            "9": 1
           },
           "colors": 1,
-          "geometric_slack": 792,
+          "geometric_slack": 742,
           "height": 21,
-          "mandatory_gaps": 68,
-          "short_blocks": 100,
-          "total_clue_length": 274,
-          "total_clues": 116,
+          "mandatory_gaps": 86,
+          "short_blocks": 101,
+          "total_clue_length": 306,
+          "total_clues": 134,
           "width": 27
         }
       },
       "source": {
-        "bytes": 4200,
+        "bytes": 4614,
         "definition_id": "pz-quipu",
-        "engine_logic_hash": "94c85d1f80676bceebfe83f44511eeb6a2cf5c40b9ad29f6f6de6b69d7f409ef",
+        "engine_logic_hash": "cd5bad8689c5284aa88be48c502fefa81c7c58342ae9cb23027bf6bc7893eb83",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "12949442996433de7e8e1345d5a4f46ee3a5e91610da536d9e9da6109e3796c3"
+        "runtime_revision": 3,
+        "sha256": "c91a58537cdceafaf8e28d07849637c49f2905a89bd5bc9729defb55785e8430"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-quipu",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-quipu",
+        "image": {
+          "bytes": 1839460,
+          "file": "game/art/content/pz-quipu.png",
+          "sha256": "242a50942c46e5bb381476ece4507e78dc20a847ae9a9f72184aec05190a5109"
+        },
+        "name": "Quipu",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-quipu",
+      "kind": "fact",
+      "revision": "77932db6e2015f6d6c6093a6402dfeaa0e1fcaaf888c2beda24ad3e7d541af59",
+      "sources": [
+        {
+          "claim": "Quechua-Begriff, Aufbau aus Haupt- und Nebenschnüren sowie zahlenmäßige Erfassung von Vieh durch die Inka",
+          "locator": "https://peru.info/es-pe/talento/blogperu/6/24/quipu--conoce-los-misterios-del-sistema-de-registro-incaico",
+          "title": "Quipu: conoce los misterios del sistema de registro incaico"
+        }
+      ],
+      "version": "e8a104b12a4554bb89c954c13e278bcf0e5694f70ba807d9bd598f1027aba6a9"
+    },
+    "player": {
+      "id": "pz-quipu",
+      "revision": "77932db6e2015f6d6c6093a6402dfeaa0e1fcaaf888c2beda24ad3e7d541af59",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-quipu.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie behält man den Überblick über eine Herde, wenn man zum Zählen nur Schnüre hat? Die Inka hielten solche Mengen mit einem Quipu fest. An einer Hauptschnur hingen weitere Fäden mit sorgfältig gesetzten Knoten. Ihre Anzahl und die Art, wie sie geknüpft waren, trugen Informationen. Das Wort Quipu bedeutet auf Quechua „Knoten“.",
+        "variables": []
+      },
+      "version": "e8a104b12a4554bb89c954c13e278bcf0e5694f70ba807d9bd598f1027aba6a9"
+    }
+  },
   "mode": "mono",
   "name": "Quipu",
   "reveal": {

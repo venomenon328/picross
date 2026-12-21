@@ -20,92 +20,92 @@
   },
   "category_id": "menschen-berufe",
   "definition": {
-    "bytes": 5653,
+    "bytes": 6156,
     "file": "game/data/content/pz-nikola-tesla.json",
-    "sha256": "7bc1ee65b5c623604afc188399f18fb2832d4931bd701780829cd64122353b7e"
+    "sha256": "a1ee8b69661d81493b6d9aff86e7fa0dbdce13dbccb457b0efa65dbaf3054585"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "434262aa40fd952036b7c161554a7340a7bf5e4fdabd2725c0a4c4c675731a20",
+      "analysis_hash": "e71d1a12ff119346db6431e92c6487d06a437ab27012cff34c8b27524e7da981",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 24,
+        "narrow_waves": 9,
         "pair_waves": 0,
         "peak_strain": [
-          28016,
-          33565
+          116480,
+          140481
         ],
-        "spans": 392,
+        "spans": 377,
         "strong_waves": 3,
-        "wave_count": 52
+        "wave_count": 37
       },
       "reason": null,
-      "result_hash": "0ee22091d6285155ea2491579b9411d5bf2ff7123b06cb10098a92e83f2bd70d",
+      "result_hash": "3a151677338fca3618c80491562ae72dc85b588eeadd27c02fc60441e6de4939",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 924,
         "clue_length_histogram": {
-          "1": 26,
-          "10": 4,
-          "11": 4,
-          "12": 3,
-          "13": 4,
-          "15": 1,
-          "16": 2,
+          "1": 37,
+          "10": 7,
+          "11": 2,
+          "12": 1,
+          "13": 2,
+          "14": 2,
+          "16": 1,
+          "17": 1,
           "18": 1,
           "19": 1,
-          "2": 24,
-          "23": 1,
+          "2": 22,
           "3": 19,
-          "4": 16,
-          "5": 7,
-          "6": 7,
-          "7": 8,
-          "8": 7,
-          "9": 9
+          "4": 22,
+          "5": 9,
+          "6": 13,
+          "7": 11,
+          "8": 9,
+          "9": 6
         },
         "colors": 1,
-        "geometric_slack": 1021,
+        "geometric_slack": 963,
         "height": 33,
-        "mandatory_gaps": 83,
-        "short_blocks": 50,
-        "total_clue_length": 744,
-        "total_clues": 144,
+        "mandatory_gaps": 105,
+        "short_blocks": 59,
+        "total_clue_length": 780,
+        "total_clues": 166,
         "width": 28
       },
-      "trace_hash": "70e61d371f8a6fa19abc0ce9ff768d0504436ce07b176c066317b47f45a258f4"
+      "trace_hash": "4fc650696277b4294dd094433eaf4c5b1462c4182ccd80e7e4f918151a23eef9"
     },
     "logic_binding": {
-      "matrix_hash": "41eaf464096f8bdbb4e02f8a6690173befbef7f3e1ce3299f920da068cf15c37"
+      "matrix_hash": "b7973b6798927aed29229c8bdced4584caccd9a0af80f6a75cdb4dcc1c7f0b36"
     },
     "rating": {
-      "analysis_result_hash": "0ee22091d6285155ea2491579b9411d5bf2ff7123b06cb10098a92e83f2bd70d",
+      "analysis_result_hash": "3a151677338fca3618c80491562ae72dc85b588eeadd27c02fc60441e6de4939",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "1a5e2b9fa008b9bf3a99fc1eac3525269d8096380c95f51a1c668fe0e56d7b8a",
+      "rating_hash": "a1f3499a63ea4f2e3389a66ef106629d5b95ee985759c36e964054df6bc04186",
       "result": {
         "boundary_margin": [
-          125941897663,
-          1195615374240
+          14438859656197,
+          161642727241380
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            143,
-            380
+            693,
+            1630
           ],
           "demand": [
             5,
             3
           ],
           "fragmentation_workload": [
-            1077,
-            9440
+            258,
+            2285
           ],
           "geometry_workload": [
             103,
@@ -116,27 +116,27 @@
             6
           ],
           "search": [
-            159637,
-            201390
+            955841,
+            1311156
           ],
           "search_peak": [
-            21012,
-            33565
+            29120,
+            46827
           ],
           "search_recurrence": [
-            1,
-            6
+            3,
+            28
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            38351469,
-            59368160
+            85515322,
+            123282605
           ]
         },
-        "display_score": "3.105336",
+        "display_score": "3.089326",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 4,
@@ -144,76 +144,76 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 24,
+          "narrow_waves": 9,
           "pair_waves": 0,
           "peak_strain": [
-            28016,
-            33565
+            116480,
+            140481
           ],
-          "spans": 392,
+          "spans": 377,
           "strong_waves": 3,
-          "wave_count": 52
+          "wave_count": 37
         },
-        "near_boundary": false,
+        "near_boundary": true,
         "score": [
-          3712788020383,
-          1195615374240
+          499367041380337,
+          161642727241380
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.105336",
+            "display_score": "3.089326",
             "level": 4,
             "score": [
-              3712788020383,
-              1195615374240
+              499367041380337,
+              161642727241380
             ]
           },
           "demand_minus20": {
-            "display_score": "2.772003",
+            "display_score": "2.755992",
             "level": 3,
             "score": [
-              1104749854101,
-              398538458080
+              445486132299877,
+              161642727241380
             ]
           },
           "demand_plus20": {
-            "display_score": "3.438670",
+            "display_score": "3.422659",
             "level": 4,
             "score": [
-              4111326478463,
-              1195615374240
+              553247950460797,
+              161642727241380
             ]
           },
           "search_minus20": {
-            "display_score": "2.946801",
+            "display_score": "2.943524",
             "level": 3,
             "score": [
-              5872068202041,
-              1992692290400
+              118949831922794,
+              40410681810345
             ]
           },
           "search_plus20": {
-            "display_score": "3.263872",
+            "display_score": "3.235127",
             "level": 4,
             "score": [
-              19511675597707,
-              5978076871200
+              87155792511583,
+              26940454540230
             ]
           },
           "workload_minus20": {
-            "display_score": "2.976138",
+            "display_score": "2.950595",
             "level": 3,
             "score": [
-              4447894966931,
-              1494519217800
+              2384711279369453,
+              808213636206900
             ]
           },
           "workload_plus20": {
-            "display_score": "3.234535",
+            "display_score": "3.228056",
             "level": 4,
             "score": [
-              9668150168053,
-              2989038435600
+              2608959134433917,
+              808213636206900
             ]
           }
         },
@@ -225,49 +225,93 @@
           "adjacent_color_changes": 0,
           "cells": 924,
           "clue_length_histogram": {
-            "1": 26,
-            "10": 4,
-            "11": 4,
-            "12": 3,
-            "13": 4,
-            "15": 1,
-            "16": 2,
+            "1": 37,
+            "10": 7,
+            "11": 2,
+            "12": 1,
+            "13": 2,
+            "14": 2,
+            "16": 1,
+            "17": 1,
             "18": 1,
             "19": 1,
-            "2": 24,
-            "23": 1,
+            "2": 22,
             "3": 19,
-            "4": 16,
-            "5": 7,
-            "6": 7,
-            "7": 8,
-            "8": 7,
-            "9": 9
+            "4": 22,
+            "5": 9,
+            "6": 13,
+            "7": 11,
+            "8": 9,
+            "9": 6
           },
           "colors": 1,
-          "geometric_slack": 1021,
+          "geometric_slack": 963,
           "height": 33,
-          "mandatory_gaps": 83,
-          "short_blocks": 50,
-          "total_clue_length": 744,
-          "total_clues": 144,
+          "mandatory_gaps": 105,
+          "short_blocks": 59,
+          "total_clue_length": 780,
+          "total_clues": 166,
           "width": 28
         }
       },
       "source": {
-        "bytes": 5653,
+        "bytes": 6156,
         "definition_id": "pz-nikola-tesla",
-        "engine_logic_hash": "434262aa40fd952036b7c161554a7340a7bf5e4fdabd2725c0a4c4c675731a20",
+        "engine_logic_hash": "e71d1a12ff119346db6431e92c6487d06a437ab27012cff34c8b27524e7da981",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "7bc1ee65b5c623604afc188399f18fb2832d4931bd701780829cd64122353b7e"
+        "runtime_revision": 2,
+        "sha256": "a1ee8b69661d81493b6d9aff86e7fa0dbdce13dbccb457b0efa65dbaf3054585"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-nikola-tesla",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-nikola-tesla",
+        "image": {
+          "bytes": 1405429,
+          "file": "game/art/content/pz-nikola-tesla.png",
+          "sha256": "b3a11f7b569efd481ff8564ae8264a45f2f9a7302837b1f3f4b980c003a193d9"
+        },
+        "name": "Nikola Tesla",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-nikola-tesla",
+      "kind": "fact",
+      "revision": "6ea3bb0a008694e770b3b1e18586e630692a12dc14bed788aab0a45335acf737",
+      "sources": [
+        {
+          "claim": "Stromstreit mit Edison und Spannungsänderung beim Wechselstrom durch Transformatoren",
+          "locator": "https://www.energy.gov/articles/war-currents-ac-vs-dc-power?xid=PS_smithsonian",
+          "title": "The War of the Currents: AC vs. DC Power | Department of Energy"
+        }
+      ],
+      "version": "a5f6d2e8375871a6f69c7e9ab5f9b94579d0a79447df662c386ad64f216b291e"
+    },
+    "player": {
+      "id": "pz-nikola-tesla",
+      "revision": "6ea3bb0a008694e770b3b1e18586e630692a12dc14bed788aab0a45335acf737",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-nikola-tesla.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Im sogenannten Stromkrieg stritten Nikola Tesla und Thomas Edison Ende des 19. Jahrhunderts darum, wie elektrische Energie zu den Menschen kommen sollte. Edison setzte auf Gleichstrom, der immer in dieselbe Richtung fließt. Tesla sah einen Vorteil im Wechselstrom. Der wechselt laufend die Richtung und seine Spannung lässt sich mit einem Transformator leicht verändern.",
+        "variables": []
+      },
+      "version": "a5f6d2e8375871a6f69c7e9ab5f9b94579d0a79447df662c386ad64f216b291e"
+    }
+  },
   "mode": "mono",
   "name": "Nikola Tesla",
   "reveal": {

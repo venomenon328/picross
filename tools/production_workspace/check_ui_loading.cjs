@@ -55,10 +55,10 @@ async function until(test, timeout = 10000) {
 }
 let active = 0, peak = 0, retries = 0, forceFailure = false, failOnce = mode === 'late', oldJob;
 let aborted = 0, metadataBusy = 0, imageBusy = 0;
-let holdDetail=false,releaseDetail=null;
+let holdDetail=false,releaseDetail=null,initialIdle=mode==='published';
 const fetched = [], hashes = [];
 const context = vm.createContext({
-  document, location: {hash: '#' + token, pathname: '/'}, history: {replaceState(){}},
+  document, confirm:()=>true, location: {hash: '#' + token, pathname: '/'}, history: {replaceState(){}},
   sessionStorage: {setItem(){}, getItem(){}},
   localStorage: {setItem(key,value){stored.set(key,value);}, getItem(key){return stored.get(key);}},
   navigator: {clipboard:{async writeText(value){copied=value;}}},
@@ -67,6 +67,10 @@ const context = vm.createContext({
   URL: {createObjectURL() { return 'blob:test-' + hashes.length; }, revokeObjectURL(){}},
   fetch: async (path, options) => {
     if(path.startsWith('/api/removal/')||path.startsWith('/api/inbox/'))options={...options,headers:{...options.headers,Origin:origin}};
+    if(initialIdle&&path==='/api/jobs'){
+      initialIdle=false;
+      return {ok:true,json:async()=>({snapshot:null,update:{state:'idle'}})};
+    }
     if(mode==='inbox'&&path==='/api/jobs')return new Promise(()=>{});
     if(path==='/api/inbox/start')starts++;
     if(mode==='inbox'&&path==='/api/inbox/start'){
@@ -101,6 +105,98 @@ const context = vm.createContext({
   }
 });
 const run = code => vm.runInContext(code, context);
+async function checkEditorialTransfer() {
+  const view=new Element('div'), calls=[];
+  let confirmed=false, prompts=0;
+  const ui=vm.createContext({...context,document:makeDocument(),view,structuredClone,
+    fetch:()=>new Promise(()=>{}),setTimeout:()=>({unref(){}}),
+    confirm:()=>{prompts++;return confirmed;},
+    send:(action,body)=>calls.push({action,...body})});
+  const read=code=>vm.runInContext(code,ui);
+  for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+  read('inboxAction=send;updatePrompt=()=>{}');
+  function show(commit,key='pz-note'){
+    const draft={kind:'fact',text:commit,sources:[{title:'Quelle',locator:'S. 1',claim:commit}],exception:null};
+    ui.value={puzzle_id:key,commit,facts:{state:'reveal_review',originals:{record:{info:{draft}}}}};
+    view.replaceChildren();
+    read('active={id:value.puzzle_id};listing={snapshot:value.commit};detail=value;editorialPanel(view,value)');
+  }
+  const field=label=>descendants(view).find(el=>el.tag==='label'&&el.textContent.startsWith(label)).children[0];
+  const click=text=>descendants(view).find(el=>el.tag==='button'&&el.textContent===text).onclick();
+  const save=()=>click('Fassung im Arbeitsbranch speichern');
+  show('A');
+  field('Spielertext').value='Entwurf A';field('Spielertext').oninput();
+  show('B');
+  field('Belegte Aussage').value='Nachtrag A';field('Belegte Aussage').oninput();
+  show('B','pz-other');show('B');
+  await save();
+  assert.equal(prompts,1);assert.equal(calls.length,0);
+  assert(descendants(view).some(el=>el.textContent?.includes('Ältere Eingabe')));
+  show('B');
+  assert.equal(field('Spielertext').value,'Entwurf A');
+  assert.equal(field('Belegte Aussage').value,'Nachtrag A');
+  confirmed=true;await save();
+  assert.equal(prompts,2);assert.equal(calls.length,1);
+  assert.equal(calls[0].action,'edit');assert.equal(calls[0].expected,'B');
+  assert.equal(calls[0].draft.text,'Entwurf A');
+  assert.equal(calls[0].draft.sources[0].claim,'Nachtrag A');
+  show('A');field('Spielertext').oninput();show('B');
+  click('Eingaben verwerfen');
+  click('Rückgängig');
+  assert.equal(field('Belegte Aussage').value,'A');
+  assert.equal(descendants(view).find(el=>el.textContent==='Rückgängig').hidden,true);
+  click('Eingaben verwerfen');
+  field('Spielertext').value='Neu auf B';field('Spielertext').oninput();
+  await save();
+  assert.equal(prompts,2);assert.equal(calls[1].draft.sources[0].claim,'B');
+}
+
+async function checkEditorialPublication(source,value) {
+  for(const edited of [true,false]){
+    const doc=makeDocument(),get=id=>doc.getElementById(id),calls=[],questions=[];
+    const ui=vm.createContext({...context,document:doc,structuredClone,source,value,
+      fetch:()=>new Promise(()=>{}),setTimeout:()=>({unref(){}}),
+      confirm:text=>{questions.push(text);return questions.length===2;}});
+    const read=code=>vm.runInContext(code,ui);
+    for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+    const id=value.puzzle_id,head='c'.repeat(40);
+    const job={...source.jobs.find(j=>j.commit===value.commit),id:'new',source:'remote',ref:'content/pw/'+id,commit:head};
+    const next={...source,snapshot:'new',remote_confirmed:true,jobs:[job],motifs:[{...source.motifs[0],current_job:job.id}]};
+    const order={puzzle_id:id,request_id:'edit',phase:'info',step:'edit',brief:'Apfel'};
+    const state={orders:[order],drafts:{}};
+    read('installListing(source)');
+    await read('open(source.jobs.find(j=>j.commit===value.commit).id,false,value)');
+    ui.fetch=async(path,options)=>{
+      calls.push(path);
+      const data={'/api/inbox/edit':state,'/api/jobs':next,'/api/jobs/new':{...value,commit:head},
+        '/api/inbox/acknowledge':{...state,orders:[]}};
+      if(path==='/api/inbox/edit')order.edit=JSON.parse(options.body).draft;
+      return {ok:true,json:async()=>data[path]};
+    };
+    if(edited)read("remember('selection','B');remember('grid',{width:'17'});remember('parameters','Stern')");
+    const fields=descendants(get('view'));
+    const text=fields.find(el=>el.tag==='label'&&el.textContent?.startsWith('Spielertext')).children[0];
+    text.value='Neuer Text';text.oninput();get('view').oninput();
+    await fields.find(el=>el.textContent==='Fassung im Arbeitsbranch speichern').onclick();
+    assert.equal(order.edit.text,'Neuer Text');
+    assert.equal(read('pendingNotes.size'),0);
+    ui.done={...state,orders:[{...order,step:'done',result:{head}}]};
+    read('showInbox(done)');
+    if(edited){
+      assert.deepEqual(calls,['/api/inbox/edit']);
+      await get('copyOrder').onclick();
+      for(const loss of ['Variante B','Breite 17','Stern'])assert.ok(questions[0].includes(loss));
+      assert.equal(read('intent.selection+intent.grid.width+intent.parameters'),'B17Stern');
+      assert.deepEqual(calls,['/api/inbox/edit']);
+      await get('copyOrder').onclick();
+    }
+    await until(()=>!read('loadingResult'));
+    assert.equal(questions.length,edited?2:0);
+    assert.equal(read('detail.commit'),head);
+    assert.deepEqual(calls,['/api/inbox/edit','/api/jobs','/api/jobs/new','/api/inbox/acknowledge']);
+  }
+}
+
 async function checkReceiptCompletion() {
   // PW-FINAL-UI-A-B01: actual UI and request/inboxAction paths, only transport
   // responses are synthetic. Each ordering has a fresh DOM and no live writes.
@@ -373,12 +469,12 @@ async function checkReceiptCompletion() {
     context.navigator.clipboard.writeText=async text=>{copied=text;};
     await get('copyOrder').onclick();
     assert.equal(copied,saved);
-    assert.equal(starts,2,'re-copy uses persisted bytes without activating again');
+    assert.equal(starts,1,'re-copy uses persisted bytes without activating again');
     run("personal.executors[1]='Codex';personal.workroot='E:/Unsent';updatePrompt()");
     assert.equal(get('orderText').value,saved,'unsent settings cannot reformulate a bound receipt');
     assert.equal(get('orderExecution').hidden,true);
     await get('copyOrder').onclick();
-    assert.equal(copied,saved);assert.equal(starts,2);
+    assert.equal(copied,saved);assert.equal(starts,1);
     assert.equal(get('jobs').value,'pz-fuchs');
     const first=run('currentOrder().puzzle_id');
     const originalId=run('currentOrder().request_id');
@@ -397,6 +493,42 @@ async function checkReceiptCompletion() {
     reload("chooseMotif('pz-zweiter')");assert.equal(reload('selectedId()'),'pz-zweiter');
     reload("chooseMotif('pz-fuchs')");assert.equal(get('orderText').value,saved);
     assert.equal(descendants(get('view')).filter(e=>e.id==='copyOrder').length,1);
+    reloaded.confirm=()=>true;
+    const original=reloaded.state,requests=[];
+    reloaded.fetch=async path=>{
+      requests.push(path);
+      return new Response('{"error":"Antwort verloren"}',{status:503});
+    };
+    const generation='11111111-1111-4111-8111-111111111111';
+    for(const action of ['receiptCancel','receiptRetry']){
+      const state={...original,generations:{[first]:generation},
+        orders:original.orders.map(o=>({...o,paused:true}))};
+      reloaded.state=state;
+      reload('showInbox(state)');
+      await get(action).onclick();
+      for(const step of ['scan','done']){
+        reloaded.conflict={...state,generations:{[first]:'22222222-2222-4222-8222-222222222222'},
+          orders:state.orders.map(o=>o.puzzle_id===first?{...o,step,result:step==='done'?{head:'b'.repeat(40)}:null}:o)};
+        reload('showInbox(conflict)');
+        assert.match(get('receiptState').textContent,/unklar/);
+        assert.equal(get('copyOrder').hidden,true);
+        assert.equal(get('orderText').value,'');
+        assert.equal(reload('currentOrder().request_id'),originalId);
+        assert.equal(reload('currentOrder().result'),state.orders.find(o=>o.puzzle_id===first).result);
+      }
+      reload('showInbox(state)');
+      assert.equal(get('receiptCheck').hidden,true);
+    }
+    assert.deepEqual(requests,['/api/inbox/cancel','/api/inbox/retry']);
+    reloaded.state=original;reload('showInbox(state)');
+    await get('receiptCancel').onclick();
+    assert.match(get('receiptState').textContent,/unklar/);
+    assert.equal(get('copyOrder').hidden,true);
+    reload("showInbox({...state,orders:[]});showInbox({...state,orders:state.orders.map(o=>({...o,request_id:'foreign'}))})");
+    assert.equal(reload('currentOrder().request_id'),originalId);
+    assert.equal(get('receiptCheck').hidden,false);
+    reload('showInbox(state)');
+    assert.equal(get('receiptCheck').hidden,true);
     let releasePoll;
     reloaded.fetch=()=>new Promise(resolve=>{releasePoll=resolve;});
     const late=reload('pollInbox()');
@@ -409,7 +541,7 @@ async function checkReceiptCompletion() {
     get('executor').value='Codex';get('executor').onchange();
     assert.match(get('orderText').value,/Noch unveröffentlichte Produktions-ID: pz-fuchs\./);
     assert.doesNotMatch(get('orderText').value,/Korrekturverbrauch klären|externe Originale/);
-    assert.equal(starts,2);
+    assert.equal(starts,1);
     get('executor').value='ChatGPT';get('executor').onchange();
     await get('copyOrder').onclick();
     assert.equal(reload('selectedId()'),first);
@@ -461,10 +593,37 @@ async function checkReceiptCompletion() {
       await until(()=>get('load').hidden===false);
     }
     const adopt=()=>get('load').onclick();
+    await until(()=>fields().some(el=>el.dataset.choice==='motif-b'&&!el.disabled));
+    const multi=run('JSON.stringify(detail.facts.originals.record)');
+    const offer=JSON.parse(multi);
+    const motifs=offer.assets.filter(a=>a.role==='motif');
+    assert.deepEqual(motifs.map(a=>a.id),['motif-a','motif-b','motif-c']);
+    assert.equal(new Set(motifs.map(a=>a.file.sha256)).size,3);
+    assert.equal(offer.selected.motif,null);
+    assert.deepEqual(offer.parameters.approved,[]);
+    assert.equal(offer.parameters.proposed.length,1);
+    assert.equal(offer.parameters.proposed[0].format,'picross-raster-parameters-v2');
+    assert.equal(chooseMotif().disabled,true);
+    assert.match(words(get('view')),/Offene Ecke bei motif-a/);
+    assert.match(words(get('view')),/Offene Ecke bei motif-c/);
+    assert.equal(get('copyOrder').disabled,true);
+    fields().find(el=>el.dataset.choice==='motif-b').onclick();
+    for(const name of ['Codex','ChatGPT']){
+      executor(name);
+      await get('copyOrder').onclick();
+      assert.equal(copied,prompt());
+      assert.match(copied,/Motivvorlage motif-b und parameters\.proposed, Eintrag 1 .*per Raster-Sweep/);
+      assert.ok(copied.includes('/blob/'+run('detail.commit')+'/'));
+      assert.equal(run('JSON.stringify(detail.facts.originals.record)'),multi);
+    }
+    await search();
+    assert.match(prompt(),/Motivvorlage motif-b/);
+    await adopt();
     await ready();
+    assert.equal(run('intent.selection'),undefined);
     assert.equal(get('executor').value,'ChatGPT');
     assert.equal(get('workrootField').hidden,true);
-    assert.equal(get('merge').checked,false);
+    assert.equal(JSON.parse(stored.get('pw-options')).merge,false);
     executor('Codex');
     assert.equal(get('copyOrder').disabled,true,'executor cannot replace motif choice');
     assert.equal(get('workrootField').hidden,false);
@@ -502,6 +661,9 @@ async function checkReceiptCompletion() {
     const correction=get('correctionBase');correction.value='motif-a';correction.onchange();
     const feedback=get('correctionFeedback');feedback.value='Kontur {A} ergänzen';feedback.oninput();
     assert.match(prompt(),/Kontur \{A\} ergänzen/);
+    assert.match(prompt(),/Korrektur von motif-a ·/);
+    assert.match(get('selectionStatus').textContent,/Korrekturgrundlage: motif-a ·/);
+    assert.match(correction.children.find(option=>option.value==='motif-a').textContent,/^motif-a · /);
     await until(()=>run('readyImages.has("reveal-a")'));
     correction.value='reveal-a';correction.onchange();
     assert.equal(get('executor').value,'ChatGPT','reveal correction uses step 1 preference from motif_review');
@@ -585,7 +747,7 @@ async function checkReceiptCompletion() {
     chooseMotif().onclick();
     await search();
     assert.match(prompt(),/parameters\.proposed.*Eintrag 1/);
-    adopt();
+    await adopt();
     await ready();
     assert.equal(run('intent.selection'),undefined);
     assert.equal(get('copyOrder').disabled,true);
@@ -621,7 +783,7 @@ async function checkReceiptCompletion() {
     holdDetail=true;releaseDetail=null;
     const stale=run('open(active.id)');
     await until(()=>releaseDetail!==null);
-    adopt();
+    await adopt();
     await ready();
     releaseDetail();await stale;
     assert.notEqual(run('detail.commit'),oldPrompt.match(/blob\/([a-f0-9]{40})/)[1]);
@@ -631,7 +793,7 @@ async function checkReceiptCompletion() {
     assert.match(selector().children[1].textContent,/Alternative 1.*Breite exakt 19/);
     chooseMotif().onclick();
     assert.equal(get('copyOrder').disabled,true,'reordering never transfers old parameter choice');
-    await search();adopt();
+    await search();await adopt();
     await until(()=>run('detail?.facts.originals.record.parameters.proposed.length===0&&readyImages.has("motif-a")'));
     assert.equal(chooseMotif(),undefined,'a motif without parameters is a correction draft');
     assert.equal(selector(),undefined);
@@ -645,7 +807,7 @@ async function checkReceiptCompletion() {
     read(readFileSync(__dirname+'/ui/workflow.js','utf8'));
     read(readFileSync(__dirname+'/ui/app.js','utf8'));
     read('$("view").replaceChildren();workflow($("view"),bound)');
-    assert.equal(get('merge').checked,false);
+    assert.equal(JSON.parse(stored.get('pw-options')).merge,false);
     assert.equal(get('executor').value,'Codex');
     assert.equal(get('workroot').value,'E:/Synthetic');
     get('nextActionMode').value='rework';get('nextActionMode').onchange();
@@ -662,17 +824,18 @@ async function checkReceiptCompletion() {
     assert.equal(run('currentMotif().versions[0].source_label'),'Remote');
     await assert.rejects(run('removalPost("preview",{job_id:active.puzzle_id,snapshot:listing.snapshot})'));
     await run(`open(${JSON.stringify(target.id)})`);
-    const removeButton=()=>descendants(document.getElementById('view')).find(e=>e.textContent==='Produktion entfernen');
+    const removeButton=()=>descendants(document.getElementById('view')).findLast(e=>e.textContent==='Produktion entfernen');
     assert.equal(removeButton().disabled,true,'automatic remote opening is no explicit removal source');
     run('intent.feedback="unsent old source"');
     document.getElementById('jobSource').value=target.id;
     document.getElementById('jobSource').onchange();
     await until(()=>run('detail!==null&&remoteExplicit'));
-    assert.equal(run('intent.feedback'),undefined,'explicit source switch discards old intentions');
+    assert.equal(run('intent.feedback'),'unsent old source','explicit same source preserves inputs');
     assert.equal(removeButton().disabled,false);
     await run('previewRemoval({job_id:active.id,snapshot:listing.snapshot})');
     const nodes=()=>descendants(document.getElementById('removalBody'));
     assert(nodes().some(e=>e.textContent==='r01, r02'));
+    assert(nodes().some(e=>e.textContent?.includes('unsent old source')));
     assert(nodes().some(e=>e.textContent==='refs/heads/content/pw/pz-workspace-test'));
     const input=nodes().find(e=>e.id==='removalConfirmation');
     const button=nodes().find(e=>e.textContent==='Remote-Branch jetzt entfernen');
@@ -681,6 +844,7 @@ async function checkReceiptCompletion() {
     input.value=target.ref;input.oninput();assert.equal(button.disabled,false);
     await button.onclick();
     assert(nodes().some(e=>e.textContent==='Remote-Branch entfernt'));
+    assert.equal(run('intent.feedback'),undefined);
     const optional=nodes().find(e=>e.type==='checkbox');assert.equal(optional.checked,false);
     assert(nodes().find(e=>e.textContent==='Lokale Bereinigung vorprüfen').disabled);
     assert(nodes().some(e=>e.textContent?.includes('offene Lieferungen bleiben in der aktiven Auswahl sichtbar')));
@@ -692,6 +856,10 @@ async function checkReceiptCompletion() {
   }
   if(mode==='published'){
     await until(()=>run('detail!==null'));
+    const sample=structuredClone(run('detail'));
+    sample.assets=[];
+    sample.facts.originals.record.info={draft:{text:'Alt',kind:'fact',sources:[]}};
+    await checkEditorialPublication(run('listing'),sample);
     const first=run('active.id'),second=run('listing.jobs.find(j=>j.revision==="r02").id');
     assert.equal(document.getElementById('jobs').children.length,1);
     const labels=document.getElementById('jobs').children.map(el=>el.textContent);
@@ -728,7 +896,7 @@ async function checkReceiptCompletion() {
     await until(()=>document.getElementById('load').hidden===false);
     assert.equal(input('Breite').value,'21','refresh retains active intent');
     assert.equal(run('intent.findings.first.treatment'),'Eigener Text');
-    document.getElementById('load').onclick();
+    await document.getElementById('load').onclick();
     await until(()=>run('detail!==null'));
     assert.equal(input('Breite').value,'27','explicit snapshot load opens current handoff and resets intent');
     assert.equal(run('intent.findings'),undefined);
@@ -743,12 +911,27 @@ async function checkReceiptCompletion() {
     assert.equal(input('Breite').value,'27','late old detail cannot replace source values');
     run('newDraft()');input('Was soll dein Rätsel zeigen?').value='Local draft';input('Was soll dein Rätsel zeigen?').oninput();
     input('Breite').value='33';input('Breite').oninput();
+    const mode=input('Farbmodus'),count=input('Vordergrundfarben');
+    mode.value='color';mode.onchange();count.value='3';count.oninput();
+    mode.value='mono';mode.onchange();
+    assert.equal(count.value,'');
+    assert.doesNotMatch(document.getElementById('orderText').value,/Vordergrundfarben/);
+    mode.value='color';mode.onchange();
+    assert.equal(count.value,'');
+    fields().find(el=>el.textContent==='3 wieder einsetzen').onclick();
+    assert.equal(count.value,'3');
     const draftId=run('draft.id');
     await run('open(listing.jobs[0].id)');
     assert.equal(input('Breite').value,'18','local draft never overlays published values');
     run(`newDraft(${JSON.stringify(draftId)})`);assert.equal(input('Breite').value,'33');
     descendants(document.getElementById('draftList')).find(el=>el.textContent==='Entwurf verwerfen').onclick();
-    await until(()=>run('detail!==null'));
+    assert.equal(run('drafts.length'),0);
+    document.getElementById('undoDraft').onclick();
+    assert.equal(input('Breite').value,'33');
+    assert.equal(run('drafts.length'),1);
+    assert.equal(document.getElementById('undoDraft').onclick,null);
+    descendants(document.getElementById('draftList')).find(el=>el.textContent==='Entwurf verwerfen').onclick();
+    await run('chooseMotif(listing.motifs[0].puzzle_id)');
     assert.equal(run('drafts.length'),0);
     assert.equal(input('Breite').value,'27');
     run('detail.facts.published={...detail.facts.published,proposed:{free:"Original survives"},approved:[]}');
@@ -924,6 +1107,7 @@ async function checkReceiptCompletion() {
     assert.equal(run('drafts.length'),1);
     run('dispose()');
     await checkReceiptCompletion();
+    await checkEditorialTransfer();
     console.log('PW-FINAL-UI-A-B01: both receipt/FINAL orderings, external completion, unrelated selection, draft and stale source response passed.');
     console.log('PW-FINAL-UI-A: source status, closed/active/remainder navigation, draft, pending snapshot and last receipt passed.');
     console.log('PW-DONE controller: bound inputs, passive refresh, explicit next/empty adoption, offline status, late detail and separate stored drafts passed.');

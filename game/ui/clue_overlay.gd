@@ -1,7 +1,6 @@
 extends RefCounted
 const Typography = preload("res://ui/clue_typography.gd")
 ## HF: measured text on existing book paper and tiled SL-65 frame strokes.
-const TITLE: String = "Vollständiger Hinweis"
 const TITLE_SOURCE = preload("res://art/book/Fraunces.ttf")
 const PAPER = preload("res://art/book/bp2-a-inventarband.png")
 const FRAME = preload("res://art/book/frame-preview.png")
@@ -33,7 +32,7 @@ static func measure(board: Control, entries: Array) -> Dictionary:
 	var title_fs: int = roundi(13 * u)
 	var padding: float = 28 * u # outside the frame's safe inset (22 * UI)
 	var gap: float = 10 * u
-	var title_ink: Rect2 = ink(title_font(), TITLE, title_fs).grow(0.5)
+	var title_ink: Rect2 = ink(title_font(), board.clue_title, title_fs).grow(0.5)
 	var max_width: float = minf(520 * u, board.size.x - board.view.viewport.position.x - 24 * u)
 	max_width = maxf(title_ink.size.x + 2 * padding, max_width)
 	var wrap_width: float = max_width - 2 * padding
@@ -71,7 +70,7 @@ static func measure(board: Control, entries: Array) -> Dictionary:
 	# The board already excludes title, sidebar, warnings and protected paper.
 	origin = origin.min(board.size - Vector2.ONE * 8 * u - extent).max(Vector2.ONE * 8 * u)
 	return {"rect": Rect2(origin, extent), "positions": positions, "boxes": boxes,
-		"title_baseline": Vector2(padding, padding) - title_ink.position,
+		"title": board.clue_title, "title_baseline": Vector2(padding, padding) - title_ink.position,
 		"title_box": Rect2(Vector2(padding, padding), title_ink.size),
 		"font_size": fs, "title_size": title_fs, "rows": rows.size(), "padding": padding}
 

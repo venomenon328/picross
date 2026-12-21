@@ -1,0 +1,360 @@
+{
+  "added": {
+    "added_at": "2026-12-20T02:36:45Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T02:36:45Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1395454,
+      "file": "game/art/backgrounds/pz-jerk-grill.png",
+      "sha256": "35d507beedc5625c3fe179690ec5abd0cad51415e679e3e68f8c029fc4d76779"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "haushalt-alltag",
+  "definition": {
+    "bytes": 4130,
+    "file": "game/data/content/pz-jerk-grill.json",
+    "sha256": "9b3bfe088ce8962827fd92f364f90e4f26d2161facb0a10f89fe8cc6200be1b7"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "2f26c9f26d256828ec88e04b00d59177fec8469bc641c8a74b69406f930a97ca",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 4,
+        "pair_waves": 0,
+        "peak_strain": [
+          1161,
+          1694
+        ],
+        "spans": 251,
+        "strong_waves": 1,
+        "wave_count": 25
+      },
+      "reason": null,
+      "result_hash": "453900f0e1432155a1231e7f192f2afdeae1750ac690b8cb1c9242ddacf52a92",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 500,
+        "clue_length_histogram": {
+          "1": 16,
+          "10": 1,
+          "11": 1,
+          "14": 2,
+          "18": 1,
+          "19": 2,
+          "2": 41,
+          "21": 2,
+          "25": 1,
+          "3": 24,
+          "4": 6,
+          "5": 3,
+          "6": 6,
+          "7": 5,
+          "8": 5,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 417,
+        "height": 20,
+        "mandatory_gaps": 73,
+        "short_blocks": 57,
+        "total_clue_length": 510,
+        "total_clues": 118,
+        "width": 25
+      },
+      "trace_hash": "65ac78797f7f339939263fe860565c358b2cb540f719bfcfee52d3090984ebbd"
+    },
+    "logic_binding": {
+      "matrix_hash": "1acbef7f5599dc41c0cc548286b1460ba50c03cf939b8c977732d50338e30b97"
+    },
+    "rating": {
+      "analysis_result_hash": "453900f0e1432155a1231e7f192f2afdeae1750ac690b8cb1c9242ddacf52a92",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "957294cf573db9688b33a9f78920f969df1cb246ab5424f01e8964d14a9a6163",
+      "result": {
+        "boundary_margin": [
+          2252050931,
+          5611625712
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            429,
+            1390
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            339,
+            3310
+          ],
+          "geometry_workload": [
+            1,
+            9
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            7813,
+            13552
+          ],
+          "search_peak": [
+            3483,
+            6776
+          ],
+          "search_recurrence": [
+            1,
+            16
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            216217,
+            414081
+          ]
+        },
+        "display_score": "2.598681",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 4,
+          "pair_waves": 0,
+          "peak_strain": [
+            1161,
+            1694
+          ],
+          "spans": 251,
+          "strong_waves": 1,
+          "wave_count": 25
+        },
+        "near_boundary": false,
+        "score": [
+          14582826205,
+          5611625712
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.598681",
+            "level": 3,
+            "score": [
+              14582826205,
+              5611625712
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.298681",
+            "level": 3,
+            "score": [
+              64496692457,
+              28058128560
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.898681",
+            "level": 3,
+            "score": [
+              81331569593,
+              28058128560
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.483377",
+            "level": 3,
+            "score": [
+              17419729043,
+              7014532140
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.713985",
+            "level": 3,
+            "score": [
+              38074672939,
+              14029064280
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.494249",
+            "level": 3,
+            "score": [
+              69983958241,
+              28058128560
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.703113",
+            "level": 3,
+            "score": [
+              25281434603,
+              9352709520
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 500,
+          "clue_length_histogram": {
+            "1": 16,
+            "10": 1,
+            "11": 1,
+            "14": 2,
+            "18": 1,
+            "19": 2,
+            "2": 41,
+            "21": 2,
+            "25": 1,
+            "3": 24,
+            "4": 6,
+            "5": 3,
+            "6": 6,
+            "7": 5,
+            "8": 5,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 417,
+          "height": 20,
+          "mandatory_gaps": 73,
+          "short_blocks": 57,
+          "total_clue_length": 510,
+          "total_clues": 118,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 4130,
+        "definition_id": "pz-jerk-grill",
+        "engine_logic_hash": "2f26c9f26d256828ec88e04b00d59177fec8469bc641c8a74b69406f930a97ca",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "9b3bfe088ce8962827fd92f364f90e4f26d2161facb0a10f89fe8cc6200be1b7"
+      }
+    },
+    "rating_revision": 2
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-jerk-grill",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-jerk-grill",
+        "image": {
+          "bytes": 1902145,
+          "file": "game/art/content/pz-jerk-grill.png",
+          "sha256": "da44ee28837ca3d3384e98fb2a3361e3bb492a2975962a16f326b1ac0699fd56"
+        },
+        "name": "Jerk-Grill",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-jerk-grill",
+      "kind": "fact",
+      "revision": "a5563651efcc5b2c598e40f6d1cef6a93c0ca238104facab9d46867a43e5f19e",
+      "sources": [
+        {
+          "claim": "Jerk bezeichnet Würzmischung bzw. Marinade und Zubereitungsstil. Umgenutzte Metallfässer (jerk pans) werden mit Holzkohle befeuert. Piment, Thymian und Scotch-Bonnet-Chilis gehören zur Würzung, Pimentholz wird zum Garen verwendet.",
+          "locator": "https://www.visitjamaica.com/blog/post/the-secret-to-true-jamaican-jerk/",
+          "title": "Jamaica Tourism Board – The Secret to True Jamaican Jerk (2018)"
+        },
+        {
+          "claim": "Metallfässer werden für die Zubereitung von Jerk-Fleisch umgebaut. Traditionell wird Fleisch langsam über heißem Pimentholz gegart.",
+          "locator": "https://jis.gov.jm/media/JA-Traditional-Utensils07-08-14.pdf",
+          "title": "Jamaica Information Service – Jamaica’s Culinary Roots (2014), Barbacoa – The Barbecue / Jerk"
+        },
+        {
+          "claim": "Piment, Thymian und Scotch-Bonnet gehören zur Jerk-Marinade. Pimentholz liefert das charakteristische Raucharoma.",
+          "locator": "https://www.visitjamaica.com/discover-jamaica/cuisine/iconic-meals/",
+          "title": "Jamaica Tourism Board – Iconic Jamaican Meals"
+        }
+      ],
+      "version": "18a81de86d1036282ac10c6b187935aec52becd853c98faa99ce45bd962ec6a1"
+    },
+    "player": {
+      "id": "pz-jerk-grill",
+      "revision": "a5563651efcc5b2c598e40f6d1cef6a93c0ca238104facab9d46867a43e5f19e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-jerk-grill.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf Jamaika werden ausgediente Metallfässer oft zu Holzkohlegrills umgebaut, die dort Jerk-Pans heißen. Jerk bezeichnet sowohl eine Art des Garens als auch die Gewürzmischung. Zu ihr gehören unter anderem Piment, Thymian und die scharfen Scotch-Bonnet-Chilis. Für das traditionelle Raucharoma spielt der Pimentbaum eine doppelte Rolle. Seine Beeren würzen das Fleisch, sein Holz sorgt beim Garen für den charakteristischen Duft.",
+        "variables": []
+      },
+      "version": "18a81de86d1036282ac10c6b187935aec52becd853c98faa99ce45bd962ec6a1"
+    }
+  },
+  "mode": "mono",
+  "name": "Jerk-Grill",
+  "reveal": {
+    "asset": {
+      "bytes": 1902145,
+      "file": "game/art/content/pz-jerk-grill.png",
+      "sha256": "da44ee28837ca3d3384e98fb2a3361e3bb492a2975962a16f326b1ac0699fd56"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24626,
+            "file": "game/art/catalog/pz-jerk-grill-ui100.png",
+            "sha256": "20e5eec63c2906736a234b3608e05ae70469be738d541bc816fd922aa4659dde"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 36424,
+            "file": "game/art/catalog/pz-jerk-grill-ui125.png",
+            "sha256": "c0751440b5ea048f20666791a4baa01435e2bbb2bf51d77a4c28253c9867d0ab"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-jerk-grill",
+  "visible": true
+}

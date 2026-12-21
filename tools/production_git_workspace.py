@@ -25,7 +25,7 @@ GIT_PATH_OVERRIDES = frozenset({
 })
 CARDS = tuple(f'docs/production/cards/{name}.md' for name in
               ('GEMEINSAM', 'SCHRITT_1', 'SCHRITT_2', 'SCHRITT_3', 'SCHRITT_4', 'SCHRITT_5'))  # #1054
-NORMS = ('AGENTS.md', *CARDS, *authoring_rulebook.PATHS, 'docs/tools/PW_B_CONTRACT.md',
+NORMS = ('AGENTS.md', *CARDS, *authoring_rulebook.PATHS, 'docs/tools/MOTIF_INFO.md', 'docs/tools/PW_B_CONTRACT.md',
          'docs/tools/PRODUCTION_GIT_WORKSPACE.md', 'docs/production/ZA1_ADAPTER.md',
          'docs/production/PUZZLE_INTEGRATION.md', 'docs/production/PUZZLE_PRODUCTION.md',
          'docs/production/PAIRED_LINES.md', 'docs/production/FIXED_RASTER.md',
@@ -136,7 +136,7 @@ def profile(db, commit, job, role):
     if role == 'tools':
         # Imports and method freezes resolve relative to the trusted modules.
         return names | {'tools/*.py', 'tools/puzzle_production/', 'tools/production_workspace/',
-                        'content/difficulty-method.json', 'content/categories.json'}
+                        'content/difficulty-method.json', 'content/categories.json', 'game/book/paper.png'}
     names.update((*registration.SHARED, current.INDEX, current.path(job), '.gitattributes', '.gitignore'))
     source = GitSource(db)
     index = index_value(source.read(commit, current.INDEX, 8 * current.LIMIT))
@@ -316,8 +316,12 @@ def inbox_job_leaf(base, db, job, parent):
     return min(candidates)[1] if candidates else canonical.name
 
 
+class PreparationBasisChanged(ValueError):
+    """Main advanced at a checked remote preparation boundary."""
+
+
 def prepare(root, job, tools_commit, main, expected, *, integration=None, integration_head=None,
-            originals=False, repository=REPO, inbox=False, abandoned=None):
+            originals=False, repository=REPO, inbox=False, abandoned=None, remote_basis=None):
     current.path(job)
     require(not GIT_PATH_OVERRIDES.intersection(os.environ),
             'Git workspace overrides are active; clear the Git path overrides and retry')
@@ -331,14 +335,20 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
                 'Expected separate content integration branch')
     base, db = store_for(root, repository)
     with job_writer(db, job):
+        recovering = False
+
         def check_refs():
-            require(transport.remote_head(db, 'refs/heads/main') == main and
-                    transport.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
+            observed_main = transport.remote_head(db, 'refs/heads/main')
+            require(transport.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
                     'Main or work ref changed; refresh pinned commits')
             if integration:
                 git(db, 'check-ref-format', 'refs/heads/' + integration)
                 require(transport.remote_head(db, 'refs/heads/' + integration) == integration_head,
                         'Integration ref changed; bind its actual head')
+            if remote_basis is not None and not recovering:
+                remote_basis(main, observed_main)
+            else:
+                require(observed_main == main, 'Main or work ref changed; refresh pinned commits')
         check_refs()
         transport.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE,
                       *sorted({main, tools_commit, expected or main, integration_head or main}))
@@ -371,6 +381,7 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
             state = gitdir(data)
             if io.safe(state, publication.JOURNAL).exists():
                 require(not inbox, 'Open Inbox publication; retry its original activated order')
+                recovering = True
                 publication.recover(data, job, expected, main, check_refs)
             head = git(data, 'rev-parse', 'HEAD')
             pending = io.safe(state, RESUME_JOURNAL).exists()
@@ -396,6 +407,8 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         check_refs()
         with writer(io.safe(db, 'tools-' + tools_commit + '.lock'), wait=True):
             toolbox = open_tree(base, db, 'tools-' + tools_commit, tools_commit, job, 'tools')
+        if remote_basis is not None:
+            check_refs()
         result = {'store': str(db), 'tools': str(toolbox), 'tool_commit': tools_commit, 'job': str(data),
                   'data_commit': expected or main, 'main': main, 'temporary': str(io.safe(base, 'tmp'))}
         if integration:

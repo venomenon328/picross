@@ -11,75 +11,74 @@
   },
   "background": {
     "asset": {
-      "bytes": 939774,
+      "bytes": 1874143,
       "file": "game/art/backgrounds/pz-b6f94e528b48444985d0561cb48a5bc7.png",
-      "sha256": "11d43f7b4b04cfe0c92aebc3b565ae6be9886fda4968a2254e58bc719dd667d4"
+      "sha256": "ecc093258f26e8787f8890945fcfb655783e709f62637275fc641738bd7753f4"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "mythen-fantasie",
   "definition": {
-    "bytes": 1540,
+    "bytes": 1519,
     "file": "game/data/content/ankh_001.json",
-    "sha256": "bae9cfbd83535ecf0475de8964db496ef4ab2b48308a19a1f1c517b6ab9eb60d"
+    "sha256": "ffbf4b6ed3cd8fa226ea443b308b4572acc07117d9b120455dcfc926cc9219c8"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "8383b59f095a844529219981e8cb4e8a2a5f8a4d604f0c230694615063981fad",
+      "analysis_hash": "b9ca92aacef72e1b4ace324e57a8c93a05674bb6d4ba445245694e1f7d351f67",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 2,
+        "max_line_family": 1,
         "max_pair_cost": 0,
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          145,
-          378
+          29,
+          76
         ],
-        "spans": 49,
-        "strong_waves": 1,
-        "wave_count": 11
+        "spans": 43,
+        "strong_waves": 0,
+        "wave_count": 7
       },
       "reason": null,
-      "result_hash": "3dc6b57c469955816f74ec9962669dd8fd92d8d7e546b1993985b441fdcddde3",
+      "result_hash": "788b84facc990b9f40a5264421abd35f3f2b460a93480d6ef41e17cf3f39d79e",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 140,
         "clue_length_histogram": {
-          "1": 18,
-          "10": 1,
-          "2": 9,
-          "3": 4,
-          "4": 4,
-          "9": 2
+          "1": 12,
+          "10": 3,
+          "2": 16,
+          "3": 2,
+          "4": 4
         },
         "colors": 1,
-        "geometric_slack": 174,
+        "geometric_slack": 171,
         "height": 14,
-        "mandatory_gaps": 14,
-        "short_blocks": 27,
-        "total_clue_length": 92,
-        "total_clues": 38,
+        "mandatory_gaps": 13,
+        "short_blocks": 28,
+        "total_clue_length": 96,
+        "total_clues": 37,
         "width": 10
       },
-      "trace_hash": "fa8391bdb7232dd1f68f0278d1dce6acebce7ce39805bf7989591698e4848dc4"
+      "trace_hash": "f6a0f1c9b4df06493070c95a6595a0d3a3dee05b11ca8b72fa943066e268888d"
     },
     "logic_binding": {
-      "matrix_hash": "8721b24bcf98d690ededdc8687990079e5631c3707dcbbafd344bf63668f61aa"
+      "matrix_hash": "9661f970c9d484436508f259cdc19d19e1a75d742b00cae7ba72b115a67f23c8"
     },
     "rating": {
-      "analysis_result_hash": "3dc6b57c469955816f74ec9962669dd8fd92d8d7e546b1993985b441fdcddde3",
+      "analysis_result_hash": "788b84facc990b9f40a5264421abd35f3f2b460a93480d6ef41e17cf3f39d79e",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "a84ba5655998f871bfee10f86b191cb68dee3bd8294fa751a701d7220ce8283c",
+      "rating_hash": "72d5f20c4da75641ddf97c7f1b0b23b7a65a93feb7ade747aaeaf2a4f754879d",
       "result": {
         "boundary_margin": [
-          106489,
-          1842120
+          73957,
+          211888
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
@@ -88,12 +87,12 @@
             1
           ],
           "demand": [
-            3,
-            2
+            1,
+            4
           ],
           "fragmentation_workload": [
-            7,
-            172
+            29,
+            820
           ],
           "geometry_workload": [
             1,
@@ -104,146 +103,189 @@
             1
           ],
           "search": [
-            145,
-            504
+            87,
+            304
           ],
           "search_peak": [
-            145,
-            504
+            87,
+            304
           ],
           "search_recurrence": [
             0,
             1
           ],
           "technique": [
-            3,
-            2
+            1,
+            4
           ],
           "workload": [
-            205,
-            2924
+            903,
+            13940
           ]
         },
-        "display_score": "1.857808",
+        "display_score": "0.600962",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 3,
+        "level": 1,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 2,
+          "max_line_family": 1,
           "max_pair_cost": 0,
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            145,
-            378
+            29,
+            76
           ],
-          "spans": 49,
-          "strong_waves": 1,
-          "wave_count": 11
+          "spans": 43,
+          "strong_waves": 0,
+          "wave_count": 7
         },
-        "near_boundary": true,
+        "near_boundary": false,
         "score": [
-          684461,
-          368424
+          636683,
+          1059440
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.857808",
-            "level": 3,
+            "display_score": "0.600962",
+            "level": 1,
             "score": [
-              684461,
-              368424
+              636683,
+              1059440
             ]
           },
           "demand_minus20": {
-            "display_score": "1.557808",
-            "level": 2,
+            "display_score": "0.550962",
+            "level": 1,
             "score": [
-              2869669,
-              1842120
+              583711,
+              1059440
             ]
           },
           "demand_plus20": {
-            "display_score": "2.157808",
-            "level": 3,
+            "display_score": "0.650962",
+            "level": 1,
             "score": [
-              3974941,
-              1842120
+              137931,
+              211888
             ]
           },
           "search_minus20": {
-            "display_score": "1.800268",
-            "level": 3,
+            "display_score": "0.543725",
+            "level": 1,
             "score": [
-              331631,
-              184212
+              144011,
+              264860
             ]
           },
           "search_plus20": {
-            "display_score": "1.915348",
-            "level": 3,
+            "display_score": "0.658199",
+            "level": 1,
             "score": [
-              58805,
-              30702
+              348661,
+              529720
             ]
           },
           "workload_minus20": {
-            "display_score": "1.843786",
-            "level": 3,
+            "display_score": "0.588006",
+            "level": 1,
             "score": [
-              679295,
-              368424
+              3114787,
+              5297200
             ]
           },
           "workload_plus20": {
-            "display_score": "1.871830",
-            "level": 3,
+            "display_score": "0.613917",
+            "level": 1,
             "score": [
-              689627,
-              368424
+              3252043,
+              5297200
             ]
           }
         },
         "sensitivity_levels": [
-          2,
-          3
+          1,
+          1
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 140,
           "clue_length_histogram": {
-            "1": 18,
-            "10": 1,
-            "2": 9,
-            "3": 4,
-            "4": 4,
-            "9": 2
+            "1": 12,
+            "10": 3,
+            "2": 16,
+            "3": 2,
+            "4": 4
           },
           "colors": 1,
-          "geometric_slack": 174,
+          "geometric_slack": 171,
           "height": 14,
-          "mandatory_gaps": 14,
-          "short_blocks": 27,
-          "total_clue_length": 92,
-          "total_clues": 38,
+          "mandatory_gaps": 13,
+          "short_blocks": 28,
+          "total_clue_length": 96,
+          "total_clues": 37,
           "width": 10
         }
       },
       "source": {
-        "bytes": 1540,
+        "bytes": 1519,
         "definition_id": "pz-b6f94e528b48444985d0561cb48a5bc7",
-        "engine_logic_hash": "8383b59f095a844529219981e8cb4e8a2a5f8a4d604f0c230694615063981fad",
+        "engine_logic_hash": "b9ca92aacef72e1b4ace324e57a8c93a05674bb6d4ba445245694e1f7d351f67",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "bae9cfbd83535ecf0475de8964db496ef4ab2b48308a19a1f1c517b6ab9eb60d"
+        "runtime_revision": 3,
+        "sha256": "ffbf4b6ed3cd8fa226ea443b308b4572acc07117d9b120455dcfc926cc9219c8"
       }
     },
-    "rating_revision": 4
+    "rating_revision": 5
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-b6f94e528b48444985d0561cb48a5bc7",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-b6f94e528b48444985d0561cb48a5bc7",
+        "image": {
+          "bytes": 1869133,
+          "file": "game/art/content/ankh_001.png",
+          "sha256": "ae6a6719f21111c623a32130bd2e31ed44a61343ab95c90bc73052d64c336360"
+        },
+        "name": "Ankh",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-b6f94e528b48444985d0561cb48a5bc7",
+      "kind": "fact",
+      "revision": "215e6969e90d9e6c4823ec5a557f4df853c87082748f62041f05b5683009a1b6",
+      "sources": [
+        {
+          "claim": "Ägyptisches Lebenszeichen und Kombination mit Djed und Was als Wünsche zwischen König und Gottheit",
+          "locator": "https://www.metmuseum.org/art/collection/search/570354",
+          "title": "Ankh, djed, was on neb basket - Late Period–Ptolemaic Period - The Metropolitan Museum of Art"
+        }
+      ],
+      "version": "054947ec0e2269ad815d08c6c6f66c1866aa4df655baf7dfafe246f006e85a04"
+    },
+    "player": {
+      "id": "pz-b6f94e528b48444985d0561cb48a5bc7",
+      "revision": "215e6969e90d9e6c4823ec5a557f4df853c87082748f62041f05b5683009a1b6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-b6f94e528b48444985d0561cb48a5bc7.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Kreuz mit der Schlaufe ist ein altägyptisches Zeichen für Leben. Auf manchen Gegenständen steht das Ankh zusammen mit zwei weiteren Zeichen. Ein Pfeiler namens Djed bedeutet Beständigkeit, das Was-Zepter steht für Macht. Gemeinsam ergeben sie einen dreifachen Wunsch, den ein König einer Gottheit oder eine Gottheit dem König mitgeben konnte.",
+        "variables": []
+      },
+      "version": "054947ec0e2269ad815d08c6c6f66c1866aa4df655baf7dfafe246f006e85a04"
+    }
+  },
   "mode": "mono",
   "name": "Ankh",
   "reveal": {

@@ -1,0 +1,350 @@
+{
+  "added": {
+    "added_at": "2026-12-20T12:31:31Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T12:31:31Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1515239,
+      "file": "game/art/backgrounds/pz-poutine.png",
+      "sha256": "6f6b7603819e463acc23f03f1b65e13617e48feabd1a20e97711444ece97ca39"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 6189,
+    "file": "game/data/content/pz-poutine.json",
+    "sha256": "853c4ac762a262d4038af9c64a3251ad0ad896d2ee33608959cebdbc3e83ac21"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "6bbe1108b7f332c382644e1ecf485be11b3030fb19eabd2ae169b9f232f826d6",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          715,
+          24472
+        ],
+        "spans": 156,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "f454b346d25f62f8d1c9b57d6b9d65e6087c6fc880e92469722f702882197563",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 176,
+        "cells": 374,
+        "clue_length_histogram": {
+          "1": 58,
+          "12": 2,
+          "16": 1,
+          "2": 74,
+          "3": 33,
+          "4": 18,
+          "5": 16,
+          "6": 4,
+          "7": 5,
+          "8": 2,
+          "9": 2
+        },
+        "colors": 4,
+        "geometric_slack": 158,
+        "height": 17,
+        "mandatory_gaps": 0,
+        "short_blocks": 132,
+        "total_clue_length": 590,
+        "total_clues": 215,
+        "width": 22
+      },
+      "trace_hash": "a258fffade0283a2dc6dd48fd4f3e12e17c9b1b93810dcb19237a0032bba0af9"
+    },
+    "logic_binding": {
+      "matrix_hash": "6043fbe4554c682b89d3a492fcadbc766347dd6dd54f64213b5e1bd3784f5d14"
+    },
+    "rating": {
+      "analysis_result_hash": "f454b346d25f62f8d1c9b57d6b9d65e6087c6fc880e92469722f702882197563",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "892cd7c1c628ee47124bd1e9d49e97a2e3687cbd1dc0e491a93bea4d6f3df38f",
+      "result": {
+        "boundary_margin": [
+          498249733,
+          55876917600
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            77,
+            150
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            201,
+            2360
+          ],
+          "geometry_workload": [
+            137,
+            1548
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            2145,
+            97888
+          ],
+          "search_peak": [
+            2145,
+            97888
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            3137273,
+            4566600
+          ]
+        },
+        "display_score": "0.958917",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            715,
+            24472
+          ],
+          "spans": 156,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": true,
+        "score": [
+          53581321453,
+          55876917600
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.958917",
+            "level": 2,
+            "score": [
+              53581321453,
+              55876917600
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.908917",
+            "level": 1,
+            "score": [
+              50787475573,
+              55876917600
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.008917",
+            "level": 2,
+            "score": [
+              56375167333,
+              55876917600
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.954534",
+            "level": 2,
+            "score": [
+              6667054691,
+              6984614700
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.963299",
+            "level": 2,
+            "score": [
+              26913102689,
+              27938458800
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.821516",
+            "level": 1,
+            "score": [
+              229518934837,
+              279384588000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.096318",
+            "level": 2,
+            "score": [
+              102098093231,
+              93128196000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 176,
+          "cells": 374,
+          "clue_length_histogram": {
+            "1": 58,
+            "12": 2,
+            "16": 1,
+            "2": 74,
+            "3": 33,
+            "4": 18,
+            "5": 16,
+            "6": 4,
+            "7": 5,
+            "8": 2,
+            "9": 2
+          },
+          "colors": 4,
+          "geometric_slack": 158,
+          "height": 17,
+          "mandatory_gaps": 0,
+          "short_blocks": 132,
+          "total_clue_length": 590,
+          "total_clues": 215,
+          "width": 22
+        }
+      },
+      "source": {
+        "bytes": 6189,
+        "definition_id": "pz-poutine",
+        "engine_logic_hash": "6bbe1108b7f332c382644e1ecf485be11b3030fb19eabd2ae169b9f232f826d6",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "853c4ac762a262d4038af9c64a3251ad0ad896d2ee33608959cebdbc3e83ac21"
+      }
+    },
+    "rating_revision": 2
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-poutine",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-poutine",
+        "image": {
+          "bytes": 2301358,
+          "file": "game/art/content/pz-poutine.png",
+          "sha256": "0475242777539c2235ea5a61bb0f943dbb6c81433d78db5689b54ab23f02e123"
+        },
+        "name": "Poutine",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-poutine",
+      "kind": "fact",
+      "revision": "f3fbf3ee20080306ee0782771a60d2075af6d9cf57a567ffbf558cb763bee0d8",
+      "sources": [
+        {
+          "claim": "Poutine ist ein typisches Imbissgericht aus Centre-du-Québec aus den 1950er-Jahren, besteht aus Pommes, frischem Cheddar-Käsebruch und brauner Soße. Der Ursprungsort (Warwick oder Drummondville) ist umstritten.",
+          "locator": "https://www.quebec-cite.com/sites/otq/files/media/document/Magazine_hiver_winter2026.pdf#page=94",
+          "title": "Destination Québec cité, Magazine Québec cité, Winter 2026, S. 94, Ode à la / To Poutine"
+        },
+        {
+          "claim": "Poutine besteht aus Pommes, frischem Käsebruch und heißer Bratensoße.",
+          "locator": "https://www.quebec-cite.com/en/restaurants-quebec-city/traditional-quebec-food",
+          "title": "Destination Québec cité, 9 Traditional Québec Specialties, 17.01.2020"
+        },
+        {
+          "claim": "Elastische Eiweißstränge frischer Cheese Curds reiben am Zahnschmelz und erzeugen das Quietschen.",
+          "locator": "https://www.wisconsincheese.com/EatWisconsinCheese/media/content/grate-pair-share/GratePairShare-Spring-Summer-2017.pdf#page=14",
+          "title": "Dairy Farmers of Wisconsin, Grate. Pair. Share., Spring/Summer 2017, Does it squeak?"
+        }
+      ],
+      "version": "bad4b0ea979d078e14d24f0a130c287b27258ff141f6058097041e4da2ab34d1"
+    },
+    "player": {
+      "id": "pz-poutine",
+      "revision": "f3fbf3ee20080306ee0782771a60d2075af6d9cf57a567ffbf558cb763bee0d8",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-poutine.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Poutine stammt aus dem ländlichen Québec, wo sie in den 1950er-Jahren zur Imbissküche gehörte. Auf heiße Pommes kommen frische Stücke Cheddar-Käsebruch und braune Soße. Wer sie erfunden hat, ist bis heute umstritten. Sowohl Warwick als auch Drummondville erheben Anspruch darauf. Beim Essen gibt es sogar etwas zu hören. Der frische Käse kann zwischen den Zähnen quietschen, weil seine elastischen Eiweißstränge am Zahnschmelz reiben.",
+        "variables": []
+      },
+      "version": "bad4b0ea979d078e14d24f0a130c287b27258ff141f6058097041e4da2ab34d1"
+    }
+  },
+  "mode": "color",
+  "name": "Poutine",
+  "reveal": {
+    "asset": {
+      "bytes": 2301358,
+      "file": "game/art/content/pz-poutine.png",
+      "sha256": "0475242777539c2235ea5a61bb0f943dbb6c81433d78db5689b54ab23f02e123"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 23018,
+            "file": "game/art/catalog/pz-poutine-ui100.png",
+            "sha256": "9129780c6a24ccc064807950ec6ccaa562b9d483f14c01d89385631d87d8cf5d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 34000,
+            "file": "game/art/catalog/pz-poutine-ui125.png",
+            "sha256": "17122f05059c5231452a45968ac751cc0d6efdcb8ae8975a50c6700edcbb8f99"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-poutine",
+  "visible": true
+}

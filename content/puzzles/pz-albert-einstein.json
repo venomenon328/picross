@@ -20,91 +20,94 @@
   },
   "category_id": "menschen-berufe",
   "definition": {
-    "bytes": 6967,
+    "bytes": 6526,
     "file": "game/data/content/pz-albert-einstein.json",
-    "sha256": "f9ce4a5552596cf76d3f3cf9e6596d23db185a61014ec0975acbd544e9854963"
+    "sha256": "bec021c4589fab9aba6dcf0b80dab35f8ca03c84ebe4a453e752a5952a5ca514"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "7242295d0ab290a731427c7add4f7296c116c65c1ed595c40410d3be684128a1",
+      "analysis_hash": "7a660b4548c8462caf5f5707a56e5a233c94717abfe36e70ebeffa02ecf38f20",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 25,
+        "narrow_waves": 45,
         "pair_waves": 0,
         "peak_strain": [
-          253485,
-          284303
+          477841,
+          528344
         ],
-        "spans": 513,
-        "strong_waves": 2,
-        "wave_count": 51
+        "spans": 483,
+        "strong_waves": 5,
+        "wave_count": 72
       },
       "reason": null,
-      "result_hash": "fd8d0dbc2005160357f03e09418069ba51be6de96be932c46bf0dae789283bf2",
+      "result_hash": "1fb4538dd1a2ec28437109c800cef5955dfb7a4392dcb9026fb515e14a42c5a0",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 900,
         "clue_length_histogram": {
-          "1": 46,
-          "10": 9,
-          "11": 5,
-          "12": 2,
+          "1": 37,
+          "10": 3,
+          "11": 2,
+          "12": 1,
           "13": 1,
-          "14": 1,
+          "14": 2,
           "15": 2,
+          "16": 1,
+          "17": 2,
           "19": 1,
-          "2": 38,
+          "2": 36,
+          "21": 2,
           "22": 1,
-          "3": 25,
-          "4": 25,
-          "5": 14,
-          "6": 7,
-          "7": 13,
-          "8": 6,
-          "9": 7
+          "3": 23,
+          "4": 18,
+          "5": 16,
+          "6": 9,
+          "7": 12,
+          "8": 9,
+          "9": 6
         },
         "colors": 1,
-        "geometric_slack": 779,
+        "geometric_slack": 814,
         "height": 30,
-        "mandatory_gaps": 143,
-        "short_blocks": 84,
-        "total_clue_length": 878,
-        "total_clues": 203,
+        "mandatory_gaps": 124,
+        "short_blocks": 73,
+        "total_clue_length": 862,
+        "total_clues": 184,
         "width": 30
       },
-      "trace_hash": "45d1671fed2dcc956c6b59380896b5fe9ee80916cd5169eaf04d79562ac6b887"
+      "trace_hash": "56ce7945de72340a437d63e58628447f05359fa0b74474bd4e8ef2fa88d8c86c"
     },
     "logic_binding": {
-      "matrix_hash": "d4ca0d07d90e936573b7ae498939e631dfbdb0eb5ad117c122139a72e9d45e10"
+      "matrix_hash": "172574d5b6e6cdf98f9d8c2e5c3f191ab6400d5150944cc6ecb62eaac733bf5a"
     },
     "rating": {
-      "analysis_result_hash": "fd8d0dbc2005160357f03e09418069ba51be6de96be932c46bf0dae789283bf2",
+      "analysis_result_hash": "1fb4538dd1a2ec28437109c800cef5955dfb7a4392dcb9026fb515e14a42c5a0",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "bcd32848682117d9babda42fc5f7103af867e24cab57d5e29023ad9054d05ce6",
+      "rating_hash": "2e9a22fbaef85e88e47ddeabcca7886a9331a3328906a711a3ddc4707ef12d58",
       "result": {
         "boundary_margin": [
-          11109967553039,
-          53521114415340
+          4558006330317,
+          12637191737248
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            163,
-            330
+            99,
+            215
           ],
           "demand": [
-            8,
-            5
+            7,
+            4
           ],
           "fragmentation_workload": [
-            1449,
-            11860
+            1359,
+            11260
           ],
           "geometry_workload": [
             2,
@@ -112,30 +115,30 @@
           ],
           "repetition": [
             1,
-            10
+            4
           ],
           "search": [
-            17622205,
-            21038422
+            35162097,
+            40154144
           ],
           "search_peak": [
-            760455,
-            1137212
+            1433523,
+            2113376
           ],
           "search_recurrence": [
-            25,
-            148
+            15,
+            76
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            783503,
-            1017588
+            925273,
+            1258868
           ]
         },
-        "display_score": "3.207581",
+        "display_score": "3.360682",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 4,
@@ -143,129 +146,176 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 25,
+          "narrow_waves": 45,
           "pair_waves": 0,
           "peak_strain": [
-            253485,
-            284303
+            477841,
+            528344
           ],
-          "spans": 513,
-          "strong_waves": 2,
-          "wave_count": 51
+          "spans": 483,
+          "strong_waves": 5,
+          "wave_count": 72
         },
         "near_boundary": false,
         "score": [
-          171673310799059,
-          53521114415340
+          42469581542061,
+          12637191737248
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.207581",
+            "display_score": "3.360682",
             "level": 4,
             "score": [
-              171673310799059,
-              53521114415340
+              42469581542061,
+              12637191737248
             ]
           },
           "demand_minus20": {
-            "display_score": "2.887581",
-            "level": 3,
+            "display_score": "3.010682",
+            "level": 4,
             "score": [
-              772732770930751,
-              267605572076700
+              190232822170121,
+              63185958686240
             ]
           },
           "demand_plus20": {
-            "display_score": "3.527581",
+            "display_score": "3.710682",
             "level": 4,
             "score": [
-              944000337059839,
-              267605572076700
+              234462993250489,
+              63185958686240
             ]
           },
           "search_minus20": {
-            "display_score": "3.040057",
+            "display_score": "3.185546",
             "level": 4,
             "score": [
-              162707238628289,
-              53521114415340
+              50320449507189,
+              15796489671560
             ]
           },
           "search_plus20": {
-            "display_score": "3.375105",
+            "display_score": "3.535817",
             "level": 4,
             "score": [
-              180639382969829,
-              53521114415340
+              111707008695927,
+              31592979343120
             ]
           },
           "workload_minus20": {
-            "display_score": "3.053589",
+            "display_score": "3.213681",
             "level": 4,
             "score": [
-              81715738711463,
-              26760557207670
+              203059521389977,
+              63185958686240
             ]
           },
           "workload_plus20": {
-            "display_score": "3.361573",
+            "display_score": "3.507683",
             "level": 4,
             "score": [
-              14992928681266,
-              4460092867945
+              221636294030633,
+              63185958686240
             ]
           }
         },
         "sensitivity_levels": [
-          3,
+          4,
           4
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 900,
           "clue_length_histogram": {
-            "1": 46,
-            "10": 9,
-            "11": 5,
-            "12": 2,
+            "1": 37,
+            "10": 3,
+            "11": 2,
+            "12": 1,
             "13": 1,
-            "14": 1,
+            "14": 2,
             "15": 2,
+            "16": 1,
+            "17": 2,
             "19": 1,
-            "2": 38,
+            "2": 36,
+            "21": 2,
             "22": 1,
-            "3": 25,
-            "4": 25,
-            "5": 14,
-            "6": 7,
-            "7": 13,
-            "8": 6,
-            "9": 7
+            "3": 23,
+            "4": 18,
+            "5": 16,
+            "6": 9,
+            "7": 12,
+            "8": 9,
+            "9": 6
           },
           "colors": 1,
-          "geometric_slack": 779,
+          "geometric_slack": 814,
           "height": 30,
-          "mandatory_gaps": 143,
-          "short_blocks": 84,
-          "total_clue_length": 878,
-          "total_clues": 203,
+          "mandatory_gaps": 124,
+          "short_blocks": 73,
+          "total_clue_length": 862,
+          "total_clues": 184,
           "width": 30
         }
       },
       "source": {
-        "bytes": 6967,
+        "bytes": 6526,
         "definition_id": "pz-albert-einstein",
-        "engine_logic_hash": "7242295d0ab290a731427c7add4f7296c116c65c1ed595c40410d3be684128a1",
+        "engine_logic_hash": "7a660b4548c8462caf5f5707a56e5a233c94717abfe36e70ebeffa02ecf38f20",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "f9ce4a5552596cf76d3f3cf9e6596d23db185a61014ec0975acbd544e9854963"
+        "runtime_revision": 3,
+        "sha256": "bec021c4589fab9aba6dcf0b80dab35f8ca03c84ebe4a453e752a5952a5ca514"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-albert-einstein",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-albert-einstein",
+        "image": {
+          "bytes": 2370267,
+          "file": "game/art/content/pz-albert-einstein.png",
+          "sha256": "df5681360ed218d42494ec5ee09bb7be8b9081ceebb067818c38761bdb4f6181"
+        },
+        "name": "Albert Einstein",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-albert-einstein",
+      "kind": "fact",
+      "revision": "dcdd9963ffb7809b0243180f37394501c81ec0ba03ace9d692afbfbabc27e661",
+      "sources": [
+        {
+          "claim": "Einsteins Lichtquantenmodell und äußerer Photoeffekt",
+          "locator": "https://www.leifiphysik.de/quantenphysik/quantenobjekt-photon/grundwissen/einsteins-theorie-des-lichts",
+          "title": "EINSTEINs Theorie des Lichts | LEIFIphysik"
+        }
+      ],
+      "version": "c63956cb842c2a8cec6a4b0a540385a61c0439faa025a10d37ff1bf5963231a9"
+    },
+    "player": {
+      "id": "pz-albert-einstein",
+      "revision": "dcdd9963ffb7809b0243180f37394501c81ec0ba03ace9d692afbfbabc27e661",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-albert-einstein.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Licht kann Elektronen aus einer Oberfläche herausschlagen. Um diesen sogenannten Photoeffekt zu erklären, stellte sich der Physiker Albert Einstein das Licht als Strom einzelner Energiepakete vor. Heute nennen wir diese Pakete Photonen. Ein einzelnes Photon muss genug Energie mitbringen, um ein Elektron loszulösen. Was von der Energie übrig bleibt, bekommt das Elektron als Bewegungsenergie mit.",
+        "variables": []
+      },
+      "version": "c63956cb842c2a8cec6a4b0a540385a61c0439faa025a10d37ff1bf5963231a9"
+    }
+  },
   "mode": "mono",
   "name": "Albert Einstein",
   "reveal": {

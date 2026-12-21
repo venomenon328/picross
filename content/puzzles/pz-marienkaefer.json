@@ -248,8 +248,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-marienkaefer",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-marienkaefer",
+        "image": {
+          "bytes": 1799222,
+          "file": "game/art/content/marienkaefer_001.png",
+          "sha256": "9ea7f3248efc6d95de6f947c692ee9142d63c7bbe9689fbe57e560c00c662270"
+        },
+        "name": "Marienkäfer",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-marienkaefer",
+      "kind": "fact",
+      "revision": "a8c967a0eff56d89a9ca1e8db49b75ccb165c695df22749be71a93b969d203c4",
+      "sources": [
+        {
+          "claim": "Blattlausjagd vieler Arten und Fraßmenge der Larve beim Siebenpunkt",
+          "locator": "https://www.nabu.de/aktiv-werden/naturnah-gaertnern/pflanzenschutz-ohne-gift/nuetzlinge-im-garten",
+          "title": "Nützlinge im Garten - NABU"
+        }
+      ],
+      "version": "4da1fc8a0a1291134d10626e30514b3fc8092f7ff50e32f1fe30c469edce9c90"
+    },
+    "player": {
+      "id": "pz-marienkaefer",
+      "revision": "a8c967a0eff56d89a9ca1e8db49b75ccb165c695df22749be71a93b969d203c4",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-marienkaefer.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "An einer Pflanze voller Blattläuse ist ein Marienkäfer für Gärtner tatsächlich ein Glücksbringer. Viele Arten machen Jagd auf die kleinen Pflanzensauger. Dabei fangen sie schon lange vor ihrem ersten Flug an. Eine einzige Larve des Siebenpunkt-Marienkäfers kann bis zu ihrer Verpuppung mehrere hundert Blattläuse fressen. Der gepunktete Käfer und seine hungrige Larve leisten also beide ihren Beitrag.",
+        "variables": []
+      },
+      "version": "4da1fc8a0a1291134d10626e30514b3fc8092f7ff50e32f1fe30c469edce9c90"
+    }
+  },
   "mode": "color",
   "name": "Marienkäfer",
   "reveal": {
@@ -288,5 +332,5 @@
     "image_revision": 1
   },
   "save_slot": "marienkaefer_001",
-  "visible": true
+  "visible": false
 }

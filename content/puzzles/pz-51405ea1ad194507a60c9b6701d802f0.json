@@ -14,307 +14,351 @@
   },
   "background": {
     "asset": {
-      "bytes": 2224281,
+      "bytes": 1065354,
       "file": "game/art/backgrounds/pz-51405ea1ad194507a60c9b6701d802f0.png",
-      "sha256": "b26fca076d2ad833ddebd6d148da2f83496d630454275a7b0c12e83336aa9a53"
+      "sha256": "0187c5b2ce2d2f957ee48ab36a5d44a961c041e703123c0c48687d452cb309b0"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "haushalt-alltag",
   "definition": {
-    "bytes": 4106,
+    "bytes": 4336,
     "file": "game/data/content/japanische_teekanne_001.json",
-    "sha256": "05b8abcdfcfb478ca19538e2b8132a91ce364ffb52fa5699605f8a00741b253a"
+    "sha256": "cc12a8ab468ce8a8dd8002806269b6fa9329e7c418b7e8a887e2e790c302e986"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "8ba7ecaabbb0e8460869a588ca1c7f82523edc217239b793d2b8b8b17f8a8808",
+      "analysis_hash": "dc0ae68a870b015758a9be28c31438ef9917961d9510170910ccf54d11db006f",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 2,
+        "max_line_family": 1,
         "max_pair_cost": 0,
-        "narrow_waves": 14,
+        "narrow_waves": 5,
         "pair_waves": 0,
         "peak_strain": [
-          18696,
-          24893
+          538479,
+          807950
         ],
-        "spans": 237,
-        "strong_waves": 2,
-        "wave_count": 37
+        "spans": 255,
+        "strong_waves": 0,
+        "wave_count": 21
       },
       "reason": null,
-      "result_hash": "6e9db8fd1e39354ed6bb257c8c288e2f3972b31d1415f71c2aa25cc6262b92f9",
+      "result_hash": "dbe0a8bfb5d3c71219c2236b8e2c7b8661212f995642e3c810b778f1698660a4",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 750,
         "clue_length_histogram": {
-          "1": 12,
+          "1": 6,
           "10": 2,
-          "12": 1,
-          "13": 5,
-          "14": 3,
-          "15": 5,
-          "16": 5,
-          "18": 3,
-          "19": 2,
-          "2": 22,
-          "20": 1,
+          "12": 3,
+          "13": 4,
+          "14": 4,
+          "15": 8,
+          "16": 2,
+          "18": 2,
+          "2": 34,
+          "20": 3,
           "21": 1,
-          "23": 1,
+          "22": 1,
           "24": 1,
-          "26": 4,
-          "27": 2,
-          "3": 9,
-          "4": 2,
-          "6": 1,
-          "7": 5,
-          "8": 1,
-          "9": 2
+          "26": 1,
+          "27": 3,
+          "28": 2,
+          "3": 6,
+          "4": 3,
+          "5": 6,
+          "7": 1,
+          "8": 6,
+          "9": 1
         },
         "colors": 1,
-        "geometric_slack": 674,
+        "geometric_slack": 615,
         "height": 25,
-        "mandatory_gaps": 36,
-        "short_blocks": 34,
-        "total_clue_length": 790,
-        "total_clues": 90,
+        "mandatory_gaps": 45,
+        "short_blocks": 40,
+        "total_clue_length": 840,
+        "total_clues": 100,
         "width": 30
       },
-      "trace_hash": "14d66894fdef990259352e7cb597a6a7770a1eddb133f4babb2c7db2f166ead7"
+      "trace_hash": "ae9c1f5d64463b5f63660ea632d6765839ef2d758d5361fc33b17a83df27d2d9"
     },
     "logic_binding": {
-      "matrix_hash": "800af9f7edd03ae03a09f9c4c4c918a773907b96c13c1ec58e92f92fd120a71c"
+      "matrix_hash": "c7e77efd7104d4fad71fb7e73a37317ed02161d28e287881318e4bf5015bdc4f"
     },
     "rating": {
-      "analysis_result_hash": "6e9db8fd1e39354ed6bb257c8c288e2f3972b31d1415f71c2aa25cc6262b92f9",
+      "analysis_result_hash": "dbe0a8bfb5d3c71219c2236b8e2c7b8661212f995642e3c810b778f1698660a4",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "abe3747f7001cb253addd1b3dfb138db54c103ff7a88aed4a4a438660adba995",
+      "rating_hash": "58524abeb039fda4557eaf0fcde376b25a56d74e6a5bbb9afea215d14e740fa1",
       "result": {
         "boundary_margin": [
-          57296442257,
-          235943321900
+          31264771279,
+          84663464600
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            11,
-            50
+            33,
+            130
           ],
           "demand": [
-            8,
-            5
+            1,
+            4
           ],
           "fragmentation_workload": [
-            621,
-            6340
+            27,
+            268
           ],
           "geometry_workload": [
             13,
             92
           ],
           "repetition": [
-            1,
-            10
+            0,
+            1
           ],
           "search": [
-            903395,
-            1294436
+            31502179,
+            54940600
           ],
           "search_peak": [
-            14022,
-            24893
+            1615437,
+            3231800
           ],
           "search_recurrence": [
-            7,
-            52
+            5,
+            68
           ],
           "technique": [
-            3,
-            2
+            1,
+            4
           ],
           "workload": [
-            167421,
-            364550
+            99343,
+            200330
           ]
         },
-        "display_score": "2.757160",
+        "display_score": "1.319283",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 3,
+        "level": 2,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 2,
+          "max_line_family": 1,
           "max_pair_cost": 0,
-          "narrow_waves": 14,
+          "narrow_waves": 5,
           "pair_waves": 0,
           "peak_strain": [
-            18696,
-            24893
+            538479,
+            807950
           ],
-          "spans": 237,
-          "strong_waves": 2,
-          "wave_count": 37
+          "spans": 255,
+          "strong_waves": 0,
+          "wave_count": 21
         },
         "near_boundary": false,
         "score": [
-          650533523443,
-          235943321900
+          111695062649,
+          84663464600
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.757160",
-            "level": 3,
+            "display_score": "1.319283",
+            "level": 2,
             "score": [
-              650533523443,
-              235943321900
+              111695062649,
+              84663464600
             ]
           },
           "demand_minus20": {
-            "display_score": "2.437160",
-            "level": 3,
+            "display_score": "1.269283",
+            "level": 2,
             "score": [
-              115006332087,
-              47188664380
+              107461889419,
+              84663464600
             ]
           },
           "demand_plus20": {
-            "display_score": "3.077160",
-            "level": 4,
+            "display_score": "1.369283",
+            "level": 2,
             "score": [
-              726035386451,
-              235943321900
+              115928235879,
+              84663464600
             ]
           },
           "search_minus20": {
-            "display_score": "2.617579",
-            "level": 3,
+            "display_score": "1.204606",
+            "level": 2,
             "score": [
-              308800129359,
-              117971660950
+              254965227703,
+              211658661500
             ]
           },
           "search_plus20": {
-            "display_score": "2.896741",
-            "level": 3,
+            "display_score": "1.433960",
+            "level": 2,
             "score": [
-              170866697042,
-              58985830475
+              151755042771,
+              105829330750
             ]
           },
           "workload_minus20": {
-            "display_score": "2.665309",
-            "level": 3,
+            "display_score": "1.220104",
+            "level": 2,
             "score": [
-              3144309732437,
-              1179716609500
+              103298194917,
+              84663464600
             ]
           },
           "workload_plus20": {
-            "display_score": "2.849011",
-            "level": 3,
+            "display_score": "1.418462",
+            "level": 2,
             "score": [
-              3361025501993,
-              1179716609500
+              120091930381,
+              84663464600
             ]
           }
         },
         "sensitivity_levels": [
-          3,
-          4
+          2,
+          2
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 750,
           "clue_length_histogram": {
-            "1": 12,
+            "1": 6,
             "10": 2,
-            "12": 1,
-            "13": 5,
-            "14": 3,
-            "15": 5,
-            "16": 5,
-            "18": 3,
-            "19": 2,
-            "2": 22,
-            "20": 1,
+            "12": 3,
+            "13": 4,
+            "14": 4,
+            "15": 8,
+            "16": 2,
+            "18": 2,
+            "2": 34,
+            "20": 3,
             "21": 1,
-            "23": 1,
+            "22": 1,
             "24": 1,
-            "26": 4,
-            "27": 2,
-            "3": 9,
-            "4": 2,
-            "6": 1,
-            "7": 5,
-            "8": 1,
-            "9": 2
+            "26": 1,
+            "27": 3,
+            "28": 2,
+            "3": 6,
+            "4": 3,
+            "5": 6,
+            "7": 1,
+            "8": 6,
+            "9": 1
           },
           "colors": 1,
-          "geometric_slack": 674,
+          "geometric_slack": 615,
           "height": 25,
-          "mandatory_gaps": 36,
-          "short_blocks": 34,
-          "total_clue_length": 790,
-          "total_clues": 90,
+          "mandatory_gaps": 45,
+          "short_blocks": 40,
+          "total_clue_length": 840,
+          "total_clues": 100,
           "width": 30
         }
       },
       "source": {
-        "bytes": 4106,
+        "bytes": 4336,
         "definition_id": "pz-51405ea1ad194507a60c9b6701d802f0",
-        "engine_logic_hash": "8ba7ecaabbb0e8460869a588ca1c7f82523edc217239b793d2b8b8b17f8a8808",
+        "engine_logic_hash": "dc0ae68a870b015758a9be28c31438ef9917961d9510170910ccf54d11db006f",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "05b8abcdfcfb478ca19538e2b8132a91ce364ffb52fa5699605f8a00741b253a"
+        "runtime_revision": 3,
+        "sha256": "cc12a8ab468ce8a8dd8002806269b6fa9329e7c418b7e8a887e2e790c302e986"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 5
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+        "image": {
+          "bytes": 2141194,
+          "file": "game/art/content/japanische_teekanne_001.png",
+          "sha256": "4d8468374549f030daa2ee6d0cf8407c8c851bbd64954319c91ed166181307be"
+        },
+        "name": "Japanische Teekanne",
+        "revision": 3
+      },
+      "exception": null,
+      "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+      "kind": "fact",
+      "revision": "a125e59ac1cf191768a275a8c75122648a2311f5d1fbc9ff87971a840d60b6b3",
+      "sources": [
+        {
+          "claim": "Traditionelles Arare-Muster und emaillierte Gusseisenkanne mit Sieb ohne direkte Hitze am Beispiel Iwachu",
+          "locator": "https://iwachu.co.jp/en/products/44002",
+          "title": "Teapot Type 5 Arale (Gold/Black) Tsurukin"
+        }
+      ],
+      "version": "381c76f5e5c2c71207727e3c74fee6e2d0b675ee6817b41c8f9a656068c23879"
+    },
+    "player": {
+      "id": "pz-51405ea1ad194507a60c9b6701d802f0",
+      "revision": "a125e59ac1cf191768a275a8c75122648a2311f5d1fbc9ff87971a840d60b6b3",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-51405ea1ad194507a60c9b6701d802f0.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die kleinen erhabenen Punkte auf dieser japanischen Teekanne bilden ein traditionelles Muster namens Arare. Wer bei Gusseisen gleich ans Wasserkochen denkt, sollte auf die Ausführung achten. Es gibt solche Kannen mit einer Emailleschicht im Inneren und einem passenden Teesieb. Sie sind zum Aufgießen gedacht. Das heiße Wasser kommt dann aus einem anderen Gefäß.",
+        "variables": []
+      },
+      "version": "381c76f5e5c2c71207727e3c74fee6e2d0b675ee6817b41c8f9a656068c23879"
+    }
+  },
   "mode": "mono",
   "name": "Japanische Teekanne",
   "reveal": {
     "asset": {
-      "bytes": 2114210,
+      "bytes": 2141194,
       "file": "game/art/content/japanische_teekanne_001.png",
-      "sha256": "53fe49d243f772215efe018bbd8c8d2376fa265c7be9f3b47452c08904e473b9"
+      "sha256": "4d8468374549f030daa2ee6d0cf8407c8c851bbd64954319c91ed166181307be"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 25331,
+            "bytes": 26943,
             "file": "game/art/catalog/pz-51405ea1ad194507a60c9b6701d802f0-ui100.png",
-            "sha256": "902c927d0eb6f75a2771a614a5fdeba27842036292cee04ee2541e07a93d50b5"
+            "sha256": "8f415bac7bcda093955974a2973536026d35871754fe98dee0b9f8877de4610c"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 168
+          "width": 135
         },
         {
           "asset": {
-            "bytes": 37509,
+            "bytes": 40154,
             "file": "game/art/catalog/pz-51405ea1ad194507a60c9b6701d802f0-ui125.png",
-            "sha256": "678713e4be46cfbaf4e74584f1ecbff7d4e6d86de9d40b51f204b61622c12c79"
+            "sha256": "f8ed74456eaa9ae17506c122578407344089b97c06839d983af2a59e1b82a504"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 210
+          "width": 168
         }
       ],
-      "source_height": 1024,
-      "source_width": 1536
+      "source_height": 1145,
+      "source_width": 1374
     },
-    "image_revision": 1
+    "image_revision": 3
   },
   "save_slot": "japanische_teekanne_001",
   "visible": true

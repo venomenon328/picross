@@ -13,6 +13,12 @@ signal exit_requested
 signal scale_changing
 const AccountClient = preload("res://book/account_client.gd")
 var guest_profile: AccountProfile
+const AccountMessages = preload("res://model/account_messages.gd")
+var title_sources: Dictionary[String, PackedByteArray] = {}
+var title_words := {}
+var account_sources: Dictionary[String, PackedByteArray] = {}
+var account_overrides := {}
+var account_revision := 0
 var accounts: AccountClient
 var account_status: Label
 var account_retry: BookButton
@@ -25,6 +31,7 @@ var catalog_title: ViewTitle
 var recent_panel: BookButton
 var recent_retry: BookButton
 var recent_signature: String = ""
+var confirmation_failed := false
 var marginalia: Marginalia
 var puzzle_background: PuzzleBackground
 var background_visit: int = 0
@@ -34,10 +41,41 @@ func create_store() -> SaveStore:
 	if not SaveStore.test_root_override.is_empty(): return super.create_store()
 	guest_profile = AccountProfile.new()
 	var space := AccountProfile.Protocol.PRECAMPAIGN
-	var root := "user://p1/guest-spaces/v3".path_join(space)
-	guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root))
+	# Only the explicit time test mode opens the v6 guest, in its own profile root.
+	var timed := AccountProfile.TimeTest.active()
+	var root := guest_profile._profile_base().path_join("guest-spaces/v3").path_join(space)
 	account_profile = guest_profile
+	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed):
+		return null
 	return guest_profile._store
+
+func account_text(key: String, values: Dictionary = {}) -> String:
+	if key.is_empty(): return ""
+	if not AccountMessages.DE.has(key): key = "sync.error"
+	return LocalText.render(account_overrides.get(key, AccountMessages.DE[key]), values)
+
+func _apply_language(locale: String) -> void:
+	var data := LocalText.source("account", locale, account_sources)
+	var words := {} if locale == "de" else LocalText.read_preview(data, "picross-account-preview/v1", locale)
+	account_overrides = LocalText.overrides(words, AccountMessages.DE)
+	account_revision += 1
+	var titles := LocalText.source("titles", locale, title_sources)
+	title_words = LocalText.read_preview(titles, "picross-titles-preview/v1", locale)
+	if catalog_title != null: catalog_title.refresh(locale, title_words)
+	if info != null:
+		info.help_heading.refresh(locale, title_words)
+		info.settings_heading.refresh(locale, title_words)
+	recent_signature = ""
+	super._apply_language(locale)
+	if recent_retry != null: _refresh_marker()
+	if info != null: info.refresh_text()
+	if accounts != null:
+		accounts.dialog.refresh_text()
+		accounts.refresh_status()
+		_layout_book()
+		return
+	if save_retry != null:
+		_layout_book()
 
 func configure_catalog(_catalog: Control) -> void: pass
 
@@ -53,7 +91,7 @@ func _build() -> void:
 	page.add_child(catalog_title)
 	var catalog_fallback: Label = label("Rätselkatalog",28)
 	catalog_fallback.add_theme_font_override("font",WORK_TITLE_FONT)
-	catalog_title.configure("catalog",catalog_fallback)
+	catalog_title.configure("catalog", catalog_fallback, language.active, title_words)
 	# Reuse the three existing right slots and their sidebar axis.
 	album_button.free()
 	actions.erase("nav-album")
@@ -63,8 +101,7 @@ func _build() -> void:
 	album_button.action_id = "nav-work"
 	album_button.name = "catalog-return"
 	album_button.image = load("res://art/book/nav-work.svg")
-	album_button.tooltip_text = "Zurück zum Katalog"
-	album_button.accessibility_name = "Zurück zum Katalog"
+	_navigation_text(album_button,settings_text.resolve("nav.catalog"))
 	for id: String in ["help","menu","nav-information"]:
 		var button: BookButton = actions[id]
 		button.top_navigation = true
@@ -73,6 +110,7 @@ func _build() -> void:
 	page.remove_child(old_album)
 	old_album.free()
 	album = CatalogSpread.new()
+	album.labels = catalog_text
 	page.add_child(album)
 	album.opened.connect(select_by_id)
 	album.reset_requested.connect(_ask_reset_id)
@@ -92,9 +130,10 @@ func _build() -> void:
 	for item: Node in find_children("*","Button",true,false):
 		if item is BookButton: item.paper_transparent = true
 		if item is BookChoice: item.paper_transparent = true
-	save_retry = _text_button("Speichern erneut versuchen",func() -> void:
+	save_retry = _text_button(catalog_text.resolve("save.retry"),func() -> void:
 		if account_profile != null and account_profile.local_failed(): account_profile.retry_local()
 		else: _save_current())
+	save_retry.action_id = "save-retry"
 	save_retry.paper_transparent = true
 	page.add_child(save_retry)
 	save_retry.hide()
@@ -102,7 +141,8 @@ func _build() -> void:
 	page.add_child(recent_panel)
 	recent_panel.pressed.connect(resume_recent)
 	recent_panel.hide()
-	recent_retry = _text_button("Fortsetzen-Merker: erneut versuchen",func() -> void: recent.retry())
+	recent_retry = _text_button(play_text.resolve("recent.retry"),func() -> void: recent.retry())
+	recent_retry.action_id = "recent-retry"
 	recent_retry.paper_transparent = true
 	album.notices.add_child(recent_retry)
 	recent_retry.hide()
@@ -113,13 +153,13 @@ func _build() -> void:
 	page.add_child(puzzle_background)
 	page.move_child(puzzle_background,1)
 	puzzle_background.hide()
-	account_status = label("Gast",18)
+	account_status = label(account_text("catalog.guest"),18)
 	account_status.add_theme_font_override("font",album.summary.get_theme_font("font"))
 	account_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(account_status)
 	accounts = AccountClient.new()
 	add_child(accounts)
-	account_retry = _text_button("Kontosicherung erneut versuchen",func() -> void:
+	account_retry = _text_button("catalog.retry",func() -> void:
 		if accounts.profile: accounts.profile.retry_local())
 	account_retry.paper_transparent = true
 	album.notices.add_child(account_retry)
@@ -171,19 +211,38 @@ func open_puzzle() -> void:
 	super.open_puzzle()
 	if accounts: accounts.schedule.enter()
 
+func guest_problem() -> String:
+	if account_profile == null or not account_profile._guest: return ""
+	if not account_profile._blocked.is_empty(): return account_profile._blocked
+	if account_profile.local_failed(): return "sync.failed"
+	return "sync.saving" if waiting_profile != null else ""
+
 func _process(_delta: float) -> void:
 	if recent_retry == null: return
+	if (waiting_profile != null and waiting_profile == account_profile
+			and not presentation_locked and not accounts.changing and waiting_profile.flush_confirmed()):
+		# Rebinding consumes the wait. Later saves never reload a live session.
+		rebind_profile(account_profile,false)
+		accounts.refresh_status()
+		if not revision_reset_ids.is_empty(): _show_revision_notice()
 	if waiting_for_help_flush and account_profile != null and account_profile.flush_confirmed(): _update_actions()
-	if help_pending() and account_profile != null and account_profile.local_failed():
-		save_error = "Hilfe noch nicht lokal bestätigt."
-		slot_errors[sessions.find(session)] = save_error
-		if not save_retry.visible: _layout_book()
-	var message: String = recent.message()
-	recent_retry.visible = not message.is_empty()
-	recent_retry.tooltip_text = message
+	if confirmation_failed != _confirmation_failed():
+		confirmation_failed = _confirmation_failed()
+		accounts.refresh_status()
+		_update_status()
+		_update_actions()
+	_refresh_marker()
 	# Both marker errors and retry are separate from save-slot diagnostics.
 	# They remain reachable on returning to the catalog, without blocking work.
 	if _refresh_recent_panel(): _layout_book()
+
+func _refresh_marker() -> void:
+	recent_retry.visible = not recent.message().is_empty()
+	recent_retry.text = play_text.resolve("recent.retry")
+	recent_retry.accessibility_name = recent_retry.text
+	var key := "recent.browser" if recent.error.is_empty() else "recent.error"
+	recent_retry.tooltip_text = play_text.resolve(key) if recent_retry.visible else ""
+	recent_retry.accessibility_description = recent_retry.tooltip_text
 
 func _refresh_recent_panel() -> bool:
 	if recent_panel == null: return false
@@ -198,7 +257,7 @@ func _refresh_recent_panel() -> bool:
 	# Compare the owned cell snapshot, not just a hash or a mutable array alias.
 	if recent_signature == signature and recent_panel.preview.cells == item.player.cells: return false
 	recent_signature = signature
-	recent_panel.present(item)
+	recent_panel.present(item, play_text)
 	return true
 
 func resume_recent() -> void:
@@ -231,6 +290,10 @@ func _layout_book(prepare_board: bool = false) -> void:
 		var paper_top: float = book.projected_paper(true).position.y if book != null else 0.0
 		title_origin.y = maxf(title_origin.y,paper_top+12*ui_scale)
 		title.position = title_origin
+		if work.visible and status_label.visible:
+			var message_top := title_origin.y + 45*ui_scale
+			status_label.position.y = message_top
+			status_label.size.y = work_repair_button.position.y - message_top
 		var axis: float = actions["menu"].position.x
 		album_button.position.x = axis-58*ui_scale
 		actions["help"].position.x = axis+58*ui_scale
@@ -244,7 +307,9 @@ func _layout_book(prepare_board: bool = false) -> void:
 	if information.visible: info.layout()
 	if accounts != null and accounts.dialog != null: accounts.dialog.layout(ui_scale)
 	if save_retry != null:
-		save_retry.visible = session != null and not slot_errors[sessions.find(session)].is_empty() and not work_repair_button.visible
+		save_retry.text = catalog_text.resolve("save.retry")
+		save_retry.accessibility_name = save_retry.text
+		save_retry.visible = _show_save_retry()
 		if album.visible:
 			# Also reachable when a blocked slot is outside the current filter.
 			if save_retry.get_parent() != album.notices: save_retry.reparent(album.notices)
@@ -342,7 +407,7 @@ func _layout_marginalia() -> void:
 			marginalia.arrange(key,Rect2(),size,ui_scale,hard,soft)
 			return
 		paper = book.projected_paper(true)
-		controls.append_array([title,coordinate,tools_scroll])
+		controls.append_array([title,coordinate,check_note,tools_scroll])
 		for id: String in ["help","menu","nav-information"]: controls.append(actions[id])
 		hard.append_array([surface.card,surface.palette])
 		hard.append_array(surface.wells)
@@ -389,7 +454,8 @@ func activate(id: String) -> bool:
 func set_ui_scale(value: float) -> void:
 	scale_changing.emit()
 	super.set_ui_scale(value)
-	if info != null: info.layout()
+	# A hidden information page must not reposition the shared save error over the grid.
+	if info != null and information.visible: info.layout()
 
 func _build_information() -> void:
 	super._build_information()
@@ -414,6 +480,14 @@ func present_album() -> void:
 func _schedule_view_save() -> void:
 	if not presentation_locked: super._schedule_view_save()
 
+func _show_save_retry() -> bool:
+	if waiting_profile != null: return waiting_profile._guest and waiting_profile.local_failed()
+	if session == null or work_repair_button.visible: return false
+	# A pending profile confirmation is independent of a failed slot write.
+	# In the catalogue the account already has its own local retry.
+	return not slot_errors[sessions.find(session)].is_empty() or (
+		_confirmation_failed() and (not album.visible or account_profile == guest_profile))
+
 func _save_action_visible() -> bool:
 	return super._save_action_visible() or (save_retry != null and save_retry.visible)
 
@@ -426,8 +500,8 @@ func _update_status() -> void:
 		status_label.hide()
 		if work_repair_button != null: work_repair_button.hide()
 	if save_retry != null:
-		var visible_retry: bool = session != null and not slot_errors[sessions.find(session)].is_empty() and not work_repair_button.visible
-		if prior_retry and not visible_retry and album.visible:
+		var visible_retry: bool = _show_save_retry()
+		if prior_retry and not visible_retry and album.visible and session != null:
 			# A successful catalog retry must clear both the summary feedback and
 			# the card diagnosis without changing filter, page or either offset.
 			album.present(sessions,slot_status,slot_errors,catalog_error,album.selected_id)
@@ -440,14 +514,24 @@ func leave_app() -> void: exit_requested.emit()
 
 func quit_after_flush() -> void:
 	if accounts != null and accounts.navigation_locked(): return
-	if not _flush_current(): return
+	# Block the clock first, then end gestures, then flush (P1).
+	set_time_closing(true)
+	_cancel_interaction()
+	if not _flush_current():
+		set_time_closing(false)
+		return
+	# Web waits for the guest in the same bounded phase as other local writes.
+	if not OS.has_feature("web") and guest_flush_pending():
+		set_time_closing(false)
+		return
 	if accounts and accounts.profile:
 		if OS.has_feature("web"):
 			var deadline := Time.get_ticks_msec()+15000
 			while not accounts.profile.flush_confirmed():
 				if Time.get_ticks_msec() >= deadline:
-					accounts.problem = "Lokale Sicherung ausstehend. Erneut versuchen."
+					accounts.problem = "sync.exit"
 					accounts.refresh_status()
+					set_time_closing(false)
 					return
 				await get_tree().process_frame
 		accounts.exiting()
@@ -455,11 +539,27 @@ func quit_after_flush() -> void:
 
 func _web_lifecycle(arguments: Array) -> void:
 	book.interrupt("leave")
+	if arguments == ["retry"] and _confirmation_failed() and account_profile._guest:
+		account_profile.retry_local()
 	super._web_lifecycle(arguments)
+
+## Playable only after the book opening or transition and its input barrier.
+func _time_playable() -> bool:
+	return book != null and book.state == book.State.WORK and not book.release_barrier \
+		and not presentation_locked and super._time_playable()
+
+## Includes the navigation stop of the base page while a flush is decided.
+func _time_transition() -> bool:
+	return super._time_transition() or presentation_locked or (book != null and book.state in [book.State.PREPARING, book.State.OPENING])
 
 func work_input_available() -> bool:
 	return not presentation_locked and book != null and book.state == book.State.WORK and not book.release_barrier and super.work_input_available()
 
+func replay_available() -> bool:
+	return book != null and book.state == book.State.WORK and not book.release_barrier \
+		and (accounts == null or (not accounts.changing and (accounts.dialog == null or not accounts.dialog.has_code()))) \
+		and super.replay_available()
+
 func _notification(what: int) -> void:
 	# The root owns the one close request, including asynchronous preparation.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null: _cancel_interaction()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null: _cancel_interaction(true)

@@ -10,13 +10,20 @@ SOURCE = ROOT / "docs/design/book_inventory"
 DEST = ROOT / "game/art/book"
 KB_ICONS = Path(__file__).with_name("book_icons_kb.json")
 HZ_ICONS = Path(__file__).with_name("book_icons_hz.json")
-ACTIVE_ICONS = {"help-check", "help-reveal", "fill", "erase", "undo", "redo", "minus", "plus", "help", "menu", "quit", "nav-album", "nav-information", "nav-work", "play", "reset", "arrow-left", "arrow-right", "arrow-up", "arrow-down", "chevron-down", "chevron-up", "check", "check-empty", "checkbox-empty", "checkbox-checked", "scroll-up", "scroll-down", "scroll-left", "scroll-right"}
+FLAGS = {"flag-de": 66, "flag-gb": 56, "flag-us": 58, "flag-es": 74, "flag-se": 68, "flag-ph": 56}
+ACTIVE_ICONS = set(FLAGS) | {"help-check", "help-reveal", "fill", "erase", "undo", "redo", "minus", "plus", "help", "menu", "quit", "nav-album", "nav-information", "nav-work", "play", "reset", "arrow-left", "arrow-right", "arrow-up", "arrow-down", "chevron-down", "chevron-up", "check", "check-empty", "checkbox-empty", "checkbox-checked", "scroll-up", "scroll-down", "scroll-left", "scroll-right"}
 
 
 def active_icons():
     icons = json.loads(HZ_ICONS.read_text(encoding="utf-8"))
     assert set(icons) == ACTIVE_ICONS
-    assert all(len(entry) == 4 and all(isinstance(v, str) for v in entry) for entry in icons.values())
+    for name, entry in icons.items():
+        assert len(entry) == 4
+        if name in FLAGS:
+            assert all(isinstance(v, str) for v in (entry[0], entry[1], entry[3]))
+            assert len({color for color, path in entry[2] if path}) >= (2 if name == "flag-se" else 3)
+        else:
+            assert all(isinstance(v, str) for v in entry)
     return icons
 
 
@@ -26,6 +33,16 @@ def icon_svg(entry, *, filled=False):
                                                  ("white" if filled else "none", "none")) if path)
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">'
             '<g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round">' + paths + '</g></svg>\n')
+
+
+def render_icon(name, entry):
+    if name not in FLAGS:
+        return icon_svg(entry, filled=name.startswith("scroll-"))
+    height = FLAGS[name]
+    fills = "".join(f'<path fill="{color}" d="{path}"/>' for color, path in entry[2])
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="108" height="{height}" viewBox="0 0 108 {height}">'
+            + fills + f'<path fill="none" stroke="#343432" stroke-width="2.2" stroke-linecap="round" '
+            f'stroke-linejoin="round" d="{entry[3]}"/></svg>\n')
 
 
 def hz_source():
@@ -55,7 +72,7 @@ def provision():
     icons = active_icons()
     (DEST / "icons.json").write_text(json.dumps(icons, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, entry in icons.items():
-        (DEST / (name + ".svg")).write_text(icon_svg(entry, filled=name.startswith("scroll-")), encoding="utf-8", newline="\n")
+        (DEST / (name + ".svg")).write_text(render_icon(name, entry), encoding="utf-8", newline="\n")
     # Path ordering differs between Windows and POSIX; manifest bytes must not.
     for path in sorted(DEST.iterdir(), key=lambda path: path.name):
         if path.suffix in (".ttf", ".txt", ".png", ".svg", ".json") and path.name != "manifest.json":
@@ -75,7 +92,7 @@ def verify():
     actual = {p.name for p in DEST.iterdir() if p.suffix in (".ttf", ".txt", ".png", ".svg", ".json") and p.name != "manifest.json"}
     assert len(listed) == len(set(listed)) and set(listed) == actual, "Resource inventory mismatch"
     for name, entry in icons.items():
-        assert (DEST / (name + ".svg")).read_bytes() == icon_svg(entry, filled=name.startswith("scroll-")).encode("utf-8"), name
+        assert (DEST / (name + ".svg")).read_bytes() == render_icon(name, entry).encode("utf-8"), name
     for item in manifest["files"]:
         assert hashlib.sha256((DEST / item["file"]).read_bytes()).hexdigest() == item["sha256"], item["file"]
     for item in json.loads((SOURCE / "composition/inputs/fonts.json").read_text(encoding="utf-8")):

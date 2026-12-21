@@ -254,8 +254,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-e2e5092925ce4821a9219be7816b5931",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-e2e5092925ce4821a9219be7816b5931",
+        "image": {
+          "bytes": 2020576,
+          "file": "game/art/content/tomate_001.png",
+          "sha256": "853f8cfd9dd984dd244e0093e7f83719f9285c8ffcc3df61585fabb301e34e74"
+        },
+        "name": "Tomate",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-e2e5092925ce4821a9219be7816b5931",
+      "kind": "fact",
+      "revision": "e12953ac755ce0a2b106a327ca46b0cc339495ad61024e6276c7741eb5fedd1c",
+      "sources": [
+        {
+          "claim": "Pollenausschüttung durch Wind oder Hummeln beim Tomatenanbau",
+          "locator": "https://extension.sdstate.edu/pollinating-tomatoes-high-tunnels",
+          "title": "Pollinating Tomatoes in High Tunnels"
+        }
+      ],
+      "version": "3119f43875e73f8e3b942c7e5e508f9844755c61dd219b9bc4be2d5c036dc66d"
+    },
+    "player": {
+      "id": "pz-e2e5092925ce4821a9219be7816b5931",
+      "revision": "e12953ac755ce0a2b106a327ca46b0cc339495ad61024e6276c7741eb5fedd1c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-e2e5092925ce4821a9219be7816b5931.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bevor eine saftige Tomate heranwachsen kann, muss an der Blüte ordentlich gerüttelt werden. Durch die Erschütterung löst sich der Blütenstaub. Im Freiland reicht dafür oft der Wind aus. Im Gewächshaus übernehmen Hummeln diese Aufgabe besonders gut. Während sie Pollen für ihre eigene Ernährung sammeln, versetzen sie die Tomatenblüten in Schwingung.",
+        "variables": []
+      },
+      "version": "3119f43875e73f8e3b942c7e5e508f9844755c61dd219b9bc4be2d5c036dc66d"
+    }
+  },
   "mode": "color",
   "name": "Tomate",
   "reveal": {
@@ -294,5 +338,5 @@
     "image_revision": 1
   },
   "save_slot": "tomate_001",
-  "visible": true
+  "visible": false
 }

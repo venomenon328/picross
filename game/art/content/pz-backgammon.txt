@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Illustration im Auftrag des Nutzers)
+changes: Gestalterisch qualifizierte Neugenerierung; die vorgelegte PNG-Datei ist das unveränderte native Ergebnis.
+source: Native Einzelillustration aus dem Motivbriefing; keine externe Referenz oder Fremdassets.
+usage_basis: Neu für dieses Projekt erzeugter Output; Nutzung nach OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).

@@ -12,15 +12,16 @@ mit unverändertem Gruppeninhalt und unabhängigem Originalreader aus. Bestehend
 Phasenberichte liefern alle 30 Sekunden Gruppe, aktive Phase und Anzahl tatsächlich
 abgeschlossener Checks im Joblog; diese Aktivitätsanzeige ersetzt kein Ergebnis.
 
+The core checks start with the production German and English release list,
+including implicit English, explicit reselection and a persisted German choice
+from a German-only release. Catalog checks distinguish a fresh book from
+fixtures with language-specific expectations. The restricted release list is
+a compatibility case.
+
 ## Geltung und Auswahl
 
-Die sieben Module `native.core/history/catalog/completion/adapters/graphics/export`
-werden in [Package CI](CI_WORKFLOW_V2.md) ausdrücklich im aktuellen Paketplan
-gewählt. Keine automatische Vollauswahl gemeinsamer Pfade. Die alten `PATHS`-/
-`select_groups`-Regeln in [native_contract.py](../../tools/native_contract.py) gehören
-zum manuellen Diagnoseweg und zur Abhängigkeitsanalyse; `checks`, `coverage` und
-[native_artifacts.json](../../tools/native_artifacts.json) binden den tatsächlichen
-Umfang einer ausgewählten Gruppe.
+[Package CI](CI_WORKFLOW_V2.md) offers the seven full groups plus two explicit catalog choices. See [risk boundaries](CI_SELECTION_GUIDE.md#catalog-risks).
+The legacy `PATHS` and `select_groups` in [native_contract.py](../../tools/native_contract.py) serve diagnostics and dependency analysis. `checks`, `coverage` and [native_artifacts.json](../../tools/native_artifacts.json) define each selected group's actual scope.
 
 Dieser Vertrag beschreibt die derzeitigen Module und bewusst akzeptierte Lücken.
 Er schützt keine Testfamilie vor begründeter Änderung nach
@@ -33,10 +34,31 @@ Produktgarantien und paketbezogene Abnahmen bestehen unabhängig vom CI-Ausführ
 | `native.core` | Logik-/Save-/Recoverytests, aktuelle ZS2-Stichprobe, echter Exit-23-Negativpfad, P1.3 write/read und kontrollierter Start |
 | `native.history` | Kurze echte Schreib-/Neustartfolge mit unabhängigem Zell-/History-/Redo-Orakel |
 | `native.catalog` | Elf KAT-2-Modi regular/restart/pages/empty/invalid/adapter/information/kb/kk/ke/at, repräsentative KE-/KK-Stichprobe und synthetische Registrierung |
+| `native.catalog.pages` | Complete pages mode, 54 synthetic entries, reimport and the seven ordered `CATALOG_CASES` checkpoints |
+| `native.catalog.information` | Complete information mode including deferred guest binding, failed saves, retry, return and real quit with unchanged slots |
 | `native.completion` | EA-Import, native/restart mit eigenem Profil, sofortiger Commit/Save, Übergang/Abbruch, Geometrie, Reset und AT-Pixelprüfung |
 | `native.adapters` | Vier RP6-Spiel-/Save-/Readketten, Fremdslots, zwei RP6-Darstellungscaptures, synthetische ZA-1-Registrierung/Recovery und Windows-/PCK-Prüfung |
 | `native.graphics` | VS2/HF/HN/HS, 18er-Geometriestichprobe, fünf kompakte Renderstufen mit 66 Frames, aktuelle ZS2-Bewegungsorakel und PERF-B |
 | `native.export` | Regulärer Inhaltsimport, Windows-Debugexport, externe PCK-Prüfung; auf Windows zusätzlich tatsächliche EXE-Starts |
+
+Each single mode runs the common resource, archive, atlas, version and import checks, then makes one byte-verified project copy. Each has a fresh workspace, Godot profile, save root, display on Linux and output. Neither needs the KE image, background, adapter or AT phases. The full catalog keeps all eleven copies and shares saves and the language choice across regular → restart. Selection never changes the default union, legacy flags or diagnostic scopes. Local explicit examples are `--groups catalog.pages` and `--groups catalog.information`.
+
+The reader checks the event and package binding, expected phases, copies, exact originals, hashes, summary, positive assertions and native log. Pages requires layout, pages, sorting, sbr-scrollbars, k-a-filter-rules, k-a-filter-navigation and k-b-recent in order. Information has no such checkpoints. Its two success records bracket the final return check before the quit attempt. Exit zero and matching damaged and foreign slot hashes before and after exit are mandatory.
+
+### Catalog halves (CI-KAT-A)
+
+Decision: [#1235](https://github.com/venomenon328/picross/issues/1235#issuecomment-7852488778). For a PR plan with `native.catalog` and `evidence.mode=none`, [selection](../../tools/ci_modular.py) replaces that module's matrix part by the internal parts `native.catalog.split-a` and `native.catalog.split-b`; the plan still names only `native.catalog`.
+
+| Part | Phases after the common import, in this order |
+| --- | --- |
+| A | pages import and pages, kk |
+| B | `background-contract`, regular → restart (same saves and language choice), empty, invalid, adapter export/registration/import/probe, information, kb, ke, at import and probe |
+
+- `CATALOG_SPLITS` in [native_contract.py](../../tools/native_contract.py) partitions the eleven modes exactly once and keeps B in serial order; `catalog_phases` derives each part's phases from it. Each part builds the same imported base as the full group, including the KE reveal fixture, and makes one byte-verified copy per own mode: eleven copies in total.
+- Each part has its own runner, project, profiles, display, saves and output. No state, result cache or registry access is shared between them.
+- The [reader](../../tools/native_results.py) in each part re-derives ownership: a bound PR plan with exactly one `native.catalog`, no other catalog module, `evidence.mode=none`, no player duty and exactly this one half. It then checks the exact phase order (for every catalog group), files, copies, hashes, positive assertions and logs, including the 7 pages, 12 KK and 11 KE checkpoints, the KE boundary pair, the background marker, adapter registration, quit slot bytes and AT pixels. A half's summary carries `part`; a full or single-mode summary never does, so no half passes as a full report.
+- `ci-required` re-reads the plan and requires the exact matrix. A missing, duplicate, reordered or foreign half, or a full catalog part beside the halves, stays red.
+- Local `p1_product.py --groups catalog.split-a` accepts one half alone for diagnosis. Single pages/information choices, their combination and the exclusion against the full group are unchanged.
 
 KL-A / #523 ergänzt im vorhandenen `catalog/pages`-Prozess eine kleine
 synthetische Zeilen-/Geometrieprobe: drei bzw. zwei Referenzspalten, selbständig
@@ -54,7 +76,7 @@ Rechteckorientierung, gegenseitig begrenzte Schwierigkeitsoptionen und Anpassung
 Gegengrenze, UND-Kombination, mehrseitige Sortier-/ID-Zuordnung, No-op/Reset,
 beide Scrollstände, Return und Clamping nach Abschluss/Reset sowie sichtbare
 Fehler außerhalb der Treffer und unveränderte Save-/Präferenzbytes beim Filtern.
-Die fünf Checkpoints layout/pages/sorting/filter-rules/filter-navigation werden
+Die Filter-Checkpoints innerhalb der sieben Pages-Checkpoints werden
 vom bestehenden unabhängigen Reader in exakter Reihenfolge und mit tatsächlichen
 positiven Assertions geprüft; kleine Gegenproben sichern das geschlossene Protokoll.
 Keine neue Prozess-/Bildfamilie, kein Browser-/Buch-Lifecycle. Die einmalige echte
@@ -85,10 +107,10 @@ Die einmalige Windows-Originalsicht für N03-R04 erzeugt keine neue Dauerfamilie
 
 BTI-C / #533 ersetzt die abgelösten sichtbaren Bakso-Seitentitelannahmen
 durch Bildtitel-/Fallbackrollen. Eine kleine Probe im bestehenden
-`catalog/information`-Prozess prüft die drei lokalen Ressourcen, semantischen
+`catalog/information`-Prozess prüft für Deutsch und Englisch je drei lokale Ressourcen, semantische
 Titel, unveränderte V2-rev1-Ressourcen, optisch zentrierte proportionale Titelbereiche, getrennte obere Navigation und
 erreichbare Scrollenden bei UI100/125 sowie 16:10. Keine neue Prozess- oder
-Screenshotfamilie; echte Windowsdarstellungen und Bewegungs-/PCK-Nachweise
+Screenshotfamilie. Der vorhandene Exporttest prüft im PCK die sechs importierten Titel, beide Manifeste, Herkunft und englische Zuordnung. Echte Windowsdarstellungen und Bewegungsnachweise
 bleiben einmalige paketgebundene Belege.
 
 Der Windowsbau des **CI-Kerns** außerhalb reiner Dokument-/Rätselinhaltsänderungen
@@ -131,6 +153,10 @@ Byteidentische Bildaliase dürfen nur tatsächliche Originalbytes repräsentiere
 keine Rekodierung/Skalierung zur Umgehung der Reader. Erzeugte, geprüfte und
 hochgeladene Dateien/Bytes werden getrennt gemessen.
 
+## Offline-Motivtexte
+
+`native.core` prüft in `p13_cases.gd` synthetische Sprachbytes, Fallback, Abschluss und Slotbindung. `native.export` erzeugt das [aktuelle Paar](../tools/I18N_MODEL.md#building-and-checking-earned-info) nach Wiederherstellung des Spielerkatalogs vor dem Import und vergleicht beide PCK-Einträge. Isolierte Testkataloge ohne bestätigte Texte erhalten leere Ressourcen. Für einen Plattformvergleich PCKs mit `python -m tools.i18n_audit --pack <Pfad>` prüfen. Ein tatsächlicher Windows-Start und ein Offline-Browserlauf mit eigenen Testprofilen sind getrennt nachzuweisen.
+
 ## Isolation, CLI und Prozessschutz
 
 Für einen lokalen gezielten Lauf `p1_product.py --groups <gruppe>` verwenden.
@@ -146,6 +172,14 @@ werden geteilt und erneut geprüft; keine gemeinsamen veränderlichen Saves oder
 Ergebniscaches. Bytegleich geprüfte Importbasiskopien für Katalog, EA und ZA-1
 sparen Imports, bleiben aber anschließend getrennt. Die Herkunft/Messung ist
 im jeweiligen Originalbericht gebunden.
+
+Common setup neither reads nor copies the source `game/data/registry.json`.
+The isolated project uses six fixtures, empty DE/EN motif resources and the
+bundled translations and language defaults. Import copies and the synthetic
+ZA-1 export use their project data. Only regular `native.export` counts visible
+source entries before restoring the player catalog for the external PCK audit.
+Background inventory, registry comparison and copy, motif projection and
+player import still require production data. See [access costs](CI_SELECTION_GUIDE.md).
 
 Unter Linux können catalog/graphics mit den übrigen seriellen Gruppen auf
 eigenen Xvfb-Displays überlappen; export wartet auf beide Rendergruppen.
@@ -656,6 +690,14 @@ Gezielte Untersuchungen konkreter Regressionen bleiben separat möglich. Früher
 U01-/T01-Läufe sind Baselines ihrer tatsächlichen Commits, keine heutige Volltestpflicht.
 
 ## Kontoeinstellungen · SYNC-UX-CLEANUP / #821
+
+The same information process starts the account cases with bundled English and checks German and English switching, isolated fallback, unchanged requests and journal, form focus and selection, issued codes, delayed and stale replies, local failures, concurrent conflicts, profile choices and both confirmation outcomes. The export probe checks the account resource. Browser clipboard and delayed storage callbacks remain separate checks.
+
+The information process also defers a guest confirmation across a rebind.
+It checks that no cards, reset, resume or switch are available, rejects a
+foreign reply and a superseded success, retries failure and checks that a
+duplicate cannot replace the restored session. This uses a deferred adapter.
+The played guest restart and actual IDBFS failure require a visible browser.
 
 Im vorhandenen Informationsprozess prüft sync_account_cases.gd die direkten
 Kontoaktionen, Sitzungswechsel, Codeanzeige und Fokus, Fehler beim lokalen

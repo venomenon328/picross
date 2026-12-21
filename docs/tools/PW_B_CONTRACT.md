@@ -4,7 +4,7 @@ Document ID: `authoring-current`
 Status: `active`
 Updated: 2026-11-17 · [PROD-SLIM / #700](https://github.com/venomenon328/picross/issues/700)
 
-**Asset origin (v4).** The approved target for separate asset origin and write areas is in [PW-ISOLATION](PRODUCTION_ISOLATION.md); package A adds the closed v4 forms from its §4.4. An external draft takes repository, numeric ID and anchor from the bound role; the published record adds the concrete release ID. Hydration keeps repository identity and anchor. The rolled-out writer creates regular first drafts as v4 with `current_authoring.new_draft()` before image files are added. Builder, preflight and publisher check the same versioned origin policy. The isolated fixture path stays v3 and test-only. The controlled fallback and the separate operational introduction are in the [B rollout](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
+**Asset origin (v4).** The approved target for separate asset origin and write areas is in [PW-ISOLATION](PRODUCTION_ISOLATION.md); package A adds the closed v4 forms from its §4.4. An external draft takes repository, numeric ID and anchor from the bound role; the published record adds the concrete release ID. Hydration keeps repository identity and anchor. The rolled-out writer creates regular production drafts as v5 with `current_authoring.new_draft()` before image files are added. Builder, preflight and publisher check the same versioned origin policy. The isolated fixture path stays v3 and test-only. The controlled fallback and the separate operational introduction are in the [B rollout](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 
 **Qualification.** The builder stores `qualification` in format `picross-candidate-qualification-v1` in the current structured production record. It takes over bound findings of its saved predecessor and measures due sizes and raster results on the originals. A build order supplies the candidates; facts sent along with it are no check source. The separate publisher and the resume use the results saved in the current record after comparing job, inventory and original bytes; published states also need the work ref, release and asset bindings. The record keeps review verdict and actual decision separate.
 
@@ -45,6 +45,30 @@ Authoring 0.8.0 uses exactly one current record per job. The five steps stay fin
 
 **Limits:** record at most 1 MiB, definition 2 MiB, proof 64 MiB, image 32 MiB, other JSON payload 8 MiB, at most 512 MiB / 2048 active files in total. Depth at most 32; unique keys and finite numbers. No ZIP, rulebook, generator/codec/tool hash archive or inventory as a new mandatory file.
 
+### Internal raster origin v1
+
+[PW-RASTER-A](https://github.com/venomenon328/picross/issues/1397#pw-raster-a) permits an optional `origin` on structured synthetic production rasters in step 3 only. Rows without it keep their prior meaning. The regular producer creates none. These drafts cannot be offered or selected. Their checked detail cards expose the origin. No visual verdict is implied.
+
+| Field | Contract |
+| --- | --- |
+| format, kind | `pw-raster-origin/v1`, one of `direct`, `sweep`, `correction` |
+| option, reveal, context | Zero-based approved v2 alternative, selected reveal identity (id, sha256, bytes), SHA-256 of the canonical job ID, source commit, title, brief, selected rights, reveal and motif decisions and option in that order |
+| palette | 1–8 distinct foreground roles `id,rgb` in image design ID order. Cell IDs 1..N follow that role order, 0 is empty. Match definition RGB by numeric ID regardless of entry order. Mono requires ink. |
+| protected | One `feature,x,y,value` per approved protected feature in order. Zero-based integer coordinates and required cell ID, including empty. Checks these anchors only. Visual fidelity still needs the later comparison. |
+| parent | Null except for a correction, which binds its retained immediate source by `id,definition_sha256` |
+| binding | Digest of the candidate ID, preceding origin fields as an object, and the ordered definition, preview, proof and difficulty hashes |
+
+Use canonical JSON arrays for ordered digest inputs. Keep the origin immutable per ID. The builder checks predecessor identity for corrections. A correction requires a retained source with a bound origin, the same option and the same color roles. Check actual cell changes against `derivation.cell_edits`. Size changes require a verified [crop diagnosis](#pw-find-approved-extension-of-the-decision-data) for that source definition and option. Only permitted empty unprotected edges may be removed. Translate every retained feature anchor by the crop offset and preserve its value. A new revision needs its own result and ID. Check both routes together for duplicate dimensions, palette and cells, independent of numbering. Direct axes must satisfy the full corridor including minima. Require every color used, valid contrast, frame, current rights and full technical evidence. At most two direct rows and eight initial rows across both sources. Existing job budgets stay unchanged. See the [internal helper](../../tools/puzzle_production/README.md#synthetic-direct-rasters).
+
+### Palette corrections
+
+For regular structured, unregistered production rasters use [step 3](PW_REMOTE.md#step-3-on-the-published-candidate). Check the ID against current main even if a production branch remains. A registered ID uses PE. No automatic migration or conversion of internal origin drafts.
+
+- `expected_palette` is the complete original definition array, including numeric IDs, symbols and RGB. Check the role of each ID against the approved motif. `target` has exactly `colors,mapping,cells,matrix`. Supply 1–8 opaque sRGB strings `#rrggbb` in final ID order. Keep 0 empty. Use every foreground ID. The complete result must match one approved structured corridor.
+- Supply either the whole rectangular numeric matrix with null mapping and cells, or null matrix and one destination per original ID in numeric order (explicit 0 clears). Apply the mapping simultaneously, then the explicit one-based `row,column,id` cells. Preserve the numeric role of every protected cell, including empty. Cell changes require permission. Review the actual colors of protected features separately.
+- The preview digest binds `pw-palette/v1`, main, the resumed job, change with null plan hash and both measured views in order. Compare IDs, symbols, RGB, usage, affected cells, hints and all [color pairs](../production/PUZZLE_QUALITY.md#84-verbindliche-berechnung-und-randwerte). No existing save is affected. A preview grants no approval.
+- A changed raster, including RGB alone, gets the next production revision and fresh files. Keep the original and siblings until choice. Start with empty judgments and exceptions. Missing proof, rating or a negative pair without its own valid exception blocks selection. Inspect the new motif, paper and small clues. Obtain new judgments, choice and dependent decisions before step 5. Existing diagnosis and compaction rules apply.
+
 ### Raster preview and binding
 
 An executed RP-5 round may save its current end reason at the source raster under `last_repair`. The object holds exactly `plan,definition_sha256,outcome,reason,candidates,proposals`. The plan hash binds reference, profile, mask hash and search settings. The job counters stay cumulative. For a combined cell fix and crop, `crop_diagnosis.edits` holds the concrete before and after values in the original rectangle; the reader checks them against the original raster and the same protection mask.
@@ -53,6 +77,35 @@ An executed RP-5 round may save its current end reason at the source raster unde
 - The explicit checked mode must match the whole approved parameter object and the actual number of distinct occupied cell values. The mode limit for production and first integration is in [ZA-1](../production/ZA1_ADAPTER.md#input-and-limits).
 - The reader checks file binding, decoded PNG size and all RGBA pixels. An already bound mono original may contain exactly the earlier colour-faithful 12×12 display. In an update, this version may only be taken over from the predecessor for the same offer ID and the same definition and preview hashes; the view still renders neutrally. New previews must follow the current display rule.
 - The author labels new mono offers with size, mode and motif features per [step 3](../production/authoring/PUZZLE_AUTHORING_STEP_3.md#45-geprüfte-raster-zur-menschlichen-auswahl). The interface takes over the bound label. An old label can be corrected editorially through the current authoring update. When the preview PNG is replaced, the record binds the newly measured bytes; definition, proof, difficulty and unchanged semantic decisions can be reused.
+
+### Candidate corrections and visible identity
+
+Scope and acceptance criteria are in [PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a).
+
+- Keep existing IDs stable. Every new correction gets a free ID within the
+  existing 64-character limit and unused payload paths; changed bytes must never
+  overwrite the source ID/path. The current source stays available unchanged
+  beside the successor until a real choice. Existing record/attempt limits apply;
+  at capacity report the concrete limit, never delete the source to make room.
+- Use the existing `label` for `Korrektur von <immediate-source-id> · <description>`.
+  Keep the full immediate source ID, also for a correction of a correction.
+  A short source-derived new ID is useful where it fits; a free short ID plus the
+  full source label works at the length limit. No new parent field, recursive
+  lineage, retrospective renaming or historical reconstruction.
+- Show the actual `id` and descriptive `label`/projected `caption` together in
+  PW. The source reference is current editorial context, not a retention duty.
+  After actual choice, ordinary compaction removes discarded own alternatives.
+- A valid new correction of an already selected basis reopens that role, never
+  preselects the successor. Reveal invalidates dependent motif/raster/background
+  choices, motif invalidates raster/background, and background invalidates only
+  final/integration. Each also invalidates its own choice and dependent final/
+  integration decisions. Keep unrelated choices and unchanged evidence; drop
+  dependent offers/parameters only where the existing role contract requires it.
+  The selected-raster case is limited by the [remote operation contract](PW_REMOTE.md#step-3-on-the-published-candidate).
+- Source findings/instructions after actually bound declarations stay unchanged.
+  Evaluate the successor separately; only valid immediate PW-FIND continuation
+  may carry a finding decision. A technical failure or a no-op without a new
+  candidate does not reopen a choice or delete its source.
 
 ## States and current check
 
@@ -151,7 +204,7 @@ For current jobs, the current source commit is enough. No new rulebook snapshot 
 
 ## PW-FIND: approved extension of the decision data
 
-The v3 decision data also applies in v4. Format and view follow the bound job origin: regular new jobs use draft, current and presentation v4; with the new-job policy reset, new jobs start with v3. Existing v2/v3 bytes stay valid. Builder request and measured file refs keep their form.
+The v3 decision data also applies in v4. Format and view follow the bound job origin: regular new productions use draft, current and presentation v5; with the new-job policy reset, new jobs start with v3. Existing v2/v3 bytes stay valid. Builder request and measured file refs keep their form.
 
 **Fields.**
 - Extra mandatory fields are `findings` (list) and `instructions` (current candidate ID → handling texts still in force).
@@ -199,3 +252,11 @@ The remote execution binding keeps request origin, worker checkout and the check
 ### Confirmed completion after independent main progress
 
 The [step 5 recovery request](PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main) may update only `integration.commit` in the published record. It checks the full delivery comparison at the old and the new product commit. Release generation, decisions, technical findings and used budgets come from the confirmed predecessor.
+
+## German motif information in v5
+
+The external `picross-authoring-draft-v5` and `picross-authoring-current-v5` add exactly `info` to v4. Its format is `pw-motif-info/v1`. `subject` contains id, source (original source_commit), name, category_id and image (null until selected, then id, bytes and sha256). `generation` starts at zero and advances by one per manual save. `draft` and `proposal` initially hold null. Each populated value has text, kind (fact, mixed, fiction), sources (title, locator, claim per entry) and exception (reason or null). See [editorial checklist](MOTIF_INFO.md#editorial-checklist).
+
+Use `from tools.puzzle_production import current_authoring as current`. Set `job['info'] = current.notes.suggest(job, draft)` on first offer and after choosing the reveal. Recheck changed subjects. A differing return stages a proposal alongside the saved version. Use `job = current.notes.edit(job, draft)` for the owner's resolved version or unfinished work. Build against the exact predecessor. Never synthesize approval. Visual choices and budgets survive. The final and integration bindings cover all of info. The final statement ends with “Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei.” only after actual approval. Any unresolved proposal or invalid draft blocks it.
+
+Preserve prior published formats and background jobs. Rebind open orders to the changed pinned rules with the owner before further publication. Never migrate a published generation in place.

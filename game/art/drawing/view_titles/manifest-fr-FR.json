@@ -1,0 +1,121 @@
+{
+  "format": "picross-view-title-art-v1",
+  "locale": "fr-FR",
+  "style": "BTI-B-V2-rev1",
+  "created": "2026-12-21",
+  "tool": "Built-in OpenAI image_gen.imagegen",
+  "model": null,
+  "version": null,
+  "seed": null,
+  "parameters": {
+    "transparent_background": true
+  },
+  "processing": "Separate generations. Original RGBA PNGs copied byte for byte. No retouching or conversion. Lossless mipmapped Godot import.",
+  "approval": null,
+  "rights": "Commissioned generated outputs for picross #1412. Style references are the project's three German originals. No external lettering or font. No separate third-party licence supplied. No claim of exclusivity or broader grant. German approvals apply only to the German files.",
+  "reference_commit": "aa41ca0400f9cdee28d2a121818e0d379cbe5f2b",
+  "assets": [
+    {
+      "role": "catalog",
+      "title": "Catalogue de grilles",
+      "file": "catalog-fr-FR.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1489004,
+      "sha256": "f087f808335288d24187709f931349fef1a3a80acfc0a7f093d4b041b2f128e6",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        16,
+        15,
+        2156,
+        708
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        20,
+        106,
+        2154,
+        650
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Catalogue de grilles” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Ultra-wide shallow landscape 3:1 or wider. Keep word gaps compact but clear, distinct lower-case g loop with a lively little leftward flick. No separate underline. Keep double l in grilles. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-b04c58b1-80f8-464e-ad63-d7e1ae4a73d8.png",
+      "references_in_order": [
+        {
+          "file": "catalog.png",
+          "sha256": "0931abd9e2b67211b6895575f7ab157d10547348d62d2e99c4ba067ee4772cc4"
+        }
+      ]
+    },
+    {
+      "role": "help",
+      "title": "Aide",
+      "file": "help-fr-FR.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2405969,
+      "sha256": "b903f29cd355a95e43240b47656af47bf7c569e4594c618d020b0bed1c5f7f1b",
+      "alpha_extrema": [
+        0,
+        253
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        1536,
+        1024
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        55,
+        98,
+        1470,
+        926
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Aide” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Compact landscape 3:2, preserve natural short word proportions. Prominent hand-cut capital A, lively round tilted i dot. No underline. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-f6db36fd-01d8-462e-ada3-ed4f7c048293.png",
+      "references_in_order": [
+        {
+          "file": "help.png",
+          "sha256": "5ae830d1fe70007c67ed04570c034b446a3007c8ec78676cc335875bf3f8e87a"
+        }
+      ]
+    },
+    {
+      "role": "settings",
+      "title": "Paramètres",
+      "file": "settings-fr-FR.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1641124,
+      "sha256": "57c958d4d85d3d914bf45f50a7d56410ddaea36abbe39872750b4d2573acb06d",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        49,
+        17,
+        2156,
+        686
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        55,
+        87,
+        2147,
+        662
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Paramètres” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Wide 3:1 landscape. Clear grave accent è descending right. No underline. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-bfb7a625-53e3-428d-8e9f-9129ec64892a.png",
+      "references_in_order": [
+        {
+          "file": "settings.png",
+          "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, matches,
-  CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, sizeClass, sizeNames, statusNames } from "./report.mjs";
+  CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, reservationMatches, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
 const find = (selector) => document.querySelector(selector);
@@ -843,12 +843,20 @@ function editor(id, row) {
   const entry = live.rows.get(id);
   const revision = entry?.revision || 0;
   box.append(element("p", {}, entry?.chapter_id ? reservationLabel(entry) : "Keine Vormerkung."));
-  const options = row?.visible ? matches(row) : [];
+  const options = reservationMatches(row, chapterNames);
   const draft = drafts.get(id);
   if (!options.length && !entry?.chapter_id && !draft?.retry) return box;
   const select = element("select", { "aria-label": "Gewünschte Vormerkung" });
   select.append(element("option", { value: "" }, "Keine Vormerkung"));
-  for (const item of options) select.append(element("option", { value: item.chapter }, chapterNames.get(item.chapter)));
+  const provisional = row?.assessment.status === "stale";
+  if (provisional && options.length) box.append(element("p", {},
+    "Frühere Empfehlungen sind auswählbar. Eine solche Vormerkung bleibt bis zur erneuten Beurteilung prüfbedürftig."));
+  for (const item of options) select.append(element("option", { value: item.chapter },
+    `${chapterNames.get(item.chapter)} · ${item.strength}${provisional ? " · erneut prüfen" : ""}`));
+  if (entry?.chapter_id && !options.some(item => item.chapter === entry.chapter_id)) {
+    select.append(element("option", { value: entry.chapter_id, disabled: true },
+      `${entry.chapter_name || entry.chapter_id} · nicht mehr auswählbar`));
+  }
   select.value = draft ? (draft.chapter_id || "") : (entry?.chapter_id || "");
   select.onchange = () => {
     drafts.set(id, { chapter_id: select.value || null, expected_revision: revision });
@@ -875,7 +883,8 @@ function editor(id, row) {
       applyState(sequence, ticket, value);
       drafts.delete(id);
       find("#action-status").textContent = value.entry.revision > value.applied_revision
-        ? "Gespeichert. Inzwischen liegt eine Folgeänderung vor." : "Vormerkung gespeichert.";
+        ? "Gespeichert. Inzwischen liegt eine Folgeänderung vor."
+        : value.entry.validity === "needs_review" ? "Vormerkung gespeichert · erneut prüfen." : "Vormerkung gespeichert.";
     } catch (error) {
       intent.retry = reservationNeedsRetry(Boolean(intent.retry), error);
       intent.message = intent.retry ? "Speicherung unbestätigt. " + (error.message || "") : error.message;

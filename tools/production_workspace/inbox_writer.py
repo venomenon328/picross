@@ -1,14 +1,18 @@
 """Adapter from an activated inbox order to the installed PW-LOCAL writer."""
 from pathlib import Path
+import re
 
 from tools import production_git_workspace as ws, publish_git as git, work_publish as publisher
 from tools.production_worktree_publish import previous_operation
 from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tools.puzzle_production.authoring_package import require
 from . import deliveries
-from .inbox_contract import REPOSITORY, delta
+from .inbox_contract import REPOSITORY, correction_options, delta
 from .sources import GitSource, check_commit
 
+
+# Strip only a complete raw modification record. Keep additions, removals and mode changes.
+MOTIF_EDIT = re.compile(rb'(?:^|(?<=\0)):100644 100644 [0-9a-f]{40} [0-9a-f]{40} M\0docs/production/MOTIF_IDEAS\.md\0')
 
 # Only these forward edits clarify budget reporting (#914) or describe the UI
 # (#917). A second changed path, different mode or unknown blob cannot match.
@@ -98,12 +102,14 @@ class Writer:
             git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, pinned)
             git.git(db, 'merge-base', '--is-ancestor', pinned, main)
             rules_delta = git.git(db, 'diff', '--raw', '-z', '--no-abbrev', '--no-renames', pinned, main, '--', 'AGENTS.md',
-                                  'docs/production', 'docs/tools/PW_B_CONTRACT.md', 'docs/tools/PW_IMPORT.md',
+                                  'docs/production', 'docs/tools/PW_B_CONTRACT.md', 'docs/tools/PW_IMPORT.md', 'docs/tools/MOTIF_INFO.md',
                                   'content/authoring/' + job, 'content/puzzles/' + job + '.json')
-            require(rules_delta in COMPATIBLE_RULE_DIFFS, 'Auftragsgrundlage auf main verändert. Auftrag aktualisieren.')
+            require(MOTIF_EDIT.sub(b'', rules_delta, count=1) in COMPATIBLE_RULE_DIFFS,
+                    'Auftragsgrundlage auf main verändert. Auftrag aktualisieren.')
         require(not source.read(main, current.path(job), current.LIMIT, missing=True),
                 'Der Job hat bereits einen Arbeitsrecord auf main.')
         name = current.path(job)
+        options = correction_options(order)
         if order['step'] == 'publish':
             work = self.bound_work(db, order)
             op = previous_operation(work, job, expected)
@@ -117,10 +123,16 @@ class Writer:
             require(actual == expected, 'Arbeitsbranch ist fortgeschritten. Auftrag erneut binden.')
             previous = None
             raw = publisher.remote_record(expected, job) if expected else None
+            if order['phase'] == 'info':
+                require(raw and io.checksum(raw) == order['source']['record_sha256'], 'Motivtextquelle geändert.')
+                previous = publisher.local_record(publisher.bound_record(raw, job))
+                request = dict(format=current.REQUEST, record=current.notes.edit(previous, order['edit']),
+                               files=[], expected=order['source']['record_sha256'])
             require(io.checksum(raw) == request['expected'], 'Gebundener Vorgängerrecord stimmt nicht überein.')
             if raw:
                 previous = publisher.local_record(publisher.bound_record(raw, job))
-            delta(order, request, previous)
+            if order['phase'] != 'info':
+                delta(order, request, previous)
             if order['step'] == 'build':
                 work = self.bound_work(db, order)
             else:
@@ -137,11 +149,11 @@ class Writer:
                         git.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
                         'Main oder Arbeitsbranch während des Wartens verändert.')
             with writer_wait.checking(check_build):
-                current.build({**request, 'expected': local_hash}, stage, work)
+                current.build({**request, 'expected': local_hash}, stage, work, **options)
             order.update(step='publish', draft_sha256=io.file_hash(work, name, current.LIMIT))
             save()
         context = {'main': main, 'id': order['request_id'], 'draft_sha256': order['draft_sha256']}
-        head = publisher.push_job(work, job, expected, auth='env', remote_request=context)
+        head = publisher.push_job(work, job, expected, auth='env', remote_request=context, **options)
         raw = publisher.remote_record(head, job)
         result = publisher.bound_record(raw, job)
         require(io.checksum(current.encoded(publisher.local_record(result))) == order['draft_sha256'] and

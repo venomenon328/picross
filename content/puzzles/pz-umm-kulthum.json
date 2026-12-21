@@ -1,0 +1,367 @@
+{
+  "added": {
+    "added_at": "2026-12-20T01:53:19Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T01:53:19Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1305731,
+      "file": "game/art/backgrounds/pz-umm-kulthum.png",
+      "sha256": "85432516b8a76b77a13d7af4b4d35e1a7bbd25f744b24a7416d6e1815f4ca525"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 5387,
+    "file": "game/data/content/pz-umm-kulthum.json",
+    "sha256": "6894b5b02fc7847f7c529a6a1be93a58c79d3b937bed6c5722d1090499a8cf36"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "119a77915460a041d3d65b1496674d43bbae2493c7bd554d17645d92b8ae1ac4",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 2,
+        "pair_waves": 0,
+        "peak_strain": [
+          2451,
+          3640
+        ],
+        "spans": 319,
+        "strong_waves": 2,
+        "wave_count": 27
+      },
+      "reason": null,
+      "result_hash": "a90bc581ffaee20bf683b4a1891a4c61966b6c2493cf193ed247446fb2adbe55",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 840,
+        "clue_length_histogram": {
+          "1": 16,
+          "10": 3,
+          "11": 6,
+          "12": 5,
+          "13": 2,
+          "14": 1,
+          "17": 6,
+          "18": 1,
+          "19": 1,
+          "2": 28,
+          "20": 1,
+          "23": 1,
+          "25": 1,
+          "28": 2,
+          "29": 1,
+          "3": 16,
+          "4": 16,
+          "5": 3,
+          "6": 9,
+          "7": 8,
+          "8": 8,
+          "9": 5
+        },
+        "colors": 1,
+        "geometric_slack": 692,
+        "height": 30,
+        "mandatory_gaps": 82,
+        "short_blocks": 44,
+        "total_clue_length": 906,
+        "total_clues": 140,
+        "width": 28
+      },
+      "trace_hash": "e69cb354d8cc8762bab2f8e34a2aa633a6d8c5772d365602d71c6ef23037e27c"
+    },
+    "logic_binding": {
+      "matrix_hash": "390dd4245fbe97628dd6fff316683f6c9bfe3625b8586ceea7c5e51fbc282664"
+    },
+    "rating": {
+      "analysis_result_hash": "a90bc581ffaee20bf683b4a1891a4c61966b6c2493cf193ed247446fb2adbe55",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "b8ebc9abb42bb84f2eb8f0a22e10f524b9631d4c10c000ec144b2658943e71f3",
+      "result": {
+        "boundary_margin": [
+          1207985,
+          5145504
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            11,
+            30
+          ],
+          "demand": [
+            8,
+            5
+          ],
+          "fragmentation_workload": [
+            289,
+            2660
+          ],
+          "geometry_workload": [
+            37,
+            248
+          ],
+          "repetition": [
+            1,
+            10
+          ],
+          "search": [
+            7873,
+            14560
+          ],
+          "search_peak": [
+            7353,
+            14560
+          ],
+          "search_recurrence": [
+            1,
+            28
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            308981,
+            494760
+          ]
+        },
+        "display_score": "2.765235",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 2,
+          "pair_waves": 0,
+          "peak_strain": [
+            2451,
+            3640
+          ],
+          "spans": 319,
+          "strong_waves": 2,
+          "wave_count": 27
+        },
+        "near_boundary": false,
+        "score": [
+          14228527,
+          5145504
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.765235",
+            "level": 3,
+            "score": [
+              14228527,
+              5145504
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.445235",
+            "level": 3,
+            "score": [
+              314549143,
+              128637600
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.085235",
+            "level": 4,
+            "score": [
+              396877207,
+              128637600
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.657089",
+            "level": 3,
+            "score": [
+              21362599,
+              8039850
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.873380",
+            "level": 3,
+            "score": [
+              26401769,
+              9188400
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.640333",
+            "level": 3,
+            "score": [
+              339646163,
+              128637600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.890136",
+            "level": 3,
+            "score": [
+              123926729,
+              42879200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 840,
+          "clue_length_histogram": {
+            "1": 16,
+            "10": 3,
+            "11": 6,
+            "12": 5,
+            "13": 2,
+            "14": 1,
+            "17": 6,
+            "18": 1,
+            "19": 1,
+            "2": 28,
+            "20": 1,
+            "23": 1,
+            "25": 1,
+            "28": 2,
+            "29": 1,
+            "3": 16,
+            "4": 16,
+            "5": 3,
+            "6": 9,
+            "7": 8,
+            "8": 8,
+            "9": 5
+          },
+          "colors": 1,
+          "geometric_slack": 692,
+          "height": 30,
+          "mandatory_gaps": 82,
+          "short_blocks": 44,
+          "total_clue_length": 906,
+          "total_clues": 140,
+          "width": 28
+        }
+      },
+      "source": {
+        "bytes": 5387,
+        "definition_id": "pz-umm-kulthum",
+        "engine_logic_hash": "119a77915460a041d3d65b1496674d43bbae2493c7bd554d17645d92b8ae1ac4",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "6894b5b02fc7847f7c529a6a1be93a58c79d3b937bed6c5722d1090499a8cf36"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-umm-kulthum",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-umm-kulthum",
+        "image": {
+          "bytes": 2446728,
+          "file": "game/art/content/pz-umm-kulthum.png",
+          "sha256": "ba337fdbacb33f8ae5d97073b429c5e31a65e18e04affea5683e1ca73dc94590"
+        },
+        "name": "Umm Kulthum",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-umm-kulthum",
+      "kind": "fact",
+      "revision": "d566fc4191aa8712eaca06e75aff340779fc58a76285fbd27b37d30e37813c25",
+      "sources": [
+        {
+          "claim": "Gesang in der Kindheit im östlichen Nildelta, Beinamen Stern des Orients und monatliche Radioliveübertragungen ab 1937. Publikumszurufe, Wiederholungen und melodische Verzierungen dehnten zwanzigminütige Kompositionen bis auf zwei Stunden.",
+          "locator": "https://www.harvardmagazine.com/1997/07/umm-kulthum-ibrahim",
+          "title": "Virginia Danielson: Umm Kulthum Ibrahim. Harvard Magazine, Juli 1997"
+        },
+        {
+          "claim": "Bericht aus dem Umm-Kulthum-Museum zu ihrer typischen dunklen Sonnenbrille und den seidenen Bühnentaschentüchern.",
+          "locator": "https://english.ahram.org.eg/NewsContent/32/98/93366/Folk/Folk-Arts/Star-of-the-Orient-Umm-Kalthoum-continues-to-shine.aspx",
+          "title": "Amira Noshokaty: Star of the Orient Umm Kalthoum continues to shine. Ahram Online, 3. Februar 2014"
+        }
+      ],
+      "version": "aacc74065c8c644b8c3016a8abe1157586caf2e615248c040d2b9ad513938d9b"
+    },
+    "player": {
+      "id": "pz-umm-kulthum",
+      "revision": "d566fc4191aa8712eaca06e75aff340779fc58a76285fbd27b37d30e37813c25",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-umm-kulthum.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Umm Kulthum begann als Mädchen im ägyptischen Nildelta zu singen und wurde zum „Stern des Orients“. Ihre dunkle Brille und das seidene Taschentuch gehörten zu ihrem Bühnenauftritt. Ab 1937 übertrug das Radio ihre monatlichen Konzerte live. Dabei konnte aus einem zwanzigminütigen Stück eine zweistündige Darbietung werden. Auf Zurufe des Publikums wiederholte sie Passagen und gab ihnen durch neue melodische Wendungen immer wieder einen anderen Ausdruck.",
+        "variables": []
+      },
+      "version": "aacc74065c8c644b8c3016a8abe1157586caf2e615248c040d2b9ad513938d9b"
+    }
+  },
+  "mode": "mono",
+  "name": "Umm Kulthum",
+  "reveal": {
+    "asset": {
+      "bytes": 2446728,
+      "file": "game/art/content/pz-umm-kulthum.png",
+      "sha256": "ba337fdbacb33f8ae5d97073b429c5e31a65e18e04affea5683e1ca73dc94590"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24463,
+            "file": "game/art/catalog/pz-umm-kulthum-ui100.png",
+            "sha256": "e095c478c44783212598dcf558ac1c143e480f4fb1acd4090bab049ca8f1f805"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 36398,
+            "file": "game/art/catalog/pz-umm-kulthum-ui125.png",
+            "sha256": "e1f2d226063a158f00c9048c09994f83ef00bebbfb6569f4aa9baa03d45eec96"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-umm-kulthum",
+  "visible": true
+}

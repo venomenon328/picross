@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generiertes Original im Auftrag des Nutzers
+changes: Keine Änderung der erzeugten Originalbytes
+source: Native ImageGen-Bildgenerierung in dieser Codex-Sitzung, ausschließlich aus Motivbriefing
+usage_basis: Eigenständig für diesen Produktionsauftrag generiertes Bild zur Verwendung im Picross-Projekt

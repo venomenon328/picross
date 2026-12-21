@@ -27,7 +27,7 @@ Standalone editor, raster and image changes keep their domain meaning and use th
 
 ## 2. Current content as the only stock authority
 
-A registered ID has exactly one leading record under `content/puzzles/<id>.json`. `puzzle_record` reads and validates the closed format `picross-puzzle-record-v1`. The file name must match the ID. The writer sorts object keys, indents by two spaces and writes UTF-8 with a final LF. The limit is 128 KiB. Unknown, duplicate and missing fields and non-canonical bytes are rejected.
+A registered ID has exactly one leading record under `content/puzzles/<id>.json`. `puzzle_record` reads and validates the closed formats `picross-puzzle-record-v1` and `picross-puzzle-record-v2`. The file name must match the ID. The writer sorts object keys, indents by two spaces and writes UTF-8 with a final LF. The limit is 128 KiB. Unknown, duplicate and missing fields and non-canonical bytes are rejected.
 
 | Field | Origin and binding |
 | --- | --- |
@@ -38,6 +38,11 @@ A registered ID has exactly one leading record under `content/puzzles/<id>.json`
 | `reveal` | `image_revision,asset,catalog`. The catalog binds generator, natural size and two checked profiles. The source hash comes from the asset ref. |
 | `background` | `status,image_revision,asset`. Only selected carries a PNG ref; none and standard carry null. |
 | `difficulty` | `rating_revision,logic_binding,rating,compact_analysis`. Method and the independent original rating input come from the embedded rating. The matrix binding stays stored. The Orientation v3 compact analysis and logic binding carry the same normalized logic hash. |
+| `info` (v2 only, required) | Exactly `player,internal`, one paired entry from [transfer v1](../tools/MOTIF_INFO.md#exchange-v1). Both bindings must reconstruct byte-for-byte in canonical transfer encoding from that ID, the historical context, German text and evidence. |
+
+New production requires a complete v2 pair at first registration and in its closed CI plan. Legacy records can receive [reviewed stock intake](../tools/MOTIF_INFO.md#registered-stock). Keep every other field and the 128 KiB total limit. Validate the historical category ID and label like a category, the image as a reveal ref (32 MiB maximum) and its revision as an integer from 1 to 1,000,000. A later name, category ID or label, reveal reference or revision difference retains both sections but suspends the text pending explicit review and correction. Visibility and ordering are independent. Other maintenance and recovery preserve the format and approval. Repeated registration compares its own inputs and leaves later notes intact.
+
+Registry v9 excludes this block. Only [language projections](../tools/I18N_MODEL.md#offline-previews) carry the current player copy. Keep evidence, desk state and approvals outside game resources.
 
 All asset refs have the form `file,bytes,sha256` with a repository-relative path. Rights and required notices stay with the active files. The definition fields for player name and reveal keep their player meaning. The separate active difficulty method controls new ratings.
 

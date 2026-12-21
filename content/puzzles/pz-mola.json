@@ -1,0 +1,353 @@
+{
+  "added": {
+    "added_at": "2026-12-20T13:58:31Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T13:58:31Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 850111,
+      "file": "game/art/backgrounds/pz-mola.png",
+      "sha256": "6f4775da37d938b18191250948b7d4f576a35c725a8d7aa6c8d6c23764aedb4b"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "kleidung-accessoires",
+  "definition": {
+    "bytes": 8885,
+    "file": "game/data/content/pz-mola.json",
+    "sha256": "8e6385b74e64636f160a0325624dc16eef0f295ef3cba13af2cf1fc1d6d83480"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "393a5c05ff89fe959a4c4eb13fc07d94716f8f1193467d26426e7c856214f03e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 0,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          0,
+          1
+        ],
+        "spans": 151,
+        "strong_waves": 0,
+        "wave_count": 1
+      },
+      "reason": null,
+      "result_hash": "58e13ca31ef6a488114e398e43b51066f5c83e88cf3db738a1b63c1b86e6ac8d",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 285,
+        "cells": 432,
+        "clue_length_histogram": {
+          "1": 169,
+          "10": 1,
+          "11": 2,
+          "14": 2,
+          "18": 2,
+          "2": 64,
+          "20": 2,
+          "24": 2,
+          "3": 27,
+          "4": 20,
+          "5": 14,
+          "6": 13,
+          "7": 3,
+          "8": 1,
+          "9": 5
+        },
+        "colors": 4,
+        "geometric_slack": 0,
+        "height": 18,
+        "mandatory_gaps": 0,
+        "short_blocks": 233,
+        "total_clue_length": 864,
+        "total_clues": 327,
+        "width": 24
+      },
+      "trace_hash": "3c3c66a906cc0b6e9ea2c8a85a78b9baf46762d2c6e7687907d3684cc0436447"
+    },
+    "logic_binding": {
+      "matrix_hash": "685d8355ca654003209f591c25874b34eb62e19e9844854c065954585b286962"
+    },
+    "rating": {
+      "analysis_result_hash": "58e13ca31ef6a488114e398e43b51066f5c83e88cf3db738a1b63c1b86e6ac8d",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "4965fbddc45367ab746812aa6cc62a78bd3ad0387b3873b78a7a213446d41139",
+      "result": {
+        "boundary_margin": [
+          18644347,
+          155995840
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            3157,
+            4870
+          ],
+          "demand": [
+            0,
+            1
+          ],
+          "fragmentation_workload": [
+            127,
+            1540
+          ],
+          "geometry_workload": [
+            83,
+            832
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            0,
+            1
+          ],
+          "search_peak": [
+            0,
+            1
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            0,
+            1
+          ],
+          "workload": [
+            129551701,
+            155995840
+          ]
+        },
+        "display_score": "0.830482",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 0,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            0,
+            1
+          ],
+          "spans": 151,
+          "strong_waves": 0,
+          "wave_count": 1
+        },
+        "near_boundary": false,
+        "score": [
+          129551701,
+          155995840
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.830482",
+            "level": 1,
+            "score": [
+              129551701,
+              155995840
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.830482",
+            "level": 1,
+            "score": [
+              129551701,
+              155995840
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.830482",
+            "level": 1,
+            "score": [
+              129551701,
+              155995840
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.830482",
+            "level": 1,
+            "score": [
+              129551701,
+              155995840
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.830482",
+            "level": 1,
+            "score": [
+              129551701,
+              155995840
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.664385",
+            "level": 1,
+            "score": [
+              129551701,
+              194994800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.996578",
+            "level": 2,
+            "score": [
+              388655103,
+              389989600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 285,
+          "cells": 432,
+          "clue_length_histogram": {
+            "1": 169,
+            "10": 1,
+            "11": 2,
+            "14": 2,
+            "18": 2,
+            "2": 64,
+            "20": 2,
+            "24": 2,
+            "3": 27,
+            "4": 20,
+            "5": 14,
+            "6": 13,
+            "7": 3,
+            "8": 1,
+            "9": 5
+          },
+          "colors": 4,
+          "geometric_slack": 0,
+          "height": 18,
+          "mandatory_gaps": 0,
+          "short_blocks": 233,
+          "total_clue_length": 864,
+          "total_clues": 327,
+          "width": 24
+        }
+      },
+      "source": {
+        "bytes": 8885,
+        "definition_id": "pz-mola",
+        "engine_logic_hash": "393a5c05ff89fe959a4c4eb13fc07d94716f8f1193467d26426e7c856214f03e",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "8e6385b74e64636f160a0325624dc16eef0f295ef3cba13af2cf1fc1d6d83480"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-mola",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Kleidung & Accessoires",
+        "category_id": "kleidung-accessoires",
+        "id": "pz-mola",
+        "image": {
+          "bytes": 3535732,
+          "file": "game/art/content/pz-mola.png",
+          "sha256": "c768f7c6f53e6b177477346644d6f9f6ea5d9bf06fcaff94b6d6e68254d0c45a"
+        },
+        "name": "Mola",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mola",
+      "kind": "fact",
+      "revision": "4639c1c08d011e4554fe85a0d2d255a23c5097a8a4798a8552a0cf112966d523",
+      "sources": [
+        {
+          "claim": "Guna in Panama und Kolumbien; die Molapaneele bilden traditionell Vorder- und Rückseite der Bluse; mehrfarbige Stoffschichten, Tier- und Pflanzenmotive.",
+          "locator": "https://www.internationalquiltmuseum.org/about/quilt-month/mola",
+          "title": "International Quilt Museum – Mola (June 2019)"
+        },
+        {
+          "claim": "Umgekehrte Applikation aus verschiedenfarbigen Baumwoll-Lagen, durch Einschnitt freigelegte Farben, umgeschlagene und angenähte Kanten, Paare von Stoffpaneelen sowie geometrische und Vogelmotive.",
+          "locator": "https://www.clevelandart.org/articles/fashioning-identity-mola-textiles-panama",
+          "title": "Cleveland Museum of Art – Fashioning Identity: Mola Textiles of Panamá (Andrea Vazquez de Arthur, 8.10.2020)"
+        }
+      ],
+      "version": "77c155f863754b6ecbc84aa06b908be459cfd5b6f5a3752a41e3afd2c467c0de"
+    },
+    "player": {
+      "id": "pz-mola",
+      "revision": "4639c1c08d011e4554fe85a0d2d255a23c5097a8a4798a8552a0cf112966d523",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mola.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Molas sind kunstvoll gestaltete Stoffpaneele der Guna, eines indigenen Volkes in Panama und Kolumbien. Traditionell schmücken sie paarweise Vorder- und Rückseite einer Bluse. Ihre besondere Technik funktioniert wie Malen mit der Schere: Mehrere verschiedenfarbige Stofflagen werden übereinandergenäht. Durch Einschnitte in die oberen Schichten kommen darunterliegende Farben zum Vorschein. Die Schnittkanten werden nach innen umgeschlagen und festgenäht. So entstehen unter anderem verschlungene geometrische Formen und farbenprächtige Tiermotive.",
+        "variables": []
+      },
+      "version": "77c155f863754b6ecbc84aa06b908be459cfd5b6f5a3752a41e3afd2c467c0de"
+    }
+  },
+  "mode": "color",
+  "name": "Mola",
+  "reveal": {
+    "asset": {
+      "bytes": 3535732,
+      "file": "game/art/content/pz-mola.png",
+      "sha256": "c768f7c6f53e6b177477346644d6f9f6ea5d9bf06fcaff94b6d6e68254d0c45a"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 41563,
+            "file": "game/art/catalog/pz-mola-ui100.png",
+            "sha256": "1038bfb3084493c8691a0944b6f1876585825a7000e103ae4fa2b15500282b95"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 61542,
+            "file": "game/art/catalog/pz-mola-ui125.png",
+            "sha256": "898bc82ededfb9f678d804761570122a325d6637a3d54b1820fdda2d1a899203"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-mola",
+  "visible": true
+}

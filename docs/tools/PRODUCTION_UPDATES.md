@@ -40,6 +40,47 @@ Formen und die Versionsautorität im Spielrepository weiter.
   signierten Autorität starten. Ein Draft für genau die nächste Version darf
   mit demselben gebundenen Kandidaten fortgesetzt werden.
 
+### PE-REC-066
+
+[Bound originals](https://github.com/venomenon328/picross/issues/1253) identify
+the one permanently unpublished PE draft 486337810 (0.2.66). Preserve all seven
+files, its tag and its reservation at the PE anchor. Public readers can account
+for this exact ref pair without seeing the draft. The authenticated publisher
+must verify the ID, title, body, unpublished state, pinned manifest, signature
+and every payload byte before signing and again under confirmed ownership
+before each release, asset or ref write and visibility. Reject any other gap, changed binding or publication
+of 66. Only public 485392333 (0.2.65) with its pinned manifest can advance to
+0.2.67 for a changed payload. After 0.2.68 the next line starts at 0.7.69. A separate interrupted
+successor still requires the identical original candidate.
+
+Both gate and publisher require repository variable `PE_RECOVERY_PLAN_SHA256`
+for this transition. Keep it unset until the owner approves the exact product,
+main push, CI attempt, authority and fingerprint. Use the lowercase SHA-256 of
+the canonical plan.json from that run. Remove the value after use. Coordinate
+all publishers before merge because the shared code changes PG and PW inputs.
+Stop on unknown state and reconcile the original inventory without deleting
+or relabeling anything. After a lost publication response verify visibility
+and bytes first. Escalate unresolved outcomes to the operator. Release only
+the confirmed own claim. Keep 66 reserved after the transition.
+
+### BUILD-070
+
+[PE und PW](https://github.com/venomenon328/picross/issues/1273) wechseln direkt auf PE 0.7.69 bzw. PW 0.7.95. Die Produktbezeichnung 0.7.0 bleibt erhalten. Vor dem Wechsel die Arbeit speichern, das jeweilige Programm schließen und das passende veröffentlichte Windows-MSI über die vorhandene Installation installieren. Das alte Programm kann den neuen Katalog ablehnen. Es gibt kein Brückenupdate. Nach dem Start die angezeigte Version und die eigenen Einstellungen prüfen.
+
+Der Publisher erhält die vollständige Historie bis PW 0.1.94 und PE 0.2.68 einschließlich PE-REC-066. Die letzte alte Reservierung muss je Produkt der festen Release-ID und dem Manifestdigest in `BUILD_CUT` entsprechen. Für den Wechsel prüft er das signierte Original und setzt die Buildnummer mit dem nächsten Patch der neuen Reihe fort. Für PE sind nur Patches ab 69, für PW ab 95 lückenlos zulässig. Die alte Reihe erhält keine weiteren Builds. Anschließend gilt je Produkt Patch +1 bei geändertem Payload. Ein identischer Stand bleibt ohne neuen Build. Die bisherigen Anker und UpgradeCodes bleiben erhalten.
+
+Die Clients erkennen den gemischten Katalog und prüfen die höchste Version. Automatische Installation und Helfer bleiben auf die jeweils installierte Reihe beschränkt. Der technische Wechsel ändert keine historische Produktzuordnung. PG follows [PG-BUILD-060](#pg-build-060).
+
+### PG-BUILD-060
+
+[Owner decision](https://github.com/venomenon328/picross/issues/1274) after the [regular follow-up](https://github.com/venomenon328/picross/issues/1270#issuecomment-7842782971). Keep the patch counter. Picross 0.6.0 retains its original [build designation](../releases/README.md).
+
+- Close 0.1.x at [0.1.131](https://github.com/venomenon328/picross/releases/tag/pg-v0.1.131). Bind its release ID, source, tag target and both signed metadata digests to [the pinned values](../../tools/app_products.py). Check the complete history including the three [unpublished reservations](#pg-rec-129). Reject any other gap, duplicate or line.
+- For changed payload only, plan 0.6.131 directly and then increment by one. The normal main CI, signing, claim, exact draft recovery and readback rules apply. The earlier recovery approvals do not apply to this switch. Coordinate PG, PW and PE before integration because shared files affect all three fingerprints.
+- Install the first MSI manually over the old installation. Old clients may ignore the new line. The new client verifies the mixed catalog and the highest signed candidate. Automatic updates stay within the installed line. See [Windows installation](../operations/WINDOWS_GAME_APP.md#installation-und-start).
+
+### Regular distribution reservations
+
 Der Publisher reserviert jede Version vor der Sichtbarkeit des geprüften
 Drafts dauerhaft am Distributionsanker. Der vom Taginventar getrennte Ref
 `refs/heads/picross-release-reserved/<Release-Tag>/<Release-ID>/<Manifest-SHA256>`
@@ -65,10 +106,10 @@ Der Produktionsplan und das vorgeschaltete Gate prüfen den öffentlichen
 Zielkatalog. Ein Diagnosedispatch plant aus dem festen signierten
 Übernahmeoriginal am Quellrepo und baut für den fest gebundenen Zielkanal.
 Er benötigt keinen Live-Zielabruf und autorisiert keine Veröffentlichung.
-Sieht der anonyme Pfad eine Reservierung ohne öffentlichen Release, stoppt er.
-Einen solchen unveröffentlichten Draft kann der authentisierte Publisher nur
-mit dem ursprünglichen Plan, identischer Release-ID und vollständig
-zurückgeprüften Kandidatenbytes fortsetzen. Dazu den fehlgeschlagenen
+Public planning stops at any unpublished reservation except the exact
+[PE historical pair](#pe-rec-066).
+Only a separate successor draft can resume with the original plan, release ID
+and fully verified candidate bytes. Dazu den fehlgeschlagenen
 Publisherjob des ursprünglichen Laufs wiederholen, solange Plan und
 Kandidat verfügbar und ihre Bindungen weiterhin gültig sind.
 Ein verbliebener Claim ist über Zielref, Commit, Vorgang und Nonce
@@ -116,6 +157,13 @@ Windowspakets und der normalen Zusatzmodule. Auswahl und Freigaben folgen dem
 [CI-Vertrag](../ci/CI_WORKFLOW_V2.md) und der jeweiligen Paketentscheidung in
 [Issue #612](https://github.com/venomenon328/picross/issues/612), einschließlich
 der ursprünglichen [APP-A-Kriterien K01–K10](https://github.com/venomenon328/picross/issues/612#issuecomment-6834815644).
+
+When a change alters which dependencies an installed app bundles or excludes,
+require the affected app's non-publishing Windows installer diagnostic on the
+final PR head before merge. Record the source SHA, run and attempt, actual
+input audit and MSI comparison in the PR for independent review. This remains
+a separate check. Neither the Package CI player build nor installer unit tests
+establish that the app packages successfully.
 
 Reguläre technische Prüfungen verwenden synthetische Identitäten und Negativfälle.
 Diagnose-Dispatches bauen fixierte echte Windowskandidaten ohne Veröffentlichung;
@@ -177,11 +225,11 @@ Clients. Kapazitätsreserve, Wartezeit und Rückbau stehen im
 Versionsautorität bestehen.
 
 [`release_channel.py`](../../tools/production_workspace/release_channel.py) liest
-den letzten gültigen veröffentlichten `pw-v0.1.x`-Release samt kanonischem
+den letzten gültigen veröffentlichten PW-Release samt kanonischem
 `manifest.json` und lädt dessen gebundene Assets binär zurück. Unvollständige
 oder fremde veröffentlichte PW-Einträge sind Fehler, keine neue Startlinie.
 Gleicher Fingerprint erzeugt keinen Bau, keine neue Version und keinen Release;
-andernfalls folgt genau Patch +1 ab 0.1.0.
+für den einmaligen Reihenwechsel und die folgenden Patches gilt [BUILD-070](#build-070).
 `--version` injiziert die geplante Version in den vorhandenen Builder und Inspector,
 ohne `release.json` oder den Sourcecheckout zu verändern. ProductCode bleibt
 deterministisch je Version, UpgradeCode bleibt gleich. Der Inspector prüft auch
@@ -209,6 +257,8 @@ veröffentlicht. Fehler bleiben sichtbar im Lauf. Ein Re-Run übernimmt nur den
 gleichen Draft mit gleicher Quell-/Fingerprintbindung und identischen vorhandenen
 Bytes; fehlende Assets werden ergänzt. Abweichende Assets, fremde Tags/Drafts
 und zwischenzeitlich geänderte Releaseautorität stoppen ohne Ersetzen oder Löschen.
+Für PG gilt allein die eng begrenzte Ausnahme [PG-PUB-STAU](#pg-pub-stau): Sie
+löscht nur Assets eines eigenen, durch Main abgelösten Entwurfs.
 Mutierende API-Aufrufe werden nach unbekanntem Ausgang nicht blind wiederholt.
 Veröffentlichte Vorgänger bleiben erhalten. Die v1-Form von Manifest und Delivery bleibt Bauprovenienz; die zusätzliche
 v2-Signatur wird ausschließlich im Publisher erzeugt (Abschnitt 6).
@@ -224,6 +274,138 @@ Ein Implementierungsmerge oder Diagnosebau aktiviert diese Voraussetzungen nicht
 Für den freigegebenen PW-Betrieb gelten weiterhin alle Quellen-, Signatur- und
 Veröffentlichungsguards; der Betriebsentscheid steht unter „Geltung und Quellen“.
 
+
+### PG-060-B
+
+[Verified originals](https://github.com/venomenon328/picross/issues/1250#issuecomment-7823481780)
+bind the first PG reservation. Keep unpublished draft 483213447 (0.1.126) and all seven
+assets permanently, without a tag. Its pinned signed manifest binds the old source,
+fingerprint and MSI. Never resume, publish or replace it. Also preserve [empty draft 487184982](https://github.com/venomenon328/picross/issues/1250#issuecomment-7825000050)
+(0.1.127) permanently without assets or tag. Signing finished before the first
+upload failed. Check its exact source, title, status and body including manifest,
+trust, fingerprint and signature digests. No signature file exists on this draft.
+With unchanged payload
+there is no build. Only public 483172876 (0.1.125) with its pinned manifest can
+advance to 0.1.128. Apply [PG-REC-129](#pg-rec-129) to the next transition.
+Keep both earlier reservations protected. Read-only jobs can see only the public history.
+The publisher must verify both reservations and the signed originals under the fixed PG root before signing,
+under the catalog lease and before visibility.
+
+Keep publication closed until the owner approves the exact main push, CI attempt,
+fingerprint, authority and plan. For the transition only, both gate and publisher
+require repository variable `PG_RECOVERY_PLAN_SHA256` equal to the lowercase SHA-256
+of the canonical plan.json bytes from that run. Existing flags alone cannot approve it.
+A changed plan requires fresh approval. Clear the variable after use. Before merging,
+coordinate all affected publishers because the shared release code changes PW and PE
+inputs too. Stop on lost ownership or uncertain results and reconcile by reading
+the original entries. Never roll back by deleting releases or tags.
+
+### PG-REC-129
+
+[Approved target and exact identities](https://github.com/venomenon328/picross/issues/1270).
+This change does not activate publication.
+Keep the [earlier reservations](#pg-060-b) and the existing 125-to-128 transition.
+Also preserve empty draft 487247862 (pg-v0.1.129) indefinitely without a tag.
+Never resume, publish, replace or delete it. Pin its ID, tag name, title, source
+target, unpublished non-prerelease state, null publication time, exact body
+and empty asset inventory. Body digests do not prove any files exist.
+Reject other gaps, unexpected drafts and tags for reserved versions.
+Public planning accounts for the fixed gaps without asserting hidden state.
+The authenticated publisher checks all reservations before signing, under
+confirmed ownership and before visibility.
+
+Only verified public 487220688 (0.1.128) with its pinned manifest and signature
+can advance to 0.1.130. An unchanged fingerprint still means no build.
+For this transition both gate and publisher require the owner's exact
+`PG_RECOVERY_PLAN_SHA256` under the same plan and removal rules as PG-060-B.
+After 130 resume ordinary patch increments without a recovery variable.
+Only an identical, independently verified successor may resume.
+
+After a PG write, reconcile the release by ID, its assets and the full catalog
+against the expected change. Only a plausible lag in observing that write
+permits more reads with increasing delays, bounded by both time and attempts
+within existing budgets. Allow four metadata observations per mutation,
+waiting 1, 2 and 4 seconds before retries. Reject observations at or beyond
+45 seconds from the first read. A missing new draft, the single pending
+asset or the prior draft state during publication may lag. Only the exact
+new state permits progress. Binary verification is separate. Stop immediately on conflicting identities, content
+or ownership. Never assume a missing result means a failed write. Resolve lost
+responses by reads only. Stop if the outcome cannot be bound uniquely.
+Require agreement before proceeding. Recheck ownership, current main, push CI
+and attempt, trust, authority, reservations, tags, candidate and catalog capacity
+before further writes. Confirm visibility and signed bytes before reporting
+success. Release only the confirmed own claim. Diagnose phase, read source,
+attempt and differing field without logging raw bodies, credentials or headers.
+
+### PG-PUB-STAU
+
+[Package decision](https://github.com/venomenon328/picross/issues/1295#issuecomment-7867381662).
+It applies only to `PGPublication`. PW, PE, `release_catalog.catalog`, the workflow,
+reservations, recovery variables and trust stay unchanged.
+
+**D1 · Stable catalog after own writes.** After the claim, every PG catalog
+observation is stabilized. This covers `read()`, the capacity check and the
+final authority check before visibility. That check reuses the stabilized rows
+of the `visibility` observation.
+- Rows with the same `id` and identical `pg_identity` are merged. The same `id`
+  with a different identity stops (`duplicate id`). The same tag under several
+  IDs also stops (`duplicate`).
+- Snapshot entries missing from the list are read directly by
+  `GET /releases/{id}`, at most three per observation (the page boundaries
+  under `PAGE_LIMIT`). An entry is accepted only if the direct read matches its
+  snapshot identity exactly. More missing entries count as lag and trigger a new
+  observation within the existing budget (4 observations, 1/2/4 s, 45 s).
+- An ID that is neither in the snapshot nor the own candidate, a changed
+  identity and a missing direct read stop with `field=history`.
+- Plan, gate and claim acquisition, before the first own write, keep the
+  unstabilized check.
+
+**D2 · Adopting a superseded own draft.** A draft of the planned tag whose
+`target_commitish` is not the own source counts as a superseded own draft only
+if every condition holds:
+1. Its tag is the planned tag, not in `PG_RESERVED_TAGS`, and its ID is not one
+   of the fixed reservation IDs. It is `draft=true`, `prerelease=false` and
+   `published_at=null`, with `name==tag_name`, and no git tag exists.
+2. Its body is exactly the PG APP-A `draft_body` form for this tag. `Source` is
+   a 40-hex commit S_old that differs from the own source and equals
+   `target_commitish`. `Trust` equals the planned `trust_sha256`. `Fingerprint`,
+   `Manifest` and `Signature` are 64-hex values.
+3. S_old is a real ancestor of the own main source:
+   `GET /compare/{S_old}...{source}` returns `status=ahead`, `behind_by=0`, a
+   positive `ahead_by` and merge base S_old.
+4. The draft's `author.login` and every asset's `uploader.login` are
+   `github-actions[bot]`.
+5. Asset names are unique, a subset of the expected upload names, and all
+   `state=uploaded`. A present `manifest.json` matches the body digest
+   `Manifest` byte for byte and binds S_old, the planned version and the tag. A
+   present signature file matches the body digest `Signature`.
+
+Any violation rejects the draft as before: no deletion, no patch. The catalog,
+direct and asset views must agree with the adopted draft before the first
+deletion.
+
+Adoption runs under the catalog lease, with `check_source()` before each write
+and a reconciliation after each:
+- Delete each present asset with `DELETE /releases/assets/{id}`, one at a time.
+  A deleted asset that is still visible may lag. Any other change stops.
+- Then `PATCH /releases/{id}` sets the own `target_commitish`, `body` and `name`
+  with `draft=true`. Only the exact pre-patch draft may lag after it.
+- The normal upload and publication path then continues with the same release
+  ID.
+
+Every intermediate state stays adoptable. A partly emptied draft with the old
+body still meets condition 5. A patched empty draft is an ordinary own resume,
+or, after a further main push, a superseded own draft again. The release itself
+is never deleted. Published releases, tags and reservations stay untouched.
+
+**D3 · Abort on `main/push` during upload.** The main check before each upload
+stays, because a superseded candidate must never become visible. The error stays
+`PG upload view=ci … field=main/push`, and the next run adopts the partial
+draft through D2.
+
+Gate: `release_channel.py` is a fingerprint input of PW, PE and PG. Coordinate
+the merge with running publishers, as for PG-060-B. Record the first real
+adoption or page shift after the merge in #1295; that record is not a merge gate.
 
 ### Historische Quellbindung bei REPO-SLIM-A
 
@@ -258,7 +440,7 @@ Kryptografie, kein Netzwerk-/Datenwriter und kein Aufruf von MSI oder Shell.
 upgrade_code,assets,inspection` und zusätzlich `platform="windows-x64"`,
 `channel="stable"`, `signing_key_id`. Repository ist `venomenon328/picross`, Status
 `production`; Source ist eine volle SHA, Fingerprint SHA-256, Version höher als
-0.1.0 in der MSI-Linie 0.1.x. ProductCode ist versionsspezifisch, UpgradeCode fest.
+0.1.0 in der historischen MSI-Linie 0.1.x. Für die Distribution gilt [BUILD-070](#build-070). ProductCode ist versionsspezifisch, UpgradeCode fest.
 `assets` bindet genau MSI, `.sha256`, `START.txt`, `delivery.json`, `inputs.json`
 mit jeweils exakt `bytes` (positive Ganzzahl, kein Boolean) und `sha256`.
 Die bestehenden geschlossenen Inspektionsfelder und Delivery-/Inputbindungen bleiben.
@@ -420,7 +602,7 @@ und der PW-Fehlerpfad dessen Fehlertyp. PE, PG und sämtliche Downloadanfragen
 verwenden den anonymen Opener. Der Client verwendet weder Umgebungsproxys noch Git-Credentials oder
 Produktionsremotes. Höchstens vier Seiten à 100
 Releases und 4 MiB, zehn Sekunden je Socketoperation, 60 Sekunden Metadatenbudget;
-unvollständiger Katalog ist ein Fehler. Höchste veröffentlichte 0.1.x-Version
+unvollständiger Katalog ist ein Fehler. Die höchste veröffentlichte unterstützte Version
 entscheidet, ohne älteren Fallback. API-Redirects sind verboten; Assetredirects
 gehen höchstens zweimal an den expliziten GitHub-Releaseasset-Host mit festem
 Pfadmuster. Die zum festen Kanal gehörenden signierten Metadaten werden vor Nutzdownloads mit `verify_metadata` geprüft.
@@ -510,7 +692,7 @@ Technische Grundlagen: [Prozess-Wait](https://learn.microsoft.com/en-us/windows/
 [#691 / PE-APP-B](https://github.com/venomenon328/picross/issues/691#umsetzungsvorbereitung-pe-app-b--startgate-selbstupdate-und-sicherer-wiederanlauf)
 verwendet denselben Client, Stage, Verifier und externen C#-Helfer über feste
 PW-/PE-Adapter. Ohne Adapter bleibt der PW-Einstieg unverändert. PE hat eigene
-0.2.x-Tags, Programm-/MSI-/Trustidentität, .updates-Zustand und einen separat
+0.2.x- und 0.7.x-Tags, Programm-/MSI-/Trustidentität, .updates-Zustand und einen separat
 kompilierten Helfer; keine freien Produktparameter aus dem Checkout oder Netz.
 PE bestätigt sein natives Fenster über private IPC statt PW-HTTP-Bereitschaft.
 Der geschlossene Vertrag steht in [PE §15](PUZZLE_EDITOR.md#15-pe-app-b--startgate-und-sicherer-wiederanlauf).

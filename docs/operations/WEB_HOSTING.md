@@ -202,6 +202,13 @@ bei Fehler bleibt ein sichtbarer Retryweg. Ansichtsänderungen werden bis zu
 Gesten. Die eigene Beenden-Aktion wartet auf Persistenz; bei Fehler bleibt sie
 offen. Erfolg zeigt einen beendeten Zustand mit Neuladehinweis.
 
+Ein Klick auf X genügt auch bei noch offenen Gastbestätigungen, einschließlich
+der Wiederöffnung ohne gebundene Partie. Das aktive Gastprofil muss innerhalb
+derselben 15 Sekunden wie die übrigen Pflichtschreibvorgänge bestätigen.
+Escape bricht diesen Beenden-Wunsch ab. Nach Abbruch, Speicherfehler oder
+Fristablauf bleibt das Spiel offen. Eine spätere Bestätigung oder erfolgreiche
+Wiederholung beendet das Spiel nicht von selbst. Dafür ist ein neuer Klick auf X nötig.
+
 [Hinweisschrift und Kontur](../game/DISPLAY_SETTINGS.md) werden erst nach Erwerb
 des Locks und Hydration aus dem lokalen Browserprofil geladen. Bei schnellen
 verschachtelten Wechseln speichert jede Veröffentlichung beide aktuellen Werte
@@ -238,6 +245,30 @@ WEB-D01 prüft vor erstem Live-Deployment tatsächliches Zielsystem, Benutzer,
 Hostschlüssel, Pfad, URL/TLS und öffentliche oder geschützte Auslieferung.
 Persönliche Probe, Mergefreigabe und Live-Deployment bleiben separate Aufträge.
 
+## Language persistence
+
+The regular builder generates all [earned info resources](../tools/I18N_MODEL.md#building-and-checking-earned-info) before import and compares them with the exported `index.pck`. The test catalog gets empty projections for every installed language. Serve the built directory locally, load the game, then switch the browser offline for a runtime check. Info uses the restored game language and requires no further requests.
+
+
+The [web build](../../tools/i18n_web.py) derives the initial HTML language from `LanguagePreference.RELEASED` and verifies the [settings projection](../tools/I18N_MODEL.md#bundled-text). It embeds only the German and reviewed British English, American English and Spanish `web.*` messages as escaped JSON. The shell uses text nodes, a fixed guide link, the product name and the build ID. Before storage attachment it uses the release default `en-GB`, including in a blocked second tab. Browser and system locales have no effect. Unknown startup errors map to a fixed message.
+
+After attachment the book supplies the active locale with its storage labels on startup and each switch. Re-render the document title, header, canvas fallback and current message from its key and progress. Keep that language after exit. Late progress cannot replace an error or exit message. No extra preference, file read or request is needed in the browser.
+
+Load the [player language](../game/PROTOTYPE_P1.md#player-language-preference)
+only after acquiring the origin lock, hydrating `/userfs` and successfully
+attaching [PicrossStorage](../../game/web/storage.js). Use the same serialized
+IDBFS queue for every language write. A local file replacement starts a generation.
+A failed local write also invalidates older callbacks and requires a fresh write.
+Only the matching successful callback confirms the current generation. Other
+saves and preferences cannot clear its error or be confirmed by it.
+
+The browser header and unload warning include pending and failed language writes.
+Focus loss, visibility loss, page hide and the retry button retry the latest
+request. The book exit path through `quit_after_flush()` and `leave_app()`
+waits up to 15 seconds in the shared browser flush phase. A language error
+or timeout keeps the game open for retry. Abrupt termination can lose an
+unconfirmed choice. Reload requires the same browser profile and origin.
+
 ## Optionale Konten
 
 Die Betreiberkonfiguration picross/sync/api_base im Godot-Projekt bestimmt
@@ -247,3 +278,15 @@ Loopback-Test. Der Dienst benötigt die konkrete Web-Origin in SYNC_ORIGINS.
 Der bestehende Web-Lock schützt die Hydration und den einzigen schreibenden Tab.
 Die Kontoaufträge nutzen denselben serialisierten IDBFS-Weg. Jeder Callback
 bestätigt nur das zugehörige Ticket. Ein Fehler lässt die Übertragung ausstehend.
+
+Beim Gaststart zeigen Buch und Webrahmen die ausstehende Bestätigung,
+einen lokalen Fehler mit Wiederholung oder ein gesperrtes Profil getrennt an.
+Ein erfolgreicher Engine- oder Präferenzauftrag gibt keine Gaststände frei.
+Nur eine bewusste Wiederholung startet fehlgeschlagene Gasttickets erneut.
+
+## Browser save feedback
+
+The book supplies localized labels to [storage.js](../../game/web/storage.js).
+Resolve the current message at render time, including late confirmations after
+a language change. Keep storage diagnostics internal and separate the resume
+marker, browser flush and preference errors. Updating labels never retries a write.

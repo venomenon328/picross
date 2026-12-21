@@ -13,6 +13,9 @@ import zipfile
 
 import ci_modular as ci
 
+REPO = 'venomenon328/picross'
+PLAN = ci.ci_plan.plan_path(REPO, 'fix/test')
+
 
 BACKGROUND_PATHS = ('content/puzzles/pz-synthetic.json',
                     'game/art/backgrounds/pz-synthetic.png',
@@ -27,14 +30,103 @@ def package():
 
 
 class PackageContract(unittest.TestCase):
+    def test_catalog_parts_are_explicit_and_disjoint(self):
+        pages, info = 'native.catalog.pages', 'native.catalog.information'
+        full = 'native.catalog'
+        for modules in ([], [pages], [info], [full], [pages, info], ['native.export', pages, info]):
+            plan = dict(modules=modules, player={'required': True})
+            self.assertEqual(ci.execution_parts(plan), ([] if 'native.export' in modules else ['player']) + modules)
+            for part in modules:
+                selection = ci.execution_plan(plan, part)
+                self.assertEqual(ci.legacy_binding(selection)['native_groups'], [part.removeprefix('native.')])
+            for other in {pages, info, full} - set(modules):
+                with self.assertRaises(ValueError):
+                    ci.execution_plan(plan, other)
+        for modules in ([full, pages], [info, full], [pages, pages], [info, info],
+                        [pages + ',information'], ['native.catalog.rest'], ['native.catalog.kk']):
+            with self.assertRaises(ValueError):
+                self.validate(dict(package(), modules=modules))
+
+    def test_full_catalog_splits_only_for_pr_plans_without_evidence(self):
+        split = ['native.catalog.split-a', 'native.catalog.split-b']
+        review = {'mode': 'review', 'purpose': 'Reviewer', 'expires': '2999-01-01', 'files': {'native.catalog': ['x']}}
+        def plan(modules, *, event='pull_request', evidence=None, player=True):
+            return {'event': event, 'modules': modules, 'player': {'required': player},
+                    'package': {'modules': modules, 'evidence': evidence or {'mode': 'none'}}}
+        for modules, event, evidence, parts in [
+                ([], 'pull_request', None, ['player']),
+                (['native.catalog'], 'pull_request', None, ['player', *split]),
+                (['tools.ci', 'native.core', 'native.catalog', 'native.export'], 'pull_request', None,
+                 ['tools.ci', 'native.core', *split, 'native.export']),
+                (['native.catalog.pages', 'native.catalog.information'], 'pull_request', None,
+                 ['player', 'native.catalog.pages', 'native.catalog.information']),
+                (['native.catalog'], 'pull_request', review, ['player', 'native.catalog']),
+                (['native.catalog'], 'pull_request', {'mode': 'failure'}, ['player', 'native.catalog']),
+                (['native.catalog'], 'workflow_dispatch', None, ['player', 'native.catalog']),
+                ([], 'push', None, ['player'])]:
+            with self.subTest(modules=modules, event=event, evidence=evidence):
+                selection = plan(modules, event=event, evidence=evidence)
+                self.assertEqual(ci.execution_parts(selection), parts)
+                for part in parts:
+                    execution = ci.execution_plan(selection, part)
+                    if part in split:
+                        group = part.removeprefix('native.')
+                        self.assertEqual(execution['modules'], [part])
+                        self.assertFalse(execution['player']['required'])
+                        self.assertEqual(ci.legacy_binding(execution)['native_groups'], [group])
+                        self.assertTrue(ci.setup_flags(execution)['toolchain'])
+                for other in {*split, 'native.catalog'} - set(parts):
+                    with self.assertRaises(ValueError):
+                        ci.execution_plan(selection, other)
+        # Internal halves are never plan or dispatch values, alone or mixed.
+        for modules in ([split[0]], split, ['native.catalog', split[1]], ['native.catalog.split-c']):
+            with self.assertRaises(ValueError):
+                self.validate(dict(package(), modules=modules))
+            with self.assertRaises(ValueError):
+                ci.selected_modules(modules)
+
+    def test_gate_requires_the_exact_bound_matrix(self):
+        workflow = (ci.ROOT/'.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
+        self.assertIn('part: ${{ fromJSON(needs.docs.outputs.parts) }}', workflow)
+        gate = workflow.split('  ci-required:', 1)[1].split('  review-attachment:', 1)[0]
+        self.assertIn('uses: actions/checkout@', gate)
+        self.assertIn('python3 tools/ci_modular.py gate --binding "$CI_PLAN_BINDING"', gate)
+        self.assertNotIn('permissions', gate)
+        plan = {'event': 'pull_request', 'modules': ['tools.ci', 'native.catalog'], 'player': {'required': True},
+                'package': {'modules': ['tools.ci', 'native.catalog'], 'evidence': {'mode': 'none'}}}
+        binding = ci.hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+        parts = ['player', 'tools.ci', 'native.catalog.split-a', 'native.catalog.split-b']
+        self.assertEqual(ci.gate(plan, binding, json.dumps(parts), 'success', 'success'), parts)
+        for matrix in ([], parts[:-1], parts + parts[-1:], parts[:2] + parts[:1:-1], parts + ['native.core'],
+                       ['player', 'tools.ci', 'native.catalog'], parts[:2] + ['native.catalog'] + parts[2:]):
+            with self.subTest(matrix=matrix), self.assertRaises(ValueError):
+                ci.gate(plan, binding, json.dumps(matrix), 'success', 'success')
+        for core, result in [('failure', 'success'), ('', 'success')] + [
+                ('success', status) for status in ('failure', 'cancelled', 'skipped', '')]:
+            with self.subTest(core=core, result=result), self.assertRaises(ValueError):
+                ci.gate(plan, binding, json.dumps(parts), core, result)
+        for wrong in ('', 'f' * 64):
+            with self.assertRaises(ValueError):
+                ci.gate(plan, wrong, json.dumps(parts), 'success', 'success')
+        with self.assertRaises(ValueError):
+            ci.gate(plan, binding, '{"a": 1, "a": 2}', 'success', 'success')
+
+    def test_only_canonical_plan_paths_are_build_free(self):
+        for path in (PLAN, PLAN.upper(), PLAN + '/file', ci.ci_plan.LEGACY, '.ci/plans/bad.json'):
+            self.assertFalse(ci.content_path(path))
+            self.assertEqual(ci.player_requirement([path], [], event='pull_request')['required'], path != PLAN)
+        self.assertTrue(ci.player_requirement([PLAN], [], event='push', nonregular=[PLAN])['required'])
+
     def test_sync_server_selection_and_results(self):
         plan = dict(modules=['sync.server'], player={'required': True}, source_head='a'*40,
                     base_commit='b'*40, tested_checkout='c'*40, run_id='12', run_attempt='1')
         self.assertEqual(ci.execution_parts(plan), ['player', 'sync.server'])
+        # Real Godot clients run against the service: the part restores the pinned toolchain.
+        self.assertTrue(ci.setup_flags(ci.execution_plan(plan, 'sync.server'))['toolchain'])
         path = 'server/save_sync/sync/api.py'
         def required(paths, **options):
             return ci.player_requirement(paths, ['sync.server'], event='pull_request', **options)['required']
-        self.assertFalse(required([path, ci.PLAN_PATH, 'docs/game/SAVE_SYNC.md']))
+        self.assertFalse(required([path, PLAN, 'docs/game/SAVE_SYNC.md']))
         self.assertTrue(required([path, 'tools/shared.py']))
         self.assertTrue(required([path, 'content/puzzles/pz-test.json']))
         self.assertTrue(required([path], nonregular=[path]))
@@ -75,7 +167,7 @@ class PackageContract(unittest.TestCase):
         plan = {'modules': [ci.PLAN_WEB_DATA], 'player': {'required': True}}
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'outputs'
-            with patch.object(ci, 'original_plan', return_value=plan), patch.object(ci, 'summary'), \
+            with patch.object(ci, 'load_plan', return_value=plan), patch.object(ci, 'summary'), \
                  patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}), \
                  patch.object(sys, 'argv', ['ci_modular.py', 'plan', '--part', ci.PLAN_WEB_DATA]):
                 self.assertEqual(ci.main(), 0)
@@ -99,7 +191,7 @@ class PackageContract(unittest.TestCase):
                     'player': False, 'toolchain': False, 'delivery': False,
                     'images': part in modules[2:], 'cryptography': part == 'tools.updates',
                 })
-                self.assertFalse(ci.player_requirement([ci.PLAN_PATH], [part], event='pull_request')['required'])
+                self.assertFalse(ci.player_requirement([PLAN], [part], event='pull_request')['required'])
         for part in modules:
             with self.subTest(overlap=part), self.assertRaisesRegex(ValueError, 'tools already includes'):
                 ci.selected_modules(['tools', part])
@@ -167,7 +259,7 @@ class PackageContract(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(ci.content_path(path), path in valid)
                 for event in ('pull_request', 'push'):
-                    self.assertEqual(ci.player_requirement([path, ci.PLAN_PATH], [], event=event)['required'],
+                    self.assertEqual(ci.player_requirement([path, PLAN], [], event=event)['required'],
                                      path in invalid)
         pointer = valid[0]
         for path in ('tools/ci_modular.py', 'tools/ci_paths.py', 'tools/helper.py',
@@ -182,11 +274,11 @@ class PackageContract(unittest.TestCase):
 
     def test_player_exception_is_diff_bound_and_never_hides_development(self):
         cases = [
-            (['README.md', ci.PLAN_PATH], [], False),
+            (['README.md', PLAN], [], False),
             (['docs/workflow/Entwicklungsworkflow_Cheat-Sheet.html'], [], False),
             (['content/authoring/pz-test/r1/package.zip'], [], False),
             (['content/puzzles/pz-test.json', 'content/packages/pz-test/r1/manifest.json',
-              'game/data/content/test.json', 'game/art/content/test.png', 'docs/CI_POLICY.md', ci.PLAN_PATH], [], False),
+              'game/data/content/test.json', 'game/art/content/test.png', 'docs/CI_POLICY.md', PLAN], [], False),
             (['content/puzzles/pz-test.json'], ['production.images'], False),
             (['README.md'], ['tools'], False),
             (['README.md'], ['native.history'], True),
@@ -231,6 +323,29 @@ class PackageContract(unittest.TestCase):
         self.assertTrue(ci.player_requirement(['README.md'], [], event='push', nonregular=['README.md'])['required'])
         self.assertTrue(ci.player_requirement(BACKGROUND_PATHS, [], event='workflow_dispatch')['required'])
 
+    def test_isolated_python_test_build_boundary(self):
+        tests = ['tools/test_production_inbox.py', 'tests/puzzle_production/test_current_authoring.py']
+        paths = tests + ['docs/guide.md', PLAN]
+        for event in ('pull_request', 'push'):
+            for extra in ('tools/sub/test_x.py', 'tools/test_.py', 'tools/test_bad-name.py',
+                          'tools/test_é.py', 'tools/test_x.PY', 'tests/test_x.py', 'tools/x_test.py',
+                          'game/tests/test_x.py', 'game/main.gd', 'tools/build_main_player.py',
+                          'tools/ci_modular.py', '.github/workflows/ci-modular.yml', 'unknown',
+                          'server/app.py', 'content/categories.json', 'tools/plan_web/puzzles.json'):
+                with self.subTest(event=event, extra=extra):
+                    self.assertTrue(ci.player_requirement(paths + [extra], [], event=event)['required'])
+            for modules, parts in [([], ['source']), (['tools.pw.workspace', 'production.adapter'],
+                                                       ['tools.pw.workspace', 'production.adapter']),
+                                   (['native.export'], ['native.export'])]:
+                player = ci.player_requirement(paths, modules, event=event)
+                self.assertEqual(player['required'], 'native.export' in modules)
+                self.assertEqual(ci.execution_parts(dict(player=player, modules=modules)), parts)
+            for module in ('delivery', 'preflight', *('native.' + group for group in ci.NATIVE)):
+                self.assertTrue(ci.player_requirement(paths, [module], event=event)['required'])
+            for path in paths:
+                self.assertTrue(ci.player_requirement(paths, [], event=event, nonregular=[path])['required'])
+        self.assertTrue(ci.player_requirement(paths, [], event='workflow_dispatch')['required'])
+
     def test_planning_data_build_exception_does_not_expand_other_classes(self):
         request = 'tools/plan_web/idea-resolution-requests/12345678-9abc-4def-8abc-123456789abc.json'
         for path in ('tools/plan_web/chapters.json', 'tools/plan_web/candidates.json', 'tools/plan_web/puzzles.json',
@@ -242,7 +357,7 @@ class PackageContract(unittest.TestCase):
                     ('tools/plan_web/model.py', True), ('.github/workflows/ci-modular.yml', True),
                 ):
                     with self.subTest(path=path, extra=extra, event=event):
-                        self.assertEqual(ci.player_requirement([path, extra, ci.PLAN_PATH], [],
+                        self.assertEqual(ci.player_requirement([path, extra, PLAN], [],
                                                                event=event)['required'], required)
             for modules in (['native.core'], ['delivery'], ['preflight']):
                 self.assertTrue(ci.player_requirement([path], modules, event='pull_request')['required'])
@@ -437,11 +552,43 @@ class PackageContract(unittest.TestCase):
             self.assertEqual(timer.call_args.args[0], 0)
 
 
+def event_env(root, base, head, checkout, *, event='pull_request', branch='fix/test', modules='', repository=REPO):
+    payload = {'repository': {'full_name': 'venomenon328/picross'}}
+    if event == 'pull_request':
+        payload['pull_request'] = {'base': {'sha': base}, 'head': {'sha': head, 'ref': branch, 'repo': {'full_name': repository}}}
+    elif event == 'push':
+        payload['before'] = base
+    else:
+        payload['inputs'] = {'modules': modules}
+    path = root / '.git/event.json'
+    path.write_text(json.dumps(payload), encoding='utf-8')
+    return patch.dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_EVENT_PATH=str(path),
+                      GITHUB_SHA=checkout, GITHUB_REPOSITORY=payload['repository']['full_name'])
+
+
+def resolve(base, head, event, *, root, **options):
+    """Fixtures here are fast-forwardable. Their test merge has exactly the head tree."""
+    def git(*args):
+        return ci.git(*args, root=root)
+
+    checkout = head
+    if event == 'pull_request':
+        checkout = git('commit-tree', head + '^{tree}', '-p', base, '-p', head, '-m', 'test merge')
+        git('update-ref', '--no-deref', 'HEAD', checkout)
+    try:
+        with event_env(root, base, head, checkout, event=event, **options):
+            return ci.load_plan(root=root)
+    finally:
+        if event == 'pull_request':
+            git('update-ref', 'HEAD', head, checkout)
+
+
 class GitBinding(unittest.TestCase):
     def test_issue_free_plan_is_bound_to_one_new_puzzle_in_real_git(self):
         production = ci.production_plan
         job = 'pz-synthetic'
         branch = production.product_branch(job)
+        path_plan = ci.ci_plan.plan_path(REPO, branch)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             def git(*args):
@@ -465,19 +612,26 @@ class GitBinding(unittest.TestCase):
             fixture = json.loads((ci.ROOT / "tests/puzzle_production/fixtures/catalog/ci-record.json").read_bytes())
             record = fixture["record"]
             catalog = {"format":categories.FORMAT,"categories":[{"id":"test","name":"Test","order":1}]}
+            from tools.puzzle_production import authoring_info
+            ref = current_content.ref(record['reveal']['asset']['file'], json.dumps({"id": job}).encode())
+            record['reveal']['asset'] = ref
+            context = puzzle_record.context(record, catalog)
+            note = dict(subject={**context, 'image': ref},
+                        draft=dict(text='Ein erfundenes Motiv.', kind='fiction', sources=[], exception='Test'))
+            record.update(format=puzzle_record.INFO_FORMAT, info=authoring_info.pair(context, note))
             put(categories.PATH,catalog)
             other = {'id': 'pz-older', 'name': 'Older'}
             runtime = dict(format='picross-runtime-registry-v9', categories=catalog['categories'], entries=[other])
             put(production.RUNTIME, runtime)
             put('game/data/content/pz-older.json', other)
-            put(ci.PLAN_PATH, package())
+            put(ci.ci_plan.LEGACY, package())
             base = commit('base')
             paths = (f'game/data/content/{job}.json',
                      f'game/art/content/{job}.png', f'game/art/content/{job}.txt',
                      f'game/art/catalog/{job}-ui100.png', f'game/art/catalog/{job}-ui125.png')
             record_path = f'content/puzzles/{job}.json'
             plan = production.package(job)
-            put(ci.PLAN_PATH, plan)
+            put(path_plan, plan)
             for path in paths:
                 put(path, {'id': job})
             for status in ('none', 'standard', 'selected'):
@@ -494,13 +648,13 @@ class GitBinding(unittest.TestCase):
                     put(f'game/art/backgrounds/{job}.txt', {})
                 head = commit('valid integration: ' + status)
                 for event in ('pull_request', 'push'):
-                    result = ci.load_plan(base, head, event, branch=branch, root=root)
+                    result = resolve(base, head, event, branch=branch, root=root)
                     self.assertEqual(result['modules'], [])
                     self.assertFalse(result['player']['required'])
-            put(ci.PLAN_PATH, {'format': 'invalid in the worktree'})
-            self.assertEqual(ci.load_plan(base, head, 'pull_request', branch=branch, root=root)['package'], plan)
-            with self.assertRaisesRegex(ValueError, 'integration branch'):
-                ci.load_plan(base, head, 'pull_request', branch='content/integrate-pz-other', root=root)
+            put(path_plan, {'format': 'invalid in the worktree'})
+            self.assertEqual(resolve(base, head, 'pull_request', branch=branch, root=root)['package'], plan)
+            with self.assertRaisesRegex(ValueError, '100644'):
+                resolve(base, head, 'pull_request', branch='content/integrate-pz-other', root=root)
 
             def reject(message, mutate, *, stage=True):
                 with self.subTest(message=message):
@@ -508,12 +662,12 @@ class GitBinding(unittest.TestCase):
                     mutate()
                     bad = commit(message, stage=stage)
                     with self.assertRaises(ValueError):
-                        ci.load_plan(base, bad, 'pull_request', branch=branch, root=root)
+                        resolve(base, bad, 'pull_request', branch=branch, root=root)
 
-            reject('extra issue', lambda: put(ci.PLAN_PATH, dict(plan, issue=package()['issue'])))
-            reject('missing ID', lambda: put(ci.PLAN_PATH, {k: v for k, v in plan.items() if k != 'puzzle_id'}))
-            reject('different ID', lambda: put(ci.PLAN_PATH, dict(plan, puzzle_id='pz-other')))
-            reject('extra module', lambda: put(ci.PLAN_PATH, dict(plan, modules=['tools'])))
+            reject('extra issue', lambda: put(path_plan, dict(plan, issue=package()['issue'])))
+            reject('missing ID', lambda: put(path_plan, {k: v for k, v in plan.items() if k != 'puzzle_id'}))
+            reject('different ID', lambda: put(path_plan, dict(plan, puzzle_id='pz-other')))
+            reject('extra module', lambda: put(path_plan, dict(plan, modules=['tools'])))
             reject('code mixed into delivery', lambda: put('game/main.gd', {}))
             reject('second product ID', lambda: put('game/data/content/pz-second.json', {}))
             reject('foreign row change', lambda: put(production.RUNTIME,
@@ -526,7 +680,7 @@ class GitBinding(unittest.TestCase):
             put('README.md', {})
             inherited = commit('inherited production package')
             with self.assertRaisesRegex(ValueError, 'Inherited package plan'):
-                ci.load_plan(head, inherited, 'pull_request', branch=branch, root=root)
+                resolve(head, inherited, 'pull_request', branch=branch, root=root)
 
     def test_current_view_production_diff_is_build_free_for_pr_and_main_push(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -537,10 +691,10 @@ class GitBinding(unittest.TestCase):
                 git('add', '.'); git('commit', '-qm', message)
                 return git('rev-parse', 'HEAD')
             git('init', '-q'); git('config', 'user.name', 'test'); git('config', 'user.email', 'test@example.invalid')
-            (root/'.ci').mkdir(); (root/ci.PLAN_PATH).write_text(json.dumps(package()))
+            (root/PLAN).parent.mkdir(parents=True); (root/ci.ci_plan.LEGACY).write_text(json.dumps(package()))
             base = commit('base')
             p = package(); p['package'] = 'synthetic-content'; p['modules'] = []
-            (root/ci.PLAN_PATH).write_text(json.dumps(p))
+            (root/PLAN).write_text(json.dumps(p))
             pointer = 'content/authoring/pz-synthetic/current-view.json'
             for path in (pointer, 'content/authoring/index.json',
                          'content/authoring/pz-synthetic/r01/record.json',
@@ -550,7 +704,7 @@ class GitBinding(unittest.TestCase):
                 target.write_bytes(b'synthetic path classification only\n')
             head = commit('production and package plan')
             for event in ('pull_request', 'push'):
-                plan = ci.load_plan(base, head, event, root=root)
+                plan = resolve(base, head, event, root=root)
                 self.assertEqual(plan['modules'], [])
                 self.assertFalse(plan['player']['required'])
             # All nonregular Git modes stay build-required without OS symlink privileges.
@@ -562,7 +716,7 @@ class GitBinding(unittest.TestCase):
                 changed = git('rev-parse', 'HEAD')
                 for event in ('pull_request', 'push'):
                     with self.subTest(mode=mode, event=event):
-                        self.assertTrue(ci.load_plan(base, changed, event, root=root)['player']['required'])
+                        self.assertTrue(resolve(base, changed, event, root=root)['player']['required'])
 
     def test_background_production_diff_is_build_free_for_pr_and_main_push(self):
         # CI-PB-T01: real Git metadata, synthetic bytes; no puzzle corpus or engine.
@@ -573,18 +727,22 @@ class GitBinding(unittest.TestCase):
                 return subprocess.check_output(['git', *args], cwd=root, stderr=subprocess.DEVNULL).decode().strip()
             def commit(message, *, stage_all=True):
                 p['package'] = message
-                (root/ci.PLAN_PATH).write_text(json.dumps(p))
-                git('add', '.' if stage_all else ci.PLAN_PATH)
+                nonlocal branch
+                branch = 'test/' + str(len(list((root/PLAN).parent.iterdir())))
+                path = ci.ci_plan.plan_path(REPO, branch)
+                (root/path).write_text(json.dumps(p))
+                git('add', '.' if stage_all else path)
                 git('commit', '-qm', message)
                 return git('rev-parse', 'HEAD')
             def assert_player(base, head, required):
                 for event in ('pull_request', 'push'):
                     with self.subTest(base=base, head=head, event=event):
-                        plan = ci.load_plan(base, head, event, root=root)
+                        plan = resolve(base, head, event, root=root, branch=branch)
                         self.assertEqual(plan['player']['required'], required)
                         self.assertEqual(plan['modules'], ['production.solver'] if event == 'pull_request' else [])
             git('init', '-q'); git('config', 'user.name', 'test'); git('config', 'user.email', 'test@example.invalid')
-            (root/'.ci').mkdir()
+            (root/PLAN).parent.mkdir(parents=True)
+            branch = None
             base = commit('base')
             for path in (*BACKGROUND_PATHS, 'content/puzzles/pz-test.json', 'content/authoring/index.json',
                          'content/authoring/pz-synthetic/current-view.json',
@@ -639,26 +797,26 @@ class GitBinding(unittest.TestCase):
                 git('add', '.'); git('commit', '-qm', message)
                 return git('rev-parse', 'HEAD')
             git('init', '-q'); git('config', 'user.name', 'test'); git('config', 'user.email', 'test@example.invalid')
-            (root/'.ci').mkdir(); p = package(); p['modules'] = []
-            (root/ci.PLAN_PATH).write_text(json.dumps(p))
+            (root/PLAN).parent.mkdir(parents=True); p = package(); p['modules'] = []
+            (root/ci.ci_plan.LEGACY).write_text(json.dumps(p))
             (root/'game').mkdir(); (root/'game/main.gd').write_text('extends Node\n')
             base = commit('base')
-            p['package'] = 'docs'; (root/ci.PLAN_PATH).write_text(json.dumps(p))
+            p['package'] = 'docs'; (root/PLAN).write_text(json.dumps(p))
             (root/'README.md').write_text('Documentation\n')
             head = commit('documents')
             for event in ('pull_request', 'push'):
-                self.assertFalse(ci.load_plan(base, head, event, root=root)['player']['required'])
+                self.assertFalse(resolve(base, head, event, root=root)['player']['required'])
             (root/'game/main.gd').rename(root/'game/main.md')
             head = commit('rename code to documentation')
-            self.assertTrue(ci.load_plan(base, head, 'pull_request', root=root)['player']['required'])
+            self.assertTrue(resolve(base, head, 'pull_request', root=root)['player']['required'])
             base = head
-            p['package'] = 'link'; (root/ci.PLAN_PATH).write_text(json.dumps(p))
+            p['package'] = 'link'; (root/ci.ci_plan.plan_path(REPO, 'fix/link')).write_text(json.dumps(p))
             # Set Git mode directly: this needs no Windows symlink privilege.
             (root/'README.md').write_text('game/main.md')
             git('add', '.')
             git('update-index', '--cacheinfo', '120000,' + git('hash-object', '-w', 'README.md') + ',README.md')
             git('commit', '-qm', 'document symlink'); head = git('rev-parse', 'HEAD')
-            self.assertTrue(ci.load_plan(base, head, 'pull_request', root=root)['player']['required'])
+            self.assertTrue(resolve(base, head, 'pull_request', root=root, branch='fix/link')['player']['required'])
 
     def test_inherited_plan_fails_new_plan_passes_main_does_not_replay_it(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -666,19 +824,25 @@ class GitBinding(unittest.TestCase):
             def git(*args):
                 return subprocess.check_output(['git', *args], cwd=root, stderr=subprocess.DEVNULL).decode().strip()
             git('init', '-q'); git('config', 'user.name', 'test'); git('config', 'user.email', 'test@example.invalid')
-            (root/'.ci').mkdir(); (root/ci.PLAN_PATH).write_text(json.dumps(package()))
+            (root/PLAN).parent.mkdir(parents=True); (root/ci.ci_plan.LEGACY).write_text(json.dumps(package()))
             git('add', '.'); git('commit', '-qm', 'base'); base = git('rev-parse', 'HEAD')
             (root/'readme.md').write_text('A new package'); git('add', '.'); git('commit', '-qm', 'change')
             head = git('rev-parse', 'HEAD')
-            with self.assertRaisesRegex(ValueError, 'Inherited'):
-                ci.load_plan(base, head, 'pull_request', root=root)
+            with self.assertRaisesRegex(ValueError, '100644'):
+                resolve(base, head, 'pull_request', root=root)
             p = package(); p['package'] = 'new-package'
-            (root/ci.PLAN_PATH).write_text(json.dumps(p)); git('add', '.'); git('commit', '-qm', 'plan')
+            (root/PLAN).write_text(json.dumps(p)); git('add', '.'); git('commit', '-qm', 'plan')
             head = git('rev-parse', 'HEAD')
-            self.assertEqual(ci.load_plan(base, head, 'pull_request', root=root)['modules'], ['native.history'])
-            self.assertEqual(ci.load_plan(base, head, 'push', root=root)['modules'], [])
-            self.assertEqual(ci.load_plan(base, head, 'workflow_dispatch', modules='tools', root=root)['modules'], ['tools'])
-            with self.assertRaises(ValueError): ci.load_plan(base, head, 'push', modules='tools', root=root)
+            self.assertEqual(resolve(base, head, 'pull_request', root=root)['modules'], ['native.history'])
+            self.assertEqual(resolve(base, head, 'push', root=root)['modules'], [])
+            self.assertEqual(resolve(base, head, 'workflow_dispatch', modules='tools', root=root)['modules'], ['tools'])
+            parts = ['native.catalog.pages', 'native.catalog.information']
+            self.assertEqual(resolve(base, head, 'workflow_dispatch', modules=','.join(parts), root=root)['modules'], parts)
+            with self.assertRaises(ValueError):
+                resolve(base, head, 'workflow_dispatch', modules='native.catalog,' + parts[0], root=root)
+            # A matching checkout alone is not a PR merge.
+            with event_env(root, base, head, head), self.assertRaisesRegex(ValueError, 'Test merge'):
+                ci.load_plan(root=root)
 
     def test_planning_data_real_diff_keeps_both_paths_and_modes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -689,7 +853,9 @@ class GitBinding(unittest.TestCase):
 
             def commit(label, *, mode=None):
                 p['package'] = label
-                (root / ci.PLAN_PATH).write_text(json.dumps(p), encoding='utf-8')
+                nonlocal branch
+                branch = label.replace(' ', '-')
+                (root / ci.ci_plan.plan_path(REPO, branch)).write_text(json.dumps(p), encoding='utf-8')
                 git('add', '-A')
                 if mode:
                     git('update-index', '--cacheinfo', f'{mode},{git("hash-object", str(puzzles))},{puzzles.relative_to(root).as_posix()}')
@@ -699,7 +865,7 @@ class GitBinding(unittest.TestCase):
             git('init', '-q')
             git('config', 'user.name', 'test')
             git('config', 'user.email', 'test@example.invalid')
-            (root / '.ci').mkdir()
+            (root/PLAN).parent.mkdir(parents=True)
             p = package() | {'modules': [ci.PLAN_WEB_DATA]}
             git('config', 'core.autocrlf', 'false')
             prefix = root / 'tools/plan_web'
@@ -708,12 +874,13 @@ class GitBinding(unittest.TestCase):
                 ('chapters.json', 'candidates.json', 'puzzles.json', 'foreign.json'))
             for path in (chapters, candidates):
                 path.write_bytes(b'{}\n')
+            branch = None
             base = commit('base')
 
             def check(head, *, required):
                 for event, modules in (('pull_request', [ci.PLAN_WEB_DATA]), ('push', [])):
                     with self.subTest(head=head, event=event):
-                        current = ci.load_plan(base, head, event, root=root)
+                        current = resolve(base, head, event, root=root, branch=branch)
                         self.assertEqual(current['player']['required'], required)
                         self.assertEqual(current['modules'], modules)
 

@@ -1,0 +1,4 @@
+author: KI-generierte Originalillustration (ChatGPT/OpenAI ImageGen)
+changes: Originale unverändert übernommen.
+source: Native Bildgenerierung aus dem beauftragten Textbriefing, ohne fremde Vorlagenbilder.
+usage_basis: Auftragsgenerierung für dieses Rätsel; Ausgabezuordnung gemäß OpenAI Europe Terms of Use, Content: https://openai.com/policies/eu-terms-of-use/

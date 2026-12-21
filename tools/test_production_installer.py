@@ -1,4 +1,5 @@
 """P4-T01: inexpensive source/metadata guards, never build or install an MSI."""
+from contextlib import nullcontext
 import json
 from dataclasses import replace
 import subprocess
@@ -244,6 +245,8 @@ class DistributionTests(unittest.TestCase):
              'user.email=iso-d@example.invalid', *args], cwd=root, text=True, stderr=subprocess.PIPE).strip()
 
     def setup_channels(self):
+        # Replay the historical takeover with synthetic repositories and no later cuts.
+        self.enterContext(patch.object(channel, 'BUILD_CUT', {'pe': None, 'pw': None}))
         read = lambda path: payload.git(ROOT, 'show', 'HEAD:' + path)
         methods = payload.pw_method_files(read)
         source, source_sha = self.origin('source', {
@@ -303,6 +306,297 @@ class DistributionTests(unittest.TestCase):
         app, target, context, secret = channel_info
         return channel.publish(api, context.root, plan, enabled=True, signing_enabled=True,
                                secret=secret, app=app, target=target)
+
+    def test_manual_minor_cut_and_signed_followup(self):
+        from tools.production_workspace import helper_diagnostic, update_client
+        for app in (PW, PE):
+            with self.subTest(product=app.key):
+                first, second = ('0.7.95', '0.7.96') if app == PW else ('0.7.69', '0.7.70')
+                with self.assertRaises(ValueError):
+                    release(version=app.build_version(-1), app=app)
+                old, identity, raw_hash = channel.BUILD_CUT[app.key]
+                prior = {'id': identity, 'sha256': raw_hash, 'manifest': {
+                    'version': old, 'payload_fingerprint': 'old', 'distribution': app.distribution.binding()}}
+                self.assertEqual(channel.plan_version({'sha256': 'changed'}, prior, app=app), first)
+                with (patch.object(channel, 'git', side_effect=[b'a' * 40, b'']),
+                      patch.object(channel, 'fingerprint', return_value={'sha256': 'changed'}),
+                      patch.object(channel, 'legacy_authority', return_value=prior)):
+                    dispatch = channel.plan(None, self.root, 'a' * 40, app=app, target=app.distribution)
+                self.assertTrue(dispatch['diagnostic'])
+                self.assertEqual(dispatch['version'], second)
+                with self.assertRaises(ValueError):
+                    channel.plan_version({'sha256': 'changed'}, dict(prior, id=1), app=app)
+                self.assertEqual(release(version=old, app=app)['upgrade_code'],
+                                 release(version=first, app=app)['upgrade_code'])
+                trust, secret = test_identity(app=app)
+                context = SimpleNamespace(api=MemoryGitHub(app=app), root=self.root, trust=trust)
+                rows = [{'id': identity, 'tag_name': app.prefix + old, 'draft': False, 'prerelease': False}]
+                for version in (first, second):
+                    _, manifest = AppReleaseTests.candidate(context, version, app=app, separated=True)
+                    files = {n: (self.root / n).read_bytes() for n in manifest['assets']}
+                    raw, sig = update_verifier._sign(manifest, files, secret, trust, app=app)
+                    candidate = update_verifier._verify(raw, sig, files, trust, app=app)
+                    with self.assertRaises(ValueError):
+                        update_verifier.assess_update(candidate, old, app=app)
+                    cancel = threading.Event()
+                    if version == first:
+                        transport = helper_diagnostic.SyntheticChannel(raw, sig, files, app=app)
+                        with self.assertRaisesRegex(ValueError, 'manually via MSI'):
+                            update_client._discover(old, cancel, transport,
+                                lambda data, signature: update_verifier._verify_metadata(
+                                    data, signature, trust, app=app), app=app)
+                        self.assertEqual(len(transport.calls), 5)
+                        self.assertFalse(any(url.endswith('.msi') for url in transport.calls))
+                    else:
+                        _, metadata, assets = helper_diagnostic.discover_patch(
+                            raw, sig, files, trust, cancel, app=app)
+                        self.assertEqual(metadata.binding, candidate.binding)
+                        self.assertEqual(set(assets), set(files) | {'manifest.json', 'manifest.sig.json'})
+                    rows.append(dict(rows[0], id=len(rows), tag_name=app.prefix + version))
+                    previous = {'manifest': manifest}
+                    self.assertIsNone(channel.plan_version({'sha256': manifest['payload_fingerprint']},
+                                                           previous, app=app))
+                    if version == first:
+                        self.assertEqual(channel.plan_version({'sha256': 'changed'}, previous, app=app), second)
+                    else:
+                        self.assertEqual(update_verifier.assess_update(candidate, first, app=app), 'update')
+                transport = MagicMock()
+                transport.read.return_value = payload.canonical(rows[::-1])
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=app), rows[-1])
+                for bad in ([rows[0], rows[2]], rows + [dict(rows[0], id=88, tag_name=app.prefix + '0.8.0')]):
+                    transport.read.return_value = payload.canonical(bad)
+                    with self.assertRaises(ValueError):
+                        update_client.latest_release(transport, None, 60, app=app)
+
+    def test_pe_diagnostic_resumes_only_after_synthetic_read_failure(self):
+        from tools.puzzle_editor import diagnostic
+        trust, _ = test_identity(app=PE)
+        context = SimpleNamespace(api=MemoryGitHub(app=PE), root=self.root, trust=trust)
+        plan, _ = AppReleaseTests.candidate(context, PE.build_version(1), app=PE, separated=True)
+        with (patch.object(channel, 'git', side_effect=[context.api.source.encode(), b'']),
+              patch.object(channel, 'fingerprint', return_value={'sha256': plan['payload_fingerprint']})):
+            self.assertTrue(diagnostic.signatures(self.root, self.root)['partial_upload_resume'])
+
+    def test_minor_inventory_respects_frozen_history_and_first_patch(self):
+        for app in (PW, PE):
+            old, identity, raw_hash = channel.BUILD_CUT[app.key]
+            floor = version_tuple(channel.TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
+            history = {app.prefix + old.rsplit('.', 1)[0] + '.' + str(i)
+                       for i in range(floor + 1, version_tuple(old)[2] + 1) if app != PE or i != 66}
+            bindings = {app.prefix + old: (identity, raw_hash)}
+            first, second = app.prefix + app.build_version(), app.prefix + app.build_version(1)
+            self.assertEqual(channel.distribution_sequence(app, history, bindings), (app.prefix + old, first))
+            self.assertEqual(channel.distribution_sequence(app, history | {first}, bindings), (first, second))
+            for bad in (history - {app.prefix + old}, history | {second},
+                        history | {app.prefix + app.build_version(-1)}, history | {first, app.prefix + app.build_version(2)},
+                        history | {app.prefix + old.rsplit('.', 1)[0] + '.100'}):
+                with self.assertRaises(ValueError):
+                    channel.distribution_sequence(app, bad, bindings)
+            with self.assertRaises(ValueError):
+                channel.distribution_sequence(app, history, {})
+
+    def test_pe_permanent_reservation_across_public_and_private_views(self):
+        self.enterContext(patch.object(channel, 'BUILD_CUT', {'pe': None, 'pw': None}))
+        from tools.production_workspace import update_client
+        api, target = MemoryGitHub(app=PE), DistributionGitHub(PE)
+        trust, secret = test_identity(app=PE)
+        context = SimpleNamespace(api=api, root=self.root, trust=trust)
+        info = PE, target, context, secret
+        hashes = []
+        anchor = PE.distribution.anchor
+        with patch.object(update_verifier, 'production_trust', return_value=trust), patch.dict(
+                channel.TAKEOVER, pe=(1, 'pe-v0.2.64', 'unused', 'unused')):
+            for patch_number in (65, 66):
+                original, v = AppReleaseTests.candidate(context, f'0.2.{patch_number}', app=PE, separated=True)
+                files = {n: (self.root / n).read_bytes() for n in v['assets']}
+                raw, sig = update_verifier._sign(v, files, secret, trust, app=PE)
+                prefix = channel.repository_prefix(target)
+                entry = target.request(prefix + '/releases', method='POST', value=dict(
+                    tag_name=v['tag'], name=v['tag'], target_commitish=anchor, draft=True, prerelease=False,
+                    body=channel.draft_body(PE, v, raw, sig, original)))
+                identity = entry['id']
+                hashes.append((identity, channel.digest(raw)))
+                path = prefix + f'/releases/{identity}'
+                for n, b in {**files, channel.MANIFEST: raw, update_verifier.SIGNATURE: sig}.items():
+                    target.request(path + '/assets?name=' + n, method='POST', raw=b)
+                target.reservations[f"{v['tag']}/{identity}/{channel.digest(raw)}"] = anchor
+                target.tags[v['tag']] = anchor
+                if patch_number == 65:
+                    target.request(path, method='PATCH', value={'draft': False})
+
+            def inventory():
+                return channel.distribution_inventory(target, PE)
+
+            with patch.multiple(channel, PE_BASE=hashes[0], PE_RESERVED=hashes[1],
+                                PE_SIGNATURE=channel.digest(sig), PE_TRUST=original['trust_sha256']):
+                previous, draft, pending = inventory()
+                self.assertIsNone(draft)
+                self.assertIsNone(pending)
+                with patch.object(target, 'token', None), patch.object(
+                        target, 'asset', side_effect=lambda row: target.blobs[row['id']]):
+                    self.assertEqual(inventory(), (previous, None, None))
+                self.assertIsNone(channel.plan_version({'sha256': v['payload_fingerprint']}, previous, app=PE))
+                self.assertEqual(channel.plan_version({'sha256': 'changed'}, previous, app=PE), '0.2.67')
+                historical = target.entries.pop()
+                with self.assertRaisesRegex(ValueError, 'missing|Missing'):
+                    inventory()
+                target.entries.append(historical)
+                for key, bad in [('id', 333), ('body', ''), ('draft', False), ('target_commitish', 'b' * 40)]:
+                    with patch.dict(historical, {key: bad}), self.assertRaises(ValueError):
+                        inventory()
+                with patch.dict(target.tags, {'pe-v0.2.66': 'b' * 40}), self.assertRaises(ValueError):
+                    inventory()
+                rogue = 'pe-v0.2.67/3/' + '1' * 64
+                with patch.dict(target.reservations, {rogue: anchor}), self.assertRaises(ValueError):
+                    inventory()
+                with patch.dict(channel.TAKEOVER, pe=(1, 'pe-v0.2.63', '', '')), self.assertRaisesRegex(
+                        ValueError, 'version gap'):
+                    inventory()
+                with self.assertRaises(ValueError):
+                    channel.distribution_authority(api, target, PW)
+                for collection in (target.tags, target.reservations):
+                    with patch.dict(collection, {}, clear=True), self.assertRaises(ValueError):
+                        inventory()
+                for asset in historical['assets']:
+                    with patch.dict(target.blobs, {asset['id']: b'bad'}), self.assertRaises(ValueError):
+                        inventory()
+                rows = [{'file': 'next.py', 'mode': '100644', 'bytes': 1, 'sha256': '1' * 64}]
+                inputs = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)),
+                          'files': rows}
+                planned, _ = AppReleaseTests.candidate(context, '0.2.67', previous, app=PE,
+                                                       separated=True, inventory=inputs)
+                target.journal.clear()
+                with self.assertRaisesRegex(ValueError, 'approval'):
+                    self.publish(api, info, planned)
+                self.assertEqual(target.journal, [])
+                with patch.dict(os.environ, PE_RECOVERY_PLAN_SHA256=channel.digest(payload.canonical(planned))):
+                    with patch.dict(planned, run_attempt=2), self.assertRaises(ValueError):
+                        self.publish(api, info, planned)
+                    with patch.object(target, 'catalog_owner', 'b' * 40), self.assertRaisesRegex(ValueError, 'busy'):
+                        self.publish(api, info, planned)
+                    with patch.dict(historical, body='other source'), self.assertRaises(ValueError):
+                        self.publish(api, info, planned)
+                    self.assertEqual(target.journal, [])
+                    with patch.object(target, 'token', None), patch.object(
+                            target, 'asset', side_effect=lambda row: target.blobs[row['id']]):
+                        self.assertEqual(channel.authorize(api, self.root, planned, enabled=True,
+                                         signing_enabled=True, app=PE, target=target), (None, None))
+                    request = target.request
+
+                    def lose_claim(path, **options):
+                        result = request(path, **options)
+                        if path.endswith('/git/refs') and options.get('method') == 'POST':
+                            target.catalog_owner = 'b' * 40
+                        return result
+
+                    with patch.object(target, 'request', side_effect=lose_claim), self.assertRaisesRegex(
+                            ValueError, 'no longer owned'):
+                        self.publish(api, info, planned)
+                    self.assertEqual(target.catalog_owner, 'b' * 40)
+                    self.assertEqual(len(target.entries), 2)
+                    target.catalog_owner = None
+
+                    # B01: even an exact reservation is premature during a partial upload.
+                    def reserve_after_first_upload(path, **options):
+                        result = request(path, **options)
+                        if options.get('upload') and len(target.entries[-1]['assets']) == 1:
+                            draft = target.entries[-1]
+                            digest = draft['body'].split('Manifest: ')[1].splitlines()[0]
+                            target.reservations[f"{draft['tag_name']}/{draft['id']}/{digest}"] = anchor
+                            target.journal.clear()
+                        return result
+
+                    with (
+                        patch.object(target, 'entries', target.entries.copy()),
+                        patch.dict(target.reservations),
+                        patch.dict(target.blobs),
+                        patch.object(target, 'request', side_effect=reserve_after_first_upload),
+                    ):
+                        with self.assertRaisesRegex(ValueError, 'reserved during upload'):
+                            self.publish(api, info, planned)
+                        self.assertEqual(len(target.entries[-1]['assets']), 1)
+                        self.assertEqual(target.journal, [
+                            ('DELETE', '/git/refs/heads/' + channel.release_catalog.LOCK_BRANCH, None)])
+                        self.assertIsNone(target.catalog_owner)
+
+                    # Change history after the first upload. The next upload must stop.
+                    original_body = historical['body']
+
+                    def race(path, **options):
+                        result = request(path, **options)
+                        if options.get('upload'):
+                            historical['body'] = 'changed'
+                        return result
+
+                    with patch.object(target, 'request', side_effect=race), self.assertRaisesRegex(
+                            ValueError, 'historical originals'):
+                        self.publish(api, info, planned)
+                    historical['body'] = original_body
+                    partial = inventory()[1]
+                    self.assertEqual(len(partial['assets']), 1)
+                    self.assertIsNone(target.catalog_owner)
+                    target.journal.clear()
+                    with patch.dict(target.blobs, {partial['assets'][0]['id']: b'bad'}), self.assertRaises(ValueError):
+                        self.publish(api, info, planned)
+                    self.assertEqual(target.journal, [])
+
+                    def interrupt(path, **options):
+                        if options.get('method') == 'PATCH':
+                            raise RuntimeError('interrupted')
+                        return request(path, **options)
+
+                    with patch.object(target, 'request', side_effect=interrupt):
+                        with self.assertRaisesRegex(ValueError, 'Publication not confirmed'):
+                            self.publish(api, info, planned)
+                    self.assertEqual(inventory()[1]['id'], 3)
+                    with patch.object(target, 'token', None), patch.object(
+                            target, 'asset', side_effect=lambda row: target.blobs[row['id']]), self.assertRaises(
+                                ValueError):
+                        inventory()  # A second hidden reservation is never a public placeholder.
+                    target.failure = ('PATCH', '/releases/3')
+                    self.publish(api, info, planned)
+                self.assertTrue(historical['draft'])
+                latest = inventory()[0]
+                self.assertEqual(latest['id'], 3)
+                with patch.object(target, 'token', None), patch.object(
+                        target, 'asset', side_effect=lambda row: target.blobs[row['id']]):
+                    self.assertEqual(inventory(), (latest, None, None))
+                self.assertIsNone(channel.plan_version(inputs, latest, app=PE))
+                self.assertEqual(channel.plan_version({'sha256': 'changed'}, latest, app=PE), '0.2.68')
+                transport = MagicMock()
+                transport.read.return_value = payload.canonical(target.entries)
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=PE)['id'], 3)
+                # Switch this same signed inventory, including the hidden PE draft.
+                with patch.dict(channel.BUILD_CUT, pe=('0.2.67', latest['id'], latest['sha256'])):
+                    self.check_minor_publication(api, info, latest)
+                    self.assertTrue(historical['draft'])
+
+    def check_minor_publication(self, api, info, previous):
+        app, target, context, _ = info
+        for version in (app.build_version(), app.build_version(1)):
+            rows = [{'file': version + '.py', 'mode': '100644', 'bytes': 1, 'sha256': '2' * 64}]
+            inputs = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)),
+                      'files': rows}
+            self.assertEqual(channel.plan_version(inputs, previous, app=app), version)
+            plan, _ = AppReleaseTests.candidate(context, version, previous, app=app, separated=True,
+                                                inventory=inputs)
+            self.publish(api, info, plan)
+            previous, draft, pending = channel.distribution_inventory(target, app)
+            self.assertIsNone(draft)
+            self.assertIsNone(pending)
+            self.assertEqual(previous['manifest']['version'], version)
+            self.assertIsNone(channel.plan_version(inputs, previous, app=app))
+
+    def test_pw_distribution_minor_publication(self):
+        source, api, channels = self.setup_channels()
+        info = channels[0]
+        app, target, _, _ = info
+        plan, _ = self.prepare(source, api, info)
+        self.publish(api, info, plan)
+        latest = channel.distribution_inventory(target, app)[0]
+        with patch.dict(channel.BUILD_CUT, pw=(latest['manifest']['version'], latest['id'], latest['sha256'])):
+            self.check_minor_publication(api, info, latest)
+
 
     def test_isolated_authority_and_verified_roundtrip(self):
         from tools.production_workspace import update_client
@@ -542,6 +836,62 @@ def source_request_by_environment(request):
     return bound
 
 
+class PGOrphanGitHub(MemoryGitHub):
+    """PG-PUB-STAU: adds asset deletion, draft PATCH without a tag, compare and bot authorship."""
+    BOT = 'github-actions[bot]'
+
+    def __init__(self):
+        from tools.app_products import PG
+        super().__init__(app=PG)
+        self.ancestors = set()
+        self.move_main = None  # (method, route prefix, count, new source)
+        self.lose = None  # (method, route prefix, applied)
+
+    def move(self, sha):
+        self.ancestors.add(self.source)
+        self.source = sha
+
+    def request(self, path, *, method='GET', value=None, raw=None, binary=False, upload=False):
+        route = urllib.parse.urlsplit(path.removeprefix(channel.PREFIX)).path
+        lost = self.lose and method == self.lose[0] and route.startswith(self.lose[1])
+        if lost:
+            applied, self.lose = self.lose[2], None
+            if not applied:
+                raise RuntimeError('synthetic lost mutation')
+        if route.startswith('/compare/'):
+            old, new = route.removeprefix('/compare/').split('...')
+            ahead = new == self.source and old in self.ancestors
+            return {'status': 'ahead' if ahead else 'diverged', 'ahead_by': 1, 'behind_by': 0 if ahead else 1,
+                    'merge_base_commit': {'sha': old if ahead else 'f' * 40}}
+        if method == 'DELETE' and route.startswith('/releases/assets/'):
+            self.writes.append((method, '/releases/assets'))
+            asset_id = int(route.rsplit('/', 1)[1])
+            for entry in self.entries:
+                entry['assets'] = [a for a in entry['assets'] if a['id'] != asset_id]
+            result = None
+        elif method == 'PATCH' and value.get('draft') is True:
+            # A draft PATCH never creates a git tag.
+            self.writes.append((method, route))
+            entry = next(r for r in self.entries if r['id'] == int(route.rsplit('/', 1)[1]))
+            entry.update(value)
+            result = json.loads(json.dumps(entry))
+        else:
+            result = super().request(path, method=method, value=value, raw=raw, binary=binary, upload=upload)
+        for entry in self.entries:
+            entry.setdefault('author', {'login': self.BOT})
+            for asset in entry['assets']:
+                asset.setdefault('uploader', {'login': self.BOT})
+        if self.move_main and method == self.move_main[0] and route.startswith(self.move_main[1]):
+            count = self.move_main[2] - 1
+            self.move_main = (*self.move_main[:2], count, self.move_main[3])
+            if count == 0:
+                self.move(self.move_main[3])
+                self.move_main = None
+        if lost:
+            raise RuntimeError('synthetic lost mutation response')
+        return result
+
+
 class AppReleaseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='app-a-')
@@ -621,7 +971,10 @@ class AppReleaseTests(unittest.TestCase):
         self.assertEqual(len(self.api.entries), 399)
         self.assertEqual(channel.authority(self.api)['manifest']['version'], planned['version'])
 
-    def test_work_then_three_signed_apps_remain_visible_to_installed_clients(self):
+    @patch.object(channel, 'check_pg_empty', return_value=None)
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_work_then_three_signed_apps_remain_visible_to_installed_clients(self, _history, _empty):
+        # Capacity fixture models the first release of each product.
         from tools.app_products import PW, PE, PG, PRODUCTS
         from tools.production_workspace import update_client
         from unittest.mock import Mock
@@ -651,7 +1004,10 @@ class AppReleaseTests(unittest.TestCase):
                 row = update_client.latest_release(transport, None, 60, app=app)
                 self.assertEqual(row['id'], expected_id)
 
-    def test_pg_authority_requires_signed_correct_product_and_main_push(self):
+    @patch.object(channel, 'check_pg_empty', return_value=None)
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_authority_requires_signed_correct_product_and_main_push(self, _history, _empty):
+        # Synthetic bootstrap predates the fixed 125–127 history.
         from tools.app_products import PE, PG, PW
         self.api.app = PG
         self.trust, self.secret = test_identity(app=PG)
@@ -671,6 +1027,664 @@ class AppReleaseTests(unittest.TestCase):
             self.assertIsNone(channel.next_version({'sha256': planned['payload_fingerprint']}, previous, app=PG))
             self.assertEqual(channel.next_version({'sha256': 'runtime-change'}, previous, app=PG), '0.1.2')
             self.assertIsNone(channel.authority(self.api, app=PE))
+
+    def check_pg_130(self, latest, inventory):
+        from tools.app_products import PG
+        from tools.production_workspace import update_client
+        api = self.api
+        empty = dict(id=487247862, tag_name='pg-v0.1.129', name='pg-v0.1.129', draft=True,
+                     prerelease=False, published_at=None, target_commitish=channel.PG_129_SOURCE,
+                     body=channel.PG_129_BODY, assets=[])
+        api.entries.append(empty)
+        api.writes.clear()
+
+        def public():
+            visible = [r for r in api.entries if not r['draft']]
+            with patch.object(api, 'entries', visible):
+                return channel.authority(api, app=PG, public=True)
+
+        def publish():
+            self.publish(api, self.root, plan, enabled=True, app=PG)
+
+        def gate():
+            channel.authorize(api, self.root, plan, enabled=True, signing_enabled=True, app=PG, public=True)
+
+        self.assertEqual(public(), latest)
+        self.assertEqual(channel.authority(api, app=PG), latest)
+        self.assertIsNone(channel.next_version({'sha256': latest['manifest']['payload_fingerprint']}, latest, app=PG))
+        self.assertEqual(channel.next_version({'sha256': 'changed'}, latest, app=PG), '0.1.130')
+        for field in ('id', 'sha256', 'signature_sha256'):
+            with patch.dict(latest, {field: None}), self.assertRaises(ValueError):
+                channel.next_version({'sha256': 'changed'}, latest, app=PG)
+        with patch.object(channel, 'git', side_effect=[api.source.encode(), b'']), patch.object(
+                channel, 'fingerprint', return_value={'sha256': latest['manifest']['payload_fingerprint']}):
+            self.assertIsNone(channel.plan(api, self.root, api.source, 9, app=PG)['version'])
+        plan, _ = self.candidate('0.1.130', latest, app=PG)
+        plan['format'] = 'picross-pg-plan-v1'
+        for check in (gate, publish):
+            with self.assertRaisesRegex(ValueError, 'approval'):
+                check()
+        with patch.dict(os.environ, PG_RECOVERY_PLAN_SHA256=channel.digest(payload.canonical(plan))):
+            gate()
+            for check in (gate, publish):
+                with patch.dict(plan, run_id=10), self.assertRaisesRegex(ValueError, 'approval'):
+                    check()
+            for key, bad in [('id', 333), ('body', empty['body'] + '\n'), ('draft', False),
+                             ('target_commitish', 'b' * 40), ('prerelease', True), ('name', 'other'),
+                             ('assets', [{}]), ('published_at', 'now'), ('tag_name', 'pg-v0.1.131')]:
+                with self.subTest(key=key), patch.dict(empty, {key: bad}), self.assertRaises(ValueError):
+                    publish()
+            for tag in [empty['tag_name'], 'pg-v0.1.130', 'pg-v0.1.131']:
+                with patch.dict(api.tags, {tag: api.source}), self.assertRaises(ValueError):
+                    publish()
+            with patch.object(api, 'entries', api.entries[:-1]), self.assertRaisesRegex(ValueError, 'reservation'):
+                publish()
+            self.assertEqual(api.writes, [])
+            publish()
+        self.assertEqual(len(api.writes), 9)
+        self.assertEqual(api.entries[-2], empty)
+        current = channel.authority(api, app=PG)
+        self.assertEqual(current, public())
+        self.assertEqual(channel.next_version({'sha256': 'changed'}, current, app=PG), '0.1.131')
+        transport = MagicMock()
+        transport.read.return_value = payload.canonical(api.entries[-3:])
+        self.assertEqual(update_client.latest_release(transport, None, 60, app=PG)['id'], 130)
+        with patch.object(api, 'entries', api.entries[:-2] + api.entries[-1:]), self.assertRaises(ValueError):
+            channel.authority(api, app=PG)
+        plan, _ = self.candidate('0.1.131', current, app=PG, inventory=inventory)
+        publish()
+        return channel.release_files(api, api.entries[-1], app=PG, authority_record=True)
+
+    def test_pg_tag_transport_boundary(self):
+        from tools.app_products import PG
+        from tools.production_workspace import update_client as client
+
+        http = client.Transport(app=PG, use_workspace_token=True)
+        self.assertFalse(http.use_workspace_token)
+        base = client.repository_url(PG)
+        tag = '/git/ref/tags/pg-v0.6.132'
+        cancel = threading.Event()
+        deadline = channel.time.monotonic() + 60
+        with patch.object(http.opener, 'open') as opener:
+            for url in (base, client.repository_url(PE) + tag, base + tag.replace('pg-', 'pe-'),
+                        base + tag + '/extra', base + tag + '?other', base + tag.replace('0.6.', '0.7.')):
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    http.read(url, client.PAGE_BYTES, cancel, deadline)
+            opener.assert_not_called()
+            redirected = 'https://release-assets.githubusercontent.com/github-production-release-asset/1/abc'
+            opener.return_value.__enter__.return_value.geturl.return_value = redirected
+            with self.assertRaisesRegex(ValueError, 'Update source changed'):
+                http.read(base + tag, client.PAGE_BYTES, cancel, deadline)
+            request = opener.call_args.args[0]
+            with self.assertRaisesRegex(ValueError, 'API redirect rejected'):
+                client.Redirects(PG).redirect_request(request, None, 302, '', {}, redirected)
+
+    def check_pg_switch(self, last, inventory):
+        from tools import app_products
+        from tools.app_products import PG
+        from tools.game_app.update_diagnostic import GameChannel
+        from tools.production_workspace import update_client
+
+        api = self.api
+        pin = (last['id'], last['sha256'], last['signature_sha256'])
+        with patch.multiple(app_products, PG_PIN=pin, PG_SOURCE=api.source):
+            previous = channel.authority(api, app=PG)
+            self.assertEqual(previous, last)
+            self.assertEqual(previous['manifest']['version'], '0.1.131')
+            for key in ('id', 'sha256', 'signature_sha256'):
+                with patch.dict(last, {key: None}), self.assertRaises(ValueError):
+                    channel.next_version({'sha256': 'changed'}, last, app=PG)
+            with patch.object(api, 'entries', api.entries[:-1]), self.assertRaises(ValueError):
+                channel.authority(api, app=PG)
+            cut = api.entries[-1]
+            for version, inputs in [('0.6.131', None), ('0.6.132', inventory)]:
+                with self.subTest(version=version):
+                    self.assertIsNone(channel.next_version({'sha256': previous['manifest']['payload_fingerprint']},
+                                                           previous, app=PG))
+                    self.assertEqual(channel.next_version({'sha256': 'changed'}, previous, app=PG), version)
+                    plan, provenance = self.candidate(version, previous, app=PG, inventory=inputs)
+                    plan['format'] = 'picross-pg-plan-v1'
+                    with (patch.object(channel, 'git', side_effect=[api.source.encode(), b'']),
+                          patch.object(channel, 'fingerprint', return_value={'sha256': plan['payload_fingerprint']})):
+                        self.assertEqual(channel.plan(api, self.root, api.source, 9, app=PG), plan)
+                    files = {n: (self.root / n).read_bytes() for n in provenance['assets']}
+                    raw, sig = update_verifier._sign(provenance, files, self.secret, self.trust, app=PG)
+                    transport = GameChannel(raw, sig, files)
+                    http = transport.metadata_transport(update_client)
+
+                    def discover(local, installation=None):
+                        return update_client.discover(local, threading.Event(), transport=http,
+                                                      installation=installation, app=PG)
+
+                    installed = SimpleNamespace(version=version, commit=provenance['source_commit'],
+                                                payload_fingerprint=provenance['payload_fingerprint'],
+                                                product_code=provenance['product_code'], upgrade_code=provenance['upgrade_code'])
+                    self.assertEqual(discover(version, installed)[0].version, version)
+                    self.assertEqual(len(transport.calls), 5)
+                    transport.calls.clear()
+                    with self.assertRaisesRegex(ValueError, 'manually'):
+                        discover('0.1.131')
+                    self.assertEqual(len(transport.calls), 5)
+                    with patch.dict(transport.ref['object'], sha='0' * 40), self.assertRaises(ValueError):
+                        discover('0.6.131')
+                    for bad in ('0.1.132', '0.6.130', '0.7.131', '0.6.0131'):
+                        with self.assertRaises(ValueError):
+                            release(version=bad, app=PG)
+                        with patch.dict(transport.row, tag_name=PG.prefix + bad), self.assertRaises(ValueError):
+                            update_client.latest_release(transport, threading.Event(), channel.time.monotonic() + 60, app=PG)
+                    if version == '0.6.132':
+                        self.assertEqual(discover('0.6.131')[0].version, version)
+                        with patch.object(transport, 'rows', transport.rows[:-1]), self.assertRaises(ValueError):
+                            discover('0.6.131')
+                    with self.assertRaisesRegex(ValueError, 'Downgrade'):
+                        discover('0.6.133')
+                    def publish():
+                        self.publish(api, self.root, plan, enabled=True, app=PG)
+                    api.writes.clear()
+                    with patch.dict(cut, id=900), self.assertRaises(ValueError):
+                        publish()
+                    with patch.dict(api.tags, {provenance['tag']: api.source}), self.assertRaises(ValueError):
+                        publish()
+                    with patch.dict(plan, version='0.6.133'), self.assertRaises(ValueError):
+                        publish()
+                    self.assertFalse(api.writes)
+                    original = api.request
+
+                    def interrupt(path, **options):
+                        if path.endswith('/assets?name=START.txt'):
+                            raise OSError('interrupted before upload')
+                        return original(path, **options)
+
+                    with patch.object(api, 'request', side_effect=interrupt), patch.object(
+                            channel.time, 'sleep'), self.assertRaises(ValueError):
+                        publish()
+                    draft = api.entries[-1]
+                    self.assertTrue(draft['draft'])
+                    self.assertIsNone(api.catalog_owner)
+                    with patch.dict(draft, body='foreign'), self.assertRaises(ValueError):
+                        publish()
+                    publish()
+                    self.assertFalse(draft['draft'])
+                    self.assertIsNone(api.catalog_owner)
+                    previous = channel.authority(api, app=PG)
+                    self.assertEqual(previous['manifest']['version'], version)
+                    self.assertEqual(previous['manifest']['upgrade_code'], last['manifest']['upgrade_code'])
+                    self.assertNotEqual(previous['manifest']['product_code'], last['manifest']['product_code'])
+            with patch.object(api, 'entries', api.entries[:-2] + api.entries[-1:]), self.assertRaises(ValueError):
+                channel.authority(api, app=PG)
+            with patch.dict(cut['assets'][-1], digest='sha256:' + '0' * 64), self.assertRaises(ValueError):
+                channel.authority(api, app=PG)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_mutation_reconciliation(self, _history):
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        plan, _ = self.candidate(app=PG)
+        for scenario in ('lag', 'direct', 'assets', 'lost', 'utf8', 'utf8-corrupt', 'utf8-conflict',
+                         'missing', 'deadline', 'duplicate', 'duplicate-variant', 'foreign', 'body', 'bytes',
+                         'asset-id', 'partial', 'owner', 'main', 'attempt', 'publish-stuck'):
+            with self.subTest(scenario=scenario), patch.object(update_verifier, 'production_trust',
+                                                             return_value=self.trust):
+                api = MemoryGitHub(app=PG)
+                original = api.request
+                clock, delays = [0], []
+                stale, public_reads, deletes = [], [], []
+
+                def sleep(seconds):
+                    delays.append(seconds)
+                    clock[0] += 45 if scenario == 'deadline' else seconds
+                    if scenario == 'owner':
+                        api.catalog_owner = 'b' * 40
+                    if scenario == 'main':
+                        api.source = 'b' * 40
+                    if scenario == 'attempt':
+                        api.run['run_attempt'] += 1
+
+                def request(path, **options):
+                    route = path.removeprefix(channel.PREFIX)
+                    mutation = options.get('method', 'GET') != 'GET' and route.startswith('/releases')
+                    if mutation and scenario == 'lag':
+                        stale.append(json.loads(json.dumps(api.entries)))
+                    if scenario == 'partial' and mutation and len(api.writes) == 2:
+                        raise RuntimeError('uncertain')
+                    if options.get('method') == 'DELETE':
+                        deletes.append(route)
+                    result = original(path, **options)
+                    if scenario.startswith('utf8'):
+                        if mutation:
+                            if options['method'] == 'PATCH':
+                                verify.reset_mock()
+                            # Apply the write once, then truncate its HTTP response inside a character.
+                            with patch.object(channel.urllib.request, 'build_opener') as opener:
+                                response = opener.return_value.open.return_value.__enter__.return_value
+                                response.read.return_value = b'{"name":"\xc3'
+                                return channel.GitHub.request(api, path, **options)
+                        if options.get('binary') and not api.entries[0]['draft']:
+                            asset_id = int(route.rsplit('/', 1)[1])
+                            asset = next(a for a in api.entries[0]['assets'] if a['id'] == asset_id)
+                            public_reads.append(asset['name'])
+                            if scenario == 'utf8-corrupt' and asset['name'] == update_verifier.SIGNATURE:
+                                return b'!' + result[1:]
+                    if scenario == 'direct' and route == '/releases/1' and not delays and not mutation:
+                        return None
+                    if scenario == 'assets' and route.startswith('/releases/1/assets?per_page=') and result and not delays:
+                        return []
+                    if mutation and scenario == 'lost':
+                        raise RuntimeError('lost')
+                    if route.startswith('/releases?') and api.writes:
+                        if stale:
+                            return stale.pop()
+                        if scenario in ('missing', 'deadline', 'owner', 'main', 'attempt'):
+                            return []
+                        if scenario == 'duplicate':
+                            # PG-PUB-STAU D1: identical repeated rows are merged.
+                            return result * 2
+                        if scenario == 'duplicate-variant':
+                            return result + [dict(result[0], id=998)]
+                        if scenario == 'foreign':
+                            result[0]['id'] = 999
+                        if scenario == 'body':
+                            result[0]['body'] = 'PRIVATE'
+                        if scenario in ('asset-id', 'utf8-conflict') and result[0]['assets']:
+                            result[0]['assets'][0]['id'] += 1
+                        if scenario == 'publish-stuck':
+                            result[0].update(draft=True, published_at=None)
+                    if mutation and scenario == 'bytes' and options.get('upload'):
+                        api.blobs[1] = b'wrong'
+                    return result
+
+                def publish():
+                    self.publish(api, self.root, plan, enabled=True, app=PG)
+
+                with patch.object(api, 'request', side_effect=request), patch.object(
+                        channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
+                            channel.time, 'sleep', side_effect=sleep), patch.object(
+                                update_verifier, 'verify_candidate', wraps=update_verifier.verify_candidate) as verify:
+                    if scenario in ('lag', 'direct', 'assets', 'lost', 'utf8', 'duplicate'):
+                        publish()
+                        self.assertEqual(delays, [1] * {'lag': 9, 'lost': 0, 'utf8': 0, 'duplicate': 0}.get(scenario, 1))
+                        self.assertEqual(len(api.writes), 9)
+                        self.assertFalse(api.entries[0]['draft'])
+                        if scenario == 'utf8':
+                            files = {a['name']: api.blobs[a['id']] for a in api.entries[0]['assets']}
+                            manifest = files.pop(channel.MANIFEST)
+                            signature = files.pop(update_verifier.SIGNATURE)
+                            verify.assert_called_once_with(manifest, signature, files, app=PG)
+                    else:
+                        with self.assertRaises(ValueError) as error:
+                            publish()
+                        count = {'bytes': 2, 'asset-id': 2, 'partial': 2, 'utf8-conflict': 2,
+                                 'publish-stuck': 9, 'utf8-corrupt': 9}.get(scenario, 1)
+                        self.assertEqual(len(api.writes), count)
+                        if scenario in ('partial', 'missing', 'publish-stuck'):
+                            self.assertEqual(delays, [1, 2, 4])
+                        elif scenario in ('deadline', 'owner', 'main', 'attempt'):
+                            self.assertEqual(delays, [1])
+                        else:
+                            self.assertEqual(delays, [])
+                        if scenario == 'owner':
+                            self.assertEqual(str(error.exception), 'PG create view=claim attempt=2 field=owner.sha')
+                            self.assertEqual(deletes, [])
+                        if scenario == 'utf8-conflict':
+                            self.assertIn('upload view=release attempt=1 field=asset.id', str(error.exception))
+                        if scenario == 'utf8-corrupt':
+                            self.assertIn('digest mismatch', str(error.exception))
+                        if scenario == 'duplicate-variant':
+                            self.assertEqual('PG create view=catalog attempt=1 field=duplicate', str(error.exception))
+                        if scenario == 'body':
+                            self.assertIn('create view=catalog attempt=1 field=body', str(error.exception))
+                            self.assertNotIn('PRIVATE', str(error.exception))
+                self.assertEqual(api.catalog_owner, 'b' * 40 if scenario == 'owner' else None)
+                if scenario in ('utf8', 'utf8-corrupt'):
+                    self.assertEqual(api.writes, [('POST', '/releases')] + [('POST', '/releases/1/assets')] * 7
+                                     + [('PATCH', '/releases/1')])
+                    self.assertCountEqual(public_reads, [a['name'] for a in api.entries[0]['assets']])
+                if scenario == 'partial':
+                    with patch.dict(api.entries[0], body='other'), self.assertRaisesRegex(ValueError, 'field=body'):
+                        publish()
+                    self.assertEqual(len(api.writes), 2)
+                    publish()
+                    self.assertEqual(len(api.writes), 9)
+                    self.assertFalse(api.entries[0]['draft'])
+
+    def pg_run(self, api, *, failure=None):
+        """One PG publisher run on the current synthetic main; returns its plan."""
+        from tools.app_products import PG
+        api.run['head_sha'] = api.source
+        plan, _ = self.candidate(app=PG)
+        with patch.object(update_verifier, 'production_trust', return_value=self.trust):
+            if failure is None:
+                self.publish(api, self.root, plan, enabled=True, app=PG)
+            else:
+                with self.assertRaisesRegex(ValueError, failure):
+                    self.publish(api, self.root, plan, enabled=True, app=PG)
+        return plan
+
+    def pg_orphan(self, uploads):
+        """A real superseded own draft: main moves after `uploads` uploads (0: after create)."""
+        api = PGOrphanGitHub()
+        self.api = api
+        api.move_main = ('POST', '/releases/1/assets' if uploads else '/releases', uploads or 1, 'c' * 40)
+        failure = 'Source has been superseded' if uploads == 7 else 'upload view=ci attempt=1 field=main/push'
+        self.pg_run(api, failure=failure)
+        entry = api.entries[0]
+        self.assertEqual((entry['draft'], entry['target_commitish'], len(entry['assets'])), (True, 'a' * 40, uploads))
+        self.assertEqual(api.tags, {})
+        return api
+
+    def assert_pg_bound(self, api, source, writes):
+        from tools.app_products import PG
+        entry = api.entries[0]
+        self.assertEqual(api.writes, writes)
+        self.assertEqual([r['id'] for r in api.entries], [1])
+        self.assertFalse(entry['draft'])
+        self.assertEqual((entry['target_commitish'], api.tags), (source, {entry['tag_name']: source}))
+        self.assertIn('Source: ' + source, entry['body'])
+        self.assertEqual(len(entry['assets']), 7)
+        with patch.object(update_verifier, 'production_trust', return_value=self.trust):
+            manifest = channel.release_files(api, entry, app=PG)
+        self.assertEqual(manifest['source_commit'], source)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_superseded_own_draft_is_adopted(self, _history):
+        # AC3/AC4: partial and empty orphans from a main/push abort are retargeted in place.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        for uploads in (4, 0):
+            with self.subTest(uploads=uploads):
+                api = self.pg_orphan(uploads)
+                before = list(api.writes)
+                self.pg_run(api)
+                self.assert_pg_bound(api, 'c' * 40, before + [('DELETE', '/releases/assets')] * uploads +
+                                     [('PATCH', '/releases/1')] + [('POST', '/releases/1/assets')] * 7 +
+                                     [('PATCH', '/releases/1')])
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_adoption_resumes_after_interrupted_deletion_or_retarget(self, _history):
+        # AC5: every intermediate adoption state is adoptable by the next run.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        tail = [('POST', '/releases/1/assets')] * 7 + [('PATCH', '/releases/1')]
+        for case in ('deletion', 'patch-applied', 'patch-lost'):
+            with self.subTest(case=case):
+                api = self.pg_orphan(4)
+                before = list(api.writes)
+                clock, delays = [0], []
+
+                def sleep(seconds):
+                    delays.append(seconds)
+                    clock[0] += seconds
+                with patch.object(channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
+                        channel.time, 'sleep', side_effect=sleep):
+                    if case == 'deletion':
+                        api.move_main = ('DELETE', '/releases/assets/', 2, 'd' * 40)
+                        self.pg_run(api, failure='adopt view=ci attempt=1 field=main/push')
+                        self.assertEqual((len(api.entries[0]['assets']), api.entries[0]['target_commitish']),
+                                         (2, 'a' * 40))
+                        self.pg_run(api)
+                        expected = before + [('DELETE', '/releases/assets')] * 4 + [('PATCH', '/releases/1')] + tail
+                        self.assert_pg_bound(api, 'd' * 40, expected)
+                    elif case == 'patch-applied':
+                        api.lose = ('PATCH', '/releases/1', True)
+                        self.pg_run(api)
+                        expected = before + [('DELETE', '/releases/assets')] * 4 + [('PATCH', '/releases/1')] + tail
+                        self.assert_pg_bound(api, 'c' * 40, expected)
+                        self.assertEqual(delays, [])
+                    else:
+                        api.lose = ('PATCH', '/releases/1', False)
+                        self.pg_run(api, failure='retarget view=catalog attempt=4 field=retarget')
+                        self.assertEqual(delays, [1, 2, 4])
+                        self.assertEqual((api.entries[0]['assets'], api.entries[0]['target_commitish']), ([], 'a' * 40))
+                        api.move('e' * 40)
+                        self.pg_run(api)
+                        expected = before + [('DELETE', '/releases/assets')] * 4 + [('PATCH', '/releases/1')] + tail
+                        self.assert_pg_bound(api, 'e' * 40, expected)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_changed_or_foreign_draft_is_never_adopted(self, _history):
+        # AC6: any single D2 violation stops before the first write and changes nothing.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        manifest_name, signature_name = channel.MANIFEST, update_verifier.SIGNATURE
+        trust = channel.digest(payload.canonical(self.trust))
+
+        def asset(api, name):
+            return next(a for a in api.entries[0]['assets'] if a['name'] == name)
+
+        def replace_bytes(api, name, raw):
+            row = asset(api, name)
+            api.blobs[row['id']] = raw
+            row.update(size=len(raw), digest='sha256:' + channel.digest(raw))
+
+        def foreign_asset(api):
+            api.blobs[99] = b'x'
+            api.entries[0]['assets'].append({'id': 99, 'name': 'other.txt', 'state': 'uploaded', 'size': 1,
+                                             'digest': 'sha256:' + channel.digest(b'x'),
+                                             'uploader': {'login': PGOrphanGitHub.BOT}})
+
+        def rebind_manifest(api):
+            # Correct digest in the body, but the manifest names a different source.
+            row = asset(api, manifest_name)
+            manifest = json.loads(api.blobs[row['id']])
+            manifest['source_commit'] = 'f' * 40
+            raw = payload.canonical(manifest)
+            old = row['digest'].removeprefix('sha256:')
+            replace_bytes(api, manifest_name, raw)
+            api.entries[0]['body'] = api.entries[0]['body'].replace(old, channel.digest(raw))
+
+        cases = {
+            'author': (4, lambda api: api.entries[0].update(author={'login': 'someone'}), 'field=author'),
+            'uploader': (4, lambda api: api.entries[0]['assets'][0].update(uploader={'login': 'someone'}),
+                         'field=asset.uploader'),
+            'ancestor': (4, lambda api: api.ancestors.clear(), 'view=compare attempt=1 field=ancestor'),
+            'trust': (4, lambda api: api.entries[0].update(
+                body=api.entries[0]['body'].replace(trust, '0' * 64)), 'field=body'),
+            'body': (4, lambda api: api.entries[0].update(body=api.entries[0]['body'] + '\n'), 'field=body'),
+            'target': (4, lambda api: api.entries[0].update(target_commitish='f' * 40), 'field=target_commitish'),
+            'foreign-asset': (4, foreign_asset, 'field=asset.name'),
+            'manifest': (7, lambda api: replace_bytes(api, manifest_name, b'{}'), 'view=manifest attempt=1 field=sha256'),
+            'manifest-binding': (7, rebind_manifest, 'view=manifest attempt=1 field=binding'),
+            'signature': (7, lambda api: replace_bytes(api, signature_name, b'sig'),
+                          'view=signature attempt=1 field=sha256'),
+            'tag': (4, lambda api: api.tags.update({api.entries[0]['tag_name']: 'a' * 40}), 'Conflicting PG release tag'),
+            'reserved-tag': (4, None, 'field=reserved'),
+            'reserved-id': (4, None, 'field=id'),
+            'published': (4, lambda api: api.entries[0].update(published_at='2026-01-01T00:00:00Z'),
+                          'field=published_at'),
+        }
+        for case, (uploads, change, failure) in cases.items():
+            with self.subTest(case=case):
+                api = self.pg_orphan(uploads)
+                if change:
+                    change(api)
+                writes, entries = list(api.writes), json.loads(json.dumps(api.entries))
+                tag = api.entries[0]['tag_name']
+                guards = {'reserved-tag': patch.object(channel, 'PG_RESERVED_TAGS', frozenset({tag})),
+                          'reserved-id': patch.object(channel, 'PG_RESERVED_IDS', frozenset({1}))}
+                with guards.get(case, nullcontext()):
+                    self.pg_run(api, failure=failure)
+                self.assertEqual(api.writes, writes)
+                self.assertEqual(api.entries, entries)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_stale_catalog_page_after_create(self, _history):
+        # AC1/AC2: one shifted page is tolerated without extra writes; changed history still stops.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        plan, _ = self.candidate(app=PG)
+        scenarios = {'gap': ([], 9), 'shift': ([1], 9), 'gap4': ([1], 9), 'foreign': ('field=history', 1),
+                     'changed': ('field=history', 1), 'gone': ('field=history', 1),
+                     'variant': ('field=duplicate id', 1), 'tag-variant': ('field=duplicate', 1)}
+        for scenario, (expected, writes) in scenarios.items():
+            with self.subTest(scenario=scenario):
+                api = MemoryGitHub(app=PG)
+                api.entries = [{'id': i, 'tag_name': f'work-prod-{i}', 'assets': [], 'draft': False,
+                                'prerelease': True, 'body': str(i)} for i in range(1, 151)]
+                original = api.request
+                clock, delays, observations = [0], [], [0]
+
+                def sleep(seconds):
+                    delays.append(seconds)
+                    clock[0] += seconds
+
+                def request(path, **options):
+                    route = path.removeprefix(channel.PREFIX)
+                    if scenario == 'gone' and route == '/releases/120' and api.writes:
+                        return None
+                    result = original(path, **options)
+                    if not route.startswith('/releases?') or api.writes != [('POST', '/releases')]:
+                        return result
+                    first = route.endswith('&page=1')
+                    observations[0] += first
+                    if observations[0] != 1 and scenario in ('gap', 'shift', 'gap4'):
+                        return result
+                    ids = {r['id'] for r in result}
+                    # A full first page must stay full, or the reader stops paging early.
+                    if scenario in ('gap', 'gone'):
+                        return [r for r in result if r['id'] != 120]
+                    if scenario == 'gap4':
+                        return [r for r in result if r['id'] not in (110, 120, 130, 140)]
+                    if scenario == 'shift' and not first:
+                        # Stale first page: the boundary entry repeats and the new draft is missing.
+                        return [dict(api.entries[99])] + [r for r in result if r['id'] != 151]
+                    if scenario == 'foreign' and not first:
+                        return result + [{'id': 999, 'tag_name': 'work-prod-x', 'assets': []}]
+                    if scenario == 'changed' and 5 in ids:
+                        return [dict(r, body='changed') if r['id'] == 5 else r for r in result]
+                    if scenario == 'variant' and not first:
+                        return result + [dict(api.entries[4], body='other')]
+                    if scenario == 'tag-variant' and not first:
+                        return result + [dict(result[-1], id=998)]
+                    return result
+
+                with patch.object(api, 'request', side_effect=request), patch.object(
+                        update_verifier, 'production_trust', return_value=self.trust), patch.object(
+                            channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
+                                channel.time, 'sleep', side_effect=sleep):
+                    if isinstance(expected, list):
+                        self.publish(api, self.root, plan, enabled=True, app=PG)
+                        self.assertEqual(delays, expected)
+                        self.assertFalse(api.entries[-1]['draft'])
+                        self.assertEqual(len(api.entries), 151)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'PG create view=catalog attempt=1 ' + expected):
+                            self.publish(api, self.root, plan, enabled=True, app=PG)
+                        self.assertEqual(delays, [])
+                self.assertEqual(len(api.writes), writes)
+
+    def test_pg_reserved_draft_and_bound_recovery(self):
+        from tools.app_products import PG
+        from tools.production_workspace import update_client
+        api = self.api
+        api.app = PG
+        self.trust, self.secret = test_identity(app=PG)
+        trust = channel.digest(payload.canonical(self.trust))
+        with patch.object(update_verifier, 'production_trust', return_value=self.trust):
+            for i in range(1, 125):
+                api.tags[f'pg-v0.1.{i}'] = api.source
+                api.entries.append(dict(id=i, tag_name=f'pg-v0.1.{i}', draft=False, prerelease=False,
+                                        target_commitish=api.source, assets=[], body='old'))
+            pins = []
+            for i in (125, 126):
+                _, v = self.candidate(f'0.1.{i}', app=PG)
+                files = {n: (self.root / n).read_bytes() for n in v['assets']}
+                raw, sig = update_verifier._sign(v, files, self.secret, self.trust, app=PG)
+                pins.append((i, channel.digest(raw), channel.digest(sig)))
+                body = channel.draft_body(PG, v, raw, sig, {'trust_sha256': trust})
+                api.request(channel.PREFIX + '/releases', method='POST', value=dict(
+                    name=v['tag'], tag_name=v['tag'], target_commitish=api.source, draft=True, prerelease=False, body=body))
+                path = channel.PREFIX + f'/releases/{i}'
+                for n, b in {**files, channel.MANIFEST: raw, update_verifier.SIGNATURE: sig}.items():
+                    api.request(path + '/assets?name=' + n, method='POST', raw=b)
+                if i == 125:
+                    api.request(path, method='PATCH', value={'draft': False})
+
+            validate_cut = channel.pg_cut
+            # Replay the historical recovery before the final old build existed.
+            with patch.multiple(channel, PG_BASE=pins[0][:2], PG_RESERVED=pins[1], PG_TRUST=trust), patch.object(
+                    channel, 'pg_cut') as cut:
+                api.writes.clear()
+                reserved = dict(id=487184982, tag_name='pg-v0.1.127', name='pg-v0.1.127', draft=True,
+                                prerelease=False, published_at=None, target_commitish=channel.PG_EMPTY_SOURCE,
+                                body=channel.PG_EMPTY_BODY, assets=[])
+                api.entries.append(dict(reserved))
+                base = channel.authority(api, app=PG)
+                self.assertIsNone(channel.next_version({'sha256': v['payload_fingerprint']}, base, app=PG))
+                self.assertEqual(channel.next_version({'sha256': 'changed'}, base, app=PG), '0.1.128')
+                rows = [{'file': 'next.py', 'mode': '100644', 'bytes': 1, 'sha256': '1' * 64}]
+                inventory = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)),
+                             'files': rows}
+                plan, _ = self.candidate('0.1.128', base, app=PG, inventory=inventory)
+                plan['format'] = 'picross-pg-plan-v1'
+
+                def publish():
+                    self.publish(api, self.root, plan, enabled=True, app=PG)
+
+                with self.assertRaisesRegex(ValueError, 'approval'):
+                    publish()
+                empty = api.entries.pop()
+                with patch('builtins.print') as report:
+                    self.assertEqual(channel.authority(api, app=PG, public=True), base)
+                    report.assert_called_once_with(
+                        'PG 127 draft hidden or missing. Authenticated verification required before signing.')
+                with self.assertRaisesRegex(ValueError, 'reservation'):
+                    channel.authority(api, app=PG)
+                draft = api.entries.pop()
+                self.assertEqual(channel.authority(api, app=PG, public=True), base)
+                with self.assertRaisesRegex(ValueError, 'reservation'):
+                    channel.authority(api, app=PG)
+                api.entries.extend([draft, empty])
+                for key, bad in [('id', 333), ('body', ''), ('draft', False), ('target_commitish', 'b' * 40),
+                                 ('prerelease', True), ('name', 'other'), ('assets', [{}]), ('published_at', 'now')]:
+                    with self.subTest(key=key), patch.dict(empty, {key: bad}), self.assertRaises(ValueError):
+                        channel.authority(api, app=PG)
+                with patch.dict(api.tags, {empty['tag_name']: api.source}), self.assertRaises(ValueError):
+                    channel.authority(api, app=PG)
+                for key, bad in [('id', 333), ('body', ''), ('draft', False), ('target_commitish', 'b' * 40)]:
+                    with patch.dict(draft, {key: bad}), self.assertRaises(ValueError):
+                        channel.authority(api, app=PG)
+                with patch.dict(api.tags, {draft['tag_name']: api.source}), self.assertRaises(ValueError):
+                    channel.authority(api, app=PG)
+                for asset in draft['assets']:
+                    with patch.dict(api.blobs, {asset['id']: b'bad'}), self.assertRaises(ValueError):
+                        channel.authority(api, app=PG)
+                self.assertEqual(api.writes, [])
+                with patch.dict(os.environ, PG_RECOVERY_PLAN_SHA256=channel.digest(payload.canonical(plan))):
+                    with patch.dict(plan, run_attempt=2), self.assertRaisesRegex(ValueError, 'approval'):
+                        publish()
+                    original = api.request
+
+                    def lose_claim(path, **options):
+                        result = original(path, **options)
+                        if path.endswith('/git/refs') and options.get('method') == 'POST':
+                            api.catalog_owner = 'b' * 40
+                        return result
+
+                    with patch.object(api, 'request', side_effect=lose_claim), self.assertRaisesRegex(ValueError, 'lease'):
+                        publish()
+                    self.assertEqual(api.catalog_owner, 'b' * 40)
+                    self.assertEqual(api.writes, [])
+                    api.catalog_owner = None
+                    api.fail_upload = 'START.txt'
+                    publish()
+                self.assertEqual(len(api.entries), 128)
+                self.assertEqual(api.entries[-2], reserved)
+                self.assertNotIn(empty['tag_name'], api.tags)
+                self.assertTrue(draft['draft'])
+                self.assertNotIn(draft['tag_name'], api.tags)
+                latest = channel.release_files(api, api.entries[-1], app=PG, authority_record=True)
+                self.assertEqual(latest['manifest']['version'], '0.1.128')
+                transport = MagicMock()
+                transport.read.return_value = payload.canonical(api.entries[-4:])
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=PG)['id'], 128)
+                pin = latest['id'], latest['sha256'], latest['signature_sha256']
+                with patch.object(channel, 'PG_128', pin):
+                    last = self.check_pg_130(latest, inventory)
+                    cut.side_effect = validate_cut
+                    self.check_pg_switch(last, inventory)
+                del api.entries[1]
+                with self.assertRaisesRegex(ValueError, 'gap'):
+                    channel.authority(api, app=PG)
 
     def test_published_history_binding_is_specific_to_release_and_original_manifest(self):
         planned, manifest = self.candidate()
@@ -918,6 +1932,8 @@ class AppReleaseTests(unittest.TestCase):
         methods = payload.pw_method_files(lambda name: (source / name).read_bytes())
         for name in sorted(methods):
             write(name, (source / name).read_bytes())
+        for name in ('tools/ci_modular.py', 'tools/ci_growth.py'):
+            write(name, (source / name).read_bytes())
         write('tools/puzzle_production/reader.py', b'reader=1\n'); commit()
         first = payload.fingerprint(root)
         self.assertTrue(methods <= {row['file'] for row in first['files']})
@@ -954,6 +1970,41 @@ class AppReleaseTests(unittest.TestCase):
         payload.git(root, '-c', 'user.name=synthetic', '-c', 'user.email=synthetic@example.invalid', 'commit', '-qm', 'link')
         with self.assertRaisesRegex(ValueError, 'Unsafe'):
             payload.fingerprint(root)
+
+    def test_plan_helpers_in_both_committed_app_inventories(self):
+        import sys
+        from tools.production_workspace import build_windows
+        root = self.root
+        payload.git(root, 'init', '-q')
+        helpers = {'tools/ci_plan.py', 'tools/ci_paths.py'}
+        methods = payload.pw_method_files(lambda name: (ROOT / name).read_bytes())
+        for name in helpers | methods | {app.package + '/desktop_entry.py' for app in (PW, PE)}:
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / name).read_bytes())
+        payload.git(root, 'add', '.')
+        payload.git(root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'inputs')
+        for app in (PW, PE):
+            inventory = payload.fingerprint(root, app=app)
+            files = {row['file'] for row in inventory['files']}
+            expected = helpers | {app.package + '/desktop_entry.py'}
+            self.assertLessEqual(expected, files)
+            toc = root / 'Analysis.toc'
+            toc.write_text(repr([str(root / name) for name in expected]), encoding='utf-8')
+            checked = payload.audit_analysis(root, toc, inventory, [], app=app)
+            self.assertEqual(set(checked['repository_inputs']), expected)
+            with tempfile.TemporaryDirectory() as folder:
+                for name in helpers & files:
+                    self.assertNotIn(name[:-3].replace('/', '.'), build_windows.frozen_excludes(app))
+                    target = Path(folder) / name
+                    target.parent.mkdir(exist_ok=True)
+                    target.write_bytes((root / name).read_bytes())
+                subprocess.run([sys.executable, '-I', '-S', '-c',
+                                "import sys; sys.path.insert(0, '.'); from tools.ci_plan import plan_path; "
+                                "assert plan_path('fork/picross','feat/Ä') == "
+                                "'.ci/plans/231f704abb2a6a21c580bd0d1725f1a501d9b79598d2cf384721829e57b868cf.json'"],
+                               cwd=folder, check=True)
+            self.assertFalse(Path(folder).exists())
 
     def test_pw_payload_matches_input_bytes_and_reader_paths(self):
         from tools.puzzle_production import background_assets, background_render, image_normalization
@@ -1050,39 +2101,52 @@ class AppReleaseTests(unittest.TestCase):
                 build_windows.verify_no_production_writers({'tools.work_refs'}, app)
         self.assertEqual(build_windows.frozen_excludes(PG), build_windows.FROZEN_EXCLUDES)
 
+    def test_pw_excludes_ci_runner_only(self):
+        from tools.app_products import PG
+        from tools.production_workspace import build_windows
+
+        required = {'tools.ci_growth', 'tools.publish_git', 'tools.ci_plan',
+                    'tools.ci_paths', 'tools.ci_production_plan'}
+        self.assertLessEqual(required, payload.PW_WRITER_MODULES)
+        build_windows.verify_no_production_writers(payload.PW_WRITER_MODULES, PW)
+        for name in ('ci_modular', 'tools.ci_modular'):
+            with self.subTest(name=name):
+                self.assertIn(name, build_windows.frozen_excludes(PW))
+                self.assertNotIn(name, build_windows.frozen_excludes(PE))
+                self.assertNotIn(name, build_windows.frozen_excludes(PG))
+                with self.assertRaisesRegex(RuntimeError, 'Produktionswriter'):
+                    build_windows.verify_no_production_writers(required | {name}, PW)
+
     def test_writer_module_imports_are_fingerprinted(self):
-        """A tools module imported at module level by a frozen PW writer must be a selected input (#1052 drift).
-
-        Function-level imports serve worker-only paths and stay outside the frozen graph.
-        """
+        """PyInstaller also follows imports inside functions such as ci_growth.main."""
         import ast
-        from tools.app_products import PW
-        tools = Path(__file__).resolve().parent
-        missing = []
+        from tools.production_workspace import build_windows
 
-        def module_level(tree):
-            pending = list(tree.body)
-            while pending:
-                node = pending.pop()
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
-                    continue
-                yield node
-                pending.extend(ast.iter_child_nodes(node))
-        for module in sorted(payload.PW_WRITER_MODULES):
-            source = tools / (module.split('.', 1)[1] + '.py')
-            for node in module_level(ast.parse(source.read_text(encoding='utf-8'))):
-                names = []
-                if isinstance(node, ast.ImportFrom) and node.level == 1:
-                    names = [node.module] if node.module else [a.name for a in node.names]
-                elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module and node.module.startswith('tools.'):
-                    names = [node.module.split('.')[1]]
-                elif isinstance(node, ast.Import):
-                    names = [a.name for a in node.names if (tools / (a.name + '.py')).is_file()]
-                for name in names:
-                    top = name.split('.')[0]
-                    if (tools / (top + '.py')).is_file() and not payload.selected(f'tools/{top}.py', app=PW):
-                        missing.append(f'{module} -> tools/{top}.py')
-        self.assertEqual(missing, [])
+        def imports(tree):
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    yield from (alias.name for alias in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    prefix = 'tools.' if node.level else ''
+                    if node.module is None or node.module == 'tools':
+                        yield from ('tools.' + alias.name for alias in node.names)
+                    else:
+                        yield prefix + node.module
+
+        unselected = set()
+        for module in payload.PW_WRITER_MODULES:
+            source = ROOT / (module.replace('.', '/') + '.py')
+            for name in imports(ast.parse(source.read_bytes())):
+                path = 'tools/' + name.removeprefix('tools.').replace('.', '/') + '.py'
+                if (ROOT / path).is_file() and not payload.selected(path, app=PW):
+                    unselected.add((module, name))
+
+        def missing(excludes):
+            return {(module, name) for module, name in unselected if name not in excludes}
+
+        excludes = set(build_windows.frozen_excludes(PW))
+        self.assertEqual(missing(excludes - {'ci_modular'}), {('tools.ci_growth', 'ci_modular')})
+        self.assertEqual(missing(excludes), set())
 
     def test_unknown_inputs_and_actual_collector_drift_are_errors(self):
         from tools.production_workspace import build_windows
@@ -1106,6 +2170,11 @@ class AppReleaseTests(unittest.TestCase):
         unknown = self.root / 'outside.py'; unknown.write_bytes(b'not fingerprinted')
         toc.write_text(repr([('entry', str(entry), 'PYSOURCE'), ('new', str(unknown), 'PYMODULE')]))
         with self.assertRaisesRegex(ValueError, 'absent'):
+            payload.audit_analysis(self.root, toc, {'sha256': 'x', 'files': [row]}, [])
+        runner = self.root / 'tools/ci_modular.py'
+        runner.write_bytes(b'CI only')
+        toc.write_text(repr([('entry', str(entry), 'PYSOURCE'), ('ci_modular', str(runner), 'PYMODULE')]))
+        with self.assertRaisesRegex(ValueError, r'^Frozen input absent from fingerprint: tools/ci_modular[.]py$'):
             payload.audit_analysis(self.root, toc, {'sha256': 'x', 'files': [row]}, [])
         # The exact failure observed in the real Windows PyInstaller Analysis.
         leaked = self.root / 'tests/puzzle_production/current_fixtures.py'

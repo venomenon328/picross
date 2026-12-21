@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-falafel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-falafel",
+        "image": {
+          "bytes": 1714312,
+          "file": "game/art/content/pz-falafel.png",
+          "sha256": "ab190b557675bdd09f0581bee4ce173b4722bab629160713d2b983dc385fbc8e"
+        },
+        "name": "Falafel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-falafel",
+      "kind": "fact",
+      "revision": "b4ef9c9430ae66bbfa3d5c360806fc04c0efa7e9bc056dc7bf023ce43706b765",
+      "sources": [
+        {
+          "claim": "Nahöstliche Falafel, Hülsenfrüchte, Kräuter und Einweichen getrockneter Kichererbsen",
+          "locator": "https://www.themediterraneandish.com/how-to-make-falafel/comment-page-49/",
+          "title": "Easy Authentic Falafel Recipe: Step-by-Step | The Mediterranean Dish"
+        }
+      ],
+      "version": "0deba9459621f1b48c6648c3d822bb8cb081f659d5f915ff3be3c971863d84a9"
+    },
+    "player": {
+      "id": "pz-falafel",
+      "revision": "b4ef9c9430ae66bbfa3d5c360806fc04c0efa7e9bc056dc7bf023ce43706b765",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-falafel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bricht man eine knusprige Falafel auf, leuchtet das Innere manchmal grün vor lauter frischen Kräutern. Für die kleinen Bällchen aus der Küche des Nahen Ostens gibt es Rezepte mit Kichererbsen oder mit dicken Bohnen. Ein Kniff für die Kichererbsenvariante ist das lange Einweichen. Die getrockneten Erbsen kommen danach ungekocht mit den Kräutern in den Zerkleinerer.",
+        "variables": []
+      },
+      "version": "0deba9459621f1b48c6648c3d822bb8cb081f659d5f915ff3be3c971863d84a9"
+    }
+  },
   "mode": "color",
   "name": "Falafel",
   "reveal": {

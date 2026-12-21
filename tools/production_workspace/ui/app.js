@@ -6,7 +6,7 @@ try{if(token)sessionStorage.setItem('pw-session',token);else token=sessionStorag
 history.replaceState(null,'',location.pathname);
 let listing=null,pending=null,generation=0,controller=null,urls=[],active=null;
 let detail=null,intent={},draft=null,drafts=[];
-let inboxState=null, folderDirty=false, starting=false;
+let inboxState=null, folderDirty=false, starting=false, startUnverified=false;
 let localSelection=null, inboxEpoch=0, viewEdited=0, navSignature=null;
 let finalRows=[], finalEpoch=0;
 // Transient guard for stale snapshots after the bounded FINAL result history advances.
@@ -21,12 +21,13 @@ function rememberSelection(id){
 }
 function selectedId(){return active?.puzzle_id||localSelection;}
 function boundFinal(row){
+ if(row?.replaceable&&active?.commit===row.replacement_selection?.work&&intent.replaceFinal===row.job)return false;
  const basis=row?.replace_basis;
  return row&&!(basis&&active&&listing?.remote_confirmed&&active.source==='remote'&&
   active.ref==='content/pw/'+row.job&&(active.commit!==basis[1]||listing.completion.main_commit!==basis[0]));
 }
 function setText(element,text){if(element.textContent!==text)element.textContent=text;}
-let remoteExplicit=false;
+let remoteExplicit=false,navigationEpoch=0;
 let remoteFresh=null;
 let assetLoads=new Map(),readyImages=new Set();
 try{drafts=JSON.parse(localStorage.getItem('pw-briefs')||'[]');if(!Array.isArray(drafts))drafts=[];drafts=drafts.filter(d=>d&&typeof d.id==='string'&&typeof d.brief==='string').slice(-20);}catch{}
@@ -37,12 +38,39 @@ const personal=PW.options(savedOptions);
 function saveOptions(){
  try{localStorage.setItem('pw-options',JSON.stringify(personal));}catch{}
 }
-$('merge').checked=personal.merge;
-$('merge').onchange=()=>{
- personal.merge=$('merge').checked;saveOptions();
- if($('finalMerge'))$('finalMerge').checked=personal.merge;
- updatePrompt();
-};
+function sourceBinding(value){
+ if(!value)return '';
+ const {puzzle_id,revision,source,branch,commit,record,assets,offers,facts}=value;
+ return JSON.stringify([puzzle_id,revision,source,branch,commit,record,assets,offers,
+  facts.originals,facts.candidates,facts.published,facts.state]);
+}
+function losses(){
+ if(!detail)return [];
+ const items=[];
+ if(intent.selection)items.push('Variante '+intent.selection);
+ if(intent.parameter!=null)items.push('Korridor '+(intent.parameter+1));
+ if(Object.keys(intent.findings||{}).length)items.push('Befundentscheidungen und Behandlung');
+ for(const [key,label] of Object.entries({notes:'Hinweise',context:'Kontext',parameters:'Wünsche',feedback:'Änderung',frameReason:'Randbegründung'})){
+  if(intent[key]?.trim())items.push(label+' „'+intent[key].slice(0,120)+'“');
+ }
+ if(intent.diagnosis)items.push('Rasterentscheidung '+intent.diagnosis.target);
+ for(const [key,label] of Object.entries({width:'Breite',height:'Höhe',colors:'Farbzahl',mode:'Farbmodus',sizeAccuracy:'Maßgenauigkeit',colorAccuracy:'Farbgenauigkeit'})){
+  if(intent.removeGrid?.[key])items.push(label+' aufheben');
+  else if(intent.grid?.[key])items.push(label+' '+intent.grid[key]);
+ }
+ return items;
+}
+function confirmLeave(){
+ if(!allowTextSwitch()){renderNavigation();return false;}
+ const items=losses();
+ const trigger=document.activeElement;
+ if(!items.length||confirm('Beim Wechsel entfallen diese Vormerkungen für '+detail.title+':\n• '+items.join('\n• ')+'\nJetzt wechseln?'))return true;
+ renderNavigation();
+ if(active&&currentMotif())versionControls(currentMotif(),active.id);
+ if(trigger?.isConnected)trigger.focus();
+ else $('draftList').querySelector?.('select')?.focus();
+ return false;
+}
 function refreshChoices(){
  if(!detail?.facts.candidates)return;
  const targetAction=['rework','assessment'].includes(intent.action);
@@ -64,8 +92,10 @@ function refreshChoices(){
  document.querySelectorAll('button[data-candidate]').forEach(button=>{
   const target=button.dataset.candidate;
   button.disabled=!readyImages.has(target)||(targetAction?!targets.has(target):!PW.choiceReady(detail,target,intent));
-  button.textContent=intent.action==='assessment'?'Zur Neubewertung wählen':intent.action==='rework'?'Als Korrekturgrundlage wählen':'Diese Variante wählen';
-  button.setAttribute('aria-pressed',String(intent.selection===target));
+  button.textContent=intent.action==='assessment'?'Zur Neubewertung wählen':intent.action==='rework'?'Als Korrekturgrundlage wählen':'Wählen';
+  const chosen=intent.selection===target;
+  if(chosen)button.textContent=intent.action==='resume'?'✓ Nur vorgemerkt':'✓ '+(targetAction?'Grundlage':'Vorgemerkt');
+  button.setAttribute('aria-pressed',String(chosen));
  });
 }
 function hasUnsentCreativeInputs(){
@@ -73,8 +103,22 @@ function hasUnsentCreativeInputs(){
   Boolean(intent.reference)||Object.values(intent.grid||{}).some(Boolean)||
   Object.values(intent.removeGrid||{}).some(Boolean);
 }
+function candidateTitle(asset){
+ return asset.id+' · '+asset.caption;
+}
+function candidateName(value,id){
+ const asset=value?.assets.find(a=>a.id===id);
+ return asset?candidateTitle(asset):({none:'kein Hintergrund',standard:'Standardhintergrund'})[id]||id;
+}
 function updatePrompt(){
  refreshChoices();
+ const statusLine=$('selectionStatus');
+ if(statusLine){
+  const id=intent.selection;
+  statusLine.hidden=!id||!['continue','rework','assessment'].includes(intent.action||'continue');
+  const action=({assessment:'Neubewertung',rework:'Korrekturgrundlage'})[intent.action]||'Wahl vorgemerkt';
+  statusLine.textContent=statusLine.hidden?'':action+': '+candidateName(detail,id)+'.';
+ }
  const box=$('orderText'),button=$('copyOrder'),status=$('orderStatus');
  if(!box||!button)return;
  const order=currentOrder();
@@ -83,7 +127,10 @@ function updatePrompt(){
  $('orderFields').hidden=Boolean(order);
  $('orderExecution').hidden=Boolean(order);
  $('receiptInfo').hidden=!order;
+ $('orderEffect').hidden=Boolean(order);
+ $('returnChoice').hidden=Boolean(order)||!intent.selection;
  if(order){showOrder(order);return;}
+ $('orderEffect').textContent='';
  $('orderSecondary').hidden=true;
  $('orderPreview').hidden=false;
  button.hidden=false;
@@ -95,18 +142,25 @@ function updatePrompt(){
   ?'Auftrag in einem neuen ChatGPT-Chat senden. Bei Unterbrechung den zuletzt veröffentlichten Stand laden und wieder aufnehmen.'
   :executor==='Codex'?'Auftrag in Codex senden.':'';
  const imageOrder=usesInbox(),final=PW.closing(detail,intent)&&!imageOrder;
+ const categoryPending=final&&detail?.facts.state!=='registered'&&detail.facts.originals?.record?.category_id===null;
  button.textContent=final?(detail.facts.state==='registered'?'Git-Abschluss: Auftrag kopieren':'Endabnahme & Integration: Auftrag kopieren'):'Auftrag kopieren';
  if(imageOrder)button.textContent='Auftrag starten und kopieren';
  if($('finalScope'))$('finalScope').hidden=!final;
  const local=$('localFinal');
  if(local){
   local.disabled=true;
-  local.textContent=personal.merge?'Endabnahme erteilen, integrieren und abschließen':'Endabnahme erteilen und Draft-PR vorbereiten';
+  local.textContent=intent.replaceFinal?'Neuen Schlussauftrag verbindlich erteilen':detail?.facts.state==='editorially_approved'?
+   (personal.merge?'Abgenommene Lieferung integrieren und abschließen':'Draft-PR für abgenommene Lieferung vorbereiten'):personal.merge?'Endabnahme erteilen, integrieren und abschließen':'Endabnahme erteilen und Draft-PR vorbereiten';
  }
  try{
+  $('orderEffect').textContent=PW.orderEffect(detail,intent,personal);
+  if(detail&&pendingNotes.has(detail.puzzle_id))throw Error('Motivtext zuerst speichern oder Eingaben verwerfen.');
   if(route.error)throw Error(route.error);
-  if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor einem Cloudfolgeauftrag die Quellen erfolgreich aktualisieren.');
+  if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor dem Auftrag die Quellen erfolgreich aktualisieren.');
   if(final){
+   if(categoryPending&&!$('finalCategory').value)throw Error('Kategorie vor der Endabnahme wählen.');
+   if($('approveGerman')&&!$('approveGerman').checked)
+    throw Error('Deutschen Text, Bild und Belege prüfen und diese Fassung freigeben.');
    const images=PW.finalAssets(detail,intent);
    if([images.raster,images.reveal,images.background].filter(Boolean).some(a=>!readyImages.has(a.id))){
     throw Error('Die Originalbilder der Schlussauswahl zuerst vollständig laden. Bei einem Bildfehler gezielt erneut laden.');
@@ -123,20 +177,28 @@ function updatePrompt(){
    }
   }
   if(imageOrder){
+   if(startUnverified)throw Error('Start unklar. Empfangsstatus wird geprüft. Keinen weiteren Auftrag starten.');
+   if(uncertain.size)throw Error('Zuerst den unklaren Empfang am Originalbeleg prüfen.');
    startBody();box.value='';
    $('orderPreview').hidden=true;
    $('executorHint').textContent='Der genaue Auftrag entsteht beim Start. PW bindet deine Vorgaben, prüft die eingehenden Originale und veröffentlicht den passenden Arbeitsstand.';
   }else{
    box.value=PW.prompt(detail,intent,personal);
-   const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
+   if(!detail&&/^PW-[0-9a-f]{24}$/.test(draft?.orderCode))
+     box.value+='\nAuftragskennung '+draft.orderCode+' als eigene Zeile im Briefing des Arbeitsstands erhalten.';
+    const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
    if(unpublished)box.value+='\n\nNoch unveröffentlichte Produktions-ID: '+unpublished+'.';
   }
-  button.disabled=starting;
+  if(detail&&pending){
+   button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
+  }
+  button.disabled=starting||categoryPending||Boolean(intent.replaceFinal);
   if(local)local.disabled=boundFinal(finalRows.find(row=>row.job===selectedId()))||!final||starting||!$('finalAuth').value;
   status.textContent=final?(personal.merge?'Auftrag bis main und Produktionsabschluss – nach erfüllten Pflichtgates.':'Auftrag bis Draft-PR – kein Merge.'):'';
   status.className='hint';
  }catch(exc){
-  box.value='';button.disabled=true;status.textContent=exc.message;status.className='validation';
+  box.value='';
+  button.disabled=true;status.textContent=exc.message;status.className='validation';
  }
 }
 function remember(key,value){
@@ -152,6 +214,10 @@ function field(parent,label,key,placeholder){
  wrap.append(input);parent.append(wrap);return input;
 }
 function gridFields(parent,expanded){
+ let previousPalette=null;
+ const restore=node('button'),skip=node('button','Ohne Farbzahl weiter');
+ function forget(){previousPalette=null;restore.hidden=skip.hidden=true;}
+ forget();
  const panel=node('details',undefined,'gridSettings');
  const summary=node('summary','Rastervorgaben');summary.append(node('small','Maße, Modus und Farbzahl'));
  panel.append(summary,node('p','Optional für das spätere Lösungsraster. Offene Werte werden bei der Motivvorlage empfohlen.','hint'));
@@ -164,14 +230,30 @@ function gridFields(parent,expanded){
   input.value=grid[key]||(choices?choices[0][0]:'');
   input[choices?'onchange':'oninput']=()=>{
    grid[key]=input.value;
+   if(key==='colors'||key==='colorAccuracy')forget();
    if(key==='mode'){
     palette.hidden=grid.mode==='mono';
-    if(palette.hidden){delete grid.colors;delete grid.colorAccuracy;colors.value='';precision.value='approx';}
+    if(palette.hidden){
+     previousPalette=/^[2-8]$/.test(colors.value)?{colors:colors.value,colorAccuracy:precision.value}:null;
+     delete grid.colors;delete grid.colorAccuracy;colors.value='';precision.value='approx';
+    }
+    restore.hidden=skip.hidden=grid.mode!=='color'||!previousPalette;
+    if(previousPalette)restore.textContent=previousPalette.colors+' wieder einsetzen';
    }
    remember('grid',{...intent.grid,[key]:input.value,...(key==='mode'&&grid.mode==='mono'?{colors:'',colorAccuracy:''}:{})});
   };
   if(unit){const measure=node('span',undefined,'numberUnit');measure.append(input,node('span',unit));wrap.append(measure);}
   else wrap.append(input);
+  if(!choices){
+   const error=node('p','','validation');error.setAttribute('role','status');
+   const validate=()=>{
+    try{PW.gridRequest({[key]:input.value,...(key==='colors'?{mode:grid.mode,colorAccuracy:grid.colorAccuracy}:{})});error.textContent='';}
+    catch(exc){error.textContent=exc.message;}
+    input.setAttribute('aria-invalid',String(Boolean(error.textContent)));
+   };
+   const update=input.oninput;input.oninput=()=>{update();validate();};
+   wrap.append(error);validate();
+  }
   group.append(wrap);return input;
  }
  function removal(group,key,label,inputs,onSync){
@@ -195,6 +277,13 @@ function gridFields(parent,expanded){
  const palette=node('div',undefined,'paletteFields');
  const colors=control(palette,'Vordergrundfarben','colors',null,'1–8');colors.className='shortNumber';
  const precision=control(palette,'Farbzahlvorgabe','colorAccuracy',accuracy);
+ restore.onclick=()=>{
+  if(!previousPalette||grid.mode!=='color'||colors.value||colors.disabled)return;
+  Object.assign(grid,previousPalette);colors.value=grid.colors;precision.value=grid.colorAccuracy;
+  remember('grid',{...intent.grid,...previousPalette});forget();colors.focus();
+ };
+ skip.onclick=()=>{forget();colors.focus();};
+ palette.append(restore,skip);
  palette.hidden=grid.mode==='mono';row.append(palette);panel.append(sizes,modes);
  if(detail?.facts.published){
   panel.append(node('p','Vorgefüllte Werte sind Quellkontext. Änderungen werden als neue Wünsche formuliert. Leeren allein hebt keine Vorgabe auf.','hint'));
@@ -280,31 +369,33 @@ function workflow(view,value){
  const n=PW.step(value),order=PW.orderStep(value),panel=node('section',undefined,'nextAction');
  const section=node('div');section.id='orderFields';panel.append(section);
  const motifReview=value?.facts.candidates&&value.facts.state==='motif_review';
- const selectionHint='Die gewünschte Variante auf der Bildkarte wählen.';
  section.append(node('h3',PW.closing(value,intent)?(value.facts.state==='registered'?'Git-Abschluss fortsetzen':'Schlussauswahl abnehmen & integrieren'):value?.facts.next_step||'Motiv beschreiben'));
  if(!value)field(section,'Was soll dein Rätsel zeigen?','brief','Zum Beispiel eine reife Erdbeere').id='motifBrief';
  if(order===1)field(section,'Zusätzliche Motivhinweise (optional)','notes','Welche Details, Perspektive oder Stimmung sind dir wichtig?');
  if(!value){
   const label=node('label','Referenzbild (optional)','reference'),input=node('input');input.type='file';input.accept='image/png,image/jpeg';
+  const hint=node('p','','hint'),remove=node('button','Referenz aus dem Entwurf entfernen');
+  const describe=()=>{
+   remove.hidden=!intent.inputImage;
+   hint.textContent=intent.inputImage?'Gemerkt: '+intent.inputImage+' · '+
+    (intent.reference?intent.reference.bytes+' Byte hier geprüft.':intent.referenceError||'Keine geprüften Bytes. Datei erneut wählen.')+
+    ' Im Chat separat anhängen. PW überträgt die Datei nicht.':'Referenz beim Senden separat anhängen.';
+  };
   input.onchange=async()=>{
-   const file=input.files[0],owner=draft;
+   const file=input.files[0],owner=draft,epoch=generation;
    delete intent.referenceError;
    remember('reference',null);remember('inputImage',file?.name||'');
-   if(!file)return;
+   describe();if(!file)return;
    try{
     if(file.size>32*1024*1024||!file.size)throw Error('Referenzbild muss zwischen 1 Byte und 32 MiB groß sein.');
     const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
-    if(draft===owner&&input.files[0]===file)remember('reference',{name:file.name,bytes:file.size,
+    if(epoch===generation&&draft===owner&&input.files[0]===file)remember('reference',{name:file.name,bytes:file.size,
      sha256:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')});
-   }catch(exc){if(draft===owner&&input.files[0]===file){intent.referenceError=exc.message;updatePrompt();}}
+   }catch(exc){if(epoch===generation&&draft===owner&&input.files[0]===file){intent.referenceError=exc.message;updatePrompt();}}
+   if(epoch===generation&&draft===owner)describe();
   };
-  const hint=node('p',intent.inputImage?'Beim Senden anhängen: '+intent.inputImage:'Die ausgewählte Datei beim Senden des Auftrags anhängen.','hint');
-  label.append(input);section.append(label,hint);
-  if(intent.inputImage){
-   const remove=node('button','Referenz aus dem Entwurf entfernen');
-   remove.onclick=()=>{input.value='';input.onchange();hint.textContent='Dateiauswahl aufgehoben.';remove.hidden=true;};
-   section.append(remove);
-  }
+  label.append(input);section.append(label,hint,remove);describe();
+  remove.onclick=()=>{input.value='';input.onchange();};
  }
  let parameterChoice;
  if(value){
@@ -312,7 +403,7 @@ function workflow(view,value){
   const diagnosticStage=['raster_review','raster_ready'].includes(value.facts.state)&&!value.facts.originals?.record?.selected?.raster;
   const canDecide=diagnosticStage&&Object.values(value.facts.candidates||{}).some(({diagnostics:d})=>
    d&&(d.frame&&!d.frame.exception||d.crop&&PW.cropChanges(d.crop).length));
-  const actions=[['continue','Fortsetzen / Entscheidung senden'],['rework','Gezielt korrigieren'],['resume','Arbeit wieder aufnehmen']];
+  const actions=[['continue','Fortsetzen'],['rework','Gezielt korrigieren'],['resume','Arbeit wieder aufnehmen']];
   if(PW.actionTargets(value,'assessment').length)
    actions.push(['assessment','Bild neu bewerten']);
   if(canDecide)actions.push(['raster_diagnosis','Technische Rasterentscheidung']);
@@ -332,7 +423,7 @@ function workflow(view,value){
     const action=intent.action==='assessment'?'assessment':'rework',targets=PW.actionTargets(value,action);
     baseTitle.textContent=action==='assessment'?'Bild zur Neubewertung':'Korrekturgrundlage';
     const empty=node('option','Bitte wählen');empty.value='';base.replaceChildren(empty);
-    for(const asset of targets){const option=node('option',asset.caption);option.value=asset.id;base.append(option);}
+    for(const asset of targets){const option=node('option',candidateTitle(asset));option.value=asset.id;base.append(option);}
     if(['rework','assessment'].includes(intent.action)&&!targets.some(asset=>asset.id===intent.selection)){
      delete intent.selection;delete intent.kind;
     }
@@ -349,7 +440,6 @@ function workflow(view,value){
   select.onchange=()=>{
    if(['rework','assessment'].includes(intent.action)&&!['rework','assessment'].includes(select.value)){
     delete intent.selection;delete intent.kind;
-    if($('selectionStatus'))$('selectionStatus').textContent=selectionHint;
    }
    intent.action=select.value;
    if(parameterChoice)parameterChoice.hidden=select.value!=='continue';
@@ -358,7 +448,7 @@ function workflow(view,value){
    $('correctionFeedback').hidden=select.value==='assessment';
    diagnosis.hidden=select.value!=='raster_diagnosis';
    if(diagnosis.hidden){delete intent.diagnosis;delete intent.frameReason;reasonInput.value='';}
-   diagnosisTarget.textContent=intent.diagnosis?`Auftrag für ${intent.diagnosis.target} · Endrevision ${intent.diagnosis.revision}`:'Bitte den Beschnitt oder den Randbefund auf der Bildkarte wählen.';
+   diagnosisTarget.textContent=intent.diagnosis?`Auftrag für ${candidateName(value,intent.diagnosis.target)} · Endrevision ${intent.diagnosis.revision}`:'Bitte den Beschnitt oder den Randbefund auf der Bildkarte wählen.';
    frameReason.hidden=intent.diagnosis?.kind!=='frame';
    updatePrompt();
   };
@@ -386,19 +476,37 @@ function workflow(view,value){
    label.append(select);parameterChoice.append(label,description);section.append(parameterChoice);
   }
  }
- if(value?.offers.length||value?.facts.state==='background_review'){
-  const selected=node('p',selectionHint,'hint');selected.id='selectionStatus';section.append(selected);
+ if(value){
+  const selected=node('p','','hint');selected.id='selectionStatus';section.append(selected);
  }
  if(value?.facts.state==='background_review'){
   const none=node('button','Bewusst keinen Hintergrund wählen');none.onclick=()=>choose('none','background',none);none.dataset.choice='none';none.setAttribute('aria-pressed','false');section.append(none);
   if(value.facts.candidates){const standard=node('button','Standardhintergrund wählen');standard.dataset.choice='standard';standard.onclick=()=>choose('standard','background',standard);section.append(standard);}
  }
- if(n===5)section.append(node('p',value.facts.background_choice==='none'?'Bestätigt: bewusst kein Hintergrund.':value.facts.background_choice?'Bestätigte Hintergrundwahl: '+value.facts.background_choice:'Hintergrundentscheidung noch offen.','hint'));
+ if(n===5)section.append(node('p',value.facts.background_choice==='none'?'Bestätigt: bewusst kein Hintergrund.':value.facts.background_choice?'Bestätigte Hintergrundwahl: '+candidateName(value,value.facts.background_choice):'Hintergrundentscheidung noch offen.','hint'));
  if(PW.closing(value)){
   const scope=node('div',undefined,'finalScope');scope.id='finalScope';
   const label=node('label'),merge=node('input');merge.type='checkbox';merge.id='finalMerge';merge.checked=personal.merge;
-  merge.onchange=()=>{$('merge').checked=merge.checked;$('merge').onchange();};
+  merge.onchange=()=>{personal.merge=merge.checked;saveOptions();updatePrompt();};
   label.append(merge,node('span',' Nach erfüllten Pflichtgates nach main mergen und Produktion abschließen'));
+  const finalRecord=value.facts.originals?.record;
+  if(value.facts.state!=='registered'&&finalRecord?.category_id===null){
+   const category=node('select');category.id='finalCategory';
+   const empty=node('option','Kategorie wählen');empty.value='';category.append(empty);
+   for(const c of listing?.categories||[]){const o=node('option',c.name);o.value=c.id;category.append(o);}
+   // Explicit owner decision (20.12.2026), bound to the exact open production generation.
+   const agreed=value.puzzle_id==='pz-tibetische-gebetsfahnen'&&value.commit==='1e652bc45d3418fedb5f1e4c6e2a738be5f0f61c'?'mythen-fantasie':'';
+   category.value=intent.categoryId||agreed;
+   category.onchange=()=>{intent.categoryId=category.value;if($('approveGerman'))$('approveGerman').checked=false;updatePrompt();};
+   const field=node('label','Kategorie für die Endabnahme');field.append(category);scope.append(field,
+    node('p','Fehlende Kategorie ergänzen. Die bisherige Bild- und Rasterauswahl bleibt erhalten. Lokale Endabnahme erforderlich.','hint'));
+  }
+  if(value.facts.state!=='registered'&&finalRecord?.info){
+   const approval=node('label'),check=node('input');
+   check.type='checkbox';check.id='approveGerman';check.onchange=updatePrompt;
+   approval.append(check,node('span',' Bild, Name, Kategorie, Text und Belege geprüft · diese deutsche Fassung freigeben'));
+   scope.append(approval);
+  }
   scope.append(label);
   if(value.facts.state!=='registered'&&value.source==='remote'&&value.branch==='content/pw/'+value.puzzle_id){
    const auth=node('select');auth.id='finalAuth';
@@ -415,8 +523,10 @@ function workflow(view,value){
     const source=active, background=PW.finalAssets(detail,intent).choice;
     starting=true;updatePrompt();
     try{
-     await finalAction('start',{jid:source.id,snapshot:listing.snapshot,background,
-      scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{})});
+     await finalAction('start',{jid:source.id,...(detail.facts.originals?.record?.info?{editorial:detail.record.sha256}:{}),snapshot:listing.snapshot,background,
+      scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{}),
+      ...(finalRecord?.category_id===null?{category_id:$('finalCategory').value}:{}),
+      ...(intent.replaceFinal?{replace:true}:{})});
     }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
     finally{starting=false;updatePrompt();}
    };
@@ -443,7 +553,7 @@ function orderControls(view,panel){
   personal.executors[phase]=executor.value;saveOptions();updatePrompt();
  };
  const workrootLabel=node('label','Codex-Arbeitswurzel'),workroot=node('input');
- workrootLabel.id='workrootField';workroot.id='workroot';workroot.placeholder='Optionaler lokaler Pfad';
+ workrootLabel.id='workrootField';workroot.id='workroot';workroot.placeholder='Optional';
  workroot.value=personal.workroot;
  workroot.oninput=()=>{personal.workroot=workroot.value;saveOptions();updatePrompt();};
  executorLabel.append(executor);workrootLabel.append(workroot);execution.append(executorLabel,workrootLabel);
@@ -453,7 +563,7 @@ function orderControls(view,panel){
  const preview=node('details',undefined,'orderPreview');preview.id='orderPreview';preview.append(node('summary','Auftrag ansehen'));
  const text=node('textarea');text.id='orderText';text.rows=10;text.readOnly=true;text.setAttribute('aria-label','Auftragstext');preview.append(text);
  copy.onclick=async()=>{
-  updatePrompt();if(copy.disabled||starting)return;
+  updatePrompt();if(copy.disabled||copy.hidden||starting)return;
   let order=currentOrder();
   if(order?.result){await loadResult(order,true);return;}
   if(!order&&usesInbox()){
@@ -468,16 +578,29 @@ function orderControls(view,panel){
     const value=await inboxAction('start',body,false);
     if(epoch!==generation)return;
     order=value.orders.find(o=>o.puzzle_id===value.started);
-    if(!order||order.result)throw Error('Auftragsstatus hat sich geändert. Bitte den aktuellen Stand prüfen.');
+    if(!order||order.result||!order.request_id||!order.prompt||(active&&order.puzzle_id!==active.puzzle_id)||
+       (draft&&order.draft_id!==draft.id))throw Error('Auftragsstatus hat sich geändert. Bitte den aktuellen Stand prüfen.');
     if(draft)chooseMotif(order.puzzle_id);
     else{
-     if(body.action!=='assessment'||!hasUnsentCreativeInputs())viewEdited=0;
+     const retained=body.action==='assessment'?hasUnsentCreativeInputs():
+      body.action==='resume'&&(intent.selection||intent.parameters||intent.findings);
+     if(!retained)viewEdited=0;
      updatePrompt();
     }
-   }catch(exc){if(epoch===generation)status.textContent=exc.message;return;}
+   }catch(exc){
+    // A lost activation reply can already have an authoritative receipt.
+    if(epoch===generation){
+     starting=false;startUnverified=true;await readInbox();
+     if($('orderStatus'))$('orderStatus').textContent=currentOrder()?
+      'Startantwort verloren. Gebundenen Auftrag erneut kopieren.':exc.message;
+    }
+    return;
+   }
    finally{
-    starting=false;view.inert=false;copy.disabled=false;
+    starting=false;view.inert=false;
     if(epoch!==generation||currentOrder())updatePrompt();
+    else if(startUnverified)updatePrompt();
+    else copy.disabled=false;
    }
    $('copyOrder').focus();
   }
@@ -498,28 +621,39 @@ function orderControls(view,panel){
  secondary.append(retry,cancel,explanation);
  const retained=node('p','Vorgemerkte Wünsche bleiben in dieser Ansicht erhalten. Die Neubewertung betrifft nur das gewählte Bild und seine gebundenen Befundentscheidungen.','hint');
  retained.id='assessmentDraftNotice';retained.setAttribute('role','status');
- actions.append(copy,status);panel.append(receipt,execution,destination,retained,actions,preview,secondary);view.append(panel);updatePrompt();
+ const check=node('button','Originalbeleg prüfen','primary');check.id='receiptCheck';check.hidden=true;
+ check.onclick=async()=>{check.disabled=true;try{await readInbox();}finally{check.disabled=false;}};
+ receipt.append(check);
+ const effect=node('p','','orderEffect');effect.id='orderEffect';effect.setAttribute('role','status');
+ const back=node('button','Zurück zur Auswahl');back.id='returnChoice';
+ back.onclick=()=>Array.from(document.querySelectorAll('[data-choice]')).find(el=>el.dataset.choice===intent.selection)?.focus();
+ actions.append(copy,back,status);
+ const dispatch=node('div',undefined,'dispatch');
+ dispatch.append(receipt,effect,execution,actions,destination,retained,preview,secondary);
+ if(detail?.facts.state==='reveal_review')view.append(dispatch);
+ else panel.append(dispatch);
+ view.append(panel);updatePrompt();
 }
 function choose(id,kind,button){
  viewEdited++;
  if(intent.action==='raster_diagnosis'){
   const mode=$('nextActionMode');mode.value='continue';mode.onchange();
  }
- const label=id==='none'?'kein Hintergrund':detail?.offers.find(o=>o.id===id&&o.kind===kind)?.label||id;
  intent.selection=id;intent.kind=kind;if($('correctionBase'))$('correctionBase').value=id;
  document.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===id)));
  if(button.dataset.choice){button.setAttribute('aria-pressed','true');}
- if($('selectionStatus'))$('selectionStatus').textContent=intent.action==='assessment'?`Neubewertung: ${label}.`:intent.action==='rework'?`Korrekturgrundlage: ${label}.`:`Wahl vorgemerkt: ${label}.`;
  refreshFinalPreview();const alternatives=$('backgroundOptions');if(alternatives)alternatives.open=false;updatePrompt();
+ if(button.dataset.choice&&!$('copyOrder').disabled)$('copyOrder').focus();
 }
 function newDraft(id){
+ if(!confirmLeave())return;
  const mapped=id&&inboxState?.drafts?.[id];
  rememberSelection('');dispose();active=null;detail=null;$('versions').hidden=true;$('motifStatus').textContent='Lokaler Entwurf';
  draft=drafts.find(d=>d.id===id)||{id:crypto.randomUUID(),brief:''};
  if(mapped&&orderById(mapped))draft={...draft,id:crypto.randomUUID()};
  if(!drafts.includes(draft)){drafts.push(draft);drafts=drafts.slice(-20);saveDrafts();}
- intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage,reference:draft.reference};
- $('view').replaceChildren(node('h2','Neues Motiv'));progress($('view'),null);workflow($('view'),null);renderDrafts();
+ intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage};
+ $('view').replaceChildren(node('h2','Neues Motiv'));textTrigger($('view'));progress($('view'),null);workflow($('view'),null);renderDrafts();
  $('jobs').selectedIndex=-1;
 }
 function renderDrafts(){
@@ -527,11 +661,22 @@ function renderDrafts(){
  const label=node('label','Gespeicherten Motivtext als Entwurf öffnen'),select=node('select');
  const empty=node('option','Motivtext wählen …');empty.value='';select.append(empty);
  for(const d of drafts){const option=node('option',(d.brief.trim()||'Unbenannter Motivtext').slice(0,60));option.value=d.id;select.append(option);}
- select.value=draft?.id||'';select.onchange=()=>{if(select.value)newDraft(select.value);};label.append(select);list.append(label);
+ select.value=draft?.id||'';select.onchange=()=>{if(select.value)newDraft(select.value);select.value=draft?.id||'';};label.append(select);list.append(label);
  if(draft){
   const remove=node('button','Entwurf verwerfen','discard');remove.onclick=()=>{
-   drafts=drafts.filter(d=>d.id!==draft.id);draft=null;saveDrafts();renderDrafts();
-   if(navigationRows().length)chooseMotif(navigationRows()[0].id);else $('view').replaceChildren(node('p','Über „Neues Motiv“ beginnen oder einen gespeicherten Motivtext ausdrücklich öffnen.'));
+   if(!allowTextSwitch())return;
+   const removed=draft,index=drafts.indexOf(draft);
+   drafts.splice(index,1);draft=null;saveDrafts();dispose();intent={};renderDrafts();
+   $('view').replaceChildren(node('h2','Entwurf verworfen'),node('p','Bis zum nächsten Wechsel kannst du ihn hier wiederherstellen.'));
+   const undo=$('undoDraft'),epoch=generation,binding=JSON.stringify(drafts);
+   undo.hidden=false;undo.focus();
+   undo.onclick=()=>{
+    if(epoch!==generation||draft||active||!undo.onclick)return;
+    try{
+     if(localStorage.getItem('pw-briefs')!==binding)throw Error();
+    }catch{error('Entwürfe geändert oder nicht lesbar. Bitte neu laden.');return;}
+    drafts.splice(index,0,removed);saveDrafts();newDraft(removed.id);$('motifBrief').focus();
+   };
   };list.append(remove);
  }
 }
@@ -566,7 +711,9 @@ function drainImages(){
  }
 }
 function imageRequest(path,signal){return new Promise((resolve,reject)=>{imageQueue.push({path,signal,resolve,reject});drainImages();});}
-function dispose(){$('finalOperations').hidden=true;$('finalSource').hidden=true;$('view').dataset.final='';$('view').inert=false;localSelection=null;viewEdited=0;closeRemoval();generation++;controller?.abort();controller=new AbortController();for(const url of urls)URL.revokeObjectURL(url);urls=[];assetLoads=new Map();readyImages=new Set();$('large').close();}
+function dispose(){
+ navigationEpoch++;$('undoDraft').hidden=true;$('undoDraft').onclick=null;
+ $('finalOperations').hidden=true;$('finalSource').hidden=true;$('view').dataset.final='';$('view').inert=false;localSelection=null;viewEdited=0;closeRemoval();generation++;controller?.abort();controller=new AbortController();for(const url of urls)URL.revokeObjectURL(url);urls=[];assetLoads=new Map();readyImages=new Set();$('large').close();}
 function sourceStatus(value){
  const age=value.synced_at?new Date(value.synced_at).toLocaleString('de-DE'):'unbekannt';
  const state=value.update?.state;
@@ -598,9 +745,10 @@ function chooseMotif(puzzleId){
  const motif=visibleMotif(puzzleId),order=orderById(puzzleId);
  const final=finalRows.find(row=>row.job===puzzleId&&row.step!=='done');
  if(!motif&&!order&&!final)return;
+ if(motif?.current_job)return open(motif.current_job);
+ if(!confirmLeave())return;
  rememberSelection(puzzleId);$('jobs').value=puzzleId;
  $('jobs').title=$('jobs').selectedOptions?.[0]?.title||motif?.label||(order?orderTitle(order):puzzleId);
- if(motif?.current_job)return open(motif.current_job);
  dispose();active=null;localSelection=puzzleId;draft=null;detail=null;intent={};remoteExplicit=false;renderDrafts();
  const view=$('view');view.replaceChildren(node('h2',motif?.title||(order?orderTitle(order):puzzleId)));
  if(motif){
@@ -616,6 +764,7 @@ function chooseMotif(puzzleId){
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
  }
  if(!motif&&!order)$('versions').hidden=true;
+ textTrigger(view);
  if(order)receiptPanel(view);
  renderFinal();
 }
@@ -669,23 +818,32 @@ function selectAvailable(rows,keepId=selectedId()||lastSelection){
  renderFinal();
 }
 function reconcileSelection(rows){
- if(draft||!listing)return false;
+ if(draft||!listing||$('undoDraft').onclick)return false;
  const id=selectedId();
  if(id&&rows.some(r=>r.id===id)&&!(sourceClosed(id)&&(active||!$('versions').hidden)))return false;
  if(!id&&!rows.length)return false;
  selectAvailable(rows,id||lastSelection);
  return true;
 }
-function adopt(value,loadedJob=null){
- const keepId=selectedId()||lastSelection;
+function adopt(value,loadedJob=null,checked=false){
+ if(!draft&&!checked&&detail){
+  const next=value.motifs.find(m=>m.puzzle_id===selectedId())?.current_job;
+  if(next)return open(next,false,loadedJob?.detail,value);
+  if(!confirmLeave())return;
+  intent={};
+ }
+ installListing(value);
+ const rows=renderNavigation();
+ if(draft)return;
+ if(loadedJob&&visibleMotif(value.jobs.find(j=>j.id===loadedJob.id)?.puzzle_id))return open(loadedJob.id,false,loadedJob.detail);
+ return selectAvailable(rows);
+}
+function installListing(value){
  listing=value;pending=null;
  // Once the adopted catalog itself excludes a job, its transient FINAL guard is redundant.
  if(value.completion?.confirmed)for(const id of value.completion.completed_ids){knownDone.delete(id);registeredReceipts.delete(id);}
  $('load').hidden=true;$('sourceStatus').textContent=sourceStatus(value);error(sourceErrors(value));
- const rows=renderNavigation();
- if(draft)return;
- if(loadedJob&&visibleMotif(value.jobs.find(j=>j.id===loadedJob.id)?.puzzle_id))return open(loadedJob.id,false,loadedJob.detail);
- return selectAvailable(rows,keepId);
+ renderNavigation();
 }
 function assetURL(id,asset,current,signal){
  if(!assetLoads.has(asset.id)){
@@ -717,6 +875,13 @@ function findingControls(parent,value,target){
   treatment.value=edit?.treatment??stored?.treatment??'';
   const source=stored?.source?'Übernommen von '+stored.source.target:stored?.action==='accept'?'Annahme veröffentlicht':stored?.action==='revoke'?'Widerruf veröffentlicht':'Offen';
   function show(){const changed=intent.findings?.[row.binding];state.textContent=row.result+' · '+source+(changed?(check.checked?' · Annahme vorgemerkt':stored?.action==='accept'?' · Widerruf vorgemerkt':' · offen'):'');}
+  group.dataset.finalFinding=row.binding;
+  group.refreshFinding=()=>{
+   const edit=intent.findings?.[row.binding];
+   check.checked=edit?.accepted??(stored?.action==='accept');
+   treatment.value=edit?.treatment??stored?.treatment??'';
+   show();
+  };
   function save(){
    (intent.findings??={})[row.binding]={accepted:check.checked,treatment:treatment.value};
    show();updatePrompt();
@@ -775,18 +940,23 @@ function rasterDiagnosis(parent,value,asset,card){
   if(diagnosticStage&&limits.length)button('crop','Korridor ändern und Rasterwahl beabsichtigen');
  }
 }
-function assetCard(value,id,asset,selectable=true){
+function assetCard(value,id,asset,selectable=true,comparisonOf=null){
+ const title=comparisonOf?candidateTitle(comparisonOf)+' · '+asset.caption:candidateTitle(asset);
  const current=generation,signal=controller.signal;
  const figure=node('figure',undefined,'card'),canvas=node('div',undefined,'canvas'),status=node('p','Original wird geladen …');
  canvas.dataset.role=asset.role;canvas.append(status);
- const caption=node('figcaption');caption.append(node('h3',asset.caption));
+ const caption=node('figcaption');caption.append(node('h3',title));
  const card=value.facts.candidates?.[asset.id];
  const offered=value.offers.some(o=>o.asset_ids.includes(asset.id));
  if(card?.diagnostics)rasterDiagnosis(caption,value,asset,card);
  if(card&&offered&&selectable){
   const status=node('p',undefined,'readiness');status.dataset.readiness=asset.id;caption.append(status);
  }
- if(selectable||PW.step(value)===5||asset.role!=='background')findingControls(caption,value,asset.id);
+ if(card&&value.facts.state==='reveal_review'&&card.findings.length){
+  const review=node('details',undefined,'review');
+  review.append(node('summary',card.findings.map(f=>f.criterion+' · '+f.description).join(' · ')));
+  findingControls(review,value,asset.id);caption.append(review);
+ }else if(selectable||PW.step(value)===5||asset.role!=='background')findingControls(caption,value,asset.id);
  const choices=[];
  if(selectable)for(const offer of value.offers.filter(o=>o.asset_ids.includes(asset.id)&&PW.step(value)<5)){
   if(!card||offer.label!==asset.caption)caption.append(node('p',offer.label));
@@ -800,23 +970,23 @@ function assetCard(value,id,asset,selectable=true){
    $('correctionFeedback').focus();
   };caption.append(correction);
  }
- const button=node('button','Großansicht öffnen');button.disabled=true;caption.append(button);
+ const button=node('button','Großansicht öffnen');button.disabled=true;button.className='enlarge';caption.append(button);
  figure.append(canvas,caption);
  const beforeId=card?.diagnostics?.crop?.before_asset;
  if(beforeId){
   const before=value.assets.find(a=>a.id===beforeId);
-  if(before)figure.append(assetCard(value,id,before,false));
+  if(before)figure.append(assetCard(value,id,before,false,asset));
  }
  const retry=node('button','Bild erneut laden');retry.hidden=true;caption.append(retry);
  const load=async()=>{
   retry.hidden=true;status.textContent='Original wird geladen …';status.className='';canvas.replaceChildren(status);
   try{
-   const url=await assetURL(id,asset,current,signal);if(current!==generation)return;
-   const img=node('img');img.src=url;img.alt=asset.caption;
+   const url=await assetURL(active.id,asset,current,signal);if(current!==generation)return;
+   const img=node('img');img.src=url;img.alt=title;
    if(typeof img.decode==='function')await img.decode();
    if(current!==generation)return;
    canvas.replaceChildren(img);readyImages.add(asset.id);button.disabled=false;choices.forEach(b=>b.disabled=false);
-   button.onclick=()=>{$('largeTitle').textContent=asset.caption;$('largeImage').dataset.role=asset.role;$('largeImage').src=url;$('largeImage').alt=asset.caption;$('zoom').value='fit';zoom();$('large').showModal();};
+   button.onclick=()=>{$('largeTitle').textContent=title;$('largeImage').dataset.role=asset.role;$('largeImage').src=url;$('largeImage').alt=title;$('zoom').value='fit';zoom();$('large').showModal();};
    updatePrompt();
   }catch(exc){
    if(current===generation&&exc.name!=='AbortError'){
@@ -825,6 +995,122 @@ function assetCard(value,id,asset,selectable=true){
   }
  };retry.onclick=load;load();return figure;
 }
+const pendingNotes=new Map();
+globalThis.addEventListener?.('beforeunload',event=>{
+ if(textInputs.size||pendingNotes.size||(losses().length&&!currentOrder())){event.preventDefault();event.returnValue='';}
+});
+function editorialPanel(view,value){
+ const note=value.facts.originals?.record?.info;
+ if(!note)return;
+ const key=value.puzzle_id, panel=node('section',undefined,'motifNote');
+ panel.append(node('h3','Motivinformation · Deutsch','sectionTitle'));
+ const describe=(parent,copy)=>{
+  parent.append(node('p',copy?.text||'Noch kein Text','noteText'));
+  if(!copy)return;
+  const evidence=node('details');
+  evidence.append(node('summary','Belege und Begründung · '+({fact:'Sachtext',mixed:'Gemischt',fiction:'Fiktion'})[copy.kind]));
+  for(const item of copy.sources)evidence.append(node('p',[item.title,item.locator,item.claim].join('\n'),'noteText'));
+  if(copy.exception)evidence.append(node('p',copy.exception,'noteText'));
+  parent.append(evidence);
+ };
+ describe(panel,note.draft);
+ const approved=['registered','editorially_approved'].includes(value.facts.state);
+ panel.append(node('p',value.facts.info_error||(approved?'Mit der Endabnahme geprüft.':'Entwurf · Redaktionelle Prüfung mit der Endabnahme offen.'),value.facts.info_error?'validation':'hint'));
+ if(note.proposal){
+  panel.append(node('h4','Vorschlag zum Vergleich'));
+  describe(panel,note.proposal);
+ }
+ view.append(panel);
+ if(value.facts.state==='registered')return;
+ if(PW.closing(value))panel.append(node('p','Mit der Endabnahme bestätigst du, dass du Motivbezug, Text und Belege geprüft hast und diese Fassung freigibst.'));
+ const form=node('details'),fields=node('div'),message=node('p','','hint');
+ form.open=Boolean(pendingNotes.has(key));
+ form.append(node('summary','Text und Belege bearbeiten'),fields,message);
+ panel.append(form);
+ const saved=pendingNotes.get(key);
+ const binding=sourceBinding(value);
+ let basis=saved?.binding??binding;
+ const stale=()=>basis!==binding;
+ const warning='Ältere Eingabe zum Vergleich. Vor dem Speichern am aktuellen Stand prüfen.';
+ let draft,history;
+ const undo=button(form,'Rückgängig',()=>{
+  if(!history||detail!==value||sourceBinding(value)!==binding||pendingNotes.get(key)!==history.after)return;
+  basis=history.basis;fill(history.draft);
+  if(history.dirty)changed();
+  else{pendingNotes.delete(key);invalidate();message.textContent='';updatePrompt();}
+  fields.querySelector?.('textarea')?.focus();
+ });
+ function invalidate(){history=null;undo.hidden=true;}
+ invalidate();
+ function replace(source,discard){
+  const before={draft,basis,dirty:pendingNotes.has(key)};
+  fill(source);basis=binding;
+  if(discard){pendingNotes.delete(key);message.textContent='';updatePrompt();}
+  else changed();
+  history={...before,after:pendingNotes.get(key)};undo.hidden=false;
+ }
+ function changed(){
+  invalidate();
+  if($('approveGerman'))$('approveGerman').checked=false;
+  pendingNotes.set(key,{binding:basis,draft});
+  message.textContent=stale()?warning:'Ungespeicherte Änderung · Vor dem nächsten Auftrag speichern oder verwerfen.';
+  updatePrompt();
+ }
+ function input(parent,label,obj,name,rows=2){
+  const wrap=node('label',label),box=node('textarea');
+  box.rows=rows;box.maxLength=16384;box.value=obj[name]??'';
+  box.oninput=()=>{obj[name]=name==='exception'&&!box.value?null:box.value;changed();};
+  wrap.append(box);parent.append(wrap);
+ }
+ function button(parent,label,click){
+  const control=node('button',label);control.type='button';control.onclick=click;parent.append(control);return control;
+ }
+ function fill(source){
+  draft=structuredClone(source||{kind:'fact',text:'',exception:null,sources:[]});
+  fields.replaceChildren();
+  input(fields,'Spielertext · Richtwert 50–90 Wörter in ein bis zwei Absätzen',draft,'text',7);
+  const wrap=node('label','Art'),kind=node('select');
+  for(const [id,title] of Object.entries({fact:'Sachtext',mixed:'Fakten und Fiktion',fiction:'Reine Fiktion'})){
+   const option=node('option',title);option.value=id;kind.append(option);
+  }
+  kind.value=draft.kind;kind.onchange=()=>{draft.kind=kind.value;changed();};
+  wrap.append(kind);fields.append(wrap,node('h4','Interne Belege'));
+  draft.sources.forEach((source,index)=>{
+   const row=node('fieldset');
+   input(row,'Titel',source,'title',1);input(row,'Fundstelle',source,'locator');input(row,'Belegte Aussage',source,'claim');
+   button(row,'Quelle entfernen',()=>{draft.sources.splice(index,1);fill(draft);changed();});fields.append(row);
+  });
+  button(fields,'Quelle hinzufügen',()=>{draft.sources.push({title:'',locator:'',claim:''});fill(draft);changed();});
+  input(fields,'Begründung bei abweichender Länge oder Absatzzahl',draft,'exception');
+ }
+ fill(saved?.draft||note.draft);
+ if(saved)message.textContent=stale()?warning:'Ungespeicherte Fassung wiederhergestellt.';
+ if(note.proposal)button(form,'Vorschlag ins Formular übernehmen',()=>replace(note.proposal,false));
+ button(form,'Eingaben verwerfen',()=>replace(note.draft,true));
+ const save=button(form,'Fassung im Arbeitsbranch speichern',async()=>{
+  if(pending||remoteFresh===false||currentOrder()){message.textContent='Aktuellen Stand laden und offenen Empfang zuerst abschließen.';return;}
+  if(stale()&&!confirm('Geprüfte Eingabe auf den neueren Stand übertragen?'))return;
+  invalidate();const sent=pendingNotes.get(key);
+  save.disabled=true;
+  try{
+   await inboxAction('edit',{puzzle_id:key,jid:active.id,snapshot:listing.snapshot,expected:value.commit,draft});
+   if(pendingNotes.get(key)===sent){pendingNotes.delete(key);basis=binding;}
+   if(detail===value){
+    // Saving the text leaves candidate and grid choices unsent.
+    const pendingText=pendingNotes.has(key);
+    viewEdited=pendingText||losses().length?1:0;
+    if(!pendingText)message.textContent='Lokal vorgemerkt. Veröffentlichung und Rücklesen ausstehend.';
+    if($('textDialog')?.open){
+     $('textFeedback').textContent='Speicherung läuft. Zurück zum ursprünglichen Empfang und veröffentlichten Stand bestätigen.';
+     form.inert=true;
+    }
+    updatePrompt();
+   }
+  }catch(exc){message.textContent=exc.message;}
+  finally{save.disabled=false;}
+ });
+}
+
 function finalOverview(view,value,id){
  const section=node('section',undefined,'finalOverview');section.append(node('h3','Deine Schlussauswahl','sectionTitle'));
  section.append(node('p','Gewähltes Raster und zugehöriges Abschlussbild. Die Hintergrundwahl wird erst mit dem gesendeten Schlussauftrag bestätigt.','hint'));
@@ -858,20 +1144,51 @@ function technicalDetails(view,value){
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(text.value);status.textContent='Übergabedaten kopiert.';}catch{text.focus();text.select();status.textContent='Bitte die markierten Übergabedaten manuell kopieren.';}};
  panel.append(copy,status,text);view.append(panel);
 }
-async function open(id,explicit=false,loadedDetail=null){
- const job=listing?.jobs.find(j=>j.id===id);
- if(!job||!visibleMotif(job.puzzle_id))return;
+async function open(id,explicit=false,loadedDetail=null,source=listing){
+ const job=source?.jobs.find(j=>j.id===id);
+ if(!job||sourceClosed(job.puzzle_id)||!source.motifs.some(m=>m.puzzle_id===job.puzzle_id))return;
+ const ticket=++navigationEpoch,prior=listing;
+ // Fetch against the prospective snapshot before dropping any inputs. Opaque
+ // snapshot and job IDs rotate even when the underlying originals are identical.
+ if(draft&&!allowTextSwitch())return;
+ if(detail&&!loadedDetail&&(explicit||textInputs.has(detail.puzzle_id)||losses().length||pendingNotes.has(detail.puzzle_id))){
+  try{
+   loadedDetail=await(await request('/api/jobs/'+id)).json();
+   if(ticket!==navigationEpoch||prior!==listing||sourceClosed(job.puzzle_id))return;
+   if(source!==prior&&pending&&pending!==source)return;
+   if(loadedDetail.puzzle_id!==job.puzzle_id||loadedDetail.commit!==job.commit||loadedDetail.revision!==job.revision)
+    throw Error('Quellenbindung geändert. Bitte neu suchen.');
+   if(sourceBinding(detail)===sourceBinding(loadedDetail)){
+    if(source!==prior)installListing(source);
+    active=job;remoteExplicit=explicit;renderNavigation();versionControls(currentMotif(),id);
+    removalAction($('view'),loadedDetail);updatePrompt();renderFinal();return;
+   }
+   if(!confirmLeave())return;
+  }catch(exc){
+   if(ticket===navigationEpoch){
+    renderNavigation();versionControls(currentMotif(),active.id);
+    error(exc.message);remoteFresh=false;updatePrompt();
+   }
+   return;
+  }
+ }
+ if(source!==prior)installListing(source);
+ rememberSelection(job.puzzle_id);
  dispose();draft=null;detail=null;intent={};remoteExplicit=explicit;renderDrafts();
- const current=generation,signal=controller.signal;active=job;$('jobs').value=active.puzzle_id;versionControls(currentMotif(),id);renderFinal();
+ const current=generation,signal=controller.signal;active=job;renderNavigation();$('jobs').value=active.puzzle_id;versionControls(currentMotif(),id);renderFinal();
  $('view').replaceChildren(node('p','Originalbindungen und Bilder werden geprüft …'));
  try{
   const value=loadedDetail||await(await request('/api/jobs/'+id,{signal})).json();if(current!==generation)return;
+  if(value.puzzle_id!==job.puzzle_id||value.commit!==job.commit||value.revision!==job.revision)
+   throw Error('Quellenbindung geändert. Bitte neu suchen.');
   detail=value;
   const view=$('view');view.replaceChildren(node('h2',value.title));
+  view.append(node('span',value.puzzle_id+' · '+value.revision+' · '+(value.source==='remote'?'Remote':'Lokal')+' '+value.commit.slice(0,8),'identity'));
   view.append(node('span',({brief_ready:'Briefing bereit',reveal_review:'Abschlussbilder zur Wahl',motif_review:'Motivvorlage zur Freigabe',motif_approved:'Rasterproduktion beauftragt',raster_review:'Rasterprüfung offen',raster_ready:'Geprüfte Raster zur Wahl',background_review:'Kontextzeichnungen zur Wahl',content_ready:'Bereit zur Endabnahme',editorially_approved:'Endabnahme liegt vor',registered:'Lokal registriert'})[value.facts.state]||value.facts.state,'badge'));
   if(value.facts.test_only)view.append(node('span','Technische Testdaten','badge'));
-  progress(view,value);metadata(view,value);
-  if(value.facts.published)publishedContext(view,value);
+  textTrigger(view);progress(view,value);metadata(view,value);
+  const comparing=value.facts.state==='reveal_review';
+  if(!comparing&&value.facts.published)publishedContext(view,value);
   // Original pending gates are historical context, not fresh reader failures.
   const points=[];
   for(const blocker of value.facts.blockers){
@@ -890,6 +1207,7 @@ async function open(id,explicit=false,loadedDetail=null){
   }
   const final=PW.closing(value);
   if(final)finalOverview(view,value,id);
+  if(!comparing)editorialPanel(view,value);
   const groups=final?(value.facts.state==='background_review'?[['background']]:[]):[['reveal','motif'],['raster'],['raster_draft']];
   let gallery=view;
   if(value.facts.state==='background_review'){gallery=node('details',undefined,'backgroundOptions');gallery.id='backgroundOptions';gallery.open=true;gallery.append(node('summary','Kontextzeichnungen vergleichen & wählen'));view.append(gallery);}
@@ -903,10 +1221,15 @@ async function open(id,explicit=false,loadedDetail=null){
     return true;
    });
    if(!assets.length)continue;
-   gallery.append(node('h3',roles.length===2?'Abschlussbild & Motiv im Vergleich':roleNames[roles[0]],'sectionTitle'));
+   if(!comparing)gallery.append(node('h3',roles.length===2?'Abschlussbild & Motiv im Vergleich':roleNames[roles[0]],'sectionTitle'));
    const cards=node('div',undefined,'cards');gallery.append(cards);for(const asset of assets)cards.append(assetCard(value,id,asset));
   }
-  workflow(view,value);technicalDetails(view,value);removalAction(view,value);
+  workflow(view,value);
+  if(comparing){
+   if(value.facts.published)publishedContext(view,value);
+   editorialPanel(view,value);
+  }
+  technicalDetails(view,value);removalAction(view,value);
   renderFinal();reconcileResult();
  }catch(exc){
   if(current!==generation||exc.name==='AbortError')return;
@@ -926,6 +1249,8 @@ async function removalPost(route,body){
  return (await request('/api/removal/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
 }
 function removalAction(view,value){
+ const old=view.querySelector?.('.removalAction');
+ if(old)old.remove();
  const area=node('section',undefined,'removalAction'),button=node('button','Produktion entfernen','danger');
  const reason=value.removal_unavailable||(!remoteExplicit?'Zur Entfernung zuerst die konkrete Remotequelle ausdrücklich wählen.':null);
  button.disabled=Boolean(reason);
@@ -949,6 +1274,7 @@ async function previewRemoval(binding){
   body.append(facts);
   for(const warning of plan.warnings)body.append(node('p',warning,'validation'));
   if(plan.blockers.length){for(const blocker of plan.blockers)body.append(node('p',blocker,'error'));return;}
+  if(!local&&losses().length)body.append(node('p','Bei der Entfernung entfallen: '+losses().join(', '),'validation'));
   body.append(node('p','Maininhalte, Arbeitsdateien und Worktrees bleiben erhalten. Diese Bestätigung gilt drei Minuten.','hint'));
   const label=node('label','Zur Bestätigung den exakten Branchnamen selbst eingeben'),input=node('input');
   input.type='text';input.autocomplete='off';input.spellcheck=false;input.id='removalConfirmation';label.append(input);
@@ -963,7 +1289,11 @@ async function previewRemoval(binding){
    try{
     const result=await removalPost('confirm',{plan_id:plan.plan_id,job_id:plan.job_id,snapshot:plan.snapshot,confirmation:input.value});
     if(epoch!==removalEpoch)return;
-    if(result.listing){adopt(result.listing);}
+    if(result.listing){
+     // The typed confirmation already covered loss of the removed source.
+     if(result.removed&&!local&&active?.id===binding.job_id){detail=null;intent={};}
+     await adopt(result.listing);
+    }
     showRemovalResult(result);
    }catch(exc){showRemovalResult({removed:false,message:exc.message+' Keine weitere Aktion ausgeführt oder bestätigt. Vor einem neuen Versuch Quellen neu prüfen.'});}
    finally{removalBusy=false;$('removalClose').disabled=false;}
@@ -992,6 +1322,12 @@ let pollTimer=null,sourceRequest=0;
 async function checkSources(value){
  clearTimeout(pollTimer);
  const update=value.update||{state:'done'};
+ // The native launcher can open the browser before its initial Git scan starts.
+ if(!listing&&!value.snapshot&&update.state==='idle'){
+  $('sourceStatus').textContent='Erste Git-Suche wird vorbereitet …';
+  pollTimer=setTimeout(pollSources,500);
+  return;
+ }
  const running=update.state==='running';
  $('refresh').disabled=running;
  if(running){
@@ -999,7 +1335,7 @@ async function checkSources(value){
   pollTimer=setTimeout(pollSources,1000);
   return;
  }
- remoteFresh=value.mode==='remote'?value.remote_confirmed===true&&update.state!=='error':null;
+ remoteFresh=update.state==='error'||value.sync_error?false:value.mode==='remote'?value.remote_confirmed===true:null;
  if(!listing&&value.snapshot){adopt(value);}
  else if(listing){
   if(value.snapshot&&value.snapshot!==listing.snapshot)pending=value;
@@ -1013,13 +1349,13 @@ async function checkSources(value){
 function sourceRequestFailed(exc){
  $('refresh').disabled=false;
  const last=pending||listing;
- if(!last||last.mode==='remote')remoteFresh=false;
+ remoteFresh=false;
  $('sourceStatus').textContent=sourceStatus({...last,update:{state:'error'}})+(pending?' · Neuer Stand noch nicht geladen':'');
  error(exc.message);updatePrompt();
 }
 async function pollSources(){const epoch=++sourceRequest;try{const value=await(await request('/api/jobs')).json();if(epoch===sourceRequest)await checkSources(value);}catch(exc){if(epoch===sourceRequest)sourceRequestFailed(exc);}}
 $('refresh').onclick=async()=>{const epoch=++sourceRequest,button=$('refresh');clearTimeout(pollTimer);button.disabled=true;try{const value=await(await request('/api/refresh',{method:'POST'})).json();if(epoch===sourceRequest)await checkSources(value);}catch(exc){if(epoch===sourceRequest)sourceRequestFailed(exc);}};
-$('load').onclick=()=>{if(pending)adopt(pending);};
+$('load').onclick=()=>{if(pending)return adopt(pending);};
 function theme(value){document.documentElement.dataset.theme=value;try{localStorage.setItem('pw-theme',value);}catch{}}
 $('theme').onchange=()=>theme($('theme').value);try{$('theme').value=localStorage.getItem('pw-theme')||'system';}catch{}theme($('theme').value);
 $('view').oninput=$('view').onchange=()=>{viewEdited++;};
@@ -1038,8 +1374,9 @@ function startBody(){
  if(route.error)throw Error(route.error);
  if(!route.inbox)throw Error('Diese Handlung verwendet den regulären Folgeauftrag.');
  if(detail&&intent.action==='rework'&&!intent.feedback?.trim())throw Error('Bitte die gewünschte Korrektur beschreiben.');
- const action=intent.action||'continue',resume=action==='resume',candidate=resume?'':(intent.selection||'');
- if(!detail&&!intent.brief?.trim())throw Error('Bitte zuerst dein Motiv beschreiben.');
+ const projected=PW.orderIntent(detail,intent),action=projected.action||'continue',candidate=projected.selection||'';
+ if(action==='continue'&&detail?.facts.blockers?.length)throw Error('Auftragsweite Voraussetzung offen: '+detail.facts.blockers[0]);
+ if(!detail&&!intent.brief?.trim()&&!intent.reference)throw Error('Bitte zuerst dein Motiv beschreiben.');
  if(detail&&action==='continue'&&['reveal_review','raster_review','raster_ready'].includes(detail.facts.state)&&!candidate)
   throw Error('Bitte die gewünschte Variante wählen. Ein ausstehendes Angebot über „Arbeit wieder aufnehmen“ fortsetzen.');
  if(candidate&&!readyImages.has(candidate))throw Error('Die gewählte Variante zuerst vollständig laden.');
@@ -1047,29 +1384,62 @@ function startBody(){
  if(action!=='assessment'&&intent.inputImage&&!intent.reference)throw Error(intent.referenceError||'Die Referenzdatei für die Byteprüfung auswählen.');
  const job=active?.puzzle_id||inboxState?.drafts?.[draft?.id];
  const inputs=PW.inboxInputs(detail,intent,action==='rework'?'correction':action);
- if(resume&&detail?.facts.state==='reveal_review')inputs.parameters='';
+
  return {snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
   findings:JSON.stringify(PW.inboxFindings(detail,intent)),expected:currentOrder()?.request_id||inboxState?.generations?.[job]||''};
 }
 function orderTitle(order){
  return order?.inputs?.brief?.trim().split('\n')[0]||order?.brief?.trim().split('\n')[0]||order?.puzzle_id||'';
 }
+// The status endpoint returns the whole inbox. While a response is missing,
+// accept only the original receipt or its confirmed cancellation generation.
+const uncertain=new Map();
+function readbackMatches(original,state,action){
+ const rows=state.orders.filter(r=>r.puzzle_id===original.puzzle_id||r.request_id===original.request_id);
+ const previous=inboxState.generations?.[original.puzzle_id],next=state.generations?.[original.puzzle_id];
+ if(!rows.length){
+  return action==='cancel'&&typeof next==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(next)&&
+   next!==previous&&next!==original.request_id;
+ }
+ // The receiver rotates the generation only when removing the order.
+ if(next!==previous)return false;
+ const [row]=rows;
+ if(rows.length!==1||!['request_id','puzzle_id','phase','intent','prompt','draft_id','work_head','inputs','edit']
+   .every(key=>JSON.stringify(row[key])===JSON.stringify(original[key])))return false;
+ if(!['edit','scan','stage','build','publish','cleanup','done','blocked','stale'].includes(row.step))return false;
+ if(original.result&&row.result?.head!==original.result.head)return false;
+ const stages=['scan','stage','build','publish','cleanup','done'];
+ if(stages.includes(row.step)&&stages.indexOf(row.step)<stages.indexOf(original.step))return false;
+ return ['cleanup','done'].includes(row.step)?/^[a-f0-9]{40}$/.test(row.result?.head):!row.result;
+}
 function orderStatus(order){
+ if(uncertain.has(order.request_id))return 'Ausgang unklar';
  if(order.step==='cleanup')return order.paused?'Veröffentlicht · Bereinigung offen':'Veröffentlicht · Eingang wird bereinigt';
  if(order.result)return 'Veröffentlichung bestätigt';
  if(order.step==='blocked')return 'Lieferung gesperrt';
  if(order.step==='stale')return 'Produktionsstand geändert';
  if(order.paused)return 'Übernahme unterbrochen';
- return ({scan:'Wartet auf Bilder',stage:'Dateien werden geprüft',build:'Übernahme läuft',publish:'Veröffentlichung läuft'})[order.step]||'Empfang prüfen';
+ return ({edit:'Motivtext wird gespeichert',scan:'Wartet auf Bilder',stage:'Dateien werden geprüft',build:'Übernahme läuft',publish:'Veröffentlichung läuft'})[order.step]||'Empfang prüfen';
 }
 function showOrder(order){
- const phase={reveal:'Abschlussbilder',motif:'Motivvorlage',background:'Kontextzeichnungen'}[order.phase]||'Bildauftrag';
+ const unknown=uncertain.has(order.request_id);
+ const phase={info:'Motivtext',reveal:'Abschlussbilder',motif:'Motivvorlage',background:'Kontextzeichnungen'}[order.phase]||'Bildauftrag';
  const action={offer:'Angebot',assessment:'Neubewertung',correction:'Korrektur'}[order.intent]||'Auftrag';
  setText($('receiptHeading'),phase+' · '+action);
  setText($('receiptState'),orderStatus(order));setText($('motifStatus'),orderStatus(order));
- $('receiptDetails').hidden=!order.status;setText($('receiptReason'),order.status||'');
- const cancel=['scan','stage','stale','blocked'].includes(order.step);
- const retry=order.paused&&['scan','stage','build','publish','cleanup'].includes(order.step);
+ $('receiptDetails').hidden=unknown||!order.status;setText($('receiptReason'),order.edit&&!order.result
+  ?[order.status,'Gesicherte Eingabe · '+order.edit.kind,order.edit.text,...order.edit.sources.flatMap(s=>[s.title,s.locator,s.claim]),order.edit.exception].filter(Boolean).join('\n')
+  :order.status||'');
+ const check=$('receiptCheck');check.hidden=!unknown;
+ if(unknown){
+  $('receiptReason').textContent='';$('receiptSource').hidden=true;
+  $('orderPreview').hidden=$('copyOrder').hidden=$('orderSecondary').hidden=true;
+  $('orderStatus').textContent='';$('orderText').value='';
+  $('executorHint').textContent='Antwort fehlt oder widerspricht dem Auftrag. Originalbeleg prüfen. Keinen neuen Auftrag starten.';
+  return;
+ }
+ const cancel=['edit','scan','stage','stale','blocked'].includes(order.step);
+ const retry=order.paused&&['edit','scan','stage','build','publish','cleanup'].includes(order.step);
  const source=pending||listing,match=order.result&&resultJob(source,order);
  const loaded=detail&&match&&active?.id===match.id;
  const review=$('receiptSource');
@@ -1080,12 +1450,12 @@ function showOrder(order){
   review.href='https://github.com/venomenon328/picross/'+(compare?'compare/'+order.result.head+'...'+tip:'commit/'+order.result.head);
   setText(review,compare?'Import und aktuellen Arbeitsstand auf GitHub vergleichen':'Bestätigten Import auf GitHub ansehen');
  }
- const copy=$('copyOrder');copy.hidden=Boolean(order.result&&loaded);
+ const copy=$('copyOrder');copy.hidden=Boolean(order.result&&loaded||order.phase==='info'&&!order.result);
  copy.disabled=starting||busyReceipt===order.request_id;
  setText(copy,order.result?'Veröffentlichten Arbeitsstand laden':'Auftrag kopieren');
- const preview=$('orderPreview');preview.hidden=Boolean(order.result);
+ const preview=$('orderPreview');preview.hidden=Boolean(order.result||order.phase==='info');
  if($('orderText').value!==order.prompt)$('orderText').value=order.prompt||'';
- setText($('executorHint'),order.result?(loaded?'Der bestätigte Gitstand ist geöffnet.':'Quellen aktualisieren. Bleibt die Zuordnung offen, den bestätigten Import prüfen und den Produktionsbranch mit der zuständigen Person klären.'):
+ setText($('executorHint'),order.phase==='info'&&!order.result?'Die bisherige Fassung bleibt bis zur bestätigten Veröffentlichung gültig.':order.result?(loaded?'Der bestätigte Gitstand ist geöffnet.':'Quellen aktualisieren. Bleibt die Zuordnung offen, den bestätigten Import prüfen und den Produktionsbranch mit der zuständigen Person klären.'):
   order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):'Der Auftrag ist für ChatGPT gespeichert. Du kannst ihn erneut kopieren.');
  $('orderSecondary').hidden=!cancel&&!retry;
  const recovery=$('receiptRetry');recovery.hidden=!retry;recovery.disabled=copy.disabled;
@@ -1098,7 +1468,7 @@ function showOrder(order){
 let busyReceipt=null;
 function receiptBinding(order){return {request_id:order.request_id,puzzle_id:order.puzzle_id};}
 async function changeReceipt(action){
- const order=currentOrder();if(!order||busyReceipt)return;
+ const order=currentOrder();if(!order||busyReceipt||uncertain.has(order.request_id))return;
  const name=currentMotif()?.title||orderTitle(order);
  if(action==='cancel'&&!confirm('Automatische Übernahme für „'+name+'“ abbrechen? Der bisherige Auftrag wird nicht mehr angenommen. Ein laufender Chat läuft weiter. Originale und veröffentlichte Stände bleiben erhalten.'))return;
  if(action==='cancel'&&!order.work_head&&order.draft_id)saveReceiptDraft(order,order.draft_id);
@@ -1108,7 +1478,10 @@ async function changeReceipt(action){
   await inboxAction(action,receiptBinding(order));
   if(epoch===generation&&action==='retry')setText($('orderStatus'),'Fortsetzung angefordert.');
   if(epoch===generation&&action==='cancel'&&detail)$('executor').focus();
- }catch(exc){if(epoch===generation)setText($('orderStatus'),exc.message);}
+ }catch{
+  uncertain.set(order.request_id,{order,action});renderNavigation();
+  if(epoch===generation){showOrder(order);$('receiptCheck').focus();}
+ }
  finally{busyReceipt=null;if(currentOrder()&&$('copyOrder'))showOrder(currentOrder());}
 }
 function saveReceiptDraft(order,id){
@@ -1140,11 +1513,19 @@ async function inboxAction(action,body,navigate=true){
  ++inboxEpoch;
  try{
   const response=await request('/api/inbox/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const value=await response.json();showInbox(value,navigate);return value;
+  const value=await response.json();
+  if(['cancel','retry'].includes(action)&&!readbackMatches(orderById(body.puzzle_id),value,action))
+   throw Error('Empfangsbeleg nicht bestätigt.');
+  showInbox(value,navigate);return value;
  }finally{++inboxEpoch;}
 }
 function showInbox(value,navigate=true){
  const previous=currentOrder();
+ const unresolved=previous&&uncertain.has(previous.request_id);
+ for(const {order,action} of uncertain.values()){
+  if(!readbackMatches(order,value,action))return;
+ }
+ uncertain.clear();
  if(!folderDirty){
   $('inboxFolder').value=value.folder?.id||'';
   $('inboxDirectory').value=value.folder?.directory||'';
@@ -1164,7 +1545,7 @@ function showInbox(value,navigate=true){
   else if(previous.result||!recoverDraft(previous))selectAvailable(rows);
  }else if(reconcileSelection(rows)){
   // The last real remainder disappeared; keep the currently adopted Git snapshot.
- }else if(JSON.stringify(previous)!==JSON.stringify(order)){
+ }else if(unresolved||JSON.stringify(previous)!==JSON.stringify(order)){
   if(order&&localSelection&&!currentMotif()&&previous?.request_id!==order.request_id){
    chooseMotif(localSelection);return;
   }
@@ -1181,23 +1562,25 @@ function resultJob(source,order){
   (j.commit===order.result.head||j.receipt_ancestor===order.result.head));
 }
 function reconcileResult(){
+ if(uncertain.size)return;
  const order=currentOrder();
  const background=inboxState?.orders.find(other=>other!==order&&other.step==='done'&&
   (completedIn(listing,other.puzzle_id)||resultJob(listing,other)));
  if(background&&!(inboxEpoch%2)){
   inboxAction('acknowledge',receiptBinding(background)).catch(exc=>setText($('inboxMessage'),exc.message));
  }
- if(!order?.result||draft)return;
+ if(!order?.result||draft||busyReceipt)return;
  const loaded=detail&&active?.id===resultJob(pending||listing,order)?.id;
  if(loaded?order.step==='done':!viewEdited&&!remoteExplicit&&(!active||detail))loadResult(order,false);
 }
 async function loadResult(order,explicit){
  if(loadingResult===order.request_id)return;
  const epoch=generation,edits=viewEdited,sourceEpoch=sourceRequest;
- const stillHere=()=>currentOrder()?.request_id===order.request_id&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
+ const stillHere=()=>currentOrder()?.request_id===order.request_id&&currentOrder().result?.head===order.result.head&&
+  !uncertain.has(order.request_id)&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
  loadingResult=order.request_id;
  try{
-  if(explicit&&viewEdited&&!confirm('Den veröffentlichten Stand laden und die ungesendeten Eingaben dieser Ansicht verwerfen?'))return;
+  if(explicit&&viewEdited&&!confirm('Veröffentlichten Stand laden? Vormerkungen dieser Ansicht entfallen. '+losses().join(', ')))return;
   const source=await(await request('/api/jobs')).json();if(!stillHere())return;
   if(source.remote_confirmed&&source.update?.state!=='error'&&completedIn(source,order.puzzle_id)){
    // Main registration permits the existing acknowledgement, not adoption of
@@ -1215,10 +1598,10 @@ async function loadResult(order,explicit){
    if(!detail||active?.id!==job.id||active?.commit!==job.commit){
     const loaded=await(await request('/api/jobs/'+job.id)).json();
     if(!stillHere())return;
-    if(loaded.puzzle_id!==order.puzzle_id||loaded.commit!==job.commit)throw Error('Quellenstand inzwischen geändert. Arbeitsstand erneut laden.');
-    await adopt(source,{id:job.id,detail:loaded});
+    if(loaded.puzzle_id!==order.puzzle_id||loaded.commit!==job.commit||loaded.revision!==job.revision)throw Error('Quellenstand inzwischen geändert. Arbeitsstand erneut laden.');
+    await adopt(source,{id:job.id,detail:loaded},true);
    }
-   if(!detail||currentOrder()?.request_id!==order.request_id||active?.id!==job.id)return;
+   if(!detail||currentOrder()?.request_id!==order.request_id||active?.id!==job.id||active.commit!==job.commit)return;
   }else{
    if(explicit)await $('refresh').onclick();
    if(stillHere())setText($('orderStatus'),'Der passende Remote-Stand ist noch nicht verfügbar. Arbeitsstand erneut laden.');
@@ -1235,14 +1618,22 @@ $('inboxSetup').onclick=async()=>{
   folderDirty=false;showInbox(inboxState);$('inboxMessage').textContent='Drive-Stammordner gespeichert.';
  }catch(exc){$('inboxMessage').textContent=exc.message;}
 };
-async function pollInbox(){
+let inboxRead=0;
+async function readInbox(){
+ const read=++inboxRead;
  try{
   const epoch=inboxEpoch,value=await (await request('/api/inbox/status')).json();
-  if(epoch===inboxEpoch&&epoch%2===0){
-   if(JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value);
+  if(read===inboxRead&&epoch===inboxEpoch&&epoch%2===0){
+   if(!Array.isArray(value.orders))throw Error('Empfangsstatus unvollständig. Erneut prüfen.');
+   const verifying=startUnverified;startUnverified=false;
+   if(uncertain.size||JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value);
    else reconcileResult();
+   if(verifying)updatePrompt();
   }
  }catch(exc){$('inboxMessage').textContent=exc.message;}
+}
+async function pollInbox(){
+ await readInbox();
  const timer=setTimeout(pollInbox,3000);
  timer.unref?.();
 }
@@ -1262,14 +1653,20 @@ function renderFinal(){
   row?.resume&&row.message?'Für diesen früheren Fehler wurden keine Details gespeichert.':'';
  failure.hidden=!explanation;setText(failure,explanation);
  if(!row){
-  panel.open=false;panel.dataset.job='';$('resumeFinal').hidden=true;$('finalPR').hidden=true;
+  panel.open=false;panel.dataset.job='';$('resumeFinal').hidden=true;$('replaceFinal').hidden=true;$('finalPR').hidden=true;
   setText($('finalText'),'');setText($('finalSummary'),'');setText(source,'');
   return;
  }
  if(!active&&!currentMotif()&&!orderById(row.job))setText($('motifStatus'),row.label);
  if(panel.dataset.job!==row.job){panel.open=false;panel.dataset.job=row.job;$('finalText').scrollTop=0;}
- setText(source,'Gebundene Quellenansicht · '+row.label+'. Der Verlauf steht im Integrationsprotokoll.');
- setText($('finalSummary'),'Integrationsprotokoll · '+(row.message||row.label));
+ const scope=row.merge?'main bestätigt · nur Nachbereitung':row.scope==='draft'?'Bis Draft-PR':row.scope==='integrate'?'Integration nach Pflichtgates':'';
+ setText(source,['Gebundene Quellenansicht',scope,row.label,'Siehe Integrationsprotokoll.'].filter(Boolean).join(' · '));
+ setText($('finalSummary'),['Integrationsprotokoll',scope,row.message||row.label].filter(Boolean).join(' · '));
+ if(detail&&panel.dataset.halt!==JSON.stringify(detail)){
+  panel.open=true;
+  if(document.activeElement===document.body)$('finalSummary').focus();
+ }
+ panel.dataset.halt=detail?JSON.stringify(detail):'';
  const lines=(row.events||[]).map(([time,message])=>time+'  '+message);
  if(!lines.length)lines.push(row.label);
  if(row.merge)lines.push('Bestätigter Maincommit '+row.merge);
@@ -1279,6 +1676,10 @@ function renderFinal(){
  const link=$('finalPR');link.hidden=!row.pr;
  if(row.pr){link.href='https://github.com/venomenon328/picross/pull/'+row.pr;setText(link,'Produkt-PR #'+row.pr);}
  $('resumeFinal').hidden=!row.resume;
+ $('resumeFinal').textContent=row.resume_category==='mythen-fantasie'?'Fortsetzen · Mythen & Fantasie':'Fortsetzen';
+ $('replaceFinal').hidden=!row.replaceable||!active||!detail||!listing?.remote_confirmed||
+  active.commit!==row.replacement_selection?.work;
+ $('replaceFinal').textContent=intent.replaceFinal===row.job?'Neue Endentscheidung abbrechen':'Schlussauftrag neu erteilen';
 }
 function showFinal(rows){
  // A late pre-completion FINAL response must not reintroduce a completed ID.
@@ -1297,6 +1698,19 @@ $('copyFinal').onclick=async()=>{
  try{await navigator.clipboard.writeText($('finalText').textContent);}
  catch{error('Kopieren fehlgeschlagen. Protokolltext markieren und kopieren.');}
 };
+$('replaceFinal').onclick=()=>{
+ const row=finalRows.find(r=>r.job===selectedId());
+ if(!row?.replaceable||active?.commit!==row.replacement_selection?.work)return;
+ if(intent.replaceFinal===row.job){delete intent.replaceFinal;renderFinal();updatePrompt();return;}
+ const previous=row.replacement_selection;
+ intent.replaceFinal=row.job;intent.action='continue';intent.selection=previous.background;intent.kind='background';
+ intent.findings={...previous.findings};
+ document.querySelectorAll('[data-final-finding]').forEach(group=>group.refreshFinding?.());
+ document.querySelectorAll('[data-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.choice===intent.selection)));
+ if(previous.category_id&&$('finalCategory'))$('finalCategory').value=previous.category_id;
+ if($('approveGerman'))$('approveGerman').checked=false;
+ renderFinal();refreshFinalPreview();updatePrompt();
+};
 $('resumeFinal').onclick=async()=>{
  const job=selectedId();
  try{await finalAction('resume',{job});}catch(exc){error(exc.message);}
@@ -1314,5 +1728,253 @@ async function pollFinal(){
  }catch(exc){error(exc.message);}
  const timer=setTimeout(pollFinal,3000);timer.unref?.();
 }
+// Private copy never enters intent, the production clipboard or the diagnostic log.
+const textInputs = new Map(), textFocus = new Map();
+function textCall(action,key=null,expected=null,view=null,data=null){
+ return request('/api/private-texts',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({action,key,expected,view,data})}).then(r=>r.json());
+}
+function textAction(parent,label,fn,cls){
+ const b=node('button',label,cls);
+ b.type='button';
+ b.onclick=async()=>{
+  b.disabled=true;
+  try{await fn();}
+  catch(e){$('textFeedback').textContent=e.message;$('textFeedback').focus();}
+  finally{b.disabled=false;}
+ };
+ parent.append(b);
+ return b;
+}
+function textTrigger(view){
+ textAction(view,'DE / EN · Texte',()=>openTexts()).id='texts';
+}
+function downloadText(packet){
+ const a=node('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(packet)],{type:'application/json'}));
+ a.download=packet.id+'-'+packet.transfer+'.json';
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function openTextDialog(title){
+ const dialog=$('textDialog');
+ const heading=node('h2',title),bar=node('div',undefined,'dialogbar'),feedback=node('p','','hint');
+ feedback.id='textFeedback';feedback.tabIndex=-1;feedback.setAttribute('role','status');
+ function back(){
+  if(![...dialog.querySelectorAll('[data-reply]')].some(el=>el.value)||confirm('Offene KI-Antwort und Korrektur verwerfen?'))dialog.close();
+ }
+ dialog.oncancel=e=>{e.preventDefault();back();};
+ bar.append(heading);textAction(bar,'Zurück',back);
+ dialog.replaceChildren(bar,feedback);
+ if(!dialog.open)dialog.showModal();
+ return dialog;
+}
+async function textLibrary(){
+ const dialog=openTextDialog('Private Texte · nur in diesem Profil');
+ const {rows}=await textCall('list');
+ dialog.append(node('p','Exportkopien bleiben separat im Downloadordner. Dort nach bestätigtem Eingang selbst löschen.'));
+ if(!rows.length)dialog.append(node('p','Noch keine gespeicherten Texte.'));
+ for(const row of rows){
+  const title=(row.id||'W7 · '+row.key.slice(0,8))+' · '+(row.name||'Ohne Namen');
+  if(row.error)dialog.append(node('p',title+' · Defekt, Original gesperrt.','validation'));
+  else textAction(dialog,title+(row.pending?' · Übergabe offen':''),()=>openTexts(row.key));
+ }
+}
+async function openTexts(archive=null){
+ const epoch=generation, value=archive?null:detail, local=archive?null:draft;
+ const order=archive?null:currentOrder();
+ const view=value?{jid:active.id,snapshot:listing.snapshot,commit:value.commit}:null;
+ const key=archive||local?.id||order?.draft_id;
+ const dialog=openTextDialog('DE / EN · Texte');
+ const feedback=$('textFeedback');
+ const columns=node('div',undefined,'textColumns'), de=node('div'), en=node('div');
+ columns.append(de,en);dialog.append(columns);
+ const record=value?.facts.originals?.record;
+ const name=record?.title||value?.title;
+ const note=value&&$('view').querySelector('.motifNote');
+ if(value){
+  de.append(node('h3','Deutsch · '+value.puzzle_id),node('h2',name),node('p','Kategorie · '+(record?.category_id||'noch offen')));
+  const reveal=record?.selected?.reveal||intent.selection;
+  const asset=value.assets.find(a=>a.id===reveal);
+  if(asset){
+   const image=node('img');image.alt='Abschlussbild · '+reveal;
+   const picture=node('details'),caption=node('summary','Originalbild prüfen · '+reveal);
+   picture.className='textPicture';picture.append(caption,image);picture.open=true;de.append(picture);
+   assetURL(active.id,asset,epoch,controller.signal).then(url=>image.src=url).catch(()=>image.alt='Bild nicht verfügbar');
+  }
+  if(value.facts.state!=='registered'){
+   textAction(de,'Gebundene Namenskorrektur vorbereiten',()=>{
+    const title=prompt('Gewünschter deutscher Name für '+value.puzzle_id,name);
+    if(!title?.trim()||title===name)return;
+    const out=node('textarea');out.readOnly=true;out.rows=5;
+    out.value='Namenskorrektur für '+value.puzzle_id+' auf '+value.commit+' · '+value.record.file+
+     '\nDeutscher Name '+JSON.stringify(name)+' → '+JSON.stringify(title)+
+     '. Aktuelle Bindung prüfen, nur über zulässige Korrektur ändern. Motivtext und Endabnahme danach neu prüfen.';
+    de.append(out);out.focus();out.select();
+   }).disabled=!!(order||pending||remoteFresh===false);
+  }
+  if(note){
+   const slot=node('div');note.replaceWith(slot);de.append(note);
+   const form=note.querySelector('details:has(textarea)');
+   if(form)form.open=true;
+   if(form&&(order||pending||remoteFresh===false||record.state==='registered'))form.inert=true;
+   dialog.onclose=()=>{if(form)form.inert=false;slot.replaceWith(note);dialog.onclose=null;};
+  }else de.append(node('p','Kein gebundener deutscher Redaktionstext.'));
+ }
+ if(!view&&!key){feedback.textContent='Quelle noch nicht bestätigt. Ursprünglichen Vorgang fortsetzen.';return;}
+ let result;
+ try{result=await textCall(view?'find':'open',key,null,view);}
+ catch(error){
+  feedback.textContent='Englisch nicht verfügbar · '+error.message+' Deutsch bleibt unabhängig.';
+  return;
+ }
+ if(!feedback.isConnected||epoch!==generation||!dialog.open)return;
+ const {saved,source,id,mapping}=result;
+ const handle=result.key, expected=saved?.digest||null;
+ const locked=result.locked||!!order||!!saved?.pending||!!(archive&&saved?.id)||!!(value&&(pending||remoteFresh===false));
+ const context=id||saved?.id||handle, input=textInputs.get(context)||textInputs.get(handle);
+ if(locked)feedback.textContent=order?'Gesperrt · zurück zum ursprünglichen Empfang.':saved?.pending?'Übergabe offen · Original geschützt.':'Nur Lesen · zur Bearbeitung den aktuellen Bestand öffnen.';
+ const call=(action,data)=>textCall(action,handle,expected,view,data);
+ const state={texts:{},de:{},ai:{...input?.ai},confirm:null};
+ const fields={},chosen={},dirty=new Set(input?.dirty);
+ const identify=id||saved?.id||'W7 · '+handle.slice(0,8);
+ if(value)de.append(node('p','Arbeitsstand · '+value.commit,'hint'));
+ dialog.querySelector('h2').textContent='DE / EN · '+identify;
+ if(!value)de.append(node('h3',saved?.id?'Deutsch · letzter Quellstand':'Deutsch · privater Entwurf'),node('p','Vom kreativen Briefing getrennt.'));
+ en.append(node('h3','Englisch · optional'),node('p',locked?'Nur Lesen · Original erhalten':saved?'Privat gespeichert · ungeprüft':'Privater Vorschlag · noch nicht gespeichert'));
+ const changed=kind=>{
+  dirty.add(kind);textInputs.set(context,{...state,dirty,expected});
+  feedback.textContent='Ungespeichert · '+[...dirty].join(', ')+' · Nur gespeicherte Texte bleiben nach Neustart erhalten.';
+ };
+ let conflict=false;
+ function box(parent,title,kind,text,disabled,edit){
+  const wrap=node('label',title),el=node('textarea');
+  el.rows=kind==='name'?1:8;el.value=text;el.readOnly=disabled;
+  el.oninput=()=>{edit(el.value);changed(title);};
+  wrap.append(el);parent.append(wrap);return el;
+ }
+ for(const [kind,label] of [['name','Name'],['info','Information']]){
+  const old=saved?.fields[kind];
+  const german=source?.[kind]??input?.de[kind]??old?.de??'';
+  state.de[kind]=german;
+  state.texts[kind]=input?.texts[kind]??old?.text??'';
+  if(!value)box(de,label+' DE',kind,german,locked,t=>state.de[kind]=t);
+  const missing=value&&!german, stale=old?.text&&old.de!==german;
+  const status=missing?'Gesperrt · deutsche Quelle fehlt oder Vorschlag offen':stale?'Veraltet · vergleichen':
+   !state.texts[kind]?'Fehlt · ergänzen':input?'Ungespeichert':(old?.origin==='ai'?'KI':'Handarbeit')+' · ungeprüft';
+  const field=fields[kind]=box(en,label+' EN · '+status,kind,state.texts[kind],locked||missing,t=>{
+   state.texts[kind]=t;delete state.ai[kind];
+  });
+  field.lang='en';
+  if(old)en.append(node('p','Zielbasis · '+(old.base==='unknown'?'unbekannt':old.base?.text||'nachweislich leer'),'hint'));
+  if(stale||mapping||input&&(input.expected!==expected||input.de[kind]!==german)){
+   conflict=true;
+   en.append(node('p','Bisher DE · '+(input?.de[kind]||old?.de||'—')+'\nGespeichert EN · '+(old?.text||'—'),'noteText'));
+   if(input&&!locked&&!missing)textAction(en,'Gespeicherten Wert einsetzen',()=>{field.value=old?.text||'';field.oninput();});
+  }
+  if(locked||!id||missing)continue;
+  if(saved?.id){
+   const line=node('div',undefined,'actions'),wrap=node('label','Zur Übergabe');
+   const pick=chosen[kind]=node('input');pick.type='checkbox';pick.disabled=!old?.text||stale;
+   wrap.prepend(pick);line.append(wrap);en.append(line);
+   textAction(line,'KI-Auftrag · '+label,async()=>{
+    if(stale||dirty.size)throw Error('Zuerst vergleichen und privat speichern.');
+    const job=await call('prompt',{kind});
+    const area=node('div');en.append(area);
+    const out=box(area,'Nur diesen Auftrag kopieren',kind,job.prompt,true);out.rows=4;
+    textAction(area,'Kopieren',()=>navigator.clipboard.writeText(job.prompt));
+    const raw=box(area,'JSON-Antwort',kind,'',false,()=>{});
+    raw.dataset.reply='true';raw.oninput=()=>feedback.textContent='Offene KI-Antwort · nur in diesem Fenster';
+    textAction(area,'Antwort prüfen',async()=>{
+     const {text}=await call('reply',{kind,job:job.job,raw:raw.value});
+     const corrected=box(area,'Vorschlag · ungeprüft',kind,text,false,()=>{});
+     corrected.dataset.reply='true';corrected.oninput=()=>feedback.textContent='Korrektur offen';
+     textAction(area,'Ins Formular übernehmen',()=>{
+      field.value=corrected.value;field.oninput();
+      if(text===field.value)state.ai[kind]=job.job;
+      area.remove();field.focus();
+     });
+    });
+    textAction(area,'Ablehnen',()=>area.remove());
+   });
+  }
+ }
+ if(!locked){
+  if(mapping)en.append(node('p','Zuordnung prüfen · '+handle+' → '+id+' · '+view.commit+' · '+(result.receipt?.request||'Auftragskennung im Briefing'),'noteText'));
+  if(id&&!saved?.id)en.append(node('p','Für einen KI-Auftrag oder Export zuerst am bestätigten Motiv speichern.','hint'));
+  textAction(en,mapping?'Zuordnung und Übertragung bestätigen':'Privat speichern',async()=>{
+   if(en.querySelector('[data-reply]'))throw Error('KI-Antwort zuerst übernehmen oder ablehnen.');
+   if(conflict||Object.keys(state.de).some(k=>saved?.fields[k].text&&saved.fields[k].de!==state.de[k])){
+    if(!confirm('Gezeigte Fassungen verglichen und Übertragung auf '+identify+' bestätigen?'))return;
+    state.confirm=context;
+   }
+   for(const [kind,field] of Object.entries(fields)){
+    for(const input of [field,...(!value?[de.querySelectorAll('textarea')[kind==='name'?0:1]]:[])]){
+     const text=input.value,limit=kind==='name'?128:16384;
+     if(text&&(!text.trim()||[...text].length>limit||kind==='name'&&/[\t\n]/.test(text))){
+      input.setAttribute('aria-invalid','true');input.focus();
+      input.addEventListener('input',()=>input.removeAttribute('aria-invalid'),{once:true});
+      feedback.textContent=(kind==='name'?'Einzeiliger Name':'Information')+' · höchstens '+limit+' Zeichen, nicht nur Leerraum.';
+      return;
+     }
+    }
+   }
+   columns.inert=true;
+   try{
+    const reply=await call('save',state);
+    textInputs.delete(context);textInputs.delete(handle);
+    if(local){local.orderCode=reply.code;saveDrafts();updatePrompt();}
+    dialog.onclose?.();await openTexts(archive);
+   }catch(error){
+    if(error.message.includes('Entwurf geändert')){
+     textInputs.set(context,{...state,dirty,expected});
+     dialog.onclose?.();await openTexts(archive);
+     $('textFeedback').textContent='Parallel geändert. Eingabe und gespeicherten Stand vergleichen.';
+    }else throw error;
+   }finally{columns.inert=false;}
+  },'primary');
+  if(saved?.id)textAction(en,'Auswahl exportieren',async()=>{
+   if(dirty.size||en.querySelector('[data-reply]'))throw Error('Zuerst privat speichern.');
+   const result=await call('export',Object.keys(chosen).filter(k=>chosen[k].checked));
+   downloadText(result.saved.pending);dialog.close();
+  });
+ }
+ if(saved?.pending){
+  const packet=saved.pending;
+  en.append(node('p','Übergabe offen · '+packet.transfer+' · Exportkopien getrennt löschen.'));
+  textAction(en,'Erneut herunterladen',()=>downloadText(packet));
+  for(const [action,label] of [['received','Eingang bestätigen'],['abort','Übergabe abbrechen']]){
+   textAction(en,label,async()=>{
+    if(action==='received'&&prompt('Vollständige PE-Eingangsbestätigung einfügen')!==packet.digest)throw Error('Bestätigung stimmt nicht.');
+    if(action==='abort'&&!confirm('Übergabe abbrechen? Exportkopien separat löschen.'))return;
+    await call(action,packet.digest);dialog.close();
+   });
+  }
+ }else if(archive&&saved){
+  textAction(en,'Privates Original löschen',async()=>{
+   if(input||dirty.size)throw Error('Offene Eingaben zuerst klären und gespeichertes Original neu öffnen.');
+   if(!confirm(identify+' · Beide angezeigten Fassungen endgültig löschen? Exportkopien bleiben separat.'))return;
+   await call('delete',handle);textInputs.delete(context);dialog.close();
+  });
+ }
+ if(input)textAction(en,'Offene Eingabe verwerfen',()=>{
+  if(confirm('Offene Eingabe für '+identify+' verwerfen?')){textInputs.delete(context);textInputs.delete(handle);dialog.close();}
+ });
+ const inputs=[...columns.querySelectorAll('textarea,input,select')];
+ inputs.forEach((element,i)=>element.addEventListener('focusout',()=>{
+  textFocus.set(context,[i,element.selectionStart,element.selectionEnd,element.scrollTop]);
+ }));
+ const [index,start,end,scroll]=textFocus.get(context)||[inputs.indexOf(fields.name)];
+ const target=inputs[index];
+ target?.focus({preventScroll:true});
+ if(target?.selectionStart!=null&&start!=null){target.setSelectionRange(start,end);target.scrollTop=scroll;}
+}
+
+function allowTextSwitch(){
+ const key=detail?.puzzle_id||draft?.id;
+ const items=[...(textInputs.get(key)?.dirty||[])];
+ if(pendingNotes.has(key))items.push('Motivtext DE und Belege');
+ return !items.length||confirm('Ungespeichert · '+items.join(', ')+'. Im Tab behalten und wechseln?');
+}
+if($('privateLibrary'))$('privateLibrary').onclick=()=>textLibrary().catch(e=>error(e.message));
 // Read both local status views before opening a saved selection from Git.
 Promise.all([pollFinal(),pollInbox()]).finally(pollSources);

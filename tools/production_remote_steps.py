@@ -2,8 +2,8 @@
 from copy import deepcopy
 from pathlib import Path
 
-from . import production_git_workspace as ws, publish_git
-from .puzzle_production import authoring_builder, catalog_io as io, catalog_integration, current_authoring as current
+from . import ci_production_plan as plans, production_git_workspace as ws, publish_git
+from .puzzle_production import authoring_builder, categories, catalog_io as io, catalog_integration, current_authoring as current
 from .puzzle_production import current_tools
 from .puzzle_production.authoring_package import require
 from .puzzle_production.contract import digest, exact_keys
@@ -211,10 +211,23 @@ def step4(req, job, root, scratch):
     return {'backgrounds': list(offers)}
 
 
+def complete_category(draft, category):
+    """An explicit missing-category decision leaves the creative selections unchanged."""
+    require(draft['category_id'] is None, 'Category already bound')
+    require(isinstance(category, str) and categories.ID.fullmatch(category), 'Invalid explicit final category')
+    draft['category_id'] = category
+    if 'info' in draft:
+        draft['info']['subject'] = current.notes.subject(draft)
+        draft['info']['generation'] += 1
+    draft['decisions'] = [d for d in draft['decisions'] if d['scope'] not in ('final', 'integration')]
+
+
 def final_decisions(req, job):
     require(job['operation'] == 'production' and job['state'] in
             ('background_review', 'content_ready', 'editorially_approved'), 'Expected a selected raster for finalization')
     draft = deepcopy(job)
+    if 'category_id' in req['input']:
+        complete_category(draft, req['input']['category_id'])
     selection = req['input']['background']
     if selection is not None:
         require(draft['selected']['background'] in (None, selection), 'Changed prior background choice')
@@ -252,18 +265,23 @@ def finalize(req, job, root, scratch):
 
 
 def package(req):
-    if req['format'] == 'pw-remote-v2':
-        from .ci_production_plan import package as production_package
-        return production_package(req['job'])
+    from .production_remote_reader import RECOVERY
+    if req['format'] in ('pw-remote-v2', RECOVERY):
+        return plans.package(req['job'])
     return {'format': 'development-ci-plan/v1', 'issue': f'https://github.com/{req["repository"]}/issues/{req["issue"]}',
             'package': 'Integration-' + req['job'], 'modules': [], 'purpose': 'Gewählte finale Rätseldaten registrieren.',
             'omitted': 'Reine Inhaltsintegration. Adapter und registrierte Lieferung im Produktionslauf geprüft.',
             'test_changes': [], 'core_change': None, 'evidence': {'mode': 'none', 'purpose': None, 'expires': None}}
 
 
-def verify_delivery(product, job, parent, commit, expected):
+def new_plan(root, basis, req):
+    raw = current.encoded(package(req))
+    path = plans.prepare_plan(lambda *args: publish_git.git(root, *args), basis, req['repository'], req['job'], raw)
+    return path, raw
+
+
+def verify_delivery(product, job, parent, commit, expected, *, repository):
     """Compare every committed change with the selected registration transaction."""
-    from . import ci_production_plan as plans
     changes = plans.changed_metadata(parent, commit, root=product)
     require(set(changes) == set(expected), 'Committed product paths differ from registration')
     def read(name, *, old=False, raw=False):
@@ -271,7 +289,8 @@ def verify_delivery(product, job, parent, commit, expected):
         return data if raw else io.json_bytes(data, current.LIMIT * 8)
     for name, checksum in expected.items():
         require(io.checksum(read(name, raw=True)) == checksum, 'Committed delivery bytes differ: ' + name)
-    plans.validate(read(plans.PLAN_PATH), changes, plans.product_branch(job), read)
+    plans.validate(read(plans.product_path(repository, job)), changes, plans.product_branch(job), read,
+                   repository=repository)
 
 
 def reproject(req, data, paths, previous, basis):
@@ -288,16 +307,17 @@ def reproject(req, data, paths, previous, basis):
             'Different qualified completion before reprojection')
     source = GitSource(db)
     parent = ws.git(db, 'show', '-s', '--format=%P', previous)
-    recovery.product_diff(db, job, parent, previous, legacy_request=req if req['format'] == 'pw-remote-v1' else None)
+    recovery.product_diff(db, job, parent, previous, request=req)
     publish_git.git(db, 'fetch', '--no-tags', '--', publish_git.REMOTE, basis)
     ws.git(db, 'merge-base', '--is-ancestor', parent, basis)
     clean = ws.recovery_target(db.parent, db, job, basis)
     result = draft['integration']['result']
     files = catalog_integration.confirmed_registration(clean, source, previous, draft, result)
-    files['.ci/package.json'] = current.encoded(package(req))
+    path, files_raw = new_plan(db, basis, req)
+    files[path] = files_raw
     message = 'Integrate ' + job + '\n\nPW-Remote: ' + digest(req)
     candidate = pw.metadata_commit(db, basis, files, message)
-    recovery.product_diff(db, job, basis, candidate, legacy_request=req if req['format'] == 'pw-remote-v1' else None)
+    recovery.product_diff(db, job, basis, candidate, request=req)
     require(current_delivery.from_source(source, candidate, job) == result, 'Reprojected delivery differs')
     require(ws.git(target, 'rev-parse', 'HEAD') == previous and not ws.changes(target)
             and io.read(data, name, current.LIMIT) == raw, 'Private draft or product changed')
@@ -310,6 +330,8 @@ def reproject(req, data, paths, previous, basis):
 
 def step5(req, request_id, job, root, product, scratch, *, basis=None):
     basis = basis or req['main']
+    plan_path, raw = new_plan(product, basis, req)
+    require(io.read(product, plan_path, current.LIMIT, missing=True) is None, 'Uncommitted package plan exists')
     finalize(req, job, root, scratch)
     name = current.path(req['job'])
     exported = scratch / 'export'
@@ -320,15 +342,11 @@ def step5(req, request_id, job, root, product, scratch, *, basis=None):
     require(registered['status'] == 'registered' and registered['changes'] == plan['changes'],
             'Fresh registration differs from selected plan')
     paths = {r['path'] for r in plan['changes']}
-    plan_path = '.ci/package.json'
     require(all(n.startswith(('game/', 'content/')) and not n.startswith('content/authoring/') for n in paths),
             'Unexpected product path')
-    # The package plan can be sparse-hidden. Compare its tracked version before replacement.
-    io.safe(product, plan_path)
-    existing = io.read(product, plan_path, current.LIMIT, missing=True)
-    if existing is not None:
-        require(existing == publish_git.git(product, 'show', basis + ':' + plan_path), 'Product plan changed')
-    current._atomic(product, plan_path, current.encoded(package(req)))
+    target = io.safe(product, plan_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    authoring_builder.write_new(target, raw)
     paths.add(plan_path)
     ws.git(product, 'add', '--sparse', '--', *sorted(paths))
     staged = publish_git.git(product, 'diff', '--cached', '--no-renames', '--name-only', '-z').split(b'\0')[:-1]
@@ -338,7 +356,7 @@ def step5(req, request_id, job, root, product, scratch, *, basis=None):
     require(ws.git(product, 'show', '-s', '--format=%P', commit) == basis and not ws.changes(product),
             'Committed product differs from the bound worktree')
     if req['format'] == 'pw-remote-v2':
-        expected = {**operation.delivery_hashes, plan_path: io.checksum(current.encoded(package(req)))}
-        verify_delivery(product, req['job'], basis, commit, expected)
+        expected = {**operation.delivery_hashes, plan_path: io.checksum(raw)}
+        verify_delivery(product, req['job'], basis, commit, expected, repository=req['repository'])
     current.complete(root, name, commit, current_input=exported)
     return commit

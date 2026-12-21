@@ -265,8 +265,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-eedd1fe72af54714908d5b5aff34",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-eedd1fe72af54714908d5b5aff34",
+        "image": {
+          "bytes": 928504,
+          "file": "game/art/content/regenwurm_001.png",
+          "sha256": "7e2e4f65553be736d5ceb599d66a63f3f742d1f06feb07d76e4958c0330aa52c"
+        },
+        "name": "Regenwurm",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-eedd1fe72af54714908d5b5aff34",
+      "kind": "fact",
+      "revision": "29b295a33c255c014a3eb4b3d782122e1838bd7ac631d18eaac743598cb9c605",
+      "sources": [
+        {
+          "claim": "Belüftung und Wasseraufnahme des Bodens sowie Laubabbau und Düngung",
+          "locator": "https://www.nabu.de/natur-und-artenwissen/sonstige-tierarten/der-regenwurm",
+          "title": "Der Regenwurm | NABU"
+        }
+      ],
+      "version": "1947fc5f73a0290463e1ee7575c730df3bb2a3882b5dbb4ecedc646cb499145b"
+    },
+    "player": {
+      "id": "pz-eedd1fe72af54714908d5b5aff34",
+      "revision": "29b295a33c255c014a3eb4b3d782122e1838bd7ac631d18eaac743598cb9c605",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-eedd1fe72af54714908d5b5aff34.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Unter einer Wiese arbeitet ein kleiner Tunnelbauer. Auf seinen Wegen durch die Erde lockert der Regenwurm den Boden und schafft Platz für Luft. Auch Regenwasser kann durch die Gänge leichter einsickern. Für den Nachschub an Nährstoffen sorgt der Wurm gleich mit. Er verwertet altes Laub und hinterlässt nährstoffreichen Kot als Dünger.",
+        "variables": []
+      },
+      "version": "1947fc5f73a0290463e1ee7575c730df3bb2a3882b5dbb4ecedc646cb499145b"
+    }
+  },
   "mode": "mono",
   "name": "Regenwurm",
   "reveal": {
@@ -305,5 +349,5 @@
     "image_revision": 1
   },
   "save_slot": "regenwurm_001",
-  "visible": true
+  "visible": false
 }

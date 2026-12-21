@@ -1,0 +1,342 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:38:55Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:38:55Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 933715,
+      "file": "game/art/backgrounds/pz-sorgenpuppe.png",
+      "sha256": "79877599b7eae477ec499405680bfdec2cd1a8e375ae8a44a2d96abfc3cca248"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "haushalt-alltag",
+  "definition": {
+    "bytes": 3601,
+    "file": "game/data/content/pz-sorgenpuppe.json",
+    "sha256": "ed92a2fc4db9c5ca618d4afa963020c3b55cd92ec25bb95c6b637d9aacfc5943"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "fb1aced28e7059352500a5978a9ea948cd1b134e6ccfa9c9f01ce00807b351e8",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          2,
+          123
+        ],
+        "spans": 88,
+        "strong_waves": 0,
+        "wave_count": 6
+      },
+      "reason": null,
+      "result_hash": "0ebd5e82ef7be70b8e75fa6f80c9aa4812ca0be9bc4781e01571c92ce0d6e033",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 87,
+        "cells": 198,
+        "clue_length_histogram": {
+          "1": 33,
+          "2": 49,
+          "3": 17,
+          "4": 10,
+          "5": 5,
+          "6": 1,
+          "7": 3
+        },
+        "colors": 4,
+        "geometric_slack": 120,
+        "height": 18,
+        "mandatory_gaps": 2,
+        "short_blocks": 82,
+        "total_clue_length": 274,
+        "total_clues": 118,
+        "width": 11
+      },
+      "trace_hash": "040ca5c4cc94eb8f176c2793fc656bcfdfbaf7a84b35ba60632b2e94aeab57df"
+    },
+    "logic_binding": {
+      "matrix_hash": "ae43b179c1131fe7f3b374eafbcb72144620e557b3cf8e035dbffd5f47c9f47c"
+    },
+    "rating": {
+      "analysis_result_hash": "0ebd5e82ef7be70b8e75fa6f80c9aa4812ca0be9bc4781e01571c92ce0d6e033",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "f9ed54aa5dac57521d90455c29ef46c5193db92e33fa8498d0a8e3904cfd987c",
+      "result": {
+        "boundary_margin": [
+          2287243,
+          8662480
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            429,
+            1390
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            1,
+            16
+          ],
+          "geometry_workload": [
+            1,
+            19
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            1,
+            82
+          ],
+          "search_peak": [
+            1,
+            82
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            89533,
+            211280
+          ]
+        },
+        "display_score": "0.685960",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            2,
+            123
+          ],
+          "spans": 88,
+          "strong_waves": 0,
+          "wave_count": 6
+        },
+        "near_boundary": false,
+        "score": [
+          5942113,
+          8662480
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.685960",
+            "level": 1,
+            "score": [
+              5942113,
+              8662480
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.635960",
+            "level": 1,
+            "score": [
+              5508989,
+              8662480
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.735960",
+            "level": 1,
+            "score": [
+              6375237,
+              8662480
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.683521",
+            "level": 1,
+            "score": [
+              1184197,
+              1732496
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.688399",
+            "level": 1,
+            "score": [
+              5963241,
+              8662480
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.601207",
+            "level": 1,
+            "score": [
+              1627482,
+              2707025
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.770713",
+            "level": 1,
+            "score": [
+              16690709,
+              21656200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 87,
+          "cells": 198,
+          "clue_length_histogram": {
+            "1": 33,
+            "2": 49,
+            "3": 17,
+            "4": 10,
+            "5": 5,
+            "6": 1,
+            "7": 3
+          },
+          "colors": 4,
+          "geometric_slack": 120,
+          "height": 18,
+          "mandatory_gaps": 2,
+          "short_blocks": 82,
+          "total_clue_length": 274,
+          "total_clues": 118,
+          "width": 11
+        }
+      },
+      "source": {
+        "bytes": 3601,
+        "definition_id": "pz-sorgenpuppe",
+        "engine_logic_hash": "fb1aced28e7059352500a5978a9ea948cd1b134e6ccfa9c9f01ce00807b351e8",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "ed92a2fc4db9c5ca618d4afa963020c3b55cd92ec25bb95c6b637d9aacfc5943"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-sorgenpuppe",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-sorgenpuppe",
+        "image": {
+          "bytes": 1861129,
+          "file": "game/art/content/pz-sorgenpuppe.png",
+          "sha256": "23fdf6613e37933d4c8932d46458f5a38e91f1af05e5d4ac12912273e2f4523e"
+        },
+        "name": "Sorgenpuppe",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-sorgenpuppe",
+      "kind": "fact",
+      "revision": "737e4ec4b795f09e85908afc7322556b87785f18af663014563a2bc61aaca78d",
+      "sources": [
+        {
+          "claim": "Kleine guatemaltekische Sorgenpuppen als traditionelle Glücksbringer; dokumentiertes Material Stoff und Holz; Sorgen erzählen und unter das Kopfkissen legen.",
+          "locator": "https://museumofwitchcraftandmagic.co.uk/object/3633-worry-dolls-belonging-to-julia-pearce/",
+          "title": "Museum of Witchcraft and Magic – 3633: Worry dolls belonging to Julia Pearce"
+        },
+        {
+          "claim": "Aura Lopez berichtet selbst von quitapena, vom Ritual ihrer Großeltern und davon, dass ihre Familie die Puppen gemeinsam herstellt und vom Handwerk lebt.",
+          "locator": "https://festival-marketplace.si.edu/lopez-garcia-family-r27-a10337/",
+          "title": "Smithsonian Folklife Festival Marketplace – Lopez Garcia Family"
+        },
+        {
+          "claim": "Spanische Bezeichnung muñecas quitapenas, winzige farbige Figuren und überlieferter Brauch, sie unter das Kopfkissen zu legen.",
+          "locator": "https://dca.gob.gt/noticias-guatemala-diario-centro-america/pequenas-figuras-alejan-las-preocupaciones-2/",
+          "title": "Marisol Vásquez – Pequeñas figuras alejan las preocupaciones (Diario de Centro América, 21. Juni 2024)"
+        }
+      ],
+      "version": "77dcb7e4bafbbf0b77068dcdf519b76eeb0292f53d4d2605814bd6c9d09e5b32"
+    },
+    "player": {
+      "id": "pz-sorgenpuppe",
+      "revision": "737e4ec4b795f09e85908afc7322556b87785f18af663014563a2bc61aaca78d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-sorgenpuppe.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Sorgenpuppen, auf Spanisch muñecas quitapenas, sind winzige handgefertigte Figuren aus Guatemala, etwa aus Stoff und Holz. Nach einem dort gepflegten Brauch erzählt man ihnen abends seine Ängste und Probleme und legt sie anschließend unter das Kopfkissen. Über Nacht sollen sie die Sorgen übernehmen. Die Kunsthandwerkerin Aura Lopez lernte das Ritual von ihren Großeltern. Inzwischen fertigt ihre Familie solche Puppen gemeinsam und verdient damit ihren Lebensunterhalt.",
+        "variables": []
+      },
+      "version": "77dcb7e4bafbbf0b77068dcdf519b76eeb0292f53d4d2605814bd6c9d09e5b32"
+    }
+  },
+  "mode": "color",
+  "name": "Sorgenpuppe",
+  "reveal": {
+    "asset": {
+      "bytes": 1861129,
+      "file": "game/art/content/pz-sorgenpuppe.png",
+      "sha256": "23fdf6613e37933d4c8932d46458f5a38e91f1af05e5d4ac12912273e2f4523e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16465,
+            "file": "game/art/catalog/pz-sorgenpuppe-ui100.png",
+            "sha256": "0797368de44152dbf3e8390425098ae5fe25fd05516023fe52eb42ec809f0f06"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 24112,
+            "file": "game/art/catalog/pz-sorgenpuppe-ui125.png",
+            "sha256": "102211cea13d3069e87c12be4fa62b7095a3ec9e7b77d01288a086909efb2bc5"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-sorgenpuppe",
+  "visible": true
+}

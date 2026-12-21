@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Picross-Projekts
+changes: Original-PNG unverändert. Separate profilgebundene proportionale HP-W2-Ableitung auf 2304 × 768, keine Kompositionsänderung.
+source: Native ChatGPT-Bildgenerierung am 20.12.2026 auf Grundlage des beauftragten Kontextbriefings zur freigegebenen Sorgenpuppe.
+usage_basis: Eigener beauftragter Output; Rechte am Output im Verhältnis zu OpenAI nach dessen Europe Terms of Use, Abschnitt Content (https://openai.com/policies/eu-terms-of-use/).

@@ -250,8 +250,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-koettbullar",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-koettbullar",
+        "image": {
+          "bytes": 2130327,
+          "file": "game/art/content/pz-koettbullar.png",
+          "sha256": "14e8023881078a982760bfb0316f3afce728ca419a47b1bcdb7ff4754e3bf37e"
+        },
+        "name": "Köttbullar",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-koettbullar",
+      "kind": "fact",
+      "revision": "7a104083504d579a9cda1b782e46828c97b4e46b8509e1df7f4ae16fb3802427",
+      "sources": [
+        {
+          "claim": "Fleischbällchen mit Kartoffelpüree, Rahmsauce und Preiselbeeren",
+          "locator": "https://www.ikea.com/th/en/files/pdf/6a/6b/6a6b0442/th_meatballs_en.pdf#page=1",
+          "title": "IKEA – Recipe card, KÖTTBULLAR meatballs"
+        },
+        {
+          "claim": "Schwedisches Alltags- und Festessen",
+          "locator": "https://visitsweden.com/what-to-do/food-drink/swedish-kitchen/local-legends/?what_to_do=4245",
+          "title": "Local legends: Swedish food classics to try | Visit Sweden"
+        }
+      ],
+      "version": "4e5207c48d9ee1a379e11b8e2558bc2d047c921e063926bc125c1643a553850a"
+    },
+    "player": {
+      "id": "pz-koettbullar",
+      "revision": "7a104083504d579a9cda1b782e46828c97b4e46b8509e1df7f4ae16fb3802427",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-koettbullar.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf einen Teller Köttbullar gehört für viele ein Klecks Preiselbeerkonfitüre. Die kleinen schwedischen Fleischbällchen bekommen damit einen süßlichen Begleiter, der zwischen Kartoffelpüree und Rahmsauce fast wie ein verirrter Nachtisch aussieht. Die Kombination passt zu ganz unterschiedlichen Gelegenheiten. In Schweden gibt es die Bällchen in der Alltagsküche ebenso wie bei traditionellen Festessen.",
+        "variables": []
+      },
+      "version": "4e5207c48d9ee1a379e11b8e2558bc2d047c921e063926bc125c1643a553850a"
+    }
+  },
   "mode": "color",
   "name": "Köttbullar",
   "reveal": {

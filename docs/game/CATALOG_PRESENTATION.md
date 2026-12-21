@@ -67,11 +67,21 @@ Resize und UI100→125→100 messen neu.
 ## K-A · Kombinierbare Sitzungsfilter (#485)
 
 Der Katalog führt einen gemeinsamen
-angewendeten Sitzungszustand: Kategorie, Status (Alle/Noch offen/Neu/Begonnen/Gelöst),
+angewendeten Sitzungszustand: Kategorie, Status (Alle/Noch offen/Neu/Begonnen/Gelöst/Sterne verbessern),
 Modus (Alle/Monochrom/Farbe), optionale inklusive Schwierigkeit von/bis L1–L5 und
 optionale maximale Breite/Höhe von je 1–99 Zellen. Alle Achsen gelten gemeinsam mit UND für den
 vollständigen sichtbaren validierten Bestand. Danach folgen das unveränderte
 Sortierpaar, 24er-Seiten und die unveränderte 12/12-Zuordnung mit KL-Raster.
+
+**Sterne verbessern** (#1169, KAT-STERNE-A) belegt nur die Statusachse.
+Für einen gültigen Entwurf und die angewendete Auswahl ermittelt dieselbe
+lesende Funktion alle Treffer im übergebenen Bestand des aktiven Profils und
+Fortschrittsraums. Sie erzeugt keine Karten und lädt keine Bilder. Maßgeblich
+sind ausschließlich gültige Beststerne von genau 1 oder 2, auch nach
+Wiederherstellung. Ein Altabschluss ohne Wertung und drei Beststerne trotz
+schwächerer Wiederholung bleiben außen vor. Bei Rückkehr bleibt ein Blatt
+nach 1 → 2 enthalten, nach 2 → 3 entfällt es samt etwaiger Auswahl-ID.
+Trefferzahl und Seite folgen dem neuen Bestand.
 
 Status verwendet dieselbe geprüfte Session und Ableitung wie KE-D04.
 Ungültige Saves zählen zu keinem spezifischen Status, auch nicht Noch offen.
@@ -118,6 +128,31 @@ im Filterpanel.
 Trefferzahl, leerer Trefferbestand, gültiger leerer Katalog und Ladefehler sind
 unterscheidbar. Ein neuer Prozess startet ohne Filter, bei Alle/Seite 1/oben.
 Es gibt keine Filterpersistenz oder zusätzliche Einstellungsoption.
+
+### KAT-VORSCHAU-A · Filter preview (#1170)
+
+Opening the panel copies the applied selection, including the external category.
+Show the draft total above the fixed action row. Update it on every edit after
+adjusting the opposite difficulty limit. Use the same validation and matching
+IDs as Apply, once per accessible session before sorting and pagination.
+An invalid slot still counts under All when its metadata matches. Never consult
+unavailable sheets, load pictures, build cards or write data for this preview.
+
+For a valid zero in a nonempty catalogue, try clearing each active criterion
+independently. Category, status, mode, both difficulty endpoints together,
+width and height each have their own action. Offer only positive alternatives
+with the resulting total. Choosing one edits just that criterion, removes stale
+offers and shows “Alle Kategorien” in the panel if the category was cleared.
+Keep offers and validation messages in the scrolling area and the three equal
+actions and count in view. Localize counts, actions and accessible names together.
+
+Invalid input replaces the count and offers with a correction message and
+blocks Apply. Empty stock has its own message. A load failure disables filtering.
+Apply accepts a valid zero and commits all fields together. Closing, cancelling
+or replacing the supplied sessions discards the draft. Preview, cancellation
+and identical application preserve cards, selection, page, both scroll positions
+and sort order. The catalogue button counts applied filters only. Reset still
+clears all criteria immediately.
 
 ## KL-D01 · Responsives Katalograster (#523)
 
@@ -190,17 +225,17 @@ haben innerhalb derselben Konfiguration identische Maße:
 1. Links liegt ein fester proportionaler Bildraum mit 112×UI Höhe und im
    seitlichen Layout 112×UI Breite: Fragezeichen, eigene Füllminiatur,
    verdientes Reveal oder scrollbare Diagnose mit separater Reparaturaktion.
-2. Rechts stehen Überschrift, reservierte bis zu zweizeilige Kategorie und
-   ausgeschriebener Status mit dem bisherigen Symbol. Neu/Begonnen tragen
-   die neutrale Bakso-Überschrift **Blatt NN**; nach gültigem Abschluss steht
-   dort der Motivtitel und neben **Gelöst** zusätzlich **· Blatt NN**.
-   Titel nutzen höchstens zwei feste Zeilen. Ganze Wörter haben Vorrang.
-   Passt ein Wort allein nicht, darf es an einer belegten deutschen Trennstelle
-   mit sichtbarem Bindestrich auf die nächste Zeile wechseln. Bei Überlänge
-   greifen die drei Bakso-Punkte. Der erlaubte Originaltitel bleibt vollständig
-   als zugänglicher Name erhalten. Die [lokale Wortliste](CATALOG_HYPHENATION.md)
-   liefert Trennstellen nur für exakt passende Wortformen.
-   Der obere rechte Resetplatz bleibt auch bei verborgenem Reset reserviert.
+2. The right side contains the title, category block of up to two reserved
+   lines, and written status with its existing symbol. Neu/Begonnen without
+   an earned best use the neutral Bakso title **Blatt NN**. A valid completion
+   or earned best replaces that placeholder with the motif title, including in
+   a new or begun replay. The status keeps the actual attempt state.
+   Titles use at most two fixed lines and prefer whole words. A word that
+   cannot fit alone may break at an evidenced German hyphenation point with a
+   visible hyphen; overflow uses the three Bakso dots. The full permitted
+   original title remains accessible. The [local word list](CATALOG_HYPHENATION.md)
+   supplies breaks only for exact matching word forms. The upper-right reset
+   area stays reserved even when reset is hidden.
 3. Die Kategorie bleibt auch bei Kategorienfilter sichtbar, an einer festen
    oberen Grundlinie innerhalb ihrer zwei reservierten Zeilen.
 4. Unten läuft genau ein passiver Papierstreifen über die innere Kartenbreite,
@@ -390,30 +425,32 @@ KE-D04/D05.
 
 ## KE-D04 · Status und Vorschau
 
-| Gültiger Spielzustand | Anzeige | Bildraum |
+| Valid progress | Display | Image area |
 | --- | --- | --- |
-| Neu | Offener Kreis, neutral, „Neu“ | Gemeinsames gezeichnetes Fragezeichen |
-| Begonnen | Stift, gedecktes Ocker, „Begonnen“ | Ausschließlich eigene Füllzellen |
-| Abgeschlossen | Gezeichneter Haken, gedecktes Grün, „Gelöst“ | Verdientes farbiges Reveal |
+| New, before the first valid completion | Open circle, neutral, "Neu" | Shared drawn question mark |
+| Begun, before the first valid completion | Pencil, muted ochre, "Begonnen" | Own filled cells only |
+| Completed | Drawn check mark, muted green, "Gelöst" | Earned color reveal |
 
-Symbol und Text erscheinen gemeinsam linksbündig im festen Textblock neben
-beziehungsweise über dem Bild. Bei Gelöst ergänzt „· Blatt NN“ die Motivüberschrift;
-sonst führt die neutrale Überschrift die Blattkennung. Farbe allein trägt keine Bedeutung. „Gelöst“ ist Katalog-Anzeigetext; interne Statuswerte bleiben unverändert.
-Statusermittlung: gültiger Abschluss
-hat Vorrang; vorhandene History einschließlich Redo oder nicht unbekannte
-Zellwerte bedeuten Begonnen, sonst Neu.
+A replay retains the earned motif title and reveal under
+[Attempts and best performance](#versuche-und-bestleistung); its current
+Neu/Begonnen symbol and text remain accurate. Symbol and text are left-aligned
+in the fixed text block beside or above the image. The sheet number appears
+only as the neutral title while the motif is still hidden. Color never carries
+meaning alone. "Gelöst" is display text; internal
+status values are unchanged. A valid current completion has priority; otherwise
+history including redo or any non-unknown cells means Begonnen, then Neu.
 
-Das Fragezeichen ist eine eigene Zeichnung in warmem Graphit mit leicht
-unregelmäßiger Kontur und dezenter Bleistiftschraffur, kein Zeichen einer normalen
-Schrift. Es steht mit großzügigem Freiraum direkt auf dem warmen Kartenpapier
-und nimmt ungefähr die halbe Bildhöhe ein. Es bleibt statisch und identisch für alle neuen Rätsel,
-ohne Leuchten, Pulsieren, Schattenmotiv oder andere Lösungshinweise.
+The question mark is a dedicated drawing in warm graphite, with a slightly
+irregular contour and subtle pencil hatching, not a font character. It sits
+directly on the warm card paper with generous surrounding space, at about half
+the image height. It is static and identical for all eligible new puzzles,
+without glow, pulsing, motif shadows or other solution clues.
 
-Begonnene Vorschauen zeigen auch falsche eigene Füllungen unverändert. X und
-unbekannte Zellen bleiben neutral. Ein begonnener Stand ohne Füllzellen, etwa nur
-X oder nach Undo mit verbleibender History/Redo, zeigt eine leere Füllminiatur
-und ausdrücklich kein Fragezeichen. Motivname und Reveal bleiben vor gültigem
-Abschluss verborgen; kein vorzeitiges Laden des Reveals für den Platzhalter.
+Before the first valid completion, begun previews show even incorrect own
+fills unchanged; X and unknown cells stay neutral. A begun attempt without
+fills (only X, or undo with remaining history/redo) shows an empty filled-cell
+preview, never the question mark. The motif title and reveal stay hidden until
+earned; the placeholder does not preload the reveal.
 
 ## KE-D05 · Fehler, Bedienung und Tooltips
 
@@ -491,9 +528,115 @@ Gelöstzeile. Beide verwenden dieselbe Schrift und Größe. Der Status bleibt
 auch bei leerem oder fehlerhaftem Katalog sichtbar. Position und Höhenbudget
 folgen [BOOK_INTEGRATION](BOOK_INTEGRATION.md).
 
+## I18N-KAT-A · Kartenstatus und Filter
+
+Die geprüfte Session und der Slot liefern Versuch, Freigabe, Beststerne,
+Sperre und Reparatur unabhängig vom gewählten Filter. Ein Abschluss hat
+Vorrang vor Eingaben. Auch ein einzelnes X oder nur noch Redo zählt als
+begonnen. Ein gültiger Abschluss ohne Sternnachweis gibt das Motiv frei,
+aber keine Sterne. Der Zähler zählt jede freigegebene Treffer-ID einmal.
+
+„Alle“ enthält jede Zeile, sofern die übrigen Filter passen. Die letzte
+Spalte nennt die weiteren Filter. Ein Sternchen kennzeichnet die Bedingung
+von genau einem oder zwei Beststernen. Die Wortlaute sind deutsche
+Anzeigevorgaben.
+
+| Versuch oder Slot | Karte | Öffnungsaktion | Weitere Filter |
+| --- | --- | --- | --- |
+| Erstversuch ohne Eingabe | Neu | Spielen | Noch offen, Neu |
+| Erstversuch mit Eingabe oder Redo | Begonnen | Fortsetzen | Noch offen, Begonnen |
+| Abgeschlossen | Gelöst | Ansehen | Gelöst, Sterne verbessern\* |
+| Frische Wiederholung | Neu | Spielen | Gelöst, Sterne verbessern\* |
+| Bearbeitete Wiederholung | Begonnen | Fortsetzen | Begonnen, Gelöst, Sterne verbessern\* |
+| Ungültig, auch mit scheinbarer Bestleistung | Ungültig | Öffnen gesperrt | keine |
+
+Eine Diagnose belegt die Bildfläche zuerst. Übernahme eines rekonstruierten
+Stands, Erneuerung eines defekten Backups und Speicherfehler lassen den
+gültigen Versuch und seine Freigabe bestehen. Sie erlauben wie eine Sperre
+den Reset auch bei einem leeren Versuch. Eine Bestleistung allein tut das
+nicht. Bei Sperre bleiben Name, Bild und Sterne auch zugänglich verborgen.
+
+Statuszeichen, Filterwerte und Aktionen verwenden stabile Kennungen.
+Die sechste Option `improve` folgt auf „Gelöst“ und heißt auf Englisch
+„Improve stars“. Sie hat kein eigenes Kartenzeichen. Ein Sprachwechsel
+erhält Entwurf und Auswahl. Filtern und Öffnen erhalten den Versuch mit
+Verlauf und Hilfen. Erst der bestätigte Neustart beginnt eine Wiederholung.
+[Die Katalogtexte](../../game/ui/catalog_text.gd) liefern Beschriftungen,
+zugängliche Aktionsangaben und Messwerte mit deutschem Rückfall. Die kurze
+Blattangabe verwendet dieselbe mindestens zweistellige Registry-Nummer wie
+der neutrale Langtitel. Weder Titeltext noch Sortierung oder Seite bestimmen
+die Identität.
+
+## Live catalog language
+
+The [player](../../game/ui/main.gd) applies the [active language](PROTOTYPE_P1.md#player-language-preference)
+before building the catalog and once per actual change, including an unsaved
+choice. Reselection and storage confirmation leave the controls alone. Windows
+and web use the [bundled English resources](../tools/I18N_MODEL.md#bundled-text)
+on first use and whenever the active choice is English.
+
+Load catalog messages, category names and [motif names](../tools/I18N_MODEL.md#offline-previews)
+independently. Replace all three maps on every change. An invalid UTF-8/JSON envelope,
+duplicate key, wrong format or foreign locale discards that source. A missing,
+blank, mistyped or malformed entry falls back individually to German. Require
+each named variable once per form. Select `one` for 1, `other` otherwise in
+German and English. Treat substituted text and category names as literals.
+
+Catalog-owned navigation, counts, filters, validation, sorting, page labels,
+empty states, card metadata, status, ratings, recovery, tooltips and accessible
+names use the same local vocabulary. Resolve details before building accessible
+names. Keep diagnostic causes internally. Show localized load, save, locked slot,
+backup and preference messages without raw paths or external error text.
+Resolve motif names only for earned, unlocked cards, including replays.
+On creation and refresh, reflow the current full title and update its
+accessible labels together. Keep the caption free of tooltips, even when
+shortened. Never use names for searching, ordering or resume.
+
+Illustrated headings, account, recent panel, cross-view dialogs and
+other views have separate owners. Use the active language on both pages for the shared
+save retry button. [PlayText](../../game/ui/play_text.gd) also supplies the resume
+caption, accessible description, marker feedback and separate marker retry.
+Recompute the neutral heading from the registry number (at least two digits)
+and grid dimensions, even when ID and cells are unchanged. Keep only the
+player's own marks in the preview.
+
+Update both open and closed choices, including popup tooltips at unchanged size.
+Measure both card layouts with the effective names, sheet labels, status and
+difficulty text. Keep the draft, raw inputs, focus, validation state, applied
+filters, hit membership, selection ID and sort pair. After
+[category reordering](CATALOG_SORTING.md#ku-b-d02--reihenfolge-seiten-und-identität),
+follow the focused card or its action, then the selected ID if previously on
+this spread. Otherwise keep the page. Clamp both offsets independently and
+reveal the focused control. Invalidate older deferred restores and prepared
+spreads. Refresh hidden destinations before capture, including returns from
+settings. Never retarget an outstanding confirmation or write a sort preference
+on language change.
+
 ## Versuche und Bestleistung
 
-Ein beendeter Versuch öffnet die Abschlussansicht, eine Wiederholung das aktuelle
-Raster. Der Filter Gelöst berücksichtigt die dauerhafte Bestleistung. Begonnen
-berücksichtigt den bearbeiteten laufenden Versuch. Eine begonnene Wiederholung
-erscheint in beiden Filtern. Motiv und Bestleistung bleiben auf der Karte sichtbar.
+A completed attempt opens the completion view; a replay opens the current grid.
+The Gelöst filter includes the lasting best performance; Begonnen includes the
+edited current attempt. A begun replay appears in both filters. Its earned
+motif name, reveal and best performance remain visible.
+
+Approved display target:
+[STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
+Show a positive, validated best rating as small
+[HZ-D05-S stars](HAND_DRAWN_UI.md#hz-d05-s--performance-stars) directly to the
+right of "Gelöst", or to the right of "Neu" or "Begonnen" for a replay. Use
+the existing status-line space previously occupied by the sheet number.
+The category keeps its own two-line block. Preserve the sheet identity and
+the best value in accessible text.
+
+Read normalized performance from the existing model. Never-solved entries,
+missing rating evidence and invalid/error progress do not acquire a rating
+display, including a row of three empty stars. Valid older saves use their
+validated values; no new scoring, inference or migration belongs here.
+
+Stars fit inside the existing fixed text block in both card arrangements.
+At the same viewport and UI scale, adding them must not change outer card or
+wrapper width/height, column capacity, the side/stacked fit boundary, image area
+or hit targets. No extra block height, clipped category/status, smaller
+existing text/image or increased minimum card width is allowed to make space.
+Check all three rating values and replay statuses at UI100/UI125 and on both
+sides of the narrow layout boundary.

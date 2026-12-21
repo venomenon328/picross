@@ -262,8 +262,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-22969714393847e697e8169a8b688efd",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-22969714393847e697e8169a8b688efd",
+        "image": {
+          "bytes": 1660480,
+          "file": "game/art/content/klauenhammer_001.png",
+          "sha256": "925da2e259f1f7eb9f697747d7926b9e3c0e1e63d12ed7cd46c3832588f80568"
+        },
+        "name": "Klauenhammer",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-22969714393847e697e8169a8b688efd",
+      "kind": "fact",
+      "revision": "347a34abb25d6134ce781db8d8e6603e28d47c8b3e0557746364f2b661c8f19b",
+      "sources": [
+        {
+          "claim": "Klauenhammer als Hebel mit Kraft am Stiel und Drehpunkt am Kopf",
+          "locator": "https://www.cewd.org/documents/gie-math/Full-StudentGuide.pdf#page=140",
+          "title": "Center for Energy Workforce Development – Student Guide, Lever, S. 140"
+        }
+      ],
+      "version": "f046fc3a0449ee239571655de2b438feeff59b64453be3106c55761ab09b839a"
+    },
+    "player": {
+      "id": "pz-22969714393847e697e8169a8b688efd",
+      "revision": "347a34abb25d6134ce781db8d8e6603e28d47c8b3e0557746364f2b661c8f19b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-22969714393847e697e8169a8b688efd.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Einen schief eingeschlagenen Nagel bekommt man mit demselben Werkzeug wieder heraus, mit dem man ihn ins Holz getrieben hat. Dazu dreht man den Klauenhammer um und schiebt die gespaltene Klaue unter den Nagelkopf. Beim Ziehen am langen Stiel rollt der gewölbte Hammerkopf auf dem Holz ab. So wird der Hammer zum Hebel.",
+        "variables": []
+      },
+      "version": "f046fc3a0449ee239571655de2b438feeff59b64453be3106c55761ab09b839a"
+    }
+  },
   "mode": "mono",
   "name": "Klauenhammer",
   "reveal": {
@@ -302,5 +346,5 @@
     "image_revision": 1
   },
   "save_slot": "klauenhammer_001",
-  "visible": true
+  "visible": false
 }

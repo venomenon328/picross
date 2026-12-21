@@ -20,13 +20,13 @@
   },
   "category_id": "gerichte-herzhaftes",
   "definition": {
-    "bytes": 10232,
+    "bytes": 12803,
     "file": "game/data/content/balut.json",
-    "sha256": "0ec164f4064fe4a82e60ee35c63fd63a1368952b1cffcc016a7b37e648bb340b"
+    "sha256": "6682100f3812730a417cb28dfc1726ed465bb65c9a3b38bb138a50bad9d41c5c"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "b27aa6a677ae7a4d34fdf43c4785d8658a59317cfcb75cc6e8c653111e2ccf8e",
+      "analysis_hash": "5b0283dcf6ea9f7d75e459788f63de790d739afe36e14a740a96bfb134e377ed",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,82 +35,80 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          70941,
-          831152
+          44405,
+          110208
         ],
-        "spans": 412,
+        "spans": 452,
         "strong_waves": 0,
-        "wave_count": 11
+        "wave_count": 22
       },
       "reason": null,
-      "result_hash": "49df7bc5b5e19f2b452ac7fb991f5dc0f06da6e371f5b23975d2e024a26eaa9d",
+      "result_hash": "a5b267de3ce1283ef2d33de8f91a5e6397f0780fe314fe3abd95429ef7a98da0",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 251,
+        "adjacent_color_changes": 363,
         "cells": 1116,
         "clue_length_histogram": {
-          "1": 58,
-          "10": 14,
-          "11": 11,
-          "12": 8,
-          "13": 5,
+          "1": 108,
+          "10": 11,
+          "11": 9,
+          "12": 11,
+          "13": 9,
           "14": 4,
-          "15": 2,
-          "16": 2,
-          "17": 2,
-          "19": 3,
-          "2": 50,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "19": 1,
+          "2": 131,
           "21": 1,
-          "22": 1,
-          "24": 1,
-          "25": 1,
-          "27": 1,
-          "3": 53,
-          "4": 26,
-          "5": 24,
-          "6": 15,
-          "7": 11,
+          "23": 1,
+          "3": 50,
+          "4": 30,
+          "5": 22,
+          "6": 12,
+          "7": 7,
           "8": 9,
-          "9": 16
+          "9": 10
         },
         "colors": 4,
-        "geometric_slack": 558,
+        "geometric_slack": 556,
         "height": 36,
         "mandatory_gaps": 0,
-        "short_blocks": 108,
-        "total_clue_length": 1674,
-        "total_clues": 318,
+        "short_blocks": 239,
+        "total_clue_length": 1676,
+        "total_clues": 430,
         "width": 31
       },
-      "trace_hash": "1e64ab2da3ed0bb2c62d521e7381c95f5b4cfe4853c1fbead45d80d14af06d1e"
+      "trace_hash": "e98f12b6b8c4e35b2382bc07046d84f17002aaa784b7bb19341b3f8aba035694"
     },
     "logic_binding": {
-      "matrix_hash": "6ea708c493a928c422c395564538f415a842ba771d6f5ffa70c909d1975809c0"
+      "matrix_hash": "21eaf71cc14d7c6f094544a89d559a777e8b24cb89d2b832754b200946743583"
     },
     "rating": {
-      "analysis_result_hash": "49df7bc5b5e19f2b452ac7fb991f5dc0f06da6e371f5b23975d2e024a26eaa9d",
+      "analysis_result_hash": "a5b267de3ce1283ef2d33de8f91a5e6397f0780fe314fe3abd95429ef7a98da0",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "7098d633a5b5dd9315669f3a4a304a5c31a8ce6ae956ab761f249c62e60705ab",
+      "rating_hash": "807c1d126d67794b010d273a10c812d87b8ce40a52dff0f1550bcd6b91862fe1",
       "result": {
         "boundary_margin": [
-          430554519279,
-          1505731586240
+          14724353705,
+          62430480896
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            1529,
-            2390
+            429,
+            590
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            47,
-            410
+            78,
+            665
           ],
           "geometry_workload": [
             127,
@@ -121,12 +119,12 @@
             1
           ],
           "search": [
-            212823,
-            3324608
+            44405,
+            146944
           ],
           "search_peak": [
-            212823,
-            3324608
+            44405,
+            146944
           ],
           "search_recurrence": [
             0,
@@ -137,11 +135,11 @@
             4
           ],
           "workload": [
-            34238803,
-            37138210
+            15047882,
+            14870065
           ]
         },
-        "display_score": "1.235944",
+        "display_score": "1.564148",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 2,
@@ -152,73 +150,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            70941,
-            831152
+            44405,
+            110208
           ],
-          "spans": 412,
+          "spans": 452,
           "strong_waves": 0,
-          "wave_count": 11
+          "wave_count": 22
         },
         "near_boundary": false,
         "score": [
-          1860999526207,
-          1505731586240
+          488252559539,
+          312152404480
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.235944",
+            "display_score": "1.564148",
             "level": 2,
             "score": [
-              1860999526207,
-              1505731586240
+              488252559539,
+              312152404480
             ]
           },
           "demand_minus20": {
-            "display_score": "1.185944",
+            "display_score": "1.514148",
             "level": 2,
             "score": [
-              357142589379,
-              301146317248
+              94528987863,
+              62430480896
             ]
           },
           "demand_plus20": {
-            "display_score": "1.285944",
+            "display_score": "1.614148",
             "level": 2,
             "score": [
-              1936286105519,
-              1505731586240
+              503860179763,
+              312152404480
             ]
           },
           "search_minus20": {
-            "display_score": "1.223141",
+            "display_score": "1.503710",
             "level": 2,
             "score": [
-              460430451511,
-              376432896560
+              117346673911,
+              78038101120
             ]
           },
           "search_plus20": {
-            "display_score": "1.248747",
+            "display_score": "1.624586",
             "level": 2,
             "score": [
-              188027724637,
-              150573158624
+              36222744531,
+              22296600320
             ]
           },
           "workload_minus20": {
-            "display_score": "1.051558",
+            "display_score": "1.361756",
             "level": 2,
             "score": [
-              7916819602203,
-              7528657931200
+              2125377658751,
+              1560762022400
             ]
           },
           "workload_plus20": {
-            "display_score": "1.420330",
+            "display_score": "1.766540",
             "level": 2,
             "score": [
-              10693175659867,
-              7528657931200
+              2757147936639,
+              1560762022400
             ]
           }
         },
@@ -227,57 +225,104 @@
           2
         ],
         "structure": {
-          "adjacent_color_changes": 251,
+          "adjacent_color_changes": 363,
           "cells": 1116,
           "clue_length_histogram": {
-            "1": 58,
-            "10": 14,
-            "11": 11,
-            "12": 8,
-            "13": 5,
+            "1": 108,
+            "10": 11,
+            "11": 9,
+            "12": 11,
+            "13": 9,
             "14": 4,
-            "15": 2,
-            "16": 2,
-            "17": 2,
-            "19": 3,
-            "2": 50,
+            "15": 1,
+            "16": 1,
+            "17": 1,
+            "18": 1,
+            "19": 1,
+            "2": 131,
             "21": 1,
-            "22": 1,
-            "24": 1,
-            "25": 1,
-            "27": 1,
-            "3": 53,
-            "4": 26,
-            "5": 24,
-            "6": 15,
-            "7": 11,
+            "23": 1,
+            "3": 50,
+            "4": 30,
+            "5": 22,
+            "6": 12,
+            "7": 7,
             "8": 9,
-            "9": 16
+            "9": 10
           },
           "colors": 4,
-          "geometric_slack": 558,
+          "geometric_slack": 556,
           "height": 36,
           "mandatory_gaps": 0,
-          "short_blocks": 108,
-          "total_clue_length": 1674,
-          "total_clues": 318,
+          "short_blocks": 239,
+          "total_clue_length": 1676,
+          "total_clues": 430,
           "width": 31
         }
       },
       "source": {
-        "bytes": 10232,
+        "bytes": 12803,
         "definition_id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
-        "engine_logic_hash": "b27aa6a677ae7a4d34fdf43c4785d8658a59317cfcb75cc6e8c653111e2ccf8e",
+        "engine_logic_hash": "5b0283dcf6ea9f7d75e459788f63de790d739afe36e14a740a96bfb134e377ed",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "0ec164f4064fe4a82e60ee35c63fd63a1368952b1cffcc016a7b37e648bb340b"
+        "runtime_revision": 3,
+        "sha256": "6682100f3812730a417cb28dfc1726ed465bb65c9a3b38bb138a50bad9d41c5c"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+        "image": {
+          "bytes": 2035886,
+          "file": "game/art/content/balut.png",
+          "sha256": "f157ea64818caf859ad50cbf5ede92e0c7091f1f57ab1c7f1f7dbdb108025669"
+        },
+        "name": "Balut",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+      "kind": "fact",
+      "revision": "4d3e0c9960ac9700dbdc92d0ae87c1b464f3c3fd1a2a48caf7cf0e1e86764944",
+      "sources": [
+        {
+          "claim": "Philippinische Spezialität und typische Brutdauer",
+          "locator": "https://journalofethnicfoods.biomedcentral.com/articles/10.1186/s42779-019-0020-8",
+          "title": "The authentic balut: history, culture, and economy of a Philippine food icon"
+        },
+        {
+          "claim": "Gekochtes Ei, Embryo, abendlicher Straßenverkauf und Ruf",
+          "locator": "https://www.atlasobscura.com/foods/balut",
+          "title": "In Manila, Fertilized Duck Eggs Are Savory Snacks"
+        }
+      ],
+      "version": "0d9b19f21ab3fab0ee4b3c7c6b9d8a83c17cb1f4f4b2a9febd56659ed65acaac"
+    },
+    "player": {
+      "id": "pz-0e0cbecdf3204063b6d008ab7ce92141",
+      "revision": "4d3e0c9960ac9700dbdc92d0ae87c1b464f3c3fd1a2a48caf7cf0e1e86764944",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-0e0cbecdf3204063b6d008ab7ce92141.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "„Baluuuut!“ Wenn auf den Philippinen der Abend anbricht, kündigen manche Straßenverkäufer mit diesem lang gezogenen Ruf einen warmen Imbiss an. Balut ist ein befruchtetes Entenei, das häufig etwa 18 Tage lang bebrütet und anschließend gekocht wird. Wer die Schale öffnet, findet darin neben dem Dotter auch den Embryo einer kleinen Ente.",
+        "variables": []
+      },
+      "version": "0d9b19f21ab3fab0ee4b3c7c6b9d8a83c17cb1f4f4b2a9febd56659ed65acaac"
+    }
+  },
   "mode": "color",
   "name": "Balut",
   "reveal": {

@@ -250,8 +250,57 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-obwarzanek",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-obwarzanek",
+        "image": {
+          "bytes": 2407349,
+          "file": "game/art/content/pz-obwarzanek.png",
+          "sha256": "474b86da82abd30e6d7733d59e5a722f8263dd6015bc594a3c1e6113a820f5fd"
+        },
+        "name": "Obwarzanek",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-obwarzanek",
+      "kind": "fact",
+      "revision": "c0b8c331d249e4dfdb07e5ca746e2d0d7be252103483f8c1c727492c599aba5d",
+      "sources": [
+        {
+          "claim": "Handgeformte Teigstränge und verschiedene Bestreuungen beim Krakauer Gebäck",
+          "locator": "https://www.gov.pl/web/rolnictwo/obwarzanek-krakowski",
+          "title": "Obwarzanek krakowski - Ministerstwo Rolnictwa i Rozwoju Wsi - Portal Gov.pl"
+        },
+        {
+          "claim": "Vorkochen der Teigstränge",
+          "locator": "https://culture.pl/en/article/9-best-polish-drunk-foods",
+          "title": "9 Best Polish Drunk Foods | Article | Culture.pl"
+        }
+      ],
+      "version": "61621a065b9e74e261cac7ac393630e414e0aa2f1ecccf85a988d04f4c5ae8d4"
+    },
+    "player": {
+      "id": "pz-obwarzanek",
+      "revision": "c0b8c331d249e4dfdb07e5ca746e2d0d7be252103483f8c1c727492c599aba5d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-obwarzanek.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Loch im Krakauer Obwarzanek muss niemand ausstechen. Für das ringförmige Gebäck verdrehen Bäcker zwei oder drei Teigstränge von Hand miteinander und schließen sie zu einem Kreis. Vor dem Backen kommt der Teig kurz ins heiße Wasser. Auf der goldbraunen Kruste sitzen je nach Vorliebe Sesamkörner, Mohn oder ein paar Salzkristalle.",
+        "variables": []
+      },
+      "version": "61621a065b9e74e261cac7ac393630e414e0aa2f1ecccf85a988d04f4c5ae8d4"
+    }
+  },
   "mode": "mono",
   "name": "Obwarzanek",
   "reveal": {

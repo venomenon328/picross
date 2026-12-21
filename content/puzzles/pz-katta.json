@@ -1,0 +1,349 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:04:10Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:04:10Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 959087,
+      "file": "game/art/backgrounds/pz-katta.png",
+      "sha256": "8cfaae72df01a111baebef9e9057ffb375b81bf465749043e792090754b62ad0"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 3845,
+    "file": "game/data/content/pz-katta.json",
+    "sha256": "42dd5bd9a7b1b105836601bf14e0fb6d1729043e23bc28c3386ca148c8430027"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "cfd25c1215e4b6a24d010f43308e501b96646629af1061975dd0e7599c0b8780",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 10,
+        "pair_waves": 0,
+        "peak_strain": [
+          2250,
+          2813
+        ],
+        "spans": 245,
+        "strong_waves": 1,
+        "wave_count": 30
+      },
+      "reason": null,
+      "result_hash": "a053f8ff2a3946fc4d143de2aa100deaa9c11c88e317d702e4030d45d9a5d681",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 420,
+        "clue_length_histogram": {
+          "1": 17,
+          "10": 3,
+          "13": 1,
+          "14": 2,
+          "15": 2,
+          "2": 13,
+          "3": 37,
+          "4": 19,
+          "5": 5,
+          "6": 7,
+          "7": 4,
+          "8": 1,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 318,
+        "height": 28,
+        "mandatory_gaps": 70,
+        "short_blocks": 30,
+        "total_clue_length": 452,
+        "total_clues": 113,
+        "width": 15
+      },
+      "trace_hash": "1285088447008d661aecf7fbcdfece40bb99927759d4157e041fda992af8d843"
+    },
+    "logic_binding": {
+      "matrix_hash": "a83e9531ee8e6fb7ec6f27727a00441d3c718f53c5840e9c499a1a1a53855df6"
+    },
+    "rating": {
+      "analysis_result_hash": "a053f8ff2a3946fc4d143de2aa100deaa9c11c88e317d702e4030d45d9a5d681",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "b3df185060cd139fac98aeeee3d566e8e58988f9a5e8d0a681b8a52602deef4f",
+      "result": {
+        "boundary_margin": [
+          12754858888,
+          43293124875
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            803,
+            2730
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            651,
+            6500
+          ],
+          "geometry_workload": [
+            4,
+            41
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            88315,
+            123772
+          ],
+          "search_peak": [
+            3375,
+            5626
+          ],
+          "search_recurrence": [
+            5,
+            44
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            2752661,
+            5596500
+          ]
+        },
+        "display_score": "2.705384",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 10,
+          "pair_waves": 0,
+          "peak_strain": [
+            2250,
+            2813
+          ],
+          "spans": 245,
+          "strong_waves": 1,
+          "wave_count": 30
+        },
+        "near_boundary": false,
+        "score": [
+          117124515737,
+          43293124875
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.705384",
+            "level": 3,
+            "score": [
+              117124515737,
+              43293124875
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.405384",
+            "level": 3,
+            "score": [
+              208273156549,
+              86586249750
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.005384",
+            "level": 4,
+            "score": [
+              260224906399,
+              86586249750
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.562678",
+            "level": 3,
+            "score": [
+              443785318073,
+              173172499500
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.848090",
+            "level": 3,
+            "score": [
+              493210807823,
+              173172499500
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.607013",
+            "level": 3,
+            "score": [
+              2257314725417,
+              865862497500
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.803755",
+            "level": 3,
+            "score": [
+              809221968021,
+              288620832500
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 420,
+          "clue_length_histogram": {
+            "1": 17,
+            "10": 3,
+            "13": 1,
+            "14": 2,
+            "15": 2,
+            "2": 13,
+            "3": 37,
+            "4": 19,
+            "5": 5,
+            "6": 7,
+            "7": 4,
+            "8": 1,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 318,
+          "height": 28,
+          "mandatory_gaps": 70,
+          "short_blocks": 30,
+          "total_clue_length": 452,
+          "total_clues": 113,
+          "width": 15
+        }
+      },
+      "source": {
+        "bytes": 3845,
+        "definition_id": "pz-katta",
+        "engine_logic_hash": "cfd25c1215e4b6a24d010f43308e501b96646629af1061975dd0e7599c0b8780",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "42dd5bd9a7b1b105836601bf14e0fb6d1729043e23bc28c3386ca148c8430027"
+      }
+    },
+    "rating_revision": 2
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-katta",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-katta",
+        "image": {
+          "bytes": 2466861,
+          "file": "game/art/content/pz-katta.png",
+          "sha256": "eedb5f2b060669e84f146aeffb34d4a3398fbb4bca38a99e30dcf9721a97e740"
+        },
+        "name": "Katta",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-katta",
+      "kind": "fact",
+      "revision": "790f31ffc116d59461e6a647a0bbaa0816956c499604f57540e7b9b5826f9d7b",
+      "sources": [
+        {
+          "claim": "Vorkommen in Süd- und Südwestmadagaskar, hoch getragene Schwänze als sichtbare Gruppenorientierung, Duftkämpfe der Männchen durch Einreiben und Schwenken des Schwanzes.",
+          "locator": "https://lemur.duke.edu/discover/meet-the-lemurs/ring-tailed-lemur/",
+          "title": "Duke Lemur Center – Ring-tailed Lemur"
+        },
+        {
+          "claim": "Lemur catta, Verbreitung in Südwestmadagaskar, Schwanzringe, erhobener Schwanz beim Gruppenwandern und Duftsekrete als Kommunikationsmittel im Rivalenkampf.",
+          "locator": "https://nationalzoo.si.edu/animals/ring-tailed-lemur",
+          "title": "Smithsonian’s National Zoo & Conservation Biology Institute – Ring-tailed lemur"
+        }
+      ],
+      "version": "6e9877037008994eec6b6ee2538c0de9b35f548deaa5c31e811e32223e32e925"
+    },
+    "player": {
+      "id": "pz-katta",
+      "revision": "790f31ffc116d59461e6a647a0bbaa0816956c499604f57540e7b9b5826f9d7b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-katta.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Katta ist ein Lemur aus dem Süden und Südwesten Madagaskars. Wenn die Gruppe durchs Revier zieht, strecken die Tiere ihre geringelten Schwänze wie Fahnen in die Höhe, um sich nicht aus den Augen zu verlieren. Bei Rivalenkämpfen kommt eine etwas andere Funktion hinzu: Die Männchen reiben den Schwanz an ihren Duftdrüsen und fächeln einander den Geruch zu. Ein regelrechter Stinkwettbewerb!",
+        "variables": []
+      },
+      "version": "6e9877037008994eec6b6ee2538c0de9b35f548deaa5c31e811e32223e32e925"
+    }
+  },
+  "mode": "mono",
+  "name": "Katta",
+  "reveal": {
+    "asset": {
+      "bytes": 2466861,
+      "file": "game/art/content/pz-katta.png",
+      "sha256": "eedb5f2b060669e84f146aeffb34d4a3398fbb4bca38a99e30dcf9721a97e740"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16088,
+            "file": "game/art/catalog/pz-katta-ui100.png",
+            "sha256": "01e3236023316ce92069124a8ef95645728d7e33a7dfb9b8eb6555d558a6119a"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 68
+        },
+        {
+          "asset": {
+            "bytes": 23358,
+            "file": "game/art/catalog/pz-katta-ui125.png",
+            "sha256": "df9dbfa4e698a0a11990de32c39ed3d384ce9c41b342bf76b0809928b5580ef3"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 84
+        }
+      ],
+      "source_height": 1619,
+      "source_width": 971
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-katta",
+  "visible": true
+}

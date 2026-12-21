@@ -2,10 +2,12 @@
 
 GET failures fail closed. Mutations are never blindly retried: the next run
 reconciles a bound draft and byte-identical assets without overwriting anything.
+Sole exception: PG adopts a superseded own draft (PG-PUB-STAU) by deleting only its assets.
 """
 import argparse
 from contextlib import contextmanager
 import json
+from http.client import HTTPException
 import os
 from pathlib import Path
 import re
@@ -21,6 +23,7 @@ from .release_manifest import (FORMAT, SIGNED_FORMAT, REPOSITORY, require, diges
                                validate_manifest, verify_files)
 from . import release_catalog, update_verifier
 
+from tools import app_products
 from tools.app_products import PE, PG, PW, SOURCE_REPOSITORY_ID as REPOSITORY_ID
 MANIFEST = 'manifest.json'
 PREFIX = '/repos/' + REPOSITORY
@@ -174,9 +177,12 @@ class GitHub:
         req = urllib.request.Request(host + path, data=data, headers=headers, method=method)
         if self.token:
             req.add_unredirected_header('Authorization', 'Bearer ' + self.token)
+        deadline = getattr(self, 'pg_read_deadline', None)
         for attempt in range(3):
+            timeout = 90 if deadline is None else deadline - time.monotonic()
+            require(timeout > 0, 'PG metadata deadline exceeded')
             try:
-                with urllib.request.build_opener(SafeRedirect(binary)).open(req, timeout=90) as response:
+                with urllib.request.build_opener(SafeRedirect(binary)).open(req, timeout=timeout) as response:
                     if self.distribution is not None:
                         limit = 512 * 1024 * 1024 if binary else 4 * 1024 * 1024
                         result = response.read(limit + 1)
@@ -185,7 +191,7 @@ class GitHub:
                         result = response.read()
                 return result if binary or upload else (strict_json(result) if result else None)
             except urllib.error.HTTPError as error:
-                if method == 'GET' and error.code in {429, 500, 502, 503, 504} and attempt < 2:
+                if method == 'GET' and error.code in {429, 500, 502, 503, 504} and deadline is None and attempt < 2:
                     time.sleep(attempt + 1)
                     continue
                 if method == 'POST' and path == prefix + '/git/refs' and error.code == 422:
@@ -198,7 +204,7 @@ class GitHub:
                     raise RuntimeError('GitHub API rate limit exhausted for the bound repository') from None
                 raise RuntimeError(f'GitHub {method} failed ({error.code}); state must be reconciled on rerun') from None
             except (TimeoutError, urllib.error.URLError):
-                if method == 'GET' and attempt < 2:
+                if method == 'GET' and deadline is None and attempt < 2:
                     time.sleep(attempt + 1)
                     continue
                 raise RuntimeError('GitHub request failed; no publication success assumed') from None
@@ -259,6 +265,10 @@ def trusted_run(api, run_id, source):
 def release_files(api, entry, *, app=PW, authority_record=False):
     assets = api.pages('/releases/' + str(entry['id']) + '/assets')
     require(len({a['name'] for a in assets}) == len(assets), 'Duplicate release assets')
+    if app == PG:
+        direct = api.request(PREFIX + '/releases/' + str(entry['id']))
+        require(direct and pg_identity(entry) == pg_identity(direct) == pg_identity(dict(entry, assets=assets)),
+                'PG release or asset inventory mismatch')
     by_name = {a['name']: a for a in assets}
     require(MANIFEST in by_name, 'Published application release missing manifest')
     raw = api.asset(by_name[MANIFEST])
@@ -289,38 +299,184 @@ def release_files(api, entry, *, app=PW, authority_record=False):
     return manifest
 
 
-def authority(api, *, app=PW, bound=False):
-    catalog = (release_catalog.catalog(lambda path: api.request(repository_prefix(api) + '/' + path))[0]
-               if bound else api.pages('/releases'))
+# PG-060-C: both superseded drafts consume their numbers permanently.
+PG_BASE = (483172876, 'ab285c450eb0b5fa8cf1ec613b2ee7cdca1cb0102776d8ef94bb749a863a1d55')
+PG_RESERVED = (483213447, 'f8b85f4d4dd341114abcedab8a7e7fb65638ba40ddb65ebb0e435fed55a2d053',
+               '3697bc1050a33bde99615e8040ffc714dda159e7e951ea7d40f62e7d21943c86')
+PG_TRUST = '660c39f48dbc186e4a9fccdd79ddf6d618fc235728b7c70a7c5e61c7e0a8498c'
+
+
+# Signing completed, but publication stopped before uploading any bytes.
+PG_EMPTY_SOURCE = '81b1226aebd7b9d1608c2c05ae3484aa2ac647d7'
+PG_EMPTY_BODY = (
+    f"PG APP-A pg-v0.1.127\nSource: {PG_EMPTY_SOURCE}\n"
+    "Fingerprint: 2794cd6fb8038ecafe4f40e2e31065e8088827b2a8c3c989db55aad4aa59f16e\n"
+    "Manifest: b1c314c36f315d4208b49a02e4281f3e54121a3836c6927f36ddf7c79201ccbd\n"
+    f"Trust: {PG_TRUST}\nSignature: 1f0272a964e534147c97c76aafc7b8b7d2a4875636b06c80ef3b514d9ea85ded")
+PG_128 = (487220688, 'd97a578d6cab91ec2bc689e07126b7dacf177814c5e5cbc3263933256501400f',
+          'd1fe6e35bf4a3e88c0bcf741d7ba7e6046a4201ffdf3839923a6710f4b4efde8')
+PG_129_SOURCE = '9a69ae26bb37dc802889f2aaffc00c728c73a889'
+PG_129_BODY = (
+    f"PG APP-A pg-v0.1.129\nSource: {PG_129_SOURCE}\n"
+    "Fingerprint: b6f45be08e1664e647cc1f5703acf6b007b57f537a755f30b4c0290dff9443bf\n"
+    "Manifest: b43fc7216d6a2068f199a859c4975763aa651c48594c315b8866cdf649984861\n"
+    f"Trust: {PG_TRUST}\nSignature: 05971572c77a5bd0c2bbb708fb9c92511720d42c99089bb52b9d981a3f6130d1")
+PG_RESERVED_TAGS = frozenset(f'pg-v0.1.{i}' for i in app_products.PG_RESERVED_PATCHES)
+
+
+def pg_tags(api):
+    refs = api.request(PREFIX + '/git/matching-refs/tags/pg-')
+    require(isinstance(refs, list), 'Missing PG tag inventory')
+    tags = {r['ref'].removeprefix('refs/tags/'): r['object']['sha'] for r in refs}
+    require(len(tags) == len(refs) and all(r['object']['type'] == 'commit' for r in refs),
+            'Conflicting PG tag identity')
+    for tag in PG_RESERVED_TAGS:
+        require(tag not in tags and api.request(PREFIX + '/git/ref/tags/' + tag) is None,
+                'Reserved PG tag exists')
+    return tags
+
+
+def check_pg_empty(api, empty, tag, identity, source, body):
+    require(empty is not None, 'Missing empty PG reservation')
+    expected = dict(id=identity, tag_name=tag, name=tag, target_commitish=source, body=body,
+                    draft=True, prerelease=False, published_at=None, assets=[])
+    for view, row in [('catalog', empty), ('release', api.request(PREFIX + f'/releases/{identity}'))]:
+        for key, value in expected.items():
+            require(row and key in row and type(row[key]) is type(value) and row[key] == value,
+                    f'PG reservation {tag} {view} {key} changed')
+    require(api.pages(f'/releases/{identity}/assets') == [], 'PG reservation asset inventory changed')
+
+
+def pg_cut(by_tag):
+    tag = PG.prefix + app_products.PG_LAST
+    require(tag in by_tag, 'Missing final PG 0.1 release')
+    app_products.check_pg_predecessor(by_tag[tag])
+
+
+def pg_history(api, catalog, *, public):
+    rows = [r for r in catalog if r['tag_name'].startswith('pg-')]
+    by_tag = {r['tag_name']: r for r in rows}
+    require(len(rows) == len(by_tag) == len({r['id'] for r in rows}), 'Ambiguous PG history')
+    base = by_tag.get('pg-v0.1.125')
+    require(base and base['id'] == PG_BASE[0] and base['draft'] is False, 'Missing PG predecessor')
+    published = {t for t, r in by_tag.items() if not r['draft']}
+    last = max(version_tuple(t.removeprefix(PG.prefix))[2] for t in published if t.startswith('pg-v0.1.'))
+    active = {t for t in published if t.startswith('pg-v0.6.')}
+    expected = {f'pg-v0.1.{i}' for i in range(1, last + 1)} - PG_RESERVED_TAGS
+    expected.update(PG.prefix + PG.build_version(i) for i in range(len(active)))
+    require(published == expected,
+            'Unexpected PG publication gap')
+    require(pg_tags(api) == {t: by_tag[t]['target_commitish'] for t in published}, 'PG tag inventory changed')
+    if last >= 130:
+        predecessor = by_tag['pg-v0.1.128']
+        hashes = {a['name']: a['digest'] for a in predecessor['assets']}
+        require(predecessor['id'] == PG_128[0] and len(hashes) == len(predecessor['assets']) == 7 and
+                hashes.get(MANIFEST) == 'sha256:' + PG_128[1] and
+                hashes.get(update_verifier.SIGNATURE) == 'sha256:' + PG_128[2], 'Changed PG 128 history')
+    pg_cut(by_tag)
+    successor = (PG.build_version(len(active)) if last == PG.first_patch
+                 else '0.1.' + str({125: 128, 128: 130}.get(last, last + 1)))
+    require(set(by_tag) - published <= PG_RESERVED_TAGS | {PG.prefix + successor}, 'Unexpected PG draft')
+    for tag, identity, source, body in (
+            ('pg-v0.1.127', 487184982, PG_EMPTY_SOURCE, PG_EMPTY_BODY),
+            ('pg-v0.1.129', 487247862, PG_129_SOURCE, PG_129_BODY)):
+        if tag.endswith('.129') and last == 125:
+            require(tag not in by_tag, 'Unexpected early PG reservation')
+            continue
+        if tag not in by_tag and public:
+            print(f'PG {tag[-3:]} draft hidden or missing. Authenticated verification required before signing.')
+        else:
+            check_pg_empty(api, by_tag.get(tag), tag, identity, source, body)
+    entry = by_tag.get('pg-v0.1.126')
+    if entry is None and public:
+        print('PG 126 draft hidden or missing. Authenticated verification required before signing.')
+        return
+    require(entry and entry['id'] == PG_RESERVED[0] and entry['draft'] is True and
+            entry['published_at'] is None and entry['name'] == entry['tag_name'] and
+            entry['prerelease'] is False, 'Missing or changed PG reservation')
+    record = release_files(api, entry, app=PG, authority_record=True)
+    # The canonical manifest digest binds the source, fingerprint, MSI and all sidecars.
+    require((record['id'], record['sha256'], record['signature_sha256']) == PG_RESERVED and
+            entry['body'] == pg_reserved_body(record['manifest']), 'Changed PG originals')
+
+
+def pg_reserved_body(manifest):
+    return (f"PG APP-A {manifest['tag']}\nSource: {manifest['source_commit']}\n"
+            f"Fingerprint: {manifest['payload_fingerprint']}\nManifest: {PG_RESERVED[1]}\n"
+            f"Trust: {PG_TRUST}\nSignature: {PG_RESERVED[2]}")
+
+
+def authority(api, *, app=PW, bound=False, public=False, catalog=None):
+    if catalog is None:
+        catalog = (release_catalog.catalog(lambda path: api.request(repository_prefix(api) + '/' + path))[0]
+                   if bound or app == PG else api.pages('/releases'))
     if getattr(api, 'distribution', None):
         require(all(not r['tag_name'].startswith(tuple(p.key + '-' for p in (PW, PE, PG) if p.key != app.key))
                     for r in catalog), 'Foreign application in distribution catalog')
     entries = [r for r in catalog if r['tag_name'].startswith(app.key + '-') and not r['draft']]
     seen = set()
     for entry in entries:
-        require(re.fullmatch(re.escape(app.prefix + '.'.join(map(str, app.line)) + '.') + r'(0|[1-9][0-9]*)', entry['tag_name']) and not entry['prerelease'],
+        tag = entry['tag_name']
+        require(tag.startswith(app.prefix) and entry['prerelease'] is False, 'Invalid published application release')
+        version = version_tuple(tag.removeprefix(app.prefix))
+        require(version[:2] == app.line if app != PG else app.supports_line(version),
                 'Invalid published application release')
-        require(version_tuple(entry['tag_name'][len(app.prefix):]) > version_tuple(app.anchor), 'Published version is not above the start anchor')
+        require(version > version_tuple(app.anchor), 'Published version is not above the start anchor')
         require(entry['tag_name'] not in seen, 'Duplicate published version')
         seen.add(entry['tag_name'])
+    if app == PG:
+        pg_history(api, catalog, public=public)
     if not entries:
         return None
     latest = max(entries, key=lambda r: version_tuple(r['tag_name'][len(app.prefix):]))
-    if bound:
-        return release_files(api, latest, app=app, authority_record=True)
-    manifest = release_files(api, latest, app=app)
-    return {'id': latest['id'], 'manifest': manifest, 'sha256': digest(canonical(manifest))}
+    result = release_files(api, latest, app=app, authority_record=True)
+    if app == PG and result['manifest']['version'] == '0.1.125':
+        require((result['id'], result['sha256']) == PG_BASE, 'Changed PG predecessor')
+    if app == PG and result['manifest']['version'] == '0.1.128':
+        require((result['id'], result['sha256'], result['signature_sha256']) == PG_128,
+                'Changed PG 128 authority')
+    elif app == PG and result['manifest']['version'] == app_products.PG_LAST:
+        check_pg_authority(result)
+    elif not bound:
+        del result['signature_sha256']
+    return result
+
+
+def check_pg_authority(record):
+    manifest = record['manifest']
+    require((record['id'], record['sha256'], record.get('signature_sha256')) == app_products.PG_PIN and
+            manifest['source_commit'] == app_products.PG_SOURCE and
+            manifest['tag'] == PG.prefix + app_products.PG_LAST and
+            digest(canonical(manifest)) == record['sha256'], 'Unbound final PG authority')
 
 
 def next_version(inputs, previous, *, app=PW):
     require(release(app=app)['version'] == app.anchor, 'The release start anchor must remain ' + app.anchor)
     if previous:
-        require(version_tuple(previous['manifest']['version'])[:2] == app.line, 'Foreign version authority')
+        require(app.supports_line(version_tuple(previous['manifest']['version'])), 'Foreign version authority')
+    if previous and app.distribution and BUILD_CUT[app.key] is not None:
+        version, identity, manifest_hash = BUILD_CUT[app.key]
+        if previous['manifest']['version'] == version:
+            require((previous['id'], previous['sha256']) == (identity, manifest_hash),
+                    'Unbound build transition authority')
+            return app.build_version()
+    if app == PG and previous:
+        if previous['manifest']['version'] == app_products.PG_LAST:
+            check_pg_authority(previous)
+            return None if previous['manifest']['payload_fingerprint'] == inputs['sha256'] else PG.build_version()
+        require(PG.prefix + previous['manifest']['version'] not in PG_RESERVED_TAGS, 'Reserved PG authority')
     if previous and previous['manifest']['payload_fingerprint'] == inputs['sha256']:
         return None
     current = previous['manifest']['version'] if previous else release(app=app)['version']
+    if app == PG and current == '0.1.125':
+        require((previous['id'], previous['sha256']) == PG_BASE, 'Unbound PG predecessor')
+        return '0.1.128'
+    if app == PG and current == '0.1.128':
+        require((previous['id'], previous['sha256'], previous.get('signature_sha256')) == PG_128,
+                'Unbound PG 128 authority')
+        return '0.1.130'
     major, minor, patch = version_tuple(current)
-    require((major, minor) == app.line and patch < 65535, 'Application publication line exhausted')
+    require(app.supports_line((major, minor, patch)) and patch < 65535, 'Application publication line exhausted')
     return f'{major}.{minor}.{patch + 1}'
 
 
@@ -370,12 +526,84 @@ def distribution_refs(target, app, namespace):
     return names
 
 
+# PE-REC-066. These are historical identities, never alternate update authorities.
+PE_BASE = (485392333, '2ac3f53629846ce9e221bcb240585e21c75b4c6aa79fd214987e5ad645f2c79f')
+PE_RESERVED = (486337810, 'bdc924a91a5cbf642c1ce33e10d786bc2a26ba2fdd923268ba4026522183d6c5')
+PE_SIGNATURE = '1427345d7883b2628e6e5067d27b7e5838487ed8db297faf02861b6613cfd007'
+PE_TRUST = '560cc713fe2eb81c47f8c2c0545bdeaa9c94346c050387d525dc821dc69fc06f'
+
+
+def pe_history(target, published, drafts, tags, reservations):
+    tag = 'pe-v0.2.66'
+    require(reservations.get('pe-v0.2.65') == PE_BASE and 'pe-v0.2.65' in published,
+            'Missing or changed PE predecessor')
+    require(tag in tags and tag not in published and reservations.get(tag) == PE_RESERVED,
+            'Changed PE historical reservation')
+    require(all(row['id'] != PE_RESERVED[0] for t, row in {**published, **drafts}.items() if t != tag),
+            'Reused PE historical release ID')
+    entry = drafts.pop(tag, None)
+    if entry is None and (not target.token or getattr(target, 'read_only', False)):
+        print('PE 66 reservation only. Publisher must verify the hidden draft before signing.')
+    else:
+        require(entry and entry['id'] == PE_RESERVED[0] and entry.get('name') == tag and
+                entry.get('published_at', False) is None, 'Missing or replaced PE historical draft')
+        record = release_files(target, entry, app=PE, authority_record=True)
+        manifest = record['manifest']
+        verify_tag(target, manifest, allow_missing=False)
+        # The signed digest binds source, fingerprint, distribution, MSI and sidecars.
+        body = (f"PE APP-B1 {tag}\nSource: {manifest['source_commit']}\n"
+                f"Fingerprint: {manifest['payload_fingerprint']}\nManifest: {PE_RESERVED[1]}\n"
+                f"Trust: {PE_TRUST}\nSignature: {PE_SIGNATURE}")
+        require(record['sha256'] == PE_RESERVED[1] and record['signature_sha256'] == PE_SIGNATURE and
+                entry['body'] == body, 'Changed PE historical originals')
+    # Strip only the proved historical pair from these in-memory sets. Keep
+    # every other draft and ref under the ordinary recovery rules.
+    tags.remove(tag)
+    del reservations[tag]
+
+
+# Last stable releases before the manual MSI transition. Keep these separate
+# from TAKEOVER, which binds the original source-to-distribution cut.
+BUILD_CUT = {
+    'pw': ('0.1.94', 487848963, '7a9ced10f07e7db8500b48233d15d44b290ec30f1bfd658b20db1e23f3fbf3c4'),
+    'pe': ('0.2.68', 487848757, '029e58642b7e00ced9a7249a40a391c4d0b2fbcdf4761369f0331e07abbe11bc'),
+}
+
+
+def distribution_sequence(app, published, reservations):
+    floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
+    old = app.prefix + '.'.join(map(str, app.line)) + '.'
+    active = app.prefix + '.'.join(map(str, app.build_line)) + '.'
+    skipped = {66} if app == PE else set()
+    cut = BUILD_CUT[app.key]
+    if cut:
+        version, identity, manifest_hash = cut
+        last = version_tuple(version)[2]
+        require(reservations.get(app.prefix + version) == (identity, manifest_hash),
+                'Missing or changed build transition authority')
+        patches = {version_tuple(tag.removeprefix(app.prefix))[2] for tag in published if tag.startswith(active)}
+        count = len(patches)
+        following = app.first_patch + count
+        latest = active + str(following - 1) if count else app.prefix + version
+        successor = active + str(following) if following <= 65535 else None
+    else:
+        # Historical inventory used by the original takeover diagnostics.
+        last = max((version_tuple(t.removeprefix(app.prefix))[2] for t in published), default=floor)
+        latest = old + str(last) if published else None
+        following = last + (2 if last + 1 in skipped else 1)
+        successor = old + str(following) if following <= 65535 else None
+    expected = {old + str(i) for i in range(floor + 1, last + 1) if i not in skipped}
+    if cut:
+        expected.update(active + str(i) for i in range(app.first_patch, following))
+    require(set(published) == expected, 'Distribution release history has a version gap')
+    return latest, successor
+
+
 def distribution_inventory(target, app):
     prefix = repository_prefix(target)
     rows, _ = release_catalog.catalog(lambda path: target.request(prefix + '/' + path))
-    floor = version_tuple(TAKEOVER[app.key][1].removeprefix(app.prefix))[2]
-    version_prefix = app.prefix + '.'.join(map(str, app.line)) + '.'
-    tag_pattern = re.escape(version_prefix) + r'(?:0|[1-9][0-9]{0,4})'
+    prefixes = [app.prefix + '.'.join(map(str, line)) + '.' for line in (app.line, app.build_line)]
+    tag_pattern = '(?:' + '|'.join(map(re.escape, prefixes)) + r')(?:0|[1-9][0-9]{0,4})'
     tags = distribution_refs(target, app, 'refs/tags/')
     require(all(re.fullmatch(tag_pattern, tag) for tag in tags), 'Unexpected distribution tag')
     reservations = {}
@@ -397,13 +625,10 @@ def distribution_inventory(target, app):
         ids.add(release_id)
         (drafts if row['draft'] else published)[tag] = row
 
-    last_patch = floor + len(published)
-    require(last_patch <= 65535 and
-            set(published) == {version_prefix + str(patch) for patch in range(floor + 1, last_patch + 1)},
-            'Distribution release history has a version gap')
-    next_tag = version_prefix + str(last_patch + 1)
-    require(not drafts or (last_patch < 65535 and set(drafts) == {next_tag}),
-            'Unexpected distribution draft version')
+    if app == PE:
+        pe_history(target, published, drafts, tags, reservations)
+    latest, next_tag = distribution_sequence(app, published, reservations)
+    require(not drafts or (next_tag and set(drafts) == {next_tag}), 'Unexpected distribution draft version')
     published_tags = set(published)
     require(published_tags <= tags <= reservations.keys() <= published_tags | drafts.keys(),
             'Distribution tag, version reservation and release inventories disagree')
@@ -413,7 +638,7 @@ def distribution_inventory(target, app):
 
     previous = None
     if published:
-        tag = version_prefix + str(last_patch)
+        tag = latest
         previous = release_files(target, published[tag], app=app, authority_record=True)
         require(previous['sha256'] == reservations[tag][1], 'Published manifest differs from its version reservation')
     return previous, drafts.get(next_tag), reservations.get(next_tag)
@@ -428,10 +653,19 @@ def distribution_authority(source_api, target, app):
 
 
 def plan_version(inputs, previous, *, app):
+    if BUILD_CUT[app.key] is not None:
+        require(previous and 'distribution' in previous['manifest'], 'Missing distribution predecessor')
+        current = previous['manifest']['version']
+        require(current == BUILD_CUT[app.key][0] or version_tuple(current)[:2] == app.build_line,
+                'Unexpected distribution predecessor')
     if previous and app.distribution and 'distribution' not in previous['manifest']:
         # A first distribution release always advances, even with an identical payload.
         inputs = {'sha256': None}
-    return next_version(inputs, previous, app=app)
+    version = next_version(inputs, previous, app=app)
+    if app == PE and version == '0.2.66':
+        require((previous['id'], previous['sha256']) == PE_BASE, 'Unbound PE predecessor')
+        return '0.2.67'
+    return version
 
 
 def distribution_binding(app):
@@ -457,11 +691,14 @@ def plan(api, root, source, run_id=None, *, app=PW, target=None):
         # authorize a publish and is independent of anonymous target API quotas.
         previous = (legacy_authority(api, app, diagnostic=True) if run_id is None
                     else distribution_authority(api, target, app)[0])
-        version = plan_version(inputs, previous, app=app)
+        # Dispatch only: test the first automatic patch against an installed
+        # first build. Production uses the manual MSI transition via plan_version.
+        version = (app.build_version(1) if run_id is None and BUILD_CUT[app.key] is not None
+                   else plan_version(inputs, previous, app=app))
         binding = distribution_binding(app)
     else:
-        previous = None if app == PG and run_id is None else authority(api, app=app)
-        version = next_version(inputs, previous, app=app)
+        previous = None if app == PG and run_id is None else authority(api, app=app, public=app == PG)
+        version = PG.build_version(1) if app == PG and run_id is None else next_version(inputs, previous, app=app)
         binding = {}
     return {**binding, 'format': 'picross-' + app.key + ('-plan-v2' if binding else '-plan-v1'), 'source_commit': source, 'run_id': run_id, 'run_attempt': attempt,
             'payload_fingerprint': inputs['sha256'], 'authority': previous, 'version': version,
@@ -519,24 +756,38 @@ def _candidate(build, planned, *, app=PW, target=None):
     return manifest, files
 
 
-def _fresh(api, planned, *, app=PW, target=None):
+def _fresh(api, planned, *, app=PW, target=None, public=False, rows=None):
     require(trusted_run(api, planned['run_id'], planned['source_commit']) == planned['run_attempt'], 'Source CI attempt changed')
-    current, draft, reservation = (distribution_authority(api, target, app) if target is not None
-                                   else (authority(api, app=app), None, None))
+    if app == PG:
+        if rows is None:
+            rows, _ = release_catalog.catalog(lambda path: api.request(PREFIX + '/' + path))
+        current = authority(api, app=PG, public=public, catalog=rows)
+        drafts = [r for r in rows if r['tag_name'] == PG.prefix + planned['version']]
+        require(len(drafts) <= 1, 'Duplicate PG candidate')
+        draft, reservation = (drafts[0] if drafts else None), rows
+    else:
+        current, draft, reservation = (distribution_authority(api, target, app) if target is not None
+                                       else (authority(api, app=app, public=public), None, None))
     require(current == planned['authority'], 'Published release authority changed; replan')
     select = plan_version if target is not None else next_version
     require(select({'sha256': planned['payload_fingerprint']}, current, app=app) == planned['version'],
             'Candidate version is not the next changed-payload version')
+    if app == PE and planned['version'] == '0.2.67':
+        require(os.environ.get('PE_RECOVERY_PLAN_SHA256') == digest(canonical(planned)),
+                'PE recovery needs approval for this exact plan')
     require(digest(canonical(update_verifier.production_trust(app=app))) == planned['trust_sha256'],
             'Signing/trust configuration changed; replan')
     return draft, reservation
 
 
-def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=None):
+def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=None, public=False):
     """Secret-free checks BEFORE a job may reference the signing environment."""
     require(enabled and signing_enabled and not planned['diagnostic'], 'Publication activation/source gate is closed')
     manifest, _ = _candidate(build, planned, app=app, target=target)
-    pending = _fresh(api, planned, app=app, target=target)
+    if app == PG and planned['version'] in ('0.1.128', '0.1.130'):
+        require(os.environ.get('PG_RECOVERY_PLAN_SHA256') == digest(canonical(planned)),
+                'PG recovery needs approval for this exact plan')
+    pending = _fresh(api, planned, app=app, target=target, public=public)
     verify_tag(target if target is not None else api, manifest, allow_missing=True)
     trust = update_verifier.production_trust(app=app)
     require(trust['active_signer'] is not None, 'Production signing trust is unprovisioned')
@@ -549,6 +800,10 @@ def authorize(api, build, planned, *, enabled, signing_enabled, app=PW, target=N
     require(len(rules) == 1 and rules[0].get('name') == 'main' and rules[0].get('type') == 'branch',
             'Signing environment must allow only the main branch')
     return pending
+
+
+class CatalogLeaseChanged(ValueError):
+    """The catalog claim is no longer ours to release."""
 
 
 @contextmanager
@@ -566,12 +821,24 @@ def app_catalog_writer(api, source):
                 pass
         require(time.monotonic() < deadline, 'Catalog lease busy; retry publication')
         time.sleep(2)
-    try:
-        yield
-    finally:
+
+    lost = False
+
+    def confirm():
+        nonlocal lost
         owner = api.request(PREFIX + '/git/ref/' + ref)
-        require(owner and owner['object']['sha'] == source, 'Catalog lease changed')
-        api.request(PREFIX + '/git/refs/' + ref, method='DELETE')
+        if not owner or owner['object']['sha'] != source:
+            lost = True
+            raise CatalogLeaseChanged('Catalog lease changed')
+
+    try:
+        confirm()
+        yield confirm
+    finally:
+        # Never reclaim a lost lease or mask the original ownership failure.
+        if not lost:
+            confirm()
+            api.request(PREFIX + '/git/refs/' + ref, method='DELETE')
 
 
 @contextmanager
@@ -579,6 +846,8 @@ def distribution_writer(api, planned, app):
     prefix = repository_prefix(api)
     ref = 'heads/' + release_catalog.LOCK_BRANCH
     read_path = prefix + '/git/ref/' + ref
+    if app == PE:
+        require(api.request(read_path) is None, 'PE catalog claim busy')
     tree = validate_distribution(api, app)
     nonce = uuid4().hex
     message = f'Picross {app.key} distribution claim {digest(canonical(planned))} {nonce}'
@@ -601,14 +870,15 @@ def distribution_writer(api, planned, app):
             try:
                 api.request(prefix + '/git/refs', method='POST', value={'ref': 'refs/' + ref, 'sha': sha})
             except RefAlreadyExists:
-                pass
+                if app == PE:
+                    raise
             except RuntimeError:
                 confirm()  # A lost response only recovers this exact generation.
                 break
             else:
                 confirm()
                 break
-        require(time.monotonic() < deadline, 'Distribution catalog claim busy')
+        require(app != PE and time.monotonic() < deadline, 'Distribution catalog claim busy')
         time.sleep(2)
 
     print(f'{app.key.upper()} distribution claim {sha}', flush=True)
@@ -649,6 +919,16 @@ def confirm_distribution_ref(api, ref, anchor, mutate):
             current['object']['sha'] == anchor, 'Conflicting distribution ref')
 
 
+def check_pe_assets(target, draft, uploads, *, complete):
+    assets = draft['assets']
+    names = {a['name'] for a in assets}
+    require(len(names) == len(assets) and names <= uploads.keys() and
+            (not complete or names == uploads.keys()), 'Changed PE candidate inventory')
+    for asset in assets:
+        require(target.asset(asset) == uploads[asset['name']], 'Changed PE candidate bytes')
+    return names
+
+
 def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None, app=PW, target=None):
     if target is not None:
         require(getattr(target, 'token', None) and not getattr(target, 'read_only', False) and
@@ -668,40 +948,484 @@ def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None,
                 require(reservation[1] == digest(manifest_raw) and
                         release_files(target, draft, app=app, authority_record=True)['sha256'] == reservation[1],
                         'Draft differs from its version reservation')
+            if app == PE:
+                require(draft.get('name') == manifest['tag'], 'Changed PE draft title')
+                check_pe_assets(target, draft, {**files, MANIFEST: manifest_raw,
+                                               update_verifier.SIGNATURE: signature_raw},
+                                complete=reservation is not None)
         with distribution_writer(target, planned, app) as confirm:
             return _publish_locked(api, build, planned, enabled, signing_enabled, app,
-                                   manifest, manifest_raw, signature_raw, files, target=target, confirm=confirm)
+                                   manifest, manifest_raw, signature_raw, files, target=target, confirm=confirm,
+                                   expected_draft=draft, expected_reservation=reservation)
 
-    with app_catalog_writer(api, manifest['source_commit']):
-        return _publish_locked(api, build, planned, enabled, signing_enabled, app,
-                               manifest, manifest_raw, signature_raw, files)
+    with app_catalog_writer(api, manifest['source_commit']) as confirm:
+        if app == PG:
+            confirm()
+            active, rows = authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled, app=PG)
+            require(sorted(map(pg_identity, rows)) == sorted(map(pg_identity, reservation)),
+                    'PG catalog changed during claim acquisition')
+            update_verifier.verify_candidate(manifest_raw, signature_raw, files, app=PG)
+            return PGPublication(api, planned, manifest, manifest_raw, signature_raw, files, confirm, rows).run(active)
+        return _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw,
+                               signature_raw, files, confirm=confirm)
+
+
+def pg_identity(row):
+    # Exclude mutable download counters and API links.
+    assets = sorted((a['id'], a['name'], a['state'], a['size'], a['digest']) for a in row['assets'])
+    return canonical([row.get(k) for k in ('id', 'tag_name', 'name', 'target_commitish', 'draft',
+                                            'prerelease', 'published_at', 'body')] + [assets])
+
+
+# PG-PUB-STAU: every PG release and asset is written by the Actions bot.
+PG_WRITER = 'github-actions[bot]'
+PG_RESERVED_IDS = frozenset((PG_RESERVED[0], 487184982, 487247862))
+
+
+def pg_orphan_asset(asset):
+    return canonical([asset.get(k) for k in ('id', 'name', 'state', 'size', 'digest')] +
+                     [(asset.get('uploader') or {}).get('login')])
+
+
+class PGPublication:
+    """One signed candidate under the catalog claim. Only reads may repeat."""
+
+    def __init__(self, api, planned, manifest, raw, signature, files, confirm, rows):
+        self.api = api
+        self.planned = planned
+        self.manifest = manifest
+        self.confirm = confirm
+        self.uploads = {**files, MANIFEST: raw, update_verifier.SIGNATURE: signature}
+        self.tag = manifest['tag']
+        self.source = manifest['source_commit']
+        self.fields = dict(tag_name=self.tag, name=self.tag, target_commitish=self.source,
+                           prerelease=False, body=draft_body(PG, manifest, raw, signature, planned))
+        history = [r for r in rows if r['tag_name'] != self.tag]
+        self.snapshot = {r['id']: pg_identity(r) for r in history}
+        require(len(self.snapshot) == len(history), 'Ambiguous PG catalog snapshot')
+        self.tags = {r['tag_name']: r['target_commitish'] for r in rows
+                     if r['tag_name'].startswith('pg-') and not r['draft']}
+        self.identity = None
+        self.present = {}
+        self.rows = None
+        self.prior = None  # Exact pre-retarget draft identity; only it may lag after the PATCH.
+        self.orphan = None
+        self.phase = 'resume'
+        self.attempt = 1
+
+    def stable_catalog(self):
+        """D1: one release-list observation, tolerant to page shifts after own writes."""
+        rows, elapsed = release_catalog.catalog(lambda path: self.api.request(PREFIX + '/' + path))
+        by_id = {}
+        for row in rows:
+            identity = row.get('id')
+            self.check(type(identity) is int and identity > 0, 'catalog', 'id')
+            if identity in by_id:
+                # A row repeated across a page boundary is the same entry, never a variant.
+                self.check(pg_identity(by_id[identity]) == pg_identity(row), 'catalog', 'duplicate id')
+            else:
+                by_id[identity] = row
+        for identity, row in by_id.items():
+            expected = self.snapshot.get(identity)
+            self.check(expected == pg_identity(row) if expected else row['tag_name'] == self.tag,
+                       'catalog', 'history')
+        missing = [i for i in self.snapshot if i not in by_id]
+        if len(missing) > release_catalog.PAGE_LIMIT - 1:
+            return list(by_id.values()), elapsed, True
+        for identity in missing:
+            direct = self.api.request(PREFIX + f'/releases/{identity}')
+            self.check(direct is not None and pg_identity(direct) == self.snapshot[identity], 'catalog', 'history')
+            by_id[identity] = direct
+        return list(by_id.values()), elapsed, False
+
+    def check(self, condition, view, field):
+        require(condition, f'PG {self.phase} view={view} attempt={self.attempt} field={field}')
+
+    def bind(self, row, view):
+        for key, value in self.fields.items():
+            self.check(key in row and row[key] == value and type(row[key]) is type(value), view, key)
+        identity = row.get('id')
+        self.check(type(identity) is int and identity > 0 and self.identity in (None, identity), view, 'id')
+        self.identity = identity
+        self.check(type(row.get('draft')) is bool and (row['draft'] or self.phase == 'publish'), view, 'draft')
+        self.check('published_at' in row and (row['published_at'] is None if row['draft']
+                                              else bool(row['published_at'])), view, 'published_at')
+        return row['draft'] and self.phase == 'publish'
+
+    def assets(self, rows, view, added=None, *, resume=False, single=False):
+        names = set()
+        for asset in rows:
+            name = asset['name']
+            self.check(name not in names and name in self.uploads and
+                       (resume or name in self.present or name == added), view, 'asset.name')
+            names.add(name)
+            raw = self.uploads[name]
+            for key, value in [('state', 'uploaded'), ('size', len(raw)), ('digest', 'sha256:' + digest(raw))]:
+                self.check(asset.get(key) == value, view, 'asset.' + key)
+            identity = asset.get('id')
+            self.check(type(identity) is int and identity > 0 and
+                       (self.present.get(name) == identity or
+                        (name not in self.present and identity not in self.present.values())), view, 'asset.id')
+            self.present[name] = identity
+        self.check(single or self.present.keys() - names <= {added}, view, 'asset.inventory')
+        return added is not None and added not in names
+
+    def read(self, added):
+        self.confirm()
+        rows, elapsed, shifted = self.stable_catalog()
+        candidates = [r for r in rows if r['tag_name'] == self.tag]
+        self.check(len(candidates) <= 1, 'catalog', 'duplicate')
+        lag = [('catalog', 'history')] if shifted else []
+        if candidates:
+            self.check(self.identity is not None or self.phase == 'create', 'catalog', 'unexpected draft')
+            entry = candidates[0]
+            if self.prior is not None and pg_identity(entry) == self.prior:
+                lag.append(('catalog', 'retarget'))
+            else:
+                if self.bind(entry, 'catalog'):
+                    lag.append(('catalog', 'draft'))
+                if self.assets(entry['assets'], 'catalog', added):
+                    lag.append(('catalog', 'asset.missing'))
+        elif self.phase == 'create':
+            lag.append(('catalog', 'release.missing'))
+        else:
+            self.check(self.identity is None, 'catalog', 'release.missing')
+
+        direct, inventory = None, []
+        if self.identity is not None:
+            path = f'/releases/{self.identity}'
+            direct = self.api.request(PREFIX + path)
+            if direct is None and self.phase == 'create':
+                lag.append(('release', 'missing'))
+            else:
+                self.check(direct is not None, 'release', 'missing')
+                if self.prior is not None and pg_identity(direct) == self.prior:
+                    lag.append(('release', 'retarget'))
+                else:
+                    if self.bind(direct, 'release'):
+                        lag.append(('release', 'draft'))
+                    if self.assets(direct['assets'], 'release', added):
+                        lag.append(('release', 'asset.missing'))
+                if candidates and not entry['draft'] and not direct['draft']:
+                    self.check(entry['published_at'] == direct['published_at'], 'release', 'published_at')
+            if direct is not None or self.phase != 'create':
+                inventory = self.api.pages(path + '/assets')
+                if self.assets(inventory, 'assets', added):
+                    lag.append(('assets', 'asset.missing'))
+
+        tags = pg_tags(self.api)
+        ref = self.api.request(PREFIX + '/git/ref/tags/' + self.tag)
+        if self.phase == 'publish':
+            target = tags.pop(self.tag, None)
+            if target is None:
+                lag.append(('tags', 'missing'))
+            else:
+                self.check(target == self.source, 'tags', 'target')
+            if ref is None:
+                lag.append(('tag', 'missing'))
+            else:
+                self.check(ref['object']['type'] == 'commit' and ref['object']['sha'] == self.source, 'tag', 'target')
+        else:
+            self.check(ref is None, 'tag', 'unexpected')
+        self.check(tags == self.tags, 'tags', 'history')
+        release_catalog.capacity(rows, elapsed, self.tag,
+                                 len(self.uploads) - (len(entry['assets']) if candidates else 0), reserved_apps=0)
+        self.confirm()
+        self.rows = rows
+        return lag, direct, inventory
+
+    def reconcile(self, phase, added=None, observe=None):
+        self.phase = phase
+        deadline = time.monotonic() + 45
+        for self.attempt, delay in enumerate((0, 1, 2, 4), 1):
+            if delay:
+                self.check(time.monotonic() + delay < deadline, 'clock', 'deadline')
+                time.sleep(delay)
+            self.check(time.monotonic() < deadline, 'clock', 'deadline')
+            self.api.pg_read_deadline = deadline
+            try:
+                if delay and phase != 'publish':
+                    self.check_source()
+                lag, entry, inventory = observe() if observe else self.read(added)
+            finally:
+                self.api.pg_read_deadline = None
+            self.check(time.monotonic() < deadline, 'clock', 'deadline')
+            if not lag:
+                for asset in inventory:
+                    if phase == 'resume' or asset['name'] == added:
+                        try:
+                            raw = self.api.asset(asset)
+                        except ValueError:
+                            raise ValueError(f'PG {phase} view=assets attempt={self.attempt} field=bytes') from None
+                        self.check(raw == self.uploads[asset['name']], 'assets', 'bytes')
+                return entry
+        self.check(False, *lag[0])
+
+    def check_source(self):
+        self.check(digest(canonical(update_verifier.production_trust(app=PG))) == self.planned['trust_sha256'],
+                   'trust', 'sha256')
+        if self.planned['version'] in ('0.1.128', '0.1.130'):
+            self.check(os.environ.get('PG_RECOVERY_PLAN_SHA256') == digest(canonical(self.planned)),
+                       'plan', 'approval')
+        try:
+            attempt = trusted_run(self.api, self.planned['run_id'], self.source)
+        except ValueError:
+            raise ValueError(f'PG {self.phase} view=ci attempt={self.attempt} field=main/push') from None
+        self.check(attempt == self.planned['run_attempt'], 'ci', 'run_attempt')
+        self.confirm()
+
+    def write(self, phase, path, *, added=None, **options):
+        self.phase, self.attempt = phase, 1
+        # Binary downloads can outlast the metadata snapshot.
+        if self.present and phase == 'upload':
+            self.reconcile('preflight')
+            self.phase = phase
+        self.check_source()
+        try:
+            response = self.api.request(PREFIX + path, **options)
+        except (RuntimeError, OSError, HTTPException, json.JSONDecodeError, UnicodeDecodeError):
+            # A transport failure says nothing about whether GitHub applied the write.
+            response = None
+        if response is not None:
+            if added:
+                try:
+                    asset = strict_json(response)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    return self.reconcile(phase, added)
+                self.check(asset.get('name') == added, 'response', 'asset.name')
+                self.assets([asset], 'response', added, single=True)
+            else:
+                self.bind(response, 'response')
+                self.assets(response['assets'], 'response')
+        return self.reconcile(phase, added)
+
+    def run(self, draft):
+        try:
+            return self.publish(draft)
+        except CatalogLeaseChanged:
+            raise ValueError(f'PG {self.phase} view=claim attempt={self.attempt} field=owner.sha') from None
+        except (KeyError, TypeError, IndexError, UnicodeError, OSError, HTTPException, RuntimeError) as error:
+            raise ValueError(f'PG {self.phase} view=api attempt={self.attempt} field={type(error).__name__}') from None
+
+    def orphan_fields(self, row, view):
+        """D2-1/2/4 for one view of a superseded own draft; returns the old source."""
+        tag = self.tag
+        for key, value in dict(tag_name=tag, name=tag, draft=True, prerelease=False, published_at=None).items():
+            self.check(key in row and row[key] == value and type(row[key]) is type(value), view, key)
+        self.check(tag not in PG_RESERVED_TAGS, view, 'reserved')
+        identity = row.get('id')
+        self.check(type(identity) is int and identity > 0 and identity not in PG_RESERVED_IDS and
+                   self.identity in (None, identity), view, 'id')
+        body = row.get('body')
+        match = re.fullmatch(
+            f'PG APP-A {re.escape(tag)}\nSource: ([0-9a-f]{{40}})\nFingerprint: [0-9a-f]{{64}}\n'
+            f'Manifest: ([0-9a-f]{{64}})\nTrust: {re.escape(self.planned["trust_sha256"])}\n'
+            'Signature: ([0-9a-f]{64})', body) if isinstance(body, str) else None
+        self.check(match is not None and match[1] != self.source, view, 'body')
+        self.check(row.get('target_commitish') == match[1], view, 'target_commitish')
+        self.check((row.get('author') or {}).get('login') == PG_WRITER, view, 'author')
+        if self.orphan is not None:
+            self.check(pg_identity(dict(row, assets=[])) == self.orphan['identity'], view, 'identity')
+        return match
+
+    def orphan_assets(self, rows, view, remaining, deleted):
+        """D2-5 for one view while own assets are removed; a deleted asset may still be visible."""
+        names, lag = set(), False
+        for asset in rows:
+            name = asset.get('name')
+            self.check(name not in names and name in self.uploads, view, 'asset.name')
+            names.add(name)
+            self.check(asset.get('state') == 'uploaded' and
+                       (asset.get('uploader') or {}).get('login') == PG_WRITER, view, 'asset.uploader')
+            if self.orphan is not None:
+                self.check(self.orphan['assets'].get(name) == pg_orphan_asset(asset), view, 'asset.identity')
+                lag |= name in deleted
+        self.check(remaining <= names, view, 'asset.inventory')
+        return lag
+
+    def orphan_read(self, remaining, deleted):
+        self.confirm()
+        rows, elapsed, shifted = self.stable_catalog()
+        lag = [('catalog', 'history')] if shifted else []
+        candidates = [r for r in rows if r['tag_name'] == self.tag]
+        self.check(len(candidates) == 1, 'catalog', 'duplicate' if candidates else 'release.missing')
+        direct = self.api.request(PREFIX + f'/releases/{self.identity}')
+        self.check(direct is not None, 'release', 'missing')
+        inventory = self.api.pages(f'/releases/{self.identity}/assets')
+        for view, row, assets in (('catalog', candidates[0], candidates[0]['assets']),
+                                  ('release', direct, direct['assets']), ('assets', None, inventory)):
+            if row is not None:
+                self.orphan_fields(row, view)
+            if self.orphan_assets(assets, view, remaining, deleted):
+                lag.append((view, 'asset.deleted'))
+        tags = pg_tags(self.api)
+        self.check(self.tag not in tags and self.api.request(PREFIX + '/git/ref/tags/' + self.tag) is None,
+                   'tag', 'unexpected')
+        self.check(tags == self.tags, 'tags', 'history')
+        release_catalog.capacity(rows, elapsed, self.tag, len(self.uploads), reserved_apps=0)
+        self.confirm()
+        self.rows = rows
+        return lag, direct, []
+
+    def adopt(self, draft):
+        """D2: take over a superseded own unpublished draft of the planned tag.
+
+        Only its own assets are deleted, one by one, then the draft is retargeted.
+        Every intermediate state stays adoptable by the next run; nothing else is deleted.
+        """
+        self.phase, self.attempt = 'adopt', 1
+        match = self.orphan_fields(draft, 'resume')
+        old = match[1]
+        self.identity = draft['id']
+        self.orphan_assets(draft['assets'], 'resume', set(), set())
+        self.orphan = {'identity': pg_identity(dict(draft, assets=[])),
+                       'assets': {a['name']: pg_orphan_asset(a) for a in draft['assets']}}
+        self.reconcile('adopt', observe=lambda: self.orphan_read(set(self.orphan['assets']), set()))
+        self.phase, self.attempt = 'adopt', 1
+        # D2-5: present originals still bind the old source, the planned version and this tag.
+        inventory = {a['name']: a for a in self.api.pages(f'/releases/{self.identity}/assets')}
+        self.orphan_assets(list(inventory.values()), 'assets', set(self.orphan['assets']), set())
+        self.check(set(inventory) == set(self.orphan['assets']), 'assets', 'asset.inventory')
+        if MANIFEST in inventory:
+            raw = self.api.asset(inventory[MANIFEST])
+            self.check(digest(raw) == match[2], 'manifest', 'sha256')
+            manifest = strict_json(raw)
+            self.check(isinstance(manifest, dict) and manifest.get('source_commit') == old and
+                       manifest.get('version') == self.planned['version'] and manifest.get('tag') == self.tag,
+                       'manifest', 'binding')
+        if update_verifier.SIGNATURE in inventory:
+            self.check(digest(self.api.asset(inventory[update_verifier.SIGNATURE])) == match[3],
+                       'signature', 'sha256')
+        # D2-3: the old source is a real ancestor of this main source.
+        compare = self.api.request(PREFIX + f'/compare/{old}...{self.source}?per_page=1')
+        self.check(isinstance(compare, dict) and compare.get('status') == 'ahead' and
+                   compare.get('behind_by') == 0 and type(compare.get('ahead_by')) is int and
+                   compare['ahead_by'] > 0 and (compare.get('merge_base_commit') or {}).get('sha') == old,
+                   'compare', 'ancestor')
+        remaining, deleted = set(inventory), set()
+        for name in sorted(inventory):
+            self.phase, self.attempt = 'adopt', 1
+            self.check_source()
+            try:
+                self.api.request(PREFIX + f'/releases/assets/{inventory[name]["id"]}', method='DELETE')
+            except (RuntimeError, OSError, HTTPException, json.JSONDecodeError, UnicodeDecodeError):
+                pass  # Unknown outcome: only the reads below decide.
+            remaining.discard(name)
+            deleted.add(name)
+            self.reconcile('adopt', observe=lambda: self.orphan_read(set(remaining), set(deleted)))
+        self.prior = pg_identity(dict(draft, assets=[]))
+        self.write('retarget', f'/releases/{self.identity}', method='PATCH',
+                   value={'target_commitish': self.source, 'name': self.tag, 'body': self.fields['body'],
+                          'draft': True})
+        self.prior = None
+
+    def publish(self, draft):
+        if draft and draft.get('target_commitish') != self.source:
+            self.adopt(draft)
+        elif draft:
+            self.bind(draft, 'resume')
+            self.assets(draft['assets'], 'resume', resume=True)
+        self.reconcile('resume')
+        if not draft:
+            self.write('create', '/releases', method='POST', value=dict(self.fields, draft=True, make_latest='false'))
+        path = f'/releases/{self.identity}'
+        for name, raw in self.uploads.items():
+            if name not in self.present:
+                self.write('upload', path + '/assets?name=' + urllib.parse.quote(name),
+                           method='POST', raw=raw, upload=True, added=name)
+        self.check(release_files(self.api, self.api.request(PREFIX + path), app=PG) == self.manifest,
+                   'draft', 'signed bytes')
+        self.reconcile('visibility')
+        # D1: the final authority check reads the stabilized catalog of this observation.
+        _fresh(self.api, self.planned, app=PG, rows=self.rows)
+        published = self.write('publish', path, method='PATCH', value={'draft': False, 'make_latest': 'true'})
+        self.check(release_files(self.api, published, app=PG) == self.manifest, 'published', 'signed bytes')
+        self.confirm()
+        return published['html_url']
 
 
 def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw, signature_raw, files,
-                    *, target=None, confirm=None):
+                    *, target=None, confirm=None, expected_draft=None, expected_reservation=None):
     catalog_api = api if target is None else target
     prefix = repository_prefix(catalog_api)
     target_commit = target_commitish(manifest)
 
     def fresh():
-        authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled, app=app, target=target)
+        pending = authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled,
+                            app=app, target=target)
         # The signed bytes must still be trusted at the final publication check.
         update_verifier.verify_candidate(manifest_raw, signature_raw, files, app=app)
         verify_tag(catalog_api, manifest, allow_missing=True)
+        return pending
+
+    def check_pe_write(path, options):
+        active, reserved = _fresh(api, planned, app=app, target=target)
+        if path == '/releases':
+            require(active is None, 'PE draft appeared')
+        else:
+            require(active and active['id'] == release_id and active['body'] == body and
+                    active['name'] == manifest['tag'], 'Changed PE candidate')
+            if options.get('upload'):
+                require(reserved is None, 'PE candidate reserved during upload')
+            final = options['method'] == 'PATCH'
+            names = check_pe_assets(target, active, uploads, complete=path == '/git/refs' or final)
+            require(names == present, 'PE upload inventory changed')
+            if reserved or expected_reservation or final or (
+                    path == '/git/refs' and options['value']['ref'].startswith('refs/tags/')):
+                require(reserved == (release_id, digest(manifest_raw)), 'Changed PE candidate reservation')
+            if final:
+                verify_tag(target, manifest, allow_missing=False)
+        current_rows, duration = catalog()
+        stable = [release_identity(r) for r in current_rows if r['tag_name'] != manifest['tag']]
+        require(sorted(stable) == snapshot, 'PE catalog changed during publication')
+        candidates = [r for r in current_rows if r['tag_name'] == manifest['tag']]
+        require(list(map(release_identity, candidates)) == ([release_identity(active)] if active else []),
+                'PE draft changed during preflight')
+        release_catalog.capacity(current_rows, duration, manifest['tag'], len(uploads) - len(present), reserved_apps=0)
+        require(trusted_run(api, planned['run_id'], manifest['source_commit']) == planned['run_attempt'],
+                'Source CI attempt changed')
 
     def mutate(path, **options):
         if confirm is not None:
-            confirm()
+            if app == PE and target is not None:
+                try:
+                    confirm()
+                    check_pe_write(path, options)
+                    confirm()
+                except RuntimeError as error:
+                    # A failed preflight is never a lost response to a mutation.
+                    raise ValueError('PE preflight failed') from error
+            else:
+                confirm()
         return catalog_api.request(prefix + path, **options)
 
     def catalog():
         return release_catalog.catalog(lambda path: catalog_api.request(prefix + '/' + path))
 
-    fresh()
+    if app == PE and target is not None:
+        confirm()
     rows, elapsed = catalog()
+    active, reserved = fresh()
+
+    def release_identity(row):
+        if row is None:
+            return None
+        assets = sorted((a['id'], a['name'], a['state'], a['size'], a['digest']) for a in row['assets'])
+        identity = [row['tag_name'], row['id'], row['target_commitish'], row['draft'], row['prerelease'],
+                    row['body'], assets]
+        if app == PE:
+            identity.extend([row.get('name'), row.get('published_at')])
+        return canonical(identity)
+
+    if app == PE and target is not None:
+        snapshot = sorted(release_identity(r) for r in rows if r['tag_name'] != manifest['tag'])
     # Read by tag including drafts. Never overwrite or delete a foreign draft/tag.
     matches = [r for r in rows if r['tag_name'] == manifest['tag']]
     require(len(matches) <= 1, 'Ambiguous release candidate')
+    if app == PE and target is not None:
+        require(release_identity(matches[0] if matches else None) == release_identity(active) ==
+                release_identity(expected_draft) and reserved == expected_reservation,
+                'PE candidate changed during claim acquisition')
     body = draft_body(app, manifest, manifest_raw, signature_raw, planned)
     uploads = {**files, MANIFEST: manifest_raw, update_verifier.SIGNATURE: signature_raw}
     present = {a['name'] for a in matches[0]['assets']} if matches else set()
@@ -741,6 +1465,7 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
                 recovered = [row for row in catalog_api.pages(f'/releases/{release_id}/assets') if row['name'] == name]
                 if len(recovered) != 1 or catalog_api.asset(recovered[0]) != raw:
                     raise
+            present.add(name)
     # Round-trip every uploaded byte before publication, not only metadata.
     path = f'/releases/{release_id}'
     current = catalog_api.request(prefix + path)
@@ -802,11 +1527,16 @@ def main(*, app=PW):
         require(os.environ['GITHUB_EVENT_NAME'] == 'workflow_run' and os.environ['GITHUB_REF'] == 'refs/heads/main' and
                 os.environ['GITHUB_REPOSITORY'] == REPOSITORY, 'Publisher must run from repository main')
         operation = authorize if args.command == 'authorize' else publish
-        planned = strict_json(args.plan.read_bytes())
+        plan_bytes = args.plan.read_bytes()
+        planned = strict_json(plan_bytes)
+        if app == PG:
+            require(plan_bytes == canonical(planned), 'Noncanonical PG plan')
         require(git(args.root, 'rev-parse', 'HEAD').decode().strip() == planned['source_commit'],
                 'Publisher code must match the pinned main source')
         options = {'enabled': os.environ.get(app.key.upper() + '_RELEASE_ENABLED') == 'true',
                    'signing_enabled': os.environ.get(app.key.upper() + '_UPDATE_SIGNING_ENABLED') == 'true'}
+        if app == PG and args.command == 'authorize':
+            options['public'] = True
         if app.distribution:
             options['enabled'] &= os.environ.get(app.key.upper() + '_DISTRIBUTION_ENABLED') == 'true'
             if args.command == 'publish':

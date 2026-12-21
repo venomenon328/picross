@@ -11,22 +11,22 @@
   },
   "background": {
     "asset": {
-      "bytes": 1570290,
+      "bytes": 834435,
       "file": "game/art/backgrounds/pz-macaron.png",
-      "sha256": "c70edc66eb0f2f456caed2bbce554496647aba7fea08a62ed5b08880547c16c5"
+      "sha256": "3196797d010d50663d42106ae4cb9bce3440fab802929bd5cb9642dd6da6d79a"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "suesses-getraenke",
   "definition": {
-    "bytes": 2536,
+    "bytes": 2673,
     "file": "game/data/content/pz-macaron.json",
-    "sha256": "f6a6f6f18cc48d4dee9eda6e082486e209a0d57e308f16d7b46c6e5e44540769"
+    "sha256": "bdfe346944bdb63e5d38377f3d3f61153562dbe51f09e23929ff61d4353385db"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "de013231a2f159c6dccd78db61415c065da1d7ab8afa278f2a704f7d3c3eacf1",
+      "analysis_hash": "f02766ed5cfe390007b9821cfe33cad78805269ff9546787d9c78a522fc234b8",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,68 +35,69 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          55,
-          1134
+          26,
+          6069
         ],
-        "spans": 55,
+        "spans": 57,
         "strong_waves": 0,
         "wave_count": 7
       },
       "reason": null,
-      "result_hash": "646526a3ac2244178b1c7cdd91ac8d42fabed924586028ef5c987823e3d92d9e",
+      "result_hash": "6fedf0be26b29448dc7037cdce00fa14f92d60f8c2680bfc5ab350ff57d4d4b6",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 55,
+        "adjacent_color_changes": 60,
         "cells": 150,
         "clue_length_histogram": {
-          "1": 46,
-          "10": 4,
-          "12": 1,
-          "13": 1,
-          "2": 10,
-          "3": 7,
-          "4": 6,
-          "5": 2,
+          "1": 44,
+          "10": 3,
+          "11": 1,
+          "12": 2,
+          "2": 16,
+          "3": 4,
+          "4": 8,
+          "5": 3,
+          "6": 2,
           "9": 2
         },
         "colors": 3,
-        "geometric_slack": 96,
+        "geometric_slack": 70,
         "height": 10,
         "mandatory_gaps": 0,
-        "short_blocks": 56,
-        "total_clue_length": 204,
-        "total_clues": 79,
+        "short_blocks": 60,
+        "total_clue_length": 230,
+        "total_clues": 85,
         "width": 15
       },
-      "trace_hash": "940d5a1e632b4e7428a4b37b838a30a053a0ea11376252fb146ba77d901509e5"
+      "trace_hash": "832eaf821da6de5ec3b3244be8f399067f48bcdff0440d8ab354ec87c9659b00"
     },
     "logic_binding": {
-      "matrix_hash": "c45da1e0756dd5cd259a03c859f1474df8b923c6291f4c2c141b288832d7746f"
+      "matrix_hash": "13e501623f07725c49e0b5b3cefd6f3bfe12fb6b07c840b3836c2dcec561789f"
     },
     "rating": {
-      "analysis_result_hash": "646526a3ac2244178b1c7cdd91ac8d42fabed924586028ef5c987823e3d92d9e",
+      "analysis_result_hash": "6fedf0be26b29448dc7037cdce00fa14f92d60f8c2680bfc5ab350ff57d4d4b6",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "15f221ae97b1bee5455312de759c2dc22fb42f3c68cd4fd5dd9c25494bfd87d4",
+      "rating_hash": "645affc3720a14b8d75908e4a0c7b866acb00611036c6689cce25404c1d58fa9",
       "result": {
         "boundary_margin": [
-          145981,
-          361368
+          16026673,
+          38801140
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            429,
-            2390
+            99,
+            490
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            2,
-            45
+            63,
+            1370
           ],
           "geometry_workload": [
             1,
@@ -107,12 +108,12 @@
             1
           ],
           "search": [
-            55,
-            1512
+            13,
+            4046
           ],
           "search_peak": [
-            55,
-            1512
+            13,
+            4046
           ],
           "search_recurrence": [
             0,
@@ -123,11 +124,11 @@
             4
           ],
           "workload": [
-            78193,
-            301140
+            7619,
+            26852
           ]
         },
-        "display_score": "0.546032",
+        "display_score": "0.536954",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -138,73 +139,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            55,
-            1134
+            26,
+            6069
           ],
-          "spans": 55,
+          "spans": 57,
           "strong_waves": 0,
           "wave_count": 7
         },
         "near_boundary": false,
         "score": [
-          986593,
-          1806840
+          2083441,
+          3880114
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.546032",
+            "display_score": "0.536954",
             "level": 1,
             "score": [
-              986593,
-              1806840
+              2083441,
+              3880114
             ]
           },
           "demand_minus20": {
-            "display_score": "0.496032",
+            "display_score": "0.486954",
             "level": 1,
             "score": [
-              896251,
-              1806840
+              18894353,
+              38801140
             ]
           },
           "demand_plus20": {
-            "display_score": "0.596032",
+            "display_score": "0.586954",
             "level": 1,
             "score": [
-              215387,
-              361368
+              22774467,
+              38801140
             ]
           },
           "search_minus20": {
-            "display_score": "0.538757",
+            "display_score": "0.536311",
             "level": 1,
             "score": [
-              17383,
-              32265
+              5202369,
+              9700285
             ]
           },
           "search_plus20": {
-            "display_score": "0.553307",
+            "display_score": "0.537596",
             "level": 1,
             "score": [
-              55541,
-              100380
+              5214836,
+              9700285
             ]
           },
           "workload_minus20": {
-            "display_score": "0.494101",
+            "display_score": "0.480205",
             "level": 1,
             "score": [
-              4463807,
-              9034200
+              18632519,
+              38801140
             ]
           },
           "workload_plus20": {
-            "display_score": "0.597964",
+            "display_score": "0.593702",
             "level": 1,
             "score": [
-              5402123,
-              9034200
+              23036301,
+              38801140
             ]
           }
         },
@@ -213,79 +214,124 @@
           1
         ],
         "structure": {
-          "adjacent_color_changes": 55,
+          "adjacent_color_changes": 60,
           "cells": 150,
           "clue_length_histogram": {
-            "1": 46,
-            "10": 4,
-            "12": 1,
-            "13": 1,
-            "2": 10,
-            "3": 7,
-            "4": 6,
-            "5": 2,
+            "1": 44,
+            "10": 3,
+            "11": 1,
+            "12": 2,
+            "2": 16,
+            "3": 4,
+            "4": 8,
+            "5": 3,
+            "6": 2,
             "9": 2
           },
           "colors": 3,
-          "geometric_slack": 96,
+          "geometric_slack": 70,
           "height": 10,
           "mandatory_gaps": 0,
-          "short_blocks": 56,
-          "total_clue_length": 204,
-          "total_clues": 79,
+          "short_blocks": 60,
+          "total_clue_length": 230,
+          "total_clues": 85,
           "width": 15
         }
       },
       "source": {
-        "bytes": 2536,
+        "bytes": 2673,
         "definition_id": "pz-macaron",
-        "engine_logic_hash": "de013231a2f159c6dccd78db61415c065da1d7ab8afa278f2a704f7d3c3eacf1",
+        "engine_logic_hash": "f02766ed5cfe390007b9821cfe33cad78805269ff9546787d9c78a522fc234b8",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 3,
-        "sha256": "f6a6f6f18cc48d4dee9eda6e082486e209a0d57e308f16d7b46c6e5e44540769"
+        "runtime_revision": 4,
+        "sha256": "bdfe346944bdb63e5d38377f3d3f61153562dbe51f09e23929ff61d4353385db"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-macaron",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-macaron",
+        "image": {
+          "bytes": 3190698,
+          "file": "game/art/content/pz-macaron.png",
+          "sha256": "11f7f8b67244394e206d7b55ec3f7be0d8d6d0aefc0594b6a714f7bdc6ad2b1b"
+        },
+        "name": "Macaron",
+        "revision": 2
+      },
+      "exception": null,
+      "id": "pz-macaron",
+      "kind": "fact",
+      "revision": "ba689c5ce9dd02660149e985255328d3bbe4b1637efe67ba5f7141cae11c656f",
+      "sources": [
+        {
+          "claim": "Zutaten der Schalen, Klopfen des Blechs und Füllungen",
+          "locator": "https://www.kingarthurbaking.com/recipes/french-macarons-recipe",
+          "title": "French Macarons Recipe | King Arthur Baking"
+        }
+      ],
+      "version": "5bd76329b0ee69af4a53501a5db291f63ac8ad9dd6ae1f3dae8e123590674777"
+    },
+    "player": {
+      "id": "pz-macaron",
+      "revision": "ba689c5ce9dd02660149e985255328d3bbe4b1637efe67ba5f7141cae11c656f",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-macaron.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Zwei zarte Schalen und dazwischen ein weicher Kern ergeben ein französisches Macaron. In der Masse aus gemahlenen Mandeln, Zucker und Eiweiß ist Luft erwünscht, aber große Blasen stören. Deshalb klopfen manche Bäcker das Blech nach dem Aufspritzen auf die Arbeitsfläche. Erst nach dem Backen verbindet eine Füllung wie Buttercreme die beiden Hälften.",
+        "variables": []
+      },
+      "version": "5bd76329b0ee69af4a53501a5db291f63ac8ad9dd6ae1f3dae8e123590674777"
+    }
+  },
   "mode": "color",
   "name": "Macaron",
   "reveal": {
     "asset": {
-      "bytes": 2794678,
+      "bytes": 3190698,
       "file": "game/art/content/pz-macaron.png",
-      "sha256": "359d185a8dd61766d09e4756a464839f55a060c34976d27dd5c24274233f799c"
+      "sha256": "11f7f8b67244394e206d7b55ec3f7be0d8d6d0aefc0594b6a714f7bdc6ad2b1b"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 36589,
+            "bytes": 36513,
             "file": "game/art/catalog/pz-macaron-ui100.png",
-            "sha256": "c28f94eb84a5f082c869cd9920efaf3049a26e142b0bec81ec83f9c29802602c"
+            "sha256": "f55e7eb04f63d4d7b76cc281ad203b668db37d5420bb6de4a64e7e888c927e95"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 183
+          "width": 168
         },
         {
           "asset": {
-            "bytes": 55073,
+            "bytes": 54241,
             "file": "game/art/catalog/pz-macaron-ui125.png",
-            "sha256": "ce229245fabd75ce2b55b4da4a09d218d87f5d554a8236a9d3f8b5104c807389"
+            "sha256": "1c8b5748c83330eb9f8ce29ac0ed1e35020d6fd9603e3019094ae164cd2f99ea"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 229
+          "width": 210
         }
       ],
-      "source_height": 982,
-      "source_width": 1602
+      "source_height": 1024,
+      "source_width": 1536
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-macaron",
   "visible": true

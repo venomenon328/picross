@@ -46,21 +46,15 @@ func _ready() -> void:
 	quit_button.action_id = "catalog-quit"
 	quit_button.name = "catalog-quit"
 	quit_button.image = preload("res://art/book/quit.svg")
-	quit_button.tooltip_text = "Beenden"
-	quit_button.accessibility_name = "Beenden"
 	settings_button.reparent(navigation)
 	settings_button.text = ""
 	settings_button.action_id = "catalog-settings"
 	settings_button.name = "catalog-settings"
 	settings_button.image = preload("res://art/book/menu.svg")
-	settings_button.tooltip_text = "Einstellungen öffnen"
-	settings_button.accessibility_name = settings_button.tooltip_text
 	help_button = _button("",func() -> void: help_requested.emit())
 	help_button.action_id = "catalog-help"
 	help_button.name = "catalog-help"
 	help_button.image = preload("res://art/book/help.svg")
-	help_button.tooltip_text = "Hilfe öffnen"
-	help_button.accessibility_name = help_button.tooltip_text
 	navigation.add_child(help_button)
 	quit_button.reparent(navigation)
 	for button: BookButton in [settings_button,help_button,quit_button]:
@@ -108,6 +102,25 @@ func _ready() -> void:
 			node.free()
 	_layout_cards()
 
+func _navigation_text() -> void:
+	_icon_label(settings_button, "nav.settings")
+	_icon_label(help_button, "nav.help")
+	_icon_label(quit_button, "nav.quit")
+
+func refresh_text() -> void:
+	var pair := positions()
+	super.refresh_text()
+	_finish_spread()
+	# Restore the second half before the base makes the focus target visible.
+	restore_positions(pair, generation)
+
+func _clear_cards() -> void:
+	if right_grid != null:
+		for child: Node in right_grid.get_children():
+			right_grid.remove_child(child)
+			child.free()
+	super._clear_cards()
+
 func _detach_summary() -> void:
 	# Parent is still in _ready while this catalog is constructed.
 	summary.reparent(get_parent())
@@ -141,8 +154,8 @@ func restore_positions(pair: Vector2i, expected_generation: int) -> void:
 func open_filters() -> void:
 	if not locked: super.open_filters()
 
-func apply_filters(status: String, mode: String, lower: int, upper: int, width: String, height: String) -> void:
-	if not locked: super.apply_filters(status,mode,lower,upper,width,height)
+func apply_filters(status: String, mode: String, lower: int, upper: int, width: String, height: String, category: String = category_id) -> void:
+	if not locked: super.apply_filters(status,mode,lower,upper,width,height,category)
 
 func reset_filters() -> void:
 	if not locked: super.reset_filters()
@@ -170,22 +183,22 @@ func _render(position: int) -> void:
 	var pair := Vector2i(position,next_right_position)
 	var old_page: int = page_index
 	next_right_position = 0
-	# The base owns card lifecycle, metadata, stable IDs and spoiler gates.
-	if right_grid != null:
-		for child: Node in right_grid.get_children(): child.reparent(grid)
 	super._render(position)
 	if notices != null:
 		var destination: Control = notices if not load_error.is_empty() else right_page
 		if empty_message.get_parent() != destination: empty_message.reparent(destination)
 		if destination == right_page: right_page.move_child(empty_message,1)
 	if page_index != old_page: pair = Vector2i.ZERO
+	_finish_spread()
+	if right_scroll != null: restore_positions.call_deferred(pair,generation)
+
+func _finish_spread() -> void:
 	for item: Node in find_children("*","Button",true,false):
 		if item is BookButton: item.paper_transparent = true
 	if right_scroll != null:
 		# The page number and both boundary arrows remain visible for one page.
 		previous_button.get_parent().show()
 		next_button.show()
-		restore_positions.call_deferred(pair,generation)
 
 func _shared_card_width() -> float:
 	var width: float = super._shared_card_width()

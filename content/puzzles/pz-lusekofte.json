@@ -254,8 +254,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-lusekofte",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Kleidung & Accessoires",
+        "category_id": "kleidung-accessoires",
+        "id": "pz-lusekofte",
+        "image": {
+          "bytes": 1982355,
+          "file": "game/art/content/pz-lusekofte.png",
+          "sha256": "8f6054819ab47ea31e877a1a818f79bd092cb0ecb3ad2652d50136c2ce9bf5eb"
+        },
+        "name": "Lusekofte",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-lusekofte",
+      "kind": "fact",
+      "revision": "06fc7ff0a3d4d2f685073cc6885c2780e60da78844826a91c2f0983bacfb696d",
+      "sources": [
+        {
+          "claim": "Norwegisches Wollgestrick, einzelne Kontrastmaschen und Ursprung im Setesdal",
+          "locator": "https://snl.no/lusekofte",
+          "title": "lusekofte – Store norske leksikon"
+        }
+      ],
+      "version": "8cd4c8824f11f24abfec987f1f008493639794c1691a2d8213698ade09bae71c"
+    },
+    "player": {
+      "id": "pz-lusekofte",
+      "revision": "06fc7ff0a3d4d2f685073cc6885c2780e60da78844826a91c2f0983bacfb696d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-lusekofte.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Geheimnis der norwegischen Lusekofte steckt in den kleinen Pünktchen. Jede dieser „Läuse“ ist eine einzelne Masche, die sich farblich vom Grund abhebt. Im norwegischen Tal Setesdal trugen Männer solche gestrickten Pullover schon Mitte des 19. Jahrhunderts. Heute gibt es das Muster auch auf Wolljacken, die sich vorn ganz öffnen lassen.",
+        "variables": []
+      },
+      "version": "8cd4c8824f11f24abfec987f1f008493639794c1691a2d8213698ade09bae71c"
+    }
+  },
   "mode": "color",
   "name": "Lusekofte",
   "reveal": {

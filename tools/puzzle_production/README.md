@@ -243,6 +243,15 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
 - **Derivations:** `fixed` may crop empty, unprotected outer lines on non-exact axes; no crop permission list exists in v2. Fixed RP-3 plans (`fixed_raster`) keep v1.
 - **Remote step 3:** with a v2 option the worker derives `crop` and `trim` itself; the request design's values for both are ignored, and the result reports the effective ones.
 
+### Synthetic direct rasters
+
+Library only, [internal origin contract](../../docs/tools/PW_B_CONTRACT.md#internal-raster-origin-v1). Use the same isolated image environment as the sweep.
+
+1. Open a synthetic `motif_approved` or `raster_review` job with `current_authoring.Checked(job, read)`. Call `raster_inputs.design_context(checked.job, option, palette)` with the approved alternative index and the trusted foreground roles in sorted ID order. Give the designer this result and the selected reveal bytes only.
+2. Call `raster_inputs.direct(checked, option, palette, drafts)`. Supply one or two objects with exactly `id,reveal,context,palette,cells,protected`. Copy reveal identity, context digest and palette from the design context. The digest covers the stable origin context, exact input record and roles. Use distinct free candidate IDs. Supply 1–50 rectangular rows of 1–50 integer IDs and the feature anchors specified in PW-B.
+3. Results follow input order. A candidate timeout or analysis abort produces one `error` row without payload. Other drafts continue independently. Source rechecks still fail the entire call. Each success gives `id,origin,files`. Measure the returned definition, proof, difficulty and preview bytes under fresh own paths, add the origin to that raster row and use the normal builder against the same predecessor. For a sweep or correction use `raster_inputs.origin(job, row, kind, option, palette, protected, parent=...)` on its generated refs. Use the immediate source with its bound origin, option, palette and protection. For size changes include the checked crop diagnosis and shift protected coordinates by its offset. For sweep duplicate lookup compare `matrix_key(definition)` against current keys in the existing candidate callback.
+4. For synthetic budget calculations call `charge(used, action)` once per admitted sweep row, started valid direct or fixed attempt, or executed RP-5 search (`sweep`, `direct`, `fixed`, `rp5`). Include failed attempts. RP-5 also consumes one round, with `reserve=True` required for round five. `screen` costs nothing and `image` consumes one image correction. Carry the returned counters forward. The helper does not persist them or change existing orders.
+
 ### Raster sweep (#1054)
 
 `raster_sweep.run` replaces sequential single imports inside one approved v2 corridor; #1105 added `majority`, cleaned variants and the contact sheet. It is deterministic: the same motif bytes, corridor, template, count and prefix give the same candidates.
@@ -282,6 +291,37 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
   - **SVG:** a local bounded shape/gradient resource with square numeric size, at least two image pixels per cell and at most 8192; no external references, execution or entities.
   - **Rejected:** PNG reveals and rectangle or color exports. No automatic overwrite or registration, no public import UI and no second game logic.
   - **Export record:** `picross-p1-export-v1` binds production manifest, candidate, logic/proof, definition/revision, color mapping and reveal file hash. New content goes through ZA-1 with explicit approval, category and registration.
+
+## PW palette correction
+
+Use the current [PW workspace](../../docs/tools/PRODUCTION_GIT_WORKSPACE.md) after resume, with fresh `origin/main`. Check [the step 3 operation matrix](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate) and [the target form](../../docs/tools/PW_B_CONTRACT.md#palette-corrections). Use one private scratch directory per call. Example for an existing two-color candidate with a verified boolean protection mask `cells` and approved feature coordinates `features`. Supply the job worktree `root`, temporary parent `tmp`, job ID `key` and source ID `candidate`.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from tools import production_remote_raster as ops
+from tools.puzzle_production import catalog_io as io, current_authoring as pw, editor_cli
+
+job = pw.validate(io.json_bytes(io.read(root, pw.path(key), pw.LIMIT), pw.LIMIT))
+row = next(r for r in job["rasters"] if r["id"] == candidate)
+definition = io.json_bytes(ops.bound_bytes(root, row["definition"]), 2*pw.LIMIT)
+source = ops.source_binding(job, row, definition)
+mask = dict(before_sha256=source["definition_sha256"], motif_sha256=source["motif_sha256"], cells=cells)
+change = dict(source=source, output="fix-1", label="Schließe mit klarerer Lasche",
+              profile="paired", rationale="Farben besser trennen", cells=cells, feature_cells=features,
+              mask_sha256=io.checksum(pw.encoded(mask)), expected_palette=definition["palette"],
+              target=dict(colors=["#882211", "#214a80"], mapping=[1, 2], cells=[], matrix=None),
+              plan_sha256=None)
+
+def run(change):
+    with TemporaryDirectory(dir=tmp) as scratch:
+        return ops.execute({"palette": change}, job, root, Path(scratch))
+
+preview = run(change)["palette"]
+html = editor_cli.palette_paper(preview)
+```
+
+Show the self-contained HTML and the assessment before applying. To add a third color, append its RGB and assign e.g. `cells=[dict(row=1,column=5,id=3)]` on a permitted cell. To merge that third ID back into 1 use two colors and `mapping=[1,2,1]`. Rebuild the preview on any change. Only on authority, call `run(dict(change, plan_sha256=preview["plan_hash"]))`. Read back the job and use the normal PW publisher with the expected predecessor. Never run on an already registered ID. On response loss check the saved successor before repeating any work.
 
 ## Fixed raster derivation (#596/C)
 
@@ -781,3 +821,5 @@ These are replaced and are no current writer, recovery or replay duty. Their for
 | PW-A read-only git/image view | [Production workspace](../production_workspace/README.md), PW-B |
 | Local 0.6/0.7 batch BA-A | Removed (#1025) |
 | Verification maps RP1/RP2/RP3/RP5, SD2-A/B/C/D verification and adoption reports | [Historical docs tree](https://github.com/venomenon328/picross/tree/6fe91a08a4d073547df43c6aebbe8ead4c45ae0f/docs) |
+
+For new production use [PW-B](../../docs/tools/PW_B_CONTRACT.md) v5. Supply the researched draft via `current.notes.suggest` in steps 1 and 2, save manual edits via PW and inspect the exact text and sources before final approval. Use the existing [ZA-1](../../docs/production/ZA1_ADAPTER.md) commands. On stale input refresh the job and obtain a new decision.

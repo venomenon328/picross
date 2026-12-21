@@ -1,0 +1,121 @@
+{
+  "format": "picross-view-title-art-v1",
+  "locale": "sv-SE",
+  "style": "BTI-B-V2-rev1",
+  "created": "2026-12-21",
+  "tool": "Built-in OpenAI image_gen.imagegen",
+  "model": null,
+  "version": null,
+  "seed": null,
+  "parameters": {
+    "transparent_background": true
+  },
+  "processing": "Separate generations. Original RGBA PNGs copied byte for byte. No retouching or conversion. Lossless mipmapped Godot import.",
+  "approval": null,
+  "rights": "Commissioned generated outputs for picross #1412. Style references are the project's three German originals. No external lettering or font. No separate third-party licence supplied. No claim of exclusivity or broader grant. German approvals apply only to the German files.",
+  "reference_commit": "aa41ca0400f9cdee28d2a121818e0d379cbe5f2b",
+  "assets": [
+    {
+      "role": "catalog",
+      "title": "Pusselkatalog",
+      "file": "catalog-sv-SE.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1655009,
+      "sha256": "0a20af73aaa301f9669b4ec5e11062f0359e27bda958c6084666b9bad87219c3",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        47,
+        9,
+        2156,
+        710
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        52,
+        89,
+        2133,
+        702
+      ],
+      "prompt": "Localize this exact graphite title into Swedish. The only text is “Pusselkatalog” (capital P, u s s e l k a t a l o g). CRITICAL: the final lowercase g MUST continue from its lower bowl into one LONG, bold, elegant, gently waving tapered pencil swash sweeping LEFT underneath the word all the way to below the first s, as in the source Einstellungen. It is visibly connected to the g, no detached line. Give it room beneath the entire baseline. Preserve this exact hand: broad chunky right-leaning individual letters, rough retraced charcoal edges with clearly visible coarse diagonal graphite hatching and open spaces within every stroke. Mixed case, tall l and k, lively slight variations in baseline, no solid fill. Neutral dark grey on true transparent background, transparent counters. One horizontal line, wide landscape 3:1 ratio, small safety margins on all sides. Complete word and swash, no cropping, no extra strokes or symbols, no shadow or glow.",
+      "original": "exec-6165723d-6b55-457f-823e-a80e4fc47ed7.png",
+      "references_in_order": [
+        {
+          "file": "settings.png",
+          "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+        }
+      ]
+    },
+    {
+      "role": "help",
+      "title": "Hjälp",
+      "file": "help-sv-SE.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2493630,
+      "sha256": "4304f68714158164d47e1bdeaa3d3e826c998b2dc258442220583a1c4eec72d0",
+      "alpha_extrema": [
+        0,
+        252
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        1518,
+        1024
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        81,
+        111,
+        1476,
+        960
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Hjälp” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Compact landscape 3:2, preserve natural short word proportions. Dotted j with a small hook, clear two separate dots on ä, tall l, the final p descender curves leftward into a tapered underline like the reference f. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-7e8d2b89-a71a-45c2-bd39-9b0a3a221352.png",
+      "references_in_order": [
+        {
+          "file": "help.png",
+          "sha256": "5ae830d1fe70007c67ed04570c034b446a3007c8ec78676cc335875bf3f8e87a"
+        }
+      ]
+    },
+    {
+      "role": "settings",
+      "title": "Inställningar",
+      "file": "settings-sv-SE.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1687339,
+      "sha256": "9336c1df74440c5fc60a187b46af2483d3e14971712a2643365f2372530bddb4",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        0,
+        8,
+        2158,
+        707
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        19,
+        73,
+        2156,
+        704
+      ],
+      "prompt": "Create one localized replacement for the supplied German hand-drawn game title. ONLY the exact text “Inställningar” on ONE horizontal line, precise capitalization, all letters, accents and spaces. Replace all the original lettering. Match the reference artist closely: bold broad slightly right-slanted hand-lettered mixed case, same tall ascenders, slightly bouncing baseline, emphatic rough retraced angular edges, coarse individually visible diagonal graphite pencil hatching with open transparent streaks inside the strokes. Neutral charcoal grey, not solid black. Keep counters transparent. Wide 3:1 landscape. Distinct ä with two lively pencil dots, two tall l, dotted i. Extend the lower g leftward into one long curved stroke like reference. Fill canvas snugly with complete lettering and small clean safety margin, centered. True transparent PNG. No paper, no halo, no shadow, no speckling outside the strokes, no symbols or other elements.",
+      "original": "exec-99c3ca8e-e4fb-42bd-a996-6d4c44f66760.png",
+      "references_in_order": [
+        {
+          "file": "settings.png",
+          "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+        }
+      ]
+    }
+  ]
+}

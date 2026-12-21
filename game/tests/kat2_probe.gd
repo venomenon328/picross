@@ -5,6 +5,66 @@ const Session = preload("res://model/session.gd")
 const Registry = preload("res://model/content_registry.gd")
 const Store = preload("res://model/save_store.gd")
 const Card = preload("res://ui/catalog_card.gd")
+const BookFixture = preload("res://tests/book_fixture.gd")
+const FilterCases = preload("res://tests/catalog_filter_cases.gd")
+
+class PagesLanguage extends Main.LanguagePreference:
+	var fail_write := false
+
+	func _write() -> bool:
+		return not fail_write and super._write()
+
+class BundledContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://bundled/language.txt")
+
+# The preceding pages process ends in German in the shared user directory.
+# Exercise an independent first start without changing that saved choice.
+class BundledSettingsContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://bundled/settings-language.txt")
+
+# Account startup must also be independent of both earlier language cases.
+class BundledAccountContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://bundled/account-language.txt")
+
+class PagesContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://pages/language.txt")
+		help_sources.en = PackedByteArray()
+		language_sources.en = PackedByteArray()
+		catalog_sources.en = FilterCases.resource(FilterCases.EN.merged({"save.retry":"Retry saving"}))
+		category_sources.en = FilterCases.category_preview({"voegel":"Aves"})
+
+class ReversedLanguage extends PagesLanguage:
+	func available() -> Array[String]:
+		var ids := super.available()
+		ids.reverse()
+		return ids
+
+# Only the regular and restart processes share this explicit choice.
+class RegularContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = Main.LanguagePreference.new(Main.LanguagePreference.RELEASED, "user://regular/language.txt")
+
+class GermanLabelsContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = Main.LanguagePreference.new(Main.LanguagePreference.RELEASED, "user://labels/language.txt")
+		language.choose("de")
+
+class GermanOnlyContent extends BookFixture.ImmediateContent:
+	const LOCATION := "user://wahl/language.txt"
+	func _init() -> void:
+		language = Main.LanguagePreference.new(["de"], LOCATION)
+
+class SettingsContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		help_sources.en = preload("res://tests/help_language_cases.gd").english()
+		language = ReversedLanguage.new(["de", "en-GB"], GermanOnlyContent.LOCATION)
+		catalog_sources.en = FilterCases.resource(FilterCases.EN)
+		category_sources.en = PackedByteArray()
+
 var app: Main
 var surface: SubViewport
 var output: String
@@ -114,7 +174,7 @@ func shot(name: String) -> void:
 		if reveal.artwork != null: textures += 1
 	check(app.choices.size() <= 24 and textures <= 24 and app.album.grid.get_child_count() <= 24, "bounded cards and earned textures")
 	for card: Button in app.choices:
-		for label: Label in [card.caption,card.detail,card.leaf,card.note]:
+		for label: Label in [card.caption,card.detail,card.note]:
 			check(card.get_global_rect().grow(1).encloses(label.get_global_rect()), "card labels fit without overlap")
 
 func region(control: Control, trim_label: bool = false) -> Array:
@@ -131,11 +191,16 @@ func save_bytes(excluded: String = "") -> Dictionary:
 			result[filename] = FileAccess.get_file_as_bytes(Store.test_root_override.path_join(filename))
 	return result
 
-func new_app() -> void:
+func new_app(content: Script = null) -> void:
 	if app != null:
 		preload("res://tests/book_fixture.gd").dispose(app)
 	var started: int = Time.get_ticks_usec()
-	app = preload("res://tests/book_fixture.gd").attach(surface)
+	if content == null:
+		if mode == "pages": content = PagesContent
+		elif mode in ["regular", "restart"]: content = RegularContent
+		elif mode in ["information", "kb", "kk", "ke"]: content = GermanLabelsContent
+	app = BookFixture.attach(surface, content)
+	if mode == "regular": app.language.choose("de")
 	# Existing KAT/KE scenarios bind their synthetic slots by canonical order.
 	# All their added dates are unknown; KU-B's large scenario tests real sorting.
 	if not mode in ["pages", "adapter", "empty", "invalid"]: app.album.choose_sort("added")
@@ -158,11 +223,15 @@ func run() -> void:
 	# Offscreen native SubViewport has no container to deliver mouse-enter.
 	# This enables the same built-in hover delay/tooltip path as a real window.
 	surface.notify_mouse_entered()
+	if mode == "pages":
+		await new_app(BundledContent)
+		play_language()
+		FilterCases.bundled(self)
 	await new_app()
 	if mode in ["empty", "invalid"]:
 		check(app.session == null and app.choices.is_empty(), "no fake session for absent catalog")
 		check(app.catalog_error.is_empty() == (mode == "empty"), "valid empty and invalid registry distinguished")
-		check(app.album.empty_message.text.contains("noch keine") if mode == "empty" else app.album.empty_message.text.contains("nicht geladen"), "explicit empty/error message")
+		check(app.album.empty_message.text == ("No puzzles yet" if mode == "empty" else "Could not load the catalogue. Check the game files."), "explicit empty/error message")
 		await shot("catalog")
 		check(app.album.navigation.is_visible_in_tree() and app.album.quit_button.is_visible_in_tree(),"NAV-A: empty/invalid header and quit reachable")
 		click(app.album.help_button)
@@ -171,6 +240,17 @@ func run() -> void:
 		click(app.information.get_node("settings-access"))
 		await frames()
 		check(app.info.section == "settings","NAV-A: empty/invalid gear pointer")
+		var selector := app.language_choice
+		check(selector.is_visible_in_tree() and not selector.disabled and selector.item_count == 4
+			and selector.get_item_text(2) == "English (US)" and selector.get_item_icon(2) != null
+			and selector.get_item_text(3) == "Español" and selector.get_item_icon(3) != null
+			and selector.get_item_text(0) == "Deutsch" and selector.get_item_icon(0) != null
+			and selector.get_item_text(1) == "English (UK)" and selector.get_item_icon(1) != null
+			and selector.accessibility_name == "Language: English (UK)" and app.language.confirmed.is_empty(),
+			"All released languages reachable without a puzzle on first start")
+		if mode == "invalid":
+			await choose_option(selector, 1)
+			check(app.language.confirmed == "en-GB", "Pointer reselection saves implicit English")
 		app.show_information()
 		app.set_ui_scale(1.25)
 		app.set_puzzle_view(1)
@@ -178,6 +258,18 @@ func run() -> void:
 		check(app.album.visible and app.session == null, "empty/error settings and return usable")
 		check(save_bytes().is_empty(), "empty/error path writes no saves")
 	elif mode == "pages":
+		# The preceding restart can leave the added-date sort in this profile.
+		check(app.language.active == "en-GB" and app.album.filter_panel.status.text == "Any"
+			and app.album.labels.sheet(3) == "03 sheet" and app.choices.size() == 24
+			and app.album.category_choice.get_item_metadata(1) == "voegel"
+			and app.album.category_choice.get_item_text(1) == "Aves (6)",
+			"I18N active English on first presentation")
+		for card: Card in app.choices:
+			check(card.sheet_number == ("%02d sheet" % Registry.ordinal(card.action_id)),
+				"I18N first spread uses the registry number for " + card.action_id)
+		retry_language()
+		app.category_sources.en = PackedByteArray()
+		FilterCases.fallbacks(self)
 		preload("res://tests/navigation_cases.gd").inventory(self)
 		await preload("res://tests/catalog_layout_cases.gd").run(self)
 		catalog_case("catalog-layout")
@@ -193,11 +285,19 @@ func run() -> void:
 	elif mode == "information":
 		preload("res://tests/hz_cases.gd").run(self)
 		preload("res://tests/hz_c_cases.gd").run(self)
+		await language_settings()
+		await new_app(BundledSettingsContent)
+		await preload("res://tests/view_title_cases.gd").translated(self)
+		await preload("res://tests/display_cases.gd").translated(self)
+		await new_app()
 		await preload("res://tests/display_cases.gd").run(self)
 		await preload("res://tests/view_title_cases.gd").run(self)
 		await preload("res://tests/marginalia_cases.gd").run(self)
 		await preload("res://tests/navigation_cases.gd").work(self)
+		await new_app(BundledAccountContent)
 		await preload("res://tests/sync_account_cases.gd").run(self)
+		await preload("res://tests/time_event_cases.gd").book(self)
+		await preload("res://tests/time_book_cases.gd").run(self)
 		await new_app()
 		await information_saves()
 	elif mode == "kb":
@@ -222,7 +322,7 @@ func run() -> void:
 	elif mode == "restart":
 		check(app.album.category_id.is_empty() and app.album.page_index == 0, "real process restart defaults to All page one")
 		check(app.album.filters == app.album.Filter.DEFAULTS and app.album.positions() == Vector2i.ZERO, "K-A new process has no additional filters or scroll state")
-		check(app.album.notes[0].text == "Neu" and app.album.notes[1].text == "Begonnen" and app.album.notes[5].text == "Gelöst", "empty, redo-only and solved saves survive real process restart")
+		check(app.language.confirmed == "de" and app.album.notes[0].text == "Neu" and app.album.notes[1].text == "Begonnen" and app.album.notes[5].text == "Gelöst", "empty, redo-only and solved saves survive real process restart")
 		check(app.sessions[1].player.cursor == 0 and app.sessions[1].player.history.size() == 1, "redo history restored from disk")
 		await choose("gebaeude-bauwerke")
 		click(app.choices[0])
@@ -272,7 +372,7 @@ func transparent_reveals() -> void:
 	click_at(app.board.global_position+app.board.view.cell_rect(Vector2i(2,2)).get_center())
 	app.show_album()
 	await frames()
-	check(app.choices[0].picture.artwork == null and app.choices[0].note.text == "Begonnen", "AT begun card shows only own fill")
+	check(app.choices[0].picture.artwork == null and app.choices[0].note.text == "In progress", "AT begun card shows only own fill")
 	var item = app.sessions[2]
 	for y: int in range(item.player.height):
 		for x: int in range(item.player.width):
@@ -316,6 +416,71 @@ func caption_button(parent: Node, caption: String) -> Button:
 		if node.text == caption: return node
 	check(false, "UI button exists: " + caption)
 	return null
+
+func language_settings() -> void:
+	var path := GermanOnlyContent.LOCATION
+	await new_app(GermanOnlyContent)
+	var foreign := Store.test_root_override.path_join("wahl-foreign.bin")
+	var marker := FileAccess.open(foreign, FileAccess.WRITE)
+	marker.store_string("unchanged")
+	marker.close()
+	var original := save_bytes()
+	app.show_information()
+	await frames()
+	var choice := app.language_choice
+	check(choice.item_count == 1 and not choice.disabled and choice.text == "Deutsch" and choice.icon != null
+		and choice.accessibility_name == "Sprache: Deutsch", "Only released German, explicit selection possible")
+	choice.sync()
+	click(choice)
+	await frames()
+	check(choice.get_popup().visible, "Language opens by pointer")
+	var cancel := InputEventKey.new()
+	cancel.keycode = KEY_ESCAPE
+	cancel.pressed = true
+	surface.push_input(cancel,true)
+	await frames()
+	check(not choice.get_popup().visible and not FileAccess.file_exists(path) and app.language.confirmed.is_empty(),
+		"Building, synchronizing and cancelling leave German implicit")
+	await choose_option(choice,0)
+	check(app.language.confirmed == "de" and FileAccess.file_exists(path), "Explicit German survives a later release")
+	await new_app(SettingsContent)
+	app.show_information()
+	await frames()
+	choice = app.language_choice
+	check(choice.selected == 1 and choice.get_item_metadata(1) == "de" and choice.text == "Deutsch"
+		and choice.get_item_text(0) == "English (UK)" and choice.get_item_icon(0) != null, "Reordered release respects saved ID")
+	var pref: ReversedLanguage = app.language
+	var changes: Array[String] = []
+	pref.language_changed.connect(func(locale: String) -> void: changes.append(locale))
+	pref.fail_write = true
+	choice.set_item_icon(0,Main.BookControls.flag("absent",1.0))
+	await choose_option(choice,0)
+	check(choice.icon == null and choice.text == "English (UK)" and choice.caption.text == "Language"
+		and choice.accessibility_name == "Language: English (UK)" and choice.get_popup().get_item_text(0) == "English (UK)",
+		"Missing flag leaves the active endonym and accessible name intact")
+	check(pref.pending == "en-GB" and pref.confirmed == "de" and choice.feedback.text == "Could not save your language choice."
+		and choice.retry.is_visible_in_tree() and choice.retry.accessibility_name == "Retry saving language choice"
+		and app.album.filter_panel.status.text == "Any", "Failed write keeps English active including the hidden catalog")
+	pref.fail_write = false
+	click(choice.retry)
+	await frames()
+	check(pref.confirmed == "en-GB" and not choice.feedback.visible and not choice.retry.visible and changes == ["en-GB"],
+		"Retry confirms once without another change")
+	await choose_option(choice,1)
+	check(pref.confirmed == "de" and changes == ["en-GB","de"] and choice.accessibility_name == "Sprache: Deutsch"
+		and app.album.filter_panel.status.text == "Alle" and save_bytes() == original, "Return by ID preserves puzzle slots")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path+".bak")
+	DirAccess.remove_absolute(foreign)
+	await new_app(SettingsContent)
+	check(app.language_choice.text == "English (UK)" and not FileAccess.file_exists(path), "Automatic test English does not write")
+	await preload("res://tests/help_language_cases.gd").run(self)
+	var previous_root := Store.test_root_override
+	Store.test_root_override = previous_root.path_join("palette-names")
+	DirAccess.make_dir_recursive_absolute(Store.test_root_override)
+	await new_app()
+	await palette_names()
+	Store.test_root_override = previous_root
 
 func choose_scale(index: int) -> void:
 	await choose_option(app.ui_scale_choice,index)
@@ -549,7 +714,7 @@ func regular() -> void:
 	var original: Dictionary = save_bytes()
 	await choose("voegel")
 	check(save_bytes() == original, "category change writes no save")
-	check(app.album.visible_ids == ["T-09"] and app.choices[0].caption.text == "Blatt 06" and not app.choices[0].leaf.visible, "KL-CARD filtered zero keeps global neutral leaf heading")
+	check(app.album.visible_ids == ["T-09"] and app.choices[0].caption.text == "Blatt 06", "KL-CARD filtered zero keeps global neutral leaf heading")
 	click(app.choices[0])
 	await frames()
 	check(app.session.definition.id == "T-09" and app.work.visible, "pointer opens stable filtered ID")
@@ -786,7 +951,10 @@ func prepared_page_handoff() -> void:
 	var before: int = app.album.generation
 	book.target_page = 1
 	book.direction = 1
+	app.book_motion.choose(1)
 	book._begin("page")
+	app.book_motion.choose(0)
+	check(book.duration == 0.4, "Short is bound before the first capture")
 	while book.state == book.State.PREPARING: await process_frame
 	var card: Control = app.choices[0]
 	check(app.album.generation == before+1 and book._exposed_step(0.0) == 0,"covered source arrow rejects input")
@@ -799,7 +967,8 @@ func prepared_page_handoff() -> void:
 	check(app.album.next_button.page_pointer_mode == BaseButton.DRAW_HOVER,"existing pager ink follows stationary pointer on activation")
 	click(app.album.next_button)
 	click(app.album.previous_button)
-	check(book.queued_page == 2 and app.album.next_button.disabled and app.album.previous_button.disabled,"one fixed target saturates both directions")
+	click(app.album.next_button)
+	check(book.duration == 0.4 and book.queued_page == 2 and app.album.next_button.disabled and app.album.previous_button.disabled,"one fixed target saturates both directions")
 	book._settle(true)
 	check(app.album.generation == before+1 and app.choices[0] == card,"direct handoff preserves target controls")
 	book.interrupt("ui-scale")
@@ -807,15 +976,174 @@ func prepared_page_handoff() -> void:
 	await frames()
 	app.album.turn_page(-1)
 	await frames()
-	check(app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
+	check(book.duration == 0.85 and app.album.page_index == 0 and app.album.previous_button.disabled,"return to first page and respect boundary")
+
+func palette_names() -> void:
+	# language_settings leaves a fresh German app with the synthetic T-02 palette.
+	app.select_puzzle(1)
+	await frames()
+	var swatch: Main.BookButton = app.actions["color-2"]
+	var caption := "Sandbeige wählen (Taste 2) · aktiviert Füllen"
+	check(swatch.tooltip_text == caption and swatch.accessibility_name == caption, "T-02 approximate swatch name")
+	click(app.actions.erase)
+	check(app.board.eraser, "Eraser active before palette selection")
+	await hover(swatch)
+	await create_timer(0.8).timeout
+	var tip: Control = swatch.tooltip_ref.get_ref() if swatch.tooltip_ref != null else null
+	check(tip != null and tip.is_visible_in_tree() and tip.get_child(0).text == caption, "Native palette hover shows name and key")
+	click(swatch)
+	check(app.board.active_color == 2 and not app.board.eraser, "Palette selection activates Fill with the original ID")
+	var first: Dictionary = app.session.definition.palette[0]
+	var original: String = first.color
+	first.color = "#eb2113"
+	app._update_palette()
+	check(app.actions["color-1"].tooltip_text == "Rot wählen (Taste 1) · aktiviert Füllen", "Same ID with changed RGB")
+	first.color = original
+	app.select_puzzle(0)
+	await frames()
+	check(not app.actions.has("color-2") and app.actions["color-1"].tooltip_text == "Anthrazit wählen (Taste 1) · aktiviert Füllen",
+		"T-01 replaces the previous palette")
+	app.show_album()
+
+func play_language() -> void:
+	var words := app.play_text
+	check(words.overrides.size() == words.DE.size() and app.actions.fill.tooltip_text.contains("Fill (F)")
+		and app.actions.redo.accessibility_name.contains("Ctrl+Shift+Z"), "I18N startup with bundled tools")
+	var data := {"format":"picross-play-preview/v1", "locale":"en", "overrides":{
+		"check.marked":{"one":"{count} error", "other":"{bad} errors"},
+		"sheet":"Sheet {number}", "tool.fill":" ", "view.picture":"Photo"}}
+	var preview := Main.PlayText.new()
+	preview.replace("en", JSON.stringify(data).to_utf8_buffer())
+	check(preview.result(1) == "1 Fehler markiert" and preview.result(2) == "2 Fehler markiert"
+		and preview.sheet(app.session).begins_with("Blatt ") and preview.resolve("tool.fill").contains("Füllen")
+		and preview.resolve("view.picture") == "Photo", "I18N one bad form rejects the whole entry only")
+	var samples := {"000000":"Schwarz", "ffffff":"Weiß", "808080":"Grau", "c28930":"Ocker",
+		"008000":"Grün", "27c8bd":"Türkis", "8b31c9":"Violett", "fa9a89":"Lachsrosa"}
+	for rgb: String in samples:
+		check(preview.colour_name(Color(rgb)) == samples[rgb], "Oklab name " + rgb)
+	data.overrides = {"colour":"Choose {name} (key {key})"}
+	preview.replace("en", JSON.stringify(data).to_utf8_buffer())
+	check(preview.colour(Color.RED, 4) == "Choose Rot (key 4)", "Missing colour name falls back independently")
+	preview.replace("fr", JSON.stringify(data).to_utf8_buffer())
+	check(preview.overrides.is_empty(), "I18N reject wrong play locale")
+	app.select_puzzle(1)
+	var before := save_bytes()
+	var id: String = app.session.definition.id
+	var title := words.sheet(app.session)
+	app._ask_reset_id(id)
+	for locale: String in ["de","en-GB","de"]:
+		app.language.choose(locale)
+		var en := locale == "en-GB"
+		var caption := "Select charcoal (key 1) · activates Fill" if en else "Anthrazit wählen (Taste 1) · aktiviert Füllen"
+		var swatch: Main.BookButton = app.actions["color-1"]
+		check(swatch.tooltip_text == caption and swatch.accessibility_name == caption, "Live palette language " + locale)
+		check(app.reset_dialog.visible and app.reset_id == id and app.title.text == words.sheet(app.session)
+			and app.reset_dialog.dialog_text.contains(app.title.text)
+			and app.reset_dialog.get_cancel_button().text == ("Cancel" if en else "Abbrechen")
+			and app.reset_dialog.get_ok_button().text == ("Reset progress" if en else "Rätsel zurücksetzen")
+			and app.actions.plus.accessibility_name == ("Zoom in" if en else "Raster vergrößern")
+			and app.actions.plus.tooltip_text.contains(app.actions.plus.accessibility_name),
+			"I18N live reset and locked zoom " + locale)
+	app.reset_dialog.hide()
+	app.reset_dialog.canceled.emit()
+	app.language.choose("en-GB")
+	check(app.reset_id.is_empty() and save_bytes() == before and app.title.text == title,
+		"I18N cancellation and language leave slot bytes untouched")
+	app.show_album()
+
+func retry_language() -> void:
+	var retry: Button = app.save_retry
+	var german := "Speichern erneut versuchen"
+	var english := "Retry saving"
+	# Inject only the displayed failure. Clear it before real navigation or saving.
+	retry_failure(retry, app.album.notices, english, german)
+	app.language.choose("en-GB")
+	check(not retry.visible, "I18N retry hidden before late failure")
+	retry_failure(retry, app.album.notices, english, german)
+	app.language.choose("en-GB")
+	app.select_puzzle(1)
+	retry_failure(retry, app.page, english, german)
+	app.language.choose("en-GB")
+	app.show_album()
+	retry_failure(retry, app.album.notices, english)
+
+func retry_failure(retry: Button, parent: Node, expected: String, after_switch: String = "") -> void:
+	var index := app.sessions.find(app.session)
+	var previous := app.slot_errors[index]
+	app.slot_errors[index] = "TEST ONLY"
+	app._update_status()
+	check_retry(retry, parent, expected)
+	check(not app.status_label.text.contains("TEST ONLY") and app.slot_errors[index] == "TEST ONLY",
+		"I18N raw cause kept private")
+	if not after_switch.is_empty():
+		app.language.choose("de")
+		check_retry(retry, parent, after_switch)
+	app.slot_errors[index] = previous
+	app._update_status()
+
+func check_retry(retry: Button, parent: Node, expected: String) -> void:
+	check(retry.is_visible_in_tree() and retry.get_parent() == parent and retry.text == expected
+		and retry.accessibility_name == retry.text, "I18N visible retry and accessible name: " + expected)
+
+func language_handoff() -> void:
+	var book = app.book
+	book.target_page = 1
+	book.direction = 1
+	book._begin("page")
+	while book.state == book.State.PREPARING: await process_frame
+	check(book._prepared_page_valid(), "I18N prepared German spread")
+	app.language.choose("en-GB")
+	check(not book._prepared_page_valid(), "I18N language invalidates prepared spread")
+	await frames()
+	check(app.album.page_index == 1 and app.choices[1].caption.text == "26 sheet"
+		and book.queued_page == -1, "I18N no stale handoff")
+	var album = app.album
+	album.selected_id = album.visible_ids[1]
+	album.scroll_vertical = 70
+	album.right_scroll.scroll_vertical = 140
+	album.open_filters()
+	var panel = album.filter_panel
+	panel.status.select(2)
+	panel.width_input.text = "17"
+	panel.height_input.text = "05"
+	panel.width_input.grab_focus()
+	await frames()
+	var before := save_bytes()
+	var hits: Array = album.filtered_ids.duplicate()
+	var apply_size: Vector2 = panel.actions.get_child(0).size
+	var card: Card = album.choices[1]
+	var generation: int = album.generation
+	album.restore_positions(Vector2i.ZERO, generation)
+	var language: PagesLanguage = app.language
+	language.fail_write = true
+	language.choose("de")
+	check(language.pending == "de" and card.caption.text == "Blatt 26", "I18N unsaved choice is immediate")
+	language.fail_write = false
+	language.retry()
+	language.choose("de")
+	await frames()
+	check(language.confirmed == "de" and album.generation == generation+1 and panel.visible and panel.width_input.has_focus()
+		and panel.width_input.text == "17" and panel.height_input.text == "05"
+		and panel.status.selected == 2 and panel.status.text == "Neu"
+		and panel.actions.get_child(0).size == apply_size, "I18N one live refresh with focused draft and stable footer")
+	check(album.choices[1] == card and card.caption.text == "Blatt 26" and card.caption.accessibility_name == "Blatt 26"
+		and album.positions() == Vector2i(70,140) and album.selected_id == card.action_id and album.page_index == 1
+		and album.filtered_ids == hits and album.filters == album.Filter.DEFAULTS and album.preference.criterion == "size"
+		and album.preference.direction == "asc" and save_bytes() == before, "I18N stable selection, order, offsets and saves")
+	panel.hide()
+	await frames()
+	album.turn_page(-1)
+	await frames()
 
 func pages() -> void:
 	# Equal areas recover the canonical ordering needed by the pre-existing
-	# page/reset assertions; sorting() separately covers editorial/default order.
+	# page/reset assertions; sorting() separately covers alphabetical order.
 	app.album.choose_sort("size")
 	check(app.sessions.size() == 54 and app.album.categories.size() == 20, "54 synthetic sessions and twenty categories")
 	check(app.album.summary.text == "54 Treffer · 27 von 54 gelöst" and app.choices.size() == 24, "valid saved completions counted across all pages")
 	await prepared_page_handoff()
+	await language_handoff()
+	await FilterCases.localized_pages(self)
 	await shot("first-page")
 	var before: Dictionary = save_bytes()
 	var released: Array[WeakRef] = []
@@ -905,19 +1233,22 @@ func visible_popups() -> int:
 func card_geometry() -> Array:
 	var result: Array = []
 	for card: Control in app.choices:
-		result.append({"cell":card.get_parent().get_global_rect(),"card":card.get_global_rect(),"title":Rect2(card.caption.position,card.caption.size),"meta":Rect2(card.detail.position,card.detail.size),"image":card.image_area,"leaf":Rect2(card.leaf.position,card.leaf.size),"status":Rect2(card.note.position,card.note.size),"reset":Rect2(card.reset.position,card.reset.size)})
+		result.append({"cell":card.get_parent().get_global_rect(),"card":card.get_global_rect(),"title":Rect2(card.caption.position,card.caption.size),"meta":Rect2(card.detail.position,card.detail.size),"image":card.image_area,"status":Rect2(card.note.position,card.note.size),"reset":Rect2(card.reset.position,card.reset.size)})
 	return result
 
 func catalog_labels() -> void:
 	# Fixed metadata examples, independent of the production inventory.
 	var levels: Array = [null,"L1","L2","L3","L4","L5"]
+	var rated: Dictionary = Registry.cached.duplicate(true)
 	for index: int in range(app.sessions.size()):
 		var value: Variant = null
 		if levels[index] != null:
 			value = {"method":"picross-difficulty-orientation-v3","level":levels[index],"assessment_type":"instrumented","confidence":"medium","plausible_range":[levels[index],levels[index]],"r4_required":index == 5}
 		app.album.metadata[app.sessions[index].definition.id]["difficulty"] = value
-		for entry: Dictionary in Registry.cached.entries:
+		for entry: Dictionary in rated.entries:
 			if entry.id == app.sessions[index].definition.id: entry.difficulty = value
+	# The registry is sealed; the rated rows enter through a replaced copy.
+	Registry.cached = rated
 	for spec: Array in [[1280,720,1.25],[1920,1080,1.0]]:
 		surface.size = Vector2i(spec[0],spec[1])
 		app.set_ui_scale(float(spec[2]))
@@ -934,7 +1265,7 @@ func catalog_labels() -> void:
 			check(card.difficulty.position.x+card.difficulty.size.x+9*app.ui_scale <= card.mode_tip.position.x,"KU-A single-line difficulty and mode never overlap")
 			check(card.dimensions.position.y == card.difficulty.position.y and card.mode_tip.position.y == card.dimensions.position.y,"KU-A metadata shares one row")
 			check(card.dimensions.position.x+card.dimensions.size.x < card.difficulty_icon.position.x and card.difficulty_icon.position.x+card.difficulty_icon.size.x < card.difficulty.position.x,"KU-A dimension, filled circle and text have distinct gaps")
-			check(card.note.position.y == card.leaf.position.y and card.status_icon.kind == card.note.text,"KL-CARD status drawing matches label beside category")
+			check(card.note.position.y == card.status_icon.position.y and card.status_icon.kind == "new" and card.note.text == "Neu","KL-CARD status drawing matches label beside category")
 			check(card.note.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT and card.note.position.x >= card.status_icon.position.x+card.status_icon.size.x,"KL-CARD status follows its separate symbol")
 			check(card.size.x >= card.minimum_card_width(app.ui_scale),"KU-A measured common width is respected")
 			var marks := Rect2()
@@ -1071,12 +1402,12 @@ func fixed_cards() -> void:
 		var u: float = app.ui_scale
 		for card: Control in app.choices:
 			check(card.size == app.choices[0].size and card.get_parent().size == app.choices[0].get_parent().size,"KK shared actual card AND grid cell dimensions")
-			check(card.caption.text == app.album.items[card.action_id].neutral_title().split(" · ")[0] and card.text.is_empty(),"KL-CARD neutral leaf heading; no native hidden caption")
+			check(card.caption.text == ("Blatt %02d" % Registry.ordinal(card.action_id)) and card.text.is_empty(),"KL-CARD neutral leaf heading; no native hidden caption")
 			check(card.caption.get_theme_font("font") == app.WORK_TITLE_FONT and card.caption.get_theme_font_size("font_size") < app.title.get_theme_font_size("font_size"),"KK original smaller Bakso role")
 			check(card.caption.max_lines_visible == 2 and card.caption.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,"KK two-line bounded ellipsis")
 			check(not card.reset.visible and card.reset.focus_mode == Control.FOCUS_NONE,"KK new reset invisible and unfocusable")
 			check(card.find_children("play-*","Button",true,false).is_empty(),"KK play control, hit and focus station absent")
-			check(card.note.position.y == card.leaf.position.y and card.leaf.position.x >= card.note.position.x+card.note.size.x and card.label_area.position.y >= maxf(card.image_area.end.y,card.note.position.y+card.note.size.y)+roundf(8*u),"KL-CARD status and earned leaf precede the common bottom strip")
+			check(card.note.position.y == card.status_icon.position.y and card.label_area.position.y >= maxf(card.image_area.end.y,card.note.position.y+card.note.size.y)+roundf(8*u),"KL-CARD status precedes the common bottom strip")
 			check(card.image_area.encloses(Rect2(card.preview.position,card.preview.size)),"KK proportional own preview inside fixed area")
 			check(is_equal_approx(card.preview.size.x/card.preview.size.y,float(card.preview.width)/card.preview.height),"KK own preview preserves aspect")
 		await shot("new-%d" % spec[0])
@@ -1110,7 +1441,7 @@ func fixed_cards() -> void:
 		app.show_album()
 		await frames()
 		check(card_geometry() == initial and app.choices[0].original_title == item.definition.reveal.name and app.choices[0].accessibility_name.begins_with(item.definition.reveal.name + " · "),"KK completion adds earned title without moving following rows")
-		check(app.choices[0].note.text == "Gelöst" and app.choices[0].status_icon.kind == "Gelöst","KU-A validated completion selects the check-mark drawing")
+		check(app.choices[0].note.text == "Gelöst" and app.choices[0].status_icon.kind == "solved","KU-A validated completion selects the check-mark drawing")
 		# The fixed card footer can extend below the compact book's clip area.
 		# Compare actual visible pixels, then restore the geometry under test.
 		var previous_scroll: int = app.album.scroll.scroll_vertical
@@ -1122,7 +1453,7 @@ func fixed_cards() -> void:
 		app.choices[0].status_icon.kind = "test-only-no-symbol"
 		app.choices[0].status_icon.queue_redraw()
 		check(check_pixels != await button_pixels(app.choices[0].status_icon),"KU-A solved check mark really contributes native pixels")
-		app.choices[0].status_icon.kind = "Gelöst"
+		app.choices[0].status_icon.kind = "solved"
 		app.choices[0].status_icon.queue_redraw()
 		app.album.scroll.scroll_vertical = previous_scroll
 		await shot("solved-%d" % spec[0])
@@ -1185,7 +1516,7 @@ func fixed_cards() -> void:
 		await frames()
 		check(app.album.visible and not app.sessions[0].completed and save_bytes("t01") == foreign,"KK confirmed catalog reset remains catalog and owns only captured slot")
 		await choose("")
-		check(card_geometry() == initial and app.choices[0].caption.text == item.neutral_title().split(" · ")[0] and not app.choices[0].reset.visible,"KL-CARD reset returns neutral leaf and exact original geometry with no stale hit")
+		check(card_geometry() == initial and app.choices[0].caption.text == ("Blatt %02d" % Registry.ordinal(str(item.definition.id))) and not app.choices[0].reset.visible,"KL-CARD reset returns neutral leaf and exact original geometry with no stale hit")
 		await shot("reset-%d" % spec[0])
 		kk_measurements.append({"surface":spec,"initial":initial,"after_reset":card_geometry(),"columns":app.album.grid.columns})
 		catalog_case("kk-reset-target-foreign-slots")
@@ -1238,7 +1569,7 @@ func recovery_pointer_cases() -> void:
 		check(card_geometry() == stable,"KK "+state+": fixed card and grid geometry")
 		check(card.reset.visible and card.recovery.visible,"KK "+state+": reset and diagnosis visible")
 		check(card.note.text == ("Ungültig" if state == "error" else "Neu"),"KK "+state+": short validated progress")
-		check(card.diagnosis.text.contains("TEST ONLY"),"KK "+state+": complete storage diagnosis")
+		check(card.diagnosis.text.contains("Speicherfehler") and not card.diagnosis.text.contains("TEST ONLY"),"KK "+state+": localized storage diagnosis without raw details")
 		check(card.diagnosis.get_line_count() > 2,"KK "+state+": long diagnosis wraps")
 		var bar: VScrollBar = card.recovery.get_v_scroll_bar()
 		var inner_range: float = bar.max_value-bar.page
@@ -1371,8 +1702,8 @@ func empty_write_error() -> void:
 	var card: Card = app.choices[0]
 	check(card.reset.visible and not card.reset.disabled,"KK empty write failure exposes enabled reset")
 	check(card.note.text == "Neu" and app.session.player.history.is_empty() and not app.session.completed,"KK empty write failure never invents progress")
-	check(card.recovery.visible and card.diagnosis.text.contains(app.slot_errors[0]) and not app.slot_errors[0].is_empty(),"KK empty write failure has actual storage diagnosis")
-	check(app.album.feedback.visible and app.album.feedback.text.contains(app.slot_errors[0]),"KK empty write failure has global feedback")
+	check(card.recovery.visible and card.diagnosis.text.contains("Speicherfehler") and card.facts.save_error == app.slot_errors[0] and not app.slot_errors[0].is_empty(),"KK empty write failure has actual storage diagnosis")
+	check(app.album.feedback.visible and app.album.feedback.text.contains("nicht gespeichert") and not app.album.feedback.text.contains(app.slot_errors[0]),"KK empty write failure has global feedback")
 	check(not FileAccess.file_exists(app.store.path_for("t01")) and FileAccess.file_exists(app.store.path_for("t01",".tmp")),"KK empty failed save has temp only")
 	var original: Dictionary = save_bytes()
 	var foreign: FileAccess = FileAccess.open(app.store.path_for("t02"),FileAccess.WRITE)

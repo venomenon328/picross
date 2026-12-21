@@ -1,0 +1,350 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:09:24Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:09:24Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 773577,
+      "file": "game/art/backgrounds/pz-alphorn.png",
+      "sha256": "367c9bb92efc4fd624a743c8aad0d39caa10b428092f2c1903202c23e4a92320"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 2532,
+    "file": "game/data/content/pz-alphorn.json",
+    "sha256": "4eae10c97ccf7e586be66e198f83f0c3e35e767e37c33dc1e09c3ec249fc7201"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "a4ff30c3b516b64a9a0b1140494467419f1d97beb1c08c55de3ff0e299f437c6",
+      "deduction_complete": true,
+      "line_analysis_complete": false,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 28,
+        "narrow_waves": 11,
+        "pair_waves": 2,
+        "peak_strain": [
+          17172,
+          21505
+        ],
+        "spans": 160,
+        "strong_waves": 3,
+        "wave_count": 31
+      },
+      "reason": null,
+      "result_hash": "9cd6aba8b4269f2b743dbcc23bdbcf505ad5a916d9c062cb6bedd043b123adea",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 429,
+        "clue_length_histogram": {
+          "1": 4,
+          "10": 2,
+          "11": 1,
+          "12": 1,
+          "2": 16,
+          "3": 14,
+          "4": 7,
+          "5": 4,
+          "6": 1,
+          "7": 3,
+          "8": 3
+        },
+        "colors": 1,
+        "geometric_slack": 628,
+        "height": 13,
+        "mandatory_gaps": 10,
+        "short_blocks": 20,
+        "total_clue_length": 220,
+        "total_clues": 56,
+        "width": 33
+      },
+      "trace_hash": "238d3d4d5f811e6419944fae3c5a183ec82f18af1b61c2a5a17d3e86ecac2e39"
+    },
+    "logic_binding": {
+      "matrix_hash": "c1ff2e9e42781045fa5c696109ad7174c5aec7e5e8d0eb3429203f6f9d3fd2dc"
+    },
+    "rating": {
+      "analysis_result_hash": "9cd6aba8b4269f2b743dbcc23bdbcf505ad5a916d9c062cb6bedd043b123adea",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "ba695902b720eb78d114754c77ad710e9da57174dc234cfd146ce45658e48bc9",
+      "result": {
+        "boundary_margin": [
+          97992061,
+          428155200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            11,
+            135
+          ],
+          "demand": [
+            31,
+            12
+          ],
+          "fragmentation_workload": [
+            127,
+            1600
+          ],
+          "geometry_workload": [
+            23,
+            212
+          ],
+          "repetition": [
+            1,
+            6
+          ],
+          "search": [
+            2687,
+            3740
+          ],
+          "search_peak": [
+            12879,
+            21505
+          ],
+          "search_recurrence": [
+            11,
+            92
+          ],
+          "technique": [
+            29,
+            12
+          ],
+          "workload": [
+            616697,
+            2289600
+          ]
+        },
+        "display_score": "3.571130",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 4,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 28,
+          "narrow_waves": 11,
+          "pair_waves": 2,
+          "peak_strain": [
+            17172,
+            21505
+          ],
+          "spans": 160,
+          "strong_waves": 3,
+          "wave_count": 31
+        },
+        "near_boundary": false,
+        "score": [
+          1528997699,
+          428155200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "3.571130",
+            "level": 4,
+            "score": [
+              1528997699,
+              428155200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "3.054463",
+            "level": 4,
+            "score": [
+              1307784179,
+              428155200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "4.087796",
+            "level": 5,
+            "score": [
+              1750211219,
+              428155200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "3.427440",
+            "level": 4,
+            "score": [
+              1467476147,
+              428155200
+            ]
+          },
+          "search_plus20": {
+            "display_score": "3.714819",
+            "level": 4,
+            "score": [
+              1590519251,
+              428155200
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "3.517260",
+            "level": 4,
+            "score": [
+              1882416539,
+              535194000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "3.624999",
+            "level": 4,
+            "score": [
+              1293385139,
+              356796000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          4,
+          5
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 429,
+          "clue_length_histogram": {
+            "1": 4,
+            "10": 2,
+            "11": 1,
+            "12": 1,
+            "2": 16,
+            "3": 14,
+            "4": 7,
+            "5": 4,
+            "6": 1,
+            "7": 3,
+            "8": 3
+          },
+          "colors": 1,
+          "geometric_slack": 628,
+          "height": 13,
+          "mandatory_gaps": 10,
+          "short_blocks": 20,
+          "total_clue_length": 220,
+          "total_clues": 56,
+          "width": 33
+        }
+      },
+      "source": {
+        "bytes": 2532,
+        "definition_id": "pz-alphorn",
+        "engine_logic_hash": "a4ff30c3b516b64a9a0b1140494467419f1d97beb1c08c55de3ff0e299f437c6",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "4eae10c97ccf7e586be66e198f83f0c3e35e767e37c33dc1e09c3ec249fc7201"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-alphorn",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-alphorn",
+        "image": {
+          "bytes": 735672,
+          "file": "game/art/content/pz-alphorn.png",
+          "sha256": "b7c24aeb7b8d79a0e4852edeb284045b917737675e23067bc5d5eccc31c9ad5e"
+        },
+        "name": "Alphorn",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-alphorn",
+      "kind": "fact",
+      "revision": "a9fc31dd703a4a23de07369201bb4c1f3ecfbcef4ed2f828cd9485d34a119741",
+      "sources": [
+        {
+          "claim": "Historische Funktion als hölzernes Hirteninstrument für Signale zwischen Alpen und ins Tal.",
+          "locator": "https://tales.nmc.unibas.ch/de/alphorn-68/beobachten-10-321/die-geschichte-des-alphorns-1808?modal=info",
+          "title": "Universität Basel – Die Geschichte des Alphorns"
+        },
+        {
+          "claim": "Schweizer Nationalinstrument, Form der am Hang krumm gewachsenen Tanne, Naturtöne und Alphorn-Fa zwischen F und Fis bei Notation in C.",
+          "locator": "https://www.lebendige-traditionen.ch/de/alphorn-und-buechelspiel",
+          "title": "Bundesamt für Kultur – Lebendige Traditionen: Alphorn- und Büchelspiel"
+        },
+        {
+          "claim": "Traditioneller Bau aus krumm gewachsenen Tannen, Holztrompete ohne Ventile und Klappen, Naturtöne durch Lippenvibration.",
+          "locator": "https://hls-dhs-dss.ch/de/articles/011890/2001-05-15/",
+          "title": "Brigitte Bachmann – Alphorn, Historisches Lexikon der Schweiz (15.05.2001)"
+        }
+      ],
+      "version": "73fecb9eee90043f494bfd9e175a10b835175bf622d05f40556bb57309f75183"
+    },
+    "player": {
+      "id": "pz-alphorn",
+      "revision": "a9fc31dd703a4a23de07369201bb4c1f3ecfbcef4ed2f828cd9485d34a119741",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-alphorn.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Alphorn ist ein hölzernes Blasinstrument, mit dem Hirten früher Signale von einer Alp zur nächsten und ins Tal schickten. Heute gilt es als Schweizer Nationalinstrument. Früher nutzten Hornbauer am Berghang krumm gewachsene Tannen für den gebogenen Schallbecher. Ventile und Klappen sucht man vergeblich: Mit ihren schwingenden Lippen erzeugen die Bläser Naturtöne. Das berühmte Alphorn-Fa liegt bei einer Tonreihe auf C sogar zwischen F und Fis.",
+        "variables": []
+      },
+      "version": "73fecb9eee90043f494bfd9e175a10b835175bf622d05f40556bb57309f75183"
+    }
+  },
+  "mode": "mono",
+  "name": "Alphorn",
+  "reveal": {
+    "asset": {
+      "bytes": 735672,
+      "file": "game/art/content/pz-alphorn.png",
+      "sha256": "b7c24aeb7b8d79a0e4852edeb284045b917737675e23067bc5d5eccc31c9ad5e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 13560,
+            "file": "game/art/catalog/pz-alphorn-ui100.png",
+            "sha256": "3e61fb0224c5eec6f0b0e91dcee8503174a98e3674330e3e1cfe21572ef89db3"
+          },
+          "height": 88,
+          "profile": "catalog-ui100-v1",
+          "width": 264
+        },
+        {
+          "asset": {
+            "bytes": 19734,
+            "file": "game/art/catalog/pz-alphorn-ui125.png",
+            "sha256": "2bada147e03f4c1398b59620a9457e401a25599283d714a7d78386126b0db772"
+          },
+          "height": 110,
+          "profile": "catalog-ui125-v1",
+          "width": 329
+        }
+      ],
+      "source_height": 724,
+      "source_width": 2172
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-alphorn",
+  "visible": true
+}

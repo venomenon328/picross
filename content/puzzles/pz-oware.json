@@ -20,88 +20,83 @@
   },
   "category_id": "sport-spiele",
   "definition": {
-    "bytes": 3358,
+    "bytes": 3749,
     "file": "game/data/content/pz-oware.json",
-    "sha256": "986ce9ad43551d24d1d288437f56456f8c796c26460a89b21b3b79eee2ffcb05"
+    "sha256": "38347bd6cff0cda954a599483408ac53e3be8c6181a90bfbb3ecf3516593903a"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "f59894e4a4739556eab82e45b66a8ca5d5d2eb5891c47572ab9373ffae10aa72",
+      "analysis_hash": "fa2434d91d7889f9327590fede76335502722598b02e697af853136034ec6e1f",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 0,
+        "narrow_waves": 1,
         "pair_waves": 0,
         "peak_strain": [
-          28792,
-          256275
+          14807,
+          23655
         ],
-        "spans": 154,
-        "strong_waves": 0,
-        "wave_count": 9
+        "spans": 166,
+        "strong_waves": 1,
+        "wave_count": 12
       },
       "reason": null,
-      "result_hash": "a9e45dbdb9d42dc9dec8ae89ab71be10524761a95554f93f8507910bd66d0ee6",
+      "result_hash": "f5ef0ee99a2b9acc08478b6480804322333794dd1fb93f1b1b3514b0c616a510",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 280,
         "clue_length_histogram": {
-          "1": 41,
-          "10": 3,
-          "14": 2,
-          "2": 31,
-          "20": 1,
-          "26": 1,
-          "28": 1,
-          "3": 10,
-          "4": 4,
-          "5": 1,
-          "6": 4,
+          "1": 85,
+          "10": 2,
+          "13": 3,
+          "15": 3,
+          "2": 21,
+          "3": 1,
+          "5": 2,
           "7": 2,
-          "8": 1,
           "9": 4
         },
         "colors": 1,
-        "geometric_slack": 124,
+        "geometric_slack": 181,
         "height": 10,
-        "mandatory_gaps": 68,
-        "short_blocks": 72,
-        "total_clue_length": 368,
-        "total_clues": 106,
+        "mandatory_gaps": 85,
+        "short_blocks": 106,
+        "total_clue_length": 294,
+        "total_clues": 123,
         "width": 28
       },
-      "trace_hash": "27107ba1d7117710386dab6fb3a9f34cf489b0f4385922ba1db54ae17bdd614d"
+      "trace_hash": "2ebe33de1a288f7df920a276257a8e13885536a6fb2fc8eedfb62acc0beaafe8"
     },
     "logic_binding": {
-      "matrix_hash": "091c225ad6e734dc563822d21d18033b28ab66f32db3fdb65c028eb99d685a16"
+      "matrix_hash": "e30e4d242975aaaf0867531f65bb12965b90f5862bec0a1fd70833bece09780c"
     },
     "rating": {
-      "analysis_result_hash": "a9e45dbdb9d42dc9dec8ae89ab71be10524761a95554f93f8507910bd66d0ee6",
+      "analysis_result_hash": "f5ef0ee99a2b9acc08478b6480804322333794dd1fb93f1b1b3514b0c616a510",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "be34b045ff08c559b69fd390c3243dbe66363282aa3a155864da7f0e5a976042",
+      "rating_hash": "5eecd02866d1e3f549b780a90457b86f41fbe6709c77ce223a03baf00b68ab2b",
       "result": {
         "boundary_margin": [
-          795392581,
-          4726394400
+          19440539207,
+          38059696480
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            363,
-            1330
+            913,
+            2830
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            21,
-            260
+            69,
+            820
           ],
           "geometry_workload": [
             3,
@@ -112,154 +107,193 @@
             1
           ],
           "search": [
-            7198,
-            85425
+            50094,
+            102505
           ],
           "search_peak": [
-            7198,
-            85425
+            14807,
+            31540
           ],
           "search_recurrence": [
-            0,
-            1
+            1,
+            52
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            123783,
-            276640
+            929189,
+            1856480
           ]
         },
-        "display_score": "0.781713",
+        "display_score": "2.489209",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 1,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 0,
+          "narrow_waves": 1,
           "pair_waves": 0,
           "peak_strain": [
-            28792,
-            256275
+            14807,
+            23655
           ],
-          "spans": 154,
-          "strong_waves": 0,
-          "wave_count": 9
+          "spans": 166,
+          "strong_waves": 1,
+          "wave_count": 12
         },
         "near_boundary": false,
         "score": [
-          3694682099,
-          4726394400
+          94738550233,
+          38059696480
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.781713",
-            "level": 1,
+            "display_score": "2.489209",
+            "level": 3,
             "score": [
-              3694682099,
-              4726394400
+              94738550233,
+              38059696480
             ]
           },
           "demand_minus20": {
-            "display_score": "0.731713",
-            "level": 1,
+            "display_score": "2.189209",
+            "level": 3,
             "score": [
-              3458362379,
-              4726394400
+              83320641289,
+              38059696480
             ]
           },
           "demand_plus20": {
-            "display_score": "0.831713",
-            "level": 1,
+            "display_score": "2.789209",
+            "level": 3,
             "score": [
-              3931001819,
-              4726394400
+              106156459177,
+              38059696480
             ]
           },
           "search_minus20": {
-            "display_score": "0.764860",
-            "level": 1,
+            "display_score": "2.391470",
+            "level": 3,
             "score": [
-              18075159551,
-              23631972000
+              455093049341,
+              190298482400
             ]
           },
           "search_plus20": {
-            "display_score": "0.798565",
-            "level": 1,
+            "display_score": "2.586949",
+            "level": 3,
             "score": [
-              6290553813,
-              7877324000
+              492292452989,
+              190298482400
             ]
           },
           "workload_minus20": {
-            "display_score": "0.692222",
-            "level": 1,
+            "display_score": "2.389107",
+            "level": 3,
             "score": [
-              817928897,
-              1181598600
+              113660861869,
+              47574620600
             ]
           },
           "workload_plus20": {
-            "display_score": "0.871203",
-            "level": 1,
+            "display_score": "2.589312",
+            "level": 3,
             "score": [
-              411764861,
-              472639440
+              246371027427,
+              95149241200
             ]
           }
         },
         "sensitivity_levels": [
-          1,
-          1
+          3,
+          3
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 280,
           "clue_length_histogram": {
-            "1": 41,
-            "10": 3,
-            "14": 2,
-            "2": 31,
-            "20": 1,
-            "26": 1,
-            "28": 1,
-            "3": 10,
-            "4": 4,
-            "5": 1,
-            "6": 4,
+            "1": 85,
+            "10": 2,
+            "13": 3,
+            "15": 3,
+            "2": 21,
+            "3": 1,
+            "5": 2,
             "7": 2,
-            "8": 1,
             "9": 4
           },
           "colors": 1,
-          "geometric_slack": 124,
+          "geometric_slack": 181,
           "height": 10,
-          "mandatory_gaps": 68,
-          "short_blocks": 72,
-          "total_clue_length": 368,
-          "total_clues": 106,
+          "mandatory_gaps": 85,
+          "short_blocks": 106,
+          "total_clue_length": 294,
+          "total_clues": 123,
           "width": 28
         }
       },
       "source": {
-        "bytes": 3358,
+        "bytes": 3749,
         "definition_id": "pz-oware",
-        "engine_logic_hash": "f59894e4a4739556eab82e45b66a8ca5d5d2eb5891c47572ab9373ffae10aa72",
+        "engine_logic_hash": "fa2434d91d7889f9327590fede76335502722598b02e697af853136034ec6e1f",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "986ce9ad43551d24d1d288437f56456f8c796c26460a89b21b3b79eee2ffcb05"
+        "runtime_revision": 3,
+        "sha256": "38347bd6cff0cda954a599483408ac53e3be8c6181a90bfbb3ecf3516593903a"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-oware",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-oware",
+        "image": {
+          "bytes": 2776789,
+          "file": "game/art/content/pz-oware.png",
+          "sha256": "a6068bfa09de6dadc4d2e57c046c04e64544a46b564bf4c96f7ecd7c5364e04c"
+        },
+        "name": "Oware",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-oware",
+      "kind": "fact",
+      "revision": "15950d6c0a614fb3dab8bc781392f9d46c16c60321e0707520611c073850c5c6",
+      "sources": [
+        {
+          "claim": "Startaufstellung mit zweimal sechs Mulden und je vier Samen. Beim Eröffnungszug freie Wahl einer eigenen Mulde, dann alle vier Samen einzeln gegen den Uhrzeigersinn verteilen (Picking Up Seeds, Sowing).",
+          "locator": "https://omerkel.github.io/Oware/",
+          "title": "Oliver Merkel – Oware / Ouril, Sowing"
+        }
+      ],
+      "version": "cea8bfbe843dddf3a31b5bd574d60e1575f872e64c0ed3c7994fee3eb8f7d4f7"
+    },
+    "player": {
+      "id": "pz-oware",
+      "revision": "15950d6c0a614fb3dab8bc781392f9d46c16c60321e0707520611c073850c5c6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-oware.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Für eine Runde Oware reichen zwei Reihen mit je sechs Mulden und 48 Samen, vier pro Mulde. Wer die Partie eröffnet, nimmt die vier Samen aus einer beliebigen Mulde der eigenen Reihe. Dann geht es gegen den Uhrzeigersinn weiter, jeweils ein Samen in die nächste Mulde. Als würden die Spieler gemeinsam ein Feld bestellen, nennt man diesen Zug „Säen“.",
+        "variables": []
+      },
+      "version": "cea8bfbe843dddf3a31b5bd574d60e1575f872e64c0ed3c7994fee3eb8f7d4f7"
+    }
+  },
   "mode": "mono",
   "name": "Oware",
   "reveal": {

@@ -14,132 +14,133 @@
   },
   "background": {
     "asset": {
-      "bytes": 810683,
+      "bytes": 1727590,
       "file": "game/art/backgrounds/pz-023b50b44d1c4698a6e17e65b6ea4337.png",
-      "sha256": "da467a32f014cad7af7a275a4fd359ce3e634dd4da8708369af30ded473e82fb"
+      "sha256": "06318a7f422db23e52660e12483c52103514748c928a8a2d9ba11be847da33fa"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "menschen-berufe",
   "definition": {
-    "bytes": 22568,
+    "bytes": 10535,
     "file": "game/data/content/ho_chi_minh_001.json",
-    "sha256": "3bcde54a01d96e81529e41ac358157523f0aa113b84c1c9fdc15d43002d19523"
+    "sha256": "7ad2f68c325f89544c0fa7ac854310ed81fd0b77069e7e92dad90949e9053175"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "625525852e1ecca38260cb6ac92b2e940d15fd883bb1aeb5b6bee16286c1bf07",
+      "analysis_hash": "b98a2772a9882966da1e58d5b209f69871781d8980007abd19beb0534e3716e1",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 5,
+        "narrow_waves": 7,
         "pair_waves": 0,
         "peak_strain": [
-          229955,
-          334368
+          13689,
+          17762
         ],
-        "spans": 682,
+        "spans": 519,
         "strong_waves": 1,
-        "wave_count": 27
+        "wave_count": 30
       },
       "reason": null,
-      "result_hash": "fb5a4aa83418e49e8cd47c46e911a34d3c61fa57a7cd774510e3c67c306cdd11",
+      "result_hash": "28b514405934707698d1ed5dd36c98604454f1a87128060b7e155b12570334ba",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 711,
-        "cells": 1728,
+        "adjacent_color_changes": 154,
+        "cells": 1440,
         "clue_length_histogram": {
-          "1": 396,
-          "10": 10,
-          "11": 12,
+          "1": 69,
+          "10": 8,
+          "11": 8,
           "12": 11,
-          "13": 5,
-          "14": 6,
-          "15": 4,
-          "16": 1,
+          "13": 8,
+          "14": 10,
+          "15": 2,
+          "16": 5,
           "17": 2,
           "18": 2,
-          "2": 132,
-          "3": 75,
-          "4": 54,
-          "5": 31,
-          "6": 23,
-          "7": 13,
+          "2": 54,
+          "21": 3,
+          "3": 33,
+          "4": 31,
+          "5": 18,
+          "6": 13,
+          "7": 14,
           "8": 7,
-          "9": 14
+          "9": 3
         },
         "colors": 4,
-        "geometric_slack": 1126,
-        "height": 48,
-        "mandatory_gaps": 4,
-        "short_blocks": 528,
-        "total_clue_length": 2326,
-        "total_clues": 798,
+        "geometric_slack": 1272,
+        "height": 40,
+        "mandatory_gaps": 72,
+        "short_blocks": 123,
+        "total_clue_length": 1536,
+        "total_clues": 301,
         "width": 36
       },
-      "trace_hash": "e8ff42d9ad5af1deed2e5bf0b15cc1c62e51fde215cfda3c6b1ecc1055c4982c"
+      "trace_hash": "d0356efee0a9b529f25018cb62aec55e3c4241c029a0f64068c444dc1477a599"
     },
     "logic_binding": {
-      "matrix_hash": "37034e864a3e3fb978922393bee93bb05b866adbcb775f2d41b58cc739dba86f"
+      "matrix_hash": "e233f0a30b4b71fdcc3310afa1fcd8e2870785aa9212e84cc06f8e3a898d7f07"
     },
     "rating": {
-      "analysis_result_hash": "fb5a4aa83418e49e8cd47c46e911a34d3c61fa57a7cd774510e3c67c306cdd11",
+      "analysis_result_hash": "28b514405934707698d1ed5dd36c98604454f1a87128060b7e155b12570334ba",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "f025d18c680a65160a8aff67a8f6735c48ec230612c2fb8f895a0a6bc817fdf9",
+      "rating_hash": "d1d3b3a7e04aa2e5bc992bd591c4b3a717332484633429796ed34d6fd9d07c88",
       "result": {
         "boundary_margin": [
-          84543501263779,
-          306600772786560
+          1627512296877,
+          17147114089328
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            4169,
-            4790
+            2871,
+            4610
           ],
           "demand": [
             3,
             2
           ],
           "fragmentation_workload": [
-            317,
-            2540
+            1437,
+            11980
           ],
           "geometry_workload": [
-            407,
-            2128
+            67,
+            368
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            4466515,
-            7579008
+            904607,
+            1349912
           ],
           "search_peak": [
-            229955,
-            445824
+            41067,
+            71048
           ],
           "search_recurrence": [
-            5,
-            68
+            7,
+            76
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            767924263,
-            647263120
+            93976549,
+            101619152
           ]
         },
-        "display_score": "3.275745",
+        "display_score": "3.094915",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 4,
@@ -147,76 +148,76 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 5,
+          "narrow_waves": 7,
           "pair_waves": 0,
           "peak_strain": [
-            229955,
-            334368
+            13689,
+            17762
           ],
-          "spans": 682,
+          "spans": 519,
           "strong_waves": 1,
-          "wave_count": 27
+          "wave_count": 30
         },
-        "near_boundary": false,
+        "near_boundary": true,
         "score": [
-          1004345819623459,
-          306600772786560
+          53068854564861,
+          17147114089328
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.275745",
+            "display_score": "3.094915",
             "level": 4,
             "score": [
-              1004345819623459,
-              306600772786560
+              53068854564861,
+              17147114089328
             ]
           },
           "demand_minus20": {
-            "display_score": "2.975745",
+            "display_score": "2.794915",
             "level": 3,
             "score": [
-              912365587787491,
-              306600772786560
+              239623601690313,
+              85735570446640
             ]
           },
           "demand_plus20": {
-            "display_score": "3.575745",
+            "display_score": "3.394915",
             "level": 4,
             "score": [
-              1096326051459427,
-              306600772786560
+              291064943958297,
+              85735570446640
             ]
           },
           "search_minus20": {
-            "display_score": "3.157879",
-            "level": 4,
+            "display_score": "2.960890",
+            "level": 3,
             "score": [
-              242052047298281,
-              76650193196640
+              253853598295147,
+              85735570446640
             ]
           },
           "search_plus20": {
-            "display_score": "3.393610",
+            "display_score": "3.228939",
             "level": 4,
             "score": [
-              173413908342299,
-              51100128797760
+              276834947353463,
+              85735570446640
             ]
           },
           "workload_minus20": {
-            "display_score": "3.038461",
-            "level": 4,
+            "display_score": "2.909956",
+            "level": 3,
             "score": [
-              4657972589825351,
-              1533003863932800
+              124743381961297,
+              42867785223320
             ]
           },
           "workload_plus20": {
-            "display_score": "3.513028",
+            "display_score": "3.279873",
             "level": 4,
             "score": [
-              5385485606409239,
-              1533003863932800
+              17575111357876,
+              5358473152915
             ]
           }
         },
@@ -225,68 +226,113 @@
           4
         ],
         "structure": {
-          "adjacent_color_changes": 711,
-          "cells": 1728,
+          "adjacent_color_changes": 154,
+          "cells": 1440,
           "clue_length_histogram": {
-            "1": 396,
-            "10": 10,
-            "11": 12,
+            "1": 69,
+            "10": 8,
+            "11": 8,
             "12": 11,
-            "13": 5,
-            "14": 6,
-            "15": 4,
-            "16": 1,
+            "13": 8,
+            "14": 10,
+            "15": 2,
+            "16": 5,
             "17": 2,
             "18": 2,
-            "2": 132,
-            "3": 75,
-            "4": 54,
-            "5": 31,
-            "6": 23,
-            "7": 13,
+            "2": 54,
+            "21": 3,
+            "3": 33,
+            "4": 31,
+            "5": 18,
+            "6": 13,
+            "7": 14,
             "8": 7,
-            "9": 14
+            "9": 3
           },
           "colors": 4,
-          "geometric_slack": 1126,
-          "height": 48,
-          "mandatory_gaps": 4,
-          "short_blocks": 528,
-          "total_clue_length": 2326,
-          "total_clues": 798,
+          "geometric_slack": 1272,
+          "height": 40,
+          "mandatory_gaps": 72,
+          "short_blocks": 123,
+          "total_clue_length": 1536,
+          "total_clues": 301,
           "width": 36
         }
       },
       "source": {
-        "bytes": 22568,
+        "bytes": 10535,
         "definition_id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
-        "engine_logic_hash": "625525852e1ecca38260cb6ac92b2e940d15fd883bb1aeb5b6bee16286c1bf07",
+        "engine_logic_hash": "b98a2772a9882966da1e58d5b209f69871781d8980007abd19beb0534e3716e1",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "3bcde54a01d96e81529e41ac358157523f0aa113b84c1c9fdc15d43002d19523"
+        "runtime_revision": 3,
+        "sha256": "7ad2f68c325f89544c0fa7ac854310ed81fd0b77069e7e92dad90949e9053175"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 5
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+        "image": {
+          "bytes": 1615316,
+          "file": "game/art/content/ho_chi_minh_001.png",
+          "sha256": "1f5ba4ca6d8d366fa53bb98ada40d24466e90c5655b45a03c8f9a32f7f7fc8af"
+        },
+        "name": "Ho Chi Minh",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+      "kind": "fact",
+      "revision": "38dcffca76b94474748a6311740f4a0839a6eac33719dcfb0842835a5dc5f0e9",
+      "sources": [
+        {
+          "claim": "Verfasser, Auftritt in Hanoi und Bezug auf die amerikanische Unabhängigkeitserklärung",
+          "locator": "https://afe.easia.columbia.edu/main_pop/ps/ps_vietnam-independence.htm",
+          "title": "Proclamation of Independence of the Democratic Republic of Vietnam (September 2, 1945)"
+        }
+      ],
+      "version": "cc953c7c4b0b45471c3c5dde599c3b513cf8732f5e76d9fb129cef8b041ad716"
+    },
+    "player": {
+      "id": "pz-023b50b44d1c4698a6e17e65b6ea4337",
+      "revision": "38dcffca76b94474748a6311740f4a0839a6eac33719dcfb0842835a5dc5f0e9",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-023b50b44d1c4698a6e17e65b6ea4337.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Als Ho Chi Minh am 2. September 1945 in Hanoi die Unabhängigkeit Vietnams ausrief, begann er mit Worten aus einem anderen Land. Der vietnamesische Politiker zitierte die amerikanische Unabhängigkeitserklärung von 1776. In seiner eigenen Erklärung führte er den Gedanken der Gleichheit weiter. Was für einzelne Menschen gilt, sollte auch für ganze Völker gelten.",
+        "variables": []
+      },
+      "version": "cc953c7c4b0b45471c3c5dde599c3b513cf8732f5e76d9fb129cef8b041ad716"
+    }
+  },
   "mode": "color",
-  "name": "Ho Chi Minh",
+  "name": "Hồ Chí Minh",
   "reveal": {
     "asset": {
-      "bytes": 1615316,
+      "bytes": 1638714,
       "file": "game/art/content/ho_chi_minh_001.png",
-      "sha256": "1f5ba4ca6d8d366fa53bb98ada40d24466e90c5655b45a03c8f9a32f7f7fc8af"
+      "sha256": "c66390068f918325ab8c7934454349b8b529c891b3e3ed78cb0df16807ee9674"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 16336,
+            "bytes": 13862,
             "file": "game/art/catalog/pz-023b50b44d1c4698a6e17e65b6ea4337-ui100.png",
-            "sha256": "c7c18e2aab26d907c704a08b8c6d581653cfe07176e33f273b09611e2772efcc"
+            "sha256": "8beae02ff7720b9bf33859b1054fcdee6e772294b7ed347093b2f3ffb175c82f"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -294,9 +340,9 @@
         },
         {
           "asset": {
-            "bytes": 23859,
+            "bytes": 20152,
             "file": "game/art/catalog/pz-023b50b44d1c4698a6e17e65b6ea4337-ui125.png",
-            "sha256": "13fc03685fc4252a4750a9a8a3b6580e43a70ceb60d74bac57fe27dd0de34ac3"
+            "sha256": "b47d5f2f5a662f19e4f6927d2e147ff58750cf0b8e332befde77a741949398eb"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -306,7 +352,7 @@
       "source_height": 1448,
       "source_width": 1086
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "ho_chi_minh_001",
   "visible": true

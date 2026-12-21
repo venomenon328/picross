@@ -1,6 +1,6 @@
 # Redaktioneller Qualitätsvertrag für neue Rätsel
 
-**Vertrag 1.0 · Dokumentrevision 22 · 08.12.2026 · RASTER-CLEAN-C / [#1105](https://github.com/venomenon328/picross/issues/1105)**
+**Vertrag 1.0 · Dokumentrevision 23 · 14.12.2026 · [PW-REVEAL-STYLE](https://github.com/venomenon328/picross/issues/1152#pw-reveal-style)**
 
 ## 1. Geltung und Zuständigkeit
 
@@ -9,7 +9,7 @@ Belegbindungen, Prüfzeitpunkte, harte Voraussetzungen, redaktionelle
 Einzelfallentscheidungen und die numerische Farbprüfung.
 
 - Gestalterische Normen: ausschließlich die [Bildtypverträge](images/README.md).
-- Ablauf, Kandidatenzahl, Budgets, Sicherung und tatsächliche Freigaben: [Authoring 0.8.0, Dokumentrevision 15](authoring/PUZZLE_AUTHORING.md).
+- Ablauf, Kandidatenzahl, Budgets, Sicherung und tatsächliche Freigaben: [Authoring 0.8.0](authoring/PUZZLE_AUTHORING.md).
 - Datenformen: [PW-B](../tools/PW_B_CONTRACT.md), [ZA-1](ZA1_ADAPTER.md) und die tatsächlich benutzten technischen Einzelverträge.
 - §7 und §§8.1–8.3.1 sind historische Entscheidungs-/Referenzbeispiele; keine neuen Produktionsaufträge oder zusätzlichen Pflichtprüfungen. Operative Farbpflichtquelle ist ausschließlich §8.4–8.5.
 - Technische Prüfung erzeugt kein Sichturteil und keine menschliche Entscheidung. Historische Originale, Freigaben und Bewertungen werden nicht migriert.
@@ -79,7 +79,7 @@ redaktionelle Abweichung autorisiert keine materielle Umgestaltung.
 | ID / Kriterium | Gestalterische Norm | Methode und Zeitpunkt |
 | --- | --- | --- |
 | Q-B01 · Motividentität, Silhouette, Perspektive und Proportionen | [RV-01](images/REVEAL.md#rv-01-motividentität) | Vor Bildauswahl/-freigabe jedes gespeicherte Original mit Briefing/Referenz und geschützten Merkmalen vergleichen; konkrete Abweichungen einzeln ausweisen. |
-| Q-B02 · Ausgearbeitete Illustration und ruhige Flächensprache | [RV-02](images/REVEAL.md#rv-02-illustration) | Vor Bildfreigabe das tatsächliche Original in großer und kleiner Ansicht gegen alle zugeordneten Stilanforderungen beurteilen. Optionale Zeichentechniken nicht in Pflichten umdeuten. |
+| Q-B02 · Hand-drawn illustration and coherent surfaces | [RV-02](images/REVEAL.md#rv-02-illustration) | Before reveal approval inspect the actual original large and small. State what makes the drawing hand visible and whether it survives the small view; assess developed motif details. Judge the mandatory result, not a required medium. Keep core `illustration` and limited `illustration-detail` findings separate (§6). |
 | Q-B03 · Transparenter Bildgrund und saubere Kanten | [RV-03–RV-05](images/REVEAL.md#rv-03-transparenz-und-kanten) | Vor Bildfreigabe und nach jeder Bildrevision Original groß/klein ansehen; Außenfläche, Aussparungen, Alphakanten, helle Motivteile und Szenenumgebung tatsächlich prüfen. Bei Bedarf neutralen Grund/Schachbrett verwenden. |
 
 Für neue Abschlussbildangebote bleiben der tatsächlich transparente Bildgrund

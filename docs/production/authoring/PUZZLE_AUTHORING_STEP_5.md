@@ -1,6 +1,6 @@
 # Schritt 5: Abschluss und Integration
 
-**Version 0.8.0 · Dokumentrevision 14 · 05.12.2026 · PROD-SPEED-C**
+**Version 0.8.0 · Dokumentrevision 15 · 17.12.2026 · MOTIVINFO-PW-A**
 
 Einstieg: [Arbeitskarte 5](../cards/SCHRITT_5.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen. Vorhandene passende Bild-/Rasterbelege verwenden; ihre
@@ -141,3 +141,5 @@ erledigt. Eine weitere Untersuchung folgt nur aus einem konkreten technischen
 Befund oder einem gesonderten Bild-/UI-Auftrag.
 
 Bei Mainfortschritt nach bestätigtem Doppelpush den [Recoveryrequest](../../tools/PW_REMOTE.md#continuing-a-published-step-5-delivery-on-current-main) mit den aktuellen Refs verwenden. Die Freigaben bleiben gebunden. Vor dem autorisierten Merge die bestehende PR-Zuordnung und die neue tatsächliche PR-CI prüfen. Ein erneuter Mainfortschritt erfordert eine frische Basisbindung.
+
+For v5 the single final decision covers the exact German text, subject, chosen image and private evidence. Use the actual declaration per [PW-B](../../tools/PW_B_CONTRACT.md). Stop on unresolved proposals or stale approval. Check the first v2 record and the German language source against the approved delivery. Keep private evidence out of runtime.

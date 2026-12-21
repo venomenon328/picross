@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Kontextzeichnung im Auftrag des Nutzers
+changes: Native PNG-Originalbytes unverändert gesichert. Die getrennte fertige PNG ist eine proportionale Ableitung nach picross-background-png2304x768-v1.
+source: Native Einzelbildgenerierung als eigenständige Kontextzeichnung zu gewähltem Raster sw1-1.
+usage_basis: Auftragsbezogen erzeugter Output. OpenAI Europe Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).

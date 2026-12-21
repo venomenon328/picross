@@ -15,7 +15,7 @@ const row={id:'one',criterion:'Q-H02',binding:'b'.repeat(64),eligible:true,decis
 const other={...row,id:'two',binding:'c'.repeat(64)};
 const cards={A:{missing:[],findings:[row,other]},B:{missing:['Proof fehlt'],findings:[]}};
 const v={puzzle_id,revision:'current',commit:sha,source_url:'https://github.com/venomenon328/picross/tree/'+sha,
- record:{file:'content/authoring/pz-test/current/record.json'},assets:[{id:'A',role:'raster'},{id:'B',role:'raster'}],offers:[{id:'A',kind:'raster'},{id:'B',kind:'raster'}],
+ record:{file:'content/authoring/pz-test/current/record.json'},assets:[{id:'A',role:'raster'},{id:'B',role:'raster',caption:'Schließe'}],offers:[{id:'A',kind:'raster'},{id:'B',kind:'raster'}],
  facts:{state:'raster_review',authoring_version:'0.8.0',candidates:cards}};
 const intent={selection:'A',kind:'raster',findings:{[row.binding]:{accepted:true,treatment:'Blau behalten'}}};
 assert.throws(()=>P.prompt(v,intent),/Offene Voraussetzungen/);
@@ -24,7 +24,8 @@ const order=P.prompt(v,intent);
 for(const word of ['Blau behalten','Unverändert beibehalten',row.binding,other.binding,'Schritt 4','Rasterangebot A'])assert(order.includes(word));
 assert.throws(()=>P.prompt(v,{...intent,selection:'B'}),/Offene Voraussetzungen/);
 const correction=P.prompt(v,{action:'rework',selection:'B',kind:'raster',feedback:'Proof ergänzen'});
-assert.match(correction,/Korrekturgrundlage: raster\/B/);assert.doesNotMatch(correction,/Ich wähle/);
+assert.match(correction,/Korrekturgrundlage: raster\/B/);
+assert.match(correction,/Korrektur von B ·/);assert.ok(correction.includes('["B","Schließe"]'));assert.doesNotMatch(correction,/Ich wähle/);
 """
         subprocess.run(['node','-e',probe],cwd=ROOT,check=True)
 
@@ -61,6 +62,10 @@ for(const executor of P.executors){
   {brief:'',notes:'',parameters:'',context:'',feedback:'',reference:'',grid:[]});
  text=P.prompt(v,assessment,opts);
  assert.equal(P.promptStep(v,assessment),2);assert.match(text,/unveränderte Angebot motif\/m neu sichten und bewerten/);
+ assert.doesNotMatch(text,/Motivvorlagen gemäß/);
+ const single=P.prompt(v,{action:'rework',kind:'motif',selection:'m',feedback:'Kontur schließen'},opts);
+ assert.match(single,/Korrekturgrundlage: motif\/m.*\n.*\nGenau einen neuen Kandidaten/);
+ assert.doesNotMatch(single,/Motivvorlagen gemäß|Ich gebe/);
  assert.ok(text.includes(executor==='Codex'?'Weg: lokal':'Weg: gebundener Bildauftrag'));
  assert.doesNotMatch(text,/NICHT SENDEN|Breite:|Höhe:|Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge|Korrekturgrundlage/);
  assert.equal(JSON.stringify(assessment),draft);
@@ -98,7 +103,7 @@ assert.equal(P.promptStep(v,{action:'rework',selection:'d',kind:'raster'}),3);
 v.facts.state='motif_review';v.facts.originals.record.selected.motif=null;
 const resume={action:'resume',selection:'m',kind:'motif',findings:{[hash]:{accepted:true,treatment:'NICHT ERKLÄREN'}}};
 text=P.prompt(v,resume,personal);assert.equal(P.promptStep(v,resume),2);
-assert.doesNotMatch(text,/NICHT ERKLÄREN|"Entscheidung"|Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge/);
+assert.doesNotMatch(text,/Motivvorlagen gemäß|NICHT ERKLÄREN|"Entscheidung"|Ich wähle|Ich gebe|Ich erteile|Draft-PR|Squash-Merge/);
 v.facts.state='background_review';v.facts.originals.record.selected.background=null;
 for(const executor of P.executors){
  text=P.prompt(v,{action:'resume'},{...personal,executors:{4:executor}});
@@ -168,7 +173,11 @@ for(const mode of ['mono','color'])for(const [state,n,current,kind] of [['brief_
  v.facts.published={proposed:[{mode,foreground_colors:mode==='mono'?1:3}],approved:[]};
  v.facts.state=state;v.offers=kind?[{id:'A',kind,record,asset_ids:['bg']}]:[];
  const intent={selection:kind?'A':null,kind,parameters:'etwa 25 × 20',context:'Landschaft'};
- both(v,intent,n);
+ const generated=both(v,intent,n);
+ if(state==='reveal_review'){
+  assert.match(generated,/SCHRITT_2\.md/);
+  assert.match(generated,/Abschlussbild A .*Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor .*motif_review/);
+ }
  text=P.prompt(v,intent,opts);assert.match(text,new RegExp('Schritt '+n));
  if(n===5)assert.match(text,/kein Merge/);else assert.doesNotMatch(text,/Draft-PR|Commit, Push|Merge/);assert.ok(text.includes(record.file));assert.ok(text.includes('b'.repeat(40)));
  assert.match(text,new RegExp('AGENTS.md.*Authoring 0.8.0, Schritt '+n+'\\.'));
@@ -373,13 +382,13 @@ const v={puzzle_id:'pz-test',revision:'r02',commit:'b'.repeat(40),
 const selected={selection:'A',kind:'background'};
 for(const saved of [undefined,null,[],{}, {merge:null}, {merge:'false'}])assert.equal(P.options(saved).merge,true);
 for(const auth of ['gh','env'])assert.equal(P.options({auth}).auth,auth);
-assert.equal(P.options({auth:'synthetic-secret'}).auth,'env');
+assert.equal(P.options({auth:'synthetic-secret'}).auth,'gh');
 for(const merge of [false,true])assert.equal(P.options({merge}).merge,merge);
 const defaults={1:'Codex',2:'Codex',3:'ChatGPT',4:'Codex',5:'ChatGPT'};
-assert.deepEqual(P.options({workroot:'E:/Own',merge:false,cleanup:true}),{auth:'env',workroot:'E:/Own',merge:false,executors:defaults});
+assert.deepEqual(P.options({workroot:'E:/Own',merge:false,cleanup:true}),{auth:'gh',workroot:'E:/Own',merge:false,executors:defaults});
 for(const executors of [undefined,null,[],false,'ChatGPT'])assert.deepEqual(P.options({executors}).executors,defaults);
 assert.deepEqual(P.options({workroot:42,merge:'false',executors:{2:'ChatGPT',3:'Codex',4:'other',5:false,6:'Codex'}}),
- {auth:'env',workroot:'',merge:true,executors:{...defaults,2:'ChatGPT',3:'Codex'}});
+ {auth:'gh',workroot:'',merge:true,executors:{...defaults,2:'ChatGPT',3:'Codex'}});
 assert.equal(P.orderStep(v),5);assert.equal(P.step(v),4,'copy does not advance displayed Git phase');
 for(const intent of [selected,{selection:'none'}]){
  const before=JSON.stringify(v), text=P.prompt(v,intent,{});

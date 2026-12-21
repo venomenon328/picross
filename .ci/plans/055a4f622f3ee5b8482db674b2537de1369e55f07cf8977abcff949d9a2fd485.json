@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-DIENST-B",
+  "modules": [
+    "sync.server"
+  ],
+  "purpose": "Verify the two v4 service rules of ZEIT-DIENST-B on the real service image with migration 006. sync.server: a run of time-only versions of one attempt keeps only its newest version and counts once for the history limit (an earlier progress version stays restorable, a replaced revision answers 404 and history_missing); a run ends at a progress change, a v3 write, another attempt, resolve, restore and a booked completion (with its identical repeat), all kept; a repeated request returns its receipt and changes nothing; a conflict candidate keeps its own time; the v3 view of the same account is unchanged; backup and restore into a second empty DB keep the coalesced history and its time-only marks exactly. timetest names are rejected by default with 422, without an account and without consuming the invitation, ordinary names register unchanged, and the isolated test configuration (SYNC_ALLOW_TIMETEST=1) allows them. The existing run with three real Godot clients stays green. The change is server-only and build-free, so no Windows player.",
+  "omitted": "No native, web, delivery, graphics, catalog or production module: no client, game, web or content path changes, as decided in the package. No live service, deployment or real account; the live v4 deployment is a separate owner order. No personal acceptance.",
+  "test_changes": [
+    {
+      "path": "server/save_sync/test_integration.py",
+      "disposition": "change-scoped",
+      "reason": "ZEIT-DIENST-B: the time-only coalescing scenario inside SYNC-A-09 with its backup/restore equality, and the timetest reservation inside SYNC-A-02. The isolated test service opts out of the reservation for the existing three-client run. No new core load, no test removed."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

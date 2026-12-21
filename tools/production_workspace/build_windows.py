@@ -43,7 +43,7 @@ def frozen_excludes(app):
         return FROZEN_EXCLUDES + ('work_ref_check', 'tools.work_ref_check', 'tools.production_remote_raster',
                                   'tools.production_remote_view', 'tools.production_remote_checkpoint',
                                   'tools.production_remote_inspect', 'tools.production_remote_derivation',
-                                  'tools.production_remote_status') + tuple(
+                                  'tools.production_remote_status', 'ci_modular', 'tools.ci_modular') + tuple(
             name for name in PRODUCTION_WRITER_EXCLUDES if name not in PW_WRITER_MODULES)
     return FROZEN_EXCLUDES + (PRODUCTION_WRITER_EXCLUDES if app == PE else ())
 
@@ -122,7 +122,7 @@ def build(destination, *, version=None, app=PW):
     env['PATH'] = os.pathsep.join((str(windows / 'System32'), str(windows)))
     env.update(PYINSTALLER_CONFIG_DIR=str(work / 'cache'), TEMP=str(work), TMP=str(work), PYTHONHASHSEED='0')
     ui = {PW: ('index.html', 'app.js', 'workflow.js', 'style.css'),
-          PE: ('index.html', 'app.js', 'style.css'), PG: ()}[app]
+          PE: ('index.html', 'app.js', 'translations.js', 'notes.js', 'style.css'), PG: ()}[app]
     resources = {f'ui/{name}': sha(package / 'ui' / name) for name in ui}
     resources[app.icon_resource] = sha(icon)
     if helper:
@@ -284,7 +284,9 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
         required |= PW_WRITER_MODULES | {'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.final_pr', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
                                          'tools.production_workspace.inbox_files', 'tools.production_workspace.inbox_contract'}
     if app == PE:
-        required |= {'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',
+        required |= {'tools.motif_info', 'tools.motif_stock', 'tools.puzzle_editor.notes', 'tools.puzzle_editor.info_queue',
+                     'tools.i18n_edit', 'tools.i18n_model', 'tools.i18n_sources', 'tools.puzzle_editor.translations',
+                     'tools.ci_plan', 'tools.ci_paths', 'tools.puzzle_editor.app_updates', 'tools.puzzle_editor.server', 'tools.puzzle_editor.worker', 'tools.puzzle_editor.desktop',
                      'tools.puzzle_production.editor_change', 'tools.puzzle_production.current_content',
                      'tools.puzzle_production.editor_image_input'}
         if any(name.startswith('tools.production_workspace.') and name.rsplit('.', 1)[-1] not in
@@ -333,6 +335,6 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--version', help='Explicitly planned 0.1.x publication version; source stays unchanged')
+    parser.add_argument('--version', help='Explicitly planned publication version; source stays unchanged')
     args = parser.parse_args()
     build(args.output, version=args.version)

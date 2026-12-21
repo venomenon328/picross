@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Gestalterische Korrektur der Strichführung und Schraffur vor Angebot, anschließend unverändertes korrigiertes Original übernommen. Profilgebundene fertige PNG-Ableitung.
+source: Eigenständige im Auftrag Jalebi erzeugte und gezielt als Graphitskizze überarbeitete native transparente Einzelzeichnung.
+usage_basis: Auftragsbezogen generiertes eigenes Bild für Picross; keine fremden Bildvorlagen genutzt.

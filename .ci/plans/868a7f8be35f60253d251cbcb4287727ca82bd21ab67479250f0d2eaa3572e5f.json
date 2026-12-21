@@ -1,0 +1,18 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1179",
+  "package": "MOTIVINFO-NACHPFLEGE-A",
+  "modules": [
+    "production.catalog",
+    "tools.production"
+  ],
+  "purpose": "Check v2 record and catalog contracts, German editorial intake and language projection. Reconcile all live IDs and player bytes separately with the registered records.",
+  "omitted": "Record data and plan only. No changes to export, browser, solver, images, adapters, PW or PE. No player build. Review the prose, sources and original reveals against the data diff.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

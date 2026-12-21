@@ -252,8 +252,52 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-49a9e539419b48119e8f5f506fcf6dc7",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Obst & Nüsse",
+        "category_id": "obst-nuesse",
+        "id": "pz-49a9e539419b48119e8f5f506fcf6dc7",
+        "image": {
+          "bytes": 1037502,
+          "file": "game/art/content/banane_001.png",
+          "sha256": "af8ed145889d410fe5d49e9e44bc01765dafadecb9e8e1f6ec026fdac06b65b8"
+        },
+        "name": "Banane",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-49a9e539419b48119e8f5f506fcf6dc7",
+      "kind": "fact",
+      "revision": "05a4feb6b03aff5d32892e2c15752cd12bae6de943e073fd7e3e293661a4fb6f",
+      "sources": [
+        {
+          "claim": "Krautige Pflanze, Scheinstamm aus Blattscheiden und Blütenstand",
+          "locator": "https://aggie-horticulture.tamu.edu/fruit-nut/fact-sheets/banana/",
+          "title": "Banana - Fruit & Nut Resources Fruit & Nut Resources"
+        }
+      ],
+      "version": "4a0e349334996ea125ae1c4ea714cffa45e4257e020e1e0049c9f700fd68e21e"
+    },
+    "player": {
+      "id": "pz-49a9e539419b48119e8f5f506fcf6dc7",
+      "revision": "05a4feb6b03aff5d32892e2c15752cd12bae6de943e073fd7e3e293661a4fb6f",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-49a9e539419b48119e8f5f506fcf6dc7.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine Banane wächst an einer Staude, die leicht als Baum durchgehen könnte. Was wie ein dicker Stamm aussieht, besteht aus den unteren Teilen der Blätter. Sie liegen in vielen Schichten eng umeinander. Mitten durch diesen Scheinstamm schiebt sich später der Blütenstand nach oben. Aus seinen Blüten entstehen die Bananen in Gruppen, den sogenannten Händen.",
+        "variables": []
+      },
+      "version": "4a0e349334996ea125ae1c4ea714cffa45e4257e020e1e0049c9f700fd68e21e"
+    }
+  },
   "mode": "mono",
   "name": "Banane",
   "reveal": {
@@ -292,5 +336,5 @@
     "image_revision": 1
   },
   "save_slot": "banane_001",
-  "visible": true
+  "visible": false
 }

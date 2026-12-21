@@ -57,6 +57,25 @@ class Product:
     @property
     def line(self): return tuple(map(int, self.anchor.split('.')[:2]))
 
+    @property
+    def build_line(self):
+        return (0, 6) if self.key == 'pg' else (0, 7)
+
+    @property
+    def first_patch(self):
+        return {'pe': 69, 'pw': 95, 'pg': 131}[self.key]
+
+    def build_version(self, offset=0):
+        major, minor = self.build_line
+        return f'{major}.{minor}.{self.first_patch + offset}'
+
+    def supports_line(self, version):
+        if self.key == 'pg' and version[:2] == self.line:
+            return version[2] <= self.first_patch
+        return version[:2] == self.line or (
+            version[:2] == self.build_line and version[2] >= self.first_patch)
+
+
 PW = Product('pw', 'Picross-Produktionsassistent', 'Picross-Start', 'Picross-Produktionsassistent', 'PicrossProductionWorkspace', '0.1.0',
              'production_workspace', 'Picross-Produktionsassistent', 'assets/launcher.ico',
              Distribution('venomenon328/picross-pw', 1482489022, '20d14e217ac8b95c26eacb3610ca66ddabe0b948'))
@@ -66,3 +85,22 @@ PE = Product('pe', 'Picross-Bestandseditor', 'Picross-Bestandseditor', 'PicrossP
 PG = Product('pg', 'Picross', 'Picross-Game', 'PicrossGame', 'PicrossGame', '0.1.0',
              'game_app', 'Picross-Spiel', 'assets/game.ico')
 PRODUCTS = (PW, PE, PG)
+
+# PG keeps the patch counter across the manual MSI transition.
+PG_RESERVED_PATCHES = frozenset((126, 127, 129))
+PG_LAST = '0.1.131'
+PG_SOURCE = 'd54b194d81f8ccea7991030dff5344938cc1aef3'
+PG_PIN = (487983298, '89a23ff66a139b65c2a682c3636634e6b358a79cf6985dc0b5fa14577f28b872',
+          '54db7fd7a1c2b548ff60a5e95f8a8900173cbee654486eb0595df8b342eaa606')
+
+
+def check_pg_predecessor(row):
+    assets = row['assets']
+    hashes = {a['name']: a['digest'] for a in assets if a['state'] == 'uploaded'}
+    if not (row['id'] == PG_PIN[0] and row['target_commitish'] == PG_SOURCE and
+            row['tag_name'] == PG.prefix + PG_LAST and row['draft'] is False and
+            row['prerelease'] is False and row['published_at'] and
+            len(hashes) == len(assets) == 7 and
+            hashes.get('manifest.json') == 'sha256:' + PG_PIN[1] and
+            hashes.get('manifest.sig.json') == 'sha256:' + PG_PIN[2]):
+        raise ValueError('Changed final PG 0.1 release')

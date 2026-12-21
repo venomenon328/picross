@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generierte Kontextzeichnung)
+changes: Unveränderte aktuelle native Originalbytes; separate deterministische proportionale HG31-Ableitung
+source: Projektbezogene native Graphitskizze für den freigegebenen Rasterkontext
+usage_basis: Originäre KI-Generierung im ausdrücklichen Picross-Kontextauftrag; keine fremden Bildvorlagen

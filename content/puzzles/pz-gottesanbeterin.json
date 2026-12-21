@@ -20,193 +20,193 @@
   },
   "category_id": "insekten-kleine-tiere",
   "definition": {
-    "bytes": 3530,
+    "bytes": 3899,
     "file": "game/data/content/pz-gottesanbeterin.json",
-    "sha256": "cc354373eacca287e9ef62b42c25c0226c9e8a088030ca98650287ec2ffd588a"
+    "sha256": "707faa6d206fcfff3763e19e9ff4a3f3367d7bb50b34b98fdc87454062548da4"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "0053cc436d3438a81bb6edb23ee5b684d18fbc8698c14f5cd5f42f9df5183f65",
+      "analysis_hash": "50895eeca797c4efd2777b5510beaf89d6deb2918f05afa2b37f2deb77edd9ab",
       "deduction_complete": true,
-      "line_analysis_complete": false,
+      "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 3,
-        "max_pair_cost": 47,
-        "narrow_waves": 88,
-        "pair_waves": 22,
+        "max_pair_cost": 0,
+        "narrow_waves": 42,
+        "pair_waves": 0,
         "peak_strain": [
-          678321,
-          797306
+          126900,
+          147407
         ],
-        "spans": 248,
-        "strong_waves": 38,
-        "wave_count": 108
+        "spans": 255,
+        "strong_waves": 8,
+        "wave_count": 64
       },
       "reason": null,
-      "result_hash": "864792ca83a80d0f02f22b23b48b58ba317fe9d4b0366302084a07462c8dc216",
+      "result_hash": "19538c87f283594f9b0e177bc4862307e7ea96f131b44c88cb26fe3d1e98246a",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
-        "cells": 460,
+        "cells": 525,
         "clue_length_histogram": {
-          "1": 27,
-          "14": 1,
+          "1": 36,
+          "12": 1,
           "16": 1,
-          "17": 1,
-          "2": 37,
-          "3": 10,
-          "4": 6,
+          "17": 2,
+          "2": 29,
+          "3": 17,
+          "4": 9,
           "5": 4,
           "6": 4,
           "7": 1,
-          "9": 3
+          "8": 1
         },
         "colors": 1,
-        "geometric_slack": 588,
-        "height": 20,
-        "mandatory_gaps": 52,
-        "short_blocks": 64,
-        "total_clue_length": 280,
-        "total_clues": 95,
-        "width": 23
+        "geometric_slack": 689,
+        "height": 21,
+        "mandatory_gaps": 59,
+        "short_blocks": 65,
+        "total_clue_length": 302,
+        "total_clues": 105,
+        "width": 25
       },
-      "trace_hash": "e4013406cafa0cc2d664777c979ba439017b17874872e5a722a658a55d6f793e"
+      "trace_hash": "6aee1b2e2f373bebb8c08319dc0dc03e4c0a54a5e69f2c04a5f1669ae0fceab0"
     },
     "logic_binding": {
-      "matrix_hash": "9f83f4cf35d134a28b50ad1d597babe64a9b24c4c28cc5159ce4e42b7d5f8f43"
+      "matrix_hash": "31124bb238dea13160df2adca1274fc2d7ca7cf766a0359699e53f308f426762"
     },
     "rating": {
-      "analysis_result_hash": "864792ca83a80d0f02f22b23b48b58ba317fe9d4b0366302084a07462c8dc216",
+      "analysis_result_hash": "19538c87f283594f9b0e177bc4862307e7ea96f131b44c88cb26fe3d1e98246a",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "6583afbfa3bda11cba52ec2f03eb88fac9eb915d509ab1ec10855787b971f326",
+      "rating_hash": "c61e6850bb82f691a2d1bf39814bef0607cb14119b087ba62b317d43f74e36f7",
       "result": {
         "boundary_margin": [
-          3564444259463,
-          7335534122400
+          735877436597,
+          7669475949564
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            121,
-            510
+            143,
+            530
           ],
           "demand": [
-            26907,
-            9020
+            113,
+            44
           ],
           "fragmentation_workload": [
-            135,
-            1312
+            69,
+            670
           ],
           "geometry_workload": [
-            9,
-            86
+            17,
+            148
           ],
           "repetition": [
-            37,
-            82
+            7,
+            22
           ],
           "search": [
-            68414807,
-            79730600
+            4458149,
+            5306652
           ],
           "search_peak": [
-            2034963,
-            3189224
+            95175,
+            147407
           ],
           "search_recurrence": [
-            11,
-            50
+            7,
+            36
           ],
           "technique": [
-            557,
-            220
+            9,
+            4
           ],
           "workload": [
-            6398963,
-            14386080
+            1281447,
+            2627740
           ]
         },
-        "display_score": "4.285915",
+        "display_score": "3.895949",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 5,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
           "max_line_family": 3,
-          "max_pair_cost": 47,
-          "narrow_waves": 88,
-          "pair_waves": 22,
+          "max_pair_cost": 0,
+          "narrow_waves": 42,
+          "pair_waves": 0,
           "peak_strain": [
-            678321,
-            797306
+            126900,
+            147407
           ],
-          "spans": 248,
-          "strong_waves": 38,
-          "wave_count": 108
+          "spans": 255,
+          "strong_waves": 8,
+          "wave_count": 64
         },
-        "near_boundary": false,
+        "near_boundary": true,
         "score": [
-          31439473924583,
-          7335534122400
+          149399430224701,
+          38347379747820
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "4.285915",
+            "display_score": "3.895949",
             "level": 5,
             "score": [
-              31439473924583,
-              7335534122400
+              149399430224701,
+              38347379747820
             ]
           },
           "demand_minus20": {
-            "display_score": "3.689307",
+            "display_score": "3.382312",
             "level": 4,
             "score": [
-              5412607793203,
-              1467106824480
+              32425705384012,
+              9586844936955
             ]
           },
           "demand_plus20": {
-            "display_score": "4.882522",
+            "display_score": "4.409585",
             "level": 5,
             "score": [
-              35815908883151,
-              7335534122400
+              84548019456677,
+              19173689873910
             ]
           },
           "search_minus20": {
-            "display_score": "4.114300",
-            "level": 5,
+            "display_score": "3.727928",
+            "level": 4,
             "score": [
-              150902933719687,
-              36677670612000
+              35739064793852,
+              9586844936955
             ]
           },
           "search_plus20": {
-            "display_score": "4.457530",
+            "display_score": "4.063970",
             "level": 5,
             "score": [
-              163491805526143,
-              36677670612000
+              25973766878999,
+              6391229957970
             ]
           },
           "workload_minus20": {
-            "display_score": "4.196954",
-            "level": 5,
+            "display_score": "3.798417",
+            "level": 4,
             "score": [
-              192418132993,
-              45847088265
+              364148309794267,
+              95868449369550
             ]
           },
           "workload_plus20": {
-            "display_score": "4.374875",
+            "display_score": "3.993481",
             "level": 5,
             "score": [
-              5348674428381,
-              1222589020400
+              191424420664619,
+              47934224684775
             ]
           }
         },
@@ -216,44 +216,88 @@
         ],
         "structure": {
           "adjacent_color_changes": 0,
-          "cells": 460,
+          "cells": 525,
           "clue_length_histogram": {
-            "1": 27,
-            "14": 1,
+            "1": 36,
+            "12": 1,
             "16": 1,
-            "17": 1,
-            "2": 37,
-            "3": 10,
-            "4": 6,
+            "17": 2,
+            "2": 29,
+            "3": 17,
+            "4": 9,
             "5": 4,
             "6": 4,
             "7": 1,
-            "9": 3
+            "8": 1
           },
           "colors": 1,
-          "geometric_slack": 588,
-          "height": 20,
-          "mandatory_gaps": 52,
-          "short_blocks": 64,
-          "total_clue_length": 280,
-          "total_clues": 95,
-          "width": 23
+          "geometric_slack": 689,
+          "height": 21,
+          "mandatory_gaps": 59,
+          "short_blocks": 65,
+          "total_clue_length": 302,
+          "total_clues": 105,
+          "width": 25
         }
       },
       "source": {
-        "bytes": 3530,
+        "bytes": 3899,
         "definition_id": "pz-gottesanbeterin",
-        "engine_logic_hash": "0053cc436d3438a81bb6edb23ee5b684d18fbc8698c14f5cd5f42f9df5183f65",
+        "engine_logic_hash": "50895eeca797c4efd2777b5510beaf89d6deb2918f05afa2b37f2deb77edd9ab",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "cc354373eacca287e9ef62b42c25c0226c9e8a088030ca98650287ec2ffd588a"
+        "runtime_revision": 3,
+        "sha256": "707faa6d206fcfff3763e19e9ff4a3f3367d7bb50b34b98fdc87454062548da4"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-gottesanbeterin",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-gottesanbeterin",
+        "image": {
+          "bytes": 977780,
+          "file": "game/art/content/pz-gottesanbeterin.png",
+          "sha256": "8d26ffdb80243651dd67e65c90090f6a557f56270025ec01f08fe5470e132086"
+        },
+        "name": "Gottesanbeterin",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-gottesanbeterin",
+      "kind": "fact",
+      "revision": "70f8ec24fecdb433e778c91302f7d4f4eeb9449e9009656a62814a82f401f2aa",
+      "sources": [
+        {
+          "claim": "Fangschlag von Mantis religiosa, Dornen und Beutetiere",
+          "locator": "https://www.naturschutzbundsteiermark.at/files/stmk_homepage/Downloads/Poster_Gottesanbeterin.pdf#page=1",
+          "title": "Die Gottesanbeterin"
+        }
+      ],
+      "version": "74de14c308f453657e41dc6d6db72c9e7253c0c3283d1b377aff553371508d39"
+    },
+    "player": {
+      "id": "pz-gottesanbeterin",
+      "revision": "70f8ec24fecdb433e778c91302f7d4f4eeb9449e9009656a62814a82f401f2aa",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-gottesanbeterin.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Gottesanbeterin hält ihre Vorderbeine so andächtig gefaltet, als wollte sie gleich ein Gebet sprechen. Dabei ist sie auf der Jagd. Hat sie sich nahe genug an ein Insekt herangepirscht, schlägt sie in wenigen Hundertstelsekunden zu. Die mit Dornen besetzten Fangbeine klappen wie Taschenmesser zusammen und halten die Beute fest.",
+        "variables": []
+      },
+      "version": "74de14c308f453657e41dc6d6db72c9e7253c0c3283d1b377aff553371508d39"
+    }
+  },
   "mode": "mono",
   "name": "Gottesanbeterin",
   "reveal": {

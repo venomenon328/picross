@@ -1,0 +1,352 @@
+{
+  "added": {
+    "added_at": "2026-12-13T22:55:04Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-13T22:55:04Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1144952,
+      "file": "game/art/backgrounds/pz-tatra-t3.png",
+      "sha256": "816ff4c785b158229f43025af6c2aedfe53e8d6780f58b330aa21486cc58f29a"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "fahrzeuge-verkehr",
+  "definition": {
+    "bytes": 11074,
+    "file": "game/data/content/pz-tatra-t3.json",
+    "sha256": "cc7367683a1e1c4b30ab7865297801e295d730f4cca992bcb193560bb8fd4e8c"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "d810e3e2e64ecfcd3a6ae54a948052d672572de73a76570f353f8e5e03fc61ce",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 3,
+        "pair_waves": 0,
+        "peak_strain": [
+          42347,
+          61236
+        ],
+        "spans": 275,
+        "strong_waves": 1,
+        "wave_count": 21
+      },
+      "reason": null,
+      "result_hash": "046ecb1cfad68a7852ec21926d1411aee960444194764c93c00c0ab3c230aa64",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 270,
+        "cells": 1125,
+        "clue_length_histogram": {
+          "1": 93,
+          "10": 4,
+          "11": 2,
+          "2": 78,
+          "26": 1,
+          "3": 55,
+          "34": 1,
+          "35": 1,
+          "37": 2,
+          "4": 47,
+          "40": 1,
+          "45": 3,
+          "5": 44,
+          "6": 11,
+          "7": 6,
+          "8": 3,
+          "9": 6
+        },
+        "colors": 4,
+        "geometric_slack": 818,
+        "height": 25,
+        "mandatory_gaps": 18,
+        "short_blocks": 171,
+        "total_clue_length": 1414,
+        "total_clues": 358,
+        "width": 45
+      },
+      "trace_hash": "25ff2ae984107eaf9ac2916074bb00ea4f91c7e264e4fd32f22f0a18d9e2c2a1"
+    },
+    "logic_binding": {
+      "matrix_hash": "ecb11e6ff62a3c5b2153380fddee7e0b71da3e2ec5df123660bba9c0828dcf3b"
+    },
+    "rating": {
+      "analysis_result_hash": "046ecb1cfad68a7852ec21926d1411aee960444194764c93c00c0ab3c230aa64",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "0ae49623e2ed5a1bc2d51f1f608aea5aee828fde0d63bef816c87ff020615a8a",
+      "result": {
+        "boundary_margin": [
+          599155409,
+          65419235280
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1749,
+            2590
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            69,
+            710
+          ],
+          "geometry_workload": [
+            41,
+            244
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            232147,
+            408240
+          ],
+          "search_peak": [
+            42347,
+            81648
+          ],
+          "search_recurrence": [
+            1,
+            20
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            4219969,
+            4486916
+          ]
+        },
+        "display_score": "3.009159",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 4,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 3,
+          "pair_waves": 0,
+          "peak_strain": [
+            42347,
+            61236
+          ],
+          "spans": 275,
+          "strong_waves": 1,
+          "wave_count": 21
+        },
+        "near_boundary": true,
+        "score": [
+          196856861249,
+          65419235280
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "3.009159",
+            "level": 4,
+            "score": [
+              196856861249,
+              65419235280
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.709159",
+            "level": 3,
+            "score": [
+              35446218133,
+              13083847056
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.309159",
+            "level": 4,
+            "score": [
+              216482631833,
+              65419235280
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.895428",
+            "level": 3,
+            "score": [
+              59192715371,
+              20443511025
+            ]
+          },
+          "search_plus20": {
+            "display_score": "3.122889",
+            "level": 4,
+            "score": [
+              170247527759,
+              54516029400
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.821058",
+            "level": 3,
+            "score": [
+              5272898047,
+              1869121008
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "3.197260",
+            "level": 4,
+            "score": [
+              209162290853,
+              65419235280
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 270,
+          "cells": 1125,
+          "clue_length_histogram": {
+            "1": 93,
+            "10": 4,
+            "11": 2,
+            "2": 78,
+            "26": 1,
+            "3": 55,
+            "34": 1,
+            "35": 1,
+            "37": 2,
+            "4": 47,
+            "40": 1,
+            "45": 3,
+            "5": 44,
+            "6": 11,
+            "7": 6,
+            "8": 3,
+            "9": 6
+          },
+          "colors": 4,
+          "geometric_slack": 818,
+          "height": 25,
+          "mandatory_gaps": 18,
+          "short_blocks": 171,
+          "total_clue_length": 1414,
+          "total_clues": 358,
+          "width": 45
+        }
+      },
+      "source": {
+        "bytes": 11074,
+        "definition_id": "pz-tatra-t3",
+        "engine_logic_hash": "d810e3e2e64ecfcd3a6ae54a948052d672572de73a76570f353f8e5e03fc61ce",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "cc7367683a1e1c4b30ab7865297801e295d730f4cca992bcb193560bb8fd4e8c"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-tatra-t3",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Fahrzeuge & Verkehr",
+        "category_id": "fahrzeuge-verkehr",
+        "id": "pz-tatra-t3",
+        "image": {
+          "bytes": 1962608,
+          "file": "game/art/content/pz-tatra-t3.png",
+          "sha256": "827e8aba09daed1c8a8d438f39e7840eb0181d7d449adacbde1954194e931610"
+        },
+        "name": "Tatra T3",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-tatra-t3",
+      "kind": "fact",
+      "revision": "e3f312eef1b2bacfee35b5e01e07039083c5fab42f323ed33b3f7e9950c18489",
+      "sources": [
+        {
+          "claim": "Prager Linienbetrieb ab 1962, Gestaltung von František Kardaus und Export aus der Tschechoslowakei",
+          "locator": "https://english.radio.cz/60-years-iconic-tatra-t3-tram-began-roaming-streets-8767147",
+          "title": "60 years since iconic Tatra T3 tram began roaming streets | Radio Prague International"
+        }
+      ],
+      "version": "aba66e4a0f626ccc62847ae3fac4765335da96ea3ec9940b8db1eab57ab7c7a9"
+    },
+    "player": {
+      "id": "pz-tatra-t3",
+      "revision": "e3f312eef1b2bacfee35b5e01e07039083c5fab42f323ed33b3f7e9950c18489",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-tatra-t3.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Zwei runde Augen und eine abgerundete Stirn geben der Straßenbahn Tatra T3 ein unverwechselbares Gesicht. Der Entwurf stammt von František Kardaus. Am 21. November 1962 nahm die Bahn in Prag den regulären Betrieb auf. Die Wagen aus der damaligen Tschechoslowakei waren auch im Ausland gefragt. So fuhren sie zum Beispiel in der Ukraine.",
+        "variables": []
+      },
+      "version": "aba66e4a0f626ccc62847ae3fac4765335da96ea3ec9940b8db1eab57ab7c7a9"
+    }
+  },
+  "mode": "color",
+  "name": "Tatra T3",
+  "reveal": {
+    "asset": {
+      "bytes": 1962608,
+      "file": "game/art/content/pz-tatra-t3.png",
+      "sha256": "827e8aba09daed1c8a8d438f39e7840eb0181d7d449adacbde1954194e931610"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 34655,
+            "file": "game/art/catalog/pz-tatra-t3-ui100.png",
+            "sha256": "af402c4a2583dafbd9dd9b0d16c91a67de40c2d73f523fc386b8feadce18b296"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 224
+        },
+        {
+          "asset": {
+            "bytes": 51419,
+            "file": "game/art/catalog/pz-tatra-t3-ui125.png",
+            "sha256": "67db6d00207f1f3460a3229e725f97eea069fb1b57ce2c48c31a337e0875e828"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 280
+        }
+      ],
+      "source_height": 887,
+      "source_width": 1774
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-tatra-t3",
+  "visible": true
+}

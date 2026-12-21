@@ -260,8 +260,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-baobaballee",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-baobaballee",
+        "image": {
+          "bytes": 2722309,
+          "file": "game/art/content/pz-baobaballee.png",
+          "sha256": "994b5b0a9b3efa5d2db27b2287d95dea57505ef144105c119b3982f6337ea891"
+        },
+        "name": "Baobaballee",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-baobaballee",
+      "kind": "fact",
+      "revision": "6c147e485d9edc0d2b756c59221429d4ad04dcba6bb6cd9e64ba229b315c0e54",
+      "sources": [
+        {
+          "claim": "Lage an der Westküste Madagaskars und Waldreste entlang der Straße",
+          "locator": "https://www.atlasobscura.com/places/avenue-of-the-baobabs",
+          "title": "Avenue of the Baobabs in Morondava - Atlas Obscura"
+        }
+      ],
+      "version": "1370d9bb5d7efd275d4b27ad0167587467d6c6aa837826f129d1b15fbb8fe0c9"
+    },
+    "player": {
+      "id": "pz-baobaballee",
+      "revision": "6c147e485d9edc0d2b756c59221429d4ad04dcba6bb6cd9e64ba229b315c0e54",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-baobaballee.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "An der Westküste Madagaskars führt von Morondava aus eine staubige Straße zwischen mächtigen Affenbrotbäumen hindurch. Die Baobaballee sieht aus, als hätte jemand die Bäume eigens für diesen Weg gepflanzt. Tatsächlich standen die dicken Stämme einst mitten in einem Wald. Als rundherum immer mehr Wald gerodet wurde, blieben diese Riesen weitgehend allein zurück.",
+        "variables": []
+      },
+      "version": "1370d9bb5d7efd275d4b27ad0167587467d6c6aa837826f129d1b15fbb8fe0c9"
+    }
+  },
   "mode": "color",
   "name": "Baobaballee",
   "reveal": {

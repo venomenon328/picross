@@ -20,13 +20,13 @@
   },
   "category_id": "gebaeude-bauwerke",
   "definition": {
-    "bytes": 3289,
+    "bytes": 3769,
     "file": "game/data/content/pz-jurte.json",
-    "sha256": "3c79c3a72bf60876986eb02af1f9b0ff2606b655a1ceb9691403e599d3738cb2"
+    "sha256": "a0e52d3a0ab72d53345a0e3d1a63528b1f1a5486a108a8965b05d4b4af11e80e"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "698d0da6dbc8914923b7fb1a71c7500059933e320267619b3e2904c02881a01c",
+      "analysis_hash": "48110d196d0c04433cb9a4b44385af359544087787e61c2393dc54210711fd91",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,75 +35,72 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          791,
-          3354
+          323,
+          876
         ],
-        "spans": 119,
+        "spans": 180,
         "strong_waves": 0,
-        "wave_count": 13
+        "wave_count": 16
       },
       "reason": null,
-      "result_hash": "302af2811d67fccf0b7fafb1a88720aab0cff1454c27c7f14f09a7253a4a70ad",
+      "result_hash": "767dbd96bd6b61ddec514d2cd9c33993ddd93f3909cc75bda6a7925997e85145",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 322,
         "clue_length_histogram": {
-          "1": 52,
+          "1": 67,
+          "10": 1,
           "11": 2,
-          "12": 1,
-          "13": 1,
+          "12": 2,
           "14": 1,
-          "15": 1,
-          "16": 1,
-          "19": 1,
-          "2": 11,
-          "21": 2,
-          "3": 3,
-          "4": 6,
-          "5": 10,
-          "6": 3,
+          "2": 13,
+          "23": 1,
+          "3": 18,
+          "4": 7,
+          "5": 1,
+          "6": 2,
           "8": 2,
-          "9": 2
+          "9": 3
         },
         "colors": 1,
-        "geometric_slack": 220,
+        "geometric_slack": 233,
         "height": 14,
-        "mandatory_gaps": 62,
-        "short_blocks": 63,
-        "total_clue_length": 362,
-        "total_clues": 99,
+        "mandatory_gaps": 83,
+        "short_blocks": 80,
+        "total_clue_length": 328,
+        "total_clues": 120,
         "width": 23
       },
-      "trace_hash": "c0bf4c5049465514ea194810a665a8947d0726feffe7d0a2db6e867ce7758332"
+      "trace_hash": "f0ce106586a8e525c1dd475e7a17914dca1936536a67c716e69beeb800b0b41a"
     },
     "logic_binding": {
-      "matrix_hash": "540b105b128e6704475222871f5b29ab75eba6f622162fe1b7065330a0a77b43"
+      "matrix_hash": "d3de239017862768261baea1a4180923e94ae258f6f9993cd6260542ddcbb32a"
     },
     "rating": {
-      "analysis_result_hash": "302af2811d67fccf0b7fafb1a88720aab0cff1454c27c7f14f09a7253a4a70ad",
+      "analysis_result_hash": "767dbd96bd6b61ddec514d2cd9c33993ddd93f3909cc75bda6a7925997e85145",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "afc52a80dfdc1d60d563859eaa83e025152ff98ef88dcf903a88cbb06851d71b",
+      "rating_hash": "3ab6802d348b5dcf418c7b2709a217eed9ee74d0c55c679410d5d4351a28b44c",
       "result": {
         "boundary_margin": [
-          10260375019,
-          83207378072
+          27949423,
+          479624600
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            649,
-            2590
+            11,
+            35
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            72,
-            995
+            471,
+            5200
           ],
           "geometry_workload": [
             111,
@@ -114,12 +111,12 @@
             1
           ],
           "search": [
-            791,
-            4472
+            323,
+            1168
           ],
           "search_peak": [
-            791,
-            4472
+            323,
+            1168
           ],
           "search_recurrence": [
             0,
@@ -130,14 +127,14 @@
             4
           ],
           "workload": [
-            148779989,
-            372126020
+            6330157,
+            13140400
           ]
         },
-        "display_score": "0.826689",
+        "display_score": "1.008274",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 1,
+        "level": 2,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
           "max_line_family": 1,
@@ -145,125 +142,166 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            791,
-            3354
+            323,
+            876
           ],
-          "spans": 119,
+          "spans": 180,
           "strong_waves": 0,
-          "wave_count": 13
+          "wave_count": 16
         },
-        "near_boundary": false,
+        "near_boundary": true,
         "score": [
-          343933170747,
-          416036890360
+          483592793,
+          479624600
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.826689",
-            "level": 1,
+            "display_score": "1.008274",
+            "level": 2,
             "score": [
-              343933170747,
-              416036890360
+              483592793,
+              479624600
             ]
           },
           "demand_minus20": {
-            "display_score": "0.776689",
-            "level": 1,
+            "display_score": "0.958274",
+            "level": 2,
             "score": [
-              323131326229,
-              416036890360
+              459611563,
+              479624600
             ]
           },
           "demand_plus20": {
-            "display_score": "0.876689",
-            "level": 1,
+            "display_score": "1.058274",
+            "level": 2,
             "score": [
-              72947003053,
-              83207378072
+              507574023,
+              479624600
             ]
           },
           "search_minus20": {
-            "display_score": "0.791313",
-            "level": 1,
+            "display_score": "0.952965",
+            "level": 2,
             "score": [
-              41151948332,
-              52004611295
+              914131221,
+              959249200
             ]
           },
           "search_plus20": {
-            "display_score": "0.862065",
-            "level": 1,
+            "display_score": "1.063582",
+            "level": 2,
             "score": [
-              179325377419,
-              208018445180
+              1020239951,
+              959249200
             ]
           },
           "workload_minus20": {
-            "display_score": "0.746727",
+            "display_score": "0.911927",
             "level": 1,
             "score": [
-              1553329826033,
-              2080184451800
+              4373826469,
+              4796246000
             ]
           },
           "workload_plus20": {
-            "display_score": "0.906651",
-            "level": 1,
+            "display_score": "1.104620",
+            "level": 2,
             "score": [
-              1886001881437,
-              2080184451800
+              5298029391,
+              4796246000
             ]
           }
         },
         "sensitivity_levels": [
           1,
-          1
+          2
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 322,
           "clue_length_histogram": {
-            "1": 52,
+            "1": 67,
+            "10": 1,
             "11": 2,
-            "12": 1,
-            "13": 1,
+            "12": 2,
             "14": 1,
-            "15": 1,
-            "16": 1,
-            "19": 1,
-            "2": 11,
-            "21": 2,
-            "3": 3,
-            "4": 6,
-            "5": 10,
-            "6": 3,
+            "2": 13,
+            "23": 1,
+            "3": 18,
+            "4": 7,
+            "5": 1,
+            "6": 2,
             "8": 2,
-            "9": 2
+            "9": 3
           },
           "colors": 1,
-          "geometric_slack": 220,
+          "geometric_slack": 233,
           "height": 14,
-          "mandatory_gaps": 62,
-          "short_blocks": 63,
-          "total_clue_length": 362,
-          "total_clues": 99,
+          "mandatory_gaps": 83,
+          "short_blocks": 80,
+          "total_clue_length": 328,
+          "total_clues": 120,
           "width": 23
         }
       },
       "source": {
-        "bytes": 3289,
+        "bytes": 3769,
         "definition_id": "pz-jurte",
-        "engine_logic_hash": "698d0da6dbc8914923b7fb1a71c7500059933e320267619b3e2904c02881a01c",
+        "engine_logic_hash": "48110d196d0c04433cb9a4b44385af359544087787e61c2393dc54210711fd91",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "3c79c3a72bf60876986eb02af1f9b0ff2606b655a1ceb9691403e599d3738cb2"
+        "runtime_revision": 3,
+        "sha256": "a0e52d3a0ab72d53345a0e3d1a63528b1f1a5486a108a8965b05d4b4af11e80e"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-jurte",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-jurte",
+        "image": {
+          "bytes": 2313228,
+          "file": "game/art/content/pz-jurte.png",
+          "sha256": "aaa58452bf32ff4ab8baccfab4a52790041fd975645b6a5fa41cbc75a07b0dec"
+        },
+        "name": "Jurte",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-jurte",
+      "kind": "fact",
+      "revision": "a0cc23b2337d919c248677792e3e9e39e5ea41ef242ee24c8db27c1a32d2c9c8",
+      "sources": [
+        {
+          "claim": "Mongolischer Name Ger, zerlegbarer Holzrahmen, Filz und Transport",
+          "locator": "https://www.discovermongolia.mn/about-mongolia/culture-art-history/ger-mongolian-traditional-dwelling",
+          "title": "Ger, Mongolian Traditional Dwelling"
+        }
+      ],
+      "version": "dc1babb088d84a298ee11a6b526a21abd9ee4fdc0b0fbfd3ce703c2ba1aacb7e"
+    },
+    "player": {
+      "id": "pz-jurte",
+      "revision": "a0cc23b2337d919c248677792e3e9e39e5ea41ef242ee24c8db27c1a32d2c9c8",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-jurte.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie zieht man mit einem ganzen Haus um? Bei einer mongolischen Jurte geht das in wenigen Stunden. Das runde Wohnzelt heißt in der Mongolei Ger. Unter seiner Hülle aus Filz und Stoff steckt ein zusammenklappbares Holzgerüst. Sind die einzelnen Teile am neuen Ort angekommen, lässt sich daraus wieder ein Zuhause aufbauen.",
+        "variables": []
+      },
+      "version": "dc1babb088d84a298ee11a6b526a21abd9ee4fdc0b0fbfd3ce703c2ba1aacb7e"
+    }
+  },
   "mode": "mono",
   "name": "Jurte",
   "reveal": {

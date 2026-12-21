@@ -216,9 +216,11 @@ class InboxTests(unittest.TestCase):
         self.prepare_service()
         reference = {'name': 'Fuchs – Vorlage.png', 'bytes': len(self.png),
                      'sha256': contract.io.checksum(self.png)}
-        for supplied in ('', reference):
+        for supplied, image_only in (('', False), (reference, False), (reference, True)):
             with self.subTest(reference=bool(supplied)):
                 body = self.new_start()
+                if image_only:
+                    body['inputs']['brief'] = ''
                 body['inputs'].update(notes='Rückenlinie „A“ erhalten.\nZweite Zeile bleibt.', reference=supplied)
                 job = self.inbox.action('start', body)['started']
                 order = self.inbox.data['orders'][job]
@@ -315,7 +317,8 @@ class InboxTests(unittest.TestCase):
                 previous['assets'].append(asset('existing', role, 'teal'))
                 record = {**previous, 'format': current.findings.PUBLISHED}
                 record_hash = contract.io.checksum(current.encoded(record))
-                source = {'id': 'row', 'puzzle_id': job, 'commit': head, 'source': 'remote', 'ref': 'content/pw/' + job}
+                source = {'id': 'row', 'puzzle_id': job, 'revision': 'current', 'commit': head,
+                          'source': 'remote', 'ref': 'content/pw/' + job}
                 self.service.status.return_value.update(mode='remote', jobs=[source], errors=[], motifs=[
                     {'puzzle_id': job, 'current_job': 'row', 'notes': [], 'versions': [{'sources': ['row']}]}])
                 self.service.selected = Mock(return_value={**source, '_record': record,
@@ -352,6 +355,9 @@ class InboxTests(unittest.TestCase):
                 self.assertEqual(order['declarations'], {})
                 self.assertEqual(order['brief'], '')
                 if action == 'assessment':
+                    if role == 'motif':
+                        self.assertIn('Bewerte die Motivvorlage existing', copied)
+                        self.assertNotIn('Motivvorlagen gemäß', copied)
                     self.assertEqual(order['target'], 'existing')
                     self.assertEqual(order['inputs'], {'brief': '', 'notes': '', 'parameters': '', 'context': '',
                                                        'feedback': '', 'reference': '', 'grid': []})
@@ -372,6 +378,8 @@ class InboxTests(unittest.TestCase):
                             with self.assertRaisesRegex(ValueError, 'Recorddelta|Bewertung ändert Original'):
                                 contract.delta(order, altered, previous)
                     continue
+                if role == 'motif':
+                    self.assertIn('noch ausstehenden Motivvorlagen gemäß Karte 2', copied)
                 delivery = deepcopy(previous)
                 new = asset('addition', role, 'purple')
                 delivery['assets'].append(new)
@@ -404,7 +412,9 @@ class InboxTests(unittest.TestCase):
                     projected = self.assert_producer_binding(followup)
                     self.assertEqual(projected['choice'], followup['choice'])
                     self.assertEqual(projected['brief'], followup['brief'])
-                    self.assertEqual(self.loopback_probe('inbox-resume', 'copy-bound'), copied)
+                    self.assertIn('Motivvorlagen gemäß Karte 2', copied)
+                    with patch.object(contract, 'producer_prompt', side_effect=AssertionError('Reactivated')):
+                        self.assertEqual(self.loopback_probe('inbox-resume', 'copy-bound'), copied)
                     self.assertEqual(Inbox(self.service).data['orders'][job], followup)
 
     def test_root_change_draft_identity_and_legacy_operation(self):
@@ -488,12 +498,14 @@ class InboxTests(unittest.TestCase):
             elif action == 'rework':
                 self.assertEqual(projected['target'], target)
                 self.assertEqual(projected['brief'], order['brief'])
-                self.assertIn('Korrigiere', order['prompt'])
+                self.assertIn('Korrektur von one ·', order['prompt'])
+                self.assertIn('["one", "Original"]', order['prompt'])
                 self.assertIn('zeigt sie zur Wahl', order['prompt'])
                 self.assertNotIn('choice', projected)
             elif role == 'motif':
                 self.assertEqual(projected['choice'], order['choice'])
-                self.assertIn('genau einem vollständigen Korridorvorschlag picross-raster-parameters-v2', order['prompt'])
+                self.assertIn('Motivvorlagen gemäß Karte 2', order['prompt'])
+                self.assertIn('genau einem gemeinsamen vollständigen Korridorvorschlag picross-raster-parameters-v2', order['prompt'])
                 self.assertIn('/docs/production/cards/SCHRITT_2.md', order['prompt'])
             if role == 'background':
                 self.assertIn('Nach bestätigtem Import am veröffentlichten Nachfolger', order['prompt'])
@@ -529,11 +541,10 @@ class InboxTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             contract.envelope(current.encoded(self.value), self.manifest, self.order)
 
-    def test_persisted_build_can_rebind_but_unknown_publish_cannot(self):
+    def inbox_remote(self, *, editorial=False):
         from contextlib import nullcontext
         from tests.puzzle_production.current_fixtures import checkout
         from tools import production_git_workspace as ws, publish_git as git, work_publish as publisher
-        from tools.production_worktree_publish import JOURNAL
         from tools.puzzle_production import catalog_io as io, work_assets
 
         remote = checkout(self.root / 'remote')
@@ -553,8 +564,13 @@ class InboxTests(unittest.TestCase):
         ws.git(remote, 'switch', '-qc', 'content/pw/' + job)
         path = remote / current.path(job)
         path.parent.mkdir(parents=True)
-        record = current.upgrade(brief_job(job, main))
-        record.update(format=current.findings.PUBLISHED, work_release={'id': 1, 'anchor': main}, test_only=False)
+        if editorial:
+            from tests.puzzle_production.test_current_authoring import with_info
+            record = with_info(brief_job(job, main))
+        else:
+            record = current.upgrade(brief_job(job, main))
+        record.update(format=current.findings.PUBLISHED, work_release={'id': 1, 'anchor': main},
+                      test_only=editorial and publisher.work_refs.FIXTURE)
         path.write_bytes(current.encoded(record))
         index = {'format': 'picross-authoring-index-v1',
                  'entries': [{'puzzle_id': job, 'revision': 'current', 'record': current.path(job)}]}
@@ -562,9 +578,6 @@ class InboxTests(unittest.TestCase):
         expected = commit('prior work')
         self.order['source'].update(main_commit=main, work_head=expected, record_sha256=io.checksum(path.read_bytes()))
         self.value['request']['expected'] = self.order['source']['record_sha256']
-        self.deliver()
-        (self.folder / self.filename).write_bytes(self.png)
-        self.inbox.receive(self.order, self.folder)
         # Only the transport endpoints are substituted. Refs, commits, ownership
         # bindings, locks, local drafts, staged originals and receipts use disk.
         original_git = git.git
@@ -577,11 +590,109 @@ class InboxTests(unittest.TestCase):
         self.inbox.writer.root.mkdir()
         self.service.operation = threading.Lock()
         self.service.acquire_operation = self.service.operation.acquire
+        self.enterContext(patch.object(git, 'git', side_effect=local_git))
+        self.enterContext(patch.object(publisher, 'publisher_auth', return_value=nullcontext()))
+        self.enterContext(patch.object(publisher, 'remote_record', side_effect=read_record))
+        self.enterContext(patch.object(work_assets, 'get', return_value=current.encoded(release)))
+        return path, record, commit, read_record
+
+    def test_info_restart_rejects_late_delivery_on_previous_head(self):
+        from tests.puzzle_production.test_current_authoring import judgment
+        from tools import work_publish as publisher
+        from tools.puzzle_production import catalog_io as io
+
+        job = self.order['puzzle_id']
+        path, record, commit, read_record = self.inbox_remote(editorial=True)
+        source = deepcopy(self.order['source'])
+        main, expected = source['main_commit'], source['work_head']
+        self.order['test_only'] = record['test_only']
+        previous = publisher.local_record(record)
+        offer = self.value['request']['record']
+        offer.update(source_commit=main, info=deepcopy(previous['info']), test_only=record['test_only'])
+        offer['assets'][0].update(rights=dict.fromkeys(('author', 'usage_basis', 'source', 'changes'), 'Synthetic'),
+                                  review=judgment(current.CRITERIA['reveal']))
+        late = current.encoded(self.value)
+        request = contract.envelope(late, self.manifest, self.order)['request']
+        contract.delta(self.order, request, previous)
+        # Prove the same payload builds against the hydrated predecessor before moving the ref.
+        control = self.root / 'control'
+        subprocess.run(['git', 'clone', '-q', str(self.root / 'remote'), str(control)], check=True)
+        local = current.encoded(previous)
+        (control / current.path(job)).write_bytes(local)
+        (self.folder / self.filename).write_bytes(self.png)
+        current.build(dict(request, expected=io.checksum(local)), self.folder, control)
+        self.assertEqual(json.loads((control / current.path(job)).read_bytes())['state'], 'reveal_review')
+        self.inbox.action('cancel', dict(puzzle_id=job, request_id=self.order['request_id']))
+
+        row = dict(id='row', source='remote', ref='content/pw/' + job, current_view=True, puzzle_id=job,
+                   commit=expected, _record=record, _projection=dict(record=dict(sha256=source['record_sha256'])))
+        self.service.repository.remote = 'https://github.com/venomenon328/picross.git'
+        self.service.final = None
+        self.service.selected = Mock(return_value=row)
+        self.service.status = Mock(return_value=dict(remote_confirmed=True, completion=dict(main_commit=main),
+                                                     jobs=[row], motifs=[dict(puzzle_id=job, current_job='row')]))
+        manual = dict(kind='fiction', text='Die Wolkenmaus schläft tagsüber im Mondlicht.',
+                      sources=[dict(title='Wolkenatlas', locator='S. 3', claim='Schlaf am Tag'),
+                               dict(title='Mondbuch', locator='Kap. 2', claim='Mondlicht')],
+                      exception='Kurzes synthetisches Beispiel.')
+        self.assertNotEqual(manual['text'], offer['info']['draft']['text'])
+        self.inbox.action('edit', dict(puzzle_id=job, jid='row', snapshot='initial', expected=expected,
+                                       draft=manual))
+        request_id = self.inbox.data['orders'][job]['request_id']
+        resumed = Inbox(self.service)
+        order = resumed.data['orders'][job]
+        self.assertEqual((order['request_id'], order['phase'], order['step']), (request_id, 'info', 'edit'))
+        self.assertEqual(order['source'], source)
+        self.assertEqual(order['edit'], manual)
+
+        def push(work, key, parent, **kwargs):
+            self.assertEqual((key, parent), (job, expected))
+            local = work / current.path(job)
+            built = json.loads(local.read_bytes())
+            built.update(format=record['format'], work_release=record['work_release'])
+            path.write_bytes(current.encoded(built))
+            head = commit('manual text')
+            subprocess.run(['git', '-C', str(work), 'fetch', '-q', str(self.root / 'remote'), head], check=True)
+            return head
+
+        self.service.start_refresh = Mock()
+        with patch.object(publisher, 'push_job', side_effect=push) as publish:
+            resumed.advance_job(job)
+            saved = Inbox(self.service).data['orders'][job]
+            self.assertEqual(saved['step'], 'done', saved['status'])
+            head = saved['result']['head']
+            self.assertNotEqual(head, expected)
+            raw = read_record('HEAD', job)
+            self.assertEqual(io.checksum(raw), saved['result']['record_sha256'])
+            self.assertEqual(publisher.bound_record(raw, job)['info']['draft'], manual)
+            row['commit'] = head
+            resumed.action('acknowledge', dict(puzzle_id=job, request_id=request_id))
+
+            # Replay the original envelope through intake and the writer without reactivating the cancelled order.
+            (self.folder / self.manifest).write_bytes(late)
+            received = resumed.receive(self.order, self.folder)
+            self.assertEqual(received['request'], request)
+            with self.assertRaisesRegex(ValueError, 'Arbeitsbranch ist fortgeschritten'):
+                resumed.writer.publish(self.order, received['request'], resumed.stage(self.order), resumed.save)
+            publish.assert_called_once()
+            after = read_record('HEAD', job)
+            self.assertEqual(after, raw)
+            self.assertEqual(publisher.bound_record(after, job)['info']['draft'], manual)
+
+    def test_persisted_build_can_rebind_but_unknown_publish_cannot(self):
+        from tools import production_git_workspace as ws, work_publish as publisher
+        from tools.production_worktree_publish import JOURNAL
+        from tools.puzzle_production import catalog_io as io
+
+        path, record, commit, _ = self.inbox_remote()
+        job = self.order['puzzle_id']
+        main = self.order['source']['main_commit']
+        expected = self.order['source']['work_head']
+        self.deliver()
+        (self.folder / self.filename).write_bytes(self.png)
+        self.inbox.receive(self.order, self.folder)
         binding = {k: self.order[k] for k in ('puzzle_id', 'request_id')}
-        with patch.object(git, 'git', side_effect=local_git), patch.object(publisher, 'publisher_auth', return_value=nullcontext()), \
-             patch.object(publisher, 'remote_record', side_effect=read_record), \
-             patch.object(work_assets, 'get', return_value=current.encoded(release)), \
-             patch.object(publisher, 'push_job') as push:
+        with patch.object(publisher, 'push_job') as push:
             paths = ws.prepare(self.inbox.writer.root, job, main, main, expected, inbox=True)
             work = Path(paths['job'])
             foreign = work / 'unsaved.txt'
@@ -698,7 +809,7 @@ class InboxTests(unittest.TestCase):
         with patch.object(writer.publisher, 'publisher_auth', return_value=nullcontext()), \
              patch.object(writer.ws, 'store_for', return_value=(None, self.root)), \
              patch.object(writer.ws, 'prepare', return_value={'job': self.root}), \
-             patch.object(writer.git, 'remote_head', side_effect=[main, None] * 7 + [main, 'c' * 40]), \
+             patch.object(writer.git, 'remote_head', side_effect=[main, None] * 13 + [main, 'c' * 40]), \
              patch.object(writer.git, 'git') as git, patch.object(writer, 'GitSource') as git_source, \
              patch.object(writer.deliveries, 'registered_ids', return_value=set()), \
              patch.object(current, 'build', side_effect=ValueError('builder reached')) as build:
@@ -709,7 +820,12 @@ class InboxTests(unittest.TestCase):
             from_913 = clarified.replace(b'8fe7dd048b1dc5b318c41bc3714852f26ac3e158', ui_blob)
             from_914 = from_913.replace(b'4573b0d872443737f771261ec2305bef2ef00fcc',
                                         b'8fe7dd048b1dc5b318c41bc3714852f26ac3e158')
-            for rules in (from_914.replace(ui_blob, b'f' * 40), clarified.replace(b'100644 100644', b'100644 100755'),
+            motif = clarified.replace(b'docs/tools/PW_IMPORT.md', b'docs/production/MOTIF_IDEAS.md')
+            for rules in (motif.replace(b'100644 100644', b'100644 100755'),
+                          motif.replace(b'100644 100644', b'100644 000000').replace(b' M\0', b' D\0'),
+                          motif + motif.replace(b'MOTIF_IDEAS.md', b'rule.md'),
+                          motif + motif.replace(b'docs/production/MOTIF_IDEAS.md', b'content/authoring/pz-current/current/record.json'),
+                          from_914.replace(ui_blob, b'f' * 40), clarified.replace(b'100644 100644', b'100644 100755'),
                           clarified + clarified.replace(b'docs/tools/PW_IMPORT.md', b'AGENTS.md')):
                 with self.subTest(rules=rules):
                     git.return_value = rules
@@ -717,7 +833,7 @@ class InboxTests(unittest.TestCase):
                         self.inbox.writer.publish(self.order, received, self.inbox.stage(self.order), self.inbox.save)
                     build.assert_not_called()
             with patch.object(self.inbox.writer, 'bound_work', return_value=self.root):
-                for rules in (clarified, from_913, from_914, b''):
+                for rules in (clarified, from_913, from_914, b'', motif, motif + clarified):
                     git.return_value = rules
                     with self.assertRaisesRegex(ValueError, 'builder reached'):
                         self.inbox.writer.publish(self.order, received, self.inbox.stage(self.order), self.inbox.save)
@@ -727,7 +843,7 @@ class InboxTests(unittest.TestCase):
             git.return_value = from_914
             with self.assertRaisesRegex(ValueError, 'Arbeitsbranch ist fortgeschritten'):
                 self.inbox.writer.publish(self.order, received, self.inbox.stage(self.order), self.inbox.save)
-            self.assertEqual(build.call_count, 4)
+            self.assertEqual(build.call_count, 6)
             build.assert_called_with(received, self.inbox.stage(self.order), self.root)
         self.assertEqual(self.order['source'], source)
         self.assertEqual((self.inbox.stage(self.order) / self.filename).read_bytes(), self.png)
@@ -779,11 +895,11 @@ class InboxTests(unittest.TestCase):
         service.inbox.action('acknowledge', binding)
         self.assertFalse(Inbox(service).data['orders'])
 
-    def check_bound_delta(self, previous, request, phase, intent):
+    def check_bound_delta(self, previous, request, phase, intent, *, target='one'):
         source = {**self.order['source'], 'work_head': 'b' * 40,
                   'record_sha256': contract.io.checksum(current.encoded(previous))}
         order = {**self.order, 'source': source, 'phase': phase, 'intent': intent,
-                 'target': None if intent == 'offer' else 'one'}
+                 'target': None if intent == 'offer' else target}
         value = {**self.value, 'source': source, 'phase': phase,
                  'request': {**request, 'expected': source['record_sha256']}}
         delivery = contract.envelope(current.encoded(value), self.manifest, order)
@@ -795,7 +911,11 @@ class InboxTests(unittest.TestCase):
         with patch.object(refs, 'EXTERNAL_NEW_JOBS', True):
             with self.assertRaises(ValueError):
                 contract.delta(self.order, request, None)
-            request['record'].update(format=current.findings.LOCAL_V4, asset_origin=refs.external_assets().binding())
+            request['record'].update(format=current.findings.LOCAL_V5, asset_origin=refs.external_assets().binding())
+            record = request['record']
+            record['info'] = current.notes.empty(record)
+            record['info'] = current.notes.suggest(record, dict(kind='fiction', text='Ein Mondfisch im All.',
+                                                                sources=[], exception='Test'))
             contract.delta(self.order, request, None)
         with self.assertRaises(ValueError):
             contract.delta(self.order, request, None)
@@ -837,7 +957,11 @@ class InboxTests(unittest.TestCase):
                   'ref': 'refs/heads/main', 'object': {'type': 'commit', 'sha': main}}),
               patch.object(inbox_writer.publisher, 'catalog_writer') as lease):
             origin = refs.external_assets()
-            request['record'].update(format=current.findings.LOCAL_V4, asset_origin=origin.binding())
+            request['record'].update(format=current.findings.LOCAL_V5, asset_origin=origin.binding())
+            record = request['record']
+            record['info'] = current.notes.empty(record)
+            record['info'] = current.notes.suggest(record, dict(kind='fiction', text='Ein Mondfisch im All.',
+                                                                sources=[], exception='Test'))
             self.deliver()
             (self.folder / self.filename).write_bytes(self.png)
             received = self.inbox.receive(self.order, self.folder)['request']
@@ -854,6 +978,47 @@ class InboxTests(unittest.TestCase):
         self.assertEqual((work / draft['assets'][0]['file']['file']).read_bytes(), self.png)
         self.assertEqual(self.order['step'], 'publish')
         self.assertEqual(git(source, 'show-ref').splitlines(), [main + ' refs/heads/main'])
+
+    def test_three_motifs_then_one_correction_before_choice(self):
+        from tests.puzzle_production.test_current_authoring import CurrentAuthoringTests, decide
+        from tools.test_production_workspace import add_motif_options, motif_asset
+
+        fixture = CurrentAuthoringTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        job = fixture.job = current.upgrade(fixture.job)
+        job.update(state='reveal_review', assets=[fixture.asset('reveal-a', 'reveal')])
+        job['selected']['reveal'] = 'reveal-a'
+        decide(job, 'reveal')
+        before = deepcopy(job)
+        add_motif_options(fixture)
+
+        def deliver(previous, added, intent):
+            payload = [{'path': ref['file'], 'bytes': ref['bytes'], 'sha256': ref['sha256'],
+                        'source': self.value['delivery_id'] + f'--{n}.png'}
+                       for n, ref in enumerate((a['file'] for a in added), 1)]
+            self.check_bound_delta(previous, {**self.value['request'], 'record': job, 'files': payload},
+                                   'motif', intent, target='motif-c')
+
+        deliver(before, job['assets'][1:], 'offer')
+        fixture.accept(job['findings'][-1], 'Aussparung erhalten')
+        previous = deepcopy(job)
+        next_asset = motif_asset(fixture, 'motif-d', 6)
+        next_asset['label'] = 'Korrektur von motif-c · Kante geschlossen'
+        job['assets'].append(next_asset)
+        job['budgets']['used']['image_corrections'] = 1
+        deliver(previous, [next_asset], 'correction')
+        self.assertEqual(job['state'], 'motif_review')
+        self.assertEqual(job['assets'][:-1], previous['assets'])
+        with patch.dict(job['assets'][2], label='Changed sibling'), self.assertRaises(ValueError):
+            deliver(previous, [next_asset], 'correction')
+        self.assertEqual(job['findings'], previous['findings'])
+        self.assertIsNone(job['selected']['motif'])
+        self.assertEqual(job['parameters']['approved'], [])
+        with patch.dict(job['findings'][-1], decision=None), self.assertRaises(ValueError):
+            deliver(previous, [next_asset], 'correction')
+        with patch.dict(job['budgets']['used'], image_corrections=3), self.assertRaises(ValueError):
+            deliver(previous, [next_asset], 'correction')
 
     def test_role_scoped_offers_assessments_and_corrections(self):
         stream = BytesIO()
@@ -877,15 +1042,183 @@ class InboxTests(unittest.TestCase):
                         request = {**self.value['request'], 'record': draft, 'files': original}
                         self.check_bound_delta(old, request, phase, 'offer')
                         if offered_used > previous_used:
-                            draft['assets'].remove(asset)
+                            draft['assets'][-1]['label'] = 'Korrektur von one · Andere Kontur'
                             self.check_bound_delta(old, request, phase, 'correction')
 
+                # A selected basis is retained, but its decision must be reopened.
+                from tests.puzzle_production.test_current_authoring import decide
+                old['budgets']['used']['image_corrections'] = 1
+                draft['assets'][-1]['label'] = 'Korrektur von one · Andere Kontur'
+                chosen = deepcopy(old)
+                chosen['selected'][phase] = 'one'
+                decide(chosen, phase)
+                self.check_bound_delta(chosen, request, phase, 'correction')
+                with patch.dict(draft, assets=draft['assets'][1:]), self.assertRaises(ValueError):
+                    self.check_bound_delta(chosen, request, phase, 'correction')
+                for bad in ({'label': 'Korrektur von two · Falsche Quelle'}, {'file': asset['file']},
+                            {'file': {**ref, 'file': asset['file']['file'].replace('reveal', 'REVEAL')}}):
+                    with patch.dict(draft['assets'][-1], bad), self.assertRaises(ValueError):
+                        contract.delta({'phase': phase, 'intent': 'correction', 'target': 'one',
+                                        'test_only': True}, request, chosen)
                 draft = deepcopy(old)
                 request = {**self.value['request'], 'record': draft, 'files': []}
                 self.check_bound_delta(old, request, phase, 'assessment')
                 draft['assets'][0]['label'] = 'other'
                 with self.assertRaisesRegex(ValueError, 'Bewertung ändert Original oder Herkunft'):
                     self.check_bound_delta(old, request, phase, 'assessment')
+
+    def correction_source(self):
+        from tests.puzzle_production.test_current_authoring import judgment
+
+        previous = self.value['request']['record']
+        asset = previous['assets'][0]
+        asset['review'] = judgment({'Q-B02'})
+        asset['review']['Q-B02']['result'] = 'Warnung'
+        row = dict(target='one', content=current.findings.identity(previous, 'one'), decision=None,
+                   id='edge', criterion='Q-B02', rule='illustration-detail', result='Warnung',
+                   actor='Fixture', timestamp_utc='2026-12-14T10:00:00Z', description='Kleine Kante',
+                   properties='Kontur', context='Links', effect='Glatt', extent='Spitze', method='Sichtung')
+        previous['findings'].append(row)
+        previous['instructions']['one'] = ['Farbe erhalten']
+        return previous
+
+    def test_correction_preserves_declared_findings_and_only_carries_from_the_basis(self):
+        previous = self.correction_source()
+        asset = previous['assets'][0]
+        row = previous['findings'][0]
+        bound = deepcopy(previous)
+        key = current.findings.binding(row)
+        current.findings.declare(bound['findings'][0], expected=key, action='accept', treatment='Kante belassen',
+                                 actor='Fixture', timestamp_utc=row['timestamp_utc'], statement='Für die Spitze')
+        order = {**self.order, 'intent': 'correction', 'target': 'one',
+                 'declarations': {key: bound['findings'][0]['decision']}}
+        job = deepcopy(bound)
+        job['budgets']['used']['image_corrections'] = 1
+        ref = content.ref('content/authoring/pz-current/data/next.png', b'new')
+        job['assets'].append({**asset, 'id': 'next', 'label': 'Korrektur von one · Spitze', 'file': ref, 'review': {}})
+        job['instructions']['next'] = ['Farbe erhalten']
+        request = {'record': job, 'files': [{'path': ref['file']}]}
+        contract.delta(order, request, previous)
+        for override in ({'findings': [row]}, {'instructions': {'one': ['Änderung']}},
+                         {'instructions': {**job['instructions'], 'next': ['Unbeauftragt']}}):
+            with patch.dict(job, override), self.assertRaises(ValueError):
+                contract.delta(order, request, previous)
+
+        # Use the actual open predecessor and an older treatment as well as a saved acceptance.
+        job['assets'][-1]['review'] = deepcopy(asset['review'])
+        job['findings'].append({**row, 'target': 'next', 'content': current.findings.identity(job, 'next')})
+        current.findings.carry(bound, job, 'one', 'next')
+        current.validate(job)
+        contract.delta(order, request, bound)
+        contract.delta(order, request, previous)
+        earlier = deepcopy(bound)
+        earlier['findings'][0]['decision']['treatment'] = 'Alte Behandlung'
+        contract.delta(order, request, earlier)
+        for old in (previous, earlier):
+            with self.assertRaisesRegex(ValueError, 'Acceptance not covered'):
+                current.check_transition(old, job)
+            with self.assertRaises(ValueError):
+                contract.delta({**order, 'declarations': {}}, request, old)
+        self.assertIsNone(previous['findings'][0]['decision'])
+        self.assertEqual(earlier['findings'][0]['decision']['treatment'], 'Alte Behandlung')
+        revoked = deepcopy(bound)
+        revoked['findings'][0]['decision']['action'] = 'revoke'
+        with self.assertRaisesRegex(ValueError, 'Reactivation after revocation'):
+            contract.delta(order, request, revoked)
+        decision = job['findings'][-1]['decision']
+        for forged in ({'treatment': 'Fremd'}, {'source': {**decision['source'], 'target': 'sibling'}},
+                       {'source': {**decision['source'], 'binding': '0'*64}}):
+            with patch.dict(decision, forged), self.assertRaises(ValueError):
+                contract.delta(order, request, previous)
+        child = job['findings'][-1]
+        with patch.dict(child, extent='Andere Stelle'), patch.dict(decision, binding=current.findings.binding(child)):
+            current.validate(job)
+            with self.assertRaises(ValueError):
+                contract.delta(order, request, previous)
+
+    def test_declared_correction_through_inbox_writer_and_publication(self):
+        from tools import test_work_publish, work_publish as publisher
+        from tools.production_workspace import inbox_writer
+
+        transport = test_work_publish.WorkPublicationTests()
+        transport.setUp()
+        self.addCleanup(transport.doCleanups)
+        paths, _ = transport.managed()
+        writer = self.inbox.writer
+        writer.root = transport.area
+        job_id = self.order['puzzle_id']
+        request = self.value['request']
+        original = self.correction_source()
+        original['source_commit'] = transport.main
+        other = dict(original['findings'][0], id='tip', context='Rechts', description='Kleine Spitze')
+        current.findings.declare(other, expected=current.findings.binding(other), action='accept', treatment='Alt',
+                                 actor='Fixture', timestamp_utc=other['timestamp_utc'], statement='Erste Sichtung')
+        original['findings'].append(other)
+        original['assets'][0].update(rights=dict.fromkeys(('author', 'usage_basis', 'source', 'changes'), 'Fixture'))
+        (self.folder / self.filename).write_bytes(self.png)
+        current.build(request, self.folder, transport.root)
+        head = publisher.push_job(transport.root, job_id, None)
+        raw = transport.read_record(head, job_id)
+        prior = publisher.bound_record(raw, job_id)
+        self.assertIsNone(prior['findings'][0]['decision'])
+        source = prior['assets'][0]
+        self.order['source'].update(main_commit=transport.main, work_head=head, record_sha256=contract.io.checksum(raw))
+        draft = publisher.local_record(prior)
+        draft.pop('qualification')
+        declarations = {}
+        for row, treatment in zip(draft['findings'], ('Kante belassen', 'Spitze erhalten'), strict=True):
+            key = current.findings.binding(row)
+            current.findings.declare(row, expected=key, action='accept', treatment=treatment,
+                                     actor='Fixture', timestamp_utc='2026-12-14T11:00:00Z', statement='Korrekturauftrag')
+            declarations[key] = deepcopy(row['decision'])
+        self.order.update(intent='correction', target='one', declarations=declarations)
+        basis = deepcopy(draft)
+        changed = Image.open(BytesIO(self.png))
+        changed.putpixel((6, 5), (10, 20, 30, 255))
+        stream = BytesIO()
+        changed.save(stream, format='PNG')
+        data = stream.getvalue()
+        ref = content.ref('content/authoring/pz-current/data/next.png', data)
+        draft['assets'].append({**draft['assets'][0], 'id': 'next', 'label': 'Korrektur von one · Farbe', 'file': ref})
+        for row in basis['findings']:
+            draft['findings'].append({**row, 'id': row['id'] + '-next', 'target': 'next', 'decision': None,
+                                      'timestamp_utc': '2026-12-14T12:00:00Z', 'content': current.findings.identity(draft, 'next')})
+        current.findings.carry(basis, draft, 'one', 'next')
+        draft['budgets']['used']['image_corrections'] = 1
+        request.update(record=draft, expected=self.order['source']['record_sha256'],
+                       files=[{'path': ref['file'], 'source': self.filename, 'bytes': len(data), 'sha256': ref['sha256']}])
+        (self.folder / self.filename).write_bytes(data)
+        self.deliver()
+        received = self.inbox.receive(self.order, self.folder)['request']
+        db = Path(paths['store'])
+        def save():
+            self.inbox.save()
+            if self.order['step'] == 'publish':
+                raise InterruptedError('After build')
+
+        with inbox_writer.ws.job_writer(db, job_id), current.qualification.operation(), self.assertRaisesRegex(
+                InterruptedError, 'After build'):
+            writer.publish_locked(db, self.order, received, self.inbox.stage(self.order), save, job_id, head)
+        resumed = Inbox(self.service)
+        resumed.writer.root = transport.area
+        order = resumed.data['orders'][job_id]
+        self.assertEqual(order['source']['work_head'], head)
+        self.assertEqual(order['source']['record_sha256'], contract.io.checksum(raw))
+        with inbox_writer.ws.job_writer(db, job_id), current.qualification.operation():
+            result = resumed.writer.publish_locked(db, order, received, resumed.stage(order), resumed.save, job_id, head)
+        saved = publisher.bound_record(transport.read_record(result['head'], job_id), job_id)
+        self.assertEqual(saved['assets'][0], source)
+        self.assertEqual(transport.assets[source['file']['asset']['asset_id']], self.png)
+        self.assertEqual(transport.assets[saved['assets'][1]['file']['asset']['asset_id']], data)
+        self.assertEqual(saved['findings'], draft['findings'])
+        for parent, child in zip(saved['findings'][:2], saved['findings'][2:], strict=True):
+            key = current.findings.binding(parent)
+            self.assertEqual(parent['decision'], declarations[key])
+            self.assertEqual(child['decision'], {**declarations[key], 'binding': current.findings.binding(child),
+                                                 'source': {'target': 'one', 'binding': key}})
+        self.assertEqual(saved['budgets']['used']['image_corrections'], 1)
+        self.assertIsNone(saved['selected']['reveal'])
+        self.assertEqual(transport.read_record(head, job_id), raw)
 
     def test_import_budget_cannot_change_other_bound_fields(self):
         from tests.puzzle_production.test_current_authoring import decide
@@ -894,7 +1227,7 @@ class InboxTests(unittest.TestCase):
         previous['budgets']['used'].update(image_corrections=1, raster_candidates=1, repair_rounds=1)
         draft = deepcopy(previous)
         new = deepcopy(previous['assets'][0])
-        new.update(id='two', file=content.ref('content/authoring/pz-current/data/two.png', b'new'))
+        new.update(id='two', label='Korrektur von one · Detail', file=content.ref('content/authoring/pz-current/data/two.png', b'new'))
         draft['assets'].append(new)
         ref = new['file']
         request = {**self.value['request'], 'record': draft,
@@ -916,7 +1249,7 @@ class InboxTests(unittest.TestCase):
             with self.subTest(exhausted=used == 2):
                 previous['budgets']['used']['image_corrections'] = used
                 draft['budgets']['used']['image_corrections'] = used
-                with patch.dict(draft, {'assets': [new]}), self.assertRaisesRegex(ValueError, 'Bildkorrekturrunden'):
+                with self.assertRaisesRegex(ValueError, 'Bildkorrekturrunden'):
                     self.check_bound_delta(previous, request, 'reveal', 'correction')
         with patch.dict(draft, {'assets': previous['assets']}), patch.dict(request, {'files': []}):
             with self.assertRaisesRegex(ValueError, 'keine neue Variante'):
@@ -928,7 +1261,7 @@ class InboxTests(unittest.TestCase):
         sibling = {**previous['assets'][0], 'id': 'sibling'}
         previous['assets'].append(sibling)
         draft['budgets']['used']['image_corrections'] = 2
-        draft['assets'] = [new, {**sibling, 'label': 'Unbeauftragte Änderung'}]
+        draft['assets'].append({**sibling, 'label': 'Unbeauftragte Änderung'})
         with self.assertRaisesRegex(ValueError, 'Unbeauftragte Änderung'):
             self.check_bound_delta(previous, request, 'reveal', 'correction')
 

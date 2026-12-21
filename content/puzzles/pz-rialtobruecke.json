@@ -20,86 +20,87 @@
   },
   "category_id": "gebaeude-bauwerke",
   "definition": {
-    "bytes": 3586,
+    "bytes": 3750,
     "file": "game/data/content/pz-rialtobruecke.json",
-    "sha256": "426f738875e3bb4c0bef299b9d2e504e97ba8ace79f0b58dff89d86a7562076a"
+    "sha256": "5b4bcf23de944810b53c53e370d828daf5290ef6f4e2587045fea11933d62617"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "3fdcb30d6fc8d5c5bcaf5d0ed0e0d1301a63919cb4be34235b0852d837e85d90",
+      "analysis_hash": "d5d5865032f5b6377e4d3e59599b125e4f2cc73f316b546c265e7c19c46c6d0b",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 2,
+        "max_line_family": 1,
         "max_pair_cost": 0,
-        "narrow_waves": 5,
+        "narrow_waves": 1,
         "pair_waves": 0,
         "peak_strain": [
-          576501,
-          799000
+          35750,
+          56833
         ],
-        "spans": 256,
-        "strong_waves": 1,
-        "wave_count": 25
+        "spans": 261,
+        "strong_waves": 0,
+        "wave_count": 16
       },
       "reason": null,
-      "result_hash": "8de885f6e82b8eb9550724ca322f985a9df14d24c07862ce91a26cb0330cd1a1",
+      "result_hash": "45bad0b127cb6f29cb10d9043d2a8d58bf8e8b684b01b3af1c066cbb67d5f281",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 480,
         "clue_length_histogram": {
-          "1": 24,
+          "1": 22,
           "10": 3,
-          "13": 2,
+          "11": 4,
+          "13": 1,
           "19": 1,
-          "2": 6,
-          "3": 20,
+          "2": 11,
+          "3": 24,
           "4": 9,
-          "5": 5,
-          "6": 7,
+          "5": 6,
+          "6": 1,
           "7": 6,
-          "8": 7,
-          "9": 6
+          "8": 5,
+          "9": 10
         },
         "colors": 1,
-        "geometric_slack": 485,
+        "geometric_slack": 438,
         "height": 15,
-        "mandatory_gaps": 49,
-        "short_blocks": 30,
-        "total_clue_length": 426,
-        "total_clues": 96,
+        "mandatory_gaps": 56,
+        "short_blocks": 33,
+        "total_clue_length": 466,
+        "total_clues": 103,
         "width": 32
       },
-      "trace_hash": "d9dd5c491941ded36f1d747a0b1018714205068d5942b824bea20fc3e3cfa8d0"
+      "trace_hash": "126d551f828e6656201f49ac06fc37ae93d6be384bca63c129c9f9bdd5e0a143"
     },
     "logic_binding": {
-      "matrix_hash": "6bb75a928732fc5e0a62d605c54264dc72bddba0cdb57f6d3b2cc6db8dfca85e"
+      "matrix_hash": "1e598304602ef3e91dcdeb640932fe956a229d40dd3557827118fac8893e7521"
     },
     "rating": {
-      "analysis_result_hash": "8de885f6e82b8eb9550724ca322f985a9df14d24c07862ce91a26cb0330cd1a1",
+      "analysis_result_hash": "45bad0b127cb6f29cb10d9043d2a8d58bf8e8b684b01b3af1c066cbb67d5f281",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "f4cd80166115658cb24d9334c5ca97e57157b93b5fe524b1a199666699608fbf",
+      "rating_hash": "d32c9044c2ea9472e1a39cf5f9a881b0f581203208c49decbbf3f35781a8e360",
       "result": {
         "boundary_margin": [
-          1806377,
-          4136000
+          279028923143,
+          1060166419312
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            77,
-            320
+            693,
+            2630
           ],
           "demand": [
-            3,
-            2
+            1,
+            4
           ],
           "fragmentation_workload": [
-            1,
-            10
+            687,
+            6820
           ],
           "geometry_workload": [
             19,
@@ -110,152 +111,197 @@
             1
           ],
           "search": [
-            115559,
-            188000
+            1451083,
+            2955316
           ],
           "search_peak": [
-            1729503,
-            3196000
+            53625,
+            113666
           ],
           "search_recurrence": [
-            5,
-            68
+            1,
+            52
           ],
           "technique": [
-            3,
-            2
+            1,
+            4
           ],
           "workload": [
-            1579,
-            3520
+            3387763,
+            7174640
           ]
         },
-        "display_score": "2.563255",
+        "display_score": "1.213194",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 3,
+        "level": 2,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 2,
+          "max_line_family": 1,
           "max_pair_cost": 0,
-          "narrow_waves": 5,
+          "narrow_waves": 1,
           "pair_waves": 0,
           "peak_strain": [
-            576501,
-            799000
+            35750,
+            56833
           ],
-          "spans": 256,
-          "strong_waves": 1,
-          "wave_count": 25
+          "spans": 261,
+          "strong_waves": 0,
+          "wave_count": 16
         },
         "near_boundary": false,
         "score": [
-          10601623,
-          4136000
+          6430935107447,
+          5300832096560
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.563255",
-            "level": 3,
+            "display_score": "1.213194",
+            "level": 2,
             "score": [
-              10601623,
-              4136000
+              6430935107447,
+              5300832096560
             ]
           },
           "demand_minus20": {
-            "display_score": "2.263255",
-            "level": 3,
+            "display_score": "1.163194",
+            "level": 2,
             "score": [
-              9360823,
-              4136000
+              6165893502619,
+              5300832096560
             ]
           },
           "demand_plus20": {
-            "display_score": "2.863255",
-            "level": 3,
+            "display_score": "1.263194",
+            "level": 2,
             "score": [
-              11842423,
-              4136000
+              1339195342455,
+              1060166419312
             ]
           },
           "search_minus20": {
-            "display_score": "2.440320",
-            "level": 3,
+            "display_score": "1.114992",
+            "level": 2,
             "score": [
-              50465817,
-              20680000
+              5910385200691,
+              5300832096560
             ]
           },
           "search_plus20": {
-            "display_score": "2.686190",
-            "level": 3,
+            "display_score": "1.311395",
+            "level": 2,
             "score": [
-              55550413,
-              20680000
+              6951485014203,
+              5300832096560
             ]
           },
           "workload_minus20": {
-            "display_score": "2.473539",
-            "level": 3,
+            "display_score": "1.118756",
+            "level": 2,
             "score": [
-              5115279,
-              2068000
+              7412924496927,
+              6626040120700
             ]
           },
           "workload_plus20": {
-            "display_score": "2.652971",
-            "level": 3,
+            "display_score": "1.307631",
+            "level": 2,
             "score": [
-              685793,
-              258500
+              17328826543381,
+              13252080241400
             ]
           }
         },
         "sensitivity_levels": [
-          3,
-          3
+          2,
+          2
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 480,
           "clue_length_histogram": {
-            "1": 24,
+            "1": 22,
             "10": 3,
-            "13": 2,
+            "11": 4,
+            "13": 1,
             "19": 1,
-            "2": 6,
-            "3": 20,
+            "2": 11,
+            "3": 24,
             "4": 9,
-            "5": 5,
-            "6": 7,
+            "5": 6,
+            "6": 1,
             "7": 6,
-            "8": 7,
-            "9": 6
+            "8": 5,
+            "9": 10
           },
           "colors": 1,
-          "geometric_slack": 485,
+          "geometric_slack": 438,
           "height": 15,
-          "mandatory_gaps": 49,
-          "short_blocks": 30,
-          "total_clue_length": 426,
-          "total_clues": 96,
+          "mandatory_gaps": 56,
+          "short_blocks": 33,
+          "total_clue_length": 466,
+          "total_clues": 103,
           "width": 32
         }
       },
       "source": {
-        "bytes": 3586,
+        "bytes": 3750,
         "definition_id": "pz-rialtobruecke",
-        "engine_logic_hash": "3fdcb30d6fc8d5c5bcaf5d0ed0e0d1301a63919cb4be34235b0852d837e85d90",
+        "engine_logic_hash": "d5d5865032f5b6377e4d3e59599b125e4f2cc73f316b546c265e7c19c46c6d0b",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 3,
-        "sha256": "426f738875e3bb4c0bef299b9d2e504e97ba8ace79f0b58dff89d86a7562076a"
+        "runtime_revision": 4,
+        "sha256": "5b4bcf23de944810b53c53e370d828daf5290ef6f4e2587045fea11933d62617"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-rialtobruecke",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-rialtobruecke",
+        "image": {
+          "bytes": 2295259,
+          "file": "game/art/content/pz-rialtobruecke.png",
+          "sha256": "9e45baeb06065f7170f76275740648bef8251b50f68907de97121c001c1717b2"
+        },
+        "name": "Rialtobrücke",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-rialtobruecke",
+      "kind": "fact",
+      "revision": "46d959717c325f00513cad21b6892586406fe793b54b911324fcd7cc7ae59b26",
+      "sources": [
+        {
+          "claim": "Antonio da Ponte, Bauzeit, Einzelbogen, Läden und Holzpfähle",
+          "locator": "https://www.visit.venezia.it/things-to-do/ponte-di-rialto",
+          "title": "Ponte di Rialto: come arrivare e il mercato"
+        }
+      ],
+      "version": "5fcfc7d0e4048b6613d283e310d9ba5224fe55705b39313a5a61a207700d0447"
+    },
+    "player": {
+      "id": "pz-rialtobruecke",
+      "revision": "46d959717c325f00513cad21b6892586406fe793b54b911324fcd7cc7ae59b26",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-rialtobruecke.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Mitten über dem Canal Grande in Venedig kann man einkaufen gehen. Auf der Rialtobrücke finden zwei Dutzend kleine Läden Platz. Das Gewicht der steinernen Brücke ruht auf Tausenden von Holzpfählen. Für die Überquerung des Kanals genügt ein einziger großer Bogen. Der Bau nach einem Entwurf von Antonio da Ponte wurde 1591 fertig.",
+        "variables": []
+      },
+      "version": "5fcfc7d0e4048b6613d283e310d9ba5224fe55705b39313a5a61a207700d0447"
+    }
+  },
   "mode": "mono",
   "name": "Rialtobrücke",
   "reveal": {

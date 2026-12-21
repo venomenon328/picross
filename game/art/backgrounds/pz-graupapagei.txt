@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung mit Codex
+changes: Native 3:1-Zeichnung, unveränderte Originalbytes; HP-W2-Profilableitung 2304×768.
+source: Eigenständige native Kontextzeichnung zum Graupapagei
+usage_basis: Auftragsgenerierung für das Picross-Projekt ohne Fremdvorlagen

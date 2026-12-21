@@ -13,6 +13,8 @@ import zipfile
 
 import p1_preflight as tc
 import web_bundle
+import i18n_web
+import i18n_info
 
 
 def extract_web_templates(archive: Path, destination: Path) -> None:
@@ -78,6 +80,11 @@ def build(cache: Path, output: Path, *, test: bool = False, development: bool = 
             if original_scene.count('res://book/main.gd') != 1:
                 raise ValueError('Technical observer must use the regular book root')
             scene.write_text(original_scene.replace('res://book/main.gd', 'res://book/web_root.gd'), encoding='utf-8', newline='\n')
+        if test:
+            info = i18n_info.fixtures(project)
+        else:
+            info = i18n_info.project(root)
+            i18n_info.stage(project, info)
         background_sources = background_import.prepare_import(project,
             None if test else background_import.source_inventory(root))
         exported = work/'export'
@@ -94,6 +101,7 @@ def build(cache: Path, output: Path, *, test: bool = False, development: bool = 
             require_clean_output(result, marker)
             if name == 'import':
                 background_import.verify_import(project, background_sources)
+        i18n_info.verify(exported / "index.pck", info)
         if not test:
             # Inspect the actual exported pack using the existing external probe.
             # This checks package boundaries, not every production puzzle.
@@ -113,6 +121,7 @@ def build(cache: Path, output: Path, *, test: bool = False, development: bool = 
             if path.name != 'index.html':
                 shutil.copyfile(path, version/path.name)
         html = (exported/'index.html').read_text(encoding='utf-8').replace('@@BUILD@@', build_id).replace('@@SHORT@@', commit[:12])
+        html = i18n_web.embed(html, root)
         (output/'index.html').write_text(html, encoding='utf-8', newline='\n')
         (version/'entry.html').write_text(html, encoding='utf-8', newline='\n')
         shutil.copyfile(root/'game/web/storage.js', version/'storage.js')

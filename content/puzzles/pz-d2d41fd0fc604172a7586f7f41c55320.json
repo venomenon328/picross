@@ -11,259 +11,309 @@
   },
   "background": {
     "asset": {
-      "bytes": 1317794,
+      "bytes": 1698996,
       "file": "game/art/backgrounds/pz-d2d41fd0fc604172a7586f7f41c55320.png",
-      "sha256": "05d1f87e366050595d57cee6034e9a9374037bf253ca0eca71d9fbf270af811b"
+      "sha256": "1a957736e5267db7f640ac9d6ac2fe2e76707ec021f2a0b598315429133af975"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "menschen-berufe",
   "definition": {
-    "bytes": 17244,
+    "bytes": 11372,
     "file": "game/data/content/lemmy_kilmister_001.json",
-    "sha256": "f4c103bbf31b427476b6847af8875508c647e6f54b620d0824e3f0b498c8a5d7"
+    "sha256": "d1226bd162b9f431e9c58435c5f1b43a1fb68cc2735ddaa7a7a50037d0a6d946"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "9efd91a09fc5fde8c2efca0352f3e977ac4ac2f371dad5a629594ccb20fe7df2",
+      "analysis_hash": "90bf82aa91d072711beff9f30d1fffc8846611457afacee684179d8d7a19afa5",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 2,
+        "max_line_family": 1,
         "max_pair_cost": 0,
-        "narrow_waves": 6,
+        "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          609257,
-          751100
+          116,
+          729
         ],
-        "spans": 688,
-        "strong_waves": 2,
-        "wave_count": 29
+        "spans": 458,
+        "strong_waves": 0,
+        "wave_count": 13
       },
       "reason": null,
-      "result_hash": "940872202955c74c70d9866963bbded571fc62825a96d5d3089265814ad6827a",
+      "result_hash": "24005923bd887eef3169688a3a432fc87e205418ddd70015a05025e00d8c0008",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 551,
+        "adjacent_color_changes": 291,
         "cells": 1155,
         "clue_length_histogram": {
-          "1": 306,
-          "10": 6,
-          "11": 1,
-          "12": 1,
+          "1": 76,
+          "10": 9,
+          "11": 6,
+          "12": 3,
+          "13": 2,
           "14": 1,
-          "15": 1,
-          "18": 1,
-          "2": 109,
-          "22": 1,
-          "3": 74,
+          "18": 2,
+          "19": 2,
+          "2": 71,
+          "22": 2,
+          "23": 1,
+          "26": 1,
+          "3": 42,
           "4": 50,
-          "5": 29,
-          "6": 16,
-          "7": 15,
-          "8": 9,
-          "9": 2
+          "5": 41,
+          "6": 19,
+          "7": 16,
+          "8": 10,
+          "9": 12
         },
         "colors": 3,
-        "geometric_slack": 772,
+        "geometric_slack": 741,
         "height": 35,
-        "mandatory_gaps": 4,
-        "short_blocks": 415,
-        "total_clue_length": 1534,
-        "total_clues": 622,
+        "mandatory_gaps": 7,
+        "short_blocks": 147,
+        "total_clue_length": 1562,
+        "total_clues": 366,
         "width": 33
       },
-      "trace_hash": "bec6dd4025c0984fa5c822e1d6ffb1ea79d57bbf046d9f0f529fabe4c1c0d8b2"
+      "trace_hash": "5cd5080ae94f284ea0f626a4702d8d50094bac5061e8646c186d73b4d4988828"
     },
     "logic_binding": {
-      "matrix_hash": "b11cfa52d489bf788d7df633e4cc625a0cc9bd89f8b74d8d6f2ad953a40feb02"
+      "matrix_hash": "f036713cbc46e18f4a47aaae08733f92eaad0e1f4a1e0190d25e6420677dfe18"
     },
     "rating": {
-      "analysis_result_hash": "940872202955c74c70d9866963bbded571fc62825a96d5d3089265814ad6827a",
+      "analysis_result_hash": "24005923bd887eef3169688a3a432fc87e205418ddd70015a05025e00d8c0008",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "92889a47f52a485aec5162fb0f6f8b4d229236565c2fdee3d28f11ad1d0c529a",
+      "rating_hash": "1771ffef5f7071fe7882cc74885bcdafb24a92e6fe6883d7280222858b7946fc",
       "result": {
         "boundary_margin": [
-          27530377278203,
-          70144904524800
+          83115864757,
+          213862521240
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            3201,
-            3910
+            1793,
+            2630
           ],
           "demand": [
-            8,
-            5
+            1,
+            4
           ],
           "fragmentation_workload": [
-            653,
-            5120
+            1269,
+            10760
           ],
           "geometry_workload": [
             211,
             1244
           ],
           "repetition": [
-            1,
-            10
+            0,
+            1
           ],
           "search": [
-            6234413,
-            9013200
+            29,
+            243
           ],
           "search_peak": [
-            1827771,
-            3004400
+            29,
+            243
           ],
           "search_recurrence": [
-            1,
-            12
+            0,
+            1
           ],
           "technique": [
-            3,
-            2
+            1,
+            4
           ],
           "workload": [
-            138941673,
-            124519424
+            170614767,
+            176018536
           ]
         },
-        "display_score": "3.407521",
+        "display_score": "1.338642",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 4,
+        "level": 2,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 2,
+          "max_line_family": 1,
           "max_pair_cost": 0,
-          "narrow_waves": 6,
+          "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            609257,
-            751100
+            116,
+            729
           ],
-          "spans": 688,
-          "strong_waves": 2,
-          "wave_count": 29
+          "spans": 458,
+          "strong_waves": 0,
+          "wave_count": 13
         },
         "near_boundary": false,
         "score": [
-          239020259916037,
-          70144904524800
+          57257051987,
+          42772504248
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.407521",
-            "level": 4,
+            "display_score": "1.338642",
+            "level": 2,
             "score": [
-              239020259916037,
-              70144904524800
+              57257051987,
+              42772504248
             ]
           },
           "demand_minus20": {
-            "display_score": "3.087521",
-            "level": 4,
+            "display_score": "1.288642",
+            "level": 2,
             "score": [
-              216573890468101,
-              70144904524800
+              275592133873,
+              213862521240
             ]
           },
           "demand_plus20": {
-            "display_score": "3.727521",
-            "level": 4,
+            "display_score": "1.388642",
+            "level": 2,
             "score": [
-              261466629363973,
-              70144904524800
+              296978385997,
+              213862521240
             ]
           },
           "search_minus20": {
-            "display_score": "3.269182",
-            "level": 4,
+            "display_score": "1.314773",
+            "level": 2,
             "score": [
-              1146582204846553,
-              350724522624000
+              281180722391,
+              213862521240
             ]
           },
           "search_plus20": {
-            "display_score": "3.545861",
-            "level": 4,
+            "display_score": "1.362510",
+            "level": 2,
             "score": [
-              414540131437939,
-              116908174208000
+              97129932493,
+              71287507080
             ]
           },
           "workload_minus20": {
-            "display_score": "3.184357",
-            "level": 4,
+            "display_score": "1.144782",
+            "level": 2,
             "score": [
-              55841599081873,
-              17536226131200
+              122412935777,
+              106931260620
             ]
           },
           "workload_plus20": {
-            "display_score": "3.630686",
-            "level": 4,
+            "display_score": "1.532502",
+            "level": 2,
             "score": [
-              127337061752291,
-              35072452262400
+              81936162079,
+              53465630310
             ]
           }
         },
         "sensitivity_levels": [
-          4,
-          4
+          2,
+          2
         ],
         "structure": {
-          "adjacent_color_changes": 551,
+          "adjacent_color_changes": 291,
           "cells": 1155,
           "clue_length_histogram": {
-            "1": 306,
-            "10": 6,
-            "11": 1,
-            "12": 1,
+            "1": 76,
+            "10": 9,
+            "11": 6,
+            "12": 3,
+            "13": 2,
             "14": 1,
-            "15": 1,
-            "18": 1,
-            "2": 109,
-            "22": 1,
-            "3": 74,
+            "18": 2,
+            "19": 2,
+            "2": 71,
+            "22": 2,
+            "23": 1,
+            "26": 1,
+            "3": 42,
             "4": 50,
-            "5": 29,
-            "6": 16,
-            "7": 15,
-            "8": 9,
-            "9": 2
+            "5": 41,
+            "6": 19,
+            "7": 16,
+            "8": 10,
+            "9": 12
           },
           "colors": 3,
-          "geometric_slack": 772,
+          "geometric_slack": 741,
           "height": 35,
-          "mandatory_gaps": 4,
-          "short_blocks": 415,
-          "total_clue_length": 1534,
-          "total_clues": 622,
+          "mandatory_gaps": 7,
+          "short_blocks": 147,
+          "total_clue_length": 1562,
+          "total_clues": 366,
           "width": 33
         }
       },
       "source": {
-        "bytes": 17244,
+        "bytes": 11372,
         "definition_id": "pz-d2d41fd0fc604172a7586f7f41c55320",
-        "engine_logic_hash": "9efd91a09fc5fde8c2efca0352f3e977ac4ac2f371dad5a629594ccb20fe7df2",
+        "engine_logic_hash": "90bf82aa91d072711beff9f30d1fffc8846611457afacee684179d8d7a19afa5",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "f4c103bbf31b427476b6847af8875508c647e6f54b620d0824e3f0b498c8a5d7"
+        "runtime_revision": 2,
+        "sha256": "d1226bd162b9f431e9c58435c5f1b43a1fb68cc2735ddaa7a7a50037d0a6d946"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+        "image": {
+          "bytes": 2429910,
+          "file": "game/art/content/lemmy_kilmister_001.png",
+          "sha256": "d55d58cf043788e9e7b343921871acc3ab3111b3f3a0d082d092bd2449e9ecad"
+        },
+        "name": "Lemmy Kilmister",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+      "kind": "fact",
+      "revision": "f9f15ec58a1c9bd5f47fd75431fce6b8d7ece9ecc54feac6c1f32b53d5ed72fe",
+      "sources": [
+        {
+          "claim": "Lemmys Doppelrolle, erste gemeinsame Aufnahmen des Trios in Fulham 1976 und Wiederentdeckung",
+          "locator": "https://imotorhead.com/the-manticore-tapes/",
+          "title": "The Manticore Tapes - The Official Motörhead Website"
+        }
+      ],
+      "version": "60a2256fa6421b1b376eef9a0bfe8d000554e5ced6d8833bd536b828533df3be"
+    },
+    "player": {
+      "id": "pz-d2d41fd0fc604172a7586f7f41c55320",
+      "revision": "f9f15ec58a1c9bd5f47fd75431fce6b8d7ece9ecc54feac6c1f32b53d5ed72fe",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-d2d41fd0fc604172a7586f7f41c55320.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei Motörhead übernahm Lemmy Kilmister gleich zwei Aufgaben. Er sang und spielte Bass. Im August 1976 traf er sich mit Gitarrist Eddie Clarke und Schlagzeuger Phil Taylor im Manticore Studio in Fulham. Die drei nahmen dort zum ersten Mal gemeinsam Musik auf. Die lange verschollenen Bänder tauchten fast ein halbes Jahrhundert später wieder auf.",
+        "variables": []
+      },
+      "version": "60a2256fa6421b1b376eef9a0bfe8d000554e5ced6d8833bd536b828533df3be"
+    }
+  },
   "mode": "color",
   "name": "Lemmy Kilmister",
   "reveal": {

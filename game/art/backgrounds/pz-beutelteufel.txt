@@ -1,0 +1,4 @@
+author: OpenAI ChatGPT-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Qualifiziertes generatives Original unverändert übernommen; fertige HG31-PNG separat proportional abgeleitet.
+source: Eigenständige native Bildgenerierung und zeichnerische Korrektur für diesen Kontextauftrag, ohne Drittanbieter-Ausgangsbild.
+usage_basis: Neu erzeugte Kontextzeichnung für Picross; Nutzungsgrundlage: OpenAI Europe Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).

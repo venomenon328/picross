@@ -150,6 +150,20 @@ def transport_errors(*, api=False, authenticated=False):
         raise Failure('network', 'GitHub ist derzeit nicht erreichbar. Verbindung prüfen und erneut versuchen.') from None
 
 
+def _pw_update_tag(route):
+    prefix = '/git/ref/tags/' + PW.prefix
+    if not route.startswith(prefix):
+        return False
+    # Only the installed updater uses this route; the single-file launcher
+    # deliberately does not bundle the installed release module.
+    from tools.production_workspace.release import version_tuple
+
+    try:
+        return PW.supports_line(version_tuple(route.removeprefix(prefix)))
+    except ValueError:
+        return False
+
+
 @contextmanager
 def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
              method='GET', data=None, upload=False, redirect=None, origin=None, app_update=False):
@@ -162,7 +176,7 @@ def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
         route = parsed.path.removeprefix(repo_path)
         allowed = (route == '' and not parsed.query or
                    route == '/releases' and re.fullmatch(r'(?:per_page=100&)?page=[1-4]', parsed.query) or
-                   re.fullmatch(r'/git/ref/tags/pw-v0\.1\.(?:0|[1-9][0-9]*)', route) and not parsed.query)
+                   _pw_update_tag(route) and not parsed.query)
         if not (allowed and method == 'GET' and data is None and not upload and redirect is None
                 and origin is None and token is None):
             raise ValueError('Unexpected PW update metadata route')

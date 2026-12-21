@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1176",
+  "package": "BUCH-TEMPO-A",
+  "modules": [
+    "native.catalog",
+    "delivery"
+  ],
+  "purpose": "Exercise settings, live language, page handoff and regular play/restart in native.catalog. Verify the regular web export with projected settings via delivery. Build Windows in core.",
+  "omitted": "Use isolated one-off Windows motion, interruption and reveal comparisons, book_lifecycle with reader and Chromium flush/error/reload probes. No renderer or completion logic change to warrant graphics or completion suites. Audit settings projection and English directly, extraction logic unchanged. No sync protocol, account server or content migration. Real stock only for builds, projection checks and existing harness setup.",
+  "test_changes": [
+    {
+      "path": "game/tests/display_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Catch invalid preferences, lost choices, incorrect route times and stale localized labels in the existing settings case."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise duration binding across capture and a single queued target using the existing spread case."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

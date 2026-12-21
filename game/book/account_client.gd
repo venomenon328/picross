@@ -9,9 +9,6 @@ const Transport = preload("res://model/sync_transport.gd")
 const Schedule = preload("res://model/sync_schedule.gd")
 const Dialog = preload("res://book/account_dialog.gd")
 const Session = preload("res://model/session.gd")
-const FLUSH_FEEDBACK := "Lokale Sicherung ausstehend oder fehlgeschlagen. Sicherung prüfen und erneut versuchen."
-const CONFLICT_STATUS := "Konflikt – Lösung derzeit nicht verfügbar"
-const INVALID_REPLY := "Ungültige Antwort des Kontodiensts. Bitte erneut versuchen."
 var app: Control
 var profile: Profile
 var access := Access.new()
@@ -24,6 +21,7 @@ var transport_busy := false
 var changing := false
 var inventory_ready := false
 var problem := ""
+var feedback_key := ""
 var dialog: Dialog
 var recovery_session := {}
 var recovery_device := false
@@ -31,12 +29,20 @@ var epoch := 0
 var status_key := []
 var unresolved_inventory := false
 var device_schedules := {}
+## ZEIT-SYNC-B: only the explicit time test mode syncs v6 accounts over v4.
+var timed := Profile.TimeTest.active()
+
+func space_api() -> String:
+	return "/v4/spaces/" + SPACE if timed else SPACE_API
+
+func words(key: String, values: Dictionary = {}) -> String:
+	return app.account_text(key, values)
 
 func configure(owner: Control) -> void:
 	app = owner
 	transport = app.book.account_transport
 	dialog = Dialog.new()
-	var group: VBoxContainer = app._settings_group("Spielerkonto","account-settings")
+	var group: VBoxContainer = app._settings_group(words("title"),"account-settings")
 	group.add_child(dialog)
 	dialog.configure(self)
 	refresh_status()
@@ -46,13 +52,15 @@ func _startup(id: String) -> void:
 	if OS.has_feature("web"):
 		var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
 		while storage.pending and storage.error == "": await get_tree().process_frame
-	while app.presentation_locked: await get_tree().process_frame
+	while app.presentation_locked or (app.waiting_profile != null and not app._confirmation_failed()):
+		await get_tree().process_frame
 	if epoch == 0 and not changing: await resume_local(id)
 
 func safe_switch() -> bool:
 	if app.presentation_locked or app.help_pending(): return false
 	app._cancel_interaction()
 	if not app._flush_current(): return false
+	if app.waiting_profile != null or app.guest_flush_pending(): return false
 	if profile != null and not profile.flush_confirmed():
 		profile.retry_local()
 		return false
@@ -62,14 +70,18 @@ func safe_switch() -> bool:
 	return true
 
 func activate(data: Dictionary, _fresh: bool) -> bool:
+	if timed and not Profile.TimeTest.synthetic(str(data.get("username",""))):
+		problem = "sync.error"
+		return false
 	var target := Profile.new()
 	var root := access.directory.path_join(data.account_id).path_join("spaces/v3").path_join(SPACE)
-	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root)):
-		problem = target.last_error()
+	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root),null,timed):
+		# A fresh open can only fail with a profile block, never a slot write.
+		problem = target._blocked if not target._blocked.is_empty() else "sync.error"
 		return false
 	var marker := {"server":data.server,"account_id":data.account_id,"device_id":data.device_id,"username":data.username}
 	if not await access.publish(access.session_path(data.account_id),data) or not await access.publish(access.directory.path_join(data.account_id).path_join("identity.json"),marker) or not await access.choose(data.account_id):
-		problem = "Profilwahl konnte nicht dauerhaft gespeichert werden."
+		problem = "sync.choice"
 		return false
 	bind(target,data)
 	return true
@@ -103,16 +115,16 @@ func bind(target: Profile, data: Dictionary) -> void:
 func resume_local(account: String) -> void:
 	if changing or dialog.has_code(): return
 	if not safe_switch():
-		show_feedback(FLUSH_FEEDBACK)
+		show_feedback("action.flush")
 		return
-	start_action("Lokales Kontoprofil wird geöffnet …")
+	start_action("action.opening")
 	var data := access.credentials(account)
 	if data.is_empty():
-		finish_action("Lokales Kontoprofil unlesbar. Bitte erneut anmelden.")
+		finish_action("action.unreadable")
 	elif await activate(data,false):
 		finish_action("")
 	else:
-		finish_action("Lokales Kontoprofil konnte nicht geöffnet werden. Bitte erneut anmelden.")
+		finish_action("action.open_failed")
 
 func signed_in() -> bool:
 	return profile != null and not identity.token.is_empty() and not schedule.auth_paused and session_expiry > Time.get_unix_time_from_system()
@@ -124,33 +136,37 @@ func can_authenticate(action: String) -> bool:
 
 func authenticate(action: String, username: String, password: String, code: String, replace_lost: bool = false) -> void:
 	if changing or dialog.has_code() or not can_authenticate(action): return
+	if timed and not Profile.TimeTest.synthetic(username):
+		# The time test mode never signs in a real account.
+		show_feedback("action.open_failed")
+		return
 	if password.length() < 8 or password.length() > 128 or password.to_utf8_buffer().size() > 1024:
-		show_feedback("Das Passwort muss 8–128 Unicode-Codepunkte enthalten.")
+		show_feedback("action.length")
 		return
 	if not can_auth_switch():
-		show_feedback(FLUSH_FEEDBACK)
+		show_feedback("action.flush")
 		return
 	var saved := access.login_binding(username.to_lower()) if action == "login" else {}
 	if saved.has("error"):
-		show_feedback("Lokale Gerätebindung widersprüchlich. Bitte den geschützten Bestand prüfen.")
+		show_feedback("action.binding")
 		return
 	if action == "login" and not saved.is_empty() and saved.device_id == "" and not replace_lost:
-		dialog.confirm_choice("Lokale Gerätekennung verloren. Ausdrücklich ein neues Gerät anmelden und den Bestand abgleichen?",authenticate.bind(action,username,password,code,true))
+		dialog.confirm_choice("confirm.device",authenticate.bind(action,username,password,code,true))
 		return
 	var body := {}
 	var running := ""
 	match action:
 		"login":
-			running = "Anmeldung läuft …"
+			running = "action.login"
 			body = {"username":username,"password":password,"device_id":saved.get("device_id") if not replace_lost else null,"device_name":OS.get_name()}
 		"register":
-			running = "Registrierung läuft …"
+			running = "action.register"
 			body = {"username":username,"password":password,"invitation":code,"device_name":OS.get_name()}
 		"recover":
-			running = "Passwortwiederherstellung läuft …"
+			running = "action.recover"
 			body = {"username":username,"new_password":password,"recovery_code":code}
 		"recovery-code":
-			running = "Codeerneuerung läuft …"
+			running = "action.renew"
 			body = {"password":password}
 	var stamp := epoch
 	start_action(running)
@@ -172,23 +188,23 @@ func authenticate(action: String, username: String, password: String, code: Stri
 		return
 	var result: Dictionary = response.body
 	if not Protocol.uuid(response.generation):
-		finish_action(INVALID_REPLY)
+		finish_action("action.invalid")
 		return
 	var issued: Variant = result.get("recovery_code")
 	var valid_code := Protocol.matches(issued,"\\A[A-Za-z0-9_-]{43}\\z")
 	if action in ["recover","recovery-code"]:
 		if result.size() != 1 or not valid_code:
-			finish_action(INVALID_REPLY)
+			finish_action("action.invalid")
 			return
 		if action == "recover":
 			if identity.get("username") == username.to_lower(): schedule.auth_paused = true
-			finish_action("Passwort geändert. Bitte mit dem neuen Passwort anmelden.")
+			finish_action("action.changed")
 		else:
-			finish_action("Neuer Wiederherstellungscode erstellt.")
+			finish_action("action.renewed")
 		dialog.show_code(issued)
 		return
 	if not valid_session(result,username,saved,replace_lost) or (not valid_code if action == "register" else issued != null):
-		finish_action(INVALID_REPLY)
+		finish_action("action.invalid")
 		return
 	var data := {"server":access.server,"account_id":result.account_id,"device_id":result.device_id,"username":result.username,
 		"generation":response.generation,"token":result.token,"expires_at":result.expires_at}
@@ -196,13 +212,15 @@ func authenticate(action: String, username: String, password: String, code: Stri
 	if can_auth_switch():
 		var fresh := not DirAccess.dir_exists_absolute(access.directory.path_join(data.account_id))
 		if await activate(data,fresh):
-			feedback = "Konto erstellt und angemeldet." if action == "register" else "Angemeldet."
+			feedback = "action.created" if action == "register" else "action.signed_in"
 		else:
 			recovery_session = data
 			recovery_device = replace_lost
 	if feedback.is_empty():
-		feedback = "Konto erstellt, lokale Aktivierung fehlgeschlagen." if action == "register" else "Lokale Aktivierung fehlgeschlagen."
-		feedback += " Geschützten Bestand abgleichen oder erneut anmelden." if not recovery_session.is_empty() else " Lokale Sicherung prüfen und erneut anmelden."
+		if action == "register":
+			feedback = "action.created_retry" if recovery_session.is_empty() else "action.created_reconcile"
+		else:
+			feedback = "action.activate_retry" if recovery_session.is_empty() else "action.activate_reconcile"
 	finish_action(feedback)
 	if action == "register": dialog.show_code(issued)
 	elif signed_in(): dialog.focus_actions()
@@ -218,19 +236,19 @@ func valid_session(result: Dictionary, username: String, saved: Dictionary, repl
 func auth_error(action: String, response: Dictionary) -> String:
 	match response.status:
 		0,503:
-			return "Kontodienst nicht erreichbar. Verbindung prüfen und erneut versuchen."
+			return "action.unavailable"
 		401:
 			if action == "recovery-code":
-				return "Bestätigung fehlgeschlagen. Passwort prüfen." if signed_in() else "Sitzung ungültig. Bitte erneut anmelden."
-			return "Zugangsdaten ungültig. Eingaben prüfen und erneut versuchen."
+				return "action.password" if signed_in() else "action.expired"
+			return "action.credentials"
 		409:
-			if action == "register": return "Registrierung nicht verfügbar. Einladung und Benutzername prüfen oder den Betreiber kontaktieren."
-			return "Kontodienst verlangt einen neuen Abgleich. Bitte erneut anmelden."
+			if action == "register": return "action.invitation"
+			return "action.sign_in"
 		422:
-			return "Eingaben ungültig. Benutzername, Passwort und gegebenenfalls Code prüfen."
+			return "action.input"
 		429:
-			return "Zu viele Anfragen. Bitte später erneut versuchen."
-	return INVALID_REPLY
+			return "action.limit"
+	return "action.invalid"
 
 func can_auth_switch() -> bool:
 	if app.presentation_locked or app.help_pending(): return false
@@ -252,7 +270,7 @@ func finish_action(feedback: String) -> void:
 	show_feedback(feedback)
 
 func show_feedback(feedback: String) -> void:
-	dialog.message.text = feedback
+	feedback_key = feedback
 	refresh_status()
 
 func recover_inventory(session_data: Dictionary) -> Dictionary:
@@ -281,26 +299,30 @@ func recovery_checkpoint(data: Dictionary) -> Dictionary:
 
 func inspect_recovery() -> void:
 	if changing or recovery_session.is_empty(): return
-	start_action("Geschützter Bestand wird geprüft …")
+	if timed:
+		# Device recovery rebuilds a v5 journal. The v6 test mode does not offer it.
+		show_feedback("action.mismatch")
+		return
+	start_action("action.inspect")
 	var data := recovery_session.duplicate()
 	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation,SPACE)
 	var pages := await recover_inventory(data)
 	var cp := await recovery_checkpoint(data)
 	if not pages.is_empty() and reader.inspect(cp,recovery_device):
-		finish_action("Bestandsabgleich geprüft. Bitte die Wiederherstellung bestätigen.")
-		dialog.confirm_choice(reader.effect+" Originale sichern und den Wiederanlauf fortsetzen?",finish_recovery.bind(reader,data))
-	else: finish_action("Bindung, Sequenz oder Beleg widersprüchlich. Originale bleiben gesperrt.")
+		finish_action("action.checked")
+		dialog.confirm_choice("confirm.recovery",finish_recovery.bind(reader,data),reader.effect_key)
+	else: finish_action("action.mismatch")
 
 func finish_recovery(reader: Recovery, data: Dictionary) -> void:
 	if changing or data != recovery_session: return
 	if not can_auth_switch():
-		show_feedback(FLUSH_FEEDBACK)
+		show_feedback("action.flush")
 		return
-	start_action("Wiederanlauf läuft …")
+	start_action("action.restoring")
 	if await recover_bound(reader,data) and await activate(data,false):
-		finish_action("Kontoprofil wiederhergestellt und aktiviert.")
+		finish_action("action.restored")
 	else:
-		finish_action("Wiederherstellung ausstehend. Erhaltene Originale erneut abgleichen.")
+		finish_action("action.pending")
 
 func recover_bound(reader: Recovery, data: Dictionary) -> bool:
 	var pages := await recover_inventory(data)
@@ -321,17 +343,17 @@ func recover_bound(reader: Recovery, data: Dictionary) -> bool:
 func logout() -> void:
 	if changing or dialog.has_code() or profile == null: return
 	if not safe_switch():
-		show_feedback(FLUSH_FEEDBACK)
+		show_feedback("action.flush")
 		return
-	start_action("Abmeldung läuft …")
+	start_action("action.logout")
 	var original := identity.duplicate()
 	var offline := original.duplicate()
 	offline.token = ""
 	if not await access.choose("") or not await access.publish(access.session_path(original.account_id),offline):
-		finish_action("Lokale Abmeldung konnte nicht dauerhaft gespeichert werden. Bitte erneut versuchen.")
+		finish_action("action.logout_failed")
 		return
 	bind(null,{})
-	show_feedback("Lokal abgemeldet. Serverbestätigung ausstehend.")
+	show_feedback("action.local_logout")
 	var confirmed := false
 	if not original.token.is_empty():
 		var stamp := epoch
@@ -340,33 +362,36 @@ func logout() -> void:
 			finish_action("")
 			return
 		confirmed = result.status == 204 and result.generation == original.generation
-	finish_action("Abgemeldet. Serversitzung beendet." if confirmed else "Lokal abgemeldet. Ende der Serversitzung nicht bestätigt.")
+	finish_action("action.logged_out" if confirmed else "action.unconfirmed")
 	dialog.focus_actions()
 
 func read(path: String, method: int = HTTPClient.METHOD_GET, raw: String = "") -> Dictionary:
 	var stamp := epoch
 	var result := await transport.send(access.server,path,method,raw,identity.duplicate())
 	if epoch != stamp: return {}
-	if path.begins_with(SPACE_API) and result.status == 404 and path in [SPACE_API+"/puzzles",SPACE_API+"/device/checkpoint"]:
-		problem = "Sync-Protokoll nicht verfügbar · lokal gesichert"
+	var api := space_api()
+	# An older service without v4 leaves the work locally pending.
+	if path.begins_with(api) and result.status == 404 and (path in [api+"/puzzles",api+"/device/checkpoint"] or (timed and method == HTTPClient.METHOD_POST)) \
+			and not (result.body is Dictionary and result.body.has("request_seq")):
+		problem = "sync.protocol"
 		schedule.transient(0)
 		return {}
 	if result.status == 0 or result.status == 429 or result.status >= 500:
 		schedule.transient(result.retry_after)
-		problem = "Offline · lokal verfügbar"
+		problem = "sync.offline"
 		return {}
 	if Protocol.uuid(result.generation) and result.generation != identity.generation:
 		profile.observe_generation(result.generation)
 		schedule.auth_paused = true
-		problem = "Servergeneration prüfen."
+		problem = "sync.generation"
 		return {}
 	if result.status == 401:
 		schedule.auth_paused = true
-		problem = "Erneut anmelden"
+		problem = "sync.login"
 		return {}
 	if result.generation != identity.generation:
 		schedule.auth_paused = true
-		problem = "Servergeneration prüfen."
+		problem = "sync.generation"
 		return {}
 	return result
 
@@ -389,22 +414,22 @@ func fetch_pages(path: String) -> Dictionary:
 func reconcile() -> bool:
 	var own := await read("/v1/account")
 	if own.get("status") != 200 or own.body.get("account_id") != identity.account_id or own.body.get("device_id") != identity.device_id or own.body.get("username") != identity.username: return false
-	var pages := await fetch_pages(SPACE_API+"/puzzles")
+	var pages := await fetch_pages(space_api()+"/puzzles")
 	if pages.is_empty(): return false
 	var listing := {}
 	for row: Variant in pages.items:
 		if not row is Dictionary or row.size() != 3 or not Protocol.matches(row.get("puzzle_id"),"\\A[A-Za-z0-9_-]{1,128}\\z") or not Protocol.count(row.get("server_revision")) or not Protocol.count(row.get("conflict_count")) or listing.has(row.puzzle_id): return false
 		listing[row.puzzle_id] = row
-	var checkpoint := await read(SPACE_API+"/device/checkpoint")
+	var checkpoint := await read(space_api()+"/device/checkpoint")
 	if checkpoint.get("status") != 200 or not profile.bind_checkpoint(checkpoint.body,identity.generation):
-		if problem.is_empty(): problem = "Gerätebeleg konnte nicht geprüft werden."
+		if problem.is_empty(): problem = "sync.checkpoint"
 		return false
 	inventory = listing
 	unresolved_inventory = false
 	for id: String in inventory:
 		if not app.session_indices.has(id):
 			unresolved_inventory = true
-			problem = "Unbekannte Rätseldefinition."
+			problem = "sync.unknown"
 			continue
 		if not await pull(id): return false
 	if not await wait_for_disk(profile): return false
@@ -421,7 +446,7 @@ func wait_for_disk(owner: Profile) -> bool:
 
 func pull(id: String) -> bool:
 	if not await wait_for_disk(profile): return false
-	var result := await read(SPACE_API+"/puzzles/"+id)
+	var result := await read(space_api()+"/puzzles/"+id)
 	if result.get("status") == 404 and inventory[id].server_revision == 0: return true
 	if result.get("status") != 200: return false
 	var record: Dictionary = result.body
@@ -430,7 +455,7 @@ func pull(id: String) -> bool:
 	if not profile.valid_space_record(record,id): return false
 	if record.get("definition_revision") != slot.definition.revision:
 		unresolved_inventory = true
-		problem = "Inkompatible Rasterrevision."
+		problem = "sync.revision"
 		return true
 	if record.get("kind") == "snapshot" and profile._store.received(record.get("save"),slot).is_empty(): return false
 	var state := profile.status()
@@ -439,14 +464,14 @@ func pull(id: String) -> bool:
 			if record.kind == "snapshot": profile.confirm_equal(slot,record)
 			return true
 	if app.presentation_locked or (slot == app.session and app._puzzle_view_active()): return false
-	if not profile.accept_record(slot,record): return false
+	if not (profile.accept_record(slot,record,app.time_clock) if timed else profile.accept_record(slot,record)): return false
 	app.slot_status[index] = "fresh" if record.kind == "reset" else "loaded"
 	if slot == app.session: app._bind_session(index)
 	if app.album.visible: app.album.present(app.sessions,app.slot_status,app.slot_errors,app.catalog_error,id)
 	return true
 
 func take_checkpoint(req: Dictionary, cp: Dictionary) -> bool:
-	if not Protocol.valid_checkpoint(cp,identity.account_id,identity.device_id,SPACE) or cp.last_request_seq != req.seq or cp.last_request_hash != Protocol.request_hash(req): return false
+	if not Protocol.valid_checkpoint(cp,identity.account_id,identity.device_id,SPACE,timed) or cp.last_request_seq != req.seq or cp.last_request_hash != Protocol.request_hash(req): return false
 	if not Access.Registry.unique_keys(cp.response_body): return false
 	var receipt: Variant = JSON.parse_string(cp.response_body)
 	return receipt is Dictionary and profile.receive(req,identity.generation,int(cp.response_status),receipt)
@@ -454,10 +479,10 @@ func take_checkpoint(req: Dictionary, cp: Dictionary) -> bool:
 func abandon(req: Dictionary) -> void:
 	if changing or transport_busy or not inventory_ready or not profile: return
 	changing = true
-	var cp := await read(SPACE_API+"/device/checkpoint")
-	if cp.get("status") == 200 and Protocol.valid_checkpoint(cp.body,identity.account_id,identity.device_id,SPACE):
+	var cp := await read(space_api()+"/device/checkpoint")
+	if cp.get("status") == 200 and Protocol.valid_checkpoint(cp.body,identity.account_id,identity.device_id,SPACE,timed):
 		if cp.body.last_request_seq == req.seq:
-			if not take_checkpoint(req,cp.body): problem = "Gerätebeleg prüfen."
+			if not take_checkpoint(req,cp.body): problem = "sync.device"
 		elif cp.body.last_request_seq == int(req.seq)-1 and profile.prepare_abandon(req):
 			schedule.connected()
 	changing = false
@@ -477,14 +502,14 @@ func next_request() -> Dictionary:
 	return profile.prepare(int(chosen.local),int(chosen.base_server_revision))
 
 func send_batch() -> void:
-	if transport_busy or changing or profile == null or not profile.flush_confirmed() or not signed_in(): return
+	if transport_busy or changing or app.waiting_profile != null or profile == null or not profile.flush_confirmed() or not signed_in(): return
 	transport_busy = true
 	var stamp := epoch
 	schedule.due = INF
 	if not inventory_ready and not await reconcile():
 		if stamp != epoch: return
 		if not schedule.auth_paused and schedule.due == INF: schedule.transient(0)
-		if problem.is_empty(): problem = "Bestandsabgleich ausstehend."
+		if problem.is_empty(): problem = "sync.inventory"
 	else:
 		if stamp != epoch: return
 		var req := next_request()
@@ -495,7 +520,7 @@ func send_batch() -> void:
 			if result.get("status") == 200 and take_checkpoint(req,result.body):
 				inventory_ready = false
 				schedule.connected()
-			elif not result.is_empty(): problem = "Abbruchbeleg prüfen."
+			elif not result.is_empty(): problem = "sync.abandon"
 		elif not req.is_empty():
 			var response := await read(req.path,HTTPClient.METHOD_POST,req.body)
 			if stamp != epoch: return
@@ -511,7 +536,7 @@ func send_batch() -> void:
 					problem = ""
 					schedule.success()
 					schedule.connected()
-				else: problem = "Serverbeleg prüfen."
+				else: problem = "sync.receipt"
 		elif not profile.flush_confirmed(): schedule.connected()
 		else: schedule.success()
 	transport_busy = false
@@ -533,39 +558,50 @@ func refresh_status() -> void:
 	if app == null or dialog == null or app.account_status == null: return
 	var authenticated := signed_in()
 	var server_conflict := inventory.values().any(func(row: Dictionary) -> bool: return row.conflict_count > 0)
-	var key := [epoch,changing,recovery_session.is_empty(),access.server,problem,inventory_ready,unresolved_inventory,transport_busy,authenticated,server_conflict,
+	var guest_issue: String = app.guest_problem()
+	var key := [app.account_revision,guest_issue,feedback_key,profile._blocked if profile else "",epoch,changing,recovery_session.is_empty(),access.server,problem,inventory_ready,unresolved_inventory,transport_busy,authenticated,server_conflict,
 		profile._journal.digest if profile else "",profile.flush_confirmed() if profile else true,profile.local_failed() if profile else false]
 	if key == status_key: return
 	status_key = key
+	if OS.has_feature("web"):
+		var storage: JavaScriptObject = JavaScriptBridge.get_interface("window").picrossStorage
+		storage.guestStatus(words(guest_issue),guest_issue == "sync.failed")
 	app.account_retry.visible = profile != null and profile.local_failed()
-	var value := "Gast"
-	var mode := "Gast · lokales Profil"
-	var detail := "Kein Kontoabgleich"
+	var value := words("catalog.guest")
+	var mode := words("profile.guest")
+	var detail := words("sync.none")
 	if profile:
-		mode = ("Angemeldet: " if authenticated else "Kontoprofil · lokal: ") + str(identity.username)
+		mode = words("profile.online" if authenticated else "profile.local", {"name":identity.username})
 		var state: Dictionary = profile.status()
 		var entries: Dictionary = state.get("entries",{})
 		var conflict := server_conflict or entries.values().any(func(entry: Dictionary) -> bool: return entry.status in ["conflict_saved","recovery_choice","revision_conflict","conflict_limit"])
-		detail = "Abgleich ausstehend"
-		if profile.local_failed(): detail = "Lokale Sicherung fehlgeschlagen"
-		elif not problem.is_empty(): detail = problem
-		elif state.has("error"): detail = state.error
-		elif not authenticated: detail = "Erneut anmelden"
-		elif transport_busy: detail = "Abgleich läuft"
-		elif not profile.flush_confirmed(): detail = "Lokale Sicherung ausstehend"
-		elif conflict: detail = CONFLICT_STATUS
-		elif entries.values().any(func(entry: Dictionary) -> bool: return entry.status != "pending"): detail = "Übertragung nicht bestätigt"
-		elif not entries.is_empty(): detail = "Übertragung ausstehend"
-		elif unresolved_inventory: detail = "Rätselstand prüfen"
-		elif inventory_ready: detail = "Synchronisiert"
-		if conflict and detail != CONFLICT_STATUS: detail += " · "+CONFLICT_STATUS
-		value = str(identity.username)+" · "+detail
-	elif not problem.is_empty(): value += " · "+problem
-	if access.server.is_empty(): detail = "Kontodienst für diesen Spielbau nicht eingerichtet"
+		var reason := sync_reason(state, entries, authenticated, conflict)
+		detail = words(reason)
+		if conflict and reason != "sync.conflict":
+			detail = words("sync.combined", {"detail":detail, "conflict":words("sync.conflict")})
+		value = words("catalog.profile", {"name":identity.username, "detail":detail})
+	elif not guest_issue.is_empty() or not problem.is_empty():
+		detail = words(guest_issue if not guest_issue.is_empty() else problem)
+		value = words("catalog.guest_problem", {"detail":detail})
+	if access.server.is_empty(): detail = words("sync.disabled")
 	dialog.profile_status.text = mode
-	dialog.sync_status.text = "Sync: "+detail
+	dialog.sync_status.text = words("sync.status", {"detail":detail})
+	dialog.message.text = words(feedback_key)
 	dialog.refresh_choices()
 	dialog.update_interaction()
 	if app.account_status.text != value:
 		app.account_status.text = value
 		app._layout_book()
+
+func sync_reason(state: Dictionary, entries: Dictionary, authenticated: bool, conflict: bool) -> String:
+	if profile.local_failed(): return "sync.failed"
+	if not problem.is_empty(): return problem
+	if state.has("error"): return state.error
+	if not authenticated: return "sync.login"
+	if transport_busy: return "sync.busy"
+	if not profile.flush_confirmed(): return "sync.saving"
+	if conflict: return "sync.conflict"
+	if entries.values().any(func(entry: Dictionary) -> bool: return entry.status != "pending"): return "sync.unconfirmed"
+	if not entries.is_empty(): return "sync.upload"
+	if unresolved_inventory: return "sync.review"
+	return "sync.success" if inventory_ready else "sync.pending"

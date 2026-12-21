@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 828527,
+      "bytes": 642991,
       "file": "game/art/backgrounds/pz-fliegenpilz.png",
-      "sha256": "7acb752953a6e52ec397815ff74b6c0bc5e0e7ecd940e678262f8c03d952f5e3"
+      "sha256": "7ace2d44a80e294d946fe39e609092a709784a698cb1df1849a4817056436a54"
     },
-    "image_revision": 3,
+    "image_revision": 4,
     "status": "selected"
   },
   "category_id": "gemuese-pilze-kraeuter",
@@ -246,8 +246,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-fliegenpilz",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gemüse, Pilze & Kräuter",
+        "category_id": "gemuese-pilze-kraeuter",
+        "id": "pz-fliegenpilz",
+        "image": {
+          "bytes": 1381425,
+          "file": "game/art/content/fliegenpilz_001.png",
+          "sha256": "e18b0894bed89ca950289554ffe3944b739efdbe8eeb3c9b64303ed1b6f26db9"
+        },
+        "name": "Fliegenpilz",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-fliegenpilz",
+      "kind": "fact",
+      "revision": "0730e261bb4727e7838331f1603cb26e7e806eddfc56fe28b3a35daa9a15a191",
+      "sources": [
+        {
+          "claim": "Weiße Punkte als Reste der Gesamthülle, Regen und Streckung des Pilzes",
+          "locator": "https://www.lfl.bayern.de/mam/cms04/wissenstransfer/dateien/a136_s24_kompakt-blaschke%2Bborchert.pdf#page=1",
+          "title": "Wald kompakt – Fliegenpilz, LWF"
+        }
+      ],
+      "version": "2d0093d7af904eb835023a73c3411d08fcc02fe595273ce4fff24f838a44359a"
+    },
+    "player": {
+      "id": "pz-fliegenpilz",
+      "revision": "0730e261bb4727e7838331f1603cb26e7e806eddfc56fe28b3a35daa9a15a191",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-fliegenpilz.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Fliegenpilz kann seine weißen Punkte verlieren. Die Tupfen auf dem roten Hut sind Reste einer Hülle, die den jungen Pilz einst ganz umschlossen hat. Wenn sich der Stiel streckt und der Hut wie ein Schirm aufgeht, reißt die Hülle auseinander. Was oben liegen bleibt, kann ein kräftiger Regenschauer abwaschen.",
+        "variables": []
+      },
+      "version": "2d0093d7af904eb835023a73c3411d08fcc02fe595273ce4fff24f838a44359a"
+    }
+  },
   "mode": "color",
   "name": "Fliegenpilz",
   "reveal": {

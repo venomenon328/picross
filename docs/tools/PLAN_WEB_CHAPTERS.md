@@ -112,7 +112,7 @@ history; do not retain a stale captured subset after editing or a fresh read.
 | Loading | A loading state; no asserted current count or gap. |
 | Failed read or unconfirmed write outcome without reliable readback | **„Vormerkungen nicht verfügbar“** or the existing precise status; no current zero counts or gap. |
 | Incompatible report | Existing stale-report guidance; no mixing new state with an old report. |
-| `needs_review` | Existing separate attention/removal path; excluded from valid chapter totals, not deleted or treated as freely unreserved. |
+| `needs_review` | Separate attention/removal path, including intentionally stored provisional reservations for previous recommendations; excluded from valid chapter totals, not deleted or treated as freely unreserved. |
 
 A definitively rejected write follows the existing error/refresh contract;
 its rejection alone does not invalidate a previously valid compatible read

@@ -26,7 +26,7 @@ Die Abschlussrolle verwendet 50 logische Pixel bei UI100 und Gewicht 600. Die un
 | Rolle | Vertrag |
 | --- | --- |
 | Normale Spielertexte | Pangolin Regular auf sämtlichen normalen Textpfaden, auch direkter Zeichnung: Hilfe, Legenden, Katalogkategorien/-metadaten, Blatt-/Statuszeilen, Textbuttons, geschlossene/offene Auswahlen, Einstellungen, Dialoginhalt, Tooltips, Warn- und Recoverytexte. Die normale Textrolle verwendet fest Pangolin. |
-| Bildhaupttitel | „Rätselkatalog“, „Hilfe“ und „Einstellungen“ verwenden die Bildschriftzüge aus [VIEW_TITLE_ART](VIEW_TITLE_ART.md). Die zugehörigen Fontrollen bleiben Ressourcenfallbacks. |
+| Bildhaupttitel | Katalog, Hilfe und Einstellungen verwenden je Sprache die Bildschriftzüge aus [VIEW_TITLE_ART](VIEW_TITLE_ART.md). Die zugehörigen Fontrollen bleiben Ressourcenfallbacks. |
 | Bakso Daging | Arbeits-Blatttitel und Kachelüberschriften (Motivtitel oder neutrale Blattkennung); Einstellungsgruppen „Anzeige“, „Rätselansicht“ und „Spielerkonto“ bei 20 × UI; Hilfe-Abschnitts- und Werkzeugüberschriften gemäß [HIL-TYPO-D01](https://github.com/venomenon328/picross/issues/535). |
 | Fraunces 600 | Bestehende übrige Informationsüberschriften sowie „Vollständiger Hinweis“ bei 13 × UI. |
 | Motivname im Abschluss | Dancing Script als eigene, sichtbar größere kalligrafische Rolle während der Namenseinblendung und im stabilen Bild-/Rasterabschluss. Arbeits-Blatttitel, Katalogtitel und übrige Rollen bleiben ihren vorhandenen Verträgen zugeordnet. Lokale Originalressource und Lizenz nach [Z2](Z2_SELECTION.md#freigegebene-erweiterung-dancing-script). |
@@ -201,6 +201,31 @@ Eigene konsistente lokale SVG-/Zeichnungsressourcen sind zulässig. Quelle,
 Generator, Inventar, SVGs, Herkunft und Exportbindung werden nach dem
 [Z2-Ressourcenvertrag](Z2_SELECTION.md) gemeinsam fortgeschrieben.
 
+### HZ-D05-S · Performance stars
+
+Approved target: [STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).
+This section owns the shared drawing; placement belongs to
+[completion](BOOK_INTEGRATION.md#completion-ratings) and
+[catalog](CATALOG_PRESENTATION.md#versuche-und-bestleistung).
+
+A rating contains three five-point stars, earned from left to right. Every star
+has a black, visibly hand-drawn contour: slightly asymmetric points, uneven
+curves/stroke weight and restrained retracing. Earned stars contain black or
+dark-gray hatching with open paper gaps; unearned stars keep only the outline
+and transparent interior. The warm book paper remains the background. Gold or
+ochre contours/fills, flat solid fills, emoji/font stars and recolored stock
+geometry do not meet this contract.
+
+Both views use one recognizable drawing family. Small catalog stars may
+simplify the hatching to preserve legibility; earned and unearned states must
+remain distinct on the actual paper at UI100/UI125. Shapes and hatch placement
+are deterministic, with no jitter, flicker or decorative animation on refresh.
+
+Stars are passive drawing, with no pointer/focus/keyboard target. Retain the
+rating's meaning and value in accessible text (for example, "Bestleistung:
+2 von 3 Sternen"); visible counts such as "2 Sterne" or "2/3" are replaced by the
+drawing. The existing HZ-D05 resource/provenance contract applies.
+
 ## HZ-D06 · Fachliche Grenzen
 
 HZ besitzt Darstellung und die dafür erforderlichen Text-/Konturbudgets.
@@ -276,21 +301,28 @@ In Hilfe und Einstellungen kennzeichnet die Innenkontur die offene Ansicht.
 Außenkontur und Innenkontur folgen HZ-D03. Positionen und Rückwege stehen im
 [Buchvertrag](BOOK_INTEGRATION.md), Titelvorrang in [BTI-D04](VIEW_TITLE_ART.md).
 
-Der folgende Vertrag umfasst die reinen Symbolbuttons des regulären Spiels. Jeder besitzt auch im deaktivierten Zustand
-einen nichtleeren deutschen Tooltip und einen passenden zugänglichen Namen:
+Every icon-only game button needs a nonempty tooltip and an accessible name,
+including when disabled. The table gives German defaults. Resolve worksheet shortcuts, disabled reasons, tooltips and accessible names together through [PlayText](../../game/ui/play_text.gd). For the catalog,
+[localize](CATALOG_PRESENTATION.md#live-catalog-language) both together.
+Use the same open actions on puzzle and completion pages. For active views
+and return arrows, use the whole [book navigation message](BOOK_INTEGRATION.md#nav-a--kopf-und-katalogfuß).
+Refresh the [settings fields](DISPLAY_SETTINGS.md#live-settings-text), help icons
+and confirmation card without changing the selected values.
+Remeasure short and full sort labels and refresh each category tooltip even if
+the window and UI scale have stayed the same.
 
 | Verwendung | Tooltip / zugänglicher Funktionsname |
 | --- | --- |
 | Katalogpfeile | Exakt „Vorherige Seite“ / „Nächste Seite“ |
-| Sortierrichtung | Aktuelle Kategorienfolge/umgekehrte Folge, Kleinste/Größte, Sehr leichte/Sehr schwere oder Älteste/Neueste zuerst; Name ergänzt Kriterium |
+| Sortierrichtung | Kategorie A–Z/Z–A, Kleinste/Größte, Sehr leichte/Sehr schwere oder Älteste/Neueste zuerst; Name ergänzt Kriterium |
 | Katalog-/Rätselkopf | „Einstellungen öffnen“, „Hilfe öffnen“, Rückpfeil „Zurück zum Katalog“ |
 | Katalog-Beenden-X | Exakt „Beenden“ als Tooltip und zugänglicher Name |
 | Informationskopf | „Zurück zum Katalog“ bzw. „Zurück zum Rätsel“; Gegenansicht öffnen oder „Einstellungen (aktuelle Ansicht)“ / „Hilfe (aktuelle Ansicht)“ |
 | Füllen / Radieren | „Füllen (F) · links Farbe setzen, rechts leer markieren“ / „Radierer (R) · Markierungen entfernen“ |
 | Undo / Redo | „Letzten Strich rückgängig machen (Strg+Z)“ / „Zurückgenommenen Strich wiederholen (Strg+Y oder Strg+Umschalt+Z)“ |
-| Minus / Plus | „Raster verkleinern“ / „Raster vergrößern“ |
+| Minus / Plus | „Raster verkleinern“ / „Raster vergrößern“ bleiben die Funktionsnamen. Bei deaktivierter Richtung ergänzt der Tooltip den Grund (Stufenende, Platz oder vorübergehende Eingabesperre), der zugleich die zugängliche Beschreibung bildet. Bei Wechsel alten Tooltip schließen, bei Freigabe den Zusatz entfernen. |
 | Fehlerprüfung / Feldaufdeckung | Tooltip exakt „Falsche Einträge markieren“ / „Zufälliges gefülltes Feld aufdecken“; zugänglicher Funktionsname mit Restvorrat. |
-| Dynamische Farbfelder | „Farbe n wählen (Taste n) · aktiviert Füllen“ |
+| Dynamische Farbfelder | „Rot wählen (Taste n) · aktiviert Füllen“ (Name zum angezeigten RGB, lokalisiert) |
 | Katalog-/Abschlussreset | „Rätsel zurücksetzen“; Katalogname ergänzt gebundenes Blatt und Status |
 | Lokale Fragezeichen in Einstellungen | Erklärung für Fenstergröße und Rätselansicht, am Passwortfeld exakt „Mindestens 8 Zeichen“ |
 

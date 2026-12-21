@@ -256,8 +256,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-lucha-libre",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-lucha-libre",
+        "image": {
+          "bytes": 1757434,
+          "file": "game/art/content/pz-lucha-libre.png",
+          "sha256": "9892997226a29bf3978ec1b245dcfaf5528f85a0463a35923ada590d2bb68861"
+        },
+        "name": "Lucha Libre",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-lucha-libre",
+      "kind": "fact",
+      "revision": "92f6ca03e4d253dab1e1bcd8091dd8465cbc2fe7f14d5031405ec5acf7b8393d",
+      "sources": [
+        {
+          "claim": "Masken und fotografische Inszenierung der Rollen im mexikanischen Wrestling",
+          "locator": "https://artsandculture.google.com/story/katharsis-im%C3%A1genes-de-la-lucha-libre-en-m%C3%A9xico-1940-2007-fundacion-televisa/1gUhi9rG6A6row?hl=es-419",
+          "title": "Katharsis! Imágenes de la lucha libre en México, 1940-2007 — Google Arts & Culture"
+        }
+      ],
+      "version": "3e8c80cce4237a1b76c4860f8761453df2caceeb520aedf6586f868928938e97"
+    },
+    "player": {
+      "id": "pz-lucha-libre",
+      "revision": "92f6ca03e4d253dab1e1bcd8091dd8465cbc2fe7f14d5031405ec5acf7b8393d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-lucha-libre.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer beim mexikanischen Wrestling Lucha Libre mit einer Maske in den Ring steigt, gibt seiner Rolle ein eigenes Gesicht. Schon ein paar farbige Blitze um die Augen können einen Kämpfer unverwechselbar machen. Zur Verwandlung gehört auch der Auftritt vor der Kamera. Auf Porträtfotos erzählen Kostüm, Haltung und Gesten gemeinsam, wen der Ringer verkörpert.",
+        "variables": []
+      },
+      "version": "3e8c80cce4237a1b76c4860f8761453df2caceeb520aedf6586f868928938e97"
+    }
+  },
   "mode": "color",
   "name": "Lucha Libre",
   "reveal": {

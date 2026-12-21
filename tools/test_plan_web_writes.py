@@ -359,7 +359,7 @@ class WriteTest(unittest.TestCase):
         self.change_report()
         self.report = self.service.state()["report"]
 
-    def change_report(self, *, hidden=False, remove=False):
+    def change_report(self, *, hidden=False, remove=False, status="assessed", matches=None):
         path = self.folder / "report.json"
         report = decode(path.read_bytes())
         report["chapters"] = [{"id": name, "name": name.title()} for name in ("nord", "sued")]
@@ -370,8 +370,9 @@ class WriteTest(unittest.TestCase):
                 (self.folder / name / "pz-tasse.png").unlink()
                 (self.folder / name).rmdir()
         else:
-            report["puzzles"][0].update(visible=not hidden, assessment=dict(note=None, status="assessed",
-                matches=[{"chapter": "nord", "strength": "passend"}, {"chapter": "sued", "strength": "denkbar"}]))
+            report["puzzles"][0].update(visible=not hidden, assessment=dict(note=None, status=status,
+                matches=matches if matches is not None else [
+                    {"chapter": "nord", "strength": "passend"}, {"chapter": "sued", "strength": "denkbar"}]))
         path.write_bytes(encode(report))
         (self.folder / "manifest.json").unlink()
         (self.folder / "manifest.json").write_bytes(encode(publication.manifest_for(self.folder, report["snapshot"])))
@@ -891,6 +892,32 @@ class WriteTest(unittest.TestCase):
                 self.assertTrue(admin.transfer_comments(self.service, transfer, apply=True)["replayed"])
                 with self.assertRaisesRegex(Fault, "operation_conflict"):
                     admin.transfer_comments(self.service, transfer | {"target_main": "d"*40}, apply=True)
+
+    def test_stale_recommendations_can_be_reserved_provisionally(self):
+        self.change_report(status="stale")
+        self.report = self.service.state()["report"]
+        first = self.service.reserve("pz-tasse", self.intent(chapter="nord"), expanded=True)
+        self.assertEqual((first["entry"]["validity"], first["entry"]["reason"]),
+                         ("needs_review", "assessment_stale"))
+        self.assertEqual(first["reservations"], [first["entry"]])
+        second_intent = self.intent(1, "sued")
+        second = self.service.reserve("pz-tasse", second_intent)
+        self.assertEqual((second["entry"]["chapter_id"], second["entry"]["validity"]), ("sued", "needs_review"))
+        self.assertTrue(self.service.reserve("pz-tasse", second_intent)["replayed"])
+        with self.assertRaisesRegex(Fault, "chapter_not_eligible"):
+            self.service.reserve("pz-tasse", self.intent(2, "west"))
+        self.change_report()
+        current = self.service.state()
+        self.assertEqual((current["reservations"][0]["validity"], current["reservations"][0]["revision"]), ("valid", 2))
+        self.change_report(status="stale", matches=[{"chapter": "nord", "strength": "passend"}])
+        self.report = self.service.state()["report"]
+        with self.assertRaisesRegex(Fault, "chapter_not_eligible"):
+            self.service.reserve("pz-tasse", self.intent(2, "sued"))
+        self.change_report(hidden=True, status="stale")
+        self.report = self.service.state()["report"]
+        with self.assertRaisesRegex(Fault, "chapter_not_eligible"):
+            self.service.reserve("pz-tasse", self.intent(2, "nord"))
+        self.assertEqual(self.service.reserve("pz-tasse", self.intent(2, None))["entry"]["validity"], "cleared")
 
     def test_old_report_orphan_and_idea_outage(self):
         self.service.reserve("pz-tasse", self.intent())

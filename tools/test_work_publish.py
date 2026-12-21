@@ -25,6 +25,46 @@ from tests.puzzle_production import test_current_authoring as fixtures
 
 
 class WorkPublicationTests(unittest.TestCase):
+    def test_bound_historical_product_and_checkpoint_keep_their_bytes(self):
+        from tools import ci_plan, ci_production_plan as plans, production_recovery as recovery
+        from tools import production_remote_checkpoint as checkpoint
+        from tools.puzzle_production import catalog_integration, current_delivery
+        from tests.puzzle_production.current_fixtures import make
+
+        job = 'pz-historical'
+        root = self.root
+        generator = 'tools/ci_production_plan.py'
+        (root / generator).parent.mkdir(exist_ok=True)
+        (root / generator).write_bytes(b'old generator')
+        path = ci_plan.LEGACY
+        (root / path).parent.mkdir(exist_ok=True)
+        (root / path).write_bytes(b'old plan')
+        fixtures.git(root, 'add', generator, path)
+        fixtures.git(root, 'commit', '-qm', 'historical base')
+        base = fixtures.git(root, 'rev-parse', 'HEAD')
+        blob = fixtures.git(root, 'rev-parse', 'HEAD:' + generator)
+        req = dict(format='pw-remote-v2', operation='step5', repository=pub.REPO, job=job, main=base)
+        raw = current.encoded(plans.package(job))
+        (root / path).write_bytes(raw)
+        fixtures.git(root, 'add', path)
+        catalog_integration.integrate(make(self.fixture.work / 'historical', identifier=job), root, apply=True)
+        head = fixtures.commit(root, 'Integrate ' + job + '\n\nPW-Remote: ' + checkpoint.digest(req))
+        result = current_delivery.from_source(GitSource(root), head, job)
+        draft = dict(integration=dict(commit=head, result=result))
+        store = {}
+        with patch.object(plans, 'OLD_GENERATORS', {blob}):
+            recovery.product_diff(root, job, base, head, request=req)
+            rows = checkpoint.save_product(root, req, draft, head, store.__setitem__)
+            self.assertEqual(rows[path], sha256(raw).hexdigest())
+            self.assertEqual(store[rows[path]], raw)
+            fixtures.git(root, 'checkout', '-q', '--detach', base)
+            paths = dict(integration=root, main=base)
+            restored = checkpoint.restore_product(paths, req, draft, rows, lambda name, limit: store[name])
+            self.assertEqual(restored, head)
+            self.assertEqual(guard.git(root, 'show', restored + ':' + path), raw)
+        with self.assertRaisesRegex(ValueError, 'Foreign product basis'):
+            checkpoint.restore_product(paths, req, draft, rows, lambda name, limit: store[name])
+
     def test_qualified_local_delivery_across_publish_cli_and_batch_resume(self):
         from tools.puzzle_production import authoring_builder, catalog_profiles, current_rating, verifier, target_adapter
         from tools.puzzle_production import integration_batch_runner as batch, integration_input
@@ -1244,11 +1284,12 @@ except BuildError:
         self.enterContext(patch.object(pub.work_refs, 'EXTERNAL_ASSETS', origin))
         draft = current.external_draft(current.upgrade(f.job))
         binding = dict(id=11, **origin.binding())
-        record = dict(draft, format=current.findings.PUBLISHED_V4, work_release=binding)
+        record = dict(draft, format=current.findings.PUBLISHED_V5, work_release=binding)
         del record['asset_origin']
         name = current.path(job)
         before = pub.metadata_commit(self.root, self.main, {name: current.encoded(record)}, 'Prior')
         record['title'] = draft['title'] = 'Successor'
+        record['info'] = draft['info'] = current.notes.empty(draft)
         after = pub.metadata_commit(self.root, before, {name: current.encoded(record)}, 'Successor')
         fixtures.git(self.root, 'push', self.remote, after + ':refs/heads/content/pw/' + job)
         raw = current.encoded(draft)

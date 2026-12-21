@@ -1,0 +1,356 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:52:37Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:52:37Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 986067,
+      "file": "game/art/backgrounds/pz-tres-leches-kuchen.png",
+      "sha256": "141f429e696dc6054820bea47d999c309953b8d1fe8e4943338f722dde2e6f6c"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 3478,
+    "file": "game/data/content/pz-tres-leches-kuchen.json",
+    "sha256": "ef133ede78b2561a75a711a296465b8ca522e52ce95a9032c9512d2d4abeb158"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "b75f7f8478ae418ea79884789da62c1d2ab311c63b06c1aaf778d6650701cc50",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          57,
+          1400
+        ],
+        "spans": 83,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "22b8dd2603b753dd07c6baf2237515422ed8bbf94503ca0ea84ab99138fc5a08",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 70,
+        "cells": 280,
+        "clue_length_histogram": {
+          "1": 23,
+          "11": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "2": 20,
+          "20": 1,
+          "3": 16,
+          "4": 18,
+          "5": 10,
+          "6": 6,
+          "7": 4,
+          "8": 1,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 164,
+        "height": 14,
+        "mandatory_gaps": 0,
+        "short_blocks": 43,
+        "total_clue_length": 396,
+        "total_clues": 104,
+        "width": 20
+      },
+      "trace_hash": "b9f8e7913cc8a0e45cd1c1c1c117cd81491b82fd3bf611ea3b7dcff504ad2e4d"
+    },
+    "logic_binding": {
+      "matrix_hash": "3266f1eabd0818222042b51f36c5c2cd75963eef777e032c2e4ba1a6567383ad"
+    },
+    "rating": {
+      "analysis_result_hash": "22b8dd2603b753dd07c6baf2237515422ed8bbf94503ca0ea84ab99138fc5a08",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "6fc9095fb36363a711bcea9d1c15b9737d67494e1cd0afe913560a0a547f8f7a",
+      "result": {
+        "boundary_margin": [
+          12971737,
+          46552800
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            4,
+            15
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            189,
+            3260
+          ],
+          "geometry_workload": [
+            9,
+            136
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            171,
+            5600
+          ],
+          "search_peak": [
+            171,
+            5600
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            25991,
+            66504
+          ]
+        },
+        "display_score": "0.671354",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            57,
+            1400
+          ],
+          "spans": 83,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": false,
+        "score": [
+          31253423,
+          46552800
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.671354",
+            "level": 1,
+            "score": [
+              31253423,
+              46552800
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.621354",
+            "level": 1,
+            "score": [
+              28925783,
+              46552800
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.721354",
+            "level": 1,
+            "score": [
+              33581063,
+              46552800
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.665247",
+            "level": 1,
+            "score": [
+              19355699,
+              29095500
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.677461",
+            "level": 1,
+            "score": [
+              78844319,
+              116382000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.593191",
+            "level": 1,
+            "score": [
+              27614683,
+              46552800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.749518",
+            "level": 1,
+            "score": [
+              11630721,
+              15517600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 70,
+          "cells": 280,
+          "clue_length_histogram": {
+            "1": 23,
+            "11": 1,
+            "16": 1,
+            "17": 1,
+            "18": 1,
+            "2": 20,
+            "20": 1,
+            "3": 16,
+            "4": 18,
+            "5": 10,
+            "6": 6,
+            "7": 4,
+            "8": 1,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 164,
+          "height": 14,
+          "mandatory_gaps": 0,
+          "short_blocks": 43,
+          "total_clue_length": 396,
+          "total_clues": 104,
+          "width": 20
+        }
+      },
+      "source": {
+        "bytes": 3478,
+        "definition_id": "pz-tres-leches-kuchen",
+        "engine_logic_hash": "b75f7f8478ae418ea79884789da62c1d2ab311c63b06c1aaf778d6650701cc50",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "ef133ede78b2561a75a711a296465b8ca522e52ce95a9032c9512d2d4abeb158"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-tres-leches-kuchen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-tres-leches-kuchen",
+        "image": {
+          "bytes": 2758828,
+          "file": "game/art/content/pz-tres-leches-kuchen.png",
+          "sha256": "595229ce38afb92a00c136a3d938a5b69e2c89699f562fc990abfa4ce3eb146b"
+        },
+        "name": "Tres-Leches-Kuchen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-tres-leches-kuchen",
+      "kind": "fact",
+      "revision": "0f60eee69e021b7825495b7082a12773e1a4e060a49a8477e55f368934f03e19",
+      "sources": [
+        {
+          "claim": "Lateinamerikanischer Biskuit, drei Milchprodukte, Einstiche und schrittweises Tränken, saugfähige Krume, Schlagsahne.",
+          "locator": "https://www.kingarthurbaking.com/recipes/tres-leches-cake-recipe",
+          "title": "PJ Hamel: Tres Leches Cake, King Arthur Baking (21.03.2025)"
+        },
+        {
+          "claim": "Bedeutung des spanischen Namens, Milchmischung nach dem Backen, unklare Herkunft.",
+          "locator": "https://www.bonappetit.com/recipe/tres-leches-cake",
+          "title": "Erik Zeda: Tres Leches Cake, Bon Appétit (11.10.2023)"
+        },
+        {
+          "claim": "Beliebtheit in Lateinamerika, Variante mit Vollmilch, Tränken über Einstiche, Schlagsahne, ungeklärte Erfindungsgeschichte.",
+          "locator": "https://www.rickbayless.com/recipe/classic-tres-leches-cake/",
+          "title": "Rick Bayless: Classic Tres Leches Cake"
+        }
+      ],
+      "version": "f6e0add49e0ce4eeb3176c4567be346681137636ed2ebf0b14216eee91791075"
+    },
+    "player": {
+      "id": "pz-tres-leches-kuchen",
+      "revision": "0f60eee69e021b7825495b7082a12773e1a4e060a49a8477e55f368934f03e19",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-tres-leches-kuchen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Tres-Leches-Kuchen ist ein beliebtes Dessert in Lateinamerika. Sein spanischer Name bedeutet „drei Milchsorten“. Dafür wird ein luftiger Biskuit nach dem Backen mit einer Mischung aus gezuckerter Kondensmilch, ungezuckerter Kondensmilch und Vollmilch oder Sahne getränkt. Mit einer Gabel sticht man viele kleine Löcher hinein, damit die Flüssigkeit tief einziehen kann. Der Teig saugt sie wie ein Schwamm auf. Üblich ist eine Haube aus Schlagsahne. Wer den Kuchen zuerst erfand, ist bis heute umstritten.",
+        "variables": []
+      },
+      "version": "f6e0add49e0ce4eeb3176c4567be346681137636ed2ebf0b14216eee91791075"
+    }
+  },
+  "mode": "color",
+  "name": "Tres-Leches-Kuchen",
+  "reveal": {
+    "asset": {
+      "bytes": 2758828,
+      "file": "game/art/content/pz-tres-leches-kuchen.png",
+      "sha256": "595229ce38afb92a00c136a3d938a5b69e2c89699f562fc990abfa4ce3eb146b"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 33312,
+            "file": "game/art/catalog/pz-tres-leches-kuchen-ui100.png",
+            "sha256": "3e3d44af4ff24b9133e5dae03995d1cf31fdadce062fc25e605eca5f7fc5efd4"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 49590,
+            "file": "game/art/catalog/pz-tres-leches-kuchen-ui125.png",
+            "sha256": "42c29e3f422d9f31254b03d18a3dd6e77cfb4b209ecbbeaf8b092c26fb3bae29"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-tres-leches-kuchen",
+  "visible": true
+}

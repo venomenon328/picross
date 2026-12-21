@@ -28,6 +28,39 @@ class MainPlayerBuildTests(unittest.TestCase):
         return stage_player(self.build, self.output, SHA, "Spielanleitung\n",
                             {"licenses/LICENSE.txt": self.license} if extras is None else extras)
 
+    def test_windows_and_web_compare_actual_motif_pair_before_delivery(self):
+        import struct
+        from tools import i18n_info as info
+
+        def pack(rows):
+            payload = bytearray()
+            index = struct.pack("<I", len(rows))
+            for name, data in rows:
+                path = name.encode()
+                index += struct.pack("<I", len(path)) + path
+                index += struct.pack("<QQ16xI", len(payload), len(data), 0)
+                payload.extend(data)
+            return struct.pack("<4sI12xIQQ", b"GDPC", 4, 2, 40, 40 + len(payload)) + payload + index
+
+        (self.build / "data").mkdir()
+        old = self.build / info.PATHS["de"]
+        old.write_bytes(b"INTERNAL")
+        pair = info.fixtures(self.build)
+        self.assertNotIn(b"INTERNAL", old.read_bytes())
+        rows = [(path, pair[locale]) for locale, path in info.PATHS.items()]
+        de, en, us, es = rows
+        for filename in ("picross-p1.pck", "index.pck"):
+            target = self.build / filename
+            target.write_bytes(pack(rows))
+            self.assertEqual(info.verify(target, pair).keys(), {de[0], en[0], us[0], es[0]})
+            for bad in ([de, en, us], [de, us, es], [en, us, es], [*rows, de], [de, en, (us[0], en[1]), es],
+                        [(de[0], en[1]), (en[0], de[1]), us, es], [de, en, us, (es[0], de[1])],
+                        [de, (en[0], b"old"), us, es], [(de[0], b"INTERNAL"), en, us, es],
+                        [*rows, ("data/i18n-info-private.json", b"INTERNAL")]):
+                target.write_bytes(pack(bad))
+                with self.assertRaises(ValueError):
+                    info.verify(target, pair)
+
     def test_single_flat_player_archive_input(self):
         (self.build / "picross-p1.pck").write_bytes(b"pack")
         files = self.stage({"licenses/LICENSE.txt": self.license,

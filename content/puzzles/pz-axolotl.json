@@ -20,13 +20,13 @@
   },
   "category_id": "wasserwelt",
   "definition": {
-    "bytes": 3522,
+    "bytes": 3499,
     "file": "game/data/content/pz-axolotl.json",
-    "sha256": "ee5b6a5a981055a0902fc31757a47fb4232fe538ded123b2036c408ef1b6df7a"
+    "sha256": "b0baf9fdaf40ebc2f1d236a31fc3105c43c30f7e8eafc2faab2cc5ecf18c8d31"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "386bd9a4f08884b2cd3825fc8f545e3817941b111623ee5cdcb9afcc2e9778cf",
+      "analysis_hash": "a42c7a3f9528cbb43256b9baaf456b5092bee443f9cc2aafc6ccbc9e86af665d",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,70 +35,70 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          11,
-          76
+          148959,
+          2282216
         ],
-        "spans": 158,
+        "spans": 159,
         "strong_waves": 0,
-        "wave_count": 12
+        "wave_count": 8
       },
       "reason": null,
-      "result_hash": "1b08020a86a31f64f5902977529c075b845ca4a84cc8f59fe078352a20c110c9",
+      "result_hash": "3e9812258d72ce0bd3c7d47e7c00c6b8de21cfd2e7e64fafd09d03e78def1bd6",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 56,
+        "adjacent_color_changes": 55,
         "cells": 286,
         "clue_length_histogram": {
-          "1": 36,
+          "1": 37,
           "10": 1,
           "11": 2,
           "13": 1,
           "14": 1,
-          "2": 28,
-          "3": 17,
+          "2": 25,
+          "3": 18,
           "4": 9,
           "5": 6,
           "6": 2,
           "7": 6
         },
         "colors": 3,
-        "geometric_slack": 234,
+        "geometric_slack": 236,
         "height": 11,
         "mandatory_gaps": 16,
-        "short_blocks": 64,
-        "total_clue_length": 322,
-        "total_clues": 109,
+        "short_blocks": 62,
+        "total_clue_length": 320,
+        "total_clues": 108,
         "width": 26
       },
-      "trace_hash": "3799cf8bf3dbdcd9ca6252ee917636bada85f286444116c9d95cc37ffbd674f4"
+      "trace_hash": "3f4d15e16667ea25f72ff38459fcdc462ea28a7a89137af2ca0d9bfa5ab24e1d"
     },
     "logic_binding": {
-      "matrix_hash": "a1db1e4de8afd65ec42bacd029976773288d06e6aaa2930390ae09e635b49d05"
+      "matrix_hash": "e517406a6a8e1f9df4e700866c0437ee392c9381d7f026d017f98ec8b9f26196"
     },
     "rating": {
-      "analysis_result_hash": "1b08020a86a31f64f5902977529c075b845ca4a84cc8f59fe078352a20c110c9",
+      "analysis_result_hash": "3e9812258d72ce0bd3c7d47e7c00c6b8de21cfd2e7e64fafd09d03e78def1bd6",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "a472b5944635ba56093f0ef2597aa03898166e5537520afe0c8d8e020b76d1b7",
+      "rating_hash": "042e81495895cc3cd6a01cbdde07dae68b800ef8e86d2015dd027ed0737d4c7f",
       "result": {
         "boundary_margin": [
-          31142763,
-          223820912
+          3387604721549,
+          16810757411680
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            759,
-            2690
+            187,
+            670
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            99,
-            1190
+            399,
+            4780
           ],
           "geometry_workload": [
             2,
@@ -109,12 +109,12 @@
             1
           ],
           "search": [
-            33,
-            304
+            446877,
+            9128864
           ],
           "search_peak": [
-            33,
-            304
+            446877,
+            9128864
           ],
           "search_recurrence": [
             0,
@@ -125,11 +125,11 @@
             4
           ],
           "workload": [
-            1665058,
-            3681265
+            3311257,
+            7365980
           ]
         },
-        "display_score": "0.810859",
+        "display_score": "0.748486",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -140,73 +140,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            11,
-            76
+            148959,
+            2282216
           ],
-          "spans": 158,
+          "spans": 159,
           "strong_waves": 0,
-          "wave_count": 12
+          "wave_count": 8
         },
         "near_boundary": false,
         "score": [
-          907435517,
-          1119104560
+          12582614819547,
+          16810757411680
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.810859",
+            "display_score": "0.748486",
             "level": 1,
             "score": [
-              907435517,
-              1119104560
+              12582614819547,
+              16810757411680
             ]
           },
           "demand_minus20": {
-            "display_score": "0.760859",
+            "display_score": "0.698486",
             "level": 1,
             "score": [
-              851480289,
-              1119104560
+              11742076948963,
+              16810757411680
             ]
           },
           "demand_plus20": {
-            "display_score": "0.860859",
+            "display_score": "0.798486",
             "level": 1,
             "score": [
-              192678149,
-              223820912
+              13423152690131,
+              16810757411680
             ]
           },
           "search_minus20": {
-            "display_score": "0.789148",
+            "display_score": "0.738695",
             "level": 1,
             "score": [
-              55196198,
-              69944035
+              3104507616831,
+              4202689352920
             ]
           },
           "search_plus20": {
-            "display_score": "0.832569",
+            "display_score": "0.758276",
             "level": 1,
             "score": [
-              465865933,
-              559552280
+              1274719917177,
+              1681075741168
             ]
           },
           "workload_minus20": {
-            "display_score": "0.720397",
+            "display_score": "0.658579",
             "level": 1,
             "score": [
-              4030999953,
-              5595522800
+              55356070392223,
+              84053787058400
             ]
           },
           "workload_plus20": {
-            "display_score": "0.901320",
+            "display_score": "0.838393",
             "level": 1,
             "score": [
-              5043355217,
-              5595522800
+              70470077803247,
+              84053787058400
             ]
           }
         },
@@ -215,45 +215,89 @@
           1
         ],
         "structure": {
-          "adjacent_color_changes": 56,
+          "adjacent_color_changes": 55,
           "cells": 286,
           "clue_length_histogram": {
-            "1": 36,
+            "1": 37,
             "10": 1,
             "11": 2,
             "13": 1,
             "14": 1,
-            "2": 28,
-            "3": 17,
+            "2": 25,
+            "3": 18,
             "4": 9,
             "5": 6,
             "6": 2,
             "7": 6
           },
           "colors": 3,
-          "geometric_slack": 234,
+          "geometric_slack": 236,
           "height": 11,
           "mandatory_gaps": 16,
-          "short_blocks": 64,
-          "total_clue_length": 322,
-          "total_clues": 109,
+          "short_blocks": 62,
+          "total_clue_length": 320,
+          "total_clues": 108,
           "width": 26
         }
       },
       "source": {
-        "bytes": 3522,
+        "bytes": 3499,
         "definition_id": "pz-axolotl",
-        "engine_logic_hash": "386bd9a4f08884b2cd3825fc8f545e3817941b111623ee5cdcb9afcc2e9778cf",
+        "engine_logic_hash": "a42c7a3f9528cbb43256b9baaf456b5092bee443f9cc2aafc6ccbc9e86af665d",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "ee5b6a5a981055a0902fc31757a47fb4232fe538ded123b2036c408ef1b6df7a"
+        "runtime_revision": 3,
+        "sha256": "b0baf9fdaf40ebc2f1d236a31fc3105c43c30f7e8eafc2faab2cc5ecf18c8d31"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-axolotl",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Wasserwelt",
+        "category_id": "wasserwelt",
+        "id": "pz-axolotl",
+        "image": {
+          "bytes": 1632340,
+          "file": "game/art/content/pz-axolotl.png",
+          "sha256": "13e8eacb921ff02c59650bb4aadb68c26e12a0a34c43cd8cb52c4df474bcff6b"
+        },
+        "name": "Axolotl",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-axolotl",
+      "kind": "fact",
+      "revision": "2be63222f6c6facf4dcdf6ba392542d550ba2572343e5538d83dea3328f1a32d",
+      "sources": [
+        {
+          "claim": "Salamander mit bleibenden Außenkiemen, Lungen und Regeneration von Gliedmaßen",
+          "locator": "https://animals.sandiegozoo.org/animals/axolotl",
+          "title": "Axolotl | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "a2dbc0a83de0fcdf1159c26c0c459c1b93fb58d2fa83113d1a60daa4f7a5fa77"
+    },
+    "player": {
+      "id": "pz-axolotl",
+      "revision": "2be63222f6c6facf4dcdf6ba392542d550ba2572343e5538d83dea3328f1a32d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-axolotl.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die rosa Federbüschel am Kopf des Axolotls sind Kiemen. Mit ihnen atmet der mexikanische Salamander unter Wasser. Er behält diese Ausstattung einer Larve sogar dann, wenn er längst erwachsen ist und außerdem funktionierende Lungen besitzt. Noch erstaunlicher ist sein Talent für Reparaturen. Verliert ein Axolotl ein Bein, kann es wieder nachwachsen.",
+        "variables": []
+      },
+      "version": "a2dbc0a83de0fcdf1159c26c0c459c1b93fb58d2fa83113d1a60daa4f7a5fa77"
+    }
+  },
   "mode": "color",
   "name": "Axolotl",
   "reveal": {

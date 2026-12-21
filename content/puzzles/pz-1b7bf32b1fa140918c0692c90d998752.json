@@ -20,122 +20,117 @@
   },
   "category_id": "mythen-fantasie",
   "definition": {
-    "bytes": 13206,
+    "bytes": 13012,
     "file": "game/data/content/chupacabra_001.json",
-    "sha256": "7c697f5015681b6e31c9873a93f053b19bdad9a9704c55a7ff6602007a817451"
+    "sha256": "eced6959e489166590f5d20b2c2444a1e399367bfdce6ae88f4b15d8aab844c6"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "663abc46cbab11c62b33314baaa52cbf22fd4ae8db1624df0ff8a0690f60a402",
+      "analysis_hash": "30ba5aa91ef718095155428ff12db23230762c0b114403e6bed373d2af8124f4",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 18,
+        "narrow_waves": 16,
         "pair_waves": 0,
         "peak_strain": [
-          1700739,
-          1880824
+          71685,
+          79492
         ],
-        "spans": 754,
-        "strong_waves": 4,
-        "wave_count": 53
+        "spans": 683,
+        "strong_waves": 2,
+        "wave_count": 54
       },
       "reason": null,
-      "result_hash": "6d3dc30b414470d8648f409363ab0bac850cb110d6517dd561dc2b0c89ff53f5",
+      "result_hash": "5c635c5087a44618eb291136e5be1591f8d1c0ed8e818b226ddd5c5ce2f8672d",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 332,
+        "adjacent_color_changes": 308,
         "cells": 1240,
         "clue_length_histogram": {
-          "1": 214,
-          "10": 4,
-          "11": 3,
-          "12": 1,
-          "13": 1,
-          "14": 2,
+          "1": 145,
+          "10": 2,
+          "11": 1,
           "15": 1,
           "16": 1,
-          "17": 1,
-          "2": 88,
-          "3": 50,
-          "4": 22,
-          "5": 19,
-          "6": 16,
-          "7": 7,
-          "8": 3,
-          "9": 4
+          "2": 104,
+          "3": 77,
+          "4": 41,
+          "5": 28,
+          "6": 17,
+          "7": 9,
+          "9": 3
         },
         "colors": 4,
-        "geometric_slack": 1343,
+        "geometric_slack": 1288,
         "height": 40,
-        "mandatory_gaps": 35,
-        "short_blocks": 302,
-        "total_clue_length": 1102,
-        "total_clues": 437,
+        "mandatory_gaps": 50,
+        "short_blocks": 249,
+        "total_clue_length": 1142,
+        "total_clues": 429,
         "width": 31
       },
-      "trace_hash": "73862d34b1e526c1b1f55d95c1398b372de2572800d817ad80b3746ec4694691"
+      "trace_hash": "0ace43a37dd502d3da1ec8ba3ac3a7577a70ce7726a55cb74d2d8580df8489f6"
     },
     "logic_binding": {
-      "matrix_hash": "56b767b533632e23193c823f54c1a717d0944576ec5a7fb8f5c50f4ca74d2c7d"
+      "matrix_hash": "4fd73488465d2527508f9eb08a1222097f877e5111872877115211a18c3e9812"
     },
     "rating": {
-      "analysis_result_hash": "6d3dc30b414470d8648f409363ab0bac850cb110d6517dd561dc2b0c89ff53f5",
+      "analysis_result_hash": "5c635c5087a44618eb291136e5be1591f8d1c0ed8e818b226ddd5c5ce2f8672d",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "ec2d23564aba048ae4825b21e808ef533a150868d32f4aa6a0100b00c90314f3",
+      "rating_hash": "56f9a9bb0e54d1f09960e5bc6f7c01832e6694c824c015ca5fcdce477b6cc5a8",
       "result": {
         "boundary_margin": [
-          200530509329167,
-          895878639274080
+          1481962390103,
+          4184842031440
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            4367,
-            5970
+            4279,
+            5890
           ],
           "demand": [
-            12,
-            7
+            8,
+            5
           ],
           "fragmentation_workload": [
-            357,
-            2780
+            1929,
+            15260
           ],
           "geometry_workload": [
             57,
             328
           ],
           "repetition": [
-            3,
-            14
+            1,
+            10
           ],
           "search": [
-            31153557,
-            37616480
+            260479,
+            317968
           ],
           "search_peak": [
-            5102217,
-            7523296
+            215055,
+            317968
           ],
           "search_recurrence": [
-            3,
-            20
+            1,
+            7
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            28135373,
-            27218424
+            151337533,
+            147405496
           ]
         },
-        "display_score": "3.576163",
+        "display_score": "3.445874",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 4,
@@ -143,129 +138,168 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 18,
+          "narrow_waves": 16,
           "pair_waves": 0,
           "peak_strain": [
-            1700739,
-            1880824
+            71685,
+            79492
           ],
-          "spans": 754,
-          "strong_waves": 4,
-          "wave_count": 53
+          "spans": 683,
+          "strong_waves": 2,
+          "wave_count": 54
         },
         "near_boundary": false,
         "score": [
-          3203808319912337,
-          895878639274080
+          14420437329369,
+          4184842031440
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "3.576163",
+            "display_score": "3.445874",
             "level": 4,
             "score": [
-              3203808319912337,
-              895878639274080
+              14420437329369,
+              4184842031440
             ]
           },
           "demand_minus20": {
-            "display_score": "3.233306",
+            "display_score": "3.125874",
             "level": 4,
             "score": [
-              2896649929304081,
-              895878639274080
+              65406439396541,
+              20924210157200
             ]
           },
           "demand_plus20": {
-            "display_score": "3.919020",
-            "level": 5,
+            "display_score": "3.765874",
+            "level": 4,
             "score": [
-              3510966710520593,
-              895878639274080
+              78797933897149,
+              20924210157200
             ]
           },
           "search_minus20": {
-            "display_score": "3.410525",
+            "display_score": "3.282034",
             "level": 4,
             "score": [
-              1909635589558661,
-              559924149546300
+              1373479382593,
+              418484203144
             ]
           },
           "search_plus20": {
-            "display_score": "3.741801",
+            "display_score": "3.609714",
             "level": 4,
             "score": [
-              8380499241327041,
-              2239696598185200
+              269751443443,
+              74729321990
             ]
           },
           "workload_minus20": {
-            "display_score": "3.369426",
+            "display_score": "3.240539",
             "level": 4,
             "score": [
-              603719284631321,
-              179175727854816
+              2712228563399,
+              836968406288
             ]
           },
           "workload_plus20": {
-            "display_score": "3.782901",
+            "display_score": "3.651209",
             "level": 4,
             "score": [
-              1129673405556023,
-              298626213091360
+              15279731841743,
+              4184842031440
             ]
           }
         },
         "sensitivity_levels": [
           4,
-          5
+          4
         ],
         "structure": {
-          "adjacent_color_changes": 332,
+          "adjacent_color_changes": 308,
           "cells": 1240,
           "clue_length_histogram": {
-            "1": 214,
-            "10": 4,
-            "11": 3,
-            "12": 1,
-            "13": 1,
-            "14": 2,
+            "1": 145,
+            "10": 2,
+            "11": 1,
             "15": 1,
             "16": 1,
-            "17": 1,
-            "2": 88,
-            "3": 50,
-            "4": 22,
-            "5": 19,
-            "6": 16,
-            "7": 7,
-            "8": 3,
-            "9": 4
+            "2": 104,
+            "3": 77,
+            "4": 41,
+            "5": 28,
+            "6": 17,
+            "7": 9,
+            "9": 3
           },
           "colors": 4,
-          "geometric_slack": 1343,
+          "geometric_slack": 1288,
           "height": 40,
-          "mandatory_gaps": 35,
-          "short_blocks": 302,
-          "total_clue_length": 1102,
-          "total_clues": 437,
+          "mandatory_gaps": 50,
+          "short_blocks": 249,
+          "total_clue_length": 1142,
+          "total_clues": 429,
           "width": 31
         }
       },
       "source": {
-        "bytes": 13206,
+        "bytes": 13012,
         "definition_id": "pz-1b7bf32b1fa140918c0692c90d998752",
-        "engine_logic_hash": "663abc46cbab11c62b33314baaa52cbf22fd4ae8db1624df0ff8a0690f60a402",
+        "engine_logic_hash": "30ba5aa91ef718095155428ff12db23230762c0b114403e6bed373d2af8124f4",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "7c697f5015681b6e31c9873a93f053b19bdad9a9704c55a7ff6602007a817451"
+        "runtime_revision": 2,
+        "sha256": "eced6959e489166590f5d20b2c2444a1e399367bfdce6ae88f4b15d8aab844c6"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 4
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+        "image": {
+          "bytes": 1661548,
+          "file": "game/art/content/chupacabra_001.png",
+          "sha256": "d89938b8a221b221384d4e3d3bb80dd3691ab4de244689538f8b896d026c0f4c"
+        },
+        "name": "Chupacabra",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+      "kind": "mixed",
+      "revision": "b7220a5814387f1639cebcc5e29d3ac2c4485f05f6632c78f44e8cb92601088d",
+      "sources": [
+        {
+          "claim": "Moderne Legende aus Amerika, Berichte aus Puerto Rico und angebliches Blutsaugen bei Ziegen und Rindern. Unter „Physical features“ werden rot leuchtende Augen, große Krallen und als eine Variante echsenartige Haut beschrieben.",
+          "locator": "https://www.amnh.org/explore/ology/ology-cards/281-chupacabra",
+          "title": "chupacabra | AMNH"
+        }
+      ],
+      "version": "6c3e3a69aaa7e26c92b7388f13c4f8076b94895b6f246273b2da2b86a365093b"
+    },
+    "player": {
+      "id": "pz-1b7bf32b1fa140918c0692c90d998752",
+      "revision": "b7220a5814387f1639cebcc5e29d3ac2c4485f05f6632c78f44e8cb92601088d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-1b7bf32b1fa140918c0692c90d998752.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer hat sich nachts an den Ziegen zu schaffen gemacht? In einer modernen Schauergeschichte aus Amerika fällt der Verdacht auf den Chupacabra. Aus Puerto Rico kamen Berichte über ein Wesen, das Weidetieren angeblich das Blut aussaugt. In einer Version der Legende hat es leuchtend rote Augen, große Krallen und eine Haut wie die einer Echse.",
+        "variables": []
+      },
+      "version": "6c3e3a69aaa7e26c92b7388f13c4f8076b94895b6f246273b2da2b86a365093b"
+    }
+  },
   "mode": "color",
   "name": "Chupacabra",
   "reveal": {

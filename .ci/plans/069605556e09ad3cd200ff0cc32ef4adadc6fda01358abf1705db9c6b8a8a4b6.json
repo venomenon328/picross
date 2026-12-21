@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-AUDIT-PE",
+  "modules": [],
+  "purpose": "Validate the PE usability matrix, contract link and branch plan with docs, verify (source) and ci-required. The PR records the one-off Windows and browser audit K01–K06.",
+  "omitted": "Only Markdown and this plan change. No player build, additional modules or permanent tests. The synthetic trial excludes installation, live services and production data.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

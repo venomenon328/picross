@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag des Picross-Projekts
+changes: Unveränderte Original-PNG-Datei.
+source: Native Einzelgenerierung aus dem Motivbriefing ohne fremde Bildvorlage.
+usage_basis: Neu für dieses Projekt im ausdrücklichen Bildauftrag generierte Ausgabe zur projektspezifischen Veröffentlichung und Weiterverarbeitung.

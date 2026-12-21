@@ -268,8 +268,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-wisent",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-wisent",
+        "image": {
+          "bytes": 2342563,
+          "file": "game/art/content/pz-wisent.png",
+          "sha256": "13808c953fd2e3be2008162e2d41786dab8d30579071188c6ee5ab3d8921d2f5"
+        },
+        "name": "Wisent",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-wisent",
+      "kind": "fact",
+      "revision": "caf407bac209b9ebff841b59d61e02c9a496bcd24a5139365f79223c8fb86230",
+      "sources": [
+        {
+          "claim": "Europäischer Verwandter des amerikanischen Bisons, Verschwinden aus der Wildnis 1927 und Wiederansiedlung aus Zoobeständen",
+          "locator": "https://www.zoo-berlin.de/de/zoo-erleben/tiere-erlebniswelten/wisent",
+          "title": "Wisent – Zoo Berlin"
+        }
+      ],
+      "version": "f0d85c4fc056fd8f76ac161a1453294c7208d2cc23cce2d78a17ab930ad05a8f"
+    },
+    "player": {
+      "id": "pz-wisent",
+      "revision": "caf407bac209b9ebff841b59d61e02c9a496bcd24a5139365f79223c8fb86230",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-wisent.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Den Wisent gab es in Europa eine Zeit lang nur noch in menschlicher Obhut. 1927 war der Verwandte des nordamerikanischen Bisons in freier Wildbahn ausgerottet. In Zoos lebten noch einige Tiere, mit denen die Zucht weiterging. Die Rückkehr der mächtigen Wildrinder in die Natur begann deshalb mit Tieren, die im Zoo geboren waren.",
+        "variables": []
+      },
+      "version": "f0d85c4fc056fd8f76ac161a1453294c7208d2cc23cce2d78a17ab930ad05a8f"
+    }
+  },
   "mode": "mono",
   "name": "Wisent",
   "reveal": {

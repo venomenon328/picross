@@ -237,6 +237,11 @@ def serialized(path, obj):
     return raw
 
 
+def recommended(assessment, chapter):
+    return any(m["chapter"] == chapter and m["strength"] in ("passend", "denkbar")
+               for m in assessment["matches"])
+
+
 def reason(puzzles, chapters, identifier, chapter):
     if chapter is None:
         return None
@@ -250,7 +255,13 @@ def reason(puzzles, chapters, identifier, chapter):
     assessment = row["assessment"]
     if assessment["status"] in ("unreviewed", "stale"):
         return "assessment_" + assessment["status"]
-    if assessment["status"] != "assessed" or not any(
-            m["chapter"] == chapter and m["strength"] in ("passend", "denkbar") for m in assessment["matches"]):
+    if assessment["status"] != "assessed" or not recommended(assessment, chapter):
         return "chapter_ineligible"
     return None
+
+
+def reservation_allowed(puzzles, chapters, identifier, chapter):
+    """A stale recommendation may be stored provisionally; validity still needs review."""
+    issue = reason(puzzles, chapters, identifier, chapter)
+    return issue is None or (issue == "assessment_stale" and
+                             recommended(puzzles[identifier]["assessment"], chapter))

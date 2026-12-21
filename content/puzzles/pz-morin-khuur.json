@@ -1,0 +1,351 @@
+{
+  "added": {
+    "added_at": "2026-12-20T18:39:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T18:39:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 566477,
+      "file": "game/art/backgrounds/pz-morin-khuur.png",
+      "sha256": "720fc3af656a0b28f1059c22e72db91450f4751c1f92f581124c885507019551"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 2591,
+    "file": "game/data/content/pz-morin-khuur.json",
+    "sha256": "9999d2f1b79bda41b9474abb4ee75e53ff11d60ff6022e82b594015b805dd30d"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "ce7c11855c95a07024429563ebeb2d7d30c9e3c558a67e7fbc9ab42e8eafa381",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          14350,
+          47709
+        ],
+        "spans": 89,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "309f9c59d7870d2ab26499c933ed2f83269e010bde930a6dd9312a9b60aad53e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 336,
+        "clue_length_histogram": {
+          "10": 1,
+          "11": 3,
+          "12": 1,
+          "14": 1,
+          "2": 24,
+          "27": 1,
+          "28": 1,
+          "3": 22,
+          "4": 2,
+          "5": 1,
+          "6": 3,
+          "7": 2,
+          "8": 2,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 339,
+        "height": 28,
+        "mandatory_gaps": 25,
+        "short_blocks": 24,
+        "total_clue_length": 308,
+        "total_clues": 65,
+        "width": 12
+      },
+      "trace_hash": "2d7bf58eaa5da9f1ff8f6c132042158abfa13c7f25046108b6a2ee2c494f9072"
+    },
+    "logic_binding": {
+      "matrix_hash": "ff5f58c1dfeac4e9c80baf92edd959ba6a97f98a67e10d6d6928713d49d21885"
+    },
+    "rating": {
+      "analysis_result_hash": "309f9c59d7870d2ab26499c933ed2f83269e010bde930a6dd9312a9b60aad53e",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "eb2aa4eb42b35bd431c8721e4435b664a825beb1956444c8aa7c9532987ecc08",
+      "result": {
+        "boundary_margin": [
+          87852239,
+          430017120
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            11,
+            90
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            183,
+            3380
+          ],
+          "geometry_workload": [
+            3,
+            32
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            7175,
+            31806
+          ],
+          "search_peak": [
+            7175,
+            31806
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            13147,
+            48672
+          ]
+        },
+        "display_score": "0.745701",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            14350,
+            47709
+          ],
+          "spans": 89,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": false,
+        "score": [
+          64132805,
+          86003424
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.745701",
+            "level": 1,
+            "score": [
+              64132805,
+              86003424
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.695701",
+            "level": 1,
+            "score": [
+              299163169,
+              430017120
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.795701",
+            "level": 1,
+            "score": [
+              342164881,
+              430017120
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.700583",
+            "level": 1,
+            "score": [
+              60252565,
+              86003424
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.790818",
+            "level": 1,
+            "score": [
+              7557005,
+              9555936
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.691678",
+            "level": 1,
+            "score": [
+              74358319,
+              107504280
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.799723",
+            "level": 1,
+            "score": [
+              171947387,
+              215008560
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 336,
+          "clue_length_histogram": {
+            "10": 1,
+            "11": 3,
+            "12": 1,
+            "14": 1,
+            "2": 24,
+            "27": 1,
+            "28": 1,
+            "3": 22,
+            "4": 2,
+            "5": 1,
+            "6": 3,
+            "7": 2,
+            "8": 2,
+            "9": 1
+          },
+          "colors": 1,
+          "geometric_slack": 339,
+          "height": 28,
+          "mandatory_gaps": 25,
+          "short_blocks": 24,
+          "total_clue_length": 308,
+          "total_clues": 65,
+          "width": 12
+        }
+      },
+      "source": {
+        "bytes": 2591,
+        "definition_id": "pz-morin-khuur",
+        "engine_logic_hash": "ce7c11855c95a07024429563ebeb2d7d30c9e3c558a67e7fbc9ab42e8eafa381",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "9999d2f1b79bda41b9474abb4ee75e53ff11d60ff6022e82b594015b805dd30d"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-morin-khuur",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-morin-khuur",
+        "image": {
+          "bytes": 1267646,
+          "file": "game/art/content/pz-morin-khuur.png",
+          "sha256": "79e164045c7238cae49b67af10e5a7568ae438f355bbd6b2ad33df51ded94c13"
+        },
+        "name": "Morin Khuur",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-morin-khuur",
+      "kind": "fact",
+      "revision": "a3aa3814f61526f67b903e845dada6107c23f9a1c92be38b2d405bf8fb556a84",
+      "sources": [
+        {
+          "claim": "Zweisaitige Pferdekopfgeige der mongolischen Nomadenkultur; traditionell Saiten und Bogen aus Pferdehaar; Begleitung langer Gesänge, Tänze und Rituale; im Tatlaga-Repertoire Melodien zum Zähmen von Tieren.",
+          "locator": "https://ich.unesco.org/doc/src/00010-EN.pdf#page=34",
+          "title": "UNESCO: The Traditional Music of the Morin Khuur (Mongolia, 2003), S. 67"
+        },
+        {
+          "claim": "Mongolisches bundloses Streichinstrument aus Holz, Haut und Pferdehaar; traditionell für Rituale, zum Beruhigen von Tieren und zur Begleitung von Gesängen und Tänzen verwendet.",
+          "locator": "https://www.metmuseum.org/art/collection/search/503800",
+          "title": "The Metropolitan Museum of Art: Morin Khuur, Purevadavaa Baigalgav (2001), Objekt 2002.128a–c"
+        }
+      ],
+      "version": "9294ec5dc21c8120b01de27a6f4de7b46c22259d2afcc7b6e9983a8dbc238a40"
+    },
+    "player": {
+      "id": "pz-morin-khuur",
+      "revision": "a3aa3814f61526f67b903e845dada6107c23f9a1c92be38b2d405bf8fb556a84",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-morin-khuur.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Morin Khuur ist eine mongolische Pferdekopfgeige mit zwei Saiten. Traditionell steckt das Pferd sogar im Klang des Instruments: Seine Saiten und die Bespannung des Bogens bestehen aus Pferdehaar. In der mongolischen Nomadenkultur begleitet die Geige lange Gesänge, Tänze und Rituale. Zum überlieferten Repertoire gehören auch Tatlaga, darunter Melodien, die eigens zum Zähmen von Tieren gespielt wurden.",
+        "variables": []
+      },
+      "version": "9294ec5dc21c8120b01de27a6f4de7b46c22259d2afcc7b6e9983a8dbc238a40"
+    }
+  },
+  "mode": "mono",
+  "name": "Morin Khuur",
+  "reveal": {
+    "asset": {
+      "bytes": 1267646,
+      "file": "game/art/content/pz-morin-khuur.png",
+      "sha256": "79e164045c7238cae49b67af10e5a7568ae438f355bbd6b2ad33df51ded94c13"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 6476,
+            "file": "game/art/catalog/pz-morin-khuur-ui100.png",
+            "sha256": "6ffc40315376d9601a9f7c71fdacc94b7537fd6c592a5b3bf62c156939a34fbb"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 54
+        },
+        {
+          "asset": {
+            "bytes": 9314,
+            "file": "game/art/catalog/pz-morin-khuur-ui125.png",
+            "sha256": "66cb4f2c17512dee26d304dc7c334be80a997c5f0ce487ba518cb26349eca3dc"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 68
+        }
+      ],
+      "source_height": 1807,
+      "source_width": 870
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-morin-khuur",
+  "visible": true
+}

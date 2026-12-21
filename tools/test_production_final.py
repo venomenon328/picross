@@ -34,7 +34,8 @@ class FinalTests(unittest.TestCase):
             record = fw.current.upgrade(brief_job(JOB, MAIN))
             record.update(format=fw.current.findings.PUBLISHED, state='background_review',
                           qualification={'facts': {}}, test_only=False)
-            service.current = dict(snapshot='new', completion=dict(main_commit=MAIN), remote_confirmed=True)
+            service.current = dict(snapshot='new', completion=dict(main_commit=MAIN), remote_confirmed=True,
+                                   categories=[{'id': 'test'}])
             service.snapshots['new'] = ['selection']
             service.jobs['selection'] = dict(puzzle_id=JOB, source='remote', ref='content/pw/'+JOB,
                 commit=WORK, current_view=True, _record=record, _projection={'record': {'sha256': '1'*64}})
@@ -471,11 +472,153 @@ class FinalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Veraltete Erklärung'):
             repeat()
 
+    def test_explicit_category_completion_rebinds_only_final_declarations(self):
+        record = fw.current.upgrade(brief_job(JOB, MAIN))
+        record.update(format=fw.current.findings.PUBLISHED, category_id=None, state='background_review',
+                      qualification={'facts': {}}, test_only=False)
+        old = fw.decision(JOB, record, MAIN, WORK, '1'*64, 'none', 'draft', 'gh', {})
+        new = fw.decision(JOB, record, MAIN, WORK, '1'*64, 'none', 'draft', 'gh', {}, 'mythen-fantasie')
+        self.assertIsNone(record['category_id'])
+        result = steps.final_decisions(new['request'], record)
+        self.assertEqual(result['category_id'], 'mythen-fantasie')
+        self.assertEqual(result['selected'], {**record['selected'], 'background': 'none'})
+        self.assertEqual(fw.current.binding(result, 'background'), old['request']['input']['decisions'][0]['binding'])
+        self.assertNotEqual(fw.current.binding(result, 'final'), old['request']['input']['decisions'][1]['binding'])
+        with self.assertRaisesRegex(ValueError, 'Category already bound'):
+            steps.final_decisions(new['request'], {**record, 'category_id': 'test'})
+        with self.assertRaisesRegex(ValueError, 'Stale decision'):
+            steps.final_decisions({**new['request'], 'input': {**new['request']['input'], 'category_id': 'test'}}, record)
+
+    def test_paused_replacement_only_after_exact_unpublished_rebind(self):
+        for occupied in (False, True):
+            with self.subTest(occupied=occupied), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                op = operation('draft')
+                req = deepcopy(op['request'])
+                replacement = operation('integrate')
+                op.update(origin=ORIGIN, replacement=replacement, events=[['t', 'original']], automatic=True)
+                evidence = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(req, op['execution']))
+                def head(_, ref):
+                    return MAIN if ref.endswith('main') else WORK if '/pw/' in ref else PRODUCT if occupied else None
+                with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.pw, 'api', return_value=evidence),
+                      patch.object(prep, 'predecessor'), patch.object(fw, 'compatible'),
+                      patch.object(fw.prs, 'lookup', return_value=None), patch.object(prep, 'writer'),
+                      patch.object(prep, 'rebind') as rebind):
+                    writer = fw.Writer(root)
+                    save = Mock()
+                    if occupied:
+                        with self.assertRaisesRegex(ValueError, 'nicht eindeutig'):
+                            writer._advance(op, save, root, None)
+                        rebind.assert_not_called()
+                        save.assert_not_called()
+                        self.assertEqual(op['origin'], ORIGIN)
+                    else:
+                        writer._advance(op, save, root, None)
+                        rebind.assert_called_once()
+                        save.assert_called_once()
+                        self.assertNotIn('replacement', op)
+                        self.assertIsNone(op['origin'])
+                        self.assertEqual(op['events'], [['t', 'original']])
+                        self.assertEqual(op['execution']['scope'], 'integrate')
+
+    def test_replacement_does_not_overwrite_original_pair_published_in_race(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            op = operation('draft')
+            req = deepcopy(op['request'])
+            op.update(origin=ORIGIN, replacement=operation('integrate'), automatic=True)
+            evidence = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(req, op['execution']))
+            successor = 'e'*40
+            def head(_, ref):
+                return MAIN if ref.endswith('main') else successor if '/pw/' in ref else PRODUCT
+            with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.pw, 'api', return_value=evidence),
+                  patch.object(fw.remote, 'owner', return_value=fw.reader.digest(req)),
+                  patch.object(fw.pw, 'remote_record'),
+                  patch.object(fw.pw, 'bound_record', return_value=dict(state='registered', integration={'commit': PRODUCT})),
+                  patch.object(prep, 'rebind') as rebind):
+                fw.Writer(root)._advance(op, Mock(), root, None)
+                rebind.assert_not_called()
+                self.assertNotIn('replacement', op)
+                self.assertEqual(op['execution']['scope'], 'draft')
+                self.assertEqual(op['request'], req)
+                self.assertEqual(op['origin'], ORIGIN)
+
+    def test_explicit_category_resume_preserves_old_decisions_and_applies_only_to_exact_generation(self):
+        job, work, category = fw.CATEGORY_AMENDMENT
+        record = fw.current.upgrade(brief_job(job, MAIN))
+        record.update(format=fw.current.findings.PUBLISHED, category_id=None, state='background_review',
+                      qualification={'facts': {}}, test_only=False)
+        op = fw.decision(job, record, MAIN, work, '1' * 64, 'none', 'integrate', 'gh', {})
+        original = deepcopy(op)
+        with tempfile.TemporaryDirectory() as tmp:
+            service = Mock()
+            service.repository.state = Path(tmp)
+            service.inbox = None
+            service.stopping = False
+            service.lock = threading.RLock()
+            controller = final.Final(service)
+            controller.orders[job] = deepcopy(op)
+            controller.save_view()
+            self.assertEqual(controller.view[0]['resume_category'], category)
+            with patch.object(controller, 'start_worker'):
+                controller.action('resume', {'job': job})
+            saved = final.Final(service).orders[job]
+            self.assertEqual(saved['category_amendment']['category_id'], category)
+            catalog = dict(format='picross-categories-v1',
+                           categories=[dict(id=category, name='Mythen & Fantasie', order=1)])
+            replacement = fw.category_replacement(saved, record, MAIN, catalog)
+            self.assertEqual(replacement['execution']['scope'], original['execution']['scope'])
+            self.assertEqual(replacement['request']['record_sha256'], original['request']['record_sha256'])
+            self.assertEqual(replacement['request']['input']['finding_decisions'],
+                             original['request']['input']['finding_decisions'])
+            self.assertEqual(replacement['request']['input']['decisions'][0], original['request']['input']['decisions'][0])
+            self.assertEqual(steps.final_decisions(replacement['request'], record)['category_id'], category)
+            self.assertIsNone(record['category_id'])
+            self.assertEqual(steps.final_decisions(replacement['request'], record)['selected'],
+                             steps.final_decisions(original['request'], record)['selected'])
+            with self.assertRaisesRegex(ValueError, 'Unknown category_id'):
+                fw.category_replacement(saved, record, MAIN, dict(catalog, categories=[]))
+            for changed in ({'job': JOB}, {'expected': WORK}, {'input': {**op['request']['input'], 'category_id': 'test'}}):
+                self.assertIsNone(fw.resume_category({**saved, 'request': {**saved['request'], **changed}}))
+            self.assertIsNone(fw.resume_category({**saved, 'product': PRODUCT}))
+            self.assertIsNone(fw.resume_category({**saved, 'step': 'pull'}))
+
+    def test_atomic_completion_last_basis_check_distinguishes_foreign_refs(self):
+        successor, newer = 'e'*40, 'f'*40
+        for main, work, product, exception in (
+                (newer, WORK, PRODUCT, fw.pw.BasisAdvanced),
+                (MAIN, newer, PRODUCT, fw.git.RefConflict),
+                (newer, WORK, newer, fw.git.RefConflict)):
+            with self.subTest(main=main, work=work, product=product):
+                def ref(_, name):
+                    return main if name.endswith('/main') else work if '/pw/' in name else product
+                with (patch.object(fw.git, 'git', side_effect=[WORK.encode(), MAIN.encode()]) as command,
+                      patch.object(fw.git, 'check_range'), patch.object(fw.git, 'remote_head', side_effect=ref),
+                      self.assertRaises(exception)):
+                    fw.git.publish_completion(Path('.'), JOB, successor, WORK, ORIGIN, MAIN, previous_product=PRODUCT)
+                self.assertEqual(command.call_count, 2)  # No push on any mismatch.
+
+    def test_basis_exception_requires_confirmed_fast_forward(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            op = operation('draft')
+            for actual in (MAIN, 'e'*40):
+                with (self.subTest(actual=actual), patch.object(fw.pw, 'select_token', return_value='synthetic'),
+                      patch.object(fw.pw, 'api', return_value=dict(full_name=fw.pw.REPO,
+                                   id=fw.reader.REPOSITORIES[fw.pw.REPO], permissions={'push': True})),
+                      patch.object(fw.ws, 'store_for', return_value=(root, root)),
+                      patch.object(fw.Writer, '_advance', side_effect=fw.pw.BasisAdvanced('Main changed')),
+                      patch.object(fw.git, 'remote_head', return_value=actual),
+                      patch.object(fw.git, 'git'), patch.object(fw.ws, 'git')):
+                    with self.assertRaises(fw.pw.BasisAdvanced if actual == MAIN else fw.MainChanged):
+                        fw.Writer(root).advance(op, Mock())
+
     def test_substituted_committed_bytes_block_before_completion(self):
         with patch('tools.ci_production_plan.changed_metadata', return_value={'game/file': ('000000','100644','A')}), \
              patch.object(fw.git, 'git', return_value=b'other'):
             with self.assertRaisesRegex(ValueError, 'bytes differ'):
-                steps.verify_delivery(Path('.'), JOB, MAIN, PRODUCT, {'game/file': fw.io.checksum(b'approved')})
+                steps.verify_delivery(Path('.'), JOB, MAIN, PRODUCT, {'game/file': fw.io.checksum(b'approved')},
+                                      repository=fw.pw.REPO)
 
     def test_retired_job_is_rejected_for_both_final_scopes(self):
         for scope in ('draft', 'integrate'):
@@ -558,7 +701,7 @@ class FinalTests(unittest.TestCase):
         f = case.f
         f.input = fixtures.make(f.work/'final-input')
         f.incoming = fw.io.json_bytes((f.input/'manifest.json').read_bytes(), fw.current.LIMIT)
-        f.job = fw.current.upgrade(f.job)
+        f.job = fixtures.with_info(f.job)
         f.publish()
         f.approved()
         expected = fw.pw.push_job(f.root, case.job, None)
@@ -569,6 +712,8 @@ class FinalTests(unittest.TestCase):
                 local()
         _, db, data = prep.layout(case.area, req)
         commit = prep.saved(data, req)['product']
+        path = steps.plans.product_path(req['repository'], case.job)
+        self.assertEqual(fw.git.git(db, 'show', commit + ':' + path), fw.current.encoded(steps.package(req)))
         self.assertEqual(fw.ws.git(db, 'show', '-s', '--format=%P', commit), case.main)
         with patch.object(fw.pw, 'push_job', side_effect=ConnectionError('interrupt before push')):
             with self.assertRaisesRegex(ConnectionError, 'before push'):
@@ -591,6 +736,8 @@ class FinalTests(unittest.TestCase):
             with self.assertRaisesRegex(ConnectionError, 'new basis'):
                 local()
         commit = prep.saved(data, req)['product']
+        path = steps.plans.product_path(req['repository'], case.job)
+        self.assertEqual(fw.git.git(db, 'show', commit + ':' + path), fw.current.encoded(steps.package(req)))
         self.assertEqual(fw.ws.git(db, 'show', '-s', '--format=%P', commit), case.main)
         with patch.object(fw.current, 'complete', side_effect=AssertionError('repeated completion')):
             def interrupt(point):
@@ -603,6 +750,45 @@ class FinalTests(unittest.TestCase):
                 self.assertEqual(local()['head'], commit)
                 self.assertEqual(local()['head'], commit)
         self.assertIsNone(prep.saved(data, req))
+
+    def test_missing_category_can_finalize_original_published_assets(self):
+        from tools.test_production_remote import RemoteTests, fixtures
+        case = RemoteTests()
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        f = case.f
+        f.input = fixtures.make(f.work/'final-input')
+        f.incoming = fw.io.json_bytes((f.input/'manifest.json').read_bytes(), fw.current.LIMIT)
+        f.job['category_id'] = None
+        f.job = fixtures.with_info(f.job)
+        f.publish()
+        f.approved()
+        expected = fw.pw.push_job(f.root, case.job, None)
+        raw = fw.pw.remote_record(expected, case.job)
+        record = fw.pw.bound_record(raw, case.job)
+        prior = case.req('step5', expected, {'background':'none', 'decisions':[]}, issue=None, format='pw-remote-v2')
+        with self.assertRaisesRegex(ValueError, 'Category missing'):
+            fw.remote.local_step5(case.area, prior, 'env', 'synthetic-token', lambda: None)
+        # Reproduce the legacy local private state after approval failed in the registry.
+        with fw.pw.publisher_auth('env', 'synthetic-token'), fw.current.qualification.operation():
+            with self.assertRaisesRegex(ValueError, 'Invalid category'):
+                prep.prepare(case.area, prior, 'env', 'synthetic-token', lambda: None)
+            prep.rebind(case.area, prior, case.main)
+        with (patch.object(fw.work_refs, 'FIXTURE', True),
+              patch.object(fw, 'CATEGORY_AMENDMENT', (case.job, expected, 'test'))):
+            old = fw.decision(case.job, record, case.main, expected, fw.io.checksum(raw), 'none',
+                              'draft', 'env', {})
+            old['category_amendment'] = dict(category_id='test', actor='PW-Nutzer',
+                                             timestamp_utc='2026-12-20T12:00:00Z')
+            catalog = fw.io.json_bytes((f.root / 'content/categories.json').read_bytes(), fw.categories.MAX_BYTES)
+            op = fw.category_replacement(old, record, case.main, catalog)
+        result = fw.remote.local_step5(case.area, op['request'], 'env', 'synthetic-token', lambda: None)
+        completed = fw.pw.bound_record(fw.pw.remote_record(result['work'], case.job), case.job)
+        self.assertEqual(completed['category_id'], 'test')
+        self.assertEqual(completed['info']['subject']['category_id'], 'test')
+        self.assertEqual(completed['info']['draft'], record['info']['draft'])
+        self.assertEqual(completed['selected'], record['selected'])
+        self.assertEqual(completed['info']['generation'], record['info']['generation'] + 1)
 
     def test_effective_rules_require_fresh_access_and_actual_gates(self):
         rules = fw.final_pr

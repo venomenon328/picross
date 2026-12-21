@@ -6,7 +6,7 @@ PW-REMOTE-A uses the [portable workspace](PRODUCTION_GIT_WORKSPACE.md), the [pub
 
 The worker holds the qualified input and the catalog profiles for plan and registration in one call. For separate local execution, the adapter binds the same selection through the [job worktree](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume).
 
-The approved target of the asset/write-area split is in [PW-ISOLATION](PRODUCTION_ISOLATION.md). The v4 asset role covers release, tag and original bytes; work ref, product ref, PR and CI are bound to the game repository. Historical evidence uses, among others, pw-remote-delivery-v3, pw-remote-continuation-v4 and pw-remote-timeout-v2. New workers deliver pw-remote-delivery-v4, pw-remote-continuation-v5 or v6 and pw-remote-timeout-v3 with a separate execution binding. The existing request binding covers the full record hash.
+The approved target of the asset/write-area split is in [PW-ISOLATION](PRODUCTION_ISOLATION.md). The v4/v5 asset role covers release, tag and original bytes; work ref, product ref, PR and CI are bound to the game repository. Historical evidence uses, among others, pw-remote-delivery-v3, pw-remote-continuation-v4 and pw-remote-timeout-v2. New workers deliver pw-remote-delivery-v4, pw-remote-continuation-v5 or v6 and pw-remote-timeout-v3 with a separate execution binding. The existing request binding covers the full record hash.
 
 [PW-IMPORT](PW_IMPORT.md) describes the bound path for new native originals in the automatically bound puzzle folder. After a background import, the resume uses the published record for prepare, original delivery and assessment. The remote operations here keep using actually published job and file bindings. After a confirmed import, step 3 in particular, and step 4 preparation and original review, can continue on the same domain core; an upload confirmation alone is not enough.
 
@@ -83,7 +83,9 @@ A v1 request has exactly the fields `format=pw-remote-v1`, `repository=venomenon
 - The finalizer can compute the content binding of an actually submitted decision itself from the bound bytes, current review verdicts and accepted findings. Bindings supplied with it must match.
 - `step4` with `input.assessment.observations` records current concrete PW-FIND observations on the derivation. Unchanged combined statements stay authoritative.
 
-**Step 5 order.** Finalizer, preparation/export, read-only plan, fresh registration and the check of the full staged product diff run in this order. The product commit contains the selected delivery and its build-free package plan. Completion compares exactly this commit and the same input. The publisher pushes the completed work record and `content/integrate-<job>` in one atomic push with two expected ref values. The v2 worker confirms the published generation. The actor takes over the draft PR and its PR CI as follows.
+A v2 Step 5 input may also include `category_id` only if the bound production record has no category. It is an explicit user decision, not inferred data. The finalizer retains earlier image/raster/background choices, updates the editorial subject and requires fresh final and integration bindings for the resulting record. The selected ID must exist in the actual catalog at registration; the local PW also validates it on admission against the pinned Main catalog. A category already bound in the record cannot be overwritten by this option. Older requests without a category cannot register a missing-category record; a renewed explicitly authorized final order is required.
+
+**Step 5 order.** Finalizer, preparation/export, read-only plan, fresh registration and the check of the full staged product diff run in this order. The product commit contains the selected delivery and its build-free [branch plan](../ci/CI_WORKFLOW_V2.md#package-plan). Bind it to the request repository and product branch, including recovery on a fresh basis. The asset repository does not enter the key. Keep original checkpoint paths and hashes. Historical singleton reads require the original product parent with a known old generator and the exact bound plan bytes. The offline reader uses the archived originals, including both pinned contents for such a historical read. A missing current plan blocks continuation. Completion compares exactly this commit and the same input. The publisher pushes the completed work record and `content/integrate-<job>` in one atomic push with two expected ref values. The v2 worker confirms the published generation. The actor takes over the draft PR and its PR CI as follows.
 
 ### Draft PR and Package CI through the connector
 
@@ -189,6 +191,7 @@ The isolated test mode `PICROSS_PW_REMOTE_TEST=1` binds only `venomenon328/picro
 | Open domains, cross lines, solution witnesses if needed | proof available | `diagnosis` | 0/0. Bind the definition and proof read. Search only on explicit request for an open case. |
 | Profile check | local raster helper | `profile_check` | 0/0. Definition, revision and design verdicts stay bound. Check changed proof, difficulty and Q-H03. |
 | Fixed correction, empty edge crop | local fixed derivation, crop reader | `fixed` | 1/0 per actual derivation attempt. Full unchanged crop without edit 0/0. After a cell or size change, new revision and raster check. |
+| Palette on an unregistered regular raster | [local step 3](../../tools/puzzle_production/README.md#pw-palette-correction) | `palette` | Preview and unchanged result 0/0. Fixed attempt 1/0 including duplicates. New ID, technical checks, inspection and choice. |
 | RP-5 | search core with import bundle | `repair` | 1/1 for the search actually run, including no find or abort. Record a new usable state only on a find. |
 | Adjust corridor, motif protection or budget | builder | `parameters`, `budget` | 0/0. Bind the actual statement. Update only the affected technical facts. |
 | Technical exception, finding acceptance, choice | PW-B and PW-FIND | `exception`, `findings`, `select` | 0/0. Bind the concrete evidence or accepted findings to the candidate. The declared choice leads directly to `background_review`. |
@@ -202,9 +205,38 @@ None of these operations uses an image correction. Invalid inputs fail before an
 | `diagnosis` | `uniqueness` (bool), `max_nodes` (0–100000). The response holds open domains with original coordinates, rows/columns, profile and end reason. With a requested search, resources, checked witnesses and, for two solutions, their difference positions are added. |
 | `profile_check` | `profile` (line or paired), `rationale`. A complete certification is reused. The current runtime format uses v2 clues also for one foreground colour. The concrete paired proof names its matching wire profile. |
 | `fixed` | `output,label,profile,rationale,cells,mask_sha256,edits,crop,max_changes`. The mask is a full boolean matrix; its hash covers the canonical file bytes including LF of `{before_sha256,motif_sha256,cells}`. `edits` uses numeric IDs and 0 for empty; `crop` is the half-open original rectangle. Example of one edit: `{"x":4,"y":0,"before":0,"after":1}`. |
+| `palette` | Same fields as fixed through `mask_sha256`, plus `expected_palette,target,plan_sha256`. Use the same optional `feature_cells`. See [PW-B](PW_B_CONTRACT.md#palette-corrections). |
 | `repair` | The same fields up to and including `mask_sha256`, plus `config,extra_changes_reason`. The config object holds the [RP-5 search parameters](../../examples/rp5/README.md). Leave free only regions allowed by the hypothesis. A higher cell budget in a later round needs a concrete prior reason, otherwise `extra_changes_reason` is null. |
 | `exception` | `criterion,evidence,declaration`. For a diagnosed edge finding use `frame`, for a concrete negative colour pair e.g. `palette:1:2`. The worker saves the declared evidence bytes and binds the definition. |
 | `findings`, `select` | `finding_decisions` holds, per handled finding, `id,expected,action,treatment,actor,timestamp_utc,statement`. `expected` is its current PW-FIND binding hash. The choice also holds `declaration`. For an acceptance already in force, the empty list is enough. |
+
+**Correction successors ([PW-CANDIDATES-A](https://github.com/venomenon328/picross/issues/1152#pw-candidates-a)).**
+For `fixed`, `palette` and a successful `repair` find, `output` is a fresh candidate ID
+with unused payload paths, and `label` names the immediate `source.candidate`
+per [PW-B](PW_B_CONTRACT.md#candidate-corrections-and-visible-identity). The worker
+adds the prefix when given only the description. Keep the
+source and its unchanged files/evidence until actual choice. No `replace` flag,
+in-place overwrite, extra creation confirmation or automatic successor selection.
+The 20-row limit and cumulative operation budgets remain; capacity is a concrete
+blocker, never authority to silently remove the source.
+
+`fixed` and `palette` may reopen an already selected raster: `operation=production`,
+source is exactly `selected.raster`, and state is `background_review`,
+`content_ready` or `editorially_approved`. Preflight and execution check the
+same complete current source binding. With a valid newly published successor,
+set `selected.raster` and `selected.background` to null and state to
+`raster_review`; remove dependent raster/background/final/integration decisions,
+background offers and composition findings. Preserve selected reveal/motif,
+approved parameters, the source raster and valid unchanged evidence.
+The successor remains unchosen. A publishable draft with open proof may reopen
+the choice, but is no qualified offer; apply step 3's existing diagnostic rules.
+Invalid input, technical failure, no-op or duplicate without a new candidate
+must not reopen it. `registered` and background maintenance are excluded.
+Profile check, diagnosis, budget, repair and selection still require an open choice.
+
+For an incompatible target, first obtain a real corridor decision. Only for a return from a selected raster, include its full `source` in the separate `parameters` request alongside `previous,motif_sha256,approved,declaration`. This explicitly reopens step 3 under the same phase and source restrictions, requires changed parameters and must retain the correction basis. Then read the new record and build a fresh preview. No implicit corridor change in `palette`.
+
+Submit `palette` with null `plan_sha256` for a read-only `diagnosed` response. Show the returned `palette` comparison, including warnings. On authority to proceed, copy its `plan_hash` into `plan_sha256` on the same input and predecessor. Only this second request can include v2 result delivery. Request `preview` and `cells-clues` for the successor. Retry a lost response with the identical full request, including the original expected work commit.
 
 **Raster sweep (`sweep`, #1054).** Fields instead of `source`: `motif_sha256,template,profile,count,prefix`.
 - `template` holds exactly `source_id,origin,rights,briefing,working_mode,background,alpha_below,palette` of an image design (mono: only `ink`). Size, crop, fit, trim and variants come from the single approved `picross-raster-parameters-v2` option; a record with v1 or several v2 options is refused.
@@ -259,7 +291,7 @@ For the same order, the request ID stays stable. After a lost ref or PR response
 
 After the lease is released and within the retention period, **rerun the failed jobs of the same PW remote run**. The new worker checks request commit and digest, the earlier execution binding and product parent, predecessor, affected release generation, origin and SHA-256 of the artifact and the single payload items. From these it builds its own local publication state, so the original step and its decisions are reused. If the backup is missing, expired or its bindings differ, the resume ends with a need for clarification. An unclear mutation outcome or a hard runner loss justifies no transferable lease and no promise to restore unpublished bytes.
 
-If the timeout transfer was skipped, a new worker may only compute again when the earlier execution step was demonstrably skipped and work ref, product ref, release and claim allow a new start. An abort in the execution step without a valid checkpoint keeps the request open for clarification by the original owner. With an already confirmed publication, the read-only path above applies.
+When the earlier execution step was demonstrably skipped, the current worker can proceed under the existing work, product, release and claim checks. A failed execution with a valid checkpoint uses the bound worker and retained bytes. A proven early stop of an original choice or parameters request can use the [bounded recovery envelope](#b-proven-unpublished-continuation). Other failed executions without a checkpoint stay open for clarification by the original owner. A confirmed publication uses the read-only path above.
 
 **Own private operation folder.** It holds the publish intent and, if any, the PW-LOCAL journal and the ownership proof for the job claim, for legacy also for the extra catalog lease. Continue the same operation with the same private root.
 - For a v2 successor that is already pushed but whose publisher completion is pending, pass the unchanged request on stdin to `python -B -m tools.production_remote recover --auth gh --root PRIVATE`, using the originally bound clean tool revision and the original private root.
@@ -312,7 +344,7 @@ Unknown values are `null`. Never pass a raw dump, credentials or private journal
 
 ## Approved publication failure handling
 
-**Package A contract; B and C remain approved targets pending implementation:** [PW-PUBLISH / #1051](https://github.com/venomenon328/picross/issues/1051). The issue owns acceptance, package scope and delivery evidence. The operational resume rules above remain binding until the corresponding package is implemented and verified. A specification approval or document merge alone neither restarts a production nor removes a request.
+[PW-PUBLISH / #1051](https://github.com/venomenon328/picross/issues/1051) owns scope, acceptance and delivery evidence. Failed or superseded requests stay in place.
 
 ### A: bound diagnosis
 
@@ -326,23 +358,31 @@ A failed Git publication in the bound worker or inspection acknowledgment emits 
 
 ### B: proven unpublished continuation
 
-A fresh worker may continue the original logical operation only after positive evidence establishes the earlier mutation and domain outcome, together with fresh bindings for work, product when applicable, exact record bytes, release/tag, assets and claim. A currently unchanged work ref or absent claim alone is insufficient.
+Recovery can save an original `step3.input.choice` or `step3.input.parameters` after a positively established stop before domain execution and before external mutation. The normal domain validator receives the unchanged request, including the candidate, corridor, protection bindings and original actor, time and statement. Candidate budgets and the existing raster inventory stay bound.
 
-- First recognize an already published matching successor and use the existing read/continuation path, including `recover-step5` for its qualified scope. Do not compute or publish a second result.
-- Reuse retained checked result bytes and actual declarations. The original source compatibility, operation identity and budget accounting stay bound; technical continuation requires no repeated creative approval.
-- Without retained computation output, a fresh start requires positive proof that no budget-bearing domain operation needs accounting or reuse. Lost computed bytes or uncertain domain work do not authorize silent recomputation.
-- An unsettled publication, unknown remote outcome, changed relevant source, foreign ownership or missing required proof remains a concrete stop. Private journals, ownership secrets and claims are never transferred or reconstructed from public data or elapsed time.
-- Recheck the established conditions immediately before the existing guarded mutation. Keep expected generations and atomic pair publication; no alternate write channel after an access or platform refusal.
+| Evidence | Path |
+| --- | --- |
+| Immediate successor and settled publisher | Read the bound result. For a qualified published step 5 pair, use `recover-step5` when needed. |
+| Checked, unexpired timeout checkpoint | Rerun its original bound worker. The checkpoint reader restores the verified bytes and actual consumption. |
+| Every original attempt accounted for, with a proven pre-computation stop and matching live sources | Use a separate recovery envelope for choice or parameters. |
+| Open owned publisher, job claim or predecessor asset cleanup | Continue from the original private publisher state. |
+| Incomplete history, unclear effects, changed sources, or lost result bytes | Stop and establish the missing evidence. |
 
-B must define and test the positive evidence and permitted transition before it replaces any existing stop. The current checkpoint and original-owner paths remain valid for their existing scope.
+`prepare-recovery --auth gh --ref ORIGINAL_REF --commit ORIGINAL_SHA` returns the Git Data inputs for this envelope. `submit-recovery` takes the same arguments and uses the existing expected-new request-ref path. The canonical envelope adds one field `recovery` to the ordinary execute envelope. The whole canonical body has the existing 60,000-byte limit. The `recovery` object has exactly `format` (`pw-step3-recovery/v1`), `ref` (the canonical execute ref of the original request), `commit` (the original full SHA) and `main` (the full current Main SHA). The technical commit has the new Main parent and its unchanged tree. The embedded domain request is byte-canonical to the original request including its historical `main` and `tools`. The usual envelope digest names the new ref. The original domain digest owns the Work successor.
 
-### C: controlled request closure
+The trusted current worker verifies both canonical commits, their trees and parents and the live original ref. The reviewed PUBLISH-B transition is the single Main edge introducing the recovery implementation and touching only its declared implementation, tests, plan and normative files. The B2 exception below applies only after that transition. All other commits go through the full ordinary compatibility check, including side histories and reverted changes. The worker's actual executable revision is fixed throughout the attempt. The `pw-remote-execution/v2` phase proof carries the original proof fields and the closed `recovery` object. Original attempts retain their v1 proof and actual tools revision.
 
-A failed or superseded request becomes eligible for closure only when its canonical identity and actual attempts are bound, no relevant execution is still running, and its effects are positively absent or its matching result and publisher are settled. A red run, a missing current ref or a newer request alone proves none of these conditions.
+Terminal preparation evidence is a single `PW-Preparation-Stopped:` notice in the failed worker execution step. It carries exactly `format=pw-remote-preparation-stop/v2`, `job=worker`, `state=before-computation`, `reason=main-admission-ended`, `stage`, `binding` (the execution proof at the stopped compatible basis), and `envelope_digest` (the last component of the executing request ref). The JSON limit is 4,096 bytes. Stage `preflight` follows a verified request and means execution preflight ended before workspace access. Stage `workspace` follows a verified request and completed preflight and requires a newly created private workspace. Both notices follow the unwind of that preparation scope. The previous v1 marker binds only a workspace stop of an original request. Domain execution, checkpoint restoration and publication have separate phase evidence. The failed step and its terminal process result must agree with the preparation notice.
 
-Closure requires the responsible actor's order or already fitting completion authority. Preserve the request commit, closure reason and any confirmed successor in compact existing result/status evidence. Re-read the exact request ref and remove only its expected generation through a conditionally bound operation; independently verify the result, also after a lost response. Do not remove work/product refs, assets, claims or private state, and do not touch foreign or ambiguous requests. Status queries remain read-only.
+The legacy class is restricted to the analyzed tool/workflow commit `8eb6c7dd24418dbf14a585583c82ad647a3ebf6a`. It checks the original attempt and job metadata, the GitHub-hosted Ubuntu runner and setup, invocation and compatible preparation phase proofs, the exact executable step and its observed terminal output. Under that immutable workflow the fresh runner cannot have a private earlier workspace. The known ref-check failure arises in preparation before the domain call or publisher. A later bound attempt can also be classified at that revision's predecessor gate when the preceding stopped attempt was positively established. Other tool revisions and incomplete or expired originals need separate evidence.
 
-C reuses B's settled-state evidence; it introduces no general cleanup service. Actual authorizations, unchanged declarations and outstanding production decisions survive request closure.
+The reader enumerates live request refs and the paginated push and worker indexes in the job namespace. This includes earlier technical requests whose refs have been removed. Canonical request commits identify technical successors of the same original. The reader binds each relevant push, worker, attempt and job. Running, inconsistent or unresolved predecessors block fresh admission and read-only status. A retained draft is tied to its technical ref, commit, worker and attempt. The executing worker's exact active invocation uses its own same-run prior-attempt checkpoint gate. A bound v2 checkpoint and its publication diagnosis use the technical envelope and the checked recovery transition. It refreshes exact record bytes, Work, Product and PR slot, release/tag and asset generation and claim before the declaration and before the existing publisher handoff. The publisher binds the checked release and Product slot again under its normal guards. Two concurrent technical requests keep the same expected Work parent and domain identity. A worker can read an already confirmed immediate successor or stop on a changed generation. Only a technical request's own bound success can acknowledge that technical ref. The historical ref stays in place. The read-only status projects `continuable`, `checkpoint-required`, `published`, `original-owner-required` or `unresolved` from the checked state.
+
+### B2: editorial motif changes
+
+A content edit to `docs/production/MOTIF_IDEAS.md` counts as `planning` when both sides are regular `100644` blobs. The local image inbox applies the same exception to its rule check. Adding, revising or removing an idea, including the current motif, preserves the order, approvals, work and budget. Check every other path independently, including bound sources and production rules.
+
+For an original request crossing PUBLISH-B (`56285441895c8a9476f314c44eeff012c203dd74`), status and worker may also accept one single-parent update before or at the recovery envelope's Main. It must carry issue [#1051](https://github.com/venomenon328/picross/issues/1051#issuecomment-7706968249), package `PW-PUBLISH-B2` and exactly the paths in `B2_PATHS` in [the recovery reader](../../tools/production_remote_resume.py). The three tools must match B before the update and the bound Main and execution after it. All attempt, declaration and source checks still apply.
 
 ## Continuing a published step 5 delivery on current main
 
@@ -376,3 +416,5 @@ For a qualified, published `registered` job, the operation `recover-step5` appli
 ## Local step 5 execution
 
 The workshop uses finalizer, registration and pair publication in its own PW-LOCAL store. The unchanged main tree and its only parent bind the local origin order in the Git commit titled `PW local final v1`. Its body holds canonical JSON with `request` and `execution` (scope, actor, timestamp_utc). Recovery checks this form in addition to the existing remote invocation. The local controller binds the actual refs, completion, PR and CI at every transition. After confirmed integration, only retirement can still be open.
+
+For v5 keep [PW-B](PW_B_CONTRACT.md) info unchanged in steps 3 and 4. In step 5 retain the actual editorial consent sentence at the end of the final statement. The request binds the entire current record. After any edit discard stale decisions and prepare a fresh order. Resume confirmed publication with the original context and info digest. Do not overwrite later editorial work.

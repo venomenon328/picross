@@ -17,15 +17,16 @@ import time
 import zipfile
 
 from ci_paths import content_path, idea_request_path, idea_request_scope
+import ci_plan
+import native_contract
 import ci_production_plan as production_plan
 from ci_tools import FULL_TOOLS, TOOL_GROUPS
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-PLAN_PATH = production_plan.PLAN_PATH
 FORMAT = 'development-ci-plan/v1'
-NATIVE = ('core', 'history', 'catalog', 'completion', 'adapters', 'graphics', 'export')
+NATIVE = native_contract.PACKAGE_GROUPS
 PRODUCTION = ('solver', 'images', 'adapter', 'catalog')
 PLAN_WEB_DATA = 'tools.plan_web.data'
 PLAN_WEB_PATHS = frozenset({'tools/plan_web/chapters.json', 'tools/plan_web/candidates.json',
@@ -33,9 +34,12 @@ PLAN_WEB_PATHS = frozenset({'tools/plan_web/chapters.json', 'tools/plan_web/cand
 MODULES = (FULL_TOOLS, PLAN_WEB_DATA, *TOOL_GROUPS, 'preflight', 'delivery', 'sync.server',
            *(f'native.{g}' for g in NATIVE),
            *(f'production.{g}' for g in PRODUCTION))
+# CI-KAT-A: internal execution parts only, derived from native.catalog. Never in MODULES,
+# so plans and dispatch inputs cannot select them.
+CATALOG_SPLIT_PARTS = tuple('native.' + g for g in native_contract.CATALOG_SPLITS)
 CORE_PATHS = {Path(__file__).resolve().relative_to(ROOT).as_posix(), 'tools/test_ci_modular.py',
               '.github/workflows/ci-modular.yml', 'tools/build_main_player.py', 'tools/ci_paths.py',
-              'tools/ci_production_plan.py'}
+              'tools/ci_production_plan.py', 'tools/ci_plan.py'}
 SOFT_SECONDS = 600
 GRAPHICS_ORIGINALS = PurePosixPath('native/groups/graphics/hs186')
 WEB_REVIEW_FILE = 'web-review.zip'
@@ -64,6 +68,9 @@ def selected_modules(value):
     if (not isinstance(value, list) or any(not isinstance(v, str) or v not in MODULES for v in value)
             or len(value) != len(set(value))):
         raise ValueError('Unknown or duplicate CI module')
+    native = [m.removeprefix('native.') for m in value if m.startswith('native.')]
+    if native:
+        native_contract.requested_groups(native)
     overlap = TOOL_GROUPS.keys() & set(value)
     if FULL_TOOLS in value and overlap:
         raise ValueError('tools already includes: ' + ', '.join(sorted(overlap)))
@@ -132,7 +139,7 @@ def git(*args, root=ROOT):
     return subprocess.check_output(['git', *args], cwd=root).decode('utf-8').strip()
 
 
-def player_requirement(paths, modules, *, event, nonregular=()):
+def player_requirement(paths, modules, *, event, nonregular=(), player_evidence=False):
     """Classify the full diff against the closed build-free path classes."""
     if event == 'workflow_dispatch':
         return {'required': True, 'reason': 'Explicit manual build'}
@@ -144,12 +151,20 @@ def player_requirement(paths, modules, *, event, nonregular=()):
         suffix = PurePosixPath(path).suffix.lower()
         return (suffix == '.md' and (path.startswith(('docs/', 'game/', 'tools/', '.github/')) or '/' not in path)
                 or path.startswith('docs/') and suffix in {'.html', '.css', '.txt', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.pdf'})
+    # Keep tests separate from the server and data exceptions, even in mixed diffs.
+    if event in ('pull_request', 'push') and not nonregular:
+        other = [p for p in paths if not (document(p) or ci_plan.is_plan_path(p))]
+        if other and all(re.fullmatch(r'(?:tools|tests/puzzle_production)/test_[A-Za-z0-9_]+\.py', p)
+                         for p in other):
+            if player_evidence:
+                return {'required': True, 'reason': 'Explicit player evidence'}
+            return {'required': False, 'reason': 'Only isolated Python tests, documents and package plan'}
     server = any(p.startswith('server/') for p in paths)
-    if server and not nonregular and all(p == PLAN_PATH or document(p) or
+    if server and not nonregular and all(ci_plan.is_plan_path(p) or document(p) or
             re.fullmatch(r'server/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+', p)
             and not {'.', '..'}.intersection(p.split('/')) for p in paths):
         return {'required': False, 'reason': 'Only regular server files, documents and package plan'}
-    if (paths and not nonregular and all(p == PLAN_PATH or p in PLAN_WEB_PATHS or idea_request_path(p)
+    if (paths and not nonregular and all(ci_plan.is_plan_path(p) or p in PLAN_WEB_PATHS or idea_request_path(p)
                                         or content_path(p) or document(p) for p in paths)):
         return {'required': False, 'reason': 'Only documents, inert puzzle content, planning data or package plan'}
     return {'required': True, 'reason': 'Development changes or no safely classifiable diff'}
@@ -159,79 +174,131 @@ def changed_metadata(base, head, *, root):
     return production_plan.changed_metadata(base, head, root=root)
 
 
-def load_plan(base, head, event, *, modules='', repository='venomenon328/picross', branch=None, root=ROOT):
-    for sha in (base, head):
-        if not re.fullmatch('[0-9a-f]{40}', sha):
-            raise ValueError('A full base/head SHA is required')
-    if event not in {'pull_request', 'push', 'workflow_dispatch'}:
-        raise ValueError('Unsupported CI event')
-    checkout = git('rev-parse', 'HEAD', root=root)
-    changed = changed_metadata(base, head, root=root)
-    nonregular = [p for p, modes in changed.items() if set(modes[:2]) - {'000000', '100644'}]
+def event_payload():
+    payload = strict_json(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+    repository = text(payload.get('repository', {}).get('full_name'), 'repository identity')
+    if repository != os.environ.get('GITHUB_REPOSITORY', repository):
+        raise ValueError('Repository differs from the original event')
+    return payload
+
+
+def verified_pr(payload, *, root):
+    """Bind the event to the actual merge object, even at shallow boundaries."""
+    pr = payload['pull_request']
+    base, head, merge = pr['base']['sha'], pr['head']['sha'], os.environ['GITHUB_SHA']
+    if not all(isinstance(s, str) and re.fullmatch('[0-9a-f]{40}', s) for s in (base, head, merge)):
+        raise ValueError('Full base, head and test merge SHAs are required')
+    if git('rev-parse', 'HEAD', root=root) != merge:
+        raise ValueError('Checkout differs from the original event SHA')
+    types = subprocess.check_output(
+        ['git', '--no-replace-objects', 'cat-file', '--batch-check=%(objecttype)'],
+        input=f'{base}\n{head}\n{merge}\n'.encode(), cwd=root)
+    if types.splitlines() != [b'commit'] * 3:
+        raise ValueError('Expected three original commit objects')
+    # Revision walks and %P can reflect grafts or shallow history instead.
+    headers = git_bytes('cat-file', 'commit', merge, root=root).split(b'\n\n', 1)[0]
+    parents = [line[7:] for line in headers.split(b'\n') if line.startswith(b'parent ')]
+    if parents != [base.encode(), head.encode()]:
+        raise ValueError('Test merge does not bind the original base and head')
+    return base, head, merge
+
+
+def git_bytes(*args, root):
+    return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=root)
+
+
+def plan_blob(commit, path, *, root):
+    entry = git_bytes('ls-tree', '-zl', commit, '--', path, root=root)
+    if not entry.startswith(b'100644 blob ') or int(entry.split(b'\t')[0].split()[3]) > ci_plan.MAX_FILE:
+        raise ValueError('Expected regular 100644 package plan within budget at ' + commit)
+    return git_bytes('cat-file', 'blob', f'{commit}:{path}', root=root)
+
+
+def load_plan(*, root=ROOT):
+    """Resolve the original event for both selection and every execution part."""
+    event = os.environ['GITHUB_EVENT_NAME']
+    payload = event_payload()
     if event == 'pull_request':
-        # Read the PR head, never a working file or an inherited plan on main.
-        raw = git('show', f'{head}:{PLAN_PATH}', root=root)
-        previous = subprocess.run(['git', 'show', f'{base}:{PLAN_PATH}'], cwd=root,
-                                  capture_output=True, text=True)
-        if previous.returncode == 0 and raw == previous.stdout.strip():
-            raise ValueError('Inherited package plan: update .ci/package.json for this PR')
-        candidate = strict_json(raw)
-        if isinstance(candidate, dict) and candidate.get('format') == production_plan.FORMAT:
+        base, head, checkout = verified_pr(payload, root=root)
+    elif event in {'push', 'workflow_dispatch'}:
+        head = checkout = os.environ['GITHUB_SHA']
+        base = payload.get('before') or head
+        if base == '0' * 40:
+            base = head
+        if not all(re.fullmatch('[0-9a-f]{40}', s) for s in (base, head)):
+            raise ValueError('A full base/head SHA is required')
+        if git('rev-parse', 'HEAD', root=root) != checkout:
+            raise ValueError('Checkout differs from the original event SHA')
+        if event == 'push' and base != head:
+            present = subprocess.run(['git', 'cat-file', '-e', base + '^{commit}'], cwd=root,
+                                     capture_output=True)
+            if present.returncode:
+                # Multi-commit pushes may put the original before-SHA outside depth=2.
+                git('fetch', '--no-tags', '--depth=1', 'origin', base, root=root)
+    else:
+        raise ValueError('Unsupported CI event')
+
+    changed = changed_metadata(base, checkout, root=root)
+    nonregular = [p for p, modes in changed.items() if set(modes[:2]) - {'000000', '100644'}]
+    path = None
+    ci_plan.inventory(lambda *args: subprocess.check_output(['git', *args], cwd=root), checkout)
+    if event == 'pull_request':
+        source = payload['pull_request']['head']
+        repo = source.get('repo')
+        repository = repo.get('full_name') if isinstance(repo, dict) else None
+        path = ci_plan.plan_path(repository, source.get('ref'))
+        owner, name = repository.split('/')
+        label = source.get('label', owner + ':' + source['ref'])
+        declared_owner = repo.get('owner', {})
+        if (not isinstance(declared_owner, dict)
+                or str(repo.get('name', name)).lower() != name.lower()
+                or str(declared_owner.get('login', owner)).lower() != owner.lower()
+                or not isinstance(label, str) or label.partition(':')[0].lower() != owner.lower()
+                or label.partition(':')[2] != source['ref']):
+            raise ValueError('Inconsistent head identity')
+        if git_bytes('ls-tree', '-z', base, '--', path, root=root):
+            raise ValueError('Inherited package plan or branch collision: ' + path)
+        raw = plan_blob(head, path, root=root)
+        if raw != plan_blob(checkout, path, root=root):
+            raise ValueError('Package plan differs between PR head and test merge')
+        candidate = strict_json(raw.decode())
+        if not isinstance(candidate, dict):
+            raise ValueError('Expected a package plan')
+        ci_plan.check_changes(candidate, changed, path)
+        if candidate.get('package') == ci_plan.MAINTENANCE:
+            deleted = sorted(changed.keys() - {path})
+            # Compare blob IDs in one pass, without loading every retired plan.
+            old = git_bytes('ls-tree', '-rz', base, '--', ci_plan.DIRECTORY, ci_plan.LEGACY, root=root)
+            oid = git_bytes('rev-parse', f'{head}:{path}', root=root).strip()
+            for row in old.split(b'\0')[:-1]:
+                meta, name = row.split(b'\t', 1)
+                if name.decode() in changed and meta.split()[2] == oid:
+                    raise ValueError('Plan rename instead of maintenance')
+            summary('Removed package plans: ' + ', '.join(deleted))
+        if candidate.get('format') == production_plan.FORMAT:
             def read(path, *, old=False, raw=False):
-                sha = base if old else head
-                data = subprocess.check_output(['git', 'show', f'{sha}:{path}'], cwd=root)
+                sha = base if old else checkout
+                data = git_bytes('cat-file', 'blob', f'{sha}:{path}', root=root)
                 return data if raw else strict_json(data)
 
-            package = production_plan.validate(candidate, changed, branch, read)
+            package = production_plan.validate(candidate, changed, source['ref'], read, repository=repository)
         else:
-            package = validate_package(candidate, changed, repository=repository)
+            package = validate_package(candidate, changed, repository=payload['repository']['full_name'])
         selected = selected_modules(package['modules'])
-        if modules:
-            raise ValueError('PR modules come exclusively from its package plan')
     else:
-        if event == 'push' and modules:
-            raise ValueError('Main push runs only the core')
+        modules = payload.get('inputs', {}).get('modules', '') if event == 'workflow_dispatch' else ''
         selected = selected_modules(modules.split(',') if modules else [])
         # A dispatch is an explicit selection, not permission to reuse old review uploads.
         package = {'package': 'manual' if event == 'workflow_dispatch' else 'main',
                    'purpose': 'Explicit module dispatch' if selected else 'Core integration',
                    'evidence': {'mode': 'none', 'purpose': None, 'expires': None}}
-        raw = json.dumps(package, sort_keys=True)
+        raw = json.dumps(package, sort_keys=True).encode()
     return {'format': 'development-ci-run/v1', 'source_head': head, 'base_commit': base,
             'tested_checkout': checkout, 'event': event, 'run_id': os.environ.get('GITHUB_RUN_ID', 'local'),
             'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT', '1'), 'modules': selected,
-            'player': player_requirement(changed, selected, event=event, nonregular=nonregular),
-            'package': package, 'plan_sha256': hashlib.sha256(raw.encode()).hexdigest()}
-
-
-def original_plan():
-    event = os.environ.get('GITHUB_EVENT_NAME', '')
-    payload = strict_json(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-    repository = text(payload.get('repository', {}).get('full_name'), 'repository identity')
-    branch = None
-    if event == 'pull_request':
-        branch = payload['pull_request']['head'].get('ref')
-        base, head = payload['pull_request']['base']['sha'], payload['pull_request']['head']['sha']
-        modules = ''
-    else:
-        head = os.environ['GITHUB_SHA']
-        base = payload.get('before') or head
-        if base == '0' * 40:
-            base = head
-        modules = payload.get('inputs', {}).get('modules', '') if event == 'workflow_dispatch' else ''
-    if git('rev-parse', 'HEAD') != os.environ['GITHUB_SHA']:
-        raise ValueError('Checkout differs from the original event SHA')
-    if event == 'pull_request':
-        parents = git('show', '-s', '--format=%P', 'HEAD').split()
-        if parents != [base, head]:
-            raise ValueError('Test merge does not bind the original base and head')
-    elif event == 'push' and base != head:
-        present = subprocess.run(['git', 'cat-file', '-e', base + '^{commit}'], cwd=ROOT,
-                                 capture_output=True)
-        if present.returncode:
-            # Multi-commit pushes may put the original before-SHA outside depth=2.
-            git('fetch', '--no-tags', '--depth=1', 'origin', base)
-    return load_plan(base, head, event, modules=modules, repository=repository, branch=branch)
+            'player': player_requirement(changed, selected, event=event, nonregular=nonregular,
+                                         player_evidence='player' in package['evidence'].get('files', {})),
+            'package': package, 'plan_path': path, 'plan_sha256': hashlib.sha256(raw).hexdigest()}
 
 
 def summary(message):
@@ -267,9 +334,8 @@ def command(args, name, work, rows, *, cwd=ROOT, env=None):
 
 
 def legacy_binding(plan):
-    import native_contract
     import production_contract
-    native = [g for g in NATIVE if 'native.' + g in plan['modules']]
+    native = [g for g in (*NATIVE, *native_contract.CATALOG_SPLITS) if 'native.' + g in plan['modules']]
     production = [g for g in PRODUCTION if 'production.' + g in plan['modules']]
     return {**plan, 'native_groups': native, 'native_expected': native_contract.coverage(native),
             'production_groups': production, 'production_expected': production_contract.coverage(production)}
@@ -382,10 +448,19 @@ def run_plan_web_data(plan, work, rows, *, root=ROOT):
             output.rename(work / PLAN_WEB_REVIEW_FILE)
 
 
+def split_catalog(plan):
+    """Only PR plans with the complete catalog and no evidence run it as two halves."""
+    return (plan.get('event') == 'pull_request' and 'native.catalog' in plan['modules']
+            and plan.get('package', {}).get('evidence', {}).get('mode') == 'none')
+
+
 def execution_parts(plan):
     """Partition requested work without changing any module's proof obligations."""
     modules = selected_modules(plan['modules'])
     player = ['player'] if plan['player']['required'] and 'native.export' not in modules else []
+    if split_catalog(plan):
+        index = modules.index('native.catalog')
+        modules = modules[:index] + list(CATALOG_SPLIT_PARTS) + modules[index + 1:]
     return player + modules or ['source']
 
 
@@ -394,8 +469,24 @@ def execution_plan(plan, part=None):
         return plan
     if part not in execution_parts(plan):
         raise ValueError('Unrequested CI execution part: ' + part)
-    return {**plan, 'modules': [part] if part in MODULES else [],
+    return {**plan, 'modules': [part] if part in MODULES or part in CATALOG_SPLIT_PARTS else [],
             'player': {**plan['player'], 'required': part in ('player', 'native.export')}}
+
+
+def gate(plan, binding, parts, docs_result, parts_result):
+    """ci-required: the matrix must be exactly the parts of the independently re-read plan."""
+    if docs_result != 'success':
+        raise ValueError('Core did not succeed')
+    if binding != hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest():
+        raise ValueError('Gate selection differs from core selection')
+    expected = execution_parts(plan)
+    actual = strict_json(parts) if isinstance(parts, str) else None
+    if (not isinstance(actual, list) or not actual or len(actual) != len(set(actual))
+            or actual != expected):
+        raise ValueError('Missing, duplicate, reordered or foreign execution parts')
+    if parts_result != 'success':
+        raise ValueError('Requested execution parts failed, were cancelled or skipped')
+    return expected
 
 
 def setup_flags(selection):
@@ -404,7 +495,9 @@ def setup_flags(selection):
     groups = [TOOL_GROUPS[module] for module in modules if module in TOOL_GROUPS]
     return {
         'player': player,
-        'toolchain': player or any(m in ('preflight', 'delivery') or m.startswith('native.') for m in modules),
+        # sync.server starts real Godot clients against the service (ZEIT-SYNC-B).
+        'toolchain': player or any(m in ('preflight', 'delivery', 'sync.server') or m.startswith('native.')
+                                   for m in modules),
         'images': player or FULL_TOOLS in modules or any(group.images for group in groups)
                   or any(m.startswith(('native.', 'production.')) for m in modules),
         'cryptography': FULL_TOOLS in modules or any(group.cryptography for group in groups),
@@ -466,7 +559,7 @@ def execute(plan, output, cache, *, part=None):
                             'plan-web-data-tests', module_work, rows)
                 if 'sync.server' in plan['modules']:
                     result = work / 'sync.json'
-                    args = [sys.executable, 'server/save_sync/test_integration.py', str(result)]
+                    args = [sys.executable, 'server/save_sync/test_integration.py', str(result), '--cache-dir', str(cache)]
                     command(args, 'sync.server', work, rows)
                     validate_sync_result(plan, strict_json(result.read_text(encoding='utf-8')))
                 if 'preflight' in plan['modules']:
@@ -477,8 +570,13 @@ def execute(plan, output, cache, *, part=None):
                                     if (path := PurePosixPath(name)).parent == GRAPHICS_ORIGINALS
                                     and path.suffix == '.png']
                     native_options = {}
+                    if native_contract.CATALOG_GROUPS.keys() & set(binding['native_groups']):
+                        native_options['CI_NATIVE_PLAN'] = json.dumps({
+                            key: original[key] for key in ('plan_path', 'plan_sha256')})
                     if hs_originals:
-                        native_options['env'] = {**os.environ, 'P1_HS_REVIEW_ORIGINALS': json.dumps(hs_originals)}
+                        native_options['P1_HS_REVIEW_ORIGINALS'] = json.dumps(hs_originals)
+                    if native_options:
+                        native_options = {'env': {**os.environ, **native_options}}
                     command([sys.executable, 'tools/p1_product.py', '--cache-dir', str(cache),
                              '--output-dir', str(work / 'native'), '--groups', ','.join(binding['native_groups'])],
                             'native', work, rows, **native_options)
@@ -556,19 +654,30 @@ def execute(plan, output, cache, *, part=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['plan', 'run'])
+    parser.add_argument('action', choices=['plan', 'run', 'gate'])
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--cache-dir', type=Path)
+    parser.add_argument('--binding', help='Digest of the full plan selected by the core')
     parser.add_argument('--part', help='One exact source-bound execution part; omitted runs the complete plan')
     args = parser.parse_args()
     try:
-        plan = original_plan()
+        plan = load_plan()
+        binding = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+        if args.binding is not None and args.binding != binding:
+            raise ValueError('Execution plan differs from core selection')
         selected = execution_plan(plan, args.part)
+        if args.action == 'gate':
+            parts = gate(plan, args.binding, os.environ.get('EXPECTED_PARTS'),
+                         os.environ.get('DOCS_RESULT'), os.environ.get('PARTS_RESULT'))
+            summary('All requested execution parts succeeded: ' + ', '.join(parts))
+            return 0
         if args.action == 'plan':
             summary('## CI selection\n\n```json\n' + json.dumps(plan, indent=2) + '\n```')
             if os.environ.get('GITHUB_OUTPUT'):
                 with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
-                    for key, value in {'parts': json.dumps(execution_parts(plan), separators=(',', ':')),
+                    if plan.get('plan_path'):
+                        stream.write(f"plan_identity=Plan {plan['plan_path']} / {plan['plan_sha256']}\n")
+                    for key, value in {'binding': binding, 'parts': json.dumps(execution_parts(plan), separators=(',', ':')),
                                        'modules': ','.join(selected['modules']),
                                        **{flag: str(value).lower() for flag, value in setup_flags(selected).items()}}.items():
                         stream.write(key + '=' + value + '\n')

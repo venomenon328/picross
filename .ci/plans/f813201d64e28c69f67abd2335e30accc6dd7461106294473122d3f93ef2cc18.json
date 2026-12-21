@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "UX-LOK",
+  "modules": [
+    "tools.editor",
+    "tools.production"
+  ],
+  "purpose": "Verify PE selection, HTTP exchange, protection, real JS handlers, conflict recovery and one private write. Check shared offline translation, model and source consumers. Run docs, regular Windows player and ci-required. Exercise T7 and memory limits once with isolated Windows profiles. Four private originals for A-UX-LOK-01.",
+  "omitted": "No changes to player behavior, catalog writers, PW or installers. No extra native, catalog, workspace or update suites. Synthetic profiles and responses do not prove human translation quality, live publication or installed operation.",
+  "test_changes": [
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Small loopback regressions for exact selection, waves, protected decisions, changed bindings, segmented input, one private replacement and unchanged siblings."
+    },
+    {
+      "path": "tools/test_i18n_edit.py",
+      "disposition": "change-scoped",
+      "reason": "Reject unavailable keys and guard whole-entry packing at the escaped UTF-8 byte limit with small fixtures."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

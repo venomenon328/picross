@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-JOURNAL-A",
+  "modules": [
+    "native.core"
+  ],
+  "purpose": "Verify v6 opt-in, exact archive/slot rotation, restart, interruption and local confirmation in native.core. Regular Windows x64 build. Compare v5 and prepared request bytes once for review.",
+  "omitted": "No change to the player, platform bridge or wire format. No UI, history, RP6 adapters, browser, export or server modules. No claim about power loss, real IDBFS or device sync.",
+  "test_changes": [
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Run within the existing isolated native.core process."
+    },
+    {
+      "path": "game/tests/time_journal_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Prevent lost or mixed generations, time rollback, duplicate progress and stale confirmations using synthetic v3 profiles and a controlled clock."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

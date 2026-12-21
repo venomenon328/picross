@@ -275,24 +275,68 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+        "image": {
+          "bytes": 1567945,
+          "file": "game/art/content/kolibri_001.png",
+          "sha256": "31ce7218400eb5d86634ed90e7a02dab8a0d35b089bf815aac859458f07063c3"
+        },
+        "name": "Kolibri",
+        "revision": 2
+      },
+      "exception": null,
+      "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+      "kind": "fact",
+      "revision": "0f70a271738bf015981c30a547816c984e3c8e7d5b38761af99d7ea270e8ce34",
+      "sources": [
+        {
+          "claim": "Nektaraufnahme, Schwirrflug mit Achterbewegung und Rückwärtsflug",
+          "locator": "https://animals.sandiegozoo.org/animals/hummingbird",
+          "title": "Hummingbird | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "1ea9b30be34a8565555caf3ae1ba372a04d0ba33960ea69f5f004ee3d2bfec05"
+    },
+    "player": {
+      "id": "pz-25d245061b0c49c190788de8e5d0e45b",
+      "revision": "0f70a271738bf015981c30a547816c984e3c8e7d5b38761af99d7ea270e8ce34",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-25d245061b0c49c190788de8e5d0e45b.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Kolibri kann vor einer Blüte in der Luft stehen und mit dem langen Schnabel bis zum Nektar vordringen. Seine Flügel beschreiben dabei eine Art Acht. Die Flugmuskeln treiben sie in beiden Richtungen an, beim Abschlag ebenso wie beim Aufschlag. Zum Abschied legt der kleine Vogel einfach den Rückwärtsgang ein.",
+        "variables": []
+      },
+      "version": "1ea9b30be34a8565555caf3ae1ba372a04d0ba33960ea69f5f004ee3d2bfec05"
+    }
+  },
   "mode": "mono",
   "name": "Kolibri",
   "reveal": {
     "asset": {
-      "bytes": 1241679,
+      "bytes": 1567945,
       "file": "game/art/content/kolibri_001.png",
-      "sha256": "0afea62b0d1580edf84654ed327988383ab7ac4c872ae5f425e92f6a2907bb60"
+      "sha256": "31ce7218400eb5d86634ed90e7a02dab8a0d35b089bf815aac859458f07063c3"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 19684,
+            "bytes": 20924,
             "file": "game/art/catalog/pz-25d245061b0c49c190788de8e5d0e45b-ui100.png",
-            "sha256": "85af3caa212edf8cccce14bc66ce811ff796583007d53ac90ae32b9071101fc7"
+            "sha256": "f5acf4aca6e10910f614aee7f314a2e3d0dc42382aaf8e2ac2e13f70872948ed"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -300,9 +344,9 @@
         },
         {
           "asset": {
-            "bytes": 28846,
+            "bytes": 31000,
             "file": "game/art/catalog/pz-25d245061b0c49c190788de8e5d0e45b-ui125.png",
-            "sha256": "ef2828ed2ff91a75731d358f3e723db5eb103f2d89349f86795126a8fbe9fef5"
+            "sha256": "b655c23460b473710cb2d1b6fac3d1162c956db83f839ff4d2daf19c0c6d6e10"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -312,7 +356,7 @@
       "source_height": 1086,
       "source_width": 1448
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "kolibri_001",
   "visible": true

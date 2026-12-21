@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt im Auftrag des Projekteigentümers
+changes: Unveränderte Original-PNG-Datei der qualifizierten Skizze; HG31-Ableitung mit dem gebundenen Profil.
+source: Native Bildgenerierung in ChatGPT, eigene Kontextkomposition ohne fremde Bildvorlage
+usage_basis: Auftragsbezogen generierte Originalillustration für das Picross-Projekt; Nutzung des erzeugten Outputs gemäß OpenAI-Nutzungsbedingungen.

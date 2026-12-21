@@ -1,0 +1,4 @@
+author: KI-generiertes Original (OpenAI ImageGen), erstellt im Auftrag des Nutzers
+changes: Unveränderte generierte PNG-Originaldatei. Gebundene Ableitung mit HG31-Profil picross-background-png2304x768-v1.
+source: Native Bildgenerierung auf Grundlage des textlichen Kontextbriefings ohne übernommene Fremdbilddatei
+usage_basis: Im Auftrag neu erzeugter Output. Die Zuordnung der Outputrechte zwischen Nutzer und OpenAI folgt den geltenden OpenAI-Nutzungsbedingungen, Abschnitt Content: https://openai.com/policies/terms-of-use/

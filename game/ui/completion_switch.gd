@@ -11,11 +11,19 @@ var ui_scale := 1.0:
 
 func _ready() -> void:
 	toggle_mode = true
-	accessibility_name = "Abschlussansicht: Bild links, Raster rechts"
+	refresh_text(preload("res://ui/play_text.gd").new())
 	for state: String in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 		add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	for event: Signal in [toggled,mouse_entered,mouse_exited,button_down,button_up,focus_entered,focus_exited]:
 		event.connect(func(_value: Variant = null) -> void: queue_redraw())
+
+var captions: Array[String] = []
+
+func refresh_text(words: RefCounted) -> void:
+	captions.assign([words.resolve("view.picture"), words.resolve("view.grid")])
+	accessibility_name = words.resolve("view.name")
+	accessibility_description = words.resolve("view.selected", {"view":captions[int(button_pressed)]})
+	queue_redraw()
 
 func track_rect() -> Rect2:
 	return Rect2(Vector2(64,7)*ui_scale,Vector2(88,30)*ui_scale)
@@ -54,7 +62,7 @@ func _draw() -> void:
 	var font: Font = UiText.font()
 	var fs := UiText.small_size(ui_scale)
 	for index: int in range(2):
-		var caption: String = "Bild" if index == 0 else "Raster"
+		var caption: String = captions[index]
 		var center := (28.0 if index == 0 else 192.0)*ui_scale
 		var bounds := UiText.ink(font,caption,fs)
 		draw_string(font,Vector2(roundf(center-bounds.size.x/2-bounds.position.x),UiText.line_baseline(font,fs,size.y)),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,color)

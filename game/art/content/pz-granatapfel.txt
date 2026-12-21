@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Unveränderte generierte PNG-Originalbytes.
+source: Native Bildgenerierung, neuer Einzelentwurf nach Motivbriefing.
+usage_basis: Neu erzeugte Illustration für das beauftragte Picross-Projekt; keine Fremdvorlage verwendet.

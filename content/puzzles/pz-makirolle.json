@@ -11,22 +11,22 @@
   },
   "background": {
     "asset": {
-      "bytes": 524046,
+      "bytes": 1390079,
       "file": "game/art/backgrounds/pz-makirolle.png",
-      "sha256": "6c52501d1584c4ee1bfb1d157ab82b29322f96e29271725c4bb890f253dd1d0b"
+      "sha256": "8ddb11f8914bad3e7b521c2590562c2ce41289b2221d6dee494352a50e26f0b9"
     },
-    "image_revision": 1,
+    "image_revision": 2,
     "status": "selected"
   },
   "category_id": "gerichte-herzhaftes",
   "definition": {
-    "bytes": 5921,
+    "bytes": 6265,
     "file": "game/data/content/pz-makirolle.json",
-    "sha256": "b05fd495f770f9716db41b280e1b5f4ddd87de07fc668ac081d9f15b05b7f8ef"
+    "sha256": "900b370cd0290ac5e72ea436bf3bc5aa0ea24f78aacb28a9ae7a2ee195a1874e"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "78006bb77c6e7527f8d72f8050629839a08abc5ffccb9e795e20049f24338cae",
+      "analysis_hash": "28875c72ae6578293bd307f9aca3339c9cf3a37c16e8957106f3e68141078e57",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,70 +35,68 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          1739,
-          5576
+          30409,
+          453600
         ],
-        "spans": 221,
+        "spans": 176,
         "strong_waves": 0,
-        "wave_count": 15
+        "wave_count": 9
       },
       "reason": null,
-      "result_hash": "fcd29259d2e3b8214c5b485d8b5d72d401e5f9fde3cb8a4cd416325dd726cb28",
+      "result_hash": "738ee1cb05aed2c4328e6a1b608d6f8f99d027ff929d24cf136b2d081dbebe47",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 162,
+        "adjacent_color_changes": 177,
         "cells": 374,
         "clue_length_histogram": {
-          "1": 89,
-          "15": 1,
-          "19": 1,
-          "2": 46,
-          "3": 26,
+          "1": 81,
+          "10": 1,
+          "2": 59,
+          "20": 1,
+          "3": 30,
           "4": 28,
-          "5": 2,
-          "6": 3,
-          "7": 2,
-          "8": 2,
-          "9": 3
+          "5": 3,
+          "6": 9,
+          "8": 6
         },
         "colors": 4,
-        "geometric_slack": 255,
+        "geometric_slack": 198,
         "height": 17,
-        "mandatory_gaps": 3,
-        "short_blocks": 135,
-        "total_clue_length": 490,
-        "total_clues": 203,
+        "mandatory_gaps": 2,
+        "short_blocks": 140,
+        "total_clue_length": 548,
+        "total_clues": 218,
         "width": 22
       },
-      "trace_hash": "fbe92cc19a9dd49c442b58915fe529e02fdea7604173afec77ad7e9c58edb549"
+      "trace_hash": "6fd1ade158a3bdc228bbb4a865226273425261a7befe33c610f5e34c5316713f"
     },
     "logic_binding": {
-      "matrix_hash": "d69689959ab7d576e27acf91657c280cdc18851ef4f37cb56c16fa66ff1d8d72"
+      "matrix_hash": "8bf6a06a33e68147adf93ee93814bd4ad8b9bee83713fe4e0cec6090312a38e2"
     },
     "rating": {
-      "analysis_result_hash": "fcd29259d2e3b8214c5b485d8b5d72d401e5f9fde3cb8a4cd416325dd726cb28",
+      "analysis_result_hash": "738ee1cb05aed2c4328e6a1b608d6f8f99d027ff929d24cf136b2d081dbebe47",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "428878daeb80158f63e493877193817c57f88d160e75a6306d58464cf68bdda3",
+      "rating_hash": "606f848384268d16304e4a04cdc3c3f8aa02652d799f673b39c1e4ea6c5d47fb",
       "result": {
         "boundary_margin": [
-          143238791,
-          664636896
+          181099,
+          3852800
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            163,
-            330
+            979,
+            1890
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            597,
-            6020
+            231,
+            2560
           ],
           "geometry_workload": [
             137,
@@ -109,12 +107,12 @@
             1
           ],
           "search": [
-            5217,
-            22304
+            30409,
+            604800
           ],
           "search_peak": [
-            5217,
-            22304
+            30409,
+            604800
           ],
           "search_recurrence": [
             0,
@@ -125,11 +123,11 @@
             4
           ],
           "workload": [
-            203113,
-            297990
+            14495449,
+            20805120
           ]
         },
-        "display_score": "1.165514",
+        "display_score": "0.997005",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 2,
@@ -140,136 +138,178 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            1739,
-            5576
+            30409,
+            453600
           ],
-          "spans": 221,
+          "spans": 176,
           "strong_waves": 0,
-          "wave_count": 15
+          "wave_count": 9
         },
-        "near_boundary": false,
+        "near_boundary": true,
         "score": [
-          3873219211,
-          3323184480
+          3841259,
+          3852800
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.165514",
+            "display_score": "0.997005",
             "level": 2,
             "score": [
-              3873219211,
-              3323184480
+              3841259,
+              3852800
             ]
           },
           "demand_minus20": {
-            "display_score": "1.115514",
-            "level": 2,
+            "display_score": "0.947005",
+            "level": 1,
             "score": [
-              3707059987,
-              3323184480
+              3648619,
+              3852800
             ]
           },
           "demand_plus20": {
-            "display_score": "1.215514",
+            "display_score": "1.047005",
             "level": 2,
             "score": [
-              807875687,
-              664636896
+              4033899,
+              3852800
             ]
           },
           "search_minus20": {
-            "display_score": "1.118734",
+            "display_score": "0.986949",
             "level": 2,
             "score": [
-              929439457,
-              830796120
+              73334231,
+              74304000
             ]
           },
           "search_plus20": {
-            "display_score": "1.212295",
+            "display_score": "1.007060",
             "level": 2,
             "score": [
-              2014340297,
-              1661592240
+              523800313,
+              520128000
             ]
           },
           "workload_minus20": {
-            "display_score": "1.029192",
-            "level": 2,
+            "display_score": "0.857659",
+            "level": 1,
             "score": [
-              17100979879,
-              16615922400
+              5576159,
+              6501600
             ]
           },
           "workload_plus20": {
-            "display_score": "1.301836",
+            "display_score": "1.136350",
             "level": 2,
             "score": [
-              7210404077,
-              5538640800
+              59104721,
+              52012800
             ]
           }
         },
         "sensitivity_levels": [
-          2,
+          1,
           2
         ],
         "structure": {
-          "adjacent_color_changes": 162,
+          "adjacent_color_changes": 177,
           "cells": 374,
           "clue_length_histogram": {
-            "1": 89,
-            "15": 1,
-            "19": 1,
-            "2": 46,
-            "3": 26,
+            "1": 81,
+            "10": 1,
+            "2": 59,
+            "20": 1,
+            "3": 30,
             "4": 28,
-            "5": 2,
-            "6": 3,
-            "7": 2,
-            "8": 2,
-            "9": 3
+            "5": 3,
+            "6": 9,
+            "8": 6
           },
           "colors": 4,
-          "geometric_slack": 255,
+          "geometric_slack": 198,
           "height": 17,
-          "mandatory_gaps": 3,
-          "short_blocks": 135,
-          "total_clue_length": 490,
-          "total_clues": 203,
+          "mandatory_gaps": 2,
+          "short_blocks": 140,
+          "total_clue_length": 548,
+          "total_clues": 218,
           "width": 22
         }
       },
       "source": {
-        "bytes": 5921,
+        "bytes": 6265,
         "definition_id": "pz-makirolle",
-        "engine_logic_hash": "78006bb77c6e7527f8d72f8050629839a08abc5ffccb9e795e20049f24338cae",
+        "engine_logic_hash": "28875c72ae6578293bd307f9aca3339c9cf3a37c16e8957106f3e68141078e57",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "b05fd495f770f9716db41b280e1b5f4ddd87de07fc668ac081d9f15b05b7f8ef"
+        "runtime_revision": 3,
+        "sha256": "900b370cd0290ac5e72ea436bf3bc5aa0ea24f78aacb28a9ae7a2ee195a1874e"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-makirolle",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-makirolle",
+        "image": {
+          "bytes": 2286162,
+          "file": "game/art/content/pz-makirolle.png",
+          "sha256": "a202b3820ea8b762a485113e342bdb36f2a96938da8589ee774e3017f3cca4e0"
+        },
+        "name": "Makirolle",
+        "revision": 2
+      },
+      "exception": null,
+      "id": "pz-makirolle",
+      "kind": "fact",
+      "revision": "4f79f44917b284b5d285d3496157ffa236cf86ab98a8901f0b802711a906b6fa",
+      "sources": [
+        {
+          "claim": "Japanische Maki mit Nori, Bambusmatte und Schneidetechnik für Futomaki",
+          "locator": "https://www.justonecookbook.com/futomaki/",
+          "title": "Futomaki Sushi 太巻き寿司 · Just One Cookbook"
+        }
+      ],
+      "version": "a87c60e1d811990abb45f17a2d6bfccd82a4571a296ea0fcc50d772ed7648013"
+    },
+    "player": {
+      "id": "pz-makirolle",
+      "revision": "4f79f44917b284b5d285d3496157ffa236cf86ab98a8901f0b802711a906b6fa",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-makirolle.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie kommt die Füllung so ordentlich in die Mitte einer Makirolle? Auf einer Bambusmatte liegt zuerst ein Blatt aus Nori-Algen. Darauf werden Sushireis und die Zutaten für die Füllung verteilt. Die Matte hilft, alles fest einzurollen. Beim Schneiden dicker Rollen gibt es noch einen Trick. Ein feuchtes Tuch befreit die Klinge immer wieder von klebrigem Reis.",
+        "variables": []
+      },
+      "version": "a87c60e1d811990abb45f17a2d6bfccd82a4571a296ea0fcc50d772ed7648013"
+    }
+  },
   "mode": "color",
   "name": "Makirolle",
   "reveal": {
     "asset": {
-      "bytes": 2024203,
+      "bytes": 2286162,
       "file": "game/art/content/pz-makirolle.png",
-      "sha256": "d70ed6b2506deb2ff1e552d6b593e52f9038303ab1c376683a720bc7349c78e7"
+      "sha256": "a202b3820ea8b762a485113e342bdb36f2a96938da8589ee774e3017f3cca4e0"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 24641,
+            "bytes": 26080,
             "file": "game/art/catalog/pz-makirolle-ui100.png",
-            "sha256": "92d660158efa2858f408b342f7b7125940ec07edfb4d34ba8dbc411da5483300"
+            "sha256": "25c92b7ac3fc9e95c06d0b820da60c3a420aa0f947e8a828eadf83813385b903"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -277,9 +317,9 @@
         },
         {
           "asset": {
-            "bytes": 36413,
+            "bytes": 39207,
             "file": "game/art/catalog/pz-makirolle-ui125.png",
-            "sha256": "249b674e121c5104d47286ce34d37104fac6aadd63c1a7162a3f9da27d9b8637"
+            "sha256": "ccca4a92716951271982fe81172109ef81a42d369e2b070f3788de090e8be5e9"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -289,7 +329,7 @@
       "source_height": 1199,
       "source_width": 1312
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-makirolle",
   "visible": true

@@ -1,5 +1,7 @@
 extends "res://ui/book_button.gd"
 ## KK: content never contributes a minimum to the grid cell or its neighbours.
+const CatalogState = preload("res://model/catalog_state.gd")
+const CatalogText = preload("res://ui/catalog_text.gd")
 const Miniature = preload("res://ui/miniature.gd")
 const Reveal = preload("res://ui/reveal.gd")
 const MOTIF_FONT = preload("res://art/drawing/BaksoDaging-Regular.ttf")
@@ -7,15 +9,19 @@ const LineBreak = preload("res://ui/catalog_line_break.gd")
 const Ink = preload("res://ui/catalog_ink.gd")
 const Tip = preload("res://ui/catalog_tip.gd")
 const Difficulty = preload("res://model/catalog_difficulty.gd")
+const PerformanceStars = preload("res://ui/performance_stars.gd")
 signal recovery_activated
 class CardLabel extends Label:
 	# Label otherwise offers its clipped text as a replacement tooltip.
 	func _get_tooltip(_at_position: Vector2) -> String: return ""
 var caption: Label
+var facts: CatalogState
+var laid_out_title: String
 var original_title: String
 var detail: Label
-var leaf: Label
+var sheet_number: String
 var note: Label
+var stars: PerformanceStars
 var preview: Miniature
 var picture: Reveal
 var reset: Button
@@ -29,6 +35,8 @@ var label_area: Rect2
 var unknown: Ink
 var paper: Ink
 var mode_icon: Ink
+var labels: CatalogText
+var status_labels: Array[String] = []
 var status_icon: Ink
 var dimensions: Label
 var difficulty: Label
@@ -50,14 +58,17 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 
 func _ready() -> void:
 	super._ready()
+	if labels == null: labels = CatalogText.new()
+	status_labels = labels.statuses()
 	clip_contents = true
 	resized.connect(layout_content)
 
-func configure(title: String, meta: String, number: String, earned: bool = false) -> void:
+func configure(title: String, meta: String, number: String) -> void:
 	# No hidden native Button text: it otherwise contributes its font minimum.
 	text = ""
 	tooltip_text = ""
 	original_title = title
+	sheet_number = number
 	caption = label(title, 20, false)
 	caption.accessibility_name = original_title
 	caption.add_theme_font_override("font", MOTIF_FONT)
@@ -69,8 +80,6 @@ func configure(title: String, meta: String, number: String, earned: bool = false
 	caption.ellipsis_char = "\uFFFF"
 	detail = label(meta, small_text_size)
 	detail.max_lines_visible = 2
-	leaf = label("· " + number, 15, false)
-	leaf.visible = earned
 	paper = Ink.new()
 	paper.kind = "paper"
 	add_child(paper)
@@ -86,6 +95,9 @@ func configure(title: String, meta: String, number: String, earned: bool = false
 	status_icon = Ink.new()
 	add_child(status_icon)
 	note = label("", small_text_size, false)
+	stars = PerformanceStars.new()
+	stars.hide()
+	add_child(stars)
 	unknown = Ink.new()
 	add_child(unknown)
 	preview = Miniature.new()
@@ -146,25 +158,29 @@ func label(value: String, font_size: int, wrap: bool = true) -> Label:
 	add_child(result)
 	return result
 
-func set_diagnosis(message: String, reset_allowed: bool) -> void:
+func set_diagnosis(message: String, state: CatalogState) -> void:
+	facts = state
 	recovery_armed = false
 	diagnosis.text = message
 	recovery.visible = not message.is_empty()
-	unknown.visible = message.is_empty() and note.text == "Neu" and not disabled
-	preview.visible = message.is_empty() and picture.payload.is_empty() and not disabled and not unknown.visible
-	picture.visible = message.is_empty() and not picture.payload.is_empty()
-	status_icon.kind = note.text
+	# A fresh replay still owns its reveal, regardless of the current status label.
+	var available := not recovery.visible and not disabled
+	picture.visible = available and not picture.payload.is_empty()
+	preview.visible = available and not picture.visible and state.attempt == "started"
+	unknown.visible = available and not picture.visible and state.attempt == "new"
+	status_icon.kind = state.status
 	status_icon.queue_redraw()
 	if reset != null:
-		reset.visible = reset_allowed
+		reset.visible = state.reset_allowed
 		reset.focus_mode = Control.FOCUS_ALL if reset.visible else Control.FOCUS_NONE
 	layout_content()
 
 func set_metadata(width: int, height: int, colored: bool, assessment: Variant) -> void:
 	dimensions.text = "%d × %d" % [width, height]
 	mode_icon.kind = "color" if colored else "mono"
-	mode_tip.tooltip_text = "Farbiges Rätsel" if colored else "Monochromes Rätsel"
-	difficulty.text = "Nicht eingestuft" if assessment == null else Difficulty.LABELS[Difficulty.LEVELS.find(assessment.level)]
+	mode_tip.tooltip_text = labels.resolve("tip." + mode_icon.kind)
+	mode_tip.accessibility_name = mode_tip.tooltip_text
+	difficulty.text = labels.resolve("level.unrated" if assessment == null else "level." + str(assessment.level).to_lower())
 	difficulty_icon.ink_color = Color("85857f") if assessment == null else Difficulty.accent(assessment)
 	difficulty_icon.queue_redraw()
 	mode_icon.queue_redraw()
@@ -173,15 +189,18 @@ func add_repair(button: Button, value: String) -> void:
 	repair = button
 	# The native button owns input/focus; a passive wrapping caption prevents
 	# its one-line minimum from widening the fixed diagnostic/image column.
-	repair.set_meta("caption",value)
 	repair_label = label(value,small_text_size,false)
-	repair_label.accessibility_name = value
+	set_repair_caption(value)
 	repair_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	repair_label.reparent(repair)
 	repair_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	repair_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	repair_label.max_lines_visible = -1
 	repair.resized.connect(_layout_repair)
+
+func set_repair_caption(value: String) -> void:
+	repair.set_meta("caption", value)
+	repair_label.accessibility_name = value
 
 func _layout_repair() -> void:
 	if repair_label == null: return
@@ -202,8 +221,8 @@ func metadata_widths(u: float) -> Vector2:
 	# requested role's padding here instead of reading a stale UI100 override.
 	var margins: float = UiText.label_style(u).get_minimum_size().x
 	var font: Font = UiText.small_font(pixels)
-	var longest: float = UiText.width(font, "Nicht eingestuft", pixels) + margins
-	for value: String in Difficulty.LABELS:
+	var longest: float = UiText.width(font, labels.resolve("level.unrated"), pixels) + margins
+	for value: String in labels.levels():
 		longest = maxf(longest, UiText.width(font, value, pixels) + margins)
 	return Vector2(UiText.dimensions_width(pixels) + margins, ceilf(longest))
 
@@ -233,10 +252,12 @@ func minimum_text_width(u: float, categories: Array[String], leaves: Array[Strin
 	var font: Font = UiText.small_font(pixels)
 	var margin: float = UiText.label_style(u).get_minimum_size().x
 	var status_width: float = 0
-	for value: String in ["Neu","Begonnen","Gelöst","Ungültig"]:
+	for value: String in status_labels:
 		status_width = maxf(status_width,UiText.width(font,value,pixels)+margin)
 	var text_width: float = 0
 	for number: String in leaves:
+		# Keep the established fit boundary. The former sheet suffix's
+		# reservation now also accommodates the stars after the status.
 		text_width = maxf(text_width,20*u+status_width+4*u+UiText.width(font,"· "+number,pixels)+margin)
 		text_width = maxf(text_width,UiText.width(MOTIF_FONT,number,roundi(20*u))+44*u+8*u)
 	for value: String in categories:
@@ -254,21 +275,22 @@ func layout_content() -> void:
 	var scale_changed: bool = styled_ui_scale != u
 	if scale_changed:
 		styled_ui_scale = u
-		for control: Label in [caption, detail, leaf, note, dimensions, difficulty]:
+		for control: Label in [caption, detail, note, dimensions, difficulty]:
 			control.add_theme_font_size_override("font_size", roundi(float(control.get_meta("base_font"))*u))
 		for control: Label in [detail, note, dimensions, difficulty]:
 			UiText.small_label(control, roundi(small_text_size*u), u)
-		UiText.small_label(leaf, roundi(15*u), u)
 	mode_tip.ui_scale = u
 	var title_height: float = UiText.label_height(caption, roundi(20*u), 2)
 	var meta_height: float = UiText.label_height(detail, roundi(small_text_size*u), 2)
-	var footer_height: float = maxf(UiText.label_height(leaf, roundi(15*u)), UiText.label_height(note, roundi(small_text_size*u)))
+	var footer_height: float = UiText.label_height(note, roundi(small_text_size*u))
 	var width: float = size.x - 2*inset
 	var text_x: float = inset + roundf(112*u) + gap if side_by_side else inset
 	var text_width: float = size.x-inset-text_x
 	caption.position = Vector2(text_x, inset)
 	var caption_width: float = maxf(1, text_width-hit-gap)
-	if scale_changed or caption.custom_maximum_size.x != caption_width:
+	if scale_changed or caption.custom_maximum_size.x != caption_width or laid_out_title != original_title:
+		laid_out_title = original_title
+		caption.accessibility_name = original_title
 		caption.text = "\n".join(LineBreak.new(caption, caption_width).lines(original_title, 2))
 	caption.custom_maximum_size = Vector2(caption_width, title_height)
 	caption.size = caption.custom_maximum_size
@@ -282,7 +304,7 @@ func layout_content() -> void:
 	detail.size = detail.custom_maximum_size
 	var status_y: float = detail.position.y+meta_height+gap
 	var status_width: float = 0
-	for value: String in ["Neu","Begonnen","Gelöst","Ungültig"]:
+	for value: String in status_labels:
 		status_width = maxf(status_width,UiText.label_width(note,value,roundi(small_text_size*u)))
 	status_icon.position = Vector2(text_x,status_y)
 	status_icon.size = Vector2(16*u,footer_height)
@@ -290,8 +312,10 @@ func layout_content() -> void:
 	note.position = Vector2(text_x+20*u,status_y)
 	note.size = Vector2(status_width,footer_height)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	leaf.position = Vector2(note.position.x+status_width+4*u,status_y)
-	leaf.size = Vector2(UiText.label_width(leaf,leaf.text,roundi(15*u)),footer_height)
+	if stars.visible:
+		var actual_width := UiText.label_width(note, note.text, roundi(small_text_size*u))
+		stars.size = PerformanceStars.row_size(13*u)
+		stars.position = Vector2(note.position.x+actual_width+4*u, status_y+(footer_height-stars.size.y)/2)
 	var content_end: float = status_y+footer_height
 	image_area = Rect2(Vector2(inset,inset if side_by_side else content_end+gap),Vector2(roundf(112*u) if side_by_side else width,roundf(112*u)))
 	content_end = maxf(content_end,image_area.end.y)
@@ -331,7 +355,7 @@ func layout_content() -> void:
 	mode_tip.position = Vector2(label_area.end.x-41*u,origin.y)
 	mode_tip.size = Vector2(34*u,row_height)
 	mode_icon.size = mode_tip.size
-	for control: Label in [dimensions,difficulty,note,leaf]: control.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for control: Label in [dimensions,difficulty,note]: control.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	for drawing: Ink in [paper,mode_icon,status_icon,unknown,difficulty_icon]:
 		drawing.ui_scale = u
 		drawing.queue_redraw()

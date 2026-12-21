@@ -1,0 +1,342 @@
+{
+  "added": {
+    "added_at": "2026-12-13T23:12:25Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-13T23:12:25Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1041946,
+      "file": "game/art/backgrounds/pz-orang-utan.png",
+      "sha256": "f1159bf801a03c9362f1bd1840b50ff3321e2692eec3341e4fa096507ebc4000"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 6674,
+    "file": "game/data/content/pz-orang-utan.json",
+    "sha256": "da35ecc50442c43e82203332b6ccf1bdf2b22863e11ffa138da304ad89f20c7a"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "2891b45f9ac1ad8df5057cbcea6981dc4362d9383c767033a9c295777b63ca53",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          45091,
+          245100
+        ],
+        "spans": 296,
+        "strong_waves": 0,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "28fce1c430175f49a75fde49672d628c668089cd43ee313668c680531c898ddf",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 156,
+        "cells": 624,
+        "clue_length_histogram": {
+          "1": 53,
+          "10": 3,
+          "11": 5,
+          "12": 1,
+          "2": 42,
+          "3": 38,
+          "4": 30,
+          "5": 15,
+          "6": 10,
+          "7": 7,
+          "8": 4,
+          "9": 4
+        },
+        "colors": 4,
+        "geometric_slack": 522,
+        "height": 24,
+        "mandatory_gaps": 6,
+        "short_blocks": 95,
+        "total_clue_length": 720,
+        "total_clues": 212,
+        "width": 26
+      },
+      "trace_hash": "17e4f42fae2ce9e974b51e4eb519b3c79701b91d6e571dce03496aeeadb169c4"
+    },
+    "logic_binding": {
+      "matrix_hash": "5cbf7f8cee017837f38c73b4dd6b6ed6844959b3692bab0b6fdc1718190342cc"
+    },
+    "rating": {
+      "analysis_result_hash": "28fce1c430175f49a75fde49672d628c668089cd43ee313668c680531c898ddf",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "898e8a708af6d986020254dff03061bdcd64497db6be0049ef1fb9d4f59e7526",
+      "result": {
+        "boundary_margin": [
+          16658793409,
+          91420339200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            473,
+            930
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            81,
+            752
+          ],
+          "geometry_workload": [
+            131,
+            1024
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            45091,
+            326800
+          ],
+          "search_peak": [
+            45091,
+            326800
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            16655837,
+            22379520
+          ]
+        },
+        "display_score": "1.132222",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            45091,
+            245100
+          ],
+          "spans": 296,
+          "strong_waves": 0,
+          "wave_count": 14
+        },
+        "near_boundary": false,
+        "score": [
+          103508115649,
+          91420339200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.132222",
+            "level": 2,
+            "score": [
+              103508115649,
+              91420339200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.082222",
+            "level": 2,
+            "score": [
+              98937098689,
+              91420339200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.182222",
+            "level": 2,
+            "score": [
+              108079132609,
+              91420339200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.104626",
+            "level": 2,
+            "score": [
+              504926641541,
+              457101696000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.159817",
+            "level": 2,
+            "score": [
+              530154514949,
+              457101696000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.983373",
+            "level": 2,
+            "score": [
+              4495014841,
+              4571016960
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.281071",
+            "level": 2,
+            "score": [
+              19519322413,
+              15236723200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 156,
+          "cells": 624,
+          "clue_length_histogram": {
+            "1": 53,
+            "10": 3,
+            "11": 5,
+            "12": 1,
+            "2": 42,
+            "3": 38,
+            "4": 30,
+            "5": 15,
+            "6": 10,
+            "7": 7,
+            "8": 4,
+            "9": 4
+          },
+          "colors": 4,
+          "geometric_slack": 522,
+          "height": 24,
+          "mandatory_gaps": 6,
+          "short_blocks": 95,
+          "total_clue_length": 720,
+          "total_clues": 212,
+          "width": 26
+        }
+      },
+      "source": {
+        "bytes": 6674,
+        "definition_id": "pz-orang-utan",
+        "engine_logic_hash": "2891b45f9ac1ad8df5057cbcea6981dc4362d9383c767033a9c295777b63ca53",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "da35ecc50442c43e82203332b6ccf1bdf2b22863e11ffa138da304ad89f20c7a"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-orang-utan",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-orang-utan",
+        "image": {
+          "bytes": 1302449,
+          "file": "game/art/content/pz-orang-utan.png",
+          "sha256": "1a7261b1a4d1043390521efef2bd675f15820671a3437e0127ca9bfceed1f07e"
+        },
+        "name": "Orang-Utan",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-orang-utan",
+      "kind": "fact",
+      "revision": "a28caf4ac4c0aa10c0f871f157aa5da9e5f2ff5a5cc683afecb61d1d6342d055",
+      "sources": [
+        {
+          "claim": "Nester in Bäumen und Verwendung von Zweigen und Blättern als Wetterschutz",
+          "locator": "https://animals.sandiegozoo.org/animals/orangutan?qt-animals_page_content_tabs=0",
+          "title": "Orangutan | San Diego Zoo Animals & Plants"
+        }
+      ],
+      "version": "204c4e621a28ebc159e95e6e8142aa39c83bcdded1ab0ff96f5e697cbeb50c95"
+    },
+    "player": {
+      "id": "pz-orang-utan",
+      "revision": "a28caf4ac4c0aa10c0f871f157aa5da9e5f2ff5a5cc683afecb61d1d6342d055",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-orang-utan.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Orang-Utan baut sich sein Bett meistens jeden Abend neu. Hoch oben in den Bäumen, wo der Menschenaffe einen großen Teil seines Lebens verbringt, legt er dafür ein Nest an. Auch bei Regen weiß er sich zu helfen. Manchmal zieht er sich große Blätter wie einen Poncho über den Körper.",
+        "variables": []
+      },
+      "version": "204c4e621a28ebc159e95e6e8142aa39c83bcdded1ab0ff96f5e697cbeb50c95"
+    }
+  },
+  "mode": "color",
+  "name": "Orang-Utan",
+  "reveal": {
+    "asset": {
+      "bytes": 1302449,
+      "file": "game/art/content/pz-orang-utan.png",
+      "sha256": "1a7261b1a4d1043390521efef2bd675f15820671a3437e0127ca9bfceed1f07e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 14845,
+            "file": "game/art/catalog/pz-orang-utan-ui100.png",
+            "sha256": "82447e27d2f109ca5a0bd2c0c1ab259658c331783da10974b08dc754c491c9fa"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 21648,
+            "file": "game/art/catalog/pz-orang-utan-ui125.png",
+            "sha256": "ecc44952fc54ee7c63760c53e25f7f82b9020307cfe2dd8891c84d858bbd0687"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-orang-utan",
+  "visible": true
+}

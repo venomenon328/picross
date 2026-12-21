@@ -24,7 +24,7 @@ MAIN, INPUT, WORK, HEAD, MERGE, REQUEST, TAG = (c*40 for c in 'abcdef1')
 
 def observation():
     repo = dict(full_name=REPO, id=reader.REPOSITORIES[REPO], default_branch='main')
-    plan = '.ci/package.json'
+    plan = reader.plan_path(REPO, reader.product_branch(JOB))
     registries = {'game/data/registry.json'}
     background = f'content/puzzles/{JOB}.json'
     definition = f'game/data/content/{JOB}.json'
@@ -494,6 +494,49 @@ class ContinuationTests(unittest.TestCase):
     def verify(self, archive, artifact, **kwargs):
         return reader.verify_continuation(archive, artifact, kwargs.pop('run', self.run), tools=MAIN,
                                           reader_blob=self.blob, now=self.now, **kwargs)
+
+    def test_reader_in_isolation_and_bound_legacy_originals(self):
+        import subprocess
+        import sys
+        from tools import ci_production_plan as plans
+        from tools.production_remote_steps import package
+        self.assertEqual(reader.OLD_GENERATORS, plans.OLD_GENERATORS)
+        archive, artifact = self.bundle()
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / reader.READER_FILE).write_bytes(self.code)
+            program = """import json, sys
+sys.path.insert(0, '.')
+from production_remote_reader import plan_path, verify_continuation
+from pathlib import Path
+assert plan_path('FoRk/Picross', 'feat/Ä') == '.ci/plans/231f704abb2a6a21c580bd0d1725f1a501d9b79598d2cf384721829e57b868cf.json'
+archive, artifact, run, tools, blob = json.load(sys.stdin)
+assert verify_continuation(Path(archive), artifact, run, tools=tools, reader_blob=blob)['result']['ci']['status'] == 'checks-passed'
+"""
+            subprocess.run([sys.executable, '-I', '-S', '-c', program], cwd=root, check=True,
+                           input=reader.canonical([str(archive), artifact, self.run, MAIN, self.blob]).encode())
+        self.assertFalse(root.exists())
+        data, req = observation()
+        row, = [r for r in data['product_diff']['files'] if r['filename'].startswith('.ci/')]
+        row.update(filename='.ci/package.json', status='modified')
+        with self.assertRaisesRegex(ValueError, 'product diff'):
+            reader.binding(data)
+
+        def original(commit, name, raw):
+            return dict(type='file', path=name, encoding='base64', content=b64encode(raw).decode(),
+                        sha=reader.blob_id(raw), size=len(raw),
+                        url=f'https://api.github.com/repos/{REPO}/contents/{name}?ref={commit}')
+        old = b'historical generator'
+        raw = (reader.canonical(package(req)) + '\n').encode()
+        data['legacy_plan'] = dict(generator=original(MAIN, 'tools/ci_production_plan.py', old),
+                                   plan=original(HEAD, row['filename'], raw))
+        with self.assertRaisesRegex(ValueError, 'Unverified historical'):
+            reader.binding(data)
+        with patch.object(reader, 'OLD_GENERATORS', {reader.blob_id(old)}):
+            reader.binding(data)
+            data['legacy_plan']['plan'] = original(HEAD, row['filename'], raw + b' ')
+            with self.assertRaisesRegex(ValueError, 'historical plan bytes'):
+                reader.binding(data)
 
     def test_verified_ci_zip_and_fresh_binding(self):
         archive, artifact = self.bundle()

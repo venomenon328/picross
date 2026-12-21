@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-Bildgenerierung im Auftrag von venomenon328)
+changes: Keine Bildbearbeitung; unveränderte generierte PNG-Originalbytes.
+source: OpenAI ImageGen, native Generierung eines Einzelbilds im Auftrag Jalebi.
+usage_basis: Für die beauftragte Picross-Produktion nativ erzeugtes Bild; keine externen Bildvorlagen oder Fremdassets verwendet.

@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-BESTAND-20261219",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "Gesamten Planungsbericht und Manifest mit Oryx und den aktualisierten Motivbindungen prüfen. Die Sichtprüfung umfasst auch die vier Rätsel aus PR #1297.",
+  "omitted": "Nur Beurteilungen geändert. Keine Änderungen an Spiel, Generator oder Schreibdienst. Die redaktionelle Bildprüfung erfolgt einmalig außerhalb der CI.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

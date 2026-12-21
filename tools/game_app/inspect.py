@@ -30,6 +30,10 @@ def verify_audit(build, audit, inputs, report):
             toolchain.sha256_file(build / 'input-audit.json') == report['export_audit_sha256'],
             'Unbound regular Windows export audit')
     staged = build / 'work/player'
+    from tools import i18n_info
+    info = i18n_info.verify(staged / 'picross-p1.pck', i18n_info.project(Path(__file__).resolve().parents[2]))
+    require(audit.get('motif_info') == info and info.keys() <= set(audit['exported_resources']),
+            'Unbound motif info in export audit')
     actual = {path.relative_to(staged).as_posix(): binding(path)
               for path in staged.rglob('*') if path.is_file()}
     expected = {row['file']: {'bytes': row['bytes'], 'sha256': row['sha256']} for row in audit['player_files']}
@@ -167,7 +171,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--expected-commit', required=True)
     parser.add_argument('--compare-build', action='store_true')
-    parser.add_argument('--version', default='0.1.1')
+    parser.add_argument('--version', default=PG.build_version(1))
     args = parser.parse_args()
     verify(args.build.resolve(), args.output.resolve(), args.expected_commit, compare_build=args.compare_build,
            version=args.version, app=PG)

@@ -13,7 +13,9 @@ def from_source(source, commit, identifier):
     checked = puzzle_catalog.delivery(read,identifier,catalog,row)
     entry = checked["entry"].copy()
     mode = entry.pop("mode")
-    return {"entry":entry,"mode":mode,"metadata":checked["metadata"],"runtime":row,
+    info = checked["record"].get("info")
+    editorial = dict(info_context=info["internal"]["context"], info_digest=digest(info)) if info else {}
+    return {**editorial, "entry":entry,"mode":mode,"metadata":checked["metadata"],"runtime":row,
             "difficulty_sha256":digest(checked["record"]["difficulty"]),"files":checked["files"]}
 
 

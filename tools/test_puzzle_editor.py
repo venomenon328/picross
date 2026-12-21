@@ -2,6 +2,7 @@
 import http.client
 import json
 import socket
+import subprocess
 from pathlib import Path
 import tempfile
 import time
@@ -17,6 +18,12 @@ def fixture(root):
     write_json(root/"content/categories.json", {"format": "picross-categories-v1", "categories": []})
     write_json(root/"game/data/registry.json", {"format": "picross-runtime-registry-v9", "categories": [], "entries": []})
     return root
+
+
+class EditorUIRegression(unittest.TestCase):
+    def test_maintenance_handlers(self):
+        subprocess.run(["node", str(Path(__file__).with_name("check_editor_discard.cjs"))],
+                       check=True, timeout=30)
 
 
 class EditorHTTPTests(unittest.TestCase):
@@ -42,6 +49,853 @@ class EditorHTTPTests(unittest.TestCase):
         response = conn.getresponse(); raw = response.read(); status = response.status
         all_headers = dict(response.getheaders()); conn.close()
         return status, raw, all_headers
+
+    def translation(self, action, status=200, **body):
+        code, raw, _ = self.call(API+"translations/"+action, body)
+        self.assertEqual(code, status, raw)
+        return json.loads(raw)
+
+    def translation_sources(self):
+        from tools import i18n_sources as src
+
+        words = {key: "Test" for key in src.CONTEXT}
+        for key, names in src.VARIABLES.items():
+            value = "Nr. " + " ".join("{" + name + "}" for name in names)
+            words[key] = dict(one=value, other=value) if key in src.SELECTORS else value
+        titles = {role: role for role in src.ART}
+        language = {key: "Wahl" for key in src.LANGUAGE_METADATA}
+        language["language.accessible"] = "Auswahl {name}"
+        choice = self.root/src.LANGUAGE
+        choice.parent.mkdir(parents=True)
+        choice.write_text("const DE = " + json.dumps(language))
+        (self.root/src.ACCOUNT).parent.mkdir(exist_ok=True)
+        (self.root/src.PLAY).write_bytes((Path(__file__).resolve().parents[1]/src.PLAY).read_bytes())
+        (self.root/src.ACCOUNT).write_bytes((Path(__file__).resolve().parents[1]/src.ACCOUNT).read_bytes())
+        (self.root/src.SETTINGS).write_bytes((Path(__file__).resolve().parents[1]/src.SETTINGS).read_bytes())
+        (self.root/src.HELP).write_bytes((Path(__file__).resolve().parents[1]/src.HELP).read_bytes())
+        (self.root/src.CATALOG).write_text(f"const DE = {json.dumps(words)}\n"
+                                          f"const FILTER_KEYS = {json.dumps(src.FILTERS)}")
+        (self.root/src.TITLES).write_text("const TITLES = " + json.dumps(titles))
+        assets = [dict(file=file, title=role) for role, file in src.ART.items()]
+        write_json(self.root/src.MANIFEST, dict(format="picross-view-title-art-v1", assets=assets))
+        return language, choice
+
+    def test_private_intake_binding_interruption_and_replay(self):
+        from unittest.mock import patch
+        from uuid import uuid4
+        from tools import i18n_model as model
+        from tools.puzzle_production import motif_transfer as wire
+        pid = "pz-current"
+        row = wire.source_row(pid, "name", "Wolkenwal")
+        key = row["key"]
+        public = self.root/"content/i18n/en.json"
+        public.parent.mkdir()
+        target = model.translation(row, "Sky whale", "manual", reviewed=True, **wire.POLICY)
+        public.write_bytes(model.encode([target], **wire.POLICY))
+        field = dict(de=row["text"], version=model.version(row), text="Cloud whale", origin="manual", base="unknown")
+        doc = dict(format=wire.FORMAT, transfer=str(uuid4()), id=pid, fields={key:field})
+        raw = json.dumps(wire.seal(doc))
+        svc = self.service.translations
+        with patch("tools.i18n_sources.extract", return_value=[row]):
+            request = dict(id=pid, revision=self.translation("open", locale="en")["revision"], raw=raw)
+            for bad in (raw.replace("Cloud", "X"), raw + " "*wire.LIMIT, raw.replace("{", '{"id":"x",', 1),
+                        json.dumps(wire.seal(dict(doc, path="x"))), json.dumps(wire.seal(dict(doc, id="pz-other"))),
+                        json.dumps(wire.seal(dict(doc, fields={key:dict(field, version=None)})))):
+                self.translation("intake", 409, **dict(request, raw=bad))
+            self.translation("intake", 409, **dict(request, id="pz-other"))
+            for base in (None, target):
+                packet = wire.seal(dict(doc, fields={key:dict(field, base=base)}))
+                self.assertEqual(wire.packet(model._bytes(packet)), packet)
+            preview = self.translation("intake", **request)
+            self.assertTrue(preview["comparison"][key]["protected"])
+            choices = {key:dict(confirm=True, compare=False)}
+            request.update(preview=preview["preview"], choices=choices)
+            self.translation("receive", 409, **request)
+            choices[key]["compare"] = True
+            with patch.object(svc, "save", side_effect=OSError("before")):
+                self.translation("receive", 409, **request)
+            svc.reset()
+            opened = self.translation("open", locale="en")
+            self.assertFalse(opened["private"])
+            retry = dict(id=pid, revision=opened["revision"], raw=raw)
+            preview = self.translation("intake", **retry)
+            self.assertTrue(preview["retry"])
+            with patch("tools.puzzle_editor.intake.finish", side_effect=OSError("after")):
+                self.translation("receive", 409, preview=preview["preview"], choices=choices, **retry)
+            svc.reset()
+            with patch.object(svc, "save", side_effect=AssertionError):
+                for _ in range(2):
+                    self.assertEqual(self.translation("intake", **retry)["received"], wire.seal(doc)["digest"])
+            result = self.translation("open", locale="en")
+            self.assertTrue(result["private"])
+            self.assertTrue(result["rows"][key]["status"]["unchecked"])
+            self.assertEqual(result["rows"][key]["target"]["text"], "Cloud whale")
+            self.assertEqual(result["public"][key], target)
+
+    def test_empty_french_overview_and_reviewed_subset(self):
+        from tools import i18n_model as model
+        from tools.puzzle_editor import language_management as management
+        self.translation_sources()
+        policy = dict(locale="fr-FR", forms=["one", "other"])
+        path = self.root/"content/i18n/fr-FR.json"
+        path.parent.mkdir()
+        original = model.encode([], **policy)
+        path.write_bytes(original)
+        self.assertEqual(self.translation("list")["locales"], ["fr-FR"])
+        initial, = self.translation("overview")["languages"]
+        self.assertFalse(initial["installed"] or initial["translated"] or initial["private"])
+        data = self.translation("open", locale="fr-FR")
+        for key, text, review in [("ui.settings.language.label", "Langue", True),
+                                  ("ui.settings.language.retry", "Réessayer", False)]:
+            view = self.translation("direct", locale="fr-FR", revision=data["revision"], key=key, text=text)
+            data = self.translation("apply", job=view["job"], preview=view["preview"],
+                                    choices={key: dict(confirm=False, review=review)})
+        row, = self.translation("overview")["languages"]
+        self.assertEqual((row["translated"], row["text_ready"], row["unchecked"]), (2, 1, 1))
+        self.translation("implementation", 409, locale="fr-FR", revision=data["revision"])
+        svc = self.service.translations
+        draft = svc.open(svc.settings.directory/"catalog-translations", "fr-FR")
+        report, files = management.candidate(self.root, draft)
+        self.assertEqual(report["ready"], 1)
+        self.assertEqual(json.loads(files["game/data/extra-languages.json"]), ["fr-FR"])
+        self.assertEqual(json.loads(files["game/data/i18n-language-fr-FR.json"])["overrides"],
+                         {"language.label": "Langue"})
+        self.assertEqual(len(model.decode(files["content/i18n/fr-FR.json"], **policy)), 1)
+        self.assertEqual(path.read_bytes(), original)
+        path.write_bytes(files["content/i18n/fr-FR.json"])
+        with self.assertRaises(ValueError):
+            management.candidate(self.root, draft)
+
+    def test_selection_only_release_and_source_versions(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model, i18n_preview
+        from tools.puzzle_editor import language_release as release, translations
+        from tools.puzzle_production.motif_transfer import POLICY, source_row
+        name, info = [source_row("pz-current", kind, value) for kind, value in
+                      (("name", "Wolkenwal"), ("info", "Ein Absatz."))]
+        rows = [name, info]
+        retired = source_row("pz-retired", "name", "Alt")
+
+        def reviewed(row, text):
+            return model.translation(row, text, "manual", reviewed=True, **POLICY)
+
+        old = [reviewed(name, "Sky whale"), reviewed(info, "A paragraph."), reviewed(retired, "Old")]
+        private = [reviewed(name, "Cloud whale"), reviewed(info, "Keep private.")]
+        public = self.root/translations.ENGLISH
+        public.parent.mkdir()
+        public.write_bytes(model.encode(old, **POLICY))
+        formatted = (json.dumps(json.loads(public.read_bytes()), ensure_ascii=False, sort_keys=True, indent=2)
+                     + "\n").encode()
+        public.write_bytes(formatted)
+        stock = translations.Language(model.encode(rows, locale="de"), model.encode(private, **POLICY),
+                                      "en", POLICY["forms"], True, public.read_bytes(), "revision")
+        (self.root/release.NAMES).write_bytes(i18n_preview._project(rows, old, scope="names", **POLICY)[0])
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            _, files = release.candidate(self.root, stock, [name["key"]])
+            self.assertEqual(set(files), {translations.ENGLISH, release.NAMES})
+            self.assertEqual(model.decode(files[translations.ENGLISH], **POLICY), [private[0], *old[1:]])
+            def selected(row):
+                return json.dumps(row, ensure_ascii=False, sort_keys=True, indent=2).replace("\n", "\n    ").encode()
+            self.assertEqual(files[translations.ENGLISH], formatted.replace(selected(old[0]), selected(private[0])))
+            rows[0] = dict(name, text="Abendwal")
+            with self.assertRaises(ValueError):
+                release.candidate(self.root, stock, [name["key"]])
+            states, _ = model.evaluate(rows, private, **POLICY)
+            self.assertTrue(states[name["key"]]["stale"])
+            self.assertTrue(states[info["key"]]["ready"])
+            rows[:] = [name, dict(info, text=None)]
+            states, _ = model.evaluate(rows, private, **POLICY)
+            self.assertTrue(states[info["key"]]["missing_source"])
+            self.assertTrue(states[name["key"]]["ready"])
+            rows[1] = dict(info, text="Anderer Absatz.")
+            self.assertTrue(model.evaluate(rows, private, **POLICY)[0][info["key"]]["stale"])
+            rows[1] = info
+            self.assertTrue(model.evaluate(rows, private, **POLICY)[0][info["key"]]["ready"])
+
+    def test_exact_waves_protected_review_and_one_private_write(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model
+        from tools.puzzle_editor import translation_batch as batch, translations
+
+        policy = dict(locale="en", forms=["one", "other"])
+        rows = [model.ui(f"ui.test.key{i:02}", "Text", "Label") for i in range(18)]
+        keys = [r["key"] for r in rows[:-1]]
+        public = self.root/"content/i18n/en.json"
+        public.parent.mkdir()
+        original = [model.translation(r, "Private", "manual", reviewed=True, **policy)
+                    for r in (rows[0], rows[-1], model.ui("ui.test.old", "Alt", "Label"))]
+        public.write_bytes(model.encode(original, **policy))
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            opened = self.translation("open", locale="en")
+            plan = dict(locale="en", revision=opened["revision"], keys=keys[::-1], size=1,
+                        include_reviewed=True, glossary=None)
+            self.translation("plan", 409, **dict(plan, include_reviewed=False))
+            service = self.service.translations
+            for foreign in (False, True):
+                if foreign:
+                    other = self.translation("plan", **dict(plan, keys=keys[:1]))["batch"]
+                before = dict(service.batches)
+                # Discard the response. Only the handle sent by this tab is known.
+                handle = "a" * 32
+                self.translation("plan", batch=handle, **dict(plan, keys=keys[:16]))
+                self.assertEqual(batch.active(service.batches), 16)
+                self.translation("plan", 409, batch=handle, **plan)
+                self.translation("cancel", id=handle)
+                self.assertEqual(self.translation("open", locale="en"), opened)
+                self.assertEqual(service.batches, before)
+                self.assertFalse(service.transfers)
+                if foreign:
+                    self.translation("wave", batch=other)
+                    self.translation("cancel", id=other)
+            first = self.translation("plan", **plan)
+            self.assertEqual(len(first["prompts"]), 16)
+            self.assertEqual([k for i in first["order"] for k in first["groups"][i]], keys)
+            self.translation("plan", 409, **plan)
+            token = first["batch"]
+            self.translation("finish", 409, batch=token, answers={})
+            answers = {}
+
+            def process(wave):
+                for job, prompt in reversed(list(wave["prompts"].items())):
+                    self.assertNotIn("Private", prompt)
+                    reply = json.loads(prompt)["reply"]
+                    entry, = reply["entries"]
+                    key = entry["key"]
+                    entry["text"] = "Example"
+                    args = dict(batch=token, job=job, raw=json.dumps(reply))
+                    if key == keys[0]:
+                        self.translation("stage", 409, **dict(args, raw=json.dumps(dict(reply, locale="ja"))))
+                        with patch.object(batch, "POOL", 1):
+                            self.translation("stage", 409, **args)
+                    view = self.translation("stage", **args)
+                    if key == keys[0]:
+                        self.assertTrue(view["changes"][key]["protected"])
+                        self.translation("stage", 409, **args)
+                    choice = None if key == keys[1] else dict(confirm=False, review=True)
+                    answers[job] = dict(preview=view["preview"], choices={key: choice})
+
+            process(first)
+            process(self.translation("wave", batch=token))
+            with patch.object(translations, "write_atomic", wraps=translations.write_atomic) as writer:
+                self.translation("finish", 409, batch=token, answers=answers)
+                writer.assert_not_called()
+                first_id = first["order"][0]
+                answers[first_id]["choices"][keys[0]]["confirm"] = True
+                saved = self.translation("finish", batch=token, answers=answers)
+                writer.assert_called_once()
+            self.assertTrue(saved["private"])
+            self.assertEqual(saved, self.translation("open", locale="en"))
+            self.assertIsNone(saved["rows"][keys[1]]["target"])
+            self.assertEqual(saved["rows"][rows[-1]["key"]]["target"], original[1])
+            self.assertEqual(saved["retired"], original[2:])
+            self.assertEqual(public.read_bytes(), model.encode(original, **policy))
+            self.assertFalse(self.service.translations.batches)
+
+    def test_chunk_binding_reissue_and_identical_private_copy(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model
+        from tools.puzzle_editor import translations
+        from hashlib import sha256
+
+        rows = [model.ui("ui.test." + k, k, "Label") for k in ("a", "b")]
+        public = self.root/"content/i18n/en.json"
+        public.parent.mkdir()
+        policy = dict(locale="en", forms=["one", "other"])
+        public.write_bytes(model.encode([], **policy))
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            rev = self.translation("open", locale="en")["revision"]
+            raw = json.dumps(dict(locale="en", revision=rev, keys=[r["key"] for r in rows],
+                                  size=2, include_reviewed=False, glossary=None, batch="b" * 32))
+            start = dict(action="plan", batch="b" * 32, bytes=len(raw), sha256=sha256(raw.encode()).hexdigest())
+            upload = json.loads(self.call(API+"translations/begin", start)[1])["upload"]
+            self.translation("chunk", upload=upload, index=0, text=raw[:20])
+            self.translation("cancel", id=start["batch"])
+            self.assertFalse(self.service.translations.transfers)
+            for complete in (False, True):
+                upload = json.loads(self.call(API+"translations/begin", start)[1])["upload"]
+                self.translation("chunk", upload=upload, index=0, text=raw[:20])
+                self.translation("chunk", 409, upload=upload, index=0, text=raw[:20])
+                if complete:
+                    self.translation("chunk", upload=upload, index=1, text=raw[20:])
+                    plan = self.translation("complete", upload=upload)
+                else:
+                    self.translation("complete", 409, upload=upload)
+            job, = plan["groups"]
+            split = self.translation("split", batch=plan["batch"], job=job)
+            self.assertEqual(len(split["prompts"]), 2)
+            self.assertNotIn(job, split["groups"])
+            self.translation("stage", 409, batch=plan["batch"], job=job, raw="{}")
+            saved = self.translation("create", **policy)
+            self.assertNotEqual(saved["revision"], rev)
+            with patch.object(translations, "write_atomic") as writer:
+                self.translation("wave", 409, batch=plan["batch"])
+                writer.assert_not_called()
+
+    def test_language_source_and_old_draft(self):
+        from tools import i18n_sources as src, i18n_model as model
+
+        language, choice = self.translation_sources()
+        policy = dict(locale="en", forms=["one", "other"])
+        area = "ui.settings.language"
+        old = [r for r in src.extract(self.root)
+               if not r["key"].startswith((area + ".", "ui.help.", "ui.play.", "ui.options.web.")) and r["key"] not in {"ui.catalog.best", "ui.catalog.page"}]
+        old.append(model.ui("ui.catalog.retired", "Alt", "Old"))
+        saved = [model.translation(r, r["text"], "manual", reviewed=True,
+                                   illustrated=r["kind"] == "title", **policy) for r in old]
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        write_json(draft, dict(format="picross-pe-catalog-titles-v1", forms=policy["forms"],
+                               target=json.loads(model.encode(saved, **policy))))
+        before = draft.read_bytes()
+        opened = self.translation("open", locale="en")
+        self.assertEqual(draft.read_bytes(), before)
+        for missing in ("ui.catalog.best", "ui.catalog.page", "ui.help.basics.tab", "ui.play.sheet", "ui.options.web.progress"):
+            self.assertTrue(opened["rows"][missing]["status"]["missing"])
+        select = dict(locale="en", revision=opened["revision"])
+        group = self.translation("group", **select, filters=dict(area=area, missing=True), index=0, glossary=None)
+        self.assertEqual([r["key"] for r in json.loads(group["prompt"])["german"]],
+                         sorted("ui.settings." + key for key in language))
+        web = self.translation("group", **select, filters=dict(area="ui.options.web", missing=True, size=100),
+                               index=0, glossary=None)
+        self.assertEqual({row["key"] for row in json.loads(web["prompt"])["german"]},
+                         {key for key in opened["rows"] if key.startswith("ui.options.web.")})
+        key = area + ".label"
+        view = self.translation("direct", **select, key=key, text="Language")
+        choices = {key: dict(review=True, confirm=False)}
+        result = self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        self.assertEqual(result["retired"], saved[-1:])
+        self.assertEqual([result["rows"][r["key"]]["target"] for r in saved[:-1]], saved[:-1])
+        before = draft.read_bytes()
+        view = self.translation("direct", locale="en", revision=result["revision"],
+                                key="ui.catalog.sheet", text="Page {number}")
+        language["language.label"] = "Wählen"
+        choice.write_text("const DE = " + json.dumps(language, ensure_ascii=False), encoding="utf-8")
+        conflict = self.translation("apply", 409, job=view["job"], preview=view["preview"],
+                                    choices={"ui.catalog.sheet": dict(review=True, confirm=True)})
+        self.assertIn("Bestand oder Entwurf geändert", conflict["error"])
+        rows = self.translation("open", locale="en")["rows"]
+        self.assertEqual([k for k, row in rows.items() if row["status"]["stale"]], [key])
+        self.assertEqual(rows[key]["target"], result["rows"][key]["target"])
+        choice.unlink()
+        self.assertIn(src.LANGUAGE, self.translation("open", 409, locale="en")["error"])
+        self.assertEqual(draft.read_bytes(), before)
+
+    def test_published_english_starts_private_editing_without_overwriting_drafts(self):
+        from tools import i18n_model as model, i18n_sources as src
+
+        self.translation_sources()
+        key = "ui.help.basics.tab"
+        row = next(r for r in src.extract(self.root) if r["key"] == key)
+        policy = dict(locale="en", forms=["one", "other"])
+        path = self.root/"content/i18n/en.json"
+        path.parent.mkdir()
+        target = model.translation(row, "First", "manual", reviewed=True, **policy)
+        path.write_bytes(model.encode([target], **policy))
+        self.assertEqual(self.translation("list")["locales"], ["en"])
+        us = dict(policy, locale="en-US")
+        american = model.translation(row, "US text", "manual", reviewed=True, **us)
+        path.with_name("en-US.json").write_bytes(model.encode([american], **us))
+        self.assertEqual(self.translation("list")["locales"], ["en", "en-US"])
+        self.assertEqual(self.translation("open", locale="en-US")["rows"][key]["target"], american)
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        opened = self.translation("open", locale="en")
+        self.assertFalse(draft.exists())
+        self.assertEqual(opened["rows"][key]["target"], target)
+        view = self.translation("direct", locale="en", revision=opened["revision"], key=key, text="Local")
+        apply = dict(job=view["job"], preview=view["preview"], choices={key: dict(review=True, confirm=True)})
+        path.write_bytes(model.encode([], **policy))
+        self.translation("apply", 409, **apply)
+        self.assertFalse(draft.exists())
+        path.write_bytes(model.encode([target], **policy))
+        self.translation("apply", **apply)
+        self.assertEqual(path.read_bytes(), model.encode([target], **policy))
+        self.assertEqual(self.translation("open", locale="en")["rows"][key]["target"]["text"], "Local")
+
+    def copy_english(self):
+        from tools import i18n_sources as src
+
+        root = Path(__file__).resolve().parents[1]
+        public = "content/i18n/en.json"
+        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.ACCOUNT, src.PLAY, src.TITLES, src.MANIFEST, "content/categories.json", public):
+            (self.root/name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root/name).write_bytes((root/name).read_bytes())
+        write_json(self.root/"game/data/registry.json", dict(format="picross-runtime-registry-v9",
+                   entries=[], categories=json.loads((self.root/"content/categories.json").read_bytes())["categories"]))
+        folder = Path(src.MANIFEST).parent
+        for path in [root/folder/"manifest-en.json", *(root/folder).glob("*.png")]:
+            (self.root/folder/path.name).write_bytes(path.read_bytes())
+        return public
+
+    def test_private_creation_uses_saved_revision_for_first_web_edit(self):
+        public = self.root/self.copy_english()
+        baseline = public.read_bytes()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        self.assertEqual(opened["revision"], self.translation("open", locale="en")["revision"])
+        self.translation("direct", locale="en", revision=opened["revision"],
+                         key="ui.options.web.guide", text="Quick guide")
+        self.assertEqual(public.read_bytes(), baseline)
+
+    def test_title_file_and_private_manual_and_ai_edits(self):
+        public = self.root/self.copy_english()
+        baseline = public.read_bytes()
+        opened = self.translation("open", locale="en")
+        key = "ui.title.help"
+        before = opened["rows"][key]
+        self.assertTrue(before["status"]["ready"])
+        path = self.root/"game/art/drawing/view_titles/help-en.png"
+        data = path.read_bytes()
+        path.write_bytes(b"")
+        bad = self.translation("open", locale="en")["rows"][key]["status"]
+        self.assertEqual((bad["image"], bad["artwork"]["file"], bad["ready"]), ("current", "invalid", False))
+        path.write_bytes(data)
+        for action, text in (("direct", "Guide"), ("group", "Instructions")):
+            binding = dict(locale="en", revision=opened["revision"])
+            if action == "direct":
+                view = self.translation(action, **binding, key=key, text=text)
+            else:
+                job = self.translation(action, **binding, filters=dict(area="ui.title", include_reviewed=True),
+                                       index=0, glossary=None)
+                reply = json.loads(job["prompt"])["reply"]
+                for entry in reply["entries"]:
+                    entry["text"] = text
+                view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+            status = view["changes"][key]["resulting_status"]
+            self.assertEqual((status["image"], status["artwork"]["matches"]), ("stale", False))
+            choices = dict.fromkeys(view["changes"])
+            choices[key] = dict(review=True, confirm=True)
+            self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+            opened = self.translation("open", locale="en")
+            row = opened["rows"][key]
+            self.assertEqual(row["target"]["image"], before["target"]["image"])
+            self.assertEqual(row["target"]["text"], text)
+            self.assertTrue(row["status"]["text_ready"])
+            self.assertFalse(row["status"]["ready"])
+            self.assertEqual(row["status"]["image"], "stale")
+        self.assertEqual(public.read_bytes(), baseline)
+
+    def test_real_english_baseline_and_private_help_only_draft(self):
+        public = self.copy_english()
+        baseline = (self.root/public).read_bytes()
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        opened = self.translation("open", locale="en")["rows"]
+        self.assertFalse(draft.exists())
+        for key, row in opened.items():
+            if row["de"]["kind"] != "title":
+                self.assertTrue(row["status"]["text_ready"], key)
+        old = json.loads(baseline)
+        old["entries"] = [r for r in old["entries"] if r["key"].startswith("ui.help.")]
+        write_json(draft, dict(format="picross-pe-catalog-titles-v1", forms=["one", "other"], target=old))
+        original = draft.read_bytes()
+        reopened = self.translation("open", locale="en")["rows"]
+        for key, row in reopened.items():
+            if key.startswith("ui.help."):
+                self.assertEqual(row["target"], opened[key]["target"])
+            else:
+                self.assertTrue(row["status"]["missing"], key)
+        self.assertEqual(draft.read_bytes(), original)
+        self.assertEqual((self.root/public).read_bytes(), baseline)
+
+    def test_account_area_keeps_reviewed_private_edits_and_rejects_bad_placeholders(self):
+        self.translation_sources()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        key = "ui.account.local.open"
+        manual = "Open {name} locally"
+        view = self.translation("direct", locale="en", revision=opened["revision"], key=key, text=manual)
+        saved = self.translation("apply", job=view["job"], preview=view["preview"],
+                                 choices={key: dict(review=True, confirm=False)})
+        binding = dict(locale="en", revision=saved["revision"])
+        filters = dict(area="ui.account", include_reviewed=True, size=100)
+        job = self.translation("group", **binding, filters=filters, index=0, glossary=None)
+        prompt = json.loads(job["prompt"])
+        self.assertNotIn(manual, job["prompt"])
+        reply = prompt["reply"]
+        for entry in reply["entries"]:
+            self.assertTrue(entry["key"].startswith("ui.account."))
+            entry["text"] = saved["rows"][entry["key"]]["de"]["text"]
+        local = next(row for row in reply["entries"] if row["key"] == key)
+        local["text"] = "Open {user}"
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+        local["text"] = "Load {name}"
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        self.assertTrue(view["changes"][key]["protected"])
+        choices = dict.fromkeys(view["changes"])
+        other = "ui.account.login"
+        choices[other] = dict(review=True, confirm=False)
+        self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        rows = self.translation("open", locale="en")["rows"]
+        self.assertEqual(rows[key], saved["rows"][key])
+        self.assertEqual(rows[other]["target"]["origin"], "ai")
+        self.assertTrue(rows[other]["status"]["text_ready"])
+
+    def test_play_and_settings_area_edits_and_plural_exchange(self):
+        self.translation_sources()
+        self.translation("create", locale="en", forms=["one", "other"])
+        for area, key in (("ui.options", "ui.options.display.countdown"), ("ui.play", "ui.play.check.marked")):
+            with self.subTest(area=area):
+                self.exercise_plural_area(area, key)
+
+    def exercise_plural_area(self, area, key):
+        opened = self.translation("open", locale="en")
+        binding = dict(locale="en", revision=opened["revision"])
+        job = self.translation("group", **binding, filters=dict(area=area, size=100),
+                               index=0, glossary=None)
+        reply = json.loads(job["prompt"])["reply"]
+        self.assertEqual({row["key"] for row in reply["entries"]},
+                         {k for k in opened["rows"] if k.startswith(area + ".")})
+        for row in reply["entries"]:
+            row["text"] = opened["rows"][row["key"]]["de"]["text"]
+        count = next(row for row in reply["entries"] if row["key"] == key)
+        count["text"] = {"one": "{count} second"}
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+        count["text"]["other"] = "{count} seconds"
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        choices = dict.fromkeys(view["changes"])
+        choices[key] = dict(review=True, confirm=False)
+        result = self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        self.assertEqual(result["rows"][key]["target"]["origin"], "ai")
+        manual = dict(one="Only {count} second", other="Only {count} seconds")
+        view = self.translation("direct", locale="en", revision=result["revision"], key=key, text=manual)
+        self.translation("apply", job=view["job"], preview=view["preview"], choices={key: choices[key]})
+        saved = self.translation("open", locale="en")["rows"][key]
+        self.assertEqual(saved["target"]["origin"], "manual")
+        self.assertEqual(saved["target"]["text"], manual)
+        self.assertTrue(saved["status"]["text_ready"])
+
+    def test_help_exchange_and_source_conflict(self):
+        from tools import i18n_sources as src
+
+        self.translation_sources()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        before = draft.read_bytes()
+        binding = dict(locale="en", revision=opened["revision"])
+        job = self.translation("group", **binding, filters=dict(area="ui.help", size=100, missing=True),
+                               index=0, glossary=None)
+        prompt = json.loads(job["prompt"])
+        self.assertEqual(len(prompt["german"]), 95)
+        expected = {r["key"]: r["text"] for r in src.extract(self.root) if r["key"].startswith("ui.help.")}
+        self.assertEqual({r["key"]: r["text"] for r in prompt["german"]}, expected)
+        self.assertCountEqual([r["key"] for r in prompt["reply"]["entries"]], expected.keys())
+        self.assertTrue(all(r["key"].startswith("ui.help.") and "location" not in r for r in prompt["german"]))
+        reply = prompt["reply"]
+        for row in reply["entries"]:
+            row["text"] = "Example"
+        row["text"] = "{bad}"
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+        self.assertEqual(draft.read_bytes(), before)
+        row["text"] = "Corrected"
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        tabs = [entry for entry in reply["entries"] if entry["key"].endswith(".tab")]
+        self.assertEqual(len(tabs), 4)
+        for tab in tabs:
+            key = tab["key"]
+            for invalid in ("How to\nplay", "How to\tplay"):
+                with self.subTest(key=key, text=invalid):
+                    direct = self.translation("direct", 409, **binding, key=key, text=invalid)
+                    original_text = tab["text"]
+                    tab["text"] = invalid
+                    group = self.translation("reply", 409, job=job["job"], raw=json.dumps(reply))
+                    tab["text"] = original_text
+                    revised = self.translation("revise", 409, job=view["job"], preview=view["preview"],
+                                               edits={key: invalid})
+                    for error in (direct, group, revised):
+                        self.assertIn(key, error["error"])
+                    self.assertEqual(draft.read_bytes(), before)
+        choices = dict.fromkeys(view["changes"])
+        choices[row["key"]] = dict(review=True, confirm=False)
+        path = self.root/src.HELP
+        original = path.read_bytes()
+        path.write_bytes(original.replace(b'Spielprinzip', b'Prinzip', 1))
+        self.translation("apply", 409, job=view["job"], preview=view["preview"], choices=choices)
+        self.assertEqual(draft.read_bytes(), before)
+        current = self.translation("open", locale="en")
+        key = "ui.help.basics.tab"
+        manual = self.translation("direct", locale="en", revision=current["revision"], key=key, text="Basics")
+        self.translation("apply", job=manual["job"], preview=manual["preview"],
+                         choices={key: dict(review=True, confirm=False)})
+        path.write_bytes(original)
+        stale = self.translation("open", locale="en")
+        self.assertTrue(stale["rows"][key]["status"]["stale"])
+        edit = self.translation("direct", locale="en", revision=stale["revision"], key=key, text="Rules")
+        self.assertTrue(edit["changes"][key]["protected"])
+        path.write_bytes(original + b" " * 1048576)
+        self.assertIn(src.HELP, self.translation("open", 409, locale="en")["error"])
+
+    def test_catalog_plural_group_and_export(self):
+        from tools import i18n_preview
+        from unittest.mock import patch
+
+        self.translation_sources()
+        policy = dict(locale="en", forms=["one", "other"])
+        draft = self.translation("create", **policy)
+        key = "ui.catalog.best"
+        group = self.translation("group", locale="en", revision=draft["revision"],
+                                 filters=dict(area="ui.catalog", size=50), index=0, glossary=None)
+        reply = json.loads(group["prompt"])["reply"]
+        for row in reply["entries"]:
+            row["text"] = draft["rows"][row["key"]]["de"]["text"]
+        rating = next(row for row in reply["entries"] if row["key"] == key)
+        for bad in ({"other": "{count} stars"}, {"one": "{n} star", "other": "{count} stars"}):
+            rating["text"] = bad
+            self.translation("reply", 409, job=group["job"], raw=json.dumps(reply))
+            self.assertEqual(draft, self.translation("open", locale="en"))
+        rating["text"] = {"one": "{count} star", "other": "{count} stars"}
+        view = self.translation("reply", job=group["job"], raw=json.dumps(reply))
+        choices = dict.fromkeys(view["changes"])
+        choices[key] = dict(review=True, confirm=False)
+        self.translation("apply", job=view["job"], preview=view["preview"], choices=choices)
+        source = self.home/"settings/catalog-translations/draft-en.json"
+        output = self.home/"preview.json"
+        with patch.object(i18n_preview, "ROOT", self.root):
+            report = i18n_preview.export(source, output, **policy)
+        self.assertEqual(report["counts"]["included"], 1)
+        self.assertEqual(json.loads(output.read_bytes())["overrides"], {"best": rating["text"]})
+
+    def test_motif_lifecycle_in_bound_checkout(self):
+        import shutil
+        from tests.puzzle_production.catalog_fixtures import registered
+        from tools.puzzle_production import puzzle_record
+
+        self.translation_sources()
+        self.translation("create", locale="en", forms=["one", "other"])
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        old = draft.read_bytes()
+        registered(self.home, stem="demo", save_slot="demo")
+        key = "puzzle.pz-current.name"
+        path = puzzle_record.path("pz-current")
+        registry = "game/data/registry.json"
+        for name in ("content/categories.json", registry, path):
+            (self.root/name).parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(self.home/"base"/name, self.root/name)
+        opened = self.translation("open", locale="en")
+        self.assertTrue(opened["rows"][key]["status"]["missing"])
+        self.assertEqual(draft.read_bytes(), old)
+        view = self.translation("direct", locale="en", revision=opened["revision"], key=key, text="Hen {a}")
+        saved = self.translation("apply", job=view["job"], preview=view["preview"],
+                                 choices={key: dict(review=True, confirm=False)})
+        before = draft.read_bytes()
+        record = json.loads((self.root/path).read_bytes())
+        runtime = json.loads((self.root/registry).read_bytes())
+        record["name"] = "Huhn {a}"
+        (self.root/path).write_bytes(puzzle_record.encode(record))
+        self.assertIn(path, self.translation("open", 409, locale="en")["error"])
+        runtime["entries"][0]["name"] = record["name"]
+        write_json(self.root/registry, runtime)
+        current = self.translation("open", locale="en")
+        self.assertTrue(current["rows"][key]["status"]["stale"])
+        self.assertEqual(current["rows"][key]["target"], saved["rows"][key]["target"])
+        job = self.translation("group", locale="en", revision=current["revision"],
+                               filters=dict(area="puzzle", stale=True), index=0, glossary=None)
+        prompt = json.loads(job["prompt"])
+        self.assertEqual([row["key"] for row in prompt["german"]], [key])
+        for private in (path, "Hen {a}", "definition", "difficulty", "save_slot"):
+            self.assertNotIn(private, job["prompt"])
+        reply = prompt["reply"]
+        reply["entries"][0]["text"] = "Chicken {a}"
+        self.translation("reply", 409, job=job["job"], raw=json.dumps(dict(reply, locale="fr")))
+        view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+        self.assertTrue(view["changes"][key]["protected"])
+        self.translation("apply", 409, job=job["job"], preview=view["preview"],
+                         choices={key: dict(review=True, confirm=False)})
+        (self.root/path).unlink()
+        write_json(self.root/registry, dict(runtime, entries=[]))
+        self.assertEqual(self.translation("open", locale="en")["retired"], [saved["rows"][key]["target"]])
+        self.assertEqual(draft.read_bytes(), before)
+
+    def test_info_exchange_preserves_prose_and_review(self):
+        import shutil
+        from tests.puzzle_production.catalog_fixtures import registered
+        from tools import i18n_preview, motif_info, motif_stock
+        from tools.puzzle_production import editor_change
+        from unittest.mock import patch
+
+        self.translation_sources()
+        registered(self.home, stem="demo", save_slot="demo")
+        base = self.home / "base"
+        key = "puzzle.pz-current.info"
+        identifier = "pz-current"
+        self.translation("create", locale="en", forms=["one", "other"])
+        with motif_info.session(self.home / "desk.db") as db:
+            desk = motif_info.Desk(db, base)
+            previous = None
+            for text in ("Öl\n\n夢", "Neu\n\n夢"):
+                draft = dict(text=text, kind="fact", exception="Kurz",
+                             sources=[dict(title="PRIVAT", locator="Seite 1", claim="Beleg")])
+                desk.edit(identifier, draft)
+                revision = desk.show(identifier)["revision"]
+                desk.review(identifier, revision)
+                correction = {identifier: (previous, revision)} if previous else {}
+                result = motif_stock.process(base, db, [identifier], data=desk.export()[0],
+                                             apply=True, corrections=correction)
+                self.assertEqual(result[0]["status"], "integrated")
+                for path in ("content/categories.json", "game/data/registry.json", motif_info.puzzle_record.path(identifier)):
+                    (self.root / path).parent.mkdir(exist_ok=True, parents=True)
+                    shutil.copyfile(base / path, self.root / path)
+                opened = self.translation("open", locale="en")
+                row = opened["rows"][key]
+                self.assertEqual(row["de"]["text"], text)
+                if previous:
+                    self.assertTrue(row["status"]["stale"])
+                    self.assertEqual(row["target"]["text"], "Oil\n\n夢")
+                    break
+                self.assertTrue(row["status"]["missing"])
+                job = self.translation("group", locale="en", revision=opened["revision"],
+                                       filters=dict(area="puzzle.info"), index=0, glossary=None)
+                self.assertNotIn("PRIVAT", job["prompt"])
+                reply = json.loads(job["prompt"])["reply"]
+                reply["entries"][0]["text"] = "Oil\n\n夢"
+                view = self.translation("reply", job=job["job"], raw=json.dumps(reply))
+                private = self.home / "settings/catalog-translations/draft-en.json"
+                before = private.read_bytes()
+                lock = self.root / editor_change.LOCK
+                lock.write_bytes(b"pending")
+                blocked = self.translation("apply", 409, job=job["job"], preview=view["preview"],
+                                           choices={key: dict(review=True, confirm=False)})
+                self.assertIn("publication", blocked["error"])
+                self.assertEqual(private.read_bytes(), before)
+                destination = self.home / "info-preview.json"
+                with patch.object(i18n_preview, "ROOT", self.root), self.assertRaisesRegex(ValueError, "publication"):
+                    i18n_preview.export(None, destination, locale="de", forms=None, scope="info")
+                self.assertFalse(destination.exists())
+                self.assertEqual(lock.read_bytes(), b"pending")
+                lock.unlink()
+                saved = self.translation("apply", job=job["job"], preview=view["preview"],
+                                         choices={key: dict(review=True, confirm=False)})
+                self.assertTrue(saved["rows"][key]["status"]["ready"])
+                previous = revision
+
+    def test_category_draft_and_conflicts(self):
+        self.translation_sources()
+        opened = self.translation("create", locale="en", forms=["one", "other"])
+        draft = self.home/"settings/catalog-translations/draft-en.json"
+        before = draft.read_bytes()
+        path = self.root/"content/categories.json"
+        entry = dict(id="birds", name="Vögel", order=1)
+        source = dict(format="picross-categories-v1", categories=[entry])
+
+        def write_categories():
+            write_json(path, source)
+            write_json(self.root/"game/data/registry.json", dict(format="picross-runtime-registry-v9",
+                       entries=[], categories=[entry]))
+
+        write_categories()
+        key = "category.birds.name"
+        current = self.translation("open", locale="en")
+        self.assertNotEqual(opened["revision"], current["revision"])
+        self.assertTrue(current["rows"][key]["status"]["missing"])
+        self.assertEqual(draft.read_bytes(), before)
+        select = dict(locale="en", revision=current["revision"])
+        group = self.translation("group", **select, filters=dict(area="category", missing=True),
+                                 index=0, glossary=None)
+        self.assertEqual([r["key"] for r in json.loads(group["prompt"])["german"]], [key])
+        view = self.translation("direct", **select, key=key, text="Birds")
+        entry["order"] = 2
+        write_categories()
+        saved = self.translation("apply", job=view["job"], preview=view["preview"],
+                                 choices={key: dict(review=True, confirm=False)})
+        before = draft.read_bytes()
+        view = self.translation("direct", locale="en", revision=saved["revision"], key=key, text="Avian")
+        apply = dict(job=view["job"], preview=view["preview"], choices={key: dict(review=True, confirm=True)})
+        raw = path.read_bytes()
+        for bad in (raw.replace(b'"id":', b'"id":"b","id":'), raw + b"\r\n" * 65536):
+            path.write_bytes(bad)
+            self.assertIn("content/categories.json", self.translation("apply", 409, **apply)["error"])
+            self.assertEqual(draft.read_bytes(), before)
+        entry["name"] = "Vogelwelt"
+        write_categories()
+        self.assertIn("Bestand", self.translation("apply", 409, **apply)["error"])
+        reopened = self.translation("open", locale="en")
+        row = reopened["rows"][key]
+        self.assertTrue(row["status"]["stale"])
+        self.assertEqual(row["target"], saved["rows"][key]["target"])
+        view = self.translation("direct", locale="en", revision=reopened["revision"], key=key, text="Birds")
+        self.assertTrue(view["changes"][key]["protected"])
+        entry.update(id="other", name="Vögel")
+        write_categories()
+        self.translation("apply", 409, job=view["job"], preview=view["preview"], choices=apply["choices"])
+        reopened = self.translation("open", locale="en")
+        self.assertEqual(reopened["retired"], [row["target"]])
+        self.assertTrue(reopened["rows"]["category.other.name"]["status"]["missing"])
+        self.assertEqual(draft.read_bytes(), before)
+
+    def test_partial_drafts_scoped_to_language_and_session(self):
+        from unittest.mock import ANY, patch
+        from tools import i18n_model as model
+        from tools.puzzle_editor.stock import Stock
+
+        state = self.home/"settings"
+        stock = Stock(state)
+        stock.save_entries([{"summary": "untouched"}])
+        before = {p: p.read_bytes() for root in (self.root, stock.queue) for p in root.rglob("*") if p.is_file()}
+        key = "ui.catalog.sheet"
+        rows = [model.ui(key, "Nr. {n}", "Blatt", variables=["n"])]
+        route = API+"translations/create"
+        for args in ({"token": False}, {"origin": "https://example.invalid"}):
+            self.assertEqual(self.call(route, {"locale": "ja", "forms": ["other"]}, **args)[0], 403)
+        with patch("tools.i18n_sources.extract", return_value=rows) as extract:
+            for locale, forms in (("../en", ["other"]), ("de", ["other"]), ("ja", ["one"])):
+                self.translation("create", 409, locale=locale, forms=forms)
+            self.translation("create", locale="ja", forms=["other"])
+            self.translation("create", 409, locale="ja", forms=["one", "other"])
+            en = self.translation("create", locale="en", forms=["one", "other"])
+            extract.assert_called_with(self.root, read=ANY)
+            view = self.translation("direct", locale="en", revision=en["revision"], key=key, text="Sheet {n}")
+            choice = {key: dict(review=True, confirm=False)}
+            save = dict(job=view["job"], preview=view["preview"], choices=choice)
+            with patch("tools.puzzle_editor.stock.os.replace", side_effect=OSError("interrupted")):
+                self.translation("apply", 409, **save)
+            self.assertEqual(self.translation("open", locale="en"), en)
+            saved = self.translation("apply", **save)
+            self.translation("group", 409, locale="en", revision=saved["revision"],
+                             index=0, glossary=None, filters={})
+            pending = self.translation("direct", locale="en", revision=saved["revision"], key=key, text="Page {n}")
+            self.service.close()
+            self.service = Service(self.root, temporary=self.home, state=state)
+            self.service.bind()
+            self.translation("apply", 409, job=pending["job"], preview=pending["preview"], choices=choice)
+            self.assertTrue(self.translation("open", locale="ja")["rows"][key]["status"]["missing"])
+            self.assertTrue(self.translation("open", locale="en")["rows"][key]["status"]["text_ready"])
+            rows.clear()
+            retired = self.translation("open", locale="en")
+            self.assertEqual(retired["retired"][0]["text"], "Sheet {n}")
+            self.translation("group", 409, locale="en", revision=retired["revision"], filters={}, index=0, glossary=None)
+        self.assertEqual(before, {p: p.read_bytes() for root in (self.root, stock.queue)
+                                  for p in root.rglob("*") if p.is_file()})
+
+    def test_group_rejects_bad_reply_old_preview_and_concurrent_edit(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model
+
+        key = "ui.catalog.sheet"
+        rows = [model.ui(key, "Nr. {n}", "Blatt", variables=["n"]), model.title("help", "Hilfe")]
+        with patch("tools.i18n_sources.extract", return_value=rows):
+            first = self.translation("create", locale="en", forms=["other"])
+            select = dict(locale="en", revision=first["revision"])
+            group = self.translation("group", **select, filters={}, index=0, glossary=None)
+            reply = json.loads(group["prompt"])["reply"]
+            reply["entries"][0]["text"] = "Page"
+            reply["entries"][1]["text"] = "Help"
+            self.translation("reply", 409, job=group["job"], raw=json.dumps(reply))
+            self.assertEqual(first, self.translation("open", locale="en"))
+            reply["entries"][0]["text"] = "Page {n}"
+            ai = self.translation("reply", job=group["job"], raw=json.dumps(reply))
+            manual = self.translation("direct", **select, key=key, text="Sheet {n}")
+            choice = {key: dict(confirm=False, review=True)}
+            current = self.translation("apply", job=manual["job"], preview=manual["preview"], choices=choice)
+            self.translation("apply", 409, job=ai["job"], preview=ai["preview"],
+                             choices={**choice, "ui.title.help": None})
+            view = self.translation("direct", locale="en", revision=current["revision"], key=key, text="Page {n}")
+            self.assertTrue(view["changes"][key]["protected"])
+            self.assertNotIn("accept", view["changes"][key])
+            binding = dict(job=view["job"], preview=view["preview"])
+            self.translation("apply", 409, **binding, choices=choice)
+            revised = self.translation("revise", **binding, edits={key: "Label {n}"})
+            choice[key]["confirm"] = True
+            self.translation("apply", 409, **binding, choices=choice)
+            rows[0]["text"] = "Blatt {n}"
+            self.translation("apply", 409, job=view["job"], preview=revised["preview"], choices=choice)
+            stale = self.translation("open", locale="en")["rows"][key]
+            self.assertTrue(stale["status"]["stale"])
+            self.assertEqual(stale["target"]["text"], "Sheet {n}")
 
     def test_loopback_auth_origin_host_and_fixed_resources(self):
         self.assertEqual(self.service.http.server_address[0], "127.0.0.1")
@@ -165,6 +1019,26 @@ class EditorHTTPTests(unittest.TestCase):
         if thread: thread.join(30)
         self.assertTrue(not thread or not thread.is_alive(), "Worker did not drain")
         return self.service.status()["job"]
+
+    def test_invalid_replacement_keeps_validated_import(self):
+        from io import BytesIO
+        from PIL import Image
+
+        def upload(size):
+            stream = BytesIO()
+            Image.new("RGBA", (size, size), "blue").save(stream, format="PNG")
+            code, _, _ = self.call(API+"upload/reveal/png", stream.getvalue(),
+                                   headers={"Content-Type": "image/png"})
+            self.assertEqual(code, 202)
+            return self.finish()
+
+        first = upload(64)["result"]
+        self.assertEqual(upload(1)["state"], "error")
+        self.assertEqual(list(self.service.uploads), [first["upload"]])
+        self.assertEqual(self.call(API+"image/"+first["asset"])[0], 200)
+        second = upload(32)["result"]
+        self.assertEqual(list(self.service.uploads), [second["upload"]])
+        self.assertEqual(len(list(self.service.work.glob("upload-*.png"))), 1)
 
     def test_invalid_runtime_rejects_listing_without_writes(self):
         path = self.root/"game/data/registry.json"

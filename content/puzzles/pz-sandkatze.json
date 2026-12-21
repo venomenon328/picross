@@ -1,0 +1,345 @@
+{
+  "added": {
+    "added_at": "2026-12-20T13:21:54Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T13:21:54Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 955487,
+      "file": "game/art/backgrounds/pz-sandkatze.png",
+      "sha256": "5606e4f43d59e0eddccdfbfa57268e3bb1012f279cc7e81721d65f263df2c0b2"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 7147,
+    "file": "game/data/content/pz-sandkatze.json",
+    "sha256": "e20f1cef5228feea4d9b4022386d8512141a646cacb8537d50b44317c5452fdd"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "e38758c55bed39a0cc1bf654224868429741491bf719844d983602e035941f70",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          141691,
+          813232
+        ],
+        "spans": 343,
+        "strong_waves": 1,
+        "wave_count": 11
+      },
+      "reason": null,
+      "result_hash": "eb9e2a7e974548af55f121f6a10e60f141a1f1a87a919ec841e6c283ec1a7b2e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 179,
+        "cells": 621,
+        "clue_length_histogram": {
+          "1": 60,
+          "11": 2,
+          "12": 2,
+          "2": 60,
+          "3": 42,
+          "4": 27,
+          "5": 8,
+          "6": 8,
+          "7": 14,
+          "8": 4,
+          "9": 8
+        },
+        "colors": 3,
+        "geometric_slack": 486,
+        "height": 23,
+        "mandatory_gaps": 6,
+        "short_blocks": 120,
+        "total_clue_length": 750,
+        "total_clues": 235,
+        "width": 27
+      },
+      "trace_hash": "17ce0da74df6b86f47eee138e143feff2e2f5b39811c12fc537f642b075651d0"
+    },
+    "logic_binding": {
+      "matrix_hash": "7dd3bf24b6be6c100be7953c5b4b176083555d0ffbdb48033e67292e00f31aa8"
+    },
+    "rating": {
+      "analysis_result_hash": "eb9e2a7e974548af55f121f6a10e60f141a1f1a87a919ec841e6c283ec1a7b2e",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "316c38caf21e18dee2214dad4995849d78f9072caa29f0c605b8ae66a0bab56f",
+      "result": {
+        "boundary_margin": [
+          108518332395341,
+          184976433284160
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            429,
+            790
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            79,
+            705
+          ],
+          "geometry_workload": [
+            521,
+            4084
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            425073,
+            3252928
+          ],
+          "search_peak": [
+            425073,
+            3252928
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            178023877,
+            227458380
+          ]
+        },
+        "display_score": "2.413340",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            141691,
+            813232
+          ],
+          "spans": 343,
+          "strong_waves": 1,
+          "wave_count": 11
+        },
+        "near_boundary": false,
+        "score": [
+          446410967457139,
+          184976433284160
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.413340",
+            "level": 3,
+            "score": [
+              446410967457139,
+              184976433284160
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.113340",
+            "level": 3,
+            "score": [
+              390918037471891,
+              184976433284160
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.713340",
+            "level": 3,
+            "score": [
+              501903897442387,
+              184976433284160
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.387205",
+            "level": 3,
+            "score": [
+              110394161664763,
+              46244108321040
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.439474",
+            "level": 3,
+            "score": [
+              225622644127613,
+              92488216642080
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.256807",
+            "level": 3,
+            "score": [
+              2087280123745231,
+              924882166420800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.569873",
+            "level": 3,
+            "score": [
+              792276516942053,
+              308294055473600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 179,
+          "cells": 621,
+          "clue_length_histogram": {
+            "1": 60,
+            "11": 2,
+            "12": 2,
+            "2": 60,
+            "3": 42,
+            "4": 27,
+            "5": 8,
+            "6": 8,
+            "7": 14,
+            "8": 4,
+            "9": 8
+          },
+          "colors": 3,
+          "geometric_slack": 486,
+          "height": 23,
+          "mandatory_gaps": 6,
+          "short_blocks": 120,
+          "total_clue_length": 750,
+          "total_clues": 235,
+          "width": 27
+        }
+      },
+      "source": {
+        "bytes": 7147,
+        "definition_id": "pz-sandkatze",
+        "engine_logic_hash": "e38758c55bed39a0cc1bf654224868429741491bf719844d983602e035941f70",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "e20f1cef5228feea4d9b4022386d8512141a646cacb8537d50b44317c5452fdd"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-sandkatze",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-sandkatze",
+        "image": {
+          "bytes": 2287257,
+          "file": "game/art/content/pz-sandkatze.png",
+          "sha256": "4c0b7023e0167a7d98c718a1e239087cf8cfc9d1ffd40206dfd92850076d3104"
+        },
+        "name": "Sandkatze",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-sandkatze",
+      "kind": "fact",
+      "revision": "6a54f0a5264e1b369664aaa99e5addc7588f919009cb83d042eb53b1530450dd",
+      "sources": [
+        {
+          "claim": "Art und Verbreitung in Nordafrika und Asien; dichtes Sohlenfell isoliert die Pfoten gegen Hitze und Kälte; das Gehör erlaubt das Aufspüren unterirdischer Beute, die sie ausgräbt; Wasserbedarf kann über Beutetiere gedeckt werden.",
+          "locator": "https://www.catsg.org/living-species-sandcat",
+          "title": "IUCN SSC Cat Specialist Group – Sand Cat (Felis margarita)"
+        },
+        {
+          "claim": "Kleine Wüstenkatze Afrikas und Asiens; dicht behaarte Fußsohlen als Schutz vor Hitze und Kälte; sucht Beute mit dem Gehör und gräbt sie aus; Feuchtigkeit aus Beute ermöglicht Wochen ohne Trinken.",
+          "locator": "https://nationalzoo.si.edu/animals/sand-cat",
+          "title": "Smithsonian National Zoo & Conservation Biology Institute – Sand cat"
+        }
+      ],
+      "version": "cf200d93a048e11668b4f8afc513926f21bffa9d64d27f8ddd802e827d51017e"
+    },
+    "player": {
+      "id": "pz-sandkatze",
+      "revision": "6a54f0a5264e1b369664aaa99e5addc7588f919009cb83d042eb53b1530450dd",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-sandkatze.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Sandkatze (Felis margarita) ist eine kleine Wildkatze der Wüsten Nordafrikas und Asiens. Ihre Pfoten tragen dichtes Fell bis unter die Ballen, das sie vor dem heißen Sand am Tag und der nächtlichen Kälte schützt. Mit ihrem ausgezeichneten Gehör spürt sie sogar Beute auf, die sich unter dem Sand bewegt, und gräbt sie aus. Ihren Wasserbedarf kann sie aus ihrer Beute decken.",
+        "variables": []
+      },
+      "version": "cf200d93a048e11668b4f8afc513926f21bffa9d64d27f8ddd802e827d51017e"
+    }
+  },
+  "mode": "color",
+  "name": "Sandkatze",
+  "reveal": {
+    "asset": {
+      "bytes": 2287257,
+      "file": "game/art/content/pz-sandkatze.png",
+      "sha256": "4c0b7023e0167a7d98c718a1e239087cf8cfc9d1ffd40206dfd92850076d3104"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25880,
+            "file": "game/art/catalog/pz-sandkatze-ui100.png",
+            "sha256": "5799f04f9facd811796adf9d280f2f25be708b8cb02991eb21a11c256715ce33"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 133
+        },
+        {
+          "asset": {
+            "bytes": 38155,
+            "file": "game/art/catalog/pz-sandkatze-ui125.png",
+            "sha256": "36bb7b45b4ea5e5c0ab1031f21c361f542c1d62fb91f8cd6c2308f95abd839a7"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 166
+        }
+      ],
+      "source_height": 1152,
+      "source_width": 1365
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-sandkatze",
+  "visible": true
+}

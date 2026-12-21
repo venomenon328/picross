@@ -47,6 +47,11 @@ def digest(value):
     return hashlib.sha256(canonical(value)).hexdigest()
 
 
+def puzzle_basis(row):
+    """Editorial identity, independent of presentation and puzzle mechanics."""
+    return digest(["puzzle-motif-v2", row["id"], row["name"], row["category"]])
+
+
 def read_ref(root, ref, expected, limit):
     fields(ref, "file bytes sha256", expected)
     require(ref["file"] == expected, f"Fremde Referenz: {ref['file']} statt {expected}")
@@ -119,7 +124,7 @@ def read_inventory(root, category_ids, *, backgrounds=False):
             "visible": record["visible"], "difficulty": level,
             "preview": preview_path, "grid": grid_path, "source": record_path, "definition": definition_path,
         }
-        row["basis"] = digest([row["name"], row["category"], preview_ref["sha256"]])
+        row["basis"] = puzzle_basis(row)
         if backgrounds:
             row["background"] = read_background(root, identifier, record, images)
         result[identifier] = row

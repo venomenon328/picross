@@ -252,8 +252,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-fuji",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-fuji",
+        "image": {
+          "bytes": 815262,
+          "file": "game/art/content/pz-fuji.png",
+          "sha256": "8daa09fd4bc7d3898cee3b14c385fe9355554efae777f28675ed0edebf87658f"
+        },
+        "name": "Fuji",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-fuji",
+      "kind": "fact",
+      "revision": "a13c973030b7182b7c1bdb05157a655b0b16d8c36f6bf11c929dc2aa0df58644",
+      "sources": [
+        {
+          "claim": "Japanischer Vulkan, letzte Aktivität und Aufstieg zum Sonnenaufgang mit Hüttenübernachtung",
+          "locator": "https://www.japan.travel/en/spot/1308/",
+          "title": "Mt. Fuji | Travel Japan - Japan National Tourism Organization (Official Site)"
+        }
+      ],
+      "version": "e8aa387f38d6b8e7593a75b62ede3b1e97c3e706d5418216e8d39d01ac395551"
+    },
+    "player": {
+      "id": "pz-fuji",
+      "revision": "a13c973030b7182b7c1bdb05157a655b0b16d8c36f6bf11c929dc2aa0df58644",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-fuji.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die ebenmäßigen Flanken des Fuji verbergen eine feurige Vergangenheit. Der markante Berg in Japan ist ein Vulkan, der zuletzt 1707 ausbrach. Viele Wanderer planen ihren Aufstieg so, dass sie bei Sonnenaufgang schon am Gipfel stehen. Wer dafür ein paar Stunden Schlaf ergattern will, kann unterwegs in einer der Berghütten übernachten.",
+        "variables": []
+      },
+      "version": "e8aa387f38d6b8e7593a75b62ede3b1e97c3e706d5418216e8d39d01ac395551"
+    }
+  },
   "mode": "mono",
   "name": "Fuji",
   "reveal": {

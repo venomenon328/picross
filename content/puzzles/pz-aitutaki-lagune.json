@@ -1,0 +1,358 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:59:50Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:59:50Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 708874,
+      "file": "game/art/backgrounds/pz-aitutaki-lagune.png",
+      "sha256": "dca2e6618443210413e2a3dc7b4e975a36899c5310aac10b5f5f467b75b20074"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "landschaften-natur",
+  "definition": {
+    "bytes": 5995,
+    "file": "game/data/content/pz-aitutaki-lagune.json",
+    "sha256": "f503da62a8478c22672f0afb44f62c00bab2d0b02a751d8e1144f41ad44b5a3f"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "a2e03118e2ba0ce9d12e2d0392fe526818e0cacd7b802fad83d2933fbcd22951",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          10143,
+          27280
+        ],
+        "spans": 189,
+        "strong_waves": 0,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "5e4e92accb17608a13929d50eee469b6e9a30695cf009947ec1f8785302bc2da",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 153,
+        "cells": 462,
+        "clue_length_histogram": {
+          "1": 59,
+          "10": 4,
+          "11": 4,
+          "12": 3,
+          "13": 4,
+          "14": 4,
+          "16": 3,
+          "2": 72,
+          "3": 18,
+          "4": 9,
+          "5": 6,
+          "6": 3,
+          "7": 1,
+          "8": 4,
+          "9": 2
+        },
+        "colors": 4,
+        "geometric_slack": 250,
+        "height": 21,
+        "mandatory_gaps": 0,
+        "short_blocks": 131,
+        "total_clue_length": 674,
+        "total_clues": 196,
+        "width": 22
+      },
+      "trace_hash": "39dcf2dfeb52180510b0704a0d5679c5913ad2958d6a96bad721dbdc6d470441"
+    },
+    "logic_binding": {
+      "matrix_hash": "2db2c61ab679d7577019f8eff29e57a468e15e7a6a5d780ba9b0829f0a5e229a"
+    },
+    "rating": {
+      "analysis_result_hash": "5e4e92accb17608a13929d50eee469b6e9a30695cf009947ec1f8785302bc2da",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "ebcb9059dc09a7784181c08597b9847304a44c7da21eb74bbb2e8ebf7967b54c",
+      "result": {
+        "boundary_margin": [
+          291614917151,
+          1125962467520
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            429,
+            890
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            501,
+            5380
+          ],
+          "geometry_workload": [
+            181,
+            1724
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            30429,
+            109120
+          ],
+          "search_peak": [
+            30429,
+            109120
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            70180063,
+            103185710
+          ]
+        },
+        "display_score": "1.208992",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            10143,
+            27280
+          ],
+          "spans": 189,
+          "strong_waves": 0,
+          "wave_count": 14
+        },
+        "near_boundary": false,
+        "score": [
+          272255852259,
+          225192493504
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.208992",
+            "level": 2,
+            "score": [
+              272255852259,
+              225192493504
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.158992",
+            "level": 2,
+            "score": [
+              1304981137919,
+              1125962467520
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.258992",
+            "level": 2,
+            "score": [
+              1417577384671,
+              1125962467520
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.153220",
+            "level": 2,
+            "score": [
+              1623103127379,
+              1407453084400
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.264763",
+            "level": 2,
+            "score": [
+              3560190051717,
+              2814906168800
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.072965",
+            "level": 2,
+            "score": [
+              6040591459019,
+              5629812337600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.345018",
+            "level": 2,
+            "score": [
+              7572201153931,
+              5629812337600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 153,
+          "cells": 462,
+          "clue_length_histogram": {
+            "1": 59,
+            "10": 4,
+            "11": 4,
+            "12": 3,
+            "13": 4,
+            "14": 4,
+            "16": 3,
+            "2": 72,
+            "3": 18,
+            "4": 9,
+            "5": 6,
+            "6": 3,
+            "7": 1,
+            "8": 4,
+            "9": 2
+          },
+          "colors": 4,
+          "geometric_slack": 250,
+          "height": 21,
+          "mandatory_gaps": 0,
+          "short_blocks": 131,
+          "total_clue_length": 674,
+          "total_clues": 196,
+          "width": 22
+        }
+      },
+      "source": {
+        "bytes": 5995,
+        "definition_id": "pz-aitutaki-lagune",
+        "engine_logic_hash": "a2e03118e2ba0ce9d12e2d0392fe526818e0cacd7b802fad83d2933fbcd22951",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "f503da62a8478c22672f0afb44f62c00bab2d0b02a751d8e1144f41ad44b5a3f"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-aitutaki-lagune",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-aitutaki-lagune",
+        "image": {
+          "bytes": 2793896,
+          "file": "game/art/content/pz-aitutaki-lagune.png",
+          "sha256": "3d004fcdda2514d5255167b2d0f6d732e09d7c745c6bb1874df9f181706b6374"
+        },
+        "name": "Aitutaki-Lagune",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-aitutaki-lagune",
+      "kind": "fact",
+      "revision": "641c251533b6d12e61f36c975ef9154be4c10439c570949161d00f82e5b7fafd",
+      "sources": [
+        {
+          "claim": "Lage in den Cookinseln im Südpazifik, dreieckiger Riffverlauf, kleine Motu als Inselchen.",
+          "locator": "https://cookislands.travel/islands",
+          "title": "Cook Islands Tourism – Our Islands, Abschnitt Aitutaki"
+        },
+        {
+          "claim": "Flache Lagune Aitutakis mit einer maximalen Tiefe von etwa 11 Metern, fast vollständige Umschließung durch ein Barrierriff.",
+          "locator": "https://cookislands-data.sprep.org/system/files/PROCFish_2009_CookIsReport.pdf#page=57",
+          "title": "Secretariat of the Pacific Community – Cook Islands country report, PROCFish/C, 2009, §2.1 Site characteristics"
+        },
+        {
+          "claim": "Raui als traditionelle zeitweilige Beschränkung mariner Aktivitäten, um die einheimischen Muschel- und Rifffischbestände zu erholen.",
+          "locator": "https://emci.gov.ck/wp-content/uploads/2024/02/Aitutaki-DRM-Plan-2022-New-Format-draft-edit-LS-8thNov22.pdf#page=4",
+          "title": "Emergency Management Cook Islands – Aitutaki Island Disaster Risk Management Plan 2023–2025, §4 Aitutaki Profile"
+        }
+      ],
+      "version": "3edd893e51a1a1660e32340c902b4effbb87de3250574ec6d1d73ad818df3b1d"
+    },
+    "player": {
+      "id": "pz-aitutaki-lagune",
+      "revision": "641c251533b6d12e61f36c975ef9154be4c10439c570949161d00f82e5b7fafd",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-aitutaki-lagune.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Aitutaki gehört zu den Cookinseln im Südpazifik. Ein annähernd dreieckiges Korallenriff umschließt die seichte Lagune. Entlang des Riffs liegen kleine Inseln, die Motu genannt werden. Selbst an ihrer tiefsten Stelle misst die Lagune nur etwa elf Meter. Mit der traditionellen Schutzpraxis Raui werden einzelne Meeresbereiche zeitweise gesperrt, damit sich die Bestände von Muscheln und Rifffischen erholen können.",
+        "variables": []
+      },
+      "version": "3edd893e51a1a1660e32340c902b4effbb87de3250574ec6d1d73ad818df3b1d"
+    }
+  },
+  "mode": "color",
+  "name": "Aitutaki-Lagune",
+  "reveal": {
+    "asset": {
+      "bytes": 2793896,
+      "file": "game/art/content/pz-aitutaki-lagune.png",
+      "sha256": "3d004fcdda2514d5255167b2d0f6d732e09d7c745c6bb1874df9f181706b6374"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 26252,
+            "file": "game/art/catalog/pz-aitutaki-lagune-ui100.png",
+            "sha256": "3fe927e5987b1969b090a396cd0f31b87bf67296987e9efdd1a087741889b3a4"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 39351,
+            "file": "game/art/catalog/pz-aitutaki-lagune-ui125.png",
+            "sha256": "b0ade2558ad5ff5414a0717b9821ade9b8f701adbf6dceff2a42fa66dacd15f4"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-aitutaki-lagune",
+  "visible": true
+}

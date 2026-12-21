@@ -30,22 +30,41 @@ behalten ihre damalige Bindung, einschließlich des gelieferten 0.1.0-Installers
 Launcherbau und regulärer Windows-Spieler der Package-CI bleiben getrennt.
 Das Nonogramm-Icon ist unter [assets](assets/README.md) gebunden.
 
-Der lokale Schlusscontroller verwendet im eingefrorenen PW-Paket den gebundenen
-PR- und Attempt-Reader. PyInstaller schließt das nur vom CLI-Einstieg verwendete
-Modul `tools.production_remote_status` aus. Die Modulprüfung vergleicht auch
-diesen Ausschluss mit dem tatsächlich erzeugten PYZ.
+## PW frozen imports
+
+The local completion controller needs the bound PR and attempt reader.
+Exclude the CLI-only `tools.production_remote_status` and reject it in the
+actual PYZ. The PW publisher
+needs `forbidden` and `SHA` from `tools.ci_growth` and the shared plan modules.
+Keep these runtime dependencies in the fingerprint, Analysis and PYZ.
+
+Under [PW-FROZEN-CI-FIX](https://github.com/venomenon328/picross/issues/1189), exclude both
+`ci_modular` and `tools.ci_modular` from PW collection and reject either name
+in the actual PYZ. PyInstaller can follow imports inside functions, including
+the PR-only import in `ci_growth.main`. Check those imports in writer regressions
+against selected inputs and explicit exclusions. Keep `tools/ci_modular.py`
+out of the fingerprint. The Analysis audit must still reject it if collected.
+The [pre-merge diagnostic requirement](../../docs/tools/PRODUCTION_UPDATES.md#4-prüf--und-abnahmegrenzen)
+applies to changes to this dependency set.
 
 PW und PE verwenden die festen [D-Distributionsbindungen](../../docs/tools/PRODUCTION_UPDATES.md#pw-isolation-d--pw-pe-distributionsbindung).
+For PE, preserve the [historical reservation](../../docs/tools/PRODUCTION_UPDATES.md#pe-rec-066)
+when planning or resuming a build. A successful build grants no recovery approval.
 Diagnosedispatches aus dem Arbeitsbranch bauen dieselben öffentlichen Kanaleingaben wie der Publisher und erhalten keine Produktionsschlüssel.
+
+The non-publishing dispatches exercise automatic updates from PW 0.7.95 to
+0.7.96 and from PE 0.7.69 to 0.7.70. Only the predecessor catalog row is
+synthetic history. The signed test candidate uses the inspected MSI and its
+actual helper. Production starts with a manual MSI upgrade to PW 0.7.95 or PE 0.7.69.
 
 ## Gebundener Bau und Version
 
 [release.json](release.json) hält die feste Upgrade-GUID, WiX-Pins und den
 0.1.0-Startanker. [release_channel.py](release_channel.py) plant aus der letzten
-vollständig geprüften veröffentlichten PW-Version bei geändertem Appfingerprint
-Patch +1, zuerst 0.1.1; gleicher Fingerprint bleibt ohne neuen Bau/Release.
+vollständig geprüften veröffentlichten PW-Version den [Wechsel von 0.1.94 auf 0.7.95](../../docs/tools/PRODUCTION_UPDATES.md#build-070).
+Danach erhöht ein geänderter Appfingerprint den Patch um eins. Gleicher Fingerprint bleibt ohne neuen Bau.
 Keine fortlaufenden Versionscommits auf main. Der explizite Builderparameter
-`--version` verwendet ausschließlich die geplante 0.1.x-Version und verändert
+`--version` verwendet ausschließlich die geplante Buildversion und verändert
 keine Quelldatei. MSI-Version, ProductCode, EXE-Versionsressource, eingebettete
 Manifeste, MSI-Dateiname und Deliveryreport erhalten denselben Wert. UpgradeCode
 bleibt gleich, ProductCode ist deterministisch neu je Version. Ungültige Version,

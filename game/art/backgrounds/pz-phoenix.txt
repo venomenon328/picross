@@ -1,0 +1,4 @@
+author: KI-generierte Graphitskizze mit OpenAI ImageGen im Auftrag des Projekteigentümers
+changes: Unverändertes qualifiziertes 3:1-PNG-Original; fertige Ableitung ausschließlich über das vorgesehene HG31-Profil.
+source: Native Bildgenerierung im aktuellen Codex-Auftrag mit Kontextbriefing zum ausgewählten Raster sw1-2.
+usage_basis: Auftragsbezogen neu erzeugter Output. OpenAI Europe Terms of Use, Ownership of content: https://openai.com/policies/eu-terms-of-use/ (Rechtezuordnung zwischen Nutzer und OpenAI im gesetzlich zulässigen Umfang).

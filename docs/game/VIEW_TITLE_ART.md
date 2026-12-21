@@ -10,36 +10,68 @@ stehen im zuständigen Issue/PR.
 
 ## BTI-D01 · Rolle und exakte Texte
 
-| Buchansicht | Einziger betroffener großer Seitentitel | Platz |
+| Buchansicht | Großer Seitentitel (de / en) | Platz |
 | --- | --- | --- |
-| Katalog | **Rätselkatalog** | Kopf der linken aufgeschlagenen Buchhälfte |
-| Hilfe | **Hilfe** | Kopf der rechten Informationsbuchseite; ersetzt nur den bisher sichtbaren Haupttitel „Spielerhilfe“ |
-| Einstellungen | **Einstellungen** | Kopf der linken Informationsbuchseite |
+| Katalog | **Rätselkatalog** / **Puzzle Catalogue** (UK) / **Puzzle Catalog** (US) | Kopf der linken aufgeschlagenen Buchhälfte |
+| Hilfe | **Hilfe** / **Help** | Kopf der rechten Informationsbuchseite; ersetzt nur den bisher sichtbaren Haupttitel „Spielerhilfe“ |
+| Einstellungen | **Einstellungen** / **Settings** | Kopf der linken Informationsbuchseite |
 
-Alle drei werden **als lokal gebündelte, generativ hergestellte transparente Schriftzugbilder** dargestellt, nicht als zur Laufzeit mit einem Font gesetzter Schriftzug. Keine KI-Anfrage im Spieler und keine Abhängigkeit von einem externen Dienst. Der exakte Text wird als semantischer UI-/Accessibilityname und bei fehlender Bildressource als gut lesbarer Textfallback vorgehalten; keine doppelte sichtbare Beschriftung im Normalfall. Für die Hilfe darf der interne funktionale Begriff „Spielerhilfe“ bleiben; ausschließlich die große sichtbare Überschrift lautet „Hilfe“.
+Alle drei werden **als lokal gebündelte, generativ hergestellte transparente Schriftzugbilder** dargestellt, nicht als zur Laufzeit mit einem Font gesetzter Schriftzug. Keine KI-Anfrage im Spieler und keine Abhängigkeit von einem externen Dienst. Der exakte Text wird als semantischer UI-/Accessibilityname und bei fehlender Bildressource als gut lesbarer Textfallback vorgehalten; keine doppelte sichtbare Beschriftung im Normalfall. Für die Hilfe darf der interne funktionale Begriff „Spielerhilfe“ bleiben; die große sichtbare Überschrift lautet auf Deutsch „Hilfe“.
 
 Diese drei Bildrollen ersetzen ausschließlich die jeweiligen sichtbaren
 Haupttitel. Die bisherigen Textlabels bleiben Ressourcenfallbacks. Alle anderen
 Schriftrollen stehen in [HAND_DRAWN_UI](HAND_DRAWN_UI.md); keine zusätzliche
 allgemeine Schriftoption.
 
+Weitere lokalisierte Originale und ihre Manifeste
+
+| Sprache | Katalog | Einstellungen | Hilfe |
+| --- | --- | --- | --- |
+| [es-ES](../../game/art/drawing/view_titles/manifest-es-ES.json) | Catálogo de puzles | Ajustes | Ayuda |
+| [fil-PH](../../game/art/drawing/view_titles/manifest-fil-PH.json) | Katalogo ng mga puzzle | Mga setting | Tulong |
+| [fr-FR](../../game/art/drawing/view_titles/manifest-fr-FR.json) | Catalogue de grilles | Paramètres | Aide |
+| [sv-SE](../../game/art/drawing/view_titles/manifest-sv-SE.json) | Pusselkatalog | Inställningar | Hjälp |
+
+Jedes dieser Manifeste bindet pro Bild die verwendete deutsche Vorlage und den
+Generierungsauftrag. Bei „Pusselkatalog“ zieht sich der untere g-Bogen wie bei
+„Einstellungen“ weit nach links. Die Texte und Bildbindungen gehören zum
+jeweiligen Sprachpaket. Die deutsche Freigabe überträgt sich nicht auf sie.
+
 ## BTI-D02 · Die freigegebene Zeichenhand
 
 Die aktive Familie ist BTI-B-V2-rev1. Lettering, Graphitfarbe, Schraffur,
 buchstabengebundene f-/g-Züge, natürliche Wortproportionen und Transparenz sind
-im [Titelstilbrief](../production/images/TITLES.md) festgelegt. Die drei gebundenen
+im [Titelstilbrief](../production/images/TITLES.md) festgelegt. Die drei deutschen
 Originale werden für ihre Runtimeintegration unverändert verwendet.
 
 ## BTI-D03 · Originalbindung und Import
 
-Genau drei verlustfreie RGBA-PNGs unter `game/art/drawing/view_titles/`:
-`catalog.png`, `help.png`, `settings.png`. Das
+Je Sprache genau drei verlustfreie RGBA-PNGs unter `game/art/drawing/view_titles/`:
+Deutsch verwendet `catalog.png`, `help.png`, `settings.png`. Das
 [Manifest](../../game/art/drawing/view_titles/manifest.json) ist die exakte Quelle
 für Dateinamen, Maße, Bytezahlen, SHA-256, Quellcommit und Alpha-/optische Hüllen.
 [Provenienz](../../game/art/drawing/view_titles/provenance.json) und
 [NOTICE](../../game/art/drawing/view_titles/NOTICE.txt) bleiben unveränderte
 Herstellungs-/Herkunftsbelege. Keine nachträgliche Freistellung, Beschneidung,
 Neufärbung, Alphaersetzung oder Neucodierung der freigegebenen finalen Bytes.
+
+Das [US-Manifest](../../game/art/drawing/view_titles/manifest-en-US.json)
+bindet für en-US den eigenen Schriftzug `catalog-en-US.png` und verwendet die
+unveränderten englischen Originale für „Help“ und „Settings“.
+
+Das [englische Manifest](../../game/art/drawing/view_titles/manifest-en.json)
+bindet die drei eigenen Originale mit Suffix `-en.png` samt Referenzreihenfolge,
+Prompts, Rechten und Messungen. Die deutsche Freigabe gilt nur für die deutschen
+Bytes. Der unabhängige Review öffnet die drei englischen Originale am PR-Head
+und vergleicht sie mit den deutschen Stilankern und den Darstellungsbelegen.
+
+[ViewTitle](../../game/ui/view_title.gd) prüft je Sprache das gebundene Manifest,
+je Rolle den Wortlaut und bei Übersetzungen den Originalhash aus der
+[Offline-Projektion](../tools/I18N_MODEL.md). Der Import hat eine eigene
+RGBA-Prüfsumme für die Grundstufe nach Godots transparenter Randbehandlung.
+Fehlt das passende Bild, bleibt das Label in der Zielsprache. Bei ungültigem
+oder fehlendem Text gilt die deutsche Rolle mit eigenem Bild oder Ersatzlabel.
+Der Name folgt immer dem sichtbaren Wortlaut. Kein Fallback erfüllt die Bildlieferung.
 
 Optische Hüllen bei Alpha ≥16 bestimmen die Zentrierung; Endkoordinaten sind
 exklusiv. Die vollständige PNG-Fläche einschließlich schwacher Alpha-1-Reste

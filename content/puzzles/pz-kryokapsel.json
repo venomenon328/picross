@@ -1,0 +1,358 @@
+{
+  "added": {
+    "added_at": "2026-12-20T12:40:53Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T12:40:53Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1033433,
+      "file": "game/art/backgrounds/pz-kryokapsel.png",
+      "sha256": "bd24a238a984ced731498cd2603d1ce3ad91daf81275b6ad26e68df806735f42"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "technik-erfindungen",
+  "definition": {
+    "bytes": 8999,
+    "file": "game/data/content/pz-kryokapsel.json",
+    "sha256": "e2fbe0fdc4db8c3280f922bccc9913b3ac37c3d017794e40ba76c6e6828f84b6"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "4f11ccbb5fc3defd3188e3be2b9cec7539c798aa13b858460a39dd527697e49e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          52,
+          5355
+        ],
+        "spans": 199,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "6b0cf401c57c3ab6197a5d71f8e13954fa8e109d079e5e29e47a96a410a53286",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 277,
+        "cells": 476,
+        "clue_length_histogram": {
+          "1": 166,
+          "10": 6,
+          "11": 1,
+          "12": 2,
+          "13": 4,
+          "14": 3,
+          "15": 1,
+          "2": 61,
+          "3": 35,
+          "4": 19,
+          "5": 8,
+          "6": 7,
+          "7": 3,
+          "8": 4,
+          "9": 4
+        },
+        "colors": 5,
+        "geometric_slack": 106,
+        "height": 28,
+        "mandatory_gaps": 2,
+        "short_blocks": 227,
+        "total_clue_length": 844,
+        "total_clues": 324,
+        "width": 17
+      },
+      "trace_hash": "2f4c81f0e49ecca95392308b3a0f9a609ef3667d67fb82b7d5870397b7d1428f"
+    },
+    "logic_binding": {
+      "matrix_hash": "a0bbcbdb565f88720af4a4607801c67d99551d3b5c1cab79a6f755bd4285e423"
+    },
+    "rating": {
+      "analysis_result_hash": "6b0cf401c57c3ab6197a5d71f8e13954fa8e109d079e5e29e47a96a410a53286",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "d0800b0cddcdc1347bd58c86616e758954b07895894308d36d85b2c5bfcd7112",
+      "result": {
+        "boundary_margin": [
+          27012121,
+          177736020
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            71,
+            110
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            57,
+            620
+          ],
+          "geometry_workload": [
+            47,
+            438
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            13,
+            1785
+          ],
+          "search_peak": [
+            13,
+            1785
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            1261621,
+            1493580
+          ]
+        },
+        "display_score": "1.101979",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            52,
+            5355
+          ],
+          "spans": 199,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": false,
+        "score": [
+          9793067,
+          8886801
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.101979",
+            "level": 2,
+            "score": [
+              9793067,
+              8886801
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.051979",
+            "level": 2,
+            "score": [
+              186974539,
+              177736020
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.151979",
+            "level": 2,
+            "score": [
+              204748141,
+              177736020
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.100522",
+            "level": 2,
+            "score": [
+              81501022,
+              74056675
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.103435",
+            "level": 2,
+            "score": [
+              245150284,
+              222170025
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.933040",
+            "level": 1,
+            "score": [
+              276391267,
+              296226700
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.270918",
+            "level": 2,
+            "score": [
+              1129439599,
+              888680100
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 277,
+          "cells": 476,
+          "clue_length_histogram": {
+            "1": 166,
+            "10": 6,
+            "11": 1,
+            "12": 2,
+            "13": 4,
+            "14": 3,
+            "15": 1,
+            "2": 61,
+            "3": 35,
+            "4": 19,
+            "5": 8,
+            "6": 7,
+            "7": 3,
+            "8": 4,
+            "9": 4
+          },
+          "colors": 5,
+          "geometric_slack": 106,
+          "height": 28,
+          "mandatory_gaps": 2,
+          "short_blocks": 227,
+          "total_clue_length": 844,
+          "total_clues": 324,
+          "width": 17
+        }
+      },
+      "source": {
+        "bytes": 8999,
+        "definition_id": "pz-kryokapsel",
+        "engine_logic_hash": "4f11ccbb5fc3defd3188e3be2b9cec7539c798aa13b858460a39dd527697e49e",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "e2fbe0fdc4db8c3280f922bccc9913b3ac37c3d017794e40ba76c6e6828f84b6"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-kryokapsel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-kryokapsel",
+        "image": {
+          "bytes": 2680107,
+          "file": "game/art/content/pz-kryokapsel.png",
+          "sha256": "3709127e6bf3f22509398cb45c593275299091a22d91e18c5837e028f18eb84c"
+        },
+        "name": "Kryokapsel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kryokapsel",
+      "kind": "mixed",
+      "revision": "eefe47be00b3d424f0b7d553e86f787556d3efe3cb153a817b65746b183fd4af",
+      "sources": [
+        {
+          "claim": "Beschreibt das fiktive Prinzip des Kälteschlafs mit Auskühlen von Raumfahrenden und Aufwecken am Reiseziel.",
+          "locator": "https://www.nasa.gov/podcasts/houston-we-have-a-podcast/mars-ep-2-concepts-near-science-fiction/",
+          "title": "NASA: Mars Ep. 2: Concepts Near Science Fiction (Houston We Have a Podcast)"
+        },
+        {
+          "claim": "Beschreibt reversible Drosselung des Stoffwechsels bei Tieren und die Forschungsfrage des künstlichen Torpors bei menschlicher Raumfahrt (J Appl Physiol 128 (3), S. 637–647, DOI 10.1152/japplphysiol.00725.2019).",
+          "locator": "https://doi.org/10.1152/japplphysiol.00725.2019",
+          "title": "Regan et al. (2020): Shallow metabolic depression and human spaceflight: a feasible first step. J Appl Physiol 128, 637–647."
+        },
+        {
+          "claim": "Torpor senkt den Stoffwechsel; vorgeschlagenes Winterschlaflabor für die ISS, mit Tierkammern, die bis auf 4 °C gekühlt werden sollen.",
+          "locator": "https://www.nasa.gov/general/studying-torpor-in-animals-for-space-health-in-humans/",
+          "title": "NASA: A Revolutionary Approach to Interplanetary Space Travel: Studying Torpor in Animals for Space-health in Humans (STASH)"
+        }
+      ],
+      "version": "c6ee1fa1ac7212f95fa169d0dfea6bbbbacb7fd7c4d757324b29b477a7f76b61"
+    },
+    "player": {
+      "id": "pz-kryokapsel",
+      "revision": "eefe47be00b3d424f0b7d553e86f787556d3efe3cb153a817b65746b183fd4af",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kryokapsel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In der Science-Fiction versetzt eine Kryokapsel ihre Passagiere auf der Reise zu fernen Planeten in einen künstlichen Kälteschlaf. Am Ziel werden sie wieder geweckt. Einen verwandten Zustand gibt es in der Natur: Beim Torpor drosseln manche Tiere ihren Stoffwechsel erheblich. Ein von der NASA gefördertes Forschungsprojekt entwirft sogar ein Winterschlaflabor für die Raumstation ISS, dessen Tierkammern auf vier Grad Celsius abgekühlt werden können sollen.",
+        "variables": []
+      },
+      "version": "c6ee1fa1ac7212f95fa169d0dfea6bbbbacb7fd7c4d757324b29b477a7f76b61"
+    }
+  },
+  "mode": "color",
+  "name": "Kryokapsel",
+  "reveal": {
+    "asset": {
+      "bytes": 2680107,
+      "file": "game/art/content/pz-kryokapsel.png",
+      "sha256": "3709127e6bf3f22509398cb45c593275299091a22d91e18c5837e028f18eb84c"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19686,
+            "file": "game/art/catalog/pz-kryokapsel-ui100.png",
+            "sha256": "5775660b8cc71730ef096930a80044e5aab6132f49e2a840a7ff056e5877821f"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 90
+        },
+        {
+          "asset": {
+            "bytes": 29548,
+            "file": "game/art/catalog/pz-kryokapsel-ui125.png",
+            "sha256": "c09bef901b2f132df9cc97bbc35ee3424b031abe0d1b2271fbb2ba7ce790cba2"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 113
+        }
+      ],
+      "source_height": 1402,
+      "source_width": 1122
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-kryokapsel",
+  "visible": true
+}

@@ -10,8 +10,9 @@ from . import authoring_package as ap, catalog_io as io, current_content as cont
 from .contract import exact_keys, canonical_bytes, digest, Budget, integer
 
 FORMAT = 'picross-authoring-current-v1'
-from . import finding_decisions as findings, raster_parameters, work_assets, current_qualification as qualification
-PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_V4)
+from . import authoring_info as notes
+from . import finding_decisions as findings, raster_inputs, raster_parameters, work_assets, current_qualification as qualification
+PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_V4, findings.PUBLISHED_V5)
 FORMATS = (FORMAT, work_assets.FORMAT, *findings.FORMATS)
 REQUEST = 'picross-authoring-current-request-v1'
 CROP_DIAGNOSIS = 'picross-raster-crop-diagnosis-v1'
@@ -100,8 +101,12 @@ def binding(job, scope):
             final['prepared'] = render and render['file']['sha256']
         final['instructions'] = {k: v for k, v in job['instructions'].items() if k in selected.values()}
         final['findings'] = [r for r in job['findings'] if r['target'] in (*selected.values(), findings.COMBINATION)]
+    if 'info' in job:
+        final['info'] = job['info']
+    if scope == 'budget':
+        return digest(job['budgets']['limits'])
     values = {'reveal':reveal,'motif':motif,'raster':raster,'background':background,
-              'final':final,'integration':final,'budget':job['budgets']['limits']}
+              'final':final,'integration':final}
     ap.require(scope in values, 'Unknown decision scope')
     return digest(values[scope])
 
@@ -119,12 +124,21 @@ def references(job, *, include_diagnostics=True):
     return refs
 
 
+def check_crop_protection(protection):
+    ap.require(isinstance(protection, dict) and 0 < len(protection) <= 20,
+               'Invalid motif crop protection bindings')
+    for before_sha, mask_sha in protection.items():
+        ap.sha(before_sha); ap.sha(mask_sha)
+
+
 def validate(job):
     structured = job.get('format') in findings.FORMATS
     published = job.get('format') in PUBLISHED_FORMATS
     qualified = structured and job['operation'] == 'production' and 'qualification' in job
-    exact_keys(job, FIELDS | ({'findings', 'instructions'} if structured else set()) | ({'work_release'} if published else set())
-               | ({'asset_origin'} if job['format'] == findings.LOCAL_V4 else set())
+    exact_keys(job, FIELDS | ({'info'} if job['format'] in findings.V5 or
+                             structured and job['operation'] == 'production' and 'info' in job
+                             and not work_assets.work_refs.EXTERNAL_NEW_JOBS else set()) | ({'findings', 'instructions'} if structured else set()) | ({'work_release'} if published else set())
+               | ({'asset_origin'} if job['format'] in (findings.LOCAL_V4, findings.LOCAL_V5) else set())
                | ({'qualification'} if qualified else set()))
     origin = None
     if job['format'] in findings.V4:
@@ -144,6 +158,7 @@ def validate(job):
     ap.require(job['format'] in FORMATS and job['revision'] == 'current', 'Current job format required; legacy originals are not migrated')
     path(job['puzzle_id'])
     ap.require(job['operation'] in ('production','background'), 'Unknown current operation')
+    ap.require(job['format'] not in findings.V5 or job['operation'] == 'production', 'Unexpected editorial scope')
     if job['operation']=='background':
         exact_keys(job['target'], {'definition','reveal','mode'})
         ap.require(job['target']['mode'] in ('mono','color') and not job['rasters'] and
@@ -205,7 +220,7 @@ def validate(job):
     for raster in job['rasters']:
         optional = {'crop_diagnosis'} if structured and 'crop_diagnosis' in raster else set()
         repair_result = {'last_repair'} & raster.keys()
-        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result)
+        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result | ({'origin'} & raster.keys()))
         if repair_result:
             last = exact_keys(raster['last_repair'], {'plan', 'definition_sha256', 'outcome', 'reason', 'candidates', 'proposals'})
             ap.sha(last['plan'])
@@ -255,17 +270,17 @@ def validate(job):
         extra = {'crop_protection'} if structured and scope == 'motif' and 'crop_protection' in decision else set()
         exact_keys(decision, {'scope','binding','actor','timestamp_utc','statement'} | extra)
         if extra:
-            protection = decision['crop_protection']
-            ap.require(isinstance(protection, dict) and 0 < len(protection) <= 20,
-                       'Invalid motif crop protection bindings')
-            for before_sha, mask_sha in protection.items():
-                ap.sha(before_sha); ap.sha(mask_sha)
+            check_crop_protection(decision['crop_protection'])
         ap.require(scope in SCOPES and scope not in seen, 'Invalid/duplicate decision scope')
         seen.add(scope); human(decision)
         ap.require(decision['binding']==binding(job,scope), 'Stale decision: '+scope)
     for role,selected in job['selected'].items():
         if selected is None or job['operation']=='background' and role=='reveal':continue
         ap.require(role in seen, 'Actual '+role+' choice required before selection')
+    if any('origin' in r for r in job['rasters']):
+        raster_inputs.validate_origins(job)
+    if 'info' in job:
+        notes.validate(job)
     all_refs={}
     for ref in references(job):
         if published and own(job['puzzle_id'], ref['file']):
@@ -379,6 +394,8 @@ class Checked:
                 self.current_raster(raster, technical, ready)
             else:
                 self.raster(raster, technical=technical, ready=ready)
+        if any('origin' in r for r in j['rasters']):
+            raster_inputs.check_results(self)
         if phase>=5 and j['operation']=='production': ap.require(j['rasters'], 'Qualified raster offer required')
         if structured and phase == 5:
             ap.require(any(self.offerable(r['id']) for r in j['rasters']), 'At least one qualified raster required')
@@ -426,6 +443,8 @@ class Checked:
         Only a technically complete raster with an independently certified proof
         qualifies; its judgments follow for exactly the chosen one before select.
         """
+        if any(r['id'] == target and 'origin' in r for r in self.job['rasters']):
+            return False
         if self.qualified(target):
             return True
         card = self.candidates[target]
@@ -478,6 +497,8 @@ class Checked:
         role = item.get('role', 'raster')
         rows = [r for r in self.job['findings'] if r['target'] == item['id']]
         technical = list(missing)
+        if 'origin' in item:
+            missing.append('Interner Rasterentwurf ohne Sichtung')
         for key in sorted(CRITERIA[role]):
             if item['review'].get(key, {}).get('result', 'nicht geprüft') == 'nicht geprüft':
                 missing.append('Prüfung fehlt: ' + key)
@@ -713,7 +734,9 @@ def external_draft(job):
     ap.require(job.get('format') == findings.LOCAL and not job['assets'] and not job['rasters'],
                'Expected a new empty structured job')
     work_assets.work_refs.require_new_job(job['puzzle_id'])
-    return validate({**job, 'format': findings.LOCAL_V4, 'asset_origin': work_assets.work_refs.external_assets().binding()})
+    if job['operation'] == 'production':
+        job = dict(job, info=notes.empty(job))
+    return validate({**job, 'format': findings.LOCAL_V5 if 'info' in job else findings.LOCAL_V4, 'asset_origin': work_assets.work_refs.external_assets().binding()})
 
 
 def new_draft(empty):
@@ -721,16 +744,30 @@ def new_draft(empty):
     ap.require(empty.get('format') == findings.LOCAL and not empty['assets'] and not empty['rasters'],
                'Expected an empty new v3 draft')
     origin = work_assets.work_refs.new_asset_origin(empty['puzzle_id'])
-    return validate({**empty, 'format': findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
+    if origin and empty['operation'] == 'production':
+        empty = dict(empty, info=notes.empty(empty))
+    return validate({**empty, 'format': findings.LOCAL_V5 if 'info' in empty else findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
 
 
-def check_transition(previous, job):
+def check_transition(previous, job, *, correction=None):
     if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
         ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
                    work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
                    work_assets.work_refs.asset_role(job.get('work_release') or job.get('asset_origin')),
                    'Cannot change production asset origin or transport generation')
-    findings.transition(previous, job)
+    if previous:
+        ap.require(('info' in previous) == ('info' in job), 'Changed editorial generation')
+        if 'info' in job:
+            ap.require(previous['source_commit'] == job['source_commit'], 'Changed editorial origin')
+            old, new = previous['info'], job['info']
+            if new != old and new['generation'] != old['generation'] + 1:
+                ap.require(new['generation'] == old['generation'] and
+                           (old['draft'] is None or old['draft'] == new['draft']) and
+                           (old['proposal'] is None or old['proposal'] == new['proposal']),
+                           'Bestehende Redaktion bewahren und Änderung als Vorschlag liefern.')
+    elif job['operation'] == 'production' and job['format'] in findings.V4:
+        ap.require('info' in job, 'Neue Produktion benötigt Motivinformationen.')
+    findings.transition(previous, job, correction=correction)
     if job['format'] in findings.FORMATS:
         if previous and previous['format'] in findings.FORMATS and job['operation'] == 'production':
             prior_items = findings.subjects(previous)
@@ -756,6 +793,13 @@ def check_transition(previous, job):
         old_rasters = {r['id']: r for r in previous['rasters']} if previous else {}
         for raster in job['rasters']:
             prior = old_rasters.get(raster['id'])
+            if prior:
+                ap.require(prior.get('origin') == raster.get('origin'), 'Cannot replace raster origin')
+            elif raster.get('origin', {}).get('kind') == 'correction':
+                parent = raster['origin']['parent']
+                source = old_rasters.get(parent['id'])
+                ap.require(source and source['definition']['sha256'] == parent['definition_sha256'],
+                           'Expected existing correction basis')
             for exception in raster['exceptions']:
                 if exception['criterion'] == 'frame' and 'candidate_id' not in exception:
                     def legacy_frame(e):
@@ -831,15 +875,15 @@ def _atomic(root, name, raw):
         os.replace(stage,io.safe(root,name))
 
 
-def build(request, source_root, root):
+def build(request, source_root, root, *, correction=None):
     from .authoring_builder import authoring_writer
     root = io.external(root)
     with authoring_writer(root, [request['record']['puzzle_id']]):
-        return _build_locked(request, source_root, root)
+        return _build_locked(request, source_root, root, correction=correction)
 
 
 @io.bounded
-def _build_locked(request, source_root, root):
+def _build_locked(request, source_root, root, *, correction=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -945,14 +989,14 @@ def _build_locked(request, source_root, root):
                 if other['record']==name: continue
                 other_raw=io.read(root,other['record'],LIMIT)
                 other_value=io.json_bytes(other_raw,LIMIT)
-                if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4):
+                if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4, findings.LOCAL_V5):
                     for ref in references(validate(other_value)): remove.pop(ref['file'],None)
             journal={'format':operation_format(job),'request_sha256':digest(request),'before':old,'after':job,
                      'index_before':index if index_raw is not None else None,'index_after':next_index,
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a
         # retry, the journal above supplies the original predecessor.
-        check_transition(old, job)
+        check_transition(old, job, correction=correction)
         checked.check_new_previews(old)
         for source,raw in observed.items(): ap.require(io.read(source_root,source,max(len(raw),1))==raw, 'Payload source changed')
         for ref in journal['remove']:
@@ -1045,9 +1089,9 @@ def projection(job, record_raw):
                            'location': {'commit': None, 'container': None, 'storage': 'repository', **crop['preview']}})
         assets.append({'id':raster['id'],'role':'raster' if qualified else 'raster_draft','caption':raster['label'],
                        'location':{'commit':None,'container':None,**asset}})
-        if (qualified or structured and job['state']=='raster_review') and job['selected']['raster'] is None:
+        if 'origin' not in raster and (qualified or structured and job['state']=='raster_review') and job['selected']['raster'] is None:
             offers.append({'id':raster['id'],'kind':'raster','label':raster['label'],'record':ref,'asset_ids':[raster['id']]})
-    return {'format':p.ORIGIN_FORMAT if job['format'] in findings.V4 else p.FINDING_FORMAT if structured else p.CURRENT_FORMAT,'puzzle_id':job['puzzle_id'],'revision':'current','record':ref,
+    return {'format':p.INFO_FORMAT if job['format'] in findings.V5 else p.ORIGIN_FORMAT if job['format'] in findings.V4 else p.FINDING_FORMAT if structured else p.CURRENT_FORMAT,'puzzle_id':job['puzzle_id'],'revision':'current','record':ref,
             'title':job['title'],'assets':assets,'offers':offers}
 
 
@@ -1087,6 +1131,8 @@ def detail(source, commit, value):
         for candidate in job['rasters']:
             key = candidate['id']
             end = checked.rasters[key]
+            if 'origin' in candidate:
+                finding_view['candidates'][key]['origin'] = candidate['origin']
             diagnostics = end['diagnostics']
             if key in before_ids:
                 if 'crop' in diagnostics:
@@ -1101,6 +1147,11 @@ def detail(source, commit, value):
                 'revision': end['definition']['revision'],
                 'width': end['definition']['width'], 'height': end['definition']['height'],
             })
+    if 'info' in job:
+        try:
+            notes.ready(job['info'])
+        except ValueError as exc:
+            finding_view['info_error'] = str(exc)
     return {**finding_view, 'state':job['state'],'blockers':[b['message'] if isinstance(b, dict) else b for b in job['blockers']],'raster_modes':raster_modes,
             'published':{'brief':{'text':job['brief']},'role':'approved' if job['parameters']['approved'] else 'proposed' if job['parameters']['proposed'] else 'absent',
                          'approved':job['parameters']['approved'],'proposed':job['parameters']['proposed']},
@@ -1245,6 +1296,12 @@ def delivery_files(job, checked, entry=None):
     decisions={d['scope']:d for d in job['decisions']}; final=decisions['final']; order=decisions['integration']
     if job['format'] in findings.FORMATS:
         quality = {**findings.selected_review(job), **{k: final[k] for k in ('actor', 'timestamp_utc', 'statement')}}
+        if 'info' in job:
+            assets = findings.subjects(job)
+            motif = assets[selected['motif']]
+            quality['final'] = dict(binding=final['binding'], motif_bytes=motif['file']['bytes'],
+                                    motif_rights=motif['rights'], crop_protection=decisions['motif'].get('crop_protection'),
+                                    background_bytes=assets[bg]['file']['bytes'] if bg in assets else None)
     else:
         quality={'criteria':{k:{'result':{'erfüllt':'fulfilled','Warnung':'borderline','nicht erfüllt':'failed'}[raster['review'][k]['result']],
                               'accepted':raster['review'][k]['accepted'],'reason':raster['review'][k]['reason']}
@@ -1261,6 +1318,11 @@ def delivery_files(job, checked, entry=None):
               'proof':put('proof.json',checked.bound(raster['proof'],64*LIMIT)),
               'difficulty':put('difficulty.json',checked.bound(raster['difficulty'],8*LIMIT)),
               'quality':{'review':put('review.json',encoded(quality)),'exceptions':exceptions},'test_only':job['test_only']}
+    if 'info' in job:
+        manifest.update(format=integration_input.INFO_FORMAT, editorial=notes.transfer(job))
+        notes.verify(manifest, job)
+    elif (job['puzzle_id'], job['source_commit']) == notes.PRIOR:
+        manifest['legacy_source'] = job['source_commit']
     manifest['approval']={**{k:order[k] for k in ('actor','timestamp_utc','statement')},
                           'selection_sha256':integration_input.selection(manifest),
                           'evidence':put('approval.txt',(final['statement']+'\n'+order['statement']+'\n').encode('utf8')),
@@ -1276,6 +1338,10 @@ def matches(job, result, *, rating=None):
     reveal=next(a for a in job['assets'] if a['id']==selected['reveal'])
     ap.require(result['entry']['id']==job['puzzle_id'] and result['metadata']==
                {'id':job['puzzle_id'],'name':job['title'],'category_id':job['category_id']}, 'Completion metadata differs')
+    if 'info' in job:
+        context = result.get('info_context')
+        ap.require(context and digest(notes.pair(context, job['info'])) == result.get('info_digest'),
+                   'Completion contains different motif information')
     def same(ref, path):
         actual=result['files'].get(path)
         return actual is not None and all(actual[k]==ref[k] for k in ('sha256','bytes'))

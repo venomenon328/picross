@@ -80,33 +80,93 @@ static func cell_transport(r: SceneTree, fixture: Replies) -> void:
 		and app.recent.record.get("id") == app.session.definition.id and fixture.paths.size() == calls
 		and client.schedule.due == INF, "SYNC-PERF cell/undo/redo publish locally without arming or sending HTTP")
 
+static func check_snapshot(r: SceneTree, message: String, marks: Array) -> void:
+	var app: Control = r.app
+	var button: Button = app.actions["help-check"]
+	await r.frames()
+	var remaining: int = button.remaining
+	r.click(button)
+	var point := button.get_global_rect().get_center()
+	for cell: Vector2i in [Vector2i(5,6), Vector2i(7,8)]:
+		var target: Vector2 = app.board.global_position + app.board.view.cell_rect(cell).get_center()
+		r.pointer_move(point,target)
+		point = target
+		r.check(app.coordinate.is_visible_in_tree() and app.coordinate.text == "Zeile %d · Spalte %d" % [cell.y+1,cell.x+1],
+			"pointer updates one-based coordinates")
+		r.check(app.check_note.is_visible_in_tree() and app.check_note.text == message and app.board.error_cells == marks,
+			"confirmed snapshot survives pointer movement: " + message)
+		r.check(button.remaining == remaining-1 and app.session.remaining_help("check") == remaining-1,"one charge per explicit check")
+
+static func cleared(app: Control) -> bool:
+	return not app.check_note.visible and app.check_note.text.is_empty() and app.board.error_cells.is_empty()
+
 static func help_presentation(r: SceneTree) -> void:
 	var app: Control = r.app
 	var profile = app.account_profile
 	app.select_puzzle(0)
 	var item = app.session
-	var desired: int = item.definition.solution[0][0]
-	item.player.commit([{"index":0,"before":-1,"after":1 if desired == 0 else 0}])
+	item.player.commit([{"index":1,"before":-1,"after":0}])
 	app._on_commit()
-	app._request_help("check")
-	r.check(app.board.error_cells == [0] and app.coordinate.text == "1 Fehler markiert","error snapshot includes text")
+	item.player.commit([{"index":0,"before":-1,"after":1}])
+	app._on_commit()
+	app.refresh()
+	await check_snapshot(r,"1 Fehler markiert",[0])
+	var journal: int = profile.status().local
+	var history: Array = item.player.history.duplicate(true)
+	var view_before: Dictionary = app.board.capture_view()
+	var attempt: String = item.attempt_id
+	for locale: String in ["en-GB","de"]:
+		app.language.choose(locale)
+		r.check(app.check_note.text == ("1 mistake marked" if locale == "en-GB" else "1 Fehler markiert")
+			and app.board.error_cells == [0] and app.coordinate.text == app.play_text.coordinates(app.board.hover)
+			and app.session == item and item.attempt_id == attempt and item.player.history == history
+			and app.board.capture_view() == view_before and profile.status().local == journal,
+			"I18N live check without charge, edit or view save")
+	var preview_point: Vector2 = app.board.global_position + app.board.view.cell_rect(Vector2i(4,4)).get_center()
+	r.pointer_button(preview_point,MOUSE_BUTTON_LEFT,true,MOUSE_BUTTON_MASK_LEFT)
+	r.check(item.gesture.active,"preview started")
+	app._cancel_interaction()
+	r.pointer_button(preview_point,MOUSE_BUTTON_LEFT,false)
+	r.check(not item.gesture.active and app.check_note.is_visible_in_tree() and app.check_note.text == "1 Fehler markiert" and app.board.error_cells == [0],"cancel preserves check")
 	app._undo()
-	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"undo clears marks and text without hover")
+	r.check(cleared(app),"undo clears marks and text without hover")
+	await check_snapshot(r,"Keine Fehler gefunden",[])
 	app._redo()
-	app._request_help("check")
+	r.check(cleared(app),"redo clears clean check")
+	await check_snapshot(r,"1 Fehler markiert",[0])
+	app.language.choose("en-GB")
+	r.check(app.actions["help-check"].disabled and app.actions["help-check"].accessibility_name.ends_with("0 uses left")
+		and app.actions["help-check"].accessibility_description == "No uses left."
+		and app.play_text.result(0) == "No mistakes found" and app.play_text.result(2) == "2 mistakes marked"
+		and app.play_text.resolve("help.reveal_left", {"count":1}).ends_with("1 use left")
+		and app.actions["help-reveal"].accessibility_name.ends_with("3 uses left"), "I18N zero, singular and plural")
+	app.language.choose("de")
 	var reveal_button: Button = app.actions["help-reveal"]
 	await r.frames()
 	var cursor: int = item.player.cursor
 	r.click(reveal_button)
 	r.check(item.player.cursor == cursor + 1 and item.player.history.back().size() == 1 and item.remaining_help("reveal") == 2,
 		"KR-C01 real button applies one reveal action")
-	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"reveal invalidates old check")
-	app._request_help("check")
+	r.check(cleared(app),"reveal invalidates old check")
 	app.show_album()
 	app.select_puzzle(1)
-	r.check(app.board.error_cells.is_empty() and not app.coordinate.text.contains("Fehler"),"switch clears old check without hover")
+	var other = app.session
+	other.player.commit([{"index":0,"before":-1,"after":1}])
+	app._on_commit()
+	app.refresh()
+	await check_snapshot(r,"1 Fehler markiert",[0])
+	other.player.commit([{"index":1,"before":-1,"after":0}])
+	app._on_commit()
+	r.check(cleared(app),"edit outside marked cells clears check")
+	await check_snapshot(r,"1 Fehler markiert",[0])
+	app.show_information()
+	app.return_to_work()
+	r.check(app.work.visible and cleared(app),"information round trip clears snapshot")
+	await check_snapshot(r,"1 Fehler markiert",[0])
 	app.show_album()
+	r.check(cleared(app),"leaving clears snapshot before switching")
 	app.select_puzzle(0)
+	r.check(cleared(app),"switch clears old check without hover")
 	app._ask_reset_id(item.definition.id,"ending")
 	app.reset_dialog.hide()
 	app._reset_selected()
@@ -118,9 +178,9 @@ static func help_presentation(r: SceneTree) -> void:
 	item.player.commit(fills)
 	app._on_commit()
 	app._request_help("check")
-	r.check(app.coordinate.text == "Keine Fehler gefunden","clean snapshot has a visible result")
+	r.check(app.check_note.is_visible_in_tree() and app.check_note.text == "Keine Fehler gefunden","clean snapshot has a visible result")
 	app._undo()
-	r.check(not app.coordinate.text.contains("Fehler"),"clean result invalidated without hover")
+	r.check(cleared(app),"clean result invalidated without hover")
 	app._redo()
 	app._flush_current()
 	var before: int = profile.status().local
@@ -181,6 +241,10 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	r.check(app.session.help_count == recovery_count, "KR-C02 guarded recovery action spends nothing")
 	app.show_album()
 	app._ask_repair_id(id)
+	app.language.choose("en-GB")
+	r.check(app.repair_id == id and app.repair_dialog.dialog_text.contains("valid backup will replace")
+		and app.repair_dialog.get_ok_button().text == "Restore backup", "I18N backup to primary")
+	app.language.choose("de")
 	app.repair_dialog.get_cancel_button().pressed.emit()
 	app.repair_dialog.hide()
 	r.check(app.repair_id.is_empty() and FileAccess.get_file_as_string(primary) == "broken primary","cancel keeps damaged primary")
@@ -195,6 +259,10 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	writer.write(backup,"damaged")
 	app.rebind_profile(profile)
 	app._ask_reset_id(id)
+	app.language.choose("en-GB")
+	r.check(app.reset_id == id and app.reset_dialog.dialog_text.contains("best result will be kept")
+		and app.reset_dialog.get_ok_button().text == "Start over", "I18N restart keeps best")
+	app.language.choose("de")
 	app.reset_dialog.get_cancel_button().pressed.emit()
 	app.reset_dialog.hide()
 	r.check(app.reset_id.is_empty() and FileAccess.get_file_as_string(primary) == "unreadable" and FileAccess.get_file_as_string(backup) == "damaged","cancel keeps both originals")
@@ -215,6 +283,131 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	r.check(ok and reopened != null and reopened.attempt_id == app.session.attempt_id and reopened.help_count == 1 and reopened.best_stars == best,"confirmed error-card restart supports help, save and reload with retained best")
 	app.show_album()
 
+static func language_cases(r: SceneTree, fixture: Replies) -> void:
+	var app: Control = r.app
+	var client: Node = app.accounts
+	var panel: Control = client.dialog
+	var group = app.settings_panel.get_node("account-settings")
+	r.check(app.language.active == "en-GB" and app.account_overrides.size() == app.AccountMessages.DE.size()
+		and app.account_status.text == "Guest" and group.heading.text == "Player account"
+		and panel.action_buttons.login.accessibility_name == "Sign in", "Account uses bundled English on first display")
+	app.account_sources.en = PackedByteArray()
+	app._apply_language("en")
+	r.check(app.account_status.text == "Gast" and app.actions.menu.tooltip_text == "Open settings",
+		"Explicit empty account source overrides only that bundle")
+	app.account_sources.en = JSON.stringify({"format":"picross-account-preview/v1","locale":"en",
+		"overrides":{"login":"Enter","local.open":"Open {wrong}","profile.online":"{name} in"}}).to_utf8_buffer()
+	app._apply_language("en")
+	r.check(panel.action_buttons.login.text == "Enter" and client.words("local.open",{"name":NAME}) == NAME+" lokal öffnen"
+		and client.words("profile.online",{"name":NAME}) == NAME+" in", "Bad placeholder falls back per account entry")
+	app.account_sources.clear()
+	app.language.choose("de")
+	var server: String = client.access.server
+	client.access.server = ""
+	client.refresh_status()
+	app.language.choose("en-GB")
+	r.check(panel.sync_status.text.contains("not configured") and not panel.actions.visible,
+		"Unconfigured account service stays inactive")
+	client.access.server = server
+	client.refresh_status()
+	client.problem = "unknown-private-error"
+	client.refresh_status()
+	r.check(not app.account_status.text.contains("private") and panel.sync_status.text.contains("Couldn’t check"),
+		"Unknown reason cannot leak into either status")
+	client.problem = ""
+	app.language.choose("de")
+	r.check(fixture.paths.is_empty() and group.accessibility_name == "Spielerkonto", "Guest language switches are local")
+
+static func confirmations(r: SceneTree, fixture: Replies) -> void:
+	var app: Control = r.app
+	var client: Node = app.accounts
+	var panel: Control = client.dialog
+	var calls := fixture.paths.size()
+	var accepted := []
+	panel.confirm_choice("confirm.recovery",func() -> void: accepted.append(true), "effect.abandon")
+	var modal: ConfirmationDialog = panel.question
+	app.language.choose("en-GB")
+	r.check(modal.visible and modal.title == "Confirm account action" and modal.dialog_text.contains("Both sets")
+		and modal.get_ok_button().text == "Confirm" and modal.get_cancel_button().text == "Cancel",
+		"Open recovery question retains its effect and both actions")
+	modal.get_cancel_button().pressed.emit()
+	await r.frames()
+	r.check(accepted.is_empty(), "Cancel preserves protected data")
+	panel.confirm_choice("confirm.device",func() -> void: accepted.append(true))
+	app.language.choose("de")
+	r.check(panel.question.dialog_text.contains("Gerätekennung"),"Device question updates in place")
+	panel.question.get_ok_button().pressed.emit()
+	await r.frames()
+	r.check(accepted.size() == 1 and fixture.paths.size() == calls,"Only an explicit confirmation invokes the action")
+
+static func pending_upload(r: SceneTree, fixture: Replies) -> void:
+	var app: Control = r.app
+	var client: Node = app.accounts
+	var panel: Control = client.dialog
+	client.schedule.due = INF
+	var request: Dictionary = client.next_request()
+	app.show_information("settings")
+	client.refresh_status()
+	await r.frames()
+	var button: Button = r.caption_button(panel.choices,"Offenen Auftrag abbrechen …") as Button
+	if request.is_empty() or button == null:
+		r.check(false,"Pending upload can be cancelled")
+		return
+	var before := fixture.paths.size()
+	var digest: String = client.profile._journal.digest
+	await press(r,button)
+	app.language.choose("en-GB")
+	r.check(panel.question.dialog_text.contains("Cancel this pending upload") and button.text == "Cancel pending upload …",
+		"Open cancellation and its source action switch together")
+	panel.question.get_cancel_button().pressed.emit()
+	await r.frames()
+	r.check(client.profile._journal.digest == digest and client.profile.resume_request() == request
+		and fixture.paths.size() == before,"Switch and cancel keep the original upload intact")
+	await press(r,button)
+	app.language.choose("de")
+	panel.question.get_ok_button().pressed.emit()
+	r.check(fixture.paths.size() == before+1 and fixture.paths.back().ends_with("/device/checkpoint")
+		and not client.profile.status().abandon.is_empty(),"Only confirmation checks the receipt and records cancellation")
+	client.schedule.due = INF
+	app.show_album()
+	await r.frames()
+
+static func guest_binding(r: SceneTree, guest: RefCounted) -> void:
+	var app: Control = r.app
+	var item = app.sessions[0]
+	var id: String = item.definition.id
+	var adapter := preload("res://tests/sync_cases.gd").Deferred.new()
+	guest._adapter = adapter
+	guest._confirm(item.slot_generation)
+	app.rebind_profile(guest)
+	var first: Array = adapter.deliveries[0]
+	r.check(app.session == null and app.choices.is_empty() and not app.recent_panel.visible and not app.accounts.safe_switch(),
+		"Reopening a guest offers neither replacement play nor reset before confirmation")
+	var foreign: Dictionary = first[0].duplicate(true)
+	foreign.context.server = "https://foreign.invalid"
+	first[1].call(foreign,true)
+	await r.frames()
+	r.check(app.sessions.is_empty() and not guest.flush_confirmed(),"Foreign completion cannot release slots")
+	first[1].call(first[0],false)
+	await r.frames()
+	r.check(app.choices.is_empty() and app.save_retry.is_visible_in_tree(),"Failed reopen offers local retry")
+	if not app.save_retry.is_visible_in_tree(): return
+	app.save_retry.pressed.emit()
+	first[1].call(first[0],true)
+	await r.frames()
+	r.check(app.session == null and adapter.deliveries.size() == 2,"Old success cannot acknowledge retry")
+	var retry: Array = adapter.deliveries[1]
+	retry[1].call(retry[0],true)
+	await r.frames()
+	var bound = app.session
+	r.check(bound != null and app.slot_status[0] == "loaded" and app.album.items.get(id) == bound
+		and bound.player.cells == item.player.cells and guest._current_session(bound),
+		"Matching retry automatically binds the saved guest and card")
+	retry[1].call(retry[0],false)
+	await r.frames()
+	r.check(app.session == bound and guest.flush_confirmed(),"Late duplicate never rebuilds play")
+	guest._adapter = guest._journal
+
 static func run(r: SceneTree) -> void:
 	var app: Control = r.app
 	var client: Node = app.accounts
@@ -228,6 +421,7 @@ static func run(r: SceneTree) -> void:
 	client.access.server = "https://sync-ux-%d.invalid" % Time.get_ticks_usec()
 	client.access.directory = client.Profile.ROOT.path_join(client.access.server.sha256_text())
 	client.refresh_status()
+	language_cases(r,fixture)
 
 	app.show_album()
 	app.select_puzzle(0)
@@ -235,6 +429,7 @@ static func run(r: SceneTree) -> void:
 	app.show_information("settings")
 	await r.frames()
 	r.check(app.info.section == "settings" and app.information_origin == "work","SYNC-UX opens settings from a puzzle")
+	await confirmations(r,fixture)
 	var original: Variant = app.session
 	r.check(not settings.auth_form.visible and not settings.logout_button.visible and
 		not settings.action_buttons["recovery-code"].visible and settings.find_children("*","OptionButton",true,false).is_empty(),
@@ -247,6 +442,18 @@ static func run(r: SceneTree) -> void:
 			"SYNC-UX opens exactly the requested form without sending or retaining secrets: "+id)
 		settings.password.text = "synthetic-pass"
 		settings.code.text = "synthetic-code"
+		settings.username.text = NAME
+		settings.password.grab_focus()
+		settings.password.select(1,4)
+		app.language.choose("en-GB")
+		await r.frames()
+		r.check(settings.action == id and settings.password.has_focus() and settings.password.has_selection()
+			and settings.password.text == "synthetic-pass" and settings.password.secret and settings.code.secret
+			and settings.code.text == "synthetic-code" and settings.username.text == NAME
+			and settings.password_help.tooltip_text == "At least 8 characters" and settings.username.accessibility_name == "Username"
+			and settings.submit_button.text == settings.action_buttons[id].text and fixture.calls == 0,
+			"Language refresh retains form, selection and masked inputs: "+id)
+		app.language.choose("de")
 	settings.code.clear()
 	settings.username.text = NAME
 	settings.password.text = "synthetic-pass"
@@ -275,8 +482,12 @@ static func run(r: SceneTree) -> void:
 	r.click(settings.submit_button)
 	r.check(fixture.calls == 1 and not app.book.information_routes.request_return(),
 		"SYNC-UX pending action prevents duplicate requests and invalidated return")
+	app.language.choose("en-GB")
+	r.check(settings.message.text == "Signing in …" and settings.submit_button.disabled, "Live pending state translated")
 	fixture.issued.emit()
 	await r.frames()
+	r.check(settings.message.text.contains("Invalid sign-in") and fixture.calls == 1, "Late rejection uses current language")
+	app.language.choose("de")
 	r.check(settings.message.text.contains("Zugangsdaten ungültig") and not settings.submit_button.disabled and app.session == original,
 		"SYNC-UX rejected credentials show retry and keep the original profile")
 	fixture.delayed = false
@@ -309,6 +520,23 @@ static func run(r: SceneTree) -> void:
 	await r.frames()
 	r.check(not app.book.information_routes.request("help") and not app.book.information_routes.request_return(),
 		"SYNC-UX one-time code stays until closed")
+	settings.recovery_code.grab_focus()
+	settings.recovery_code.select_all()
+	settings.set_copy_status("copy.pending")
+	app.language.choose("en-GB")
+	await r.frames()
+	r.check(settings.recovery_code.has_focus() and settings.recovery_code.get_selected_text() == DISPLAY_CODE
+		and settings.copy_status.text == "Copying …" and settings.message.text.contains("local activation failed")
+		and settings.recovery_code.accessibility_name == "Recovery code" and not app.book.information_routes.request_return(),
+		"Registration failure retains selectable code, feedback and navigation lock")
+	settings.copy_result(false,settings.copy_stamp)
+	r.check(settings.copy_status.text.contains("manually"), "Clipboard rejection offers manual copying")
+	app.language.choose("de")
+	r.check(settings.copy_status.text.contains("manuell"), "Unconfirmed copy switches with the open notice")
+	settings.copy_result(true,settings.copy_stamp)
+	app.language.choose("en-GB")
+	r.check(settings.copy_status.text == "Copied.", "Clipboard success remains localised")
+	app.language.choose("de")
 	app.set_ui_scale(1.0)
 	app.set_ui_scale(1.25)
 	await r.frames()
@@ -318,13 +546,25 @@ static func run(r: SceneTree) -> void:
 	r.check(settings.recovery_code.text.is_empty() and settings.password.text.is_empty() and settings.code.text.is_empty(),
 		"SYNC-UX closing clears transient fields")
 
+	app.language.choose("en-GB")
+	r.check(not settings.has_code() and settings.recovery_code.text.is_empty() and settings.copy_status.text.is_empty(),
+		"Language change never restores dismissed code")
+	app.language.choose("de")
 	r.check(DirAccess.remove_absolute(denied_path) == OK,"SYNC-UX removes the synthetic publication obstruction")
 	await press(r,settings.action_buttons["register"])
 	settings.username.text = NAME
 	settings.password.text = "synthetic-pass"
 	settings.code.text = "synthetic-invitation"
 	fixture.next = reply(201,session(ACCOUNT,DISPLAY_CODE))
+	fixture.delayed = true
 	await press(r,settings.submit_button)
+	app.language.choose("en-GB")
+	fixture.issued.emit()
+	fixture.delayed = false
+	await r.frames()
+	r.check(settings.message.text == "Account created. You’re signed in." and settings.has_code()
+		and settings.profile_status.text == "Signed in as "+NAME,"Valid delayed registration uses current language")
+	app.language.choose("de")
 	r.check(client.profile != null and client.access.active() == ACCOUNT and app.session != original and
 		app.information.visible and app.information_origin == "album" and client.dialog.profile_status.text.contains(NAME) and
 		settings.message.text == "Konto erstellt und angemeldet." and settings.recovery_code.text == DISPLAY_CODE and
@@ -352,6 +592,10 @@ static func run(r: SceneTree) -> void:
 	r.check(settings.password.visible and not settings.username.visible and not settings.code.visible,
 		"SYNC-UX code renewal asks only for the current password")
 	settings.password.text = "synthetic-pass"
+	app.language.choose("en-GB")
+	r.check(settings.password.accessibility_name == "Current password" and settings.password.text == "synthetic-pass"
+		and settings.submit_button.text == "Generate a new recovery code", "Renewal keeps its password and action")
+	app.language.choose("de")
 	fixture.account_status = 200
 	fixture.next = reply(401)
 	await press(r,settings.submit_button)
@@ -403,6 +647,18 @@ static func run(r: SceneTree) -> void:
 	r.check(settings.sync_status.text.contains("Konflikt – Lösung derzeit nicht verfügbar") and
 		not settings.sync_status.text.contains("Synchronisiert") and settings.find_children("*","OptionButton",true,false).is_empty(),
 		"SYNC-UX reports an unresolved server conflict without a puzzle or version selector")
+	client.problem = "sync.offline"
+	client.refresh_status()
+	var retry: Button = settings.choices.get_child(0)
+	retry.grab_focus()
+	app.language.choose("en-GB")
+	r.check(settings.sync_status.text.count("Conflict") == 1 and app.account_status.text.count("Conflict") == 1
+		and settings.sync_status.text.contains("Offline") and retry.has_focus() and retry.text == "Retry local save"
+		and settings.message.text.contains("local save") and client.profile._journal.digest == prior_digest,
+		"Unchanged conflict, focused choices and action feedback are refreshed independently")
+	app.language.choose("de")
+	client.problem = ""
+	client.refresh_status()
 	var captions: Array[String] = []
 	for button: Button in settings.find_children("*","Button",true,false):
 		captions.append(button.text)
@@ -415,8 +671,15 @@ static func run(r: SceneTree) -> void:
 	await press(r,settings.logout_button)
 	r.check(client.profile == null and app.information.visible and settings.message.text.contains("nicht bestätigt"),
 		"SYNC-UX local logout distinguishes missing server confirmation")
+	var local: Button = settings.choices.get_child(0)
+	local.grab_focus()
+	app.language.choose("en-GB")
+	r.check(local.has_focus() and local.text == "Open "+NAME+" locally" and settings.message.text.contains("hasn’t confirmed"),
+		"Existing profile button retains binding and focus")
 	r.click(app.actions["nav-work"])
 	await r.frames()
+	r.check(app.account_status.text == "Guest" and app.account_status.visible,"Language survives return to catalogue")
+	app.language.choose("de")
 	r.check(app.album.visible and not app.work.visible,"SYNC-UX return leads to the active catalog after profile changes")
 
 	app.show_information("settings")
@@ -437,19 +700,24 @@ static func run(r: SceneTree) -> void:
 	fixture.next = reply(200,session(ACCOUNT))
 	fixture.delayed = true
 	await press(r,settings.submit_button)
+	app.language.choose("en-GB")
 	client.bind(null,{})
 	fixture.issued.emit()
+	r.check(settings.message.text.is_empty() and client.profile == null, "Superseded English reply is ignored")
+	app.language.choose("de")
 	await r.frames()
 	r.check(not settings.message.text.contains("Angemeldet") and client.profile == null,
 		"SYNC-UX response from a superseded context cannot report success")
 	await cell_transport(r,fixture)
 	await recovery(r,client.profile)
+	await pending_upload(r,fixture)
 	client.bind(null,{})
 	var guest := preload("res://model/account_profile.gd").new()
 	r.check(guest.open_guest(guest.Protocol.PRECAMPAIGN,true),"normal v3 guest space")
 	app.rebind_profile(guest)
 	await help_presentation(r)
 	await recovery(r,guest)
+	await guest_binding(r,guest)
 	app.rebind_profile(null)
 	client.transport = original_transport
 	client.access = original_access

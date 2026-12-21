@@ -8,7 +8,7 @@ import subprocess
 import threading
 from time import monotonic
 
-from tools.puzzle_production import catalog_io as io, current_authoring as current, github_rest, writer_wait
+from tools.puzzle_production import categories, catalog_io as io, current_authoring as current, github_rest, writer_wait
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import Aborted, InvalidInput, InvalidProof, exact_keys
 from . import final_writer, runtime
@@ -57,6 +57,8 @@ def diagnostic(exc, op):
         return 'Erwerbsprüfung ohne bestätigten Schreibzugriff abgelaufen. Bindung und eigenes Publikationsjournal prüfen.'
     if isinstance(exc, (git.PushUnconfirmed, ConnectionError, OSError, subprocess.SubprocessError, github_rest.Failure)):
         return 'Git-/GitHub-Vorgang unbestätigt. Verbindung und gebundene Remoteergebnisse vor dem Fortsetzen prüfen.'
+    if isinstance(exc, final_writer.pw.BasisAdvanced):
+        return 'Mainbasis hat sich geändert. Aktuelle Quellen konnten nicht eindeutig gebunden werden.'
     if isinstance(exc, ValueError):
         known = {'Schreibzugriff auf das gebundene Repository fehlt.': 'Schreibrecht für das Repository prüfen.',
                  'Pflichtprüfung blockiert den Merge: checks-incomplete': CI['checks-incomplete']+' Pflichtjobs im Produkt-PR prüfen.',
@@ -70,6 +72,13 @@ def diagnostic(exc, op):
                      'Eigene Kataloglease verändert. Ursprüngliches Publikationsjournal prüfen.',
                  'Repositoryregeln oder Mergefähigkeit sperren die Integration.':
                      'Repositoryregeln oder Mergefähigkeit sperren die Integration. Produkt-PR prüfen.',
+                 'Category missing before finalization': 'Kategorie fehlt. Neuen Schlussauftrag mit Kategorie erteilen.',
+                 'Invalid category': 'Kategorie fehlt oder ist ungültig. Neuen Schlussauftrag mit gültiger Kategorie erteilen.',
+                 'Exactly one explicit category_id is required': 'Kategorie fehlt. Neuen Schlussauftrag mit Kategorie erteilen.',
+                 'Resume source changed': 'Arbeitsgeneration beim Laden verändert. Quellen und gebundenen Stand prüfen.',
+                 'Work ref changed during resume': 'Arbeitsgeneration beim Laden verändert. Quellen und gebundenen Stand prüfen.',
+                 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.': 'Publikation nicht eindeutig. Alten Auftrag fortsetzen und Remotezustand prüfen.',
+                 'Private Schlussvorbereitung nicht eindeutig. Originaljournal prüfen.': 'Private Schlussvorbereitung nicht eindeutig. Originaljournal prüfen.',
                  'Foreign product PR or changed head': 'Fremder Produkt-PR oder geänderter Head. Bindungen prüfen.'}
         known.update({
             'Ungültige lokale Operationsbindung.': 'Format oder Repository des gespeicherten Schlussauftrags weicht ab.',
@@ -89,6 +98,8 @@ def diagnostic(exc, op):
             'Draftstatus nicht bestätigt.': 'GitHub hat die Draft-Freigabe nicht bestätigt.',
             'Verified merged product PR required': 'Der gebundene PR bestätigt den Merge noch nicht.'})
         if len(exc.args) == 1 and type(exc.args[0]) is str:
+            if re.fullmatch(r'Unknown category_id: [a-z][a-z0-9-]{0,63}', exc.args[0]):
+                return 'Kategorie ist nicht mehr im Mainkatalog. Kategorie und Arbeitsstand prüfen.'
             return known.get(exc.args[0], 'Validierungsfehler. Technische Details prüfen.')
     return 'Unerwarteter Fehler. Technische Details prüfen.'
 
@@ -122,6 +133,7 @@ def failure_detail(exc, op, job):
         trace = trace.tb_next
     known_types = (InvalidInput, InvalidProof, Aborted, github_rest.Failure, reader.CIIncomplete, reader.BaseChanged, writer_wait.BusyTimeout,
                    final_writer.git.RefAccessDenied, final_writer.git.RefConflict, final_writer.git.PushUnconfirmed,
+                   final_writer.pw.BasisAdvanced,
                    subprocess.CalledProcessError, subprocess.TimeoutExpired, ConnectionError, OSError,
                    PermissionError, FileNotFoundError, TimeoutError, ValueError, TypeError, KeyError,
                    IndexError, AttributeError, RuntimeError, AssertionError, UnicodeDecodeError)
@@ -152,7 +164,7 @@ def failure_detail(exc, op, job):
                 next='Gebundenen Stand prüfen und „Fortsetzen“ wählen für ' + PHASES.get(phase, 'die offene Aktion') + '.',
                 pr=positive(op.get('pr')), work_ref='content/pw/' + job if job != UNKNOWN else UNKNOWN,
                 product_ref=reader.product_branch(job) if job != UNKNOWN else UNKNOWN,
-                work=hex_id(op.get('work'), reader.SHA), head=hex_id(op.get('product'), reader.SHA),
+                work=hex_id(op.get('work') or (op.get('request') or {}).get('expected'), reader.SHA), head=hex_id(op.get('product'), reader.SHA),
                 base=hex_id(op.get('base'), reader.SHA), test_merge=hex_id(ci.get('test_merge'), reader.SHA),
                 run=positive(ci.get('run')), attempt=positive(ci.get('attempt')))
 
@@ -191,7 +203,16 @@ class Final:
                           replace_basis=([op['request']['main'], op['request']['expected']]
                                          if job not in self.running and op['step'] == 'publish'
                                          and op['origin'] is None else None),
+                          replaceable=(job not in self.running and op['step'] == 'publish'
+                                       and not op.get('product') and not op.get('pr') and not op.get('replacement')),
+                          replacement_selection=(dict(work=op['request']['expected'],
+                              background=op['request']['input']['background'],
+                              findings={d['expected']: dict(accepted=True, treatment=d['treatment'])
+                                        for d in op['request']['input'].get('finding_decisions', [])},
+                              category_id=op['request']['input'].get('category_id'))
+                              if job not in self.running and op['step'] == 'publish' and not op.get('replacement') else None),
                           resume=job not in self.running and op['step'] not in TERMINAL,
+                          resume_category=final_writer.resume_category(op) if job not in self.running else None,
                           phase=PHASES.get(op.get('phase'), UNKNOWN),
                           diagnosis=(deepcopy(op['diagnoses'][-1]) if job not in self.running and op.get('diagnoses')
                                      and op['step'] not in TERMINAL else None),
@@ -203,13 +224,24 @@ class Final:
         self.save_view()
 
     def start_decision(self, body):
-        exact_keys(body, {'jid', 'snapshot', 'background', 'scope', 'auth', 'findings'})
+        exact_keys(body, {'jid', 'snapshot', 'background', 'scope', 'auth', 'findings'} | ({'editorial', 'category_id', 'replace'} & body.keys()))
         row = self.service.selected(body['jid'], body['snapshot'])
         job = row['puzzle_id']
         status = self.service.status()
         require(github_identity(self.service.repository.remote) and status.get('remote_confirmed') and
                 row['source'] == 'remote' and row['ref'] == 'content/pw/' + job and row.get('current_view'),
                 'Aktuellen veröffentlichten Produktionsauftrag laden.')
+        if 'info' in row['_record']:
+            require(body.get('editorial') == row['_projection']['record']['sha256'],
+                    'Gezeigte Textfassung ausdrücklich mit der Endabnahme bestätigen.')
+        selected_category = body.get('category_id')
+        require(selected_category is None or row['_record']['category_id'] is None,
+                'Bereits gebundene Kategorie darf nicht geändert werden.')
+        category = selected_category if selected_category is not None else row['_record']['category_id']
+        require(category is not None, 'Kategorie vor Endabnahme wählen.')
+        require(category in {c['id'] for c in status.get('categories', [])},
+                'Kategorie nicht im gebundenen Mainkatalog.')
+        require(type(body.get('replace', False)) is bool, 'Ungültige Ersetzungsentscheidung.')
         facts = self.service.detail(body['jid'])['facts']
         edits = io.json_bytes(body['findings'].encode(), 16384)
         require(isinstance(edits, dict), 'Ungültige Befunderklärungen.')
@@ -219,7 +251,7 @@ class Final:
             require(card and not card['missing'] and all(r['eligible'] for r in card['findings']),
                     'Qualifikation des Hintergrunds unvollständig.')
         return final_writer.decision(job, row['_record'], status['completion']['main_commit'], row['commit'],
-                row['_projection']['record']['sha256'], choice, body['scope'], body['auth'], edits)
+                row['_projection']['record']['sha256'], choice, body['scope'], body['auth'], edits, selected_category)
 
     def action(self, action, body):
         if action == 'start':
@@ -232,24 +264,48 @@ class Final:
         with self.service.lock, self.lock:
             require(not self.service.stopping, 'Assistent wird beendet. Keine neue Arbeit gestartet.')
             existing = self.orders.get(job)
+            inbox = vars(self.service).get('inbox')
+            require(not inbox or not any(o['puzzle_id'] == job and o['phase'] == 'info'
+                                         for o in inbox.view['orders']), 'Textänderung zuerst abschließen.')
             if action == 'start':
                 self.service.selected(body['jid'], body['snapshot'])
                 status = self.service.status()
                 require(status.get('remote_confirmed') and status['completion']['main_commit'] == op['request']['main'],
                         'Auswahl ist veraltet. Neueren Stand laden.')
                 if existing:
-                    require(job not in self.running and existing['step'] == 'publish' and existing['origin'] is None
-                            and (existing['request']['main'], existing['request']['expected']) !=
-                                (op['request']['main'], op['request']['expected']),
+                    require(job not in self.running and existing['step'] == 'publish'
+                            and not existing.get('product') and not existing.get('pr') and not existing.get('replacement'),
                             'Der Schlussauftrag besteht bereits. Fortsetzen wählen.')
-                event(op, 'Schlussauftrag angenommen.')
+                    if body.get('replace'):
+                        require(existing['request']['expected'] == op['request']['expected'] and
+                                existing['request']['record_sha256'] == op['request']['record_sha256'],
+                                'Arbeitsgeneration für neuen Schlussauftrag verändert.')
+                        pending = deepcopy(existing)
+                        pending['replacement'] = op
+                        op = pending
+                        event(op, 'Neue Endentscheidung beauftragt. Unveröffentlichte Vorbereitung wird geprüft.')
+                    else:
+                        require(existing['origin'] is None and
+                                (existing['request']['main'], existing['request']['expected']) !=
+                                (op['request']['main'], op['request']['expected']),
+                                'Der Schlussauftrag besteht bereits. Fortsetzen wählen.')
+                        event(op, 'Schlussauftrag angenommen.')
+                else:
+                    require(not body.get('replace'), 'Kein pausierter Schlussauftrag.')
+                    event(op, 'Schlussauftrag angenommen.')
                 self.orders[job] = op
             else:
                 require(job in self.orders and job not in self.running, 'Kein pausierter Schlussauftrag.')
                 require(self.orders[job]['step'] not in TERMINAL, 'Der Schlussauftrag ist beendet.')
                 self.orders[job] = deepcopy(existing)
                 self.orders[job].pop('ci_followup', None)
-                event(self.orders[job], 'Fortsetzung beauftragt.')
+                category = final_writer.resume_category(existing)
+                if category:
+                    self.orders[job]['category_amendment'] = dict(category_id=category, actor='PW-Nutzer',
+                        timestamp_utc=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z'))
+                    event(self.orders[job], 'Fortsetzung mit Kategorie Mythen & Fantasie beauftragt.')
+                else:
+                    event(self.orders[job], 'Fortsetzung beauftragt.')
             self.running.add(job)
             self.orders[job].update(automatic=True, message='')
             self.poll_after.pop(job, None)

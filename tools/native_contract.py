@@ -7,6 +7,45 @@ SCOPES = dict(core=('core',), history=('integration',), catalog=('catalog',),
               completion=('completion',), adapters=('pilots',),
               graphics=('visual', 'perf_b'), export=('export',))
 CATALOG_MODES = ('regular', 'restart', 'pages', 'empty', 'invalid', 'adapter', 'information', 'kb', 'kk', 'ke', 'at')
+# Keep GROUPS closed for legacy flags, the default union and diagnostic scopes.
+CATALOG_PARTS = {'catalog.pages': ('pages',), 'catalog.information': ('information',)}
+# CI-KAT-A: two internal halves of the complete catalog for PR plans without
+# evidence. Never a plan or dispatch value; ci_modular derives them from native.catalog.
+CATALOG_SPLITS = {'catalog.split-a': ('pages', 'kk'),
+                  'catalog.split-b': ('regular', 'restart', 'empty', 'invalid', 'adapter',
+                                      'information', 'kb', 'ke', 'at')}
+CATALOG_GROUPS = {'catalog': CATALOG_MODES, **CATALOG_PARTS, **CATALOG_SPLITS}
+# Groups whose imported base equals the full catalog base (KE reveal fixture included).
+CATALOG_FULL_BASE = ('catalog', *CATALOG_SPLITS)
+PACKAGE_GROUPS = (*GROUPS, *CATALOG_PARTS)
+SCOPES.update({group: ('catalog',) for group in (*CATALOG_PARTS, *CATALOG_SPLITS)})
+_split_modes = [m for modes in CATALOG_SPLITS.values() for m in modes]
+if sorted(_split_modes) != sorted(CATALOG_MODES) or len(set(_split_modes)) != len(_split_modes):
+    raise RuntimeError('Catalog splits must partition all catalog modes exactly once')
+if [m for m in CATALOG_MODES if m in CATALOG_SPLITS['catalog.split-b']] != list(CATALOG_SPLITS['catalog.split-b']):
+    raise RuntimeError('Catalog split B must keep the serial mode order')
+
+
+def requested_groups(groups, *, internal=False):
+    """Public package groups; with internal, additionally exactly one catalog split alone."""
+    if internal and isinstance(groups, list) and len(groups) == 1 and groups[0] in CATALOG_SPLITS:
+        return list(groups)
+    if (not groups or len(set(groups)) != len(groups) or any(g not in PACKAGE_GROUPS for g in groups)
+            or ('catalog' in groups and CATALOG_PARTS.keys() & set(groups))):
+        raise ValueError('Expected unique, non-overlapping native groups: ' + ','.join(PACKAGE_GROUPS))
+    return [g for g in PACKAGE_GROUPS if g in groups]
+
+
+def catalog_phases(group):
+    """Exact serial order of the catalog-specific phases after the common import."""
+    phases = ['background-contract'] if group in ('catalog', 'catalog.split-b') else []
+    for mode in CATALOG_GROUPS[group]:
+        phases += {'pages': ['kat2-pages-import'], 'at': ['kat2-at-import'],
+                   'adapter': ['kat2-adapter-export', 'kat2-adapter-register', 'kat2-adapter-import']
+                   }.get(mode, []) + ['kat2-' + mode]
+    return phases + ['kat2-imported-base-copies']
+
+
 # P2-F-A: representative real RP6 saves, not a presentation cross product.
 RP6_CAPTURES = {4: (2, 1920, 1080, 1.0), 6: (3, 1280, 720, 1.25)}
 RP6_STATES = ('work', 'detail', 'album-partial', 'completion', 'album-completed')
@@ -103,8 +142,7 @@ def checks(group, host='Linux'):
     cases = {
         'core': ['tests', 'current-drawing-tests', 'expected-failure', 'roundtrip-write', 'roundtrip-read', 'controlled-start'],
         'history': ['integration-writer', 'integration-reader'],
-        'catalog': ['background-contract']+['kat2-'+mode for mode in CATALOG_MODES]+['kat2-pages-import','kat2-adapter-import','kat2-at-import','kat2-imported-base-copies']
-                   + ['kat2-adapter-export', 'kat2-adapter-register'],
+        **{name: catalog_phases(name) for name in CATALOG_GROUPS},
         'completion': ['ea-import', 'ea-native', 'ea-restart'],
         'adapters': [f'rp6-t{n:02d}-{s}' for n in (4,6,8,9) for s in ('partial','finish','read')]
                     + [f'rp6-t{n:02d}-render' for n in RP6_CAPTURES]

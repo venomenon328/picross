@@ -1,0 +1,25 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1352",
+  "package": "PW-FINAL-ROBUSTNESS",
+  "modules": [
+    "tools.pw.publication",
+    "tools.pw.workspace",
+    "tools.pw.remote"
+  ],
+  "purpose": "Check parallel Main drift, bound private preparation, exact replacement authorization, category/editorial binding, UI/source state, remote replay and original publication invariants.",
+  "omitted": "No changed player, renderer, game schema, installer or deployment contract; no extra native/export modules. Synthetic repositories do not establish live Windows acceptance.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Confirm actual basis advancement, reject foreign publication, retain history and original assets through renewed category-bearing Step 5 after a legacy failure."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

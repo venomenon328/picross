@@ -16,8 +16,16 @@ def run(root, work, action, body, state=None):
     import base64
     with io.budget(300):
         root, work = io.external(root), io.external(work)
+        if action == "notes":
+            from . import notes
+            if body["action"] == "preview":
+                state["plan"] = None
+            try:
+                return notes.run(root, body, state)
+            except Exception as error:
+                raise ValueError(str(error).replace(body["directory"], "<PE>")) from None
         if action == "detail":
-            return change.detail(root, body["id"], body["snapshot"])
+            return change.detail(root, body["id"], body["snapshot"], include_record_hash=True)
         if action == "recover":
             if not change.pending(root): return {"status": "noop", "registered": False}
             return content_registry.recover(root)
@@ -35,7 +43,10 @@ def run(root, work, action, body, state=None):
             prepared = state["plan"]
             require(prepared["work"] == work and time.monotonic()-prepared["created"] <= 600 and
                     prepared["value"]["plan_hash"] == body["plan_hash"], "Prepared plan binding expired/differs")
-            result = change.apply(root, prepared["value"])
+            try:
+                result = change.apply(root, prepared["value"])
+            except change.StaleInput:
+                result = {"status": "conflict", "id": prepared["value"]["id"]}
             state["plan"] = None
             return result
         if action == "raster_offer":

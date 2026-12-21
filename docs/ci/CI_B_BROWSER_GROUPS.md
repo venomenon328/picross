@@ -9,6 +9,10 @@ Browserpflicht. Auslöser und Befugnisse folgen [CI_WORKFLOW_V2](CI_WORKFLOW_V2.
 Die Fachzuordnung steht in [tools/web_tests/contract.py](../../tools/web_tests/contract.py).
 Firefox gehört nicht zur CI; seine Produkterprobung ist eine getrennte Frage.
 
+Fresh profiles exercise English sheet labels, status text, difficulty and dialogs.
+The second tab checks the English shell before storage attaches. Compare localized
+status labels separately from the language-independent icon IDs.
+
 ## Umfang und Originalprüfung
 
 Die automatische Package-CI und allgemeine Diagnosescopes bleiben browserfrei. Nur der registrierte
@@ -19,7 +23,7 @@ Die automatische Package-CI und allgemeine Diagnosescopes bleiben browserfrei. N
 | ID | Gruppe | Tatsächlich geprüfter Übergang |
 | --- | --- | --- |
 | regular-start | regular | Uninstrumentierter Spielerstart, WebGL2, Storage, offline nach Start, keine Fehler |
-| C01 | catalog | Metadaten/Tidy-Hand-Rollen, Kategorie-/Sortier-/Ansichtsmenü, Sortierung/Richtung, stabile Öffnungs-ID |
+| C01 | catalog | Metadaten und Blatttitel, Kategorie-/Sortier-/Ansichtsmenü, Sortierung/Richtung, stabile Öffnungs-ID |
 | C02 | input | Echter elastischer Strich, Rechtsstrich, atomarer Undo/Redo, Escape ohne Phantomcommit |
 | C03 | input | UI100→125→100, 720p/1080p, Live-DPI150 und tatsächlicher Zelltreffer mit Undo |
 | C04 | completion | 5×5-Lösung durch einen Strich, natürliche Überblendung, Endbild/Wiederöffnung, verdientes Katalogbild samt Hover, Resetabbruch und bestätigter Reset mit fremden Savebytes |
@@ -63,6 +67,13 @@ gegen synthetische FS-Antworten, fehlende Persistenzfähigkeit, Generationen,
 Ansichtspending, Fehler/Retry und getrennte Präferenz-/Savefehler. Das sind keine
 IndexedDB-Nachweise; diese liefern C06–C08. Node kommt vom vorhandenen Runner,
 keine npm-Pakete, kein neuer Job. Native History-/Bildmengen werden hier nicht gekürzt.
+
+Der Node-Test prüft auch den Gaststatus bei offenen Tickets, nach Fehler
+und bei blockiertem Journal sowie das explizite Wiederholungssignal.
+Für Beenden prüft er die Entscheidung der Brücke bei ausstehender, erfolgreicher
+und fehlgeschlagener Bestätigung sowie bei Escape und Fristablauf.
+Den X-Klick und den tatsächlichen Webabschluss belegt der sichtbare Browserlauf.
+C06–C08 ersetzen keinen Kalt- und Warmstart mit gespieltem Gastprofil.
 
 Der Gruppenprozess hat einen 360-s-Hängerschutz. Das frühere vier-/siebenminütige
 Joblimit sowie das verpflichtende Acht-Minuten-Gesamtziel gelten nicht mehr.

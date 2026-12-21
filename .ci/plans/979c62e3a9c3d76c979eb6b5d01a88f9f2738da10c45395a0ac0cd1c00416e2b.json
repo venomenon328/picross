@@ -1,0 +1,25 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1172",
+  "package": "CHECK-FEEDBACK-A",
+  "modules": [
+    "native.catalog",
+    "native.graphics",
+    "native.completion"
+  ],
+  "purpose": "KAT-2 information verifies the confirmed check and real pointer route, graphics covers work geometry, completion covers transition and reset.",
+  "omitted": "No history engine, save, server, browser, adapter or export changes. Standard Windows player build. Platform rendering differences remain possible. Synthetic durability and four rendered layouts checked separately.",
+  "test_changes": [
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Extend help_presentation in KAT-2 information to detect lost or stale notes, marks and duplicate charges during mouse navigation, cancellation, edits, history, reveal and page changes."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

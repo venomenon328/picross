@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Generiertes Original 3:1; profilgebundene HP-W2-Ableitung auf 2304 × 768.
+source: Native ChatGPT-Bildgenerierung für den beauftragten Kontext; eigene generierte Bilddatei.
+usage_basis: Eigenes generiertes Output aus dem Motivbriefing; Nutzungsgrundlage nach OpenAI Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).

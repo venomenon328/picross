@@ -1,0 +1,335 @@
+{
+  "added": {
+    "added_at": "2026-12-13T21:57:01Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-13T21:57:01Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 579972,
+      "file": "game/art/backgrounds/pz-poi.png",
+      "sha256": "ecce7bb66b7e23b9bd2ffeb8165ef926a42c7b3c88ab11cbebe5deb0a176151c"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 3244,
+    "file": "game/data/content/pz-poi.json",
+    "sha256": "73560e5160eea83c1ad4507448d206a88e9bb77e645626e8f6babc71c944790e"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "9bb52f1f47b24e7d127d8a370d16d9d2dd8d3bccf009cd48c55f41bc20c28a26",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 10,
+        "pair_waves": 0,
+        "peak_strain": [
+          33553,
+          41175
+        ],
+        "spans": 169,
+        "strong_waves": 2,
+        "wave_count": 28
+      },
+      "reason": null,
+      "result_hash": "d98df917fb3c02b54e904df12c96852769953e14bdb889159ff0de3c87f464fc",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 44,
+        "cells": 324,
+        "clue_length_histogram": {
+          "1": 53,
+          "2": 26,
+          "3": 9,
+          "4": 3,
+          "6": 1,
+          "8": 2
+        },
+        "colors": 3,
+        "geometric_slack": 468,
+        "height": 18,
+        "mandatory_gaps": 14,
+        "short_blocks": 79,
+        "total_clue_length": 166,
+        "total_clues": 94,
+        "width": 18
+      },
+      "trace_hash": "338642ebcd8f146f16919cb34e79f37ac6a2830d45027183d0c468dac108f0e9"
+    },
+    "logic_binding": {
+      "matrix_hash": "cfc1fdf0f64774d329b90897896d5f84d20fea51ef99c0924a71b99474495c4b"
+    },
+    "rating": {
+      "analysis_result_hash": "d98df917fb3c02b54e904df12c96852769953e14bdb889159ff0de3c87f464fc",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "508de6dfb044b719c3851d27a17fee59fb1f441645be4261248a89a451230f5a",
+      "result": {
+        "boundary_margin": [
+          314580728687,
+          1152193491900
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            297,
+            1270
+          ],
+          "demand": [
+            8,
+            5
+          ],
+          "fragmentation_workload": [
+            151,
+            1660
+          ],
+          "geometry_workload": [
+            14,
+            181
+          ],
+          "repetition": [
+            1,
+            10
+          ],
+          "search": [
+            109427,
+            150975
+          ],
+          "search_peak": [
+            33553,
+            54900
+          ],
+          "search_recurrence": [
+            5,
+            44
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            15346179,
+            38158420
+          ]
+        },
+        "display_score": "2.726972",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 10,
+          "pair_waves": 0,
+          "peak_strain": [
+            33553,
+            41175
+          ],
+          "spans": 169,
+          "strong_waves": 2,
+          "wave_count": 28
+        },
+        "near_boundary": false,
+        "score": [
+          3141999747013,
+          1152193491900
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.726972",
+            "level": 3,
+            "score": [
+              3141999747013,
+              1152193491900
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.406972",
+            "level": 3,
+            "score": [
+              554659565921,
+              230438698380
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.046972",
+            "level": 4,
+            "score": [
+              3510701664421,
+              1152193491900
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.582012",
+            "level": 3,
+            "score": [
+              14874886449997,
+              5760967459500
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.871933",
+            "level": 3,
+            "score": [
+              5515037006711,
+              1920322486500
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.646538",
+            "level": 3,
+            "score": [
+              762331043008,
+              288048372975
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.807406",
+            "level": 3,
+            "score": [
+              1617337660997,
+              576096745950
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 44,
+          "cells": 324,
+          "clue_length_histogram": {
+            "1": 53,
+            "2": 26,
+            "3": 9,
+            "4": 3,
+            "6": 1,
+            "8": 2
+          },
+          "colors": 3,
+          "geometric_slack": 468,
+          "height": 18,
+          "mandatory_gaps": 14,
+          "short_blocks": 79,
+          "total_clue_length": 166,
+          "total_clues": 94,
+          "width": 18
+        }
+      },
+      "source": {
+        "bytes": 3244,
+        "definition_id": "pz-poi",
+        "engine_logic_hash": "9bb52f1f47b24e7d127d8a370d16d9d2dd8d3bccf009cd48c55f41bc20c28a26",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 3,
+        "sha256": "73560e5160eea83c1ad4507448d206a88e9bb77e645626e8f6babc71c944790e"
+      }
+    },
+    "rating_revision": 3
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-poi",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-poi",
+        "image": {
+          "bytes": 913694,
+          "file": "game/art/content/pz-poi.png",
+          "sha256": "0a91cea73f5ad2bfe6c18b11761f787006f329b2ea1b98ae484f0423d8321e9d"
+        },
+        "name": "Poi",
+        "revision": 2
+      },
+      "exception": null,
+      "id": "pz-poi",
+      "kind": "fact",
+      "revision": "037cf174053d89a8228c03881d1c9b43d5bf7c8e90d17e272346128c2ce49348",
+      "sources": [
+        {
+          "claim": "Poi in der Aufführungskunst der Māori in Neuseeland",
+          "locator": "https://teara.govt.nz/en/kapa-haka/page-1",
+          "title": "What is kapa haka? | Te Ara Encyclopedia of New Zealand"
+        },
+        {
+          "claim": "Rhythmische Begleitung von Liedern und Nachahmung von Bewegungen",
+          "locator": "https://collections.tepapa.govt.nz/object/65248",
+          "title": "Poi taniko (percussive device)"
+        }
+      ],
+      "version": "fee055b48d8f05ccf3aff958ff228d72cfdd668064a09318592fcdcb4a7f1a2e"
+    },
+    "player": {
+      "id": "pz-poi",
+      "revision": "037cf174053d89a8228c03881d1c9b43d5bf7c8e90d17e272346128c2ce49348",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-poi.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "An jeder Schnur hängt ein kleiner Ball. Wenn die Poi durch die Luft kreisen, kann daraus der Flügelschlag eines Vogels oder der Paddelschlag eines Kanus werden. In der Aufführungskunst der Māori in Neuseeland begleiten sie gesungene Lieder. Im Gleichklang schwingen, schlagen und fangen die Mitwirkenden die Bälle und erzeugen dabei zugleich Bilder und Rhythmen.",
+        "variables": []
+      },
+      "version": "fee055b48d8f05ccf3aff958ff228d72cfdd668064a09318592fcdcb4a7f1a2e"
+    }
+  },
+  "mode": "color",
+  "name": "Poi",
+  "reveal": {
+    "asset": {
+      "bytes": 913694,
+      "file": "game/art/content/pz-poi.png",
+      "sha256": "0a91cea73f5ad2bfe6c18b11761f787006f329b2ea1b98ae484f0423d8321e9d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 13346,
+            "file": "game/art/catalog/pz-poi-ui100.png",
+            "sha256": "f36538338e3ef64d2a60662f5b332c0afdbc36902af048362fc109a4df275aeb"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 115
+        },
+        {
+          "asset": {
+            "bytes": 19184,
+            "file": "game/art/catalog/pz-poi-ui125.png",
+            "sha256": "b3e8bbe1ba2cc3296afb3ee8acb23bde2e2f8fcbf1f6b79dd681292e30a4a482"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 144
+        }
+      ],
+      "source_height": 1240,
+      "source_width": 1269
+    },
+    "image_revision": 2
+  },
+  "save_slot": "pz-poi",
+  "visible": true
+}

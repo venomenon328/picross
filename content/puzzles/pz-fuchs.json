@@ -20,119 +20,119 @@
   },
   "category_id": "saeuger",
   "definition": {
-    "bytes": 2721,
+    "bytes": 3355,
     "file": "game/data/content/pz-fuchs.json",
-    "sha256": "24beae879ca7b97f5ff26d8df11994d0d18373acb671a3411cbece59e3714b92"
+    "sha256": "e5dab63cbe63e907c5d25581efc608598420826100b3bf1fc8044961799a679e"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "31e668e248aaec119c91df1bc7a3ecd2970ceceb9ac439f2b8620aaea05bf84b",
+      "analysis_hash": "c9d39020803fc0893e06d188ecaaab695d0d22538ac8f31d9c025b566596f675",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 1,
         "max_pair_cost": 0,
-        "narrow_waves": 8,
+        "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          163372,
-          228475
+          12337,
+          26460
         ],
-        "spans": 186,
+        "spans": 233,
         "strong_waves": 0,
         "wave_count": 18
       },
       "reason": null,
-      "result_hash": "d82c565dd127b4fa0f87fd474d48b812468099f46a29a107bc21713522c30b84",
+      "result_hash": "58be7b976df874bba97a4d474a4d89cd3674fa50a4b5249f1818cd0b8ceeb208",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
-        "cells": 396,
+        "cells": 432,
         "clue_length_histogram": {
           "1": 13,
-          "10": 1,
-          "13": 2,
-          "14": 1,
+          "10": 3,
+          "11": 3,
+          "12": 2,
+          "13": 1,
           "15": 1,
-          "16": 1,
-          "2": 8,
-          "3": 6,
-          "4": 10,
-          "5": 5,
-          "6": 11,
+          "2": 15,
+          "3": 10,
+          "4": 13,
+          "5": 10,
+          "6": 8,
           "7": 4,
-          "8": 3,
-          "9": 1
+          "8": 4,
+          "9": 4
         },
         "colors": 1,
-        "geometric_slack": 443,
-        "height": 22,
-        "mandatory_gaps": 29,
-        "short_blocks": 21,
-        "total_clue_length": 320,
-        "total_clues": 67,
+        "geometric_slack": 381,
+        "height": 24,
+        "mandatory_gaps": 49,
+        "short_blocks": 28,
+        "total_clue_length": 434,
+        "total_clues": 91,
         "width": 18
       },
-      "trace_hash": "92b4b4476ee9821e6863f2f66d9434e5bfe6c183be0c2a2c250a3e10c1ec7e48"
+      "trace_hash": "fecc0386f788b970bbcd97eae5e499500df52501ae2b868171dd339a6d23f8c2"
     },
     "logic_binding": {
-      "matrix_hash": "4bcceb1b006ca0fd7590461cdb7b0bf50755ce9ec79566c7c47275e84ae4462b"
+      "matrix_hash": "fe8c9a228e6193bc98425e8f9e2aebc7710cb6aa6fad44a5f9fb32a882b8e7e7"
     },
     "rating": {
-      "analysis_result_hash": "d82c565dd127b4fa0f87fd474d48b812468099f46a29a107bc21713522c30b84",
+      "analysis_result_hash": "58be7b976df874bba97a4d474a4d89cd3674fa50a4b5249f1818cd0b8ceeb208",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "6872ef8281d4a83b2a77e09e777ae5fdfbf9098497a6fdae4fc81cc62d55fb4b",
+      "rating_hash": "ead68800577697b7952231c8ec99b97c47a997885bd363eef19f789aab1bab8f",
       "result": {
         "boundary_margin": [
-          36495028133,
-          144492616450
+          2107549645,
+          28825707456
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            297,
-            2270
+            561,
+            2510
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            123,
-            1330
+            627,
+            6260
           ],
           "geometry_workload": [
-            37,
-            398
+            83,
+            832
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            290753,
-            456950
+            12337,
+            35280
           ],
           "search_peak": [
-            122529,
-            228475
+            12337,
+            35280
           ],
           "search_recurrence": [
-            1,
-            10
+            0,
+            1
           ],
           "technique": [
             1,
             4
           ],
           "workload": [
-            19002313,
-            60080090
+            138384749,
+            326822080
           ]
         },
-        "display_score": "1.202574",
+        "display_score": "1.023114",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 2,
@@ -140,126 +140,170 @@
         "metrics": {
           "max_line_family": 1,
           "max_pair_cost": 0,
-          "narrow_waves": 8,
+          "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            163372,
-            228475
+            12337,
+            26460
           ],
-          "spans": 186,
+          "spans": 233,
           "strong_waves": 0,
           "wave_count": 18
         },
-        "near_boundary": false,
+        "near_boundary": true,
         "score": [
-          347526027521,
-          288985232900
+          147459858641,
+          144128537280
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.202574",
+            "display_score": "1.023114",
             "level": 2,
             "score": [
-              347526027521,
-              288985232900
+              147459858641,
+              144128537280
             ]
           },
           "demand_minus20": {
-            "display_score": "1.152574",
+            "display_score": "0.973114",
             "level": 2,
             "score": [
-              83269191469,
-              72246308225
+              140253431777,
+              144128537280
             ]
           },
           "demand_plus20": {
-            "display_score": "1.252574",
+            "display_score": "1.073114",
             "level": 2,
             "score": [
-              180987644583,
-              144492616450
+              30933257101,
+              28825707456
             ]
           },
           "search_minus20": {
-            "display_score": "1.075316",
+            "display_score": "0.953176",
             "level": 2,
             "score": [
-              1553751543839,
-              1444926164500
+              686899243193,
+              720642686400
             ]
           },
           "search_plus20": {
-            "display_score": "1.329832",
+            "display_score": "1.093051",
             "level": 2,
             "score": [
-              1921508731371,
-              1444926164500
+              262566447739,
+              240214228800
             ]
           },
           "workload_minus20": {
-            "display_score": "1.139317",
-            "level": 2,
+            "display_score": "0.938428",
+            "level": 1,
             "score": [
-              65849160483,
-              57797046580
+              42266976181,
+              45040167900
             ]
           },
           "workload_plus20": {
-            "display_score": "1.265830",
+            "display_score": "1.107799",
             "level": 2,
             "score": [
-              365806252627,
-              288985232900
+              399163483757,
+              360321343200
             ]
           }
         },
         "sensitivity_levels": [
-          2,
+          1,
           2
         ],
         "structure": {
           "adjacent_color_changes": 0,
-          "cells": 396,
+          "cells": 432,
           "clue_length_histogram": {
             "1": 13,
-            "10": 1,
-            "13": 2,
-            "14": 1,
+            "10": 3,
+            "11": 3,
+            "12": 2,
+            "13": 1,
             "15": 1,
-            "16": 1,
-            "2": 8,
-            "3": 6,
-            "4": 10,
-            "5": 5,
-            "6": 11,
+            "2": 15,
+            "3": 10,
+            "4": 13,
+            "5": 10,
+            "6": 8,
             "7": 4,
-            "8": 3,
-            "9": 1
+            "8": 4,
+            "9": 4
           },
           "colors": 1,
-          "geometric_slack": 443,
-          "height": 22,
-          "mandatory_gaps": 29,
-          "short_blocks": 21,
-          "total_clue_length": 320,
-          "total_clues": 67,
+          "geometric_slack": 381,
+          "height": 24,
+          "mandatory_gaps": 49,
+          "short_blocks": 28,
+          "total_clue_length": 434,
+          "total_clues": 91,
           "width": 18
         }
       },
       "source": {
-        "bytes": 2721,
+        "bytes": 3355,
         "definition_id": "pz-fuchs",
-        "engine_logic_hash": "31e668e248aaec119c91df1bc7a3ecd2970ceceb9ac439f2b8620aaea05bf84b",
+        "engine_logic_hash": "c9d39020803fc0893e06d188ecaaab695d0d22538ac8f31d9c025b566596f675",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "24beae879ca7b97f5ff26d8df11994d0d18373acb671a3411cbece59e3714b92"
+        "runtime_revision": 2,
+        "sha256": "e5dab63cbe63e907c5d25581efc608598420826100b3bf1fc8044961799a679e"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-fuchs",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-fuchs",
+        "image": {
+          "bytes": 1510417,
+          "file": "game/art/content/pz-fuchs.png",
+          "sha256": "ce0041e875278acf9270b768e2661730518c9bc8869136303e42c40d1856ec13"
+        },
+        "name": "Fuchs",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-fuchs",
+      "kind": "fact",
+      "revision": "6c32f3991a0a961132e9c8edd7e8f013e5c64e74dd630961a1b34918da78fffa",
+      "sources": [
+        {
+          "claim": "Mäusejagd nach Gehör und Einsatz des Geruchssinns beim Graben",
+          "locator": "https://home.nps.gov/articles/red-fox.htm",
+          "title": "Red Fox (U.S. National Park Service)"
+        }
+      ],
+      "version": "6092e8a010fa2387e8c191a19c4ba3dc4625f0ec563f59ea05be3668091caaff"
+    },
+    "player": {
+      "id": "pz-fuchs",
+      "revision": "6c32f3991a0a961132e9c8edd7e8f013e5c64e74dd630961a1b34918da78fffa",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-fuchs.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Mitten auf der Wiese hält ein Rotfuchs inne. Unter dem Gras hat sich etwas bewegt. Schon das Rascheln einer Maus kann ihm verraten, wohin er als Nächstes springen muss. Selbst unter einer Schneedecke hört er seine Beute. Geht die Jagd unter der Erde weiter, gräbt er und folgt dabei seiner feinen Nase.",
+        "variables": []
+      },
+      "version": "6092e8a010fa2387e8c191a19c4ba3dc4625f0ec563f59ea05be3668091caaff"
+    }
+  },
   "mode": "mono",
   "name": "Fuchs",
   "reveal": {
@@ -298,5 +342,5 @@
     "image_revision": 1
   },
   "save_slot": "pz-fuchs",
-  "visible": true
+  "visible": false
 }

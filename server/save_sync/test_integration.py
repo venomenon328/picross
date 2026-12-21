@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import json
 import os
+import platform
 import secrets
 import subprocess
 import sys
@@ -18,6 +19,7 @@ from urllib.parse import quote
 from uuid import uuid4
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 
 
 def compact(obj):
@@ -211,7 +213,7 @@ def service(p, a):
               INSERT INTO versions(account_id,puzzle_id,server_revision,definition_revision,device_id,device_name,save)
               VALUES ('{legacy}','legacy-slot',1,1,gen_random_uuid(),'fixture','{json.dumps(save("legacy-slot"))}');""")
     p.up("--build")
-    assert p.sql("SELECT version FROM instance") == "4"
+    assert p.sql("SELECT version FROM instance") == "6"
     assert json.loads(p.sql("SELECT save FROM versions WHERE progress_space='' AND puzzle_id='legacy-slot'")) == save("legacy-slot")
     assert p.compose("port", "api", "8000", capture=True).startswith("127.0.0.1:")
     ports = json.loads(p.compose("ps", "--format", "json", "db", capture=True))
@@ -238,9 +240,9 @@ def service(p, a):
         assert a.http("GET", "/health/ready", status=503).body == {"status": "unavailable"}
         assert a.http("GET", "/health/live").body == {"status": "ok"}
     finally:
-        p.sql("UPDATE instance SET version=4")
+        p.sql("UPDATE instance SET version=6")
     api = a.http("GET", "/openapi.json").body
-    assert len(api["paths"]) == 35 and api["components"]["schemas"]["Save"]["additionalProperties"] is False
+    assert len(api["paths"]) == 44 and api["paths"]["/v4/spaces/{space}/puzzles/{puzzle}/mutations"] and api["components"]["schemas"]["Save"]["additionalProperties"] is False
     headers = api["paths"]["/v1/account"]["get"]["responses"]["200"]["headers"]
     assert (
         headers["X-Picross-Generation"]["required"]
@@ -252,7 +254,7 @@ def service(p, a):
 def access(p, a, foreign):
     body = a.register()
     a.http("POST", "/v1/auth/register", dict(body, username="other"), 409)
-    foreign.register()
+    reserved_names(p, foreign)
     fresh = foreign.get("device/checkpoint")
     assert fresh == {"format": "picross-device-checkpoint/v1", "account_id": foreign.get("account")["account_id"],
                      "device_id": foreign.device, "last_request_seq": 0,
@@ -293,6 +295,19 @@ def access(p, a, foreign):
     assert Client(p, "another-name").login(429).body["code"] == "rate_limited"
     p.env["SYNC_AUTH_IP"] = "100"
     p.up()
+
+
+def reserved_names(p, foreign):
+    """ZS-O2: by default `timetest…` cannot register: no account, the invitation stays usable."""
+    invitation = p.admin("invite")
+    attempt = {"password": foreign.password, "device_name": "synthetic", "invitation": invitation}
+    for name in ("timetest-reserved", "TimeTest-Upper", "timetest"):
+        assert foreign.http("POST", "/v1/auth/register", dict(attempt, username=name), 422).body == {
+            "code": "invalid_request"}
+    assert p.sql("SELECT count(*) FROM accounts WHERE username LIKE 'timetest%'") == "0"
+    assert p.sql("SELECT count(*) FROM invitations") == "1"
+    # The same invitation still registers an ordinary name, unchanged.
+    foreign.bind(foreign.http("POST", "/v1/auth/register", dict(attempt, username=foreign.name), 201))
 
 
 def recovery(a, b):
@@ -667,11 +682,378 @@ def typed_progress(a, b):
     return [path, path+"/conflicts/"+accepted.body["candidate_id"], path+"/history/1"]
 
 
-def archive(a, b, restored, work):
+MINUTE = 60_000
+
+
+def timed_progress(a, b):
+    """ZEIT-SYNC-B: v4 time over the v3 progress of one space, with one shared device watermark."""
+    space = "precampaign-v1"
+    v3, v4 = f"/v3/spaces/{space}", f"/v4/spaces/{space}"
+    path = v4 + "/puzzles/timed"
+    seq = {a.device: a.http("GET", v3 + "/device/checkpoint").body["last_request_seq"],
+           b.device: b.http("GET", v3 + "/device/checkpoint").body["last_request_seq"]}
+    first, repeat, dropped, later, legacy = (str(uuid4()) for _ in range(5))
+    reveals = {str(uuid4()): "reveal" for _ in range(2)}
+
+    def progress(attempt, *, basis=None, uses=None, cells=None, best=0):
+        uses = uses if uses is not None else dict(basis or {})
+        done = basis is not None
+        return dict(save("timed"), format="picross-progress/v3", progress_space=space, completed=done,
+                    cells=cells or ([91, 0] if done else [91, -1]),
+                    attempt=dict(id=attempt, uses=uses, help_count=len(uses), completion_uses=basis),
+                    performance=dict(ever_solved=best > 0, best_stars=best))
+
+    def time(attempt, active, *, status="open", end=None):
+        if status == "unknown":
+            return dict(attempt_id=attempt, status=status, started=False, incomplete=False,
+                        start_unix=None, active_ms=None, end_unix=None)
+        return dict(attempt_id=attempt, status=status, started=True, incomplete=False,
+                    start_unix=1_700_000_000, active_ms=active, end_unix=end)
+
+    def body(client, base, operation="snapshot", fresh=True, **fields):
+        if fresh:
+            seq[client.device] += 1
+        return dict(mutation(seq[client.device], base, operation, **fields), format="picross-sync/v4", progress_space=space)
+
+    def send(client, data, status=200):
+        return client.http("POST", path + "/mutations", data, status)
+
+    def current(client=a):
+        return client.http("GET", path).body
+
+    assert a.http("GET", v4 + "/puzzles").body == a.http("GET", v3 + "/puzzles").body
+    twenty = body(a, 0, save=progress(first), time=time(first, 20 * MINUTE))
+    applied = send(a, twenty)
+    # A lost response is retried with the same bytes: same receipt, nothing added.
+    assert send(a, twenty).raw == applied.raw
+    assert applied.body["achievement"]["time"]["active_ms"] == 20 * MINUTE
+    assert applied.body["achievement"]["completion"] is None
+    checkpoint = a.http("GET", v4 + "/device/checkpoint").body
+    assert checkpoint["format"] == "picross-device-checkpoint/v4"
+    assert checkpoint["last_request_seq"] == a.http("GET", v3 + "/device/checkpoint").body["last_request_seq"]
+    # Another device adopts 20 min and adds only what it measured itself.
+    assert current(b)["time"]["active_ms"] == 20 * MINUTE
+    send(b, body(b, 1, save=progress(first), time=time(first, 35 * MINUTE)))
+    # The first device's offline version of the same base, raster equal: a conflict, never a sum.
+    pure = send(a, body(a, 1, save=progress(first), time=time(first, 25 * MINUTE)), 409).body
+    assert pure["code"] == "conflict_saved" and current()["time"]["active_ms"] == 35 * MINUTE
+    raster = send(a, body(a, 1, save=progress(first, cells=[0, -1]), time=time(first, 22 * MINUTE)), 409).body
+    assert raster["code"] == "conflict_saved" and current()["time"]["active_ms"] == 35 * MINUTE
+    candidate = a.http("GET", path + "/conflicts/" + pure["candidate_id"]).body
+    assert candidate["time"]["active_ms"] == 25 * MINUTE and candidate["save"]["cells"] == [91, -1]
+    assert a.http("GET", v3 + "/puzzles/timed/conflicts/" + raster["candidate_id"]).body.get("time") is None
+    # A chosen version brings its own time; so does a restored one.
+    send(a, body(a, 2, "resolve", candidate_id=pure["candidate_id"]))
+    assert current()["time"]["active_ms"] == 25 * MINUTE
+    send(a, body(a, 3, "restore", history_revision=2))
+    assert current()["time"]["active_ms"] == 35 * MINUTE
+    assert a.http("GET", path + "/history/1").body["time"]["active_ms"] == 20 * MINUTE
+    # 20 + 15 + 10 min over three instances: the completion is booked once with 45 min.
+    end = 1_700_009_000
+    solved = progress(first, basis={}, best=3)
+    done = send(b, body(b, 4, save=solved, time=time(first, 45 * MINUTE, status="measured", end=end))).body
+    booked = done["achievement"]["completion"]
+    assert booked["active_ms"] == 2_700_000 and booked["first_solution"] and booked["stars"] == 3
+    assert done["achievement"]["time"]["status"] == "measured"
+    # The same offline completion from another device: booked once, identical answer.
+    late = send(a, body(a, 2, save=solved, time=time(first, 45 * MINUTE, status="measured", end=end)), 409).body
+    assert late["code"] == "conflict_saved" and late["achievement"]["completion"] == booked
+    # A differing completion of the same attempt is rejected, traceably.
+    other = send(a, body(a, 5, save=solved, time=time(first, 50 * MINUTE, status="measured", end=end)), 409).body
+    assert other["code"] == "completion_conflict" and other["sequence_consumed"]
+    assert current()["completions"] == [booked]
+    # A v3 writer on the same account sees no time and removes none.
+    record = a.http("GET", v3 + "/puzzles/timed").body
+    assert "time" not in record and "completions" not in record
+    typed = dict(mutation(seq[a.device] + 1, 5, "snapshot", save=solved), format="picross-sync/v3", progress_space=space)
+    seq[a.device] += 1
+    a.http("POST", v3 + "/puzzles/timed/mutations", typed)
+    assert current()["time"]["active_ms"] == 2_700_000 and current()["completions"] == [booked]
+    # A repeat with two reveals: its own completion with one star, best stays three.
+    again = progress(repeat, basis=reveals, best=3)
+    second = send(a, body(a, 6, save=again, time=time(repeat, 5 * MINUTE, status="measured", end=end + 900))).body
+    assert second["achievement"]["completion"]["stars"] == 1 and not second["achievement"]["completion"]["first_solution"]
+    assert second["achievement"]["performance"]["best_stars"] == 3
+    # A discarded attempt never gets a completion. Neither does an unmeasured legacy solution.
+    send(a, body(a, 7, save=progress(dropped, best=3), time=time(dropped, MINUTE)))
+    send(a, body(a, 8, save=progress(later, best=3), time=time(later, 0)))
+    send(a, body(a, 9, save=progress(legacy, basis={}, best=3), time=time(legacy, None, status="unknown")))
+    assert current()["time"]["status"] == "unknown"
+    assert [item["attempt_id"] for item in current()["completions"]] == [first, repeat]
+    assert current()["performance"]["best_stars"] == 3
+    offline = offline_completion(a, b, v4, body, progress, time)
+    return [path, path + "/history/2", path + "/conflicts/" + raster["candidate_id"], v4 + "/device/checkpoint", offline]
+
+
+def offline_completion(a, b, v4, body, board, time):
+    """ZS-B1: a completion booked from a saved conflict closes its attempt, whichever version is chosen."""
+    path = v4 + "/puzzles/offline"
+
+    def progress(*args, **fields):
+        return dict(board(*args, **fields), definition_id="offline")
+
+    attempt = str(uuid4())
+    end = 1_700_005_000
+
+    def send(client, data, status=200):
+        return client.http("POST", path + "/mutations", data, status).body
+
+    def current():
+        return a.http("GET", path).body
+
+    def closed(record):
+        # Open exactly while completion_uses is null: the ledger and the time agree.
+        return (record["save"]["attempt"]["completion_uses"] == {} and record["time"] == finished
+                and record["completions"] == [booked])
+
+    send(a, body(a, 0, save=progress(attempt), time=time(attempt, 10 * MINUTE)))
+    send(b, body(b, 1, save=progress(attempt), time=time(attempt, 15 * MINUTE)))
+    finished = time(attempt, 12 * MINUTE, status="measured", end=end)
+    saved = send(a, body(a, 1, save=progress(attempt, basis={}, best=3), time=finished), 409)
+    booked = saved["achievement"]["completion"]
+    assert saved["code"] == "conflict_saved" and saved["achievement"]["time"] == finished
+    assert (booked["active_ms"], booked["first_solution"], booked["stars"]) == (12 * MINUTE, True, 3)
+    assert current()["save"]["completed"] is False and closed(current())
+    # Discarding the completed board keeps the open board, never the open time.
+    send(b, body(b, 2, "discard", candidate_id=saved["candidate_id"]))
+    assert current()["save"]["completed"] is False and closed(current())
+    # An open version restored: the same closed attempt.
+    send(b, body(b, 2, "restore", history_revision=1))
+    assert current()["server_revision"] == 3 and closed(current())
+    # Further open time of the closed attempt counts nothing.
+    send(b, body(b, 3, save=progress(attempt), time=time(attempt, 20 * MINUTE)))
+    assert closed(current())
+    # A device that adopted the closed attempt sends the booked time: accepted, booked once.
+    done = send(b, body(b, 4, save=progress(attempt, basis={}, best=3), time=finished))
+    assert done["code"] == "ok" and done["achievement"]["completion"] == booked
+    assert current()["save"]["completed"] is True and closed(current())
+    # Its own differing completion is rejected, traceably.
+    other = time(attempt, 30 * MINUTE, status="measured", end=end + 900)
+    rejected = send(b, body(b, 5, save=progress(attempt, basis={}, best=3), time=other), 409)
+    assert rejected["code"] == "completion_conflict" and rejected["sequence_consumed"]
+    assert current()["server_revision"] == 5 and closed(current())
+    return path
+
+
+def time_history(a, b):
+    """ZEIT-DIENST-B (ZS-O1): a run of time-only versions of one attempt keeps only its newest one."""
+    space = "precampaign-v1"
+    v3, v4 = f"/v3/spaces/{space}", f"/v4/spaces/{space}"
+    path = v4 + "/puzzles/coalesce"
+    seq = {c.device: c.http("GET", v4 + "/device/checkpoint").body["last_request_seq"] for c in (a, b)}
+    first, second = str(uuid4()), str(uuid4())
+
+    def progress(attempt, cells=(91, -1), basis=None):
+        done = basis is not None
+        return dict(save("coalesce"), format="picross-progress/v3", progress_space=space, completed=done,
+                    cells=list(cells), attempt=dict(id=attempt, uses=dict(basis or {}), help_count=len(basis or {}),
+                                                    completion_uses=basis),
+                    performance=dict(ever_solved=done, best_stars=3 if done else 0))
+
+    def time(attempt, minutes, end=None):
+        return dict(attempt_id=attempt, status="open" if end is None else "measured", started=True,
+                    incomplete=False, start_unix=1_700_100_000, active_ms=minutes * MINUTE, end_unix=end)
+
+    def body(client, base, operation="snapshot", fmt="picross-sync/v4", **fields):
+        seq[client.device] += 1
+        return dict(mutation(seq[client.device], base, operation, **fields), format=fmt, progress_space=space)
+
+    def send(client, data, status=200, route=v4):
+        return client.http("POST", route + "/puzzles/coalesce/mutations", data, status)
+
+    def tick(base, attempt, minutes, cells=(91, -1), client=a):
+        return send(client, body(client, base, save=progress(attempt, cells), time=time(attempt, minutes))).body
+
+    def history():
+        return [row["server_revision"] for row in a.http("GET", path + "/history").body["items"]]
+
+    def revision():
+        return a.http("GET", path).body["server_revision"]
+
+    # 1 is a progress version. 2 starts a run of time-only versions; each newer one replaces the previous.
+    tick(0, first, 1)
+    for minutes in range(2, 16):
+        tick(minutes - 1, first, minutes)
+    assert revision() == 15 and history() == [1]
+    # The run counts once for SYNC-P06: version 1 is still restorable, the replaced ones are gone like fallen ones.
+    assert a.http("GET", path + "/history/1").body["time"]["active_ms"] == MINUTE
+    a.http("GET", path + "/history/14", status=404)
+    assert a.http("GET", path).body["time"]["active_ms"] == 15 * MINUTE
+    missing = send(a, body(a, 15, "restore", history_revision=14), 409).body
+    assert missing["code"] == "history_missing" and missing["sequence_consumed"]
+    # A repeated request (lost response) returns its stored receipt and changes nothing.
+    again = body(a, 15, save=progress(first), time=time(first, 16))
+    receipt = send(a, again)
+    assert send(a, again).raw == receipt.raw and revision() == 16 and history() == [1]
+    # A progress change ends the run: the last time-only version 16 stays.
+    tick(16, first, 17, cells=(91, 0))
+    assert history() == [16, 1]
+    tick(17, first, 18, cells=(91, 0))
+    tick(18, first, 19, cells=(91, 0))
+    assert revision() == 19 and history() == [17, 16, 1]
+    # A conflict candidate keeps its own time and changes neither the current version nor the history.
+    candidate = send(b, body(b, 18, save=progress(first, (91, 0)), time=time(first, 30)), 409).body
+    assert a.http("GET", path + "/conflicts/" + candidate["candidate_id"]).body["time"]["active_ms"] == 30 * MINUTE
+    assert a.http("GET", path).body["time"]["active_ms"] == 19 * MINUTE and history() == [17, 16, 1]
+    # A v3 write of the same progress is no time-only version: it ends the run and stays.
+    v3_save = progress(first, (91, 0))
+    send(a, body(a, 19, fmt="picross-sync/v3", save=v3_save), route=v3)
+    tick(20, first, 20, cells=(91, 0))
+    tick(21, first, 21, cells=(91, 0))
+    assert revision() == 22 and history() == [20, 19, 17, 16, 1]
+    # resolve and restore are never displaced, also when only the time changes afterwards.
+    send(a, body(a, 22, "resolve", candidate_id=candidate["candidate_id"]))
+    tick(23, first, 31, cells=(91, 0))
+    tick(24, first, 32, cells=(91, 0))
+    assert revision() == 25 and history()[:2] == [23, 22]
+    send(a, body(a, 25, "restore", history_revision=1))
+    assert a.http("GET", path).body["time"]["active_ms"] == MINUTE
+    tick(26, first, 33)
+    tick(27, first, 34)
+    assert revision() == 28 and history()[:3] == [26, 25, 23]
+    # Another attempt ends the run; its own time-only versions form a new run.
+    tick(28, second, 1)
+    tick(29, second, 2)
+    tick(30, second, 3)
+    assert revision() == 31 and history()[:4] == [29, 28, 26, 25]
+    # A completion ends the run and its identical repeat is kept as well.
+    solved = dict(save=progress(second, (91, 0), basis={}), time=time(second, 4, end=1_700_200_000))
+    done = send(a, body(a, 31, **solved)).body["achievement"]["completion"]
+    repeat = send(a, body(a, 32, **solved)).body["achievement"]["completion"]
+    assert repeat == done and done["active_ms"] == 4 * MINUTE and revision() == 33
+    # SYNC-P06 keeps the current version and ten earlier stored ones.
+    assert history() == [32, 31, 29, 28, 26, 25, 23, 22, 20, 19]
+    # The v3 view of the same account is unchanged: the same history entries, no time.
+    assert a.http("GET", v3 + "/puzzles/coalesce/history").body == a.http("GET", path + "/history").body
+    assert "time" not in a.http("GET", v3 + "/puzzles/coalesce").body
+    return [path, path + "/history", path + "/history/26", path + "/conflicts"]
+
+
+def godot_project(cache, work):
+    """The pinned editor and the fixed regression project, imported once for all client instances."""
+    for path in (ROOT, ROOT / "tools"):
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
+    import background_import
+    import i18n_info
+    import p1_preflight as toolchain
+    from product_fixtures import copy_regression_game
+
+    host = platform.system()
+    editor = toolchain.EDITORS[host]
+    urls = toolchain.official_asset_urls(toolchain.request_json(toolchain.RELEASE_API), (editor,))
+    toolchain.download_asset(urls[editor.name], cache / editor.name, editor.sha256, 900)
+    engine = toolchain.extract_editor(cache / editor.name, work / "engine", host)
+    project = work / "time-clients"
+    copy_regression_game(ROOT, project)
+    i18n_info.fixtures(project)
+    background_import.prepare_import(project)
+    environment = toolchain.isolated_environment(work / "import-profile", host)
+    subprocess.run([str(engine), "--headless", "--path", str(project), "--import"], env=environment,
+                   check=True, timeout=1200, stdout=subprocess.DEVNULL)
+    return lambda role: toolchain.isolated_environment(work / ("profile-" + role), host), engine, project
+
+
+def time_client(godot, work, client, role, profile=None, **options):
+    """One real v6 client process: its own profile root, device ID and session."""
+    environment, engine, project = godot
+    out = work / (role + ".json")
+    args = [str(engine), "--headless", "--path", str(project), "--script", "res://tests/time_sync_client.gd", "--",
+            "--role=" + role, f"--server=http://127.0.0.1:{client.project.port}",
+            "--account=" + client.get("account")["account_id"], "--device=" + client.device,
+            "--generation=" + client.generation, "--token=" + client.token, "--out=" + str(out)]
+    args += [f"--{key}={value}" for key, value in options.items()]
+    result = subprocess.run(args, env=environment(profile or role), capture_output=True, text=True, timeout=600)
+    if result.returncode or "TIME_SYNC_CLIENT OK" not in result.stdout or "SCRIPT ERROR" in result.stdout + result.stderr:
+        raise AssertionError(f"time client {role} failed:\n{result.stdout[-4000:]}\n{result.stderr[-4000:]}")
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def time_clients(p, cache, work):
+    """20 + 15 + 10 minutes over three independent clients: exactly 2 700 000 ms at completion."""
+    godot = godot_project(cache, work)
+    first = Client(p, "timetest-clients")
+    first.register()
+    second, third = copy.copy(first), copy.copy(first)
+    for client in (second, third):
+        client.token = client.device = client.generation = None
+        client.login()
+    assert len({first.device, second.device, third.device}) == 3
+    record = "/v4/spaces/precampaign-v1/puzzles/T-01"
+    one = time_client(godot, work, first, "first", minutes=20)
+    assert one["record"]["time"]["active_ms"] == 20 * MINUTE and one["record"]["completions"] == []
+    # A night pause and a device change add nothing. Only the newly measured 15 minutes count.
+    two = time_client(godot, work, second, "second", minutes=15, night=1)
+    assert two["adopted_ms"] == 20 * MINUTE and two["record"]["time"]["active_ms"] == 35 * MINUTE
+    # The third instance uses the deferred (web storage) confirmation path.
+    three = time_client(godot, work, third, "third", minutes=10, solve=1, web=1)
+    assert three["adopted_ms"] == 35 * MINUTE
+    final = first.http("GET", record).body
+    assert final["time"]["status"] == "measured" and final["time"]["active_ms"] == 2_700_000
+    assert [(c["active_ms"], c["stars"], c["first_solution"]) for c in final["completions"]] == [(2_700_000, 3, True)]
+    assert [r["active_ms"] for r in three["records"]] == [2_700_000]
+    # The first device comes back later: it adopts the booked result and adds nothing.
+    again = time_client(godot, work, first, "first-again", profile="first", minutes=0)
+    assert again["adopted_ms"] == -1 and [r["active_ms"] for r in again["records"]] == [2_700_000]
+    assert first.http("GET", record).body == final
+    offline_clients(p, godot, work)
+
+
+def offline_clients(p, godot, work):
+    """ZS-B1 with real clients: an offline completion saved as a conflict, then discarded.
+
+    The booked completion closes the attempt. A new device adopts it, and the
+    device that kept the open board adopts it too and finishes with the booked time.
+    """
+    a = Client(p, "timetest-offline")
+    a.register()
+    b, c, d = copy.copy(a), copy.copy(a), copy.copy(a)
+    for client in (b, c, d):
+        client.token = client.device = client.generation = None
+        client.login()
+    path = "/v4/spaces/precampaign-v1/puzzles/T-01"
+    time_client(godot, work, a, "offline-a", minutes=10)
+    assert time_client(godot, work, b, "offline-b", minutes=5)["adopted_ms"] == 10 * MINUTE
+    # A has not seen B's 15 minutes: it finishes its own 12 minutes offline, saved as a conflict.
+    solved = time_client(godot, work, a, "offline-a-solves", profile="offline-a", minutes=2, solve=1, adopt=0)
+    assert [r["active_ms"] for r in solved["records"]] == [12 * MINUTE]
+    booked = solved["record"]["completions"]
+    assert [(c["active_ms"], c["first_solution"], c["stars"]) for c in booked] == [(12 * MINUTE, True, 3)]
+    assert solved["record"]["save"]["completed"] is False and solved["record"]["time"]["active_ms"] == 12 * MINUTE
+    # A fourth device discards the completed board: the open board stays current, the attempt stays closed.
+    # Like every fresh device, D reads the inventory before its first write.
+    d.http("GET", "/v4/spaces/precampaign-v1/puzzles")
+    conflicts = d.http("GET", path + "/conflicts").body["items"]
+    assert len(conflicts) == 1
+    current = d.http("GET", path).body
+    seq = d.http("GET", "/v4/spaces/precampaign-v1/device/checkpoint").body["last_request_seq"] + 1
+    discard = dict(mutation(seq, current["server_revision"], "discard", candidate_id=conflicts[0]["candidate_id"]),
+                   format="picross-sync/v4", progress_space="precampaign-v1")
+    d.http("POST", path + "/mutations", discard)
+    kept = d.http("GET", path).body
+    assert kept["save"]["completed"] is False and kept["time"]["status"] == "measured" and kept["completions"] == booked
+    # A further device adopts the closed attempt: the booked result, no open clock.
+    joined = time_client(godot, work, c, "offline-c", minutes=0)
+    assert joined["adopted_ms"] == -1 and [r["active_ms"] for r in joined["records"]] == [12 * MINUTE]
+    # B adopts it as well and finishes the board: its upload carries the booked time and is accepted.
+    again = time_client(godot, work, b, "offline-b-again", profile="offline-b", minutes=3, solve=1)
+    assert again["adopted_ms"] == -1 and [r["active_ms"] for r in again["records"]] == [12 * MINUTE]
+    final = d.http("GET", path).body
+    assert final["save"]["completed"] is True and final["time"]["active_ms"] == 12 * MINUTE
+    assert final["completions"] == booked
+
+
+def archive(a, b, restored, work, cache):
     p = a.project
-    p.env.update(SYNC_PUZZLES="2000", SYNC_DEVICES="100")
+    # The isolated test configuration opts out of the `timetest…` reservation (ZS-O2).
+    p.env.update(SYNC_PUZZLES="2000", SYNC_DEVICES="100", SYNC_ALLOW_TIMETEST="1")
     p.up()
-    paths = scoped_sync(a, b) + stale_completion(a, b) + typed_progress(a, b)
+    paths = scoped_sync(a, b) + stale_completion(a, b) + typed_progress(a, b) + timed_progress(a, b)
+    paths += time_history(a, b)
+    time_clients(p, cache, work)
+    coalesced = "SELECT puzzle_id,server_revision,time_only FROM versions ORDER BY progress_space,puzzle_id,server_revision"
+    stored = p.sql(coalesced)
+    assert "|t" in stored.replace("\n", " ")
     scoped = {path: a.http("GET", path).body for path in paths}
     saved = {
         path: a.get(path)
@@ -706,6 +1088,8 @@ def archive(a, b, restored, work):
     assert restored.sql("SELECT to_regclass('public.accounts') IS NULL") == "t"
     restored.archive("restore", backup)
     restored.archive("restore", backup, False)
+    # The coalesced history and its time-only marks come back exactly.
+    assert restored.sql(coalesced) == stored
     restored.up("--no-build")
     client = copy.copy(a)
     client.project = restored
@@ -766,6 +1150,9 @@ def main():
     if not __debug__:
         raise RuntimeError("Checks require normal Python assertion mode")
     report = Path(sys.argv[1]).resolve()
+    if sys.argv[2:3] != ["--cache-dir"] or len(sys.argv) != 4:
+        raise SystemExit("usage: test_integration.py RESULT --cache-dir TOOLCHAIN_CACHE")
+    cache = Path(sys.argv[3]).resolve()
     group = "picross-sync-test-" + uuid4().hex[:12]
     image = group + ":local"
     p, restored = (Project(group + suffix, image, secrets.token_urlsafe(32)) for suffix in ("", "-restore"))
@@ -780,7 +1167,7 @@ def main():
         (retry, (a,)),
         (reset, (a, b)),
         (limits, (a, b, foreign)),
-        (archive, (a, b, restored, report.parent)),
+        (archive, (a, b, restored, report.parent, cache)),
     ]
     binding = {
         "source_head": os.environ["P1_PREFLIGHT_SOURCE_COMMIT"],

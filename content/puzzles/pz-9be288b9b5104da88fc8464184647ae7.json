@@ -250,24 +250,68 @@
     },
     "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-9be288b9b5104da88fc8464184647ae7",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Technik & Erfindungen",
+        "category_id": "technik-erfindungen",
+        "id": "pz-9be288b9b5104da88fc8464184647ae7",
+        "image": {
+          "bytes": 1980394,
+          "file": "game/art/content/game_boy_001.png",
+          "sha256": "8dd70cb680ca3ee6993d1ddc15be11965e94ccbb271157938de21d987b13352c"
+        },
+        "name": "Game Boy",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-9be288b9b5104da88fc8464184647ae7",
+      "kind": "fact",
+      "revision": "deadb758a568621c857cbaa51f466d3e1e403338a4e0b15dd630f364b4abf6ae",
+      "sources": [
+        {
+          "claim": "Tragbare Nintendo-Konsole, Spielverbindung und Voraussetzungen für Datentausch oder gemeinsames Spiel",
+          "locator": "https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Game-Boy/Accessories/Accessories-637784.html",
+          "title": "Accessories | Hardware | Nintendo UK"
+        }
+      ],
+      "version": "4c865f2b85f7bec00248a616020eb823b2ef15507654c7906000689fe41f971a"
+    },
+    "player": {
+      "id": "pz-9be288b9b5104da88fc8464184647ae7",
+      "revision": "deadb758a568621c857cbaa51f466d3e1e403338a4e0b15dd630f364b4abf6ae",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-9be288b9b5104da88fc8464184647ae7.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Game Boy von Nintendo hat sein eigenes kleines Display und die Tasten direkt darunter. Für eine Partie zu zweit konnte man zwei der tragbaren Konsolen mit einem Kabel verbinden. Beide brauchten ein Exemplar des passenden Spiels. Je nach Spiel ließ sich über dieses Verbindungskabel sogar etwas tauschen, etwa ein Pokémon.",
+        "variables": []
+      },
+      "version": "4c865f2b85f7bec00248a616020eb823b2ef15507654c7906000689fe41f971a"
+    }
+  },
   "mode": "mono",
   "name": "Game Boy",
   "reveal": {
     "asset": {
-      "bytes": 1980394,
+      "bytes": 2411615,
       "file": "game/art/content/game_boy_001.png",
-      "sha256": "8dd70cb680ca3ee6993d1ddc15be11965e94ccbb271157938de21d987b13352c"
+      "sha256": "2be79524cb5d11a151cafbd874bd9fdf2c31c4ffa5d630ea30ef876ebea8babe"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 10979,
+            "bytes": 13194,
             "file": "game/art/catalog/pz-9be288b9b5104da88fc8464184647ae7-ui100.png",
-            "sha256": "807b85269e9b7ed844b817a34c250741f41a68f730ef864c2e95fa3b508c5ccc"
+            "sha256": "443abc58a8fd7d27231357f13a420aed7ca1e17124106e3530167f3f705bd8cf"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -275,9 +319,9 @@
         },
         {
           "asset": {
-            "bytes": 15854,
+            "bytes": 19462,
             "file": "game/art/catalog/pz-9be288b9b5104da88fc8464184647ae7-ui125.png",
-            "sha256": "29cb4cbd4b29c30fb7f3f5aef9931695e6744fe16e20221fb91abdeebce255dd"
+            "sha256": "f96ff5bfdc2af889c055ced0b918109948fe4b39d4ab050e141aa2ab92459c62"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -287,7 +331,7 @@
       "source_height": 1536,
       "source_width": 1024
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "game_boy_001",
   "visible": true

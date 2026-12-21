@@ -61,7 +61,7 @@ WIRE_V2 = 'pw-remote-v2'
 def manifest_format(req, record, ctx=None):
     if ctx and 'execution_binding' in ctx:
         return 'pw-remote-delivery-v4'
-    if record.get('format') == 'picross-authoring-current-v4':
+    if record.get('format') in ('picross-authoring-current-v4', 'picross-authoring-current-v5'):
         require(req.get('format') == WIRE_V2, 'External assets require the current delivery request')
         return 'pw-remote-delivery-v3'
     return FORMAT_V2 if req.get('format') == WIRE_V2 else FORMAT
@@ -113,7 +113,8 @@ def result_selection(req):
     else:
         require(len(data) == 1, 'Expected one result-producing operation')
         kind, = data
-        require(kind in ('fixed', 'profile_check', 'repair'), 'This raster operation does not publish a deliverable result')
+        require(kind in ('fixed', 'profile_check', 'repair') or kind == 'palette' and data[kind]['plan_sha256'],
+                'This raster operation does not publish a deliverable result')
         plan = data[kind]
         source = plan['source']['candidate']
         target = source if kind == 'profile_check' else plan['output']
@@ -147,10 +148,11 @@ def publication(req, before_commit, after_commit, before_bytes, after_bytes):
             'Different result parent or request')
     require(sha256(before_bytes).hexdigest() == req['record_sha256'], 'Different input record')
     before, after = parse(before_bytes), parse(after_bytes)
-    require(all(r['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3', 'picross-authoring-current-v4')
+    require(all(r['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3', 'picross-authoring-current-v4', 'picross-authoring-current-v5')
                 and r['puzzle_id'] == req['job'] and r['operation'] == 'production'
                 and r['test_only'] is (req['repository'] == 'venomenon328/picross-remote-test')
                 for r in (before, after))
+            and before.get('info') == after.get('info')
             and before['work_release'] == after['work_release'], 'Different delivered job or release generation')
     binding = {'work': successor, 'record_sha256': sha256(after_bytes).hexdigest()}
     return before, after, binding
@@ -219,7 +221,7 @@ def resolve_sources(req, record):
                 require(options, 'A motif preview needs a proposed or approved v2 corridor')
                 corridor, derive = options[0], 'motif-raster'
             if role == 'prepared':
-                require(record['format'] in ('picross-authoring-current-v3', 'picross-authoring-current-v4') and profile, 'Bound background profile required')
+                require(record['format'] in ('picross-authoring-current-v3', 'picross-authoring-current-v4', 'picross-authoring-current-v5') and profile, 'Bound background profile required')
                 if asset['prepared']:
                     ref = asset['prepared']['file']
                 else:
@@ -311,7 +313,7 @@ def verify_archive(archive, row, ctx, req, record_bytes, *, artifact_id, output=
     if result is not None:
         before, record, successor = publication(req, result['input_commit'], result['commit'], record_bytes, result['record'])
         require(result_available(req, before, record), 'No requested result was published')
-    require(record['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3', 'picross-authoring-current-v4') and ctx == context(
+    require(record['format'] in ('picross-authoring-current-v2', 'picross-authoring-current-v3', 'picross-authoring-current-v4', 'picross-authoring-current-v5') and ctx == context(
         req, ctx['commit'], ctx['run'], ctx['attempt'], ctx['trigger'], ctx['trigger_attempt'], successor,
         execution=ctx.get('execution_binding')), 'Wrong delivery context')
     expected, missing = resolve_sources(req, record)

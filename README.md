@@ -51,7 +51,7 @@ python tools/check_docs.py
 ```
 
 Die [Package-CI](.github/workflows/ci-modular.yml) liefert das Windows-Paket außer bei reinen Dokumentenänderungen
-und reiner Rätselproduktion. Sie ergänzt ausschließlich die in `.ci/package.json` begründet gewählten Module.
+und reiner Rätselproduktion. Sie ergänzt ausschließlich die im eigenen [Branchplan](docs/ci/CI_WORKFLOW_V2.md#package-plan) begründet gewählten Module.
 Der [Paketvertrag](docs/ci/CI_WORKFLOW_V2.md) beschreibt Auswahl und Lebenszyklus;
 `tools` aktiviert bei Bedarf die vollständige Werkzeugtestsuite. `ci-required`
 verlangt echte erfolgreiche Prüfungen am zugeordneten Head/Test-Merge.

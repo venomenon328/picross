@@ -1,0 +1,47 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-EN-BESTAND-A",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "native.export",
+    "tools.production",
+    "tools.editor"
+  ],
+  "purpose": "Check startup and language preferences in native.core, book and catalogue in native.catalog, packaged text in native.export, reviewed projections in tools.production and private drafts in tools.editor.",
+  "omitted": "Browser bridge, storage logic and rendering technology are unchanged. Chromium editing and rendered book interaction at both scales are one-off checks.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify all four bundled areas on startup and switches, plurals, accessible labels and isolated failures."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Start the bundled cases in the existing pages process and isolate preview inputs."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Read the four English resources from the exported player."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Compare reviewed source keys and projected bytes per scope, including unused categories."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Verify the fresh English baseline and precedence of private partial drafts."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-PE-A",
+  "modules": [
+    "tools.editor",
+    "tools.production",
+    "tools.updates"
+  ],
+  "purpose": "PE loopback and local draft integrity, existing translation codecs and extractor, PE package inputs. One-off isolated browser exercise and non-publishing PE Windows diagnostic on the PR head.",
+  "omitted": "No game, web player, production workflow, deployment or installation changes. The player build does not exercise the editor.",
+  "test_changes": [
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Protect partial drafts across languages, conflicts, failed writes, invalid replies and session changes without touching the puzzle queue."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

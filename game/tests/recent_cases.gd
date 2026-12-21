@@ -206,6 +206,15 @@ static func freshness_layout(probe) -> void:
 	# A fit-derived boundary, same geometry, and scale roundtrip: no arbitrary
 	# screen-size breakpoint and no intermediate width during the fallback.
 	var panel = app.recent_panel
+	var bytes: Dictionary = probe.save_bytes()
+	var own = panel.preview.cells.duplicate()
+	for locale: String in ["en-GB","de"]:
+		app.language.choose(locale)
+		probe.check(panel.caption.text == ("Resume last puzzle" if locale == "en-GB" else "Zuletzt bearbeitetes Rätsel fortsetzen")
+			and panel.detail.text == app.play_text.sheet(app.session) and panel.accessibility_description == panel.detail.text
+			and not panel.detail.text.contains(app.session.definition.reveal.name)
+			and panel.preview.cells == own and panel.fits(panel.size.x,panel.size.y)
+			and probe.save_bytes() == bytes, "I18N remeasure same recent slot without cell or size change")
 	var original: Vector2 = panel.size
 	var original_position: Vector2 = panel.position
 	var text_width: float = maxf(panel.caption.get_theme_font("font").get_string_size(panel.caption.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x,panel.detail.get_theme_font("font").get_string_size(panel.detail.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x)

@@ -56,10 +56,13 @@ class MemoryGitHub(channel.GitHub):
             return {'id': 8}
         if route == '/actions/runs/9':
             return copy.deepcopy(self.run)
-        if route == '/actions/runs/9/attempts/1/jobs':
+        if route == f"/actions/runs/9/attempts/{self.run['run_attempt']}/jobs":
             return {'jobs': copy.deepcopy(self.jobs)}
         if route == '/git/ref/heads/main':
             return {'object': {'type': 'commit', 'sha': self.source}}
+        if route == '/git/matching-refs/tags/pg-':
+            return [{'ref': 'refs/tags/' + tag, 'object': {'type': 'commit', 'sha': sha}}
+                    for tag, sha in self.tags.items() if tag.startswith('pg-')]
         if route.startswith('/git/ref/tags/'):
             sha = self.tags.get(route.removeprefix('/git/ref/tags/'))
             return {'object': {'type': 'commit', 'sha': sha}} if sha else None
@@ -74,7 +77,9 @@ class MemoryGitHub(channel.GitHub):
             return copy.deepcopy(entry)
         match = __import__('re').fullmatch(r'/releases/(\d+)(/assets)?', route)
         if match:
-            entry = self.entries[int(match[1]) - 1]
+            entry = next((r for r in self.entries if r['id'] == int(match[1])), None)
+            if entry is None:
+                return None
             if match[2]:
                 if method == 'GET':
                     return copy.deepcopy(entry['assets'])
@@ -88,7 +93,7 @@ class MemoryGitHub(channel.GitHub):
                 if self.fail_upload == name:
                     self.fail_upload = None
                     raise RuntimeError('synthetic lost upload response')
-                return b'{}'
+                return channel.canonical(entry['assets'][-1])
             if method == 'PATCH':
                 entry.update(value)
                 if value.get('draft') is False:

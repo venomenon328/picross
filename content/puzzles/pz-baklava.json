@@ -20,13 +20,13 @@
   },
   "category_id": "suesses-getraenke",
   "definition": {
-    "bytes": 3064,
+    "bytes": 3083,
     "file": "game/data/content/pz-baklava.json",
-    "sha256": "d5498dfedf71b770d7edde9eea6d56783d7191808b5e5fbbf3794c2d677405c7"
+    "sha256": "20770d28d06ca19117c674250c8d0dbf042163c34ae64f7d83a2910a02f78004"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "1839a9d87f0d9c125a97961f6a365925253335861ad4028a1209525ab01cb2e3",
+      "analysis_hash": "567e2265a5750219a73f3328c9b841f81e8ff1b4763b9b9464f77c5243420365",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,85 +35,86 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          33,
-          152
+          10575,
+          45472
         ],
-        "spans": 105,
+        "spans": 112,
         "strong_waves": 0,
-        "wave_count": 11
+        "wave_count": 10
       },
       "reason": null,
-      "result_hash": "46486dca541d89b30daa7f65fa7aa80862b7cf1799d940edcbade36cda246a0b",
+      "result_hash": "fc980b122eca836ae906f00aa09c10011bca0dbd3d3910289f0783b2cde63e41",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 64,
-        "cells": 234,
+        "adjacent_color_changes": 54,
+        "cells": 252,
         "clue_length_histogram": {
-          "1": 39,
-          "10": 1,
+          "1": 24,
+          "10": 3,
           "11": 1,
           "12": 1,
-          "2": 21,
-          "3": 11,
-          "4": 8,
-          "5": 8,
-          "8": 3,
-          "9": 1
+          "14": 1,
+          "2": 29,
+          "3": 12,
+          "4": 9,
+          "5": 5,
+          "6": 6,
+          "7": 2
         },
         "colors": 3,
-        "geometric_slack": 216,
-        "height": 13,
-        "mandatory_gaps": 0,
-        "short_blocks": 60,
-        "total_clue_length": 252,
-        "total_clues": 94,
+        "geometric_slack": 201,
+        "height": 14,
+        "mandatory_gaps": 7,
+        "short_blocks": 53,
+        "total_clue_length": 296,
+        "total_clues": 93,
         "width": 18
       },
-      "trace_hash": "699b4c9209c87d2bb1150ef7143ce0590116454916264ac1b4440a729372a658"
+      "trace_hash": "a4944679e9edddbb71d4f17187a900fac6eb3f0cc273571d96ce89709e86a095"
     },
     "logic_binding": {
-      "matrix_hash": "f76477a734b6a59e230b20ef8efb6d42dbd1c5c2693c9ff20dbe164c8bcfbcb4"
+      "matrix_hash": "f876975499c7b5466dd0707a70389317d0179150501df824d99fc5da14cff029"
     },
     "rating": {
-      "analysis_result_hash": "46486dca541d89b30daa7f65fa7aa80862b7cf1799d940edcbade36cda246a0b",
+      "analysis_result_hash": "fc980b122eca836ae906f00aa09c10011bca0dbd3d3910289f0783b2cde63e41",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "b7e697e64b3447103354843855363c033cd6edce61a360f8ce8d4076e1678419",
+      "rating_hash": "94e9897febb2d8de2d3a122d1f5ba74b05c87cfc0b148fac9f30e3398ef5c11a",
       "result": {
         "boundary_margin": [
-          4073984987,
-          22641661600
+          139298987,
+          852372640
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            297,
-            1270
+            53,
+            230
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            261,
-            3700
+            47,
+            640
           ],
           "geometry_workload": [
-            67,
-            1268
+            19,
+            326
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            99,
-            608
+            31725,
+            181888
           ],
           "search_peak": [
-            99,
-            608
+            31725,
+            181888
           ],
           "search_recurrence": [
             0,
@@ -124,11 +125,11 @@
             4
           ],
           "workload": [
-            26606777,
-            74479150
+            868939,
+            2399360
           ]
         },
-        "display_score": "0.770067",
+        "display_score": "0.786575",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -139,73 +140,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            33,
-            152
+            10575,
+            45472
           ],
-          "spans": 105,
+          "spans": 112,
           "strong_waves": 0,
-          "wave_count": 11
+          "wave_count": 10
         },
         "near_boundary": false,
         "score": [
-          17435593533,
-          22641661600
+          670455021,
+          852372640
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.770067",
+            "display_score": "0.786575",
             "level": 1,
             "score": [
-              17435593533,
-              22641661600
+              670455021,
+              852372640
             ]
           },
           "demand_minus20": {
-            "display_score": "0.720067",
+            "display_score": "0.736575",
             "level": 1,
             "score": [
-              16303510453,
-              22641661600
+              627836389,
+              852372640
             ]
           },
           "demand_plus20": {
-            "display_score": "0.820067",
+            "display_score": "0.836575",
             "level": 1,
             "score": [
-              18567676613,
-              22641661600
+              713073653,
+              852372640
             ]
           },
           "search_minus20": {
-            "display_score": "0.737501",
+            "display_score": "0.751691",
             "level": 1,
             "score": [
-              4174562487,
-              5660415400
+              2562883059,
+              3409490560
             ]
           },
           "search_plus20": {
-            "display_score": "0.802633",
+            "display_score": "0.821459",
             "level": 1,
             "score": [
-              9086468559,
-              11320830800
+              2800757109,
+              3409490560
             ]
           },
           "workload_minus20": {
-            "display_score": "0.698619",
+            "display_score": "0.714144",
             "level": 1,
             "score": [
-              79089507457,
-              113208308000
+              12174338101,
+              17047452800
             ]
           },
           "workload_plus20": {
-            "display_score": "0.841514",
+            "display_score": "0.859006",
             "level": 1,
             "score": [
-              95266427873,
-              113208308000
+              14643862739,
+              17047452800
             ]
           }
         },
@@ -214,44 +215,89 @@
           1
         ],
         "structure": {
-          "adjacent_color_changes": 64,
-          "cells": 234,
+          "adjacent_color_changes": 54,
+          "cells": 252,
           "clue_length_histogram": {
-            "1": 39,
-            "10": 1,
+            "1": 24,
+            "10": 3,
             "11": 1,
             "12": 1,
-            "2": 21,
-            "3": 11,
-            "4": 8,
-            "5": 8,
-            "8": 3,
-            "9": 1
+            "14": 1,
+            "2": 29,
+            "3": 12,
+            "4": 9,
+            "5": 5,
+            "6": 6,
+            "7": 2
           },
           "colors": 3,
-          "geometric_slack": 216,
-          "height": 13,
-          "mandatory_gaps": 0,
-          "short_blocks": 60,
-          "total_clue_length": 252,
-          "total_clues": 94,
+          "geometric_slack": 201,
+          "height": 14,
+          "mandatory_gaps": 7,
+          "short_blocks": 53,
+          "total_clue_length": 296,
+          "total_clues": 93,
           "width": 18
         }
       },
       "source": {
-        "bytes": 3064,
+        "bytes": 3083,
         "definition_id": "pz-baklava",
-        "engine_logic_hash": "1839a9d87f0d9c125a97961f6a365925253335861ad4028a1209525ab01cb2e3",
+        "engine_logic_hash": "567e2265a5750219a73f3328c9b841f81e8ff1b4763b9b9464f77c5243420365",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 2,
-        "sha256": "d5498dfedf71b770d7edde9eea6d56783d7191808b5e5fbbf3794c2d677405c7"
+        "runtime_revision": 3,
+        "sha256": "20770d28d06ca19117c674250c8d0dbf042163c34ae64f7d83a2910a02f78004"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-baklava",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-baklava",
+        "image": {
+          "bytes": 2029475,
+          "file": "game/art/content/pz-baklava.png",
+          "sha256": "69f5c2433018411cb33d4c1ef4aebfc5f11bb0184a876b01331d50f25d059ebd"
+        },
+        "name": "Baklava",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-baklava",
+      "kind": "fact",
+      "revision": "b2f297beeb9e95a35dfc85e3c6aa41793f8afba4b8a07fbf2263b596c135a843",
+      "sources": [
+        {
+          "claim": "Filoteig, Pistazien und andere Nüsse sowie kalter Honigsirup auf heißem Gebäck",
+          "locator": "https://www.themediterraneandish.com/how-to-make-baklava/comment-page-1/",
+          "title": "Baklava Recipe: My Family’s Extra Nutty Honey Baklava"
+        }
+      ],
+      "version": "1fed79aa90f0c0b999b92d463d141d08d09fc25b4423754934642c39386074a3"
+    },
+    "player": {
+      "id": "pz-baklava",
+      "revision": "b2f297beeb9e95a35dfc85e3c6aa41793f8afba4b8a07fbf2263b596c135a843",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-baklava.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Bei Baklava lohnt ein Blick auf die Schnittkante. Über und unter den gehackten Nüssen liegen hauchdünne Blätter aus Filoteig. In der Füllung können zum Beispiel Pistazien, Walnüsse und Haselnüsse stecken. In einer Variante mit Honig kommt der letzte Schritt erst nach dem Backen. Der abgekühlte Sirup wird über das noch heiße Gebäck gegossen.",
+        "variables": []
+      },
+      "version": "1fed79aa90f0c0b999b92d463d141d08d09fc25b4423754934642c39386074a3"
+    }
+  },
   "mode": "color",
   "name": "Baklava",
   "reveal": {

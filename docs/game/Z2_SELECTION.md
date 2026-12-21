@@ -23,8 +23,16 @@ Abnahmeergebnisse bleiben an den jeweiligen Issue-/PR-Head gebunden.
 | A · dunkler Inventarband | Unverändertes UI-freies PNG unter `docs/design/book_inventory/artwork/bp2-a-inventarband.png`; SHA-256 `957c2eab39b2334825fb159287b9d36a17b77fff1c628ea88110f2cfb5f7a71a`. Hintergrund und Control-/Rastergeometrie bleiben getrennt. |
 | BP-Fonts | [Gepinnte BP-3-Upstreamquellen](../design/book_inventory/composition/inputs/fonts.json), lokale Fontbytes und zugehörige Nutzungshinweise. |
 | Pangolin-Standardtext | Bytegebundene TTF und OFL unter `game/art/drawing/`; Originalhashes und Rollen in [HZ-D08](HAND_DRAWN_UI.md), Herkunft im [NOTICE](../../game/art/drawing/pangolin/NOTICE.txt). |
-| Aktive Iconfamilie | [tools/book_icons_hz.json](../../tools/book_icons_hz.json); erzeugte SVGs, Inventar, Herkunft und Manifest gemeinsam fortschreiben. Dazu gehören Navigations-, Werkzeug-, Auswahl-, Checkbox-, Scrollpfeil- und Beendenzeichen. |
+| Aktive Iconfamilie | [tools/book_icons_hz.json](../../tools/book_icons_hz.json); erzeugte SVGs, Inventar, Herkunft und Manifest gemeinsam fortschreiben. Dazu gehören Navigations-, Werkzeug-, Auswahl-, Checkbox-, Scrollpfeil- und Beendenzeichen sowie die Sprachflaggen. |
 | Große Sidebarrahmen | `tools/sidebar_assets.py`, [Rahmenmanifest](../../game/art/book/frames.json) und [Originale](../design/sidebar_frames/README.md). |
+
+The [language selector](DISPLAY_SETTINGS.md#anz-d03--einstellungsseite-vorschau-persistenz)
+maps IDs to endonyms and artwork. The HZ source stores ordered colour/path pairs
+and a final pen contour for the six flags. The [generator](../../tools/z2_resources.py)
+renders them at 108 × 66 (Germany) and 108 × 56 (United Kingdom),
+with 108 × 58 for the USA, 108 × 74 for Spain, 108 × 68 for Sweden and
+108 × 56 for the Philippines. Both exports carry all six SVG imports and the HZ notice independently of language release.
+The UI scales them proportionally to 36 × UI wide, bypassing monochrome tint.
 
 `tools/book_icons_kb.json`, die BP-Iconquelle und historische Fontnachweise bleiben
 Originale ihrer Lieferstände. Ein neues aktives Asset erhält eigene nachvollziehbare

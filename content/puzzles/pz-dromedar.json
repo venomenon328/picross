@@ -266,8 +266,52 @@
     },
     "rating_revision": 2
   },
-  "format": "picross-puzzle-record-v1",
+  "format": "picross-puzzle-record-v2",
   "id": "pz-dromedar",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-dromedar",
+        "image": {
+          "bytes": 1976374,
+          "file": "game/art/content/pz-dromedar.png",
+          "sha256": "b356ea4db94bb236f2fded59d89ff31506cb48c801e716bd49617d7e522035fb"
+        },
+        "name": "Dromedar",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dromedar",
+      "kind": "fact",
+      "revision": "0e0a94dd3943e44973aeefc12ed0c39e92f4b4a64708b651764c035f194e607b",
+      "sources": [
+        {
+          "claim": "Höckerzahl, Fettreserve und Höckerentwicklung beim Kalb",
+          "locator": "https://www.oaklandzoo.org/animals/dromedary-camel/",
+          "title": "Dromedary Camel | Oakland Zoo"
+        }
+      ],
+      "version": "9b747869f366b582f2f4eafe56dfea7913b208311633d9f8cc87522c391ab38c"
+    },
+    "player": {
+      "id": "pz-dromedar",
+      "revision": "0e0a94dd3943e44973aeefc12ed0c39e92f4b4a64708b651764c035f194e607b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dromedar.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Dromedar hat einen Höcker, ein Trampeltier zwei. Beim neugeborenen Dromedar ist die Sache mit dem Zählen allerdings schwierig. Der Höcker muss sich erst entwickeln. Dort sammelt das Kamel im Lauf der Zeit einen Fettvorrat an. Wenn das Futter knapp wird, kann sein Körper diese Reserve abbauen und daraus Energie gewinnen.",
+        "variables": []
+      },
+      "version": "9b747869f366b582f2f4eafe56dfea7913b208311633d9f8cc87522c391ab38c"
+    }
+  },
   "mode": "mono",
   "name": "Dromedar",
   "reveal": {

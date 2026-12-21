@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 
-from native_contract import GROUPS, coverage
+from native_contract import GROUPS, coverage, requested_groups
 from p1_evidence import source_identity, now
 
 
@@ -56,10 +56,8 @@ def cached_archives_ready(cache, host):
 
 def requested(args):
     if args.groups is not None:
-        groups = args.groups.split(',')
-        if not groups or len(set(groups)) != len(groups) or any(g not in GROUPS for g in groups):
-            raise ValueError('Expected unique native groups: '+','.join(GROUPS))
-        return [g for g in GROUPS if g in groups]
+        # A catalog split is accepted only alone; Package CI never offers it as a module.
+        return requested_groups(args.groups.split(','), internal=True)
     # Backwards-compatible manual defaults. The old integration flag widens to
     # history/catalog/completion; exact new groups can be chosen independently.
     groups = ['core', 'export']
@@ -146,7 +144,7 @@ def run(args):
         for group in parallel:
             result['results'].append(futures[group].result() if group in futures else execute(group))
             flush()
-    result['results'].sort(key=lambda r: GROUPS.index(r['group']))
+    result['results'].sort(key=lambda r: groups.index(r['group']))
     compact_began = time.monotonic()
     result['image_aliases'] = (deduplicate_images(technical)
                               if all(r['status']=='success' for r in result['results']) else [])

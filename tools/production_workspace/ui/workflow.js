@@ -58,7 +58,7 @@ const PW = (()=>{
   for(const [step,executor] of Object.entries(defaultExecutors)){
    preferences[step]=executors.includes(selected[step])?selected[step]:executor;
   }
-  return {auth:v.auth==='gh'?'gh':'env',workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
+  return {auth:v.auth==='env'?'env':'gh',workroot:typeof v.workroot==='string'?v.workroot:'',merge:typeof v.merge==='boolean'?v.merge:true,executors:preferences};
  }
  function executionOrder(route,action,opts){
   const n=route.step;
@@ -219,12 +219,20 @@ const PW = (()=>{
   }
   return result;
  }
- function orderIntent(intent,action=intent.action){
-  if(action!=='assessment')return intent;
-  return {action,selection:intent.selection,kind:intent.kind,findings:intent.findings};
+ // Project the same unsent form for the effect, the prompt and the intake.
+ function orderIntent(value,intent){
+  const action=intent.action||'continue';
+  if(action==='assessment')return {action,selection:intent.selection,kind:intent.kind,findings:intent.findings};
+  if(action==='resume'){
+   const n=step(value);
+   return {action,brief:intent.brief,reference:intent.reference,inputImage:intent.inputImage,
+    referenceError:intent.referenceError,notes:n===1?intent.notes:'',parameters:n===2?intent.parameters:'',
+    context:n===4?intent.context:'',grid:n<=2?intent.grid:null,removeGrid:n<=2?intent.removeGrid:null};
+  }
+  return intent;
  }
  function inboxInputs(value,intent,action){
-  intent=orderIntent(intent,action);
+  intent=orderIntent(value,intent);
   if(action!=='correction'&&['rework','background_change'].includes(intent.action)&&intent.feedback?.trim())
    throw Error('Für den eingegebenen Änderungswunsch den Empfangsauftrag „Gewählte Variante korrigieren“ wählen.');
   const grid=value?gridChanges(value,intent):gridRequest(intent.grid);
@@ -237,6 +245,41 @@ const PW = (()=>{
    feedback:action==='correction'?(intent.feedback||'').trim():'',
    reference, grid
   };
+ }
+ function orderEffect(value,form,personal){
+  const intent=orderIntent(value,form),route=orderTarget(value,intent);
+  if(route.error)return route.error;
+  const n=route.step,executor=personal.executors[n],bind=route.inbox&&executor==='ChatGPT';
+  const action=intent.action||'continue',final=closing(value,intent);
+  const items=[],local=[];
+  if(action==='assessment')items.push(intent.selection+' unverändert neu bewerten');
+  else if(action==='rework')items.push('Ein Nachfolger für '+route.target);
+  else if(action==='raster_diagnosis')items.push(intent.diagnosis?.kind==='crop'?'Beschnitt und Korridor':'Randentscheidung');
+  else if(action==='resume')items.push('Offene Arbeit · keine neue Freigabe');
+  else if(final){
+   if(value.facts.state==='registered')items.push('Nur Git-/PR-Abschluss');
+   else{
+    items.push(value.facts.state==='editorially_approved'?'Bereits abgenommen':'Endabnahme'+(value.facts.originals?.record?.info?' mit deutschem Text und Belegen':''));
+    const choice=value.facts.state==='background_review'?intent.selection:value.facts.background_choice;
+    if(choice)items.push(({none:'Ohne Hintergrund',standard:'Standardhintergrund'})[choice]||'Hintergrund '+choice);
+   }
+   items.push(personal.merge?'Nach Pflichtgates bis main und Abschluss':'Nur Draft-PR');
+  }else if(intent.selection)items.push('Wahl '+intent.selection);
+  if(action==='continue'&&Number.isInteger(intent.parameter))items.push('Korridor '+(intent.parameter+1));
+  if(form.selection&&!intent.selection)local.push('Wahl '+form.selection);
+  const decisions=action==='raster_diagnosis'?[]:findingOrders(value,intent);
+  if(decisions.length)items.push(decisions.length===1?'1 Befundentscheidung':decisions.length+' Befundentscheidungen');
+  else if(Object.keys(form.findings||{}).length)local.push('Befunde');
+  if(action==='assessment'||n>2&&action!=='rework'){
+   if(Object.values(form.grid||{}).some(Boolean)||Object.values(form.removeGrid||{}).some(Boolean))local.push('Rastervorgaben');
+  }else items.push(...(value?gridChanges(value,intent):gridRequest(intent.grid)));
+  for(const [key,used] of [['notes',n===1],['parameters',n===2||n===3&&action==='rework'],
+   ['context',n===4],['feedback',['rework','background_change'].includes(action)]]){
+   if(form[key]?.trim())(used&&intent[key]?items:local).push('„'+form[key].trim()+'“');
+  }
+  const impact=bind?'Start bindet den Auftrag vor der Kopie. Im Chat selbst senden.':
+   'Kopieren allein erteilt keine Freigabe.'+(action==='continue'&&intent.selection?' Erst Senden erklärt die Wahl.':'');
+  return ['Schritt '+n+' · '+executor,...items,local.length?'Bleibt lokal · '+local.join(', '):'',impact].filter(Boolean).join(' · ');
  }
  function choiceReady(value,target,intent){
   const card=value?.facts.candidates?.[target];
@@ -326,7 +369,7 @@ const PW = (()=>{
   ];
  }
  function prompt(value,intent={},personal={}){
-  intent=orderIntent(intent);
+  intent=orderIntent(value,intent);
   const action=intent.action||'continue',order=orderStep(value),opts=options(personal),route=orderTarget(value,intent);
   const n=route.step;
   if(route.error)throw Error(route.error);
@@ -341,12 +384,16 @@ const PW = (()=>{
    if(!/^pz-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.puzzle_id)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(value.revision)||value.record?.file!==`content/authoring/${value.puzzle_id}/${value.revision}/record.json`)throw Error('Der kanonische Produktionsrecord ist nicht eindeutig gebunden.');
    lines.push(`Produktionsdatensatz: https://github.com/${remote[1]}/blob/${remote[2]}/${value.record.file}`);
   }else{
-   if(!intent.brief?.trim())throw Error('Bitte zuerst dein Motiv beschreiben.');
-   lines.push(`Neues Motiv: ${intent.brief.trim()}`);
+   if(!intent.brief?.trim()&&!reference)throw Error('Bitte zuerst dein Motiv beschreiben.');
+   lines.push(`Neues Motiv: ${intent.brief?.trim()||'Motiv der gebundenen Bildvorlage'}`);
    if(reference)lines.push(`Beigefügte Referenzdatei: ${JSON.stringify(reference)}.`);
   }
   const selected=value?.offers.find(o=>o.id===intent.selection&&o.kind===intent.kind);
   const cards=value?.facts.candidates;
+  const targets=closing(value,intent)?Object.values(value.facts.originals?.record?.selected||{}):[];
+  if(action!=='resume')targets.push(route.target||selected?.id);
+  const names=(value?.assets||[]).filter(a=>targets.includes(a.id)&&a.caption).map(a=>[a.id,a.caption]);
+  if(names.length)lines.push('Kandidaten (ID, Beschreibung): '+JSON.stringify(names));
   if(cards){
    if(!['raster_diagnosis','resume'].includes(action))lines.push(...findingOrders(value,intent));
    if(action==='continue'){
@@ -368,7 +415,7 @@ const PW = (()=>{
    lines.push(`Spätere Hintergrundrevision nach Authoring Schritt 5 §9: ${intent.feedback.trim()}\nDie neue Hintergrundfassung veröffentlichen (Entscheidung im PW).`);
   }else if(action==='rework'){
    if(!intent.feedback?.trim())throw Error('Bitte die gewünschte Korrektur beschreiben.');
-   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nDiese Variante mit neuen Originalbytes nach dem Änderungswunsch korrigieren und veröffentlichen (Entscheidung im PW).`);
+   lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nGenau einen neuen Kandidaten mit freier ID, neuen Dateien und Label „Korrektur von ${route.target} · <Beschreibung>“ veröffentlichen. Quelle und Alternativen erhalten (Wahl im PW).`);
    if(cards){
     const base=route.target;
     for(const row of cards[base].findings){
@@ -388,7 +435,7 @@ const PW = (()=>{
    lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
-   lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlage und Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
+   lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
   }else if(value.facts.state==='motif_review'){
    if(cards){
     const proposed=parameterOptions(value.facts.published?.proposed);
@@ -413,6 +460,12 @@ const PW = (()=>{
    else if(value.facts.state==='editorially_approved')lines.push('Schritt 5: Die bereits endabgenommene unveränderte Lieferung integrieren.');
    else lines.push('Schritt 5: Ich erteile die Endabnahme der gebundenen unveränderten Raster-, Reveal- und Hintergrundfassung (gegebenenfalls none) und beauftrage deren Integration.');
   }
+  if(n===1&&['continue','resume'].includes(action))lines.push('Auch bei reiner Bildvorlage deutschen Motivtext recherchieren und mit Belegen nach docs/tools/MOTIF_INFO.md entwerfen.');
+  if(n===2&&action==='continue'&&value?.facts.originals?.record?.info)lines.push('Motivtext und Belege am gewählten Abschlussbild prüfen, bei Bedarf mit current.notes.suggest präzisieren.');
+  if(n===5&&value?.facts.originals?.record?.info&&action==='continue'&&['content_ready','background_review'].includes(value.facts.state)){
+   if(value.facts.info_error)throw Error(value.facts.info_error);
+   lines.push('Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei. Record SHA-256 '+value.record.sha256+'. Diese Erklärung in final übernehmen.');
+  }
   const published=value?.facts.published;
   if(n===1&&intent.notes?.trim())lines.push(`Neue/zusätzliche Motivhinweise:\n${intent.notes.trim()}`);
   if(n<=2||(n===3&&action==='rework')){
@@ -429,6 +482,6 @@ const PW = (()=>{
   else if(isClosing)lines.push('Commit, Push und Draft-PR nach Authoring Schritt 5 §§8–9; kein Merge.');
   return lines.join('\n\n');
  }
- return {steps,step,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
+ return {steps,step,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

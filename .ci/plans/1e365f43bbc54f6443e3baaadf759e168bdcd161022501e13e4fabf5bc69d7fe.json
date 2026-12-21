@@ -1,0 +1,24 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-VERSUCH-A",
+  "modules": [
+    "native.core",
+    "native.completion"
+  ],
+  "purpose": "Exercise v6 attempt changes, archive continuity, slot rotation, retry and pending v3 requests in native.core. Check shared completion and restart paths in native.completion. Build the regular Windows x64 player. Compare v5 restart and request bytes once for review.",
+  "omitted": "Existing core process with isolated profiles and fresh readers covers local transactions. No changes to player UI, history controls, RP6 adapters, exports, browser bridge, remote adoption or server. No separate modules for these paths or claims about power loss, real IDBFS or device sync.",
+  "test_changes": [
+    {
+      "path": "game/tests/time_journal_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Protect the measured archive and earlier queued attempts at the actual v6 file and confirmation boundaries, including interrupted switches and stale sessions."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

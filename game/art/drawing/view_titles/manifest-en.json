@@ -1,0 +1,117 @@
+{
+  "format": "picross-view-title-art-v1",
+  "locale": "en",
+  "style": "BTI-B-V2-rev1",
+  "created": "2026-12-16",
+  "tool": "Built-in OpenAI image_gen.imagegen",
+  "model": null,
+  "version": null,
+  "seed": null,
+  "parameters": {
+    "transparent_background": true
+  },
+  "processing": "Separate generations. Original RGBA PNGs copied byte for byte. No retouching or conversion. Lossless mipmapped Godot import.",
+  "approval": null,
+  "rights": "Commissioned generated outputs for picross #1166. Style references are the project's three German originals. No external lettering or font. No separate third-party licence supplied. No claim of exclusivity or broader grant. German approvals apply only to the German files.",
+  "reference_commit": "4a74a6d62e6b84110cd3f03a7dbe55e03edc81da",
+  "references_in_order": [
+    {
+      "file": "catalog.png",
+      "sha256": "0931abd9e2b67211b6895575f7ab157d10547348d62d2e99c4ba067ee4772cc4"
+    },
+    {
+      "file": "help.png",
+      "sha256": "5ae830d1fe70007c67ed04570c034b446a3007c8ec78676cc335875bf3f8e87a"
+    },
+    {
+      "file": "settings.png",
+      "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+    }
+  ],
+  "assets": [
+    {
+      "role": "catalog",
+      "title": "Puzzle Catalogue",
+      "file": "catalog-en.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1210889,
+      "sha256": "06b097e380ab728abdeae14bc962a373bbbf08238ec98af64dfc95160f4bf670",
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        70,
+        167,
+        2108,
+        577
+      ],
+      "alpha_bounds": [
+        41,
+        7,
+        2152,
+        708
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "original": "exec-fe45f776-3ce4-4fba-a5ac-2085d53997fb.png",
+      "prompt": "Create one new transparent RGBA PNG for the same illustrated puzzle book. All three input images (Rätselkatalog, Hilfe, Einstellungen in that order) are style references only. Draw exactly \"Puzzle Catalogue\" alone, case sensitive, in a single horizontal line. Panoramic 3:1 canvas. Spell P-u-z-z-l-e then a LARGE CLEAR EMPTY SPACE the width of a capital C, then C-a-t-a-l-o-g-u-e. One baseline. Two distinct words, clearly separated. Keep the loop of g compact, no underline. Dark graphite like image 1. Match their distinctive broad, lively, slightly right-leaning hand-lettered shapes, large lowercase, subtly uneven heights, spacing and baseline, emphatic rough re-traced dark graphite contours, coarse visible diagonal pencil hatching with open gaps and varying pressure. Neutral charcoal grey only. Natural word proportions. Transparent open counters. No typeset font, solid fill, brown, paper, outline halo, shadow, stray marks, separate underline, decorations, other text or background. Centre the entire lettering, leave at least 8 percent transparent breathing room on all sides. Absolutely no clipping."
+    },
+    {
+      "role": "help",
+      "title": "Help",
+      "file": "help-en.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2431115,
+      "sha256": "5d7c7d6f8bd669c5f120a365b34d74059b758aa9d40528c6240ebd4114b55a84",
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        54,
+        49,
+        1482,
+        971
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        1528,
+        1024
+      ],
+      "alpha_extrema": [
+        0,
+        249
+      ],
+      "original": "exec-b396710f-38a0-4918-82b5-e9ae0946a948.png",
+      "prompt": "Create one new transparent RGBA PNG for the same illustrated puzzle book. All three input images (Rätselkatalog, Hilfe, Einstellungen in that order) are style references only. Draw exactly \"Help\" alone, case sensitive, in a single horizontal line. Compact 3:2 canvas. Shape H, e and l exactly in the hand of Hilfe. The final p has a clear bowl and its descending stem curves into one short tapered leftward return. Match their distinctive broad, lively, slightly right-leaning hand-lettered shapes, large lowercase, subtly uneven heights, spacing and baseline, emphatic rough re-traced dark graphite contours, coarse visible diagonal pencil hatching with open gaps and varying pressure. Neutral charcoal grey only. Natural word proportions. Transparent open counters. No typeset font, solid fill, brown, paper, outline halo, shadow, stray marks, separate underline, decorations, other text or background. Centre the entire lettering, fill the width with small clear margins on all sides. Absolutely no clipping."
+    },
+    {
+      "role": "settings",
+      "title": "Settings",
+      "file": "settings-en.png",
+      "width": 1942,
+      "height": 809,
+      "bytes": 1739391,
+      "sha256": "d10c08792919003bdcce24ceb61e868c5e46a90d426568179a94955cd18886ac",
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        134,
+        74,
+        1800,
+        736
+      ],
+      "alpha_bounds": [
+        0,
+        10,
+        1908,
+        793
+      ],
+      "alpha_extrema": [
+        0,
+        254
+      ],
+      "original": "exec-72fc43e3-4fd3-4e9c-9a39-9841b95d779b.png",
+      "prompt": "Create one new transparent RGBA PNG for the same illustrated puzzle book. All three input images (Rätselkatalog, Hilfe, Einstellungen in that order) are style references only. Draw exactly \"Settings\" alone, case sensitive, in a single horizontal line. Wide 2.4:1 canvas. Keep both t letters and a distinct i dot. Let the descending loop of the g flow into one connected gently curved tapered stroke extending left below the word as in Einstellungen. Leave generous empty space below the g. The entire g tail has to be well inside the image. Dark graphite. Match their distinctive broad, lively, slightly right-leaning hand-lettered shapes, large lowercase, subtly uneven heights, spacing and baseline, emphatic rough re-traced dark graphite contours, coarse visible diagonal pencil hatching with open gaps and varying pressure. Neutral charcoal grey only. Natural word proportions. Transparent open counters. No typeset font, solid fill, brown, paper, outline halo, shadow, stray marks, separate underline, decorations, other text or background. Centre the entire lettering, leave at least 8 percent transparent breathing room on all sides. Absolutely no clipping."
+    }
+  ]
+}
