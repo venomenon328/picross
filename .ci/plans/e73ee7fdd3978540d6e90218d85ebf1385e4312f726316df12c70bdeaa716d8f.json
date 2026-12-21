@@ -4,11 +4,17 @@
   "package": "FIL-EDIT",
   "modules": [
     "tools.production",
-    "native.catalog"
+    "native.export"
   ],
-  "purpose": "Validate Filipino editorial bindings, runtime projections, regular player packaging and catalog, play and account surfaces.",
-  "omitted": "No browser, server, solver, image or editor changes; source-bound one-off editorial comparison covers the updated Filipino text. No personal or comprehensive visual acceptance before merge.",
-  "test_changes": [],
+  "purpose": "Validate editorial bindings and exact projections, and resolve revised Filipino strings in the actual player PCK across all six affected scopes.",
+  "omitted": "First run 50838503513 split-a passed, split-b failed in German kat2-regular before Filipino is selected; retry failed at selection binding. Full catalog lifecycle tests do not exercise changed copy. No browser, server, solver, image or editor changes. Exact source/projection comparison and focused export probe cover all changed scopes. No personal or comprehensive visual acceptance before merge.",
+  "test_changes": [
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Resolve representative changed Filipino texts, both plural forms and stale name fallback in actual exported PCK."
+    }
+  ],
   "core_change": null,
   "evidence": {
     "mode": "none",
