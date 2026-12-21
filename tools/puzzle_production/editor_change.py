@@ -18,6 +18,7 @@ from . import puzzle_record, puzzle_catalog
 from . import catalog_publication as publication, catalog_metadata as metadata
 from . import catalog_background as bg, editor_raster as raster, catalog_rating as rating, catalog_method
 
+RGB_REQUEST = "picross-editor-request-v3"
 PLAN = "picross-puzzle-editor-plan-v1"
 JOURNAL = "picross-puzzle-editor-journal-v1"
 LOCK = "content/.registration-pending.json"
@@ -138,7 +139,7 @@ def selected(inputs,cats,runtime,identifier):
 
 
 @operation
-def detail(root, identifier, expected=None):
+def detail(root, identifier, expected=None, *, include_record_hash=False):
     inputs = Inputs(root)
     value, cats, runtime = inputs.indices()
     require(expected is None or expected == token(inputs.raw), "Catalog changed; reload")
@@ -152,7 +153,8 @@ def detail(root, identifier, expected=None):
     if record["background"]["asset"]:
         asset = record["background"]["asset"]
         names[asset["file"]] = asset["sha256"]
-    return {"detail": result, "raster": {"text": "\n".join(" ".join(map(str, r)) for r in definition["solution"]),
+    return {**({"record_sha256": checksum(inputs.raw[puzzle_record.path(identifier)])} if include_record_hash else {}),
+            "detail": result, "raster": {"text": "\n".join(" ".join(map(str, r)) for r in definition["solution"]),
             "palette": definition["palette"], "width": definition["width"], "height": definition["height"],
             "revision": definition["revision"]}, "snapshot": token(inputs.raw),
             "definition_sha256": checksum(raw), "_resources": names,
@@ -166,6 +168,56 @@ def _summary(record,row):
             "runtime":deepcopy(row),"reveal":row["reveal"],"background":deepcopy(row["background"])}
 
 
+def _rgb_delta(old, previous, proposed, raw):
+    """Derive the only admissible target from the actual color differences."""
+    expected = deepcopy(previous)
+    changed = set()
+    for a, b in zip(expected["palette"], proposed["palette"], strict=True):
+        if a["color"].lower() != b["color"].lower():
+            changed.add(a["id"])
+            a["color"] = b["color"].lower()
+    require(encoded(expected) == encoded(proposed), "Invalid RGB-only delta")
+    new_raw = encoded(expected) if changed else raw
+    record = deepcopy(old)
+    if changed:
+        record["definition"] = ref(old["definition"]["file"], new_raw)
+        stored = record["difficulty"]["rating"]
+        stored["source"].update(bytes=len(new_raw), sha256=checksum(new_raw), runtime_revision=expected["revision"])
+        stored["rating_hash"] = digest({k: v for k, v in stored.items() if k != "rating_hash"})
+    after = raster.palette_view(expected, new_raw, changed)
+    report = after["assessment"]
+    if changed and report["negative_pairs"]:
+        raise ValueError("RGB distance below 10. Choose more distinct colors. "
+                         f"Negative pairs: {report['negative_pairs']}. Warnings: {report['warning_pairs']}")
+    return record, new_raw, raster.palette_view(previous, raw, changed), after
+
+
+def _rgb_plan(inputs, request, old, cats):
+    exact_keys(request, {"format", "id", "definition_sha256", "record_sha256", "updates"})
+    require(old is not None, "RGB edit requires a registered ID")
+    name, path = puzzle_record.path(old["id"]), old["definition"]["file"]
+    raw = inputs.raw[path]
+    require(checksum(raw) == request["definition_sha256"] and
+            checksum(inputs.raw[name]) == request["record_sha256"], "Stale RGB source")
+    previous = io.json_bytes(raw, 2*1024*1024)
+    proposed = raster.recolor(previous, request["updates"])
+    record, new_raw, before, after = _rgb_delta(old, previous, proposed, raw)
+    puzzle_record.validate(record, old["id"], new_raw, category_catalog=cats)
+    require(puzzle_record.runtime_row(old) == puzzle_record.runtime_row(record), "RGB projection changed")
+    changes = {key: {"old": pack(inputs.raw[key]), "new": pack(data)}
+               for key, data in ((path, new_raw), (name, puzzle_record.encode(record)))
+               if data != inputs.raw[key]}
+    return {"format": PLAN, "action": "palette", "id": old["id"], "entry": puzzle_record.entry(old),
+            "reads": {key: checksum(data) for key, data in inputs.raw.items()}, "changes": changes,
+            "before": before, "after": after, "quality": None}
+
+
+def _seal(result):
+    result["plan_hash"] = digest(result)
+    require(len(encoded(result)) <= LIMIT, "Change plan exceeds 128 MiB")
+    return result
+
+
 @catalog_method.bound_validation
 @operation
 def plan(root, request, *, uploads=None, work=None, expected=None, expected_definition=None):
@@ -177,9 +229,14 @@ def plan(root, request, *, uploads=None, work=None, expected=None, expected_defi
     inputs = Inputs(root)
     value, cats, runtime = inputs.indices()
     require(expected is None or token(inputs.raw) == expected, "Relevant catalog changed; reload")
-    target, target_cats, target_runtime = deepcopy(value), deepcopy(cats), deepcopy(runtime)
-    identifier = request.get("id") if request else None
+    require(isinstance(request, dict), "Expected an editor request")
+    identifier = request.get("id")
     original,row = selected(inputs,cats,runtime,identifier) if identifier is not None else (None,None)
+    if request.get("format") == RGB_REQUEST:
+        require(not uploads and expected_definition in (None, request.get("definition_sha256")),
+                "Conflicting RGB inputs")
+        return _seal(_rgb_plan(inputs, request, original, cats))
+    target_runtime = deepcopy(runtime)
     proposed = deepcopy(original)
     entry = puzzle_record.entry(original) if original else None
     before = _summary(original,row)
@@ -324,9 +381,7 @@ def plan(root, request, *, uploads=None, work=None, expected=None, expected_defi
     result = {"format": PLAN, "action": action, "id": identifier, "entry": entry,
               "reads": {name: checksum(raw) for name, raw in inputs.raw.items()}, "changes": changes,
               "before": before, "after": after, "quality": quality}
-    result["plan_hash"] = digest(result)
-    require(len(encoded(result)) <= LIMIT, "Change plan exceeds 128 MiB")
-    return result
+    return _seal(result)
 
 
 def _prepare_raster(inputs, entry, previous, definition, profile, work):
@@ -369,7 +424,7 @@ def validate(value, *, journal=False):
     keys = {"format", "action", "id", "entry", "reads", "changes", "quality"}
     exact_keys(value, keys if journal else keys | {"before", "after", "plan_hash"})
     require(value["format"] == (JOURNAL if journal else PLAN), "Unsupported change format")
-    require(value["action"] in ("metadata", "images", "raster", "info"), "Invalid editor action")
+    require(value["action"] in ("metadata", "images", "raster", "info", "palette"), "Invalid editor action")
     if not journal:
         require(value["plan_hash"] == digest({k: v for k, v in value.items() if k != "plan_hash"}), "Plan changed")
     allowed = set(INDEXES)
@@ -378,6 +433,12 @@ def validate(value, *, journal=False):
         current_content.entries([entry])
         require(entry["id"] == identifier, "Selected identity differs")
     else: require(entry is None, "Unselected entry")
+    if value["action"] == "palette":
+        require(entry is not None and value["quality"] is None, "Invalid RGB action")
+        paths = {puzzle_record.path(identifier), "game/"+entry["definition"]}
+        require(isinstance(value["reads"], dict) and value["reads"].keys() == paths | allowed
+                and isinstance(value["changes"], dict) and (not value["changes"] or value["changes"].keys() == paths),
+                "Invalid RGB read/write set")
     if value["action"] == "info":
         require(entry is not None and value["quality"] is None, "Invalid motif edit")
         name = puzzle_record.path(identifier)
@@ -415,7 +476,7 @@ def validate(value, *, journal=False):
         require(old != new and checksum(old) == value["reads"][name], "Invalid old target binding")
         require(name not in (bg.CAPABILITY, "content/difficulty-method.json"), "Read-only input cannot be edited")
         if name.startswith("game/data/content/"):
-            require(value["action"] == "raster" and name == "game/"+entry["definition"], "Invalid definition write")
+            require(value["action"] in ("raster", "palette") and name == "game/"+entry["definition"], "Invalid definition write")
         sides[name] = (old, new)
     require(len(encoded(value)) <= LIMIT, "Oversized editor transaction")
     return sides
@@ -448,6 +509,17 @@ def validate_targets(root, value, sides, actual, *, journal_temps=()):
         puzzle_record.validate(record,key,definition_raw,category_catalog=cats)
         require(puzzle_record.runtime_row(old) == old_row and puzzle_record.runtime_row(record) == row,
                 "Editor projection differs")
+        if action == "palette":
+            require(puzzle_record.entry(old) == value["entry"], "Foreign RGB target")
+            raw = actual[definition_path]
+            expected, new_raw, before, after = _rgb_delta(
+                old, io.json_bytes(raw, 2*1024*1024), io.json_bytes(definition_raw, 2*1024*1024), raw)
+            require(new_raw == definition_raw and puzzle_record.encode(expected) == target[name],
+                    "Unexpected RGB definition or rating change")
+            if value["format"] == PLAN:
+                require(encoded([before, after]) == encoded([value["before"], value["after"]]),
+                        "RGB preview differs from actual changes")
+            continue
         if action == "info":
             require(puzzle_record.entry(old) == value["entry"] and "info" in record
                     and record == dict(old, format=puzzle_record.INFO_FORMAT, info=record["info"]),
