@@ -1,0 +1,19 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1411",
+  "package": "FR-EDITORIAL-A",
+  "modules": [
+    "tools.production",
+    "native.core",
+    "native.export"
+  ],
+  "purpose": "Check existing translation model/projection regressions, language selection and runtime, actual Windows export and registered resource packaging for the approved French text revisions. Local source-version, review, variable, projection, names and font probes cover the editorial delta.",
+  "omitted": "No changed logic, save protocol, server, help/title art or motif descriptions. No additional browser dispatch, full native catalog, live deployment or manual Windows acceptance. Local isolated font shaping covers the new typographic glyphs; full visual layout not claimed.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
