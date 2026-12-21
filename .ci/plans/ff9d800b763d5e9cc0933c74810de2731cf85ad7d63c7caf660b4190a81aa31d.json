@@ -1,0 +1,26 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1397",
+  "package": "PW-RASTER-A",
+  "purpose": "Check direct and sweep raster inputs, certification, rating, current record and projection.",
+  "omitted": "Activation, remote and UI follow in B. No changes to game, server or stock data. Synthetic checks only.",
+  "modules": [
+    "tools.production",
+    "production.images",
+    "production.solver",
+    "production.adapter"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Keep small synthetic matrix, provenance, independent evidence and cumulative budget regressions."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

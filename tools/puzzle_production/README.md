@@ -243,6 +243,15 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
 - **Derivations:** `fixed` may crop empty, unprotected outer lines on non-exact axes; no crop permission list exists in v2. Fixed RP-3 plans (`fixed_raster`) keep v1.
 - **Remote step 3:** with a v2 option the worker derives `crop` and `trim` itself; the request design's values for both are ignored, and the result reports the effective ones.
 
+### Synthetic direct rasters
+
+Library only, [internal origin contract](../../docs/tools/PW_B_CONTRACT.md#internal-raster-origin-v1). Use the same isolated image environment as the sweep.
+
+1. Open a synthetic `motif_approved` or `raster_review` job with `current_authoring.Checked(job, read)`. Call `raster_inputs.design_context(checked.job, option, palette)` with the approved alternative index and the trusted foreground roles in sorted ID order. Give the designer this result and the selected reveal bytes only.
+2. Call `raster_inputs.direct(checked, option, palette, drafts)`. Supply one or two objects with exactly `id,reveal,context,palette,cells,protected`. Copy reveal identity, context digest and palette from the design context. The digest covers the stable origin context, exact input record and roles. Use distinct free candidate IDs. Supply 1–50 rectangular rows of 1–50 integer IDs and the feature anchors specified in PW-B.
+3. Results follow input order. An `error` row has no payload. Each success gives `id,origin,files`. Measure the returned definition, proof, difficulty and preview bytes under fresh own paths, add the origin to that raster row and use the normal builder against the same predecessor. For a sweep or correction use `raster_inputs.origin(job, row, kind, option, palette, protected, parent=...)` on its generated refs. Keep the parent, option, palette and protection for a correction. For sweep duplicate lookup compare `matrix_key(definition)` against current keys in the existing candidate callback.
+4. For synthetic budget calculations call `charge(used, action)` once per admitted sweep row, started valid direct or fixed attempt, or executed RP-5 search (`sweep`, `direct`, `fixed`, `rp5`). Include failed attempts. RP-5 also consumes one round, with `reserve=True` required for round five. `screen` costs nothing and `image` consumes one image correction. Carry the returned counters forward. The helper does not persist them or change existing orders.
+
 ### Raster sweep (#1054)
 
 `raster_sweep.run` replaces sequential single imports inside one approved v2 corridor; #1105 added `majority`, cleaned variants and the contact sheet. It is deterministic: the same motif bytes, corridor, template, count and prefix give the same candidates.

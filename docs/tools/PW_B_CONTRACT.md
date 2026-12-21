@@ -45,6 +45,21 @@ Authoring 0.8.0 uses exactly one current record per job. The five steps stay fin
 
 **Limits:** record at most 1 MiB, definition 2 MiB, proof 64 MiB, image 32 MiB, other JSON payload 8 MiB, at most 512 MiB / 2048 active files in total. Depth at most 32; unique keys and finite numbers. No ZIP, rulebook, generator/codec/tool hash archive or inventory as a new mandatory file.
 
+### Internal raster origin v1
+
+[PW-RASTER-A](https://github.com/venomenon328/picross/issues/1397#pw-raster-a) permits an optional `origin` on structured synthetic production rasters in step 3 only. Rows without it keep their prior meaning. The regular producer creates none. These drafts cannot be offered or selected. Their checked detail cards expose the origin. No visual verdict is implied.
+
+| Field | Contract |
+| --- | --- |
+| format, kind | `pw-raster-origin/v1`, one of `direct`, `sweep`, `correction` |
+| option, reveal, context | Zero-based approved v2 alternative, selected reveal identity (id, sha256, bytes), SHA-256 of the canonical job ID, source commit, title, brief, selected rights, reveal and motif decisions and option in that order |
+| palette | 1–8 distinct foreground roles `id,rgb` in image design ID order. Cell IDs 1..N follow that order, 0 is empty. Mono requires ink. |
+| protected | One `feature,x,y,value` per approved protected feature in order. Zero-based integer coordinates and required cell ID, including empty. Checks these anchors only. Visual fidelity still needs the later comparison. |
+| parent | Null except for a correction, which binds its retained immediate source by `id,definition_sha256` |
+| binding | Digest of the candidate ID, preceding origin fields as an object, and the ordered definition, preview, proof and difficulty hashes |
+
+Use canonical JSON arrays for ordered digest inputs. Keep the origin immutable per ID. The builder checks predecessor identity for corrections. A new revision needs its own result and ID. Check both routes together for duplicate dimensions, palette and cells, independent of numbering. Direct axes must satisfy the full corridor including minima. Require every color used, valid contrast, frame, current rights and full technical evidence. At most two direct rows and eight initial rows across both sources. Existing job budgets stay unchanged. See the [internal helper](../../tools/puzzle_production/README.md#synthetic-direct-rasters).
+
 ### Raster preview and binding
 
 An executed RP-5 round may save its current end reason at the source raster under `last_repair`. The object holds exactly `plan,definition_sha256,outcome,reason,candidates,proposals`. The plan hash binds reference, profile, mask hash and search settings. The job counters stay cumulative. For a combined cell fix and crop, `crop_diagnosis.edits` holds the concrete before and after values in the original rectangle; the reader checks them against the original raster and the same protection mask.

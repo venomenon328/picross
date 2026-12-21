@@ -11,7 +11,7 @@ from .contract import exact_keys, canonical_bytes, digest, Budget, integer
 
 FORMAT = 'picross-authoring-current-v1'
 from . import authoring_info as notes
-from . import finding_decisions as findings, raster_parameters, work_assets, current_qualification as qualification
+from . import finding_decisions as findings, raster_inputs, raster_parameters, work_assets, current_qualification as qualification
 PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_V4, findings.PUBLISHED_V5)
 FORMATS = (FORMAT, work_assets.FORMAT, *findings.FORMATS)
 REQUEST = 'picross-authoring-current-request-v1'
@@ -220,7 +220,7 @@ def validate(job):
     for raster in job['rasters']:
         optional = {'crop_diagnosis'} if structured and 'crop_diagnosis' in raster else set()
         repair_result = {'last_repair'} & raster.keys()
-        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result)
+        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result | ({'origin'} & raster.keys()))
         if repair_result:
             last = exact_keys(raster['last_repair'], {'plan', 'definition_sha256', 'outcome', 'reason', 'candidates', 'proposals'})
             ap.sha(last['plan'])
@@ -277,6 +277,8 @@ def validate(job):
     for role,selected in job['selected'].items():
         if selected is None or job['operation']=='background' and role=='reveal':continue
         ap.require(role in seen, 'Actual '+role+' choice required before selection')
+    if any('origin' in r for r in job['rasters']):
+        raster_inputs.validate_origins(job)
     if 'info' in job:
         notes.validate(job)
     all_refs={}
@@ -392,6 +394,8 @@ class Checked:
                 self.current_raster(raster, technical, ready)
             else:
                 self.raster(raster, technical=technical, ready=ready)
+        if any('origin' in r for r in j['rasters']):
+            raster_inputs.check_results(self)
         if phase>=5 and j['operation']=='production': ap.require(j['rasters'], 'Qualified raster offer required')
         if structured and phase == 5:
             ap.require(any(self.offerable(r['id']) for r in j['rasters']), 'At least one qualified raster required')
@@ -439,6 +443,8 @@ class Checked:
         Only a technically complete raster with an independently certified proof
         qualifies; its judgments follow for exactly the chosen one before select.
         """
+        if any(r['id'] == target and 'origin' in r for r in self.job['rasters']):
+            return False
         if self.qualified(target):
             return True
         card = self.candidates[target]
@@ -491,6 +497,8 @@ class Checked:
         role = item.get('role', 'raster')
         rows = [r for r in self.job['findings'] if r['target'] == item['id']]
         technical = list(missing)
+        if 'origin' in item:
+            missing.append('Interner Rasterentwurf ohne Sichtung')
         for key in sorted(CRITERIA[role]):
             if item['review'].get(key, {}).get('result', 'nicht geprüft') == 'nicht geprüft':
                 missing.append('Prüfung fehlt: ' + key)
@@ -785,6 +793,13 @@ def check_transition(previous, job, *, correction=None):
         old_rasters = {r['id']: r for r in previous['rasters']} if previous else {}
         for raster in job['rasters']:
             prior = old_rasters.get(raster['id'])
+            if prior:
+                ap.require(prior.get('origin') == raster.get('origin'), 'Cannot replace raster origin')
+            elif raster.get('origin', {}).get('kind') == 'correction':
+                parent = raster['origin']['parent']
+                source = old_rasters.get(parent['id'])
+                ap.require(source and source['definition']['sha256'] == parent['definition_sha256'],
+                           'Expected existing correction basis')
             for exception in raster['exceptions']:
                 if exception['criterion'] == 'frame' and 'candidate_id' not in exception:
                     def legacy_frame(e):
@@ -1074,7 +1089,7 @@ def projection(job, record_raw):
                            'location': {'commit': None, 'container': None, 'storage': 'repository', **crop['preview']}})
         assets.append({'id':raster['id'],'role':'raster' if qualified else 'raster_draft','caption':raster['label'],
                        'location':{'commit':None,'container':None,**asset}})
-        if (qualified or structured and job['state']=='raster_review') and job['selected']['raster'] is None:
+        if 'origin' not in raster and (qualified or structured and job['state']=='raster_review') and job['selected']['raster'] is None:
             offers.append({'id':raster['id'],'kind':'raster','label':raster['label'],'record':ref,'asset_ids':[raster['id']]})
     return {'format':p.INFO_FORMAT if job['format'] in findings.V5 else p.ORIGIN_FORMAT if job['format'] in findings.V4 else p.FINDING_FORMAT if structured else p.CURRENT_FORMAT,'puzzle_id':job['puzzle_id'],'revision':'current','record':ref,
             'title':job['title'],'assets':assets,'offers':offers}
@@ -1116,6 +1131,8 @@ def detail(source, commit, value):
         for candidate in job['rasters']:
             key = candidate['id']
             end = checked.rasters[key]
+            if 'origin' in candidate:
+                finding_view['candidates'][key]['origin'] = candidate['origin']
             diagnostics = end['diagnostics']
             if key in before_ids:
                 if 'crop' in diagnostics:

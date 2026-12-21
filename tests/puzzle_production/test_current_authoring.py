@@ -1217,6 +1217,151 @@ with writer(Path(sys.argv[1])):
         with self.assertRaisesRegex(InvalidInput,'requires a v2 corridor'):
             current_tools.covered_design(normal,images.validate_design({**design,'trim':['height']}),[v1])
 
+    def matrix_job(self, color=False):
+        from PIL import Image
+        from tools.puzzle_production import raster_inputs as inputs
+        image = Image.new('RGBA', (80, 80), (30, 30, 30, 255))
+        image.putpixel((0, 0), (0, 0, 0, 0))
+        image.save(self.input/'reveal.png')
+        self.job = current.upgrade(self.job)
+        self.job.update(assets=[self.asset('end', 'reveal'), self.asset('template', 'motif')], state='reveal_review')
+        self.publish()
+        palette = [{'id': 'ink', 'rgb': '#101010'}]
+        if color:
+            palette.append({'id': 'red', 'rgb': '#ff0000'})
+        constraints = {k: dict(kind='exact', target=n, minimum=None, maximum=None)
+                       for k, n in [('width', 3), ('height', 3), ('foreground_colors', len(palette))]}
+        corridor = dict(format=current.raster_parameters.FORMAT_V2, constraints=constraints,
+                        mode='color' if color else 'mono', methods=['area'], source_crop=None,
+                        derivation=dict(cell_edits=True, protected_features=['tip']))
+        self.job.update(state='raster_review', parameters=dict(proposed=[corridor], approved=[corridor]))
+        self.job['selected'].update(reveal='end', motif='template')
+        decide(self.job, 'reveal')
+        decide(self.job, 'motif')
+        self.publish()
+        self.assertNotIn('origin', self.job)
+        with self.assertRaises(ValueError):
+            inputs.design_context(dict(self.job, test_only=False), 0, palette)
+        missing = deepcopy(self.job)
+        missing['assets'][0]['rights'] = None
+        with self.assertRaises(ValueError):
+            inputs.design_context(missing, 0, palette)
+        ctx = inputs.design_context(self.job, 0, palette)
+        checked = current.Checked(self.job, lambda n, limit: io.read(self.root, n, limit))
+        draft = dict(id='one', reveal=ctx['reveal'], context=ctx['context'], palette=palette,
+                     cells=[[0, 1, 0], [1, len(palette), 1], [1, 1, 1]],
+                     protected=[dict(feature='tip', x=1, y=0, value=1)])
+        return checked, palette, draft
+
+    def add_matrix(self, result):
+        self.assertNotIn('error', result)
+        refs = {k: self.file(result['id'] + '/' + k + ('.png' if k == 'preview' else '.json'), raw)
+                for k, raw in result['files'].items()}
+        self.job['rasters'].append(dict(id=result['id'], label=result['id'], origin=result['origin'],
+                                        review={}, exceptions=[], **refs))
+
+    def test_matrix_records(self):
+        from tools.puzzle_production import raster_inputs as inputs
+        checked, palette, draft = self.matrix_job()
+        stalled = dict(draft, cells=[[0, 1, 0], [1, 0, 0], [0, 0, 1]])
+        self.assertIn('Incomplete proof', inputs.direct(checked, 0, palette, [stalled])[0]['error'])
+        second = dict(draft, id='two', cells=[[1, 1, 1], [0, 1, 0], [0, 1, 0]])
+        for result in inputs.direct(checked, 0, palette, [draft, second]):
+            self.add_matrix(result)
+        self.publish()
+        cards = self.read_diagnostics()
+        self.assertFalse(current.projection(self.job, current.encoded(self.job))['offers'])
+        for item in (draft, second):
+            card = cards[item['id']]
+            self.assertEqual(card['origin']['reveal'], draft['reveal'])
+            self.assertEqual(card['origin']['kind'], 'direct')
+            self.assertFalse(card['choosable'] or card['qualified'])
+            path = self.sources/item['id']
+            self.assertEqual(json.loads((path/'definition.json').read_bytes())['solution'], item['cells'])
+            self.assertEqual(json.loads((path/'proof.json').read_bytes())['status'], 'solved')
+            self.assertEqual(json.loads((path/'difficulty.json').read_bytes())['production_mode'], 'mono')
+        for change in (dict(proof=None), dict(difficulty=None), dict(id='other')):
+            bad = deepcopy(self.job)
+            bad['rasters'][0].update(change)
+            with self.assertRaises(ValueError):
+                current.validate(bad)
+        bad = deepcopy(self.job)
+        del bad['rasters'][0]['origin']
+        with self.assertRaises(ValueError):
+            current.check_transition(self.job, bad)
+        bad = deepcopy(self.job)
+        bad['source_commit'] = '0'*40
+        with self.assertRaises(ValueError):
+            current.projection(bad, current.encoded(bad))
+
+    def test_matrix_rejections_and_color(self):
+        from tools.puzzle_production import raster_inputs as inputs
+        checked, palette, draft = self.matrix_job(color=True)
+        for changes in (dict(context='0'*64), dict(reveal={}), dict(id='../bad'), dict(palette=palette[:1]),
+                        dict(cells=[]), dict(cells=[[1]*3]*2), dict(cells=[[1], [1]*3, [2]*3]),
+                        dict(cells=[[0, 1, 0], [0, 2, 0], [0, 1, 0]]), dict(protected=[]),
+                        dict(cells=[[1]*3]*3), dict(proof='foreign'),
+                        *(dict(cells=[[0, v, 0], *draft['cells'][1:]]) for v in (False, 1.0, -1, 3, 0))):
+            with self.subTest(changes=changes):
+                self.assertIn('error', inputs.direct(checked, 0, palette, [dict(draft, **changes)])[0])
+        result, duplicate = inputs.direct(checked, 0, palette, [draft, dict(draft, id='other')])
+        self.assertIn('Duplicate', duplicate['error'])
+        self.add_matrix(result)
+        self.publish()
+        self.assertEqual(self.read_diagnostics()['one']['origin']['palette'], palette)
+        self.assertEqual(json.loads(result['files']['difficulty'])['production_mode'], 'color')
+
+    def test_matrix_sweep_and_correction(self):
+        from tools.puzzle_production import raster_inputs as inputs, current_tools
+        checked, palette, draft = self.matrix_job()
+        template = dict(source_id='template', origin='synthetic', rights='synthetic', briefing='test',
+                        working_mode='faithful', background='#ffffff', alpha_below=128, palette=palette)
+        output = self.work/'sweep'
+        sweep = current_tools.sweep(self.sources/'template.png', self.job['parameters']['approved'][0],
+                                    template, output, puzzle_id=self.job['puzzle_id'], name=self.job['title'], count=1)
+        candidate = sweep['candidates'][0]
+        self.assertTrue(candidate['certified'])
+        files = {k: (output/candidate['id']/ref['file']).read_bytes() for k, ref in candidate['files'].items()}
+        source = dict(id=candidate['id'], **candidate['files'])
+        data = inputs.origin(self.job, source, 'sweep', 0, palette, draft['protected'])
+        self.add_matrix(dict(id=candidate['id'], files=files, origin=data))
+        self.publish()
+        checked = current.Checked(self.job, lambda n, limit: io.read(self.root, n, limit))
+        self.assertIn('error', inputs.direct(checked, 0, palette, [draft])[0])
+        draft['context'] = inputs.design_context(self.job, 0, palette)['context']
+        duplicate = dict(draft, id='same', cells=json.loads(files['definition'])['solution'])
+        failure, result = inputs.direct(checked, 0, palette, [duplicate, draft])
+        self.assertIn('Duplicate', failure['error'])
+        self.assertNotIn('error', result)
+        parent = dict(id=source['id'], definition_sha256=source['definition']['sha256'])
+        self.add_matrix(result)
+        row = self.job['rasters'][-1]
+        row['origin'] = inputs.origin(self.job, row, 'correction', 0, palette, draft['protected'], parent=parent)
+        self.publish()
+        cards = self.read_diagnostics()
+        self.assertEqual(cards['one']['origin']['parent'], parent)
+        self.assertEqual(cards[parent['id']]['origin']['kind'], 'sweep')
+        self.job['rasters'][1]['origin']['parent']['id'] = 'one'
+        with self.assertRaises(ValueError):
+            current.validate(self.job)
+
+    def test_matrix_budget(self):
+        from tools.puzzle_production import raster_inputs as inputs
+        prior = dict(raster_candidates=19, repair_rounds=4, image_corrections=4)
+        self.assertEqual(inputs.charge(prior, 'screen'), prior)
+        for action in ('direct', 'fixed', 'sweep'):
+            last = inputs.charge(prior, action)
+            self.assertEqual(last['raster_candidates'], 20)
+            with self.assertRaises(ValueError):
+                inputs.charge(last, action)
+        with self.assertRaises(ValueError):
+            inputs.charge(prior, 'rp5')
+        self.assertEqual(inputs.charge(prior, 'rp5', reserve=True), inputs.LIMITS)
+        with self.assertRaises(ValueError):
+            inputs.charge(dict(prior, repair_rounds=5), 'rp5', reserve=True)
+        with self.assertRaises(ValueError):
+            inputs.charge(prior, 'image')
+
     def test_raster_sweep_is_deterministic_and_inside_the_corridor(self):
         """#1054: same input, same candidates; certified, trimmed, distinct sizes; v2 only."""
         from PIL import Image, ImageDraw
