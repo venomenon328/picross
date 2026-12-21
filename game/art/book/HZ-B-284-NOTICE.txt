@@ -40,3 +40,7 @@ The same source and generator bind flag-ph. No third-party artwork.
 
 Original local vector drawing for the Danish flag, 2026-12-21.
 The same source and generator bind flag-dk. No third-party artwork.
+
+Original local vector drawings for Italy and Brazil, 2026-12-21.
+The same source and generator bind flag-it and flag-br. The Brazilian
+emblem is simplified for the 36 px selector. No third-party artwork.

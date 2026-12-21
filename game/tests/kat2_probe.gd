@@ -241,7 +241,12 @@ func run() -> void:
 		await frames()
 		check(app.info.section == "settings","NAV-A: empty/invalid gear pointer")
 		var selector := app.language_choice
-		check(selector.is_visible_in_tree() and not selector.disabled and selector.item_count == 4
+		var expected_ids := Main.LanguagePreference.RELEASED.duplicate()
+		expected_ids.append_array(Main.LanguagePreference.additional())
+		var actual_ids: Array[String] = []
+		for index: int in selector.item_count:
+			actual_ids.append(selector.get_item_metadata(index))
+		check(selector.is_visible_in_tree() and not selector.disabled and actual_ids == expected_ids
 			and selector.get_item_text(2) == "English (US)" and selector.get_item_icon(2) != null
 			and selector.get_item_text(3) == "Español" and selector.get_item_icon(3) != null
 			and selector.get_item_text(0) == "Deutsch" and selector.get_item_icon(0) != null

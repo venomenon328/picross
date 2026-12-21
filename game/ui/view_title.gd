@@ -5,6 +5,8 @@ const LocalText = preload("res://ui/local_text.gd")
 const DIRECTORY := "res://art/drawing/view_titles/"
 # The same immutable inventories as i18n_sources. No paths from translation data.
 const MANIFESTS := {
+	"pt-BR": ["manifest-pt-BR.json", "703a89a9aa10bfa49cb02b49ce1785521324545edfa79bdc834ca909962302c5"],
+	"it-IT": ["manifest-it-IT.json", "36619e574917ec9454227d4bc605cb92253f0e545e98416d6a4382372bb323a9"],
 	"es-ES": ["manifest-es-ES.json", "ffe33faeaa8dfa4c1ab6278bdd7100dd8fce5a555d01d70083e0e1f2ff502b1d"],
 	"fil-PH": ["manifest-fil-PH.json", "07119a82375282ad5a313ae0613f299e7f4e46aaca72f79ca68a85f0b0d9be0d"],
 	"fr-FR": ["manifest-fr-FR.json", "563c2aba3c15dca420ee14371904550ff832b630d94050a08f777ac99ef52036"],
@@ -16,6 +18,12 @@ const MANIFESTS := {
 # Lossless Godot imports fix RGB at transparent edges. Check the decoded
 # base level separately from the original PNG digest, including same-size swaps.
 const RGBA := {
+	"help-pt-BR.png": "8b7e3558310576eda15faf55a3ff5a738b9168576be497b5bccdbf7727dc20af",
+	"settings-pt-BR.png": "295bdc07a0589f852b031e7f8a87c7d455834b3ea2157d0dc540225ff37284f5",
+	"catalog-pt-BR.png": "23e832d48eac1995829dc944ff2c3d00391a13a465e3d34844db9386eb0a579c",
+	"help-it-IT.png": "cc1a233a697b862ba1bb0b4df98b295018d5daa855ffc3b29e3e671520a3c6bb",
+	"settings-it-IT.png": "3951703ae4ba8889596652bbe486469b1a9d1fe247cc36f8adc1d81dbda37988",
+	"catalog-it-IT.png": "4dce35c721e2f347792516bdfa5b01ef969826e444b347860eac36cba292b111",
 	"catalog-es-ES.png": "372510e4101c54f051bdd3f8f937e42288eba02f1a0b2d9717f5e5ab38d8a91b",
 	"help-es-ES.png": "7e549c4cc3a58c6185ff64884bc224b8d25eae1b85bd501087cb1c9f742affeb",
 	"settings-es-ES.png": "ba5c7658fdbf062cec8a92d40e9a03769a0f69672025550677d3c661794eb717",

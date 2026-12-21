@@ -204,6 +204,8 @@ class IntegratedEnglish(unittest.TestCase):
         self.assertEqual({key: value["text"] for key, value in words.items()},
                          dict(help="Help", catalog="Puzzle Catalogue", settings="Settings"))
         catalogs = {
+            "pt-BR": "Catálogo de nonogramas",
+            "it-IT": "Catalogo dei rompicapi",
             "en": "Puzzle Catalogue",
             "en-US": "Puzzle Catalog",
             "es-ES": "Catálogo de puzles",

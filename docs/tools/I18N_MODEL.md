@@ -131,6 +131,15 @@ reviews and `-en-US.json` projections. Rebuild with the exact target locale and
 the same two plural categories. The English editions share Help and Settings
 artwork. Use `python -m tools.i18n_audit --locale en-US` for the American edition.
 
+### Italian and Brazilian Portuguese
+
+Use *tu* in Italian and *você* in Brazilian Portuguese. Distinguish *indizi*
+and *pistas* (number clues) from *aiuti* and *ajudas* (optional assistance).
+Use *rompicapo* and *nonograma* for individual puzzles. In the integer counts
+used by the player, Italian uses one for 1, Brazilian Portuguese for 0 and 1.
+German fallback messages keep German agreement. Both editions use the shared
+motif note fallback until the corresponding translation has been reviewed.
+
 ### English editorial conventions
 
 For lists of three or more items, use the Oxford comma in American English

@@ -1,0 +1,121 @@
+{
+  "format": "picross-view-title-art-v1",
+  "locale": "it-IT",
+  "style": "BTI-B-V2-rev1",
+  "created": "2026-12-21",
+  "tool": "Built-in OpenAI image_gen.imagegen",
+  "model": null,
+  "version": null,
+  "seed": null,
+  "parameters": {
+    "transparent_background": true
+  },
+  "processing": "Separate generations. Original RGBA PNGs copied byte for byte. No retouching or conversion. Lossless mipmapped Godot import.",
+  "approval": null,
+  "rights": "Commissioned generated outputs for picross (Italian and Brazilian Portuguese localization). Style references are the project's three German originals. No external lettering or font. No separate third-party licence supplied. No claim of exclusivity or broader grant. German approvals apply only to the German files.",
+  "reference_commit": "13b0f73730bf29ffa689000fe33061c1efb23515",
+  "assets": [
+    {
+      "role": "catalog",
+      "title": "Catalogo dei rompicapi",
+      "file": "catalog-it-IT.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1365446,
+      "sha256": "626c2b24ec3a9d5023308850413ade3cb2f8a2109ad374e268c7009124dc3fba",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        0,
+        23,
+        2172,
+        707
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        9,
+        130,
+        2164,
+        613
+      ],
+      "prompt": "Localize this exact Picross graphite title. Replace all text with exactly “Catalogo dei rompicapi” in a single line, case and accents exactly as shown. Extra-wide landscape 3:1. Fill almost the entire width, leave a small transparent margin on every side. Distinct spaces between words. Let a lowercase g have a graceful leftward tail. Match the supplied original closely: broad chunky right-leaning hand drawn letters, lively uneven baseline, dark neutral graphite outlines retraced by hand, visibly coarse diagonal graphite pencil hatching with gaps inside the strokes. Only this lettering on true transparent background, transparent counters. No shadows, paper, noise outside letters, stray marks or decorations. ",
+      "original": "exec-7fcafff7-0b52-4877-bafa-518379ae3eea.png",
+      "references_in_order": [
+        {
+          "file": "catalog.png",
+          "sha256": "0931abd9e2b67211b6895575f7ab157d10547348d62d2e99c4ba067ee4772cc4"
+        }
+      ]
+    },
+    {
+      "role": "settings",
+      "title": "Impostazioni",
+      "file": "settings-it-IT.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1655894,
+      "sha256": "1bdbc8d1c5d87ed196693ede001cc18acbf5ce4b0573cbad424d673a1ce4d026",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        0,
+        9,
+        2172,
+        724
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        7,
+        86,
+        2168,
+        693
+      ],
+      "prompt": "Localize this exact Picross graphite title. Replace all text with exactly “Impostazioni” in a single line, case and accents exactly as shown. Extra-wide landscape 3:1. Fill almost the entire width, leave a small transparent margin on every side. No detached underline. Match the supplied original closely: broad chunky right-leaning hand drawn letters, lively uneven baseline, dark neutral graphite outlines retraced by hand, visibly coarse diagonal graphite pencil hatching with gaps inside the strokes. Only this lettering on true transparent background, transparent counters. No shadows, paper, noise outside letters, stray marks or decorations. ",
+      "original": "exec-bd554fea-6c03-4886-a2f8-764652728a55.png",
+      "references_in_order": [
+        {
+          "file": "settings.png",
+          "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+        }
+      ]
+    },
+    {
+      "role": "help",
+      "title": "Aiuto",
+      "file": "help-it-IT.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 2527058,
+      "sha256": "3b3cf378b2dd7578574bb83f3a9043d41e3af8ec5aedd505681888272ff65c7c",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        40,
+        1,
+        2142,
+        724
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        44,
+        13,
+        2134,
+        717
+      ],
+      "prompt": "Localize this exact Picross graphite title. Replace all text with exactly “Aiuto” in a single line, case and accents exactly as shown. Short word, natural proportions. No detached underline. Match the supplied original closely: broad chunky right-leaning hand drawn letters, lively uneven baseline, dark neutral graphite outlines retraced by hand, visibly coarse diagonal graphite pencil hatching with gaps inside the strokes. Only this lettering on true transparent background, transparent counters. No shadows, paper, noise outside letters, stray marks or decorations. ",
+      "original": "exec-f696f226-8bc6-4d90-9897-7f42b51c2b1c.png",
+      "references_in_order": [
+        {
+          "file": "help.png",
+          "sha256": "5ae830d1fe70007c67ed04570c034b446a3007c8ec78676cc335875bf3f8e87a"
+        }
+      ]
+    }
+  ]
+}
