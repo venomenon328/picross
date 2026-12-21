@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 627398,
+      "bytes": 411146,
       "file": "game/art/backgrounds/pz-87bf2975c82540a399a3d0c7fa180a25.png",
-      "sha256": "7883c3128bdaaddeb3cb87188dd517c775cb0edc895b4ff3242e5a5f94f7b631"
+      "sha256": "ca737957b9dc5275d400cf452afa7890fb220cf0459c591a4c7c4aabdcac53f4"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "mythen-fantasie",

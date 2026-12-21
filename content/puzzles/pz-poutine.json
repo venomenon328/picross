@@ -20,13 +20,13 @@
   },
   "category_id": "gerichte-herzhaftes",
   "definition": {
-    "bytes": 6188,
+    "bytes": 6189,
     "file": "game/data/content/pz-poutine.json",
-    "sha256": "134b5c2d5218f25bb829e806efe5fe79063aa2be9b39df7b3db85dfb71acae70"
+    "sha256": "853c4ac762a262d4038af9c64a3251ad0ad896d2ee33608959cebdbc3e83ac21"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "7aca6ba91f8d8fbefbb0db96fc5b1a852fa5abb43b5f092ac2426b4bc5536fcb",
+      "analysis_hash": "6bbe1108b7f332c382644e1ecf485be11b3030fb19eabd2ae169b9f232f826d6",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,55 +35,56 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          1,
-          51
+          715,
+          24472
         ],
-        "spans": 177,
+        "spans": 156,
         "strong_waves": 0,
-        "wave_count": 8
+        "wave_count": 7
       },
       "reason": null,
-      "result_hash": "ce1ba61cdb53d677f18c072806cbe47286c38c2859c1fbb29419498daf00d045",
+      "result_hash": "f454b346d25f62f8d1c9b57d6b9d65e6087c6fc880e92469722f702882197563",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 176,
         "cells": 374,
         "clue_length_histogram": {
-          "1": 44,
-          "12": 1,
+          "1": 58,
+          "12": 2,
           "16": 1,
-          "2": 71,
-          "3": 52,
-          "4": 27,
-          "5": 9,
-          "6": 5,
-          "7": 3,
-          "8": 2
+          "2": 74,
+          "3": 33,
+          "4": 18,
+          "5": 16,
+          "6": 4,
+          "7": 5,
+          "8": 2,
+          "9": 2
         },
         "colors": 4,
         "geometric_slack": 158,
         "height": 17,
         "mandatory_gaps": 0,
-        "short_blocks": 115,
+        "short_blocks": 132,
         "total_clue_length": 590,
         "total_clues": 215,
         "width": 22
       },
-      "trace_hash": "bc02f032284c8015b6ae3d67f3da92bbcb15533cf4fdfd1e7aa5a671e3f67663"
+      "trace_hash": "a258fffade0283a2dc6dd48fd4f3e12e17c9b1b93810dcb19237a0032bba0af9"
     },
     "logic_binding": {
-      "matrix_hash": "3d507b5e5826cee5f961a87a57a17f0d20abc372c3198b734ea00ce0e84788c0"
+      "matrix_hash": "6043fbe4554c682b89d3a492fcadbc766347dd6dd54f64213b5e1bd3784f5d14"
     },
     "rating": {
-      "analysis_result_hash": "ce1ba61cdb53d677f18c072806cbe47286c38c2859c1fbb29419498daf00d045",
+      "analysis_result_hash": "f454b346d25f62f8d1c9b57d6b9d65e6087c6fc880e92469722f702882197563",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "3e714811a97ace3124cfb2b28305f8ff9bd25f7ac954b3925569478f79f5b94d",
+      "rating_hash": "892cd7c1c628ee47124bd1e9d49e97a2e3687cbd1dc0e491a93bea4d6f3df38f",
       "result": {
         "boundary_margin": [
-          1184819,
-          169080300
+          498249733,
+          55876917600
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
@@ -96,8 +97,8 @@
             4
           ],
           "fragmentation_workload": [
-            93,
-            1028
+            201,
+            2360
           ],
           "geometry_workload": [
             137,
@@ -108,12 +109,12 @@
             1
           ],
           "search": [
-            1,
-            68
+            2145,
+            97888
           ],
           "search_peak": [
-            1,
-            68
+            2145,
+            97888
           ],
           "search_recurrence": [
             0,
@@ -124,11 +125,11 @@
             4
           ],
           "workload": [
-            3442781,
-            4972950
+            3137273,
+            4566600
           ]
         },
-        "display_score": "0.957007",
+        "display_score": "0.958917",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 2,
@@ -139,73 +140,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            1,
-            51
+            715,
+            24472
           ],
-          "spans": 177,
+          "spans": 156,
           "strong_waves": 0,
-          "wave_count": 8
+          "wave_count": 7
         },
         "near_boundary": true,
         "score": [
-          40452776,
-          42270075
+          53581321453,
+          55876917600
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.957007",
+            "display_score": "0.958917",
             "level": 2,
             "score": [
-              40452776,
-              42270075
+              53581321453,
+              55876917600
             ]
           },
           "demand_minus20": {
-            "display_score": "0.907007",
+            "display_score": "0.908917",
             "level": 1,
             "score": [
-              153357089,
-              169080300
+              50787475573,
+              55876917600
             ]
           },
           "demand_plus20": {
-            "display_score": "1.007007",
+            "display_score": "1.008917",
             "level": 2,
             "score": [
-              170265119,
-              169080300
+              56375167333,
+              55876917600
             ]
           },
           "search_minus20": {
-            "display_score": "0.954066",
+            "display_score": "0.954534",
             "level": 2,
             "score": [
-              161313809,
-              169080300
+              6667054691,
+              6984614700
             ]
           },
           "search_plus20": {
-            "display_score": "0.959949",
+            "display_score": "0.963299",
             "level": 2,
             "score": [
-              162308399,
-              169080300
+              26913102689,
+              27938458800
             ]
           },
           "workload_minus20": {
-            "display_score": "0.818547",
+            "display_score": "0.821516",
             "level": 1,
             "score": [
-              346000483,
-              422700750
+              229518934837,
+              279384588000
             ]
           },
           "workload_plus20": {
-            "display_score": "1.095468",
+            "display_score": "1.096318",
             "level": 2,
             "score": [
-              154351679,
-              140900250
+              102098093231,
+              93128196000
             ]
           }
         },
@@ -217,38 +218,39 @@
           "adjacent_color_changes": 176,
           "cells": 374,
           "clue_length_histogram": {
-            "1": 44,
-            "12": 1,
+            "1": 58,
+            "12": 2,
             "16": 1,
-            "2": 71,
-            "3": 52,
-            "4": 27,
-            "5": 9,
-            "6": 5,
-            "7": 3,
-            "8": 2
+            "2": 74,
+            "3": 33,
+            "4": 18,
+            "5": 16,
+            "6": 4,
+            "7": 5,
+            "8": 2,
+            "9": 2
           },
           "colors": 4,
           "geometric_slack": 158,
           "height": 17,
           "mandatory_gaps": 0,
-          "short_blocks": 115,
+          "short_blocks": 132,
           "total_clue_length": 590,
           "total_clues": 215,
           "width": 22
         }
       },
       "source": {
-        "bytes": 6188,
+        "bytes": 6189,
         "definition_id": "pz-poutine",
-        "engine_logic_hash": "7aca6ba91f8d8fbefbb0db96fc5b1a852fa5abb43b5f092ac2426b4bc5536fcb",
+        "engine_logic_hash": "6bbe1108b7f332c382644e1ecf485be11b3030fb19eabd2ae169b9f232f826d6",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "134b5c2d5218f25bb829e806efe5fe79063aa2be9b39df7b3db85dfb71acae70"
+        "runtime_revision": 2,
+        "sha256": "853c4ac762a262d4038af9c64a3251ad0ad896d2ee33608959cebdbc3e83ac21"
       }
     },
-    "rating_revision": 1
+    "rating_revision": 2
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-poutine",

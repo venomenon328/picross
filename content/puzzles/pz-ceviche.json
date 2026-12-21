@@ -20,13 +20,13 @@
   },
   "category_id": "gerichte-herzhaftes",
   "definition": {
-    "bytes": 4057,
+    "bytes": 3298,
     "file": "game/data/content/pz-ceviche.json",
-    "sha256": "17b2f422fc3c53056a0d65a9ceb20360f0087d138d7a5b8aece3aefa221d5a90"
+    "sha256": "0d62955c5a60e1738067d93f8ea03331ae556541f38085121f723846eafddb89"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "26c5d60b909240cbb083c490e97cc5aed9324725939cbc202020855eaa1d6759",
+      "analysis_hash": "64fae287fdecb74fe018998421b3a0645dcb82f5d67a8e8bdfe2954747bcfe41",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,66 +35,66 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          3097,
-          396576
+          0,
+          1
         ],
-        "spans": 111,
+        "spans": 87,
         "strong_waves": 0,
-        "wave_count": 6
+        "wave_count": 7
       },
       "reason": null,
-      "result_hash": "0adbe6f003098084ae9308831d544225771bc620c5e7764906532ce91183cda0",
+      "result_hash": "baed67e8ecaa468d80fbe0bc471ce135cd3b27399ab7b5f72810151930379890",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 112,
+        "adjacent_color_changes": 79,
         "cells": 171,
         "clue_length_histogram": {
-          "1": 80,
+          "1": 30,
           "11": 1,
-          "13": 1,
-          "2": 40,
-          "3": 13,
-          "4": 4,
-          "5": 1
+          "15": 1,
+          "2": 44,
+          "3": 23,
+          "4": 5,
+          "5": 3
         },
         "colors": 5,
-        "geometric_slack": 98,
+        "geometric_slack": 94,
         "height": 9,
         "mandatory_gaps": 0,
-        "short_blocks": 120,
-        "total_clue_length": 244,
-        "total_clues": 140,
+        "short_blocks": 74,
+        "total_clue_length": 248,
+        "total_clues": 107,
         "width": 19
       },
-      "trace_hash": "6f9dda419ca91e3438d40758b49d790aab01207206348a9e7a9bb297620219d0"
+      "trace_hash": "10e03d2696a6fc0fd59d57caf5baa6a21f2f9d476fab8d2d9cdceb55cc0b4b90"
     },
     "logic_binding": {
-      "matrix_hash": "c4c77fc970c5ff2e75b662a1b922cc366bf9a80d631e589b8dea87208983cf35"
+      "matrix_hash": "c563f594670bf2393888809fdbdc7e54981141481994c63b8698b2aab6fe841f"
     },
     "rating": {
-      "analysis_result_hash": "0adbe6f003098084ae9308831d544225771bc620c5e7764906532ce91183cda0",
+      "analysis_result_hash": "baed67e8ecaa468d80fbe0bc471ce135cd3b27399ab7b5f72810151930379890",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "8695836613f9580195d13d80dd63dee21c95bbc1f30458d06a74eac48721d486",
+      "rating_hash": "5f73379d96c5baf36934cfbcba6d946804d4668e82e9c0a35a86e7cf49093d15",
       "result": {
         "boundary_margin": [
-          1296734009,
-          6564654720
+          707645,
+          2318628
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            11,
-            30
+            737,
+            2670
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            69,
-            955
+            51,
+            835
           ],
           "geometry_workload": [
             3,
@@ -105,12 +105,12 @@
             1
           ],
           "search": [
-            3097,
-            528768
+            0,
+            1
           ],
           "search_peak": [
-            3097,
-            528768
+            0,
+            1
           ],
           "search_recurrence": [
             0,
@@ -121,11 +121,11 @@
             4
           ],
           "workload": [
-            14797,
-            29796
+            4576973,
+            11593140
           ]
         },
-        "display_score": "0.752467",
+        "display_score": "0.644800",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -136,73 +136,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            3097,
-            396576
+            0,
+            1
           ],
-          "spans": 111,
+          "spans": 87,
           "strong_waves": 0,
-          "wave_count": 6
+          "wave_count": 7
         },
         "near_boundary": false,
         "score": [
-          987937595,
-          1312930944
+          3737629,
+          5796570
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.752467",
+            "display_score": "0.644800",
             "level": 1,
             "score": [
-              987937595,
-              1312930944
+              3737629,
+              5796570
             ]
           },
           "demand_minus20": {
-            "display_score": "0.702467",
+            "display_score": "0.594800",
             "level": 1,
             "score": [
-              4611455239,
-              6564654720
+              6895601,
+              11593140
             ]
           },
           "demand_plus20": {
-            "display_score": "0.802467",
+            "display_score": "0.694800",
             "level": 1,
             "score": [
-              5267920711,
-              6564654720
+              1610983,
+              2318628
             ]
           },
           "search_minus20": {
-            "display_score": "0.751296",
+            "display_score": "0.644800",
             "level": 1,
             "score": [
-              1232999531,
-              1641163680
+              3737629,
+              5796570
             ]
           },
           "search_plus20": {
-            "display_score": "0.753639",
+            "display_score": "0.644800",
             "level": 1,
             "score": [
-              824562971,
-              1094109120
+              3737629,
+              5796570
             ]
           },
           "workload_minus20": {
-            "display_score": "0.653145",
+            "display_score": "0.565840",
             "level": 1,
             "score": [
-              4287672967,
-              6564654720
+              32799317,
+              57965700
             ]
           },
           "workload_plus20": {
-            "display_score": "0.851789",
+            "display_score": "0.723760",
             "level": 1,
             "score": [
-              5591702983,
-              6564654720
+              13984421,
+              19321900
             ]
           }
         },
@@ -211,38 +211,38 @@
           1
         ],
         "structure": {
-          "adjacent_color_changes": 112,
+          "adjacent_color_changes": 79,
           "cells": 171,
           "clue_length_histogram": {
-            "1": 80,
+            "1": 30,
             "11": 1,
-            "13": 1,
-            "2": 40,
-            "3": 13,
-            "4": 4,
-            "5": 1
+            "15": 1,
+            "2": 44,
+            "3": 23,
+            "4": 5,
+            "5": 3
           },
           "colors": 5,
-          "geometric_slack": 98,
+          "geometric_slack": 94,
           "height": 9,
           "mandatory_gaps": 0,
-          "short_blocks": 120,
-          "total_clue_length": 244,
-          "total_clues": 140,
+          "short_blocks": 74,
+          "total_clue_length": 248,
+          "total_clues": 107,
           "width": 19
         }
       },
       "source": {
-        "bytes": 4057,
+        "bytes": 3298,
         "definition_id": "pz-ceviche",
-        "engine_logic_hash": "26c5d60b909240cbb083c490e97cc5aed9324725939cbc202020855eaa1d6759",
+        "engine_logic_hash": "64fae287fdecb74fe018998421b3a0645dcb82f5d67a8e8bdfe2954747bcfe41",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "17b2f422fc3c53056a0d65a9ceb20360f0087d138d7a5b8aece3aefa221d5a90"
+        "runtime_revision": 2,
+        "sha256": "0d62955c5a60e1738067d93f8ea03331ae556541f38085121f723846eafddb89"
       }
     },
-    "rating_revision": 1
+    "rating_revision": 2
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-ceviche",
