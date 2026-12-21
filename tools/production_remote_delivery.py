@@ -120,7 +120,8 @@ def result_selection(req):
     else:
         require(len(data) == 1, 'Expected one result-producing operation')
         kind, = data
-        require(kind in ('fixed', 'profile_check', 'repair'), 'This raster operation does not publish a deliverable result')
+        require(kind in ('fixed', 'profile_check', 'repair') or kind == 'palette' and data[kind]['plan_sha256'],
+                'This raster operation does not publish a deliverable result')
         plan = data[kind]
         source = plan['source']['candidate']
         target = source if kind == 'profile_check' else plan['output']

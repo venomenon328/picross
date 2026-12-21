@@ -70,6 +70,15 @@ Use canonical JSON arrays for ordered digest inputs. Keep the origin immutable p
 - **First round:** sweep and direct rows together stay within eight; at most two direct rows. A started direct attempt counts once, also as duplicate or without certification; input that fails before certification counts nothing.
 - **Repair rounds:** rounds 3 and 4 need a `hypothesis` text, which enters the plan hash; round 5 additionally needs `reserve: true`. Round two search ceilings stay binding. Non-activated records refuse both fields.
 
+### Palette corrections
+
+For regular structured, unregistered production rasters use [step 3](PW_REMOTE.md#step-3-on-the-published-candidate). Check the ID against current main even if a production branch remains. A registered ID uses PE. Rows with an origin are refused, including every row of an [activated record](#activated-raster-flow-pw-raster-b). No automatic migration or conversion of origin drafts.
+
+- `expected_palette` is the complete original definition array, including numeric IDs, symbols and RGB. Check the role of each ID against the approved motif. `target` has exactly `colors,mapping,cells,matrix`. Supply 1–8 opaque sRGB strings `#rrggbb` in final ID order. Keep 0 empty. Use every foreground ID. The complete result must match one approved structured corridor.
+- Supply either the whole rectangular numeric matrix with null mapping and cells, or null matrix and one destination per original ID in numeric order (explicit 0 clears). Apply the mapping simultaneously, then the explicit one-based `row,column,id` cells. Preserve the numeric role of every protected cell, including empty. Cell changes require permission. Review the actual colors of protected features separately.
+- The preview digest binds `pw-palette/v1`, main, the resumed job, change with null plan hash and both measured views in order. Compare IDs, symbols, RGB, usage, affected cells, hints and all [color pairs](../production/PUZZLE_QUALITY.md#84-verbindliche-berechnung-und-randwerte). No existing save is affected. A preview grants no approval.
+- A changed raster, including RGB alone, gets the next production revision and fresh files. Keep the original and siblings until choice. Start with empty judgments and exceptions. Missing proof, rating or a negative pair without its own valid exception blocks selection. Inspect the new motif, paper and small clues. Obtain new judgments, choice and dependent decisions before step 5. Existing diagnosis and compaction rules apply.
+
 ### Raster preview and binding
 
 An executed RP-5 round may save its current end reason at the source raster under `last_repair`. The object holds exactly `plan,definition_sha256,outcome,reason,candidates,proposals`. The plan hash binds reference, profile, mask hash and search settings. The job counters stay cumulative. For a combined cell fix and crop, `crop_diagnosis.edits` holds the concrete before and after values in the original rectangle; the reader checks them against the original raster and the same protection mask.

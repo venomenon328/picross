@@ -293,6 +293,37 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
   - **Rejected:** PNG reveals and rectangle or color exports. No automatic overwrite or registration, no public import UI and no second game logic.
   - **Export record:** `picross-p1-export-v1` binds production manifest, candidate, logic/proof, definition/revision, color mapping and reveal file hash. New content goes through ZA-1 with explicit approval, category and registration.
 
+## PW palette correction
+
+Use the current [PW workspace](../../docs/tools/PRODUCTION_GIT_WORKSPACE.md) after resume, with fresh `origin/main`. Check [the step 3 operation matrix](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate) and [the target form](../../docs/tools/PW_B_CONTRACT.md#palette-corrections). Use one private scratch directory per call. Example for an existing two-color candidate with a verified boolean protection mask `cells` and approved feature coordinates `features`. Supply the job worktree `root`, temporary parent `tmp`, job ID `key` and source ID `candidate`.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from tools import production_remote_raster as ops
+from tools.puzzle_production import catalog_io as io, current_authoring as pw, editor_cli
+
+job = pw.validate(io.json_bytes(io.read(root, pw.path(key), pw.LIMIT), pw.LIMIT))
+row = next(r for r in job["rasters"] if r["id"] == candidate)
+definition = io.json_bytes(ops.bound_bytes(root, row["definition"]), 2*pw.LIMIT)
+source = ops.source_binding(job, row, definition)
+mask = dict(before_sha256=source["definition_sha256"], motif_sha256=source["motif_sha256"], cells=cells)
+change = dict(source=source, output="fix-1", label="Schließe mit klarerer Lasche",
+              profile="paired", rationale="Farben besser trennen", cells=cells, feature_cells=features,
+              mask_sha256=io.checksum(pw.encoded(mask)), expected_palette=definition["palette"],
+              target=dict(colors=["#882211", "#214a80"], mapping=[1, 2], cells=[], matrix=None),
+              plan_sha256=None)
+
+def run(change):
+    with TemporaryDirectory(dir=tmp) as scratch:
+        return ops.execute({"palette": change}, job, root, Path(scratch))
+
+preview = run(change)["palette"]
+html = editor_cli.palette_paper(preview)
+```
+
+Show the self-contained HTML and the assessment before applying. To add a third color, append its RGB and assign e.g. `cells=[dict(row=1,column=5,id=3)]` on a permitted cell. To merge that third ID back into 1 use two colors and `mapping=[1,2,1]`. Rebuild the preview on any change. Only on authority, call `run(dict(change, plan_sha256=preview["plan_hash"]))`. Read back the job and use the normal PW publisher with the expected predecessor. Never run on an already registered ID. On response loss check the saved successor before repeating any work.
+
 ## Fixed raster derivation (#596/C)
 
 For current PW candidates the chat uses [PW-REMOTE](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate). The [contract](../../docs/production/FIXED_RASTER.md) defines the closed parameter/plan/record/manifest forms and limits.

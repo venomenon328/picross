@@ -8,6 +8,7 @@ const LANGUAGES := {
 	"en-US": {"name":"English (US)", "flag":"flag-us"},
 	"es-ES": {"name":"Español", "flag":"flag-es"},
 	"fr-FR": {"name":"Français", "flag":""},
+	"sv-SE": {"name":"Svenska", "flag":"flag-se"},
 }
 const DE := {
 	"language.label":"Sprache",

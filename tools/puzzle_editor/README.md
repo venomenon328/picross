@@ -209,8 +209,25 @@ Fehler nennen Zeile/Spalte und leeren die Grafik statt falsche Daten zu zeigen.
 Hell/Dunkel oben im Fenster gilt für die gesamte Oberfläche und bleibt nach
 Neustart und Portwechsel erhalten. Motivfarben und Spielpapier bleiben original.
 
-Rastertext steht nachgeordnet aufklappbar mit unveränderbarer Palette und
-deterministischen Hinweisen bereit. 0 ist leer. Zeilen-/Zellfehler sind 1-basiert.
+Öffne **Rastertext bearbeiten · Palette**. Ändere ein Farbfeld mit dem
+Farbwähler oder gib einen Hexwert wie #173354 ein. **Farbe hinzufügen** hängt
+eine ID an. Trage sie im Rastertext an den gewünschten Stellen ein. Vor
+**Entfernen** einer belegten Farbe wählst du eine Ersatz-ID oder ausdrücklich
+**0 · leeren**. Höhere IDs rücken auf. Prüfe danach die Zellzahlen.
+**Palette und Raster zurücksetzen** stellt beides gemeinsam wieder her.
+
+Verwende alle ein bis acht Farben. 0 bleibt leer. Zeilen und Spalten zählen
+ab 1. Speichere Größenänderungen, Bilder und Metadaten separat. Vergleiche
+vor der Übernahme beide Papieransichten, Motiv, kleine Zahlen und Warnpaare.
+Bei gesperrten Paaren vergrößere den Abstand. Reine Farbwertänderungen erhalten
+den Fortschritt. Bei Konflikten bleibt der Entwurf stehen. Sichere Text und
+Hexwerte vor dem Neuladen und vergleiche sie mit dem neuen Stand.
+
+Nach einer Palettenänderung erstellst du den Rasterprompt erst nach der
+Prüfung. Jede weitere Bearbeitung erfordert eine neue Prüfung. Vorschläge
+aus dem Abschlussbild stehen nach Zurücksetzen oder Speichern wieder bereit.
+Kontrolliere vor der Veröffentlichung die Zielfarben in der Pflegeliste.
+
 „Prüfen / Vorschau“ führt den gezielten aktuellen Editorplan aus; bei neuer Logik
 einschließlich Deduktion und aktuellem Rating. Paarlinien ist eine ausdrückliche
 Profilwahl. Unvollständige Logiknachweise sind gesperrt. Die Vorschau nennt die

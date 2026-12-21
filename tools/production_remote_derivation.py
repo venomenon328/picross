@@ -141,6 +141,36 @@ def reopen_raster(draft):
         draft['instructions'] = {k: v for k, v in draft['instructions'].items() if k in retained}
 
 
+def palette_plan(job, change, raw, definition, root, option, mask):
+    """Use PE's simultaneous source-ID mapping, but qualify a new PW candidate."""
+    from .production_remote_raster import palette_basis
+
+    main = palette_basis(root, job)
+    key = job['puzzle_id']
+    target = editor_raster.palette_target(definition, change['target'])
+    before_mode = 'mono' if len(definition['palette']) == 1 else 'color'
+    mode = 'mono' if len(target['palette']) == 1 else 'color'
+    require(mode == params.corridor_mode(option), 'Approve the target mode through parameters first')
+    params.result(option, {**target, 'mode': mode}, target['solution'], empty=0)
+    if target['solution'] != definition['solution']:
+        require(option['derivation']['cell_edits'], 'Cell edits not approved')
+        for y, line in enumerate(mask['cells']):
+            for x, locked in enumerate(line):
+                require(not locked or target['solution'][y][x] == definition['solution'][y][x],
+                        f'Protected palette role at row {y+1}, column {x+1}')
+    if target != definition:
+        # Even a pure RGB change is a new, independently assessed production variant.
+        target['revision'] = definition['revision'] + 1
+    candidates = (change['source']['candidate'], change['output'])
+    before, after = editor_raster.transition_views(definition, raw, target, current.encoded(target),
+                                                   before_mode, mode, candidates=candidates)
+    for view in (before, after):
+        view.update(save='unregistered')
+    binding = digest(['pw-palette/v1', main, job, dict(change, plan_sha256=None), before, after])
+    require(change['plan_sha256'] in (None, binding), 'Stale palette preview')
+    return {'id': key, 'plan_hash': binding, 'before': before, 'after': after}
+
+
 def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
     from .puzzle_production import palette_gate
 
@@ -176,12 +206,21 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
     options = job['parameters']['approved']
     require(len(options) == 1 and options[0].get('format') in params.FORMATS, 'Explicit derivation corridor required')
     option = params.validate(options[0])
-    require(mode == params.corridor_mode(option), 'Raster mode differs from approved corridor')
+    require(op == 'palette' or mode == params.corridor_mode(option), 'Raster mode differs from approved corridor')
     mask = protected(job, row, definition, change, option)
     matrix = definition['solution']
     final_budget = None
     crop = None
-    if op == 'fixed':
+    if op == 'palette':
+        plan = palette_plan(job, change, raw, definition, root, option, mask)
+        next_def = plan['after']['definition']
+        if change['plan_sha256'] is None:
+            return {**result, 'status': 'diagnosed', 'palette': plan}
+        if next_def == definition:
+            return {**result, 'status': 'no-op'}
+        changed = next_def['solution']
+        mode = plan['after']['mode']
+    elif op == 'fixed':
         rectangle = change['crop']
         changed = params.edit_rectangle(matrix, mask['cells'], rectangle, change['edits'], params.permissions(option),
                       change['max_changes'], {p['id'] for p in definition['palette']}, empty=0)
@@ -212,8 +251,9 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
         if changed is None:
             return {**result, 'candidate': row['id'], 'outcome': summary['outcome']}
         final_budget = Budget(change['config']['final_seconds'], change['config']['final_lines'])
-    next_def = editor_raster.definition(definition, changed)
-    require(params.used_foreground(changed) == {p['id'] for p in definition['palette']}, 'Used palette changed')
+    if op != 'palette':
+        next_def = editor_raster.definition(definition, changed)
+        require(params.used_foreground(changed) == {p['id'] for p in definition['palette']}, 'Used palette changed')
     effective = deepcopy(option)
     if crop and not change['edits']:
         for axis in ('width', 'height'):
@@ -224,13 +264,18 @@ def produce(op, change, job, draft, row, raw, definition, root, scratch, files):
     prior = duplicate(job, next_def, root)
     if prior:
         return {**result, 'candidate': prior, 'outcome': 'duplicate'}
-    palette = [{'id': 'c' + str(p['id']), 'rgb': '#' + p['color']} for p in definition['palette']]
     started = monotonic()
     try:
-        palette_gate.early([['c'+str(v) if v else 'empty' for v in line] for line in changed],
-                           {'palette': palette, 'source_id': change['output']}, budget=final_budget)
+        if op != 'palette':
+            palette = [{'id': 'c' + str(p['id']), 'rgb': '#' + p['color']} for p in definition['palette']]
+            palette_gate.early([['c'+str(v) if v else 'empty' for v in line] for line in changed],
+                               {'palette': palette, 'source_id': change['output']}, budget=final_budget)
+        # Palette diagnostics already include every pair. The builder blocks negative
+        # drafts pending a new, specific exception for this definition.
         certified = current_tools.raster(next_def, output, mode=mode, profile=change['profile'], final_budget=final_budget)
     except Aborted as exc:
+        if op == 'palette':
+            return {**result, 'outcome': 'aborted', 'certified': False}
         if final_budget is None:
             raise
         certified = {'certified': False, 'status': str(exc)}

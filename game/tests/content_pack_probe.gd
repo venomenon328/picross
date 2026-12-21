@@ -226,18 +226,27 @@ func run() -> void:
 	var messages: Dictionary = local.read_preview(local.bundled("account","en"),"picross-account-preview/v1","en")
 	check(local.overrides(messages,account.DE).size() == account.DE.size()
 		and messages.get("login") == "Sign in", "PCK complete English account and sync")
+	var preferences = load("res://model/language_preference.gd")
+	check("sv-SE" in preferences.additional() and selector.LANGUAGES.get("sv-SE", {}).get("name") == "Svenska"
+		and selector.LANGUAGES.get("sv-SE", {}).get("flag") == "flag-se", "PCK selectable Swedish endonym and flag")
+	catalog.replace("sv-SE", local.bundled("catalog", "sv-SE"), local.bundled("categories", "sv-SE"))
+	check(catalog.sheet(3) == "Blad 03" and catalog.resolve("best", {"count":2}) == "Bästa resultat: 2 stjärnor av 3", "PCK reviewed Swedish catalog and plural")
+	words = selector.resolve("sv-SE", local.bundled("language", "sv-SE"))
+	check(words["language.label"] == "Språk", "PCK Swedish language label")
+	help_text.replace("sv-SE", local.bundled("help", "sv-SE"))
+	check(help_text.resolve("basics.tab") == help_text.DE["basics.tab"], "PCK missing Swedish help falls back to German")
 	var examples = load("res://ui/help_examples.gd")
 	check(examples.all().size() == 16,"PCK complete passive teaching diagrams")
 	var ids: Array[String] = Registry.catalog_ids()
 	# Fixed shared KB resources, independent of the growing puzzle catalog.
 	var book_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/manifest.json"))
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	check(icons.size() == 34 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
+	check(icons.size() == 35 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
 		and icons.has("help-check") and icons.has("help-reveal"), "PCK active HZ-B/SBR and campaign help icon inventory")
 	check(book_manifest.has("hz_icon_source") and FileAccess.file_exists("res://art/book/HZ-B-284-NOTICE.txt"), "PCK HZ-B provenance")
 	for name: String in icons:
 		var texture: Texture2D = load("res://art/book/"+name+".svg")
-		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
+		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
 		var bound: bool = false
 		for entry: Dictionary in book_manifest.files:
 			if entry.file == name+".svg": bound = true

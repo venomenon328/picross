@@ -319,6 +319,8 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
             from .production_remote_inspect import read_git
             return read_git(expected, ref)
 
+        if 'palette' in req['input'] or 'source' in req['input'].get('parameters', {}):
+            require(product is None, 'Product already staged: check registration before palette work')
         check_published(req['input'], record, read_definition, preflight=True)
     if op == 'step5':
         if work == expected:

@@ -31,3 +31,6 @@ layers and pen contours for flag-de and flag-gb. No third-party artwork.
 
 Original local vector drawings for the US and Spanish flags, 2026-12-19.
 The same source and generator bind flag-us and flag-es.
+
+Original local vector drawing for the Swedish flag, 2026-12-21.
+The same source and generator bind flag-se. No third-party artwork.

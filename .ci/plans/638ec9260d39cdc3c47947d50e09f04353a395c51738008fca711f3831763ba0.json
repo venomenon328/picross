@@ -1,0 +1,25 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1401",
+  "package": "PALETTE-B",
+  "modules": [
+    "tools.editor",
+    "production.solver",
+    "production.catalog"
+  ],
+  "purpose": "Check shared editor compatibility and transactional palette changes, independent target proofs, active ratings, revisions, projection and recovery. Verify reset and neighbor preservation once using isolated synthetic game saves.",
+  "omitted": "The reader, game UI, images and production workspace are unchanged. No general native suite, live publication, real saves or stock analysis. Visual acceptance remains separate.",
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_editor_change.py",
+      "disposition": "change-scoped",
+      "reason": "Small registered fixtures catch cascading mappings, invalid palette sizes, missing proof, false previews, duplicate revisions and partial rollback."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
