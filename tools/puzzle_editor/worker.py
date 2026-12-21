@@ -25,7 +25,7 @@ def run(root, work, action, body, state=None):
             except Exception as error:
                 raise ValueError(str(error).replace(body["directory"], "<PE>")) from None
         if action == "detail":
-            return change.detail(root, body["id"], body["snapshot"])
+            return change.detail(root, body["id"], body["snapshot"], include_record_hash=True)
         if action == "recover":
             if not change.pending(root): return {"status": "noop", "registered": False}
             return content_registry.recover(root)
@@ -43,7 +43,10 @@ def run(root, work, action, body, state=None):
             prepared = state["plan"]
             require(prepared["work"] == work and time.monotonic()-prepared["created"] <= 600 and
                     prepared["value"]["plan_hash"] == body["plan_hash"], "Prepared plan binding expired/differs")
-            result = change.apply(root, prepared["value"])
+            try:
+                result = change.apply(root, prepared["value"])
+            except change.StaleInput:
+                result = {"status": "conflict", "id": prepared["value"]["id"]}
             state["plan"] = None
             return result
         if action == "raster_offer":

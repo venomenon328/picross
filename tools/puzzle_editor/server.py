@@ -49,6 +49,10 @@ def summary(request, after):
         rows = [c for c in after if c["kind"] == "category"]
         name = next(((c["after"] or c["before"])["name"] for c in rows), operation.get("name", ""))
         return labels[operation["op"]] + ": " + name
+    if request.get("format") == editor_change.PALETTE_REQUEST:
+        colors = ", ".join(f"{i} {rgb}" for i, rgb in enumerate(request["colors"], 1))
+        effect = "Neustart" if after["save"] == "restart" else "Fortschritt bleibt"
+        return f"{request['id']} · Palette {colors} · {len(after['affected_cells'])} Zellen · {effect}"
     parts = []
     metadata = request["metadata"] or {}
     for key, label in (("name", "Name"), ("category_id", "Kategorie")):
@@ -309,7 +313,8 @@ class Service:
             elif bg["status"] in ("legacy", "standard") and row["category_id"] in PILOTS:
                 pictures["background"] = self.standard(row["category_id"])["assets"]
             pictures["paper"] = self.asset("game/book/paper.png", root=CODE)
-            self.details = {body["id"]: {"snapshot": result["snapshot"], "definition_sha256": result["definition_sha256"]}}
+            keys = ("snapshot", "definition_sha256", "record_sha256")
+            self.details = {body["id"]: {key: result[key] for key in keys}}
             result["pictures"] = pictures
             return result
         return self.start("detail", body, complete=complete)
@@ -343,7 +348,13 @@ class Service:
             require(self.stock.state()["applied"] == len(self.stock.entries()),
                     "Eine Änderung passt nicht zum aktuellen main-Stand. Zuerst verwerfen.")
             require(publication.load(self.stock) is None, "Veröffentlichung läuft. Zuerst abschließen.")
-        exact_keys(body, {"snapshot", "id", "metadata", "text", "profile", "reveal", "background"})
+        require(isinstance(body, dict), "Änderungsauftrag erwartet.")
+        palette = "colors" in body
+        fields = {"record_sha256", "definition_sha256", "colors", "matrix"} if palette else {
+            "metadata", "text", "reveal", "background"}
+        exact_keys(body, fields | {"snapshot", "id", "profile"})
+        if palette:
+            require(body["id"] is not None and body["matrix"] is not None, "Rätsel und vollständiges Raster fehlen.")
         identifier = body["id"]
         if identifier is None:
             require(all(body[k] is None for k in ("text", "profile", "reveal", "background")), "Kategorien separat speichern.")
@@ -352,10 +363,14 @@ class Service:
         else:
             require(isinstance(identifier, str) and identifier in self.details and self.details[identifier]["snapshot"] == body["snapshot"], "Detailbindung fehlt/veraltet.")
         request = dict(body); request.pop("snapshot")
+        if palette:
+            require(all(body[k] == v for k, v in self.details[identifier].items()),
+                    "Palette oder Quelle veraltet. Entwurf sichern und neu laden.")
+            request.update(format=editor_change.PALETTE_REQUEST, mapping=None, cells=None)
         uploads = {}
         selected = []
         for kind in ("reveal", "background"):
-            part = body[kind]
+            part = body.get(kind)
             if part is None: continue
             exact_keys(part, {"upload"} | ({"status"} if kind == "background" else set()))
             key = part["upload"]
@@ -406,16 +421,40 @@ class Service:
     def prompt(self, body):
         """PE-PFLEGE-D: a lean ChatGPT/Codex prompt for the shown puzzle; nothing is written."""
         from . import prompts
-        exact_keys(body, {"id", "snapshot", "target", "wish", "puzzle"})
+        self.idle()
+        self.purge()
+        require(isinstance(body, dict), "KI-Auftrag erwartet.")
+        fields = {"id", "snapshot", "target", "wish", "puzzle"}
+        exact_keys(body, fields | ({"plan"} if "plan" in body else set()))
         identifier = body["id"]
         require(isinstance(identifier, str) and identifier in self.details and
                 self.details[identifier]["snapshot"] == body["snapshot"], "Detailbindung fehlt/veraltet.")
         commit = self.stock.state()["base"] if self.stock is not None else None
         local = self.stock is not None and any(row["id"] == identifier for row in self.stock.entries())
         puzzle = prompts.shown(identifier, body["puzzle"])
+        binding = ""
+        if body["target"] == "raster" or "plan" in body:
+            source = editor_change.detail(self.root, identifier, body["snapshot"], include_record_hash=True)
+            require(all(source[k] == v for k, v in self.details[identifier].items()),
+                    "Ausgangsdaten geändert. Entwurf sichern und neu laden.")
+            if "plan" not in body:
+                expected = [(c["id"], c["color"].lower()) for c in source["raster"]["palette"]]
+                require(expected == [(c["id"], c["color"].lower()) for c in puzzle["palette"]],
+                        "Geänderte Palette zuerst prüfen.")
+        if "plan" in body:
+            require(isinstance(body["plan"], str), "Plan-ID fehlt.")
+            row = self.plans.get(body["plan"])
+            require(row and row["id"] == identifier and row["kind"] in ("palette", "palette-raster"),
+                    "Palettenplan fehlt oder ist abgelaufen. Erneut prüfen.")
+            request = row["request"]
+            require(all(source[k] == request[k] for k in ("record_sha256", "definition_sha256")) and
+                    puzzle["palette"] == [{"id": i, "color": rgb[1:]} for i, rgb in enumerate(request["colors"], 1)] and
+                    puzzle["raster"] == "\n".join(" ".join(map(str, r)) for r in request["matrix"]),
+                    "Entwurf oder Quelle weicht vom geprüften Palettenplan ab.")
+            binding = f"\n\nLokaler Palettenplan {row['plan_hash']} · Ausgangsdefinition {request['definition_sha256']}"
         return {"format": "picross-pe-prompt-v1", "commit": commit, "local": local,
                 "text": prompts.build(body["target"], puzzle, commit, body["wish"],
-                                      codex_work_root=self.settings.read()["codex_work_root"])}
+                                      codex_work_root=self.settings.read()["codex_work_root"]) + binding}
 
     def apply(self, body):
         self.idle(); self.purge()
@@ -425,6 +464,10 @@ class Service:
         require(row["id"] == body["id"], "Ziel-ID stimmt nicht mit dem Plan überein.")
         work = io.external(row["work"])
         def complete(result, ignored):
+            # Consume immediately, defer filesystem cleanup to the normal purge.
+            row["expires"] = 0
+            if result["status"] == "conflict":
+                return result
             if result["status"] == "updated":
                 self.translations.reset()
             if self.stock is not None and result["status"] == "updated":

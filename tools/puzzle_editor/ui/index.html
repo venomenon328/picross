@@ -172,7 +172,16 @@
 <article><h3>Wirksamer Hintergrund</h3><label>Hintergrundzustand<select id="background"><option value="legacy">Standard (bisher ohne eigene Zuordnung)</option><option value="standard">Standard der aktuellen Kategorie</option><option value="selected">Eigenes Bild</option><option value="none">Kein Hintergrund</option></select></label><div id="background-pictures" class="pictures background"></div><p id="background-note" class="muted"></p><label class="drop" data-kind="background">PNG ablegen oder auswählen · 2304 × 768 oder 576<input id="background-file" type="file" accept=".png"></label><div id="background-info" class="muted"></div></article></div>
 
   <section id="offer"><div class="offer-head"><div><h3>Rastervorschläge aus dem Abschlussbild</h3></div><div class="offer-actions"><button type="button" id="offer-run">Vorschläge berechnen</button><button type="button" id="offer-reset" hidden>Bisheriges Raster</button></div></div><div id="offer-list" aria-label="Geprüfte Vorschläge"></div></section>
-  <details id="raster-tools"><summary>Rastertext bearbeiten</summary><p>0 = leer; nur vorhandene Farb-IDs. Zeilen von oben nach unten. Die Palette bleibt unverändert.</p><div id="palette"></div><label>Numerische Lösungsmatrix<textarea id="raster" aria-describedby="grid-status" spellcheck="false" rows="12"></textarea></label><div id="grid-status" role="status"></div><details><summary>Abgeleitete Zeilen- und Spaltenhinweise</summary><pre id="clues"></pre></details><label>Prüfprofil<select id="profile"><option value="line">Deduktive Linienprüfung</option><option value="paired">Erweitertes Paarlinienprofil</option></select></label><p>Bei neuer Logik werden Deduktion und aktuelle Schwierigkeit wirklich geprüft. Ein unvollständiger Proof sperrt die Übernahme. Nach erfolgreicher Rasteränderung beginnt nur dieses Rätsel beim nächsten Laden im Spiel neu.</p></details>
+  <details id="raster-tools"><summary>Rastertext bearbeiten · Palette</summary>
+    <p>0 bleibt leer. Farbe auswählen oder #rrggbb eingeben. Neue IDs im Rastertext zuweisen. Beim Entfernen rücken höhere IDs um eine Stelle auf.</p>
+    <p id="palette-error" class="field-error" tabindex="-1" role="alert" hidden></p>
+    <div id="palette"></div>
+    <div class="actions">
+      <button type="button" id="add-color">Farbe hinzufügen</button>
+      <button type="button" id="palette-reset">Palette und Raster zurücksetzen</button>
+    </div>
+    <p>Bis zu acht Farben. Maße beibehalten und Bilder sowie Metadaten separat speichern. Rastervorschläge verwenden die gespeicherte Palette.</p>
+    <label>Numerische Lösungsmatrix<textarea id="raster" aria-describedby="grid-status" spellcheck="false" rows="12"></textarea></label><div id="grid-status" role="status"></div><details><summary>Abgeleitete Zeilen- und Spaltenhinweise</summary><pre id="clues"></pre></details><label>Prüfprofil<select id="profile"><option value="line">Deduktive Linienprüfung</option><option value="paired">Erweitertes Paarlinienprofil</option></select></label><p>Bei neuer Logik werden Deduktion und aktuelle Schwierigkeit wirklich geprüft. Ein unvollständiger Proof sperrt die Übernahme. Nach erfolgreicher Rasteränderung beginnt nur dieses Rätsel beim nächsten Laden im Spiel neu.</p></details>
 
 
   <p class="muted">Ausblenden erhält Spielstände, Raster und Bilder. Du kannst das Rätsel jederzeit wieder einblenden.</p>

@@ -134,9 +134,20 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 .offer-card { display:grid; gap:6px; font-size:12px; align-content:start; margin-top:8px }
 .offer-card canvas { width:100%; height:80px; object-fit:contain; background:#faf6ec; image-rendering:pixelated }
 .offer-card.active { background:var(--selected); border-color:var(--muted); box-shadow:inset 0 0 0 2px var(--muted) }
-#palette { display:flex; gap:10px; flex-wrap:wrap; margin-block:12px }
+#palette { display:grid; gap:8px; margin-block:12px }
+#palette > div { display:grid; grid-template-columns:98px 104px 86px minmax(130px,1fr) auto; align-items:center; gap:8px }
+#palette label { display:flex; align-items:center; gap:8px }
+#palette input[type=color] { padding:2px; width:48px; height:36px }
+#palette input[type=text], #palette input:not([type]) { font-family:Consolas,monospace }
+.palette-comparison { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; margin-block:12px }
+.palette-paper { overflow:auto; max-height:50vh; padding:12px; margin-block:10px; background:#fff8e9; background-size:cover }
+.palette-paper canvas { display:block; margin:auto }
+@media (max-width:900px) {
+  #palette > div { grid-template-columns:98px 104px 1fr }
+  #palette select { grid-column:1/3 }
+}
 .swatch { font-size:13px }
-.swatch i { display:inline-block; width:14px; height:14px; vertical-align:middle; margin-right:6px }
+.swatch i { border:1px solid var(--border); display:inline-block; width:14px; height:14px; vertical-align:middle; margin-right:6px }
 #grid-status { padding:7px 0 }
 #preview { border:2px solid var(--muted); margin:16px 0 }
 #plan-summary table { width:100%; border-collapse:collapse; text-align:left; font-size:14px }

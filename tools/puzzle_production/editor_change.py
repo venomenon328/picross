@@ -191,11 +191,19 @@ def _rgb_delta(old, previous, proposed, raw):
     return record, new_raw, raster.palette_view(previous, raw, changed), after
 
 
+class StaleInput(ValueError):
+    """The writer rejected changed input before its first target write."""
+
+
 def _check_pairs(after):
     report = after["assessment"]
     if report["negative_pairs"]:
-        raise ValueError("RGB distance below 10. Choose more distinct colors. "
-                         f"Negative pairs: {report['negative_pairs']}. Warnings: {report['warning_pairs']}")
+        def labels(pairs):
+            return ", ".join("/".join(pair["ids"]) + " " + "/".join(pair["rgb"]) +
+                             " D " + pair["D"] for pair in pairs)
+        raise ValueError("RGB distance below 10. Farbpaare stärker trennen. "
+                         f"Gesperrt: {labels(report['negative_pairs'])}. "
+                         f"Warnungen: {labels(report['warning_pairs']) or 'keine'}")
 
 
 def _rated_record(old, raw, quality, mode):
@@ -723,7 +731,8 @@ def _apply(root, value):
         actual = {}
         for name, expected_hash in value["reads"].items():
             actual[name] = io.read(root, name, FILE_LIMIT, missing=True)
-            require(checksum(actual[name]) == expected_hash, "Relevant input changed: "+name)
+            if checksum(actual[name]) != expected_hash:
+                raise StaleInput("Relevant input changed: "+name)
         validate_targets(root,value,sides,actual)
         require(not pending(root), "Publication started during no-op readback")
         return {"status": "noop", "files": [], **readback(actual, value["id"])}
@@ -745,7 +754,8 @@ def _apply(root, value):
             require(io.signature(io.safe(root, LOCK).stat()) == lock_identity, "Writer lock changed")
             for name, expected in value["reads"].items():
                 actual[name] = io.read(root, name, FILE_LIMIT, missing=True)
-                require(checksum(actual[name]) == expected, "Relevant input changed: "+name)
+                if checksum(actual[name]) != expected:
+                    raise StaleInput("Relevant input changed: "+name)
             validate_targets(root, value, sides, actual)
         except Exception:
             # No target write has started. Release only our byte-identical journal;
