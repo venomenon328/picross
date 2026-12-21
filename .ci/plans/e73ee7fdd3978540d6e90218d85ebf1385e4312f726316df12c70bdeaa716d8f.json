@@ -1,0 +1,18 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1416",
+  "package": "FIL-EDIT",
+  "modules": [
+    "tools.production",
+    "native.catalog"
+  ],
+  "purpose": "Validate Filipino editorial bindings, runtime projections, regular player packaging and catalog, play and account surfaces.",
+  "omitted": "No browser, server, solver, image or editor changes; source-bound one-off editorial comparison covers the updated Filipino text. No personal or comprehensive visual acceptance before merge.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
