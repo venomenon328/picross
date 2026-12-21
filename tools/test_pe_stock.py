@@ -173,6 +173,76 @@ class StockTests(unittest.TestCase):
         with io.budget(300):
             return stocks.replay(self.stock.data, self.stock.queue/name, work, self.stock.entry(name))
 
+    def test_palette_service_and_queue(self):
+        from tools.puzzle_editor.server import Service
+        service = Service(self.stock.data, stock=self.stock, state=self.work)
+        try:
+            self.check_palette_service(service)
+        finally:
+            service.close()
+
+    def check_palette_service(self, service):
+
+        def job(action, **body):
+            getattr(service, action)(dict(body, id=self.pid))
+            thread = service.thread
+            if thread:
+                thread.join(30)
+            result = service.status()["job"]
+            self.assertEqual(result["state"], "done", result["error"])
+            return result["result"]
+
+        def detail():
+            return job("detail", snapshot=edit.listing(self.stock.data)["snapshot"])
+
+        opened = detail()
+        for colors, first, revision in [(["#112233"], 0, 1), (["#112233", "#ff9900"], 2, 2),
+                                        (["#ff9900"], 1, 3)]:
+            matrix = [[first, 1, 0], [1, 1, 1], [1, 1, 1]]
+            request = {key: opened[key] for key in ("snapshot", "record_sha256", "definition_sha256")}
+            request.update(profile="line", colors=colors, matrix=matrix)
+            if revision == 1:
+                with self.assertRaises(ValueError):
+                    service.plan(dict(request, id=self.pid, record_sha256="0"*64))
+                cancelled = job("plan", **request)
+                service.invalidate()
+                with self.assertRaises(ValueError):
+                    service.apply({"id": self.pid, "plan": cancelled["plan"]})
+                stale = job("plan", **request)
+                path = self.stock.data/puzzle_record.path(self.pid)
+                original = path.read_bytes()
+                path.write_bytes(original+b" ")
+                self.assertEqual(job("apply", plan=stale["plan"])["status"], "conflict")
+                self.assertEqual(path.read_bytes(), original+b" ")
+                self.assertFalse(self.stock.entries())
+                path.write_bytes(original)
+            checked = job("plan", **request)
+            self.assertEqual(checked["after"]["definition"]["revision"], revision)
+            self.assertEqual(checked["logic_changed"], revision > 1)
+            puzzle = dict(name="Test", category="Test", reveal=opened["detail"]["runtime"]["reveal"],
+                          background=None, palette=[dict(id=i, color=c[1:]) for i, c in enumerate(colors, 1)],
+                          raster="\n".join(" ".join(map(str, row)) for row in matrix))
+            prompt = dict(id=self.pid, snapshot=opened["snapshot"], target="raster", wish="Test",
+                          puzzle=puzzle, plan=checked["plan"])
+            text = service.prompt(prompt)["text"]
+            self.assertIn(checked["plan_hash"], text)
+            self.assertIn(colors[-1], text)
+            puzzle["palette"][0]["color"] = "abcdef"
+            with self.assertRaises(ValueError):
+                service.prompt(prompt)
+            self.assertEqual(job("apply", plan=checked["plan"])["status"], "updated")
+            opened = detail()
+            self.assertEqual(opened["raster"]["text"], puzzle["raster"])
+            self.assertEqual(opened["raster"]["revision"], revision)
+            self.assertEqual(["#"+c["color"] for c in opened["raster"]["palette"]], colors)
+        entries = self.stock.entries()
+        self.assertEqual(len(entries), 3)
+        self.stock.reset(self.stock.state()["base"])
+        for entry in entries:
+            self.assertIn("Palette", entry["summary"])
+            self.assertEqual(self.replay(entry["name"])["status"], "applied")
+        self.assertEqual(detail()["record_sha256"], opened["record_sha256"])
+
     def change(self, metadata):
         request = {"id": self.pid, "metadata": metadata, "text": None, "profile": None, "reveal": None, "background": None}
         with io.budget(300):

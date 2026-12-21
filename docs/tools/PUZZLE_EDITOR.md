@@ -159,8 +159,8 @@ Historische `legacy`-Werte werden nicht als neue manuelle Entscheidung ausgegebe
 ## 5. Rastertext und Spielstandrevision
 
 Das Textfeld bearbeitet die numerische `solution`-Matrix: Zeilen von oben nach
-unten, Zellen von links nach rechts, `0` leer, positive Werte als vorhandene
-Palette-IDs. Fehler nennen Zeile/Zelle und Ursache. Dimensionen und Palette
+unten, Zellen von links nach rechts, `0` leer, positive Werte als IDs der
+angezeigten Palette. Fehler nennen Zeile/Zelle und Ursache. Dimensionen und Palette
 werden geprüft, `rows/columns` reproduzierbar erzeugt. Ungültige oder noch nicht
 erfolgreich geprüfte Änderungen werden nicht in den spielbaren Bestand übernommen.
 Ein eigener dauerhafter Entwurfsbestand ist für den ersten Editor nicht erforderlich.
@@ -222,8 +222,7 @@ Die früheren PE-A2-Quellen-, Notice-, Namespace- und Migrationsformen stehen im
 `text` ist ein UTF-8-String bis 64 KiB mit einer nichtleeren Zeile je Matrixzeile.
 Whitespace trennt vorzeichenlose Dezimaltokens. Ein abschließender Zeilenumbruch
 ist erlaubt; CRLF und LF sind semantisch gleich. Jede Achse umfasst 1…50 Zellen.
-`0` bezeichnet leer; positive IDs müssen aus der unveränderten vorhandenen Palette
-stammen. Fehlerpositionen sind 1-basiert. Die Profile `line` und `paired` verwenden
+`0` bezeichnet leer; positive IDs beziehen sich auf die aktuelle Palette oder die ausdrücklich angegebene Zielpalette aus §13. Fehlerpositionen sind 1-basiert. Die Profile `line` und `paired` verwenden
 die bestehende Mono-/Farbverifikation; Paarwahl allein behauptet keine R4-Notwendigkeit.
 
 Kanonisch gleiche Maße, Farb-ID-Semantik und Matrix lösen keinen Solverlauf,
@@ -344,13 +343,14 @@ No caller-supplied content file/checkout path or command API.
 | GET `settings` | No body; exactly `{theme,codex_work_root}`, no `format`. Values per §13.4; no worker or catalog access. |
 | POST `settings` | Nonempty subset of `{theme,codex_work_root}`; unknown keys rejected. Validate all supplied values before one atomic update; return the same closed pair as GET. |
 | GET `catalog` | Kein Body; `snapshot,categories,entries,runtime_format,migration_required`. Die Katalogansicht liest aktuelle Indizes; snapshot bindet deren Bytes und Runtime. Keine Bild-/Paketprüfung in Suche/Filter. Ein inkompatibler Stand erlaubt keine Mutation; der Editor bietet keine Migration. |
-| POST `detail` | `{id,snapshot}`; startet Job. Ergebnis exakt `detail,raster,snapshot,definition_sha256,source_migration_required,pictures`; gezielte Ansichten gemäß §13. `pictures={reveal:[asset-id],background:[asset-id],paper:asset-id}` mit null bis zwei Hintergrundbildern. Keine Vollbestandsprüfung. |
+| POST `detail` | `{id,snapshot}`; startet Job. Ergebnis exakt `detail,raster,snapshot,record_sha256,definition_sha256,source_migration_required,pictures`; gezielte Ansichten gemäß §13. `pictures={reveal:[asset-id],background:[asset-id],paper:asset-id}` mit null bis zwei Hintergrundbildern. Keine Vollbestandsprüfung. |
 | GET `image/<asset-id>` | Tokenheader, kein Body. Nur im Detail/Upload freigegebene aktuelle Datei; Ref-Hash/Bytes und Pfadsicherheit beim Abruf erneut prüfen. Originalbytes, kein Encoding. |
 | GET `standard/<category-id>` | Nur aktuelle validierte Kategorie; `assets` mit null bis zwei opaken Bildkennungen für die vorhandene Kategoriezeichnung. Keine Definition-/Paketprüfung, kein freier Bildpfad. |
 | POST `upload/<reveal|background>/<png|svg>` | Rohbytes, Hintergrund nur png. Startet Prüfjob; Ergebnis exakt `upload,asset,sha256,bytes` mit opaker Import- und Vorschaukennung; keine Clientdateinamen/Pfade. Vor Vorschau vorhandene Bildprüfer aufrufen; keine unvalidierten SVG ausliefern. |
 | POST `plan` | `{snapshot,id,metadata,text,profile,reveal,background}`. Bei `id=null` genau eine `category_create`-, `category_rename`- oder `category_delete`-Operation in metadata; alle übrigen Fachfelder null. Sonst metadata null oder die aktuelle ID-Änderung, text null oder Rasterstring, profile line/paired, reveal null oder `{upload}`, background null oder `{status,upload}`. Kein authority-/provenance-Feld. |
+| POST `plan` (palette) | Exactly `{snapshot,id,record_sha256,definition_sha256,profile,colors,matrix}`. Use one open detail and the full §13 v4 matrix. Reject mixed operations. |
 | POST `raster/offer` | `{id,snapshot,upload}`; gebunden an das angezeigte Detail, upload null oder die opake Kennung eines geprüften PNG-Abschlussbildimports. Startet Job; Ergebnis `picross-pe-raster-offer-v1` mit `definition_sha256` des angezeigten Rasters, `source` current/import und `candidates` (Rastertext, Maße, Bereinigungsstufe, Farben, Einzelzellen, Beschriftung). Schreibt nichts; siehe §17. |
-| POST `prompt` | `{id,snapshot,target,wish,puzzle}`; synchron, gebunden an das angezeigte Detail. target reveal/background/raster, puzzle exakt `name,category,reveal,background,palette,raster` wie angezeigt (Rastertext geprüft). Ergebnis `picross-pe-prompt-v1` mit `text`, `commit` (Bestandsstand oder null) und `local` (unveröffentlichte Einträge dieses Rätsels). Schreibt nichts; siehe §18. |
+| POST `prompt` | `{id,snapshot,target,wish,puzzle}`; synchron, gebunden an das angezeigte Detail. For a checked palette also send the plan handle in `plan` (§18). target reveal/background/raster, puzzle exakt `name,category,reveal,background,palette,raster` wie angezeigt (Rastertext geprüft). Ergebnis `picross-pe-prompt-v1` mit `text`, `commit` (Bestandsstand oder null) und `local` (unveröffentlichte Einträge dieses Rätsels). Schreibt nichts; siehe §18. |
 | POST `apply` | `{plan,id}`; gebundener vorbereiteter Plan, ID null ausschließlich bei Kategorienaktion. Frische relevante Altbyte-/Planhashprüfung gemäß §13; Ergebnis tatsächliche Writerquittung. |
 | POST `recover` | `{confirmed:true}`; gezielte Pending-Prüfung und bei vorhandenem Journal gemeinsames `content_registry.recover`. Ohne Journal/Staging bestätigter No-op ohne Vollbestandsprüfung. Keine freien Restore-/Löschpfade. |
 | POST `discard` | `{confirmed:true}`; eigene Pläne/Uploads verwerfen, `discarded:true`; keine Inhaltsdatei ändern. |
@@ -364,7 +364,7 @@ keine simulierten Prozentwerte. Fachbudgets bleiben je 300 s; Abbruch eines
 Requests beendet keine Mutation. Fertige Ergebnisse bleiben bis zur nächsten
 Operation/Stop. Ein Planresultat enthält exakt
 `plan,id,plan_hash,kind,files,before,after,quality,logic_changed,expires_seconds`;
-kind metadata/images/raster. Vorher/nachher stammen aus dem echten Plan.
+kind metadata/images/raster/palette/palette-raster. Vorher/nachher stammen aus dem echten Plan.
 Apply vergleicht Planbundle, Eingangsbytes, Snapshot, ID, Sitzung und Frist frisch.
 Alle Änderungen verwenden denselben gezielten Writer aus §13;
 Kategorien bleiben eine eigene Aktion.
@@ -390,7 +390,9 @@ Lokale Einstellungen und GET/POST `settings` folgen §13.4.
 - On confirmation, invalidate the form, derived views, upload references and plan locally. Show **Stand wird geprüft** and block editing, planning and applying until the service confirms discard and fresh local data is available. Read the catalog and use its snapshot to open the same stable ID, or the chosen destination on a row change. Clear the selection if absent. A category plan needs no puzzle ID. Ignore stale responses.
 - On failure stay in maintenance and focus retry. Only an explicit retry may resend an unconfirmed discard. After acknowledgement retry reads only. Never replay a write. Discarding a preview changes neither content nor the §16 queue. Show **Gespeichert** only after successful readback. Use the confirmed values as the baseline for the next plan.
 
-The HTTP editor keeps the palette fixed. See [RGB maintenance](#rgb-maintenance-by-chat-or-cli) for CLI changes.
+**Palette in the raster detail.** Use a picker or opaque sRGB hex. Append a color and assign its ID in the numeric text. Removing a used ID requires an explicit replacement or 0. Rewrite all cells once in the displayed numbering, then close the gap. Reset restores palette and text together after confirmation. Every edit invalidates preview and prompt. Keep the draft on rejection. A verified pre-write input conflict returns exactly status=conflict and id in the job result. An uncertain write still requires readback.
+
+Compare both plan definitions on the original paper with small colored clues, symbols, usage, mode, affected positions, pair distances, warnings and save impact. The measurement grants no visual approval. Check the motif and clue contrast separately against this plan hash before applying.
 Dimensionen und Hinweise deterministisch aus numerischem Text,
 Zellfehler 1-basiert. Der aktuelle Editor bietet keine Migrationsaktion.
 
@@ -566,7 +568,7 @@ Use [PALETTE-A](https://github.com/venomenon328/picross/issues/1401#palette-a) f
 
 | Input or result | Contract |
 | --- | --- |
-| CLI `detail` | Adds `record_sha256` for the selected canonical record. The existing `definition_sha256` binds the entire original palette and grid. The HTTP response is unchanged. |
+| CLI `detail` | Adds `record_sha256` for the selected canonical record. The existing `definition_sha256` binds the entire original palette and grid. HTTP detail exposes the same hashes. |
 | `picross-editor-request-v3` | Exactly `format,id,record_sha256,definition_sha256,updates`. Use the two lowercase SHA-256 values from the same detail. Supply 1–8 objects with exactly `id,from,to`. Each ID is a distinct existing foreground integer 1–8. Both colors are opaque sRGB `#rrggbb`, case insensitive. Check all old values. Store changed colors as six lowercase digits. Keep unchanged bytes including spelling. No metadata, image, cell, ID or symbol edits. |
 | Plan and journal | Action `palette`, quality null. Bind both indexes, one record and its definition. No-op writes nothing in the checkout. Otherwise change just the definition and record. The writer derives the delta from actual bytes on apply and recovery. It accepts only the expected RGB values with the corresponding definition and rating source lengths and hashes plus the recomputed rating hash. Check the unchanged runtime row. No deduction, reassessment, revision increment or save reset. |
 | `before,after` | Each has `definition,assessment,affected_cells,save,visual_review`. Use the [P-B1 report](../../tools/puzzle_production/README.md#p-b1-palette-diagnosis-and-p-b2-gates) with runtime ID and revision, source ID `runtime`, actual definition hash, `c1`…`c8` and `empty`. Count all used pairs. List affected cells as one-based row/column pairs. Save is `preserved`. Visual review stays `not_checked`. |
@@ -609,7 +611,7 @@ Read back after a lost response. Only for a confirmed interrupted transaction, w
 
 ### Add, merge or remove colors by chat or CLI
 
-[PALETTE-B](https://github.com/venomenon328/picross/issues/1401#palette-b) uses the same registered source, review, preview, apply and recovery steps as [RGB maintenance](#rgb-maintenance-by-chat-or-cli). The HTTP form stays unchanged. Confirm the full old palette and grid in `detail`. Before applying, show the ID, both modes, symbols, colors, assignments, affected cells, clues, warnings and save consequence from the verified plan.
+[PALETTE-B](https://github.com/venomenon328/picross/issues/1401#palette-b) uses the same registered source, review, preview, apply and recovery steps as [RGB maintenance](#rgb-maintenance-by-chat-or-cli). The PE sends the complete matrix form from §11.2. The service supplies v4, mapping=null and cells=null. A net RGB-only edit uses the same delta checks as v3. Confirm the full old palette and grid in `detail`. Before applying, show the ID, both modes, symbols, colors, assignments, affected cells, clues, warnings and save consequence from the verified plan.
 
 The closed `picross-editor-request-v4` has exactly these required fields.
 
@@ -836,6 +838,8 @@ ohne manuelles Git. Code: `tools/puzzle_editor/stock.py` und `publication.py`.
 | Abschluss | Eigene Pfade im Mergecommit mit den Bestandsbytes vergleichen, Bestand auf main setzen, Pflegeliste leeren, eigenen Branch löschen. Der Zustand `veroeffentlichung.json` macht jeden Schritt nach Neustart fortsetzbar. |
 | Anmeldung | Wie im PW wählbar: aktive GitHub-CLI-Anmeldung (Standard) oder Umgebungstoken; gespeichert als `auth` in `config.json`. Der Token verlässt den PE-Prozess nur in der GitHub-Anfrage. |
 
+For palette changes keep the v4 request, original record and definition hashes and full target matrix in the ordinary queue. Replay through §13 and compare the actual file hashes. Show ID, target colors, affected count and save impact in the queue and publication confirmation. A no-op creates no entry.
+
 **Browser state.** The applied prefix is confirmed. Mark only the first remaining entry as blocked and later entries as waiting, untested. Lock editing while replay is blocked or a publication is pending. Keep the drop preview available for replay conflicts. For a publication, show its journal step, branch and confirmed PR number if present before confirmation. In `ci` the merge outcome is unknown. Resume that operation through the normal publisher, read the PR first and check the merge and local completion before reporting success. Content recovery (§13.2) is a separate explicit decision.
 
 **Resume.** A missing, stale or failed check keeps the PR open. After a base change, obtain a fresh PR event for this head and base, then publish again. Rerunning the old event cannot update its checkout. A changed attempt or PR stops the merge. GitHub's squash request binds the head. It cannot lock main between the final read and the request.
@@ -876,6 +880,8 @@ Code: `tools/puzzle_production/editor_raster_offer.py`.
 | Angebot | Höchstens acht Vorschläge, je Größe der beste originalgetreue und bereinigte. Angeboten wird nur, was sich vom aktuellen Raster unterscheidet und einen unabhängig verifizierten vollständigen Deduktionsnachweis hat. |
 | Übernahme | Ein Klick setzt nur den Rastertext. Prüfen und Übernehmen laufen über den normalen Rasterplan (§13) mit erneutem Nachweis und Rating; Hintergründe und Bilder bleiben unberührt. Im eigenen Bestand wird die Übernahme wie jede Änderung gespeichert und veröffentlicht (§16). |
 
+The offer uses the stored palette. Editing colors clears offers and hides generation until reset or fresh detail. Never apply a stored-palette suggestion under renumbered IDs.
+
 ## 18. PE-PFLEGE-D · KI-Aufträge für ChatGPT oder Codex
 
 Scope: short maintenance prompts, without a production run or record.
@@ -887,7 +893,7 @@ Code: `tools/puzzle_editor/prompts.py`.
 | --- | --- |
 | Context | Target (reveal, background or raster), puzzle name, stable ID, category, grid size, bound main stock commit, asset links, owner's wish and the applicable REVEAL/BACKGROUND/RASTER norm link. Assets and existing image norm links remain bound to the stock commit; norms are linked, not copied. |
 | Image output | Read `codex_work_root` from program settings. Each reveal/background prompt supplies that root and the concrete absolute final file path, using UTC at prompt creation for its filename. Add only [§18.1](#181-pe-image-files) as the mandatory storage source, with an explicit instruction to read that subsection. Link it on current main, independently of the stock commit, which may predate D2. Do not copy its rules or add the full PE/development/production manuals as required reading. |
-| Raster | Include the palette and displayed raster text; return exactly one code block in the PE raster format. No image output parameters or storage source. |
+| Raster | Include the palette and displayed raster text. For an edited palette require the current plan handle, compare both source hashes and the displayed colors and matrix with the request, and attach plan and definition hashes. A raster prompt without a handle must use the stored colors. For raster output, return exactly one code block in the PE raster format. No image output parameters or storage source. |
 | Return | Images follow §18.1, then the owner drops the file into the appropriate PE image input. Paste raster code into the raster input. Use normal check/apply (§13) and stock publication (§16). |
 | Local changes | Warn when the puzzle has unpublished entries: asset links show the bound main stock version. |
 

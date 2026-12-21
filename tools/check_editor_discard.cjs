@@ -10,7 +10,7 @@ const elements = new Map();
 function element(id) {
   return {
     id, value:'', dataset:{}, style:{}, children:[], hidden:true, scrollTop:0, clientHeight:300,
-    checkValidity:() => true, classList:{add:noop, remove:noop, toggle:noop}, setAttribute:noop, removeAttribute:noop,
+    select:noop, checkValidity:() => true, classList:{add:noop, remove:noop, toggle:noop}, setAttribute:noop, removeAttribute:noop,
     addEventListener(type, fn) { this['on'+type] = fn; },
     parentElement:{}, add:noop, append(...items) {
       this.children.push(...items);
@@ -37,7 +37,7 @@ const document = {
   body:element(), documentElement:element(), getElementById:get, createElement:element,
   createTextNode:noop, querySelector:element, querySelectorAll:() => ['check','apply'].map(get),
 };
-let plannedFiles = [];
+let plannedFiles = [], conflict = false, promptBody;
 let savedText, replaceDraft, planHandle, cancelled;
 let key = 'ui.options.back', finishOK = false;
 let accept = false, prompts = 0, snapshot = 0, fail = '', job, resolvePrompt;
@@ -109,6 +109,7 @@ async function fetch(url, options) {
     case 'notes/open':
       return start({context:{id:body.id, image:{file:'test.png'}}, asset:'paper'});
     case 'apply':
+      if (conflict) return start({status:'conflict', id:body.id});
       return start({status:plannedFiles.length ? 'updated' : 'noop', files:plannedFiles, catalog:{snapshot}});
     case 'upload/background/png':
     case 'upload/reveal/png': {
@@ -116,7 +117,9 @@ async function fetch(url, options) {
       if (file.name === 'small.png') return {ok:false, json:() => ({error:'too small'})};
       return start({upload:file.name, asset:file.name, bytes:file.size});
     }
-    case 'prompt': return new Promise(resolve => { resolvePrompt = () => resolve(ok({text:'obsolete'})); });
+    case 'prompt':
+      if (body.plan) { promptBody = body; return ok({text:'bound'}); }
+      return new Promise(resolve => { resolvePrompt = () => resolve(ok({text:'obsolete'})); });
     default:
       if (route.startsWith('image/')) return {ok:true, blob:() => route.slice(6)};
       throw Error(route);
@@ -232,6 +235,55 @@ test('exact ID, nearest remaining row and hidden notes use separate identities',
   get('search').oninput();
   await run('perform(() => leave("01", true))');
   assert.equal(document.activeElement, get('search'));
+});
+
+test('palette edits invalidate plans and prompts, conflicts retain the draft', async () => {
+  await run('perform(() => select("02"))');
+  run(`current.raster = {text:'1 2 0', width:3, height:1, palette:[{id:1,color:'000000'},{id:2,color:'ffffff'}]};
+       current.record_sha256='record'; current.definition_sha256='definition'; resetPalette()`);
+  const check = () => get('form').onsubmit({preventDefault:noop});
+  const rows = () => get('palette').children;
+  get('raster').value = '1 2 0';
+  const hex = rows()[0].children[1];
+  hex.value = '#1122AA';
+  hex.oninput();
+  await check();
+  assert.deepEqual(requests.at(-1).colors, ['#1122aa','#ffffff']);
+  assert.equal(requests.at(-1).record_sha256, 'record');
+  await click('ai-build');
+  assert.equal(promptBody.plan, 'checked');
+  assert.equal(promptBody.puzzle.palette[0].color, '1122aa');
+  await click('add-color');
+  assert.equal(run('plan'), null);
+  assert(get('ai-text').hidden);
+  const old = requests.length;
+  await check();
+  assert.equal(requests.length, old);
+  get('raster').value = '3 2 1';
+  await check();
+  assert.deepEqual(requests.at(-1).matrix, [[3,2,1]]);
+  const row = rows()[1].children;
+  row[4].onclick();
+  assert.equal(rows().length, 3);
+  row[3].value = '1';
+  row[4].onclick();
+  assert.equal(get('raster').value, '2 1 1');
+  assert.equal(run('plan'), null);
+  await check();
+  assert.deepEqual(requests.at(-1).matrix, [[2,1,1]]);
+  conflict = true;
+  await click('apply');
+  conflict = false;
+  assert.equal(get('raster').value, '2 1 1');
+  assert.equal(run('plan'), null);
+  await check();
+  accept = false;
+  await click('cancel-plan');
+  assert.equal(run('plan.plan'), 'checked');
+  accept = true;
+  await click('cancel-plan');
+  assert.equal(run('paletteEdited'), false);
+  assert.equal(get('raster').value, '0');
 });
 
 test('plan rows follow exact writer files and background modes', () => {
