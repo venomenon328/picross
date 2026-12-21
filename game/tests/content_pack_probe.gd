@@ -184,9 +184,10 @@ func run() -> void:
 	check(translations.size() == 3, "PCK reviewed title mapping")
 	for name: String in ["NOTICE.txt", "provenance.json"]:
 		check(FileAccess.file_exists(titles.DIRECTORY + name), "PCK title provenance " + name)
-	for locale: String in ["de", "en", "en-US"]:
-		if locale == "en-US":
+	for locale: String in ["de", "en", "en-US", "it-IT", "pt-BR"]:
+		if locale != "de":
 			translations = local.read_preview(local.bundled("titles",locale),"picross-titles-preview/v1",locale)
+		if locale == "en-US":
 			check(translations.get("catalog", {}).get("text") == "Puzzle Catalog", "US title in PCK")
 		var art: Dictionary = titles.inventory(locale)
 		check(art.size() == 3, "PCK bound title manifest " + locale)
@@ -268,18 +269,31 @@ func run() -> void:
 	check(words["language.label"] == "Wika", "PCK Filipino language label")
 	help_text.replace("fil-PH", local.bundled("help", "fil-PH"))
 	check(help_text.resolve("basics.tab") == help_text.DE["basics.tab"], "PCK missing Filipino help falls back to German")
+	for locale: String in ["it-IT", "pt-BR"]:
+		var italian := locale == "it-IT"
+		var choice: Dictionary = selector.LANGUAGES.get(locale, {})
+		check(locale in preferences.additional() and choice.get("name") == ("Italiano" if italian else "Português (Brasil)")
+			and choice.get("flag") == ("flag-it" if italian else "flag-br"), "PCK language choice " + locale)
+		catalog.replace(locale, local.bundled("catalog", locale), local.bundled("categories", locale), local.bundled("names", locale))
+		check(catalog.resolve("filter.matches", {"count":0}) == ("0 risultati" if italian else "0 resultado")
+			and catalog.resolve("filter.matches", {"count":1}) == ("1 risultato" if italian else "1 resultado")
+			and catalog.resolve("filter.matches", {"count":2}) == ("2 risultati" if italian else "2 resultados"), "PCK plurals " + locale)
+		help_text.replace(locale, local.bundled("help", locale))
+		check(help_text.resolve("basics.tab") == ("Come si gioca" if italian else "Como jogar"), "PCK help " + locale)
+		play.replace(locale, local.bundled("play", locale))
+		check(play.colour(Color.RED, 1).contains("Rosso" if italian else "Vermelho"), "PCK colour " + locale)
 	var examples = load("res://ui/help_examples.gd")
 	check(examples.all().size() == 16,"PCK complete passive teaching diagrams")
 	var ids: Array[String] = Registry.catalog_ids()
 	# Fixed shared KB resources, independent of the growing puzzle catalog.
 	var book_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/manifest.json"))
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	check(icons.size() == 36 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
+	check(icons.size() == 38 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph","flag-it","flag-br"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
 		and icons.has("help-check") and icons.has("help-reveal"), "PCK active HZ-B/SBR and campaign help icon inventory")
 	check(book_manifest.has("hz_icon_source") and FileAccess.file_exists("res://art/book/HZ-B-284-NOTICE.txt"), "PCK HZ-B provenance")
 	for name: String in icons:
 		var texture: Texture2D = load("res://art/book/"+name+".svg")
-		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
+		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56),"flag-it":Vector2(108,74),"flag-br":Vector2(108,78)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
 		var bound: bool = false
 		for entry: Dictionary in book_manifest.files:
 			if entry.file == name+".svg": bound = true

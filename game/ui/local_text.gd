@@ -106,9 +106,11 @@ static func overrides(messages: Dictionary, defaults: Dictionary) -> Dictionary:
 		result[key] = candidate
 	return result
 
-static func render(template: Variant, values: Dictionary) -> String:
+static func render(template: Variant, values: Dictionary, locale := "de") -> String:
 	if template is Dictionary:
-		template = template.one if values.count == 1 else template.other
+		# Brazilian Portuguese uses the singular for integer zero as well.
+		var one: bool = values.count == 1 or (locale == "pt-BR" and values.count == 0)
+		template = template.one if one else template.other
 	if values.is_empty(): return template
 	# Substitute once. User-facing values (including braces) stay literal.
 	var result := ""
