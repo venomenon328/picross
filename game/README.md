@@ -401,8 +401,8 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 - Radierer links neutralisiert alle Markierungen; rechts gilt die Kreuzregel.
   Rückgängig/Wiederholen stellt ganze Striche mit exakten Vorzuständen wieder her.
 - Bei Farbrätseln: Farbe über die unbeschrifteten Farbfelder in den Originalfarben wählen.
-  Eckmarkierungen zeigen die Auswahl; Status und Tooltip nennen die vorhandenen Farben 1 bis 8.
-  Ihre Ziffer wählt die Farbe. F aktiviert Füllen, R den Radierer. Strg+Z nimmt einen Strich zurück,
+  Eckmarkierungen zeigen die Auswahl; der Tooltip nennt den ungefähren Farbnamen und die Ziffertaste.
+  Die Tasten 1 bis 8 wählen die jeweiligen Farben. F aktiviert Füllen, R den Radierer. Strg+Z nimmt einen Strich zurück,
   Strg+Y oder Strg+Umschalt+Z wiederholt ihn. Strg+Linksklick übernimmt die Farbe einer
   sichtbaren Hinweiszahl oder einer eigenen Füllung und aktiviert Füllen.
   Farbwahl aktiviert Füllen, auch nach Radierer. Die frühere A–D-Beschriftung

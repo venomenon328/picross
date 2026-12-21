@@ -675,7 +675,7 @@ func _update_palette() -> void:
 	_layout_book()
 
 func _colour_text(item: BookButton, number: int) -> void:
-	_navigation_text(item, play_text.resolve("colour", {"number":number,"key":number}))
+	_navigation_text(item, play_text.colour(item.swatch, number))
 
 func _refresh_play_text() -> void:
 	_refresh_completion_title()

@@ -289,7 +289,7 @@ nicht zum Puzzle-Saveformat; Pflicht-Flush und Recovery bleiben unverändert.
 
 Die passive Miniatur folgt ZS-D05 in UI_DRAWING_STYLE. Die Mauspalette zeigt
 unbeschriftete Originalfarbfelder mit stabilen IDs; äußere Eckmarkierungen
-kennzeichnen die Auswahl. Status/Tooltip nennen die Farbnummer. Farbwahl
+kennzeichnen die Auswahl. Tooltip und zugänglicher Name nennen den angenäherten Farbnamen und die Ziffertaste. Farbwahl
 aktiviert Füllen, auch nach Radierer. Auswahl, Fokus oder Leerzustand dürfen
 keine zusätzliche Rätselfarbe vortäuschen; keine beliebigen Nutzerpaletten.
 
