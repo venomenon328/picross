@@ -316,12 +316,85 @@ def inbox_job_leaf(base, db, job, parent):
     return min(candidates)[1] if candidates else canonical.name
 
 
+def main_and_work(db, work_ref):
+    main = 'refs/heads/main'
+    found = {}
+    for row in transport.remote_refs(db, work_ref, main).decode().splitlines():
+        oid, name = row.split('\t')
+        require(name in (main, work_ref) and name not in found, 'Ambiguous remote binding')
+        found[name] = check_commit(oid)
+    return found.get(main), found.get(work_ref)
+
+
+CLOSURE_ANCHOR = 'refs/pw-closure/verified'
+
+
+def ensure_objects(db, *commits):
+    """Check all reachable trees and blobs without lazy fetch or replacements.
+
+    Only history outside the store's own closure anchor is walked. The anchor is
+    set solely below, after the complete closure of its commit passed this check,
+    and the ref keeps that closure from being pruned.
+    """
+    from .puzzle_production import writer_wait
+
+    def walk(anchor):
+        exclude = ('--not', anchor + '^{commit}') if anchor else ()
+        try:
+            rows = transport.git(db, 'rev-list', '--objects', '--no-object-names', '--missing=print',
+                                 *(oid + '^{commit}' for oid in present), *exclude, '--').splitlines()
+        except subprocess.CalledProcessError:
+            # A damaged anchor must not hide a commit; walk the full closure instead.
+            return walk(None) if anchor else (set(present), [])
+        tips = {oid.encode() for oid in present}
+        # Tips the anchor already reaches are not listed; the rest in walk order, newest first.
+        return ({check_commit(row[1:].decode('ascii')) for row in rows if row.startswith(b'?')},
+                [row.decode('ascii') for row in rows if row in tips])
+
+    def anchor_update(*args):
+        # The anchor only saves work; a concurrent writer holding the ref lock is not an error.
+        try:
+            transport.git(db, 'update-ref', '--no-deref', *args)
+        except subprocess.CalledProcessError:
+            pass
+
+    commits = sorted({check_commit(oid) for oid in commits})
+    rows = transport.git(db, 'cat-file', '--batch-check=%(objectname) %(objecttype)',
+                         data=''.join(name + '\n' for name in (*commits, CLOSURE_ANCHOR)).encode()).splitlines()
+    *inventory, anchor = rows
+    anchor = anchor.split(b' ')
+    # A dangling or foreign anchor value is ignored; the full closure is walked instead.
+    anchor = anchor[0].decode('ascii') if anchor[1:] == [b'commit'] else None
+    present, absent = [], set()
+    for commit, row in zip(commits, inventory, strict=True):
+        if row == commit.encode() + b' commit':
+            present.append(commit)
+        else:
+            require(row == commit.encode() + b' missing', 'Expected direct writer commit')
+            absent.add(commit)
+    gaps, fresh = walk(anchor) if present else (set(), [])
+    writer_wait.count('Objektlücke' if absent or gaps else 'Git-Treffer')
+    if absent or gaps:
+        if anchor is None:
+            # Git's own fetch refuses a store whose refs dangle; drop a damaged anchor first.
+            anchor_update('-d', CLOSURE_ANCHOR)
+        transport.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE,
+                      *sorted(absent | gaps))
+        present = commits
+        gaps, fresh = walk(anchor)
+        require(not gaps, 'Incomplete writer object closure after fetch')
+    # Every commit here is now verified, so any of them is a sound anchor. Advance it to the
+    # newest one outside the old anchor; a lost ref race only costs a later walk.
+    if fresh:
+        anchor_update(CLOSURE_ANCHOR, fresh[0])
+
+
 class PreparationBasisChanged(ValueError):
     """Main advanced at a checked remote preparation boundary."""
 
 
 def prepare(root, job, tools_commit, main, expected, *, integration=None, integration_head=None,
-            originals=False, repository=REPO, inbox=False, abandoned=None, remote_basis=None):
+            originals=False, repository=REPO, inbox=False, abandoned=None, remote_basis=None, installed_final=False):
     current.path(job)
     require(not GIT_PATH_OVERRIDES.intersection(os.environ),
             'Git workspace overrides are active; clear the Git path overrides and retry')
@@ -338,8 +411,13 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         recovering = False
 
         def check_refs():
-            observed_main = transport.remote_head(db, 'refs/heads/main')
-            require(transport.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
+            work_ref = 'refs/heads/content/pw/' + job
+            if installed_final:
+                observed_main, observed_work = main_and_work(db, work_ref)
+            else:
+                observed_main = transport.remote_head(db, 'refs/heads/main')
+                observed_work = transport.remote_head(db, work_ref)
+            require(observed_work == expected,
                     'Main or work ref changed; refresh pinned commits')
             if integration:
                 git(db, 'check-ref-format', 'refs/heads/' + integration)
@@ -350,8 +428,7 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
             else:
                 require(observed_main == main, 'Main or work ref changed; refresh pinned commits')
         check_refs()
-        transport.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE,
-                      *sorted({main, tools_commit, expected or main, integration_head or main}))
+        ensure_objects(db, main, tools_commit, expected or main, integration_head or main)
         check_refs()
         with writer(io.safe(base, 'administration.lock'), wait=True):
             tracking = 'refs/remotes/origin/main'
@@ -405,6 +482,11 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
             if originals:
                 resume.resume(data, job, expected, originals=True, check_refs=check_resume_refs)
         check_refs()
+        if installed_final:
+            # The installed writer consumes data only. It never uses a checkout
+            # of the remote program, even when a CLI toolbox already exists.
+            require(not integration and not inbox and remote_basis is not None, 'Expected installed FINAL workspace')
+            return {'job': str(data), 'store': str(db), 'main': main}
         with writer(io.safe(db, 'tools-' + tools_commit + '.lock'), wait=True):
             toolbox = open_tree(base, db, 'tools-' + tools_commit, tools_commit, job, 'tools')
         if remote_basis is not None:

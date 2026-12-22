@@ -332,6 +332,54 @@ assert code == 0 and not calls, (code, calls)
         with patch.object(pub, 'asset_api', side_effect=[assets, []]):
             self.assertEqual(check_release_inventory(None, 11, tag, published), 100)
 
+    def test_missing_blob_behind_present_commit_requires_bound_fetch(self):
+        paths, _ = self.managed()
+        db = Path(paths['store'])
+        name = 'game/art/unused/unselected.bin'
+        oid = fixtures.git(db, 'rev-parse', self.main + ':' + name)
+        # Repack the isolated fixture as loose objects in a fresh bare store.
+        target = self.area / 'closure.git'
+        fixtures.git(db, 'init', '--bare', str(target))
+        fixtures.git(target, '-c', 'fetch.unpackLimit=10000', 'fetch', str(db), self.main)
+        fixtures.git(target, 'config', 'fetch.unpackLimit', '10000')
+        blob = target / 'objects' / oid[:2] / oid[2:]
+        self.assertTrue(blob.is_file())
+        parent = fixtures.git(db, 'rev-parse', self.main + '^')
+        anchor = pub.workspace.CLOSURE_ANCHOR
+        ensure = pub.workspace.ensure_objects
+        real = guard.git
+
+        def fetched(calls):
+            return [c.args for c in calls.call_args_list if 'fetch' in c.args]
+
+        def omitted(*args, **kwargs):
+            return b'' if 'fetch' in args else real(*args, **kwargs)
+        # The blob first appears in main, beyond the parent's verified closure.
+        blob.rename(target / 'omitted-blob')
+        with patch.object(guard, 'git', wraps=guard.git) as calls:
+            ensure(target, parent)
+            self.assertEqual(fetched(calls), [])
+            self.assertEqual(fixtures.git(target, 'rev-parse', anchor), parent)
+            self.assertEqual(fixtures.git(target, 'cat-file', '-t', self.main), 'commit')
+            with patch.object(guard, 'git', side_effect=omitted):
+                with self.assertRaisesRegex(ValueError, 'Incomplete writer object closure'):
+                    ensure(target, self.main)
+            self.assertEqual(fixtures.git(target, 'rev-parse', anchor), parent)
+            ensure(target, self.main)
+            self.assertTrue(any(oid in args for args in fetched(calls)))
+            self.assertEqual(fixtures.git(target, 'cat-file', '-s', oid), '8192')
+            self.assertEqual(fixtures.git(target, 'rev-parse', anchor), self.main)
+            calls.reset_mock()
+            ensure(target, self.main, parent)
+            self.assertEqual(fetched(calls), [])
+        # A dangling anchor never hides a gap: the full closure is walked again.
+        blob.rename(target / 'omitted-again')
+        (target / anchor).write_text('f' * 40 + '\n', encoding='ascii')
+        with patch.object(guard, 'git', wraps=guard.git) as calls:
+            ensure(target, self.main)
+            self.assertTrue(any(oid in args for args in fetched(calls)))
+        self.assertEqual(fixtures.git(target, 'rev-parse', anchor), self.main)
+
     def test_shared_sparse_job_publish_recovery_and_completion(self):
         from tools import production_git_workspace as space, production_worktree_publish as follow
         from tools.puzzle_production import catalog_integration as integration, target_adapter
@@ -1350,6 +1398,17 @@ except BuildError:
                 ref['asset'] = dict(repository=role.repository if role else pub.REPO, job=job, release_id=11, asset_id=101)
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
             self.assertEqual(len(cache), 2)
+            with (work_assets.local_originals(self.root, [ref]), patch.object(work_assets, 'get') as download,
+                  patch.object(pub.io, 'read', return_value=raw) as local):
+                self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
+                download.assert_not_called()
+                local.return_value = b'bad!'
+                with self.assertRaisesRegex(ValueError, 'Local original changed'):
+                    work_assets.read(ref, 8, releases=cache)
+                local.return_value = raw
+                cache[work_assets.cache_key(tag, 11, origin)]['id'] = 12
+                with self.assertRaisesRegex(ValueError, 'release missing'):
+                    work_assets.read(ref, 8, releases=cache)
             redirect = work_assets.AssetRedirect(origin)
             request = work_assets.Request('https://api.github.com/repos/synthetic/assets/releases/assets/101')
             request.add_unredirected_header('Authorization', 'Bearer synthetic')

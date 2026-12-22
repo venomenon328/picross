@@ -43,7 +43,7 @@ def product_pr(req, head, owner, *, create=False, actor=False, basis=None):
 def create_bound(root, req, work, product, owner, binding, *, basis=None):
     basis = basis or req['main']
     job = req['job']
-    pw.transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', pw.transport.REMOTE, basis)
+    pw.workspace.ensure_objects(root, basis)
     identity = dict(operation='product-pr', job=job, expected=work)
     with pw.production_writer(root, basis, identity, binding, request=owner, product=product):
         require(pw.transport.remote_head(root, 'refs/heads/content/pw/' + job) == work and

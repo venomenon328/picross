@@ -41,6 +41,27 @@ class GitHubRestTests(unittest.TestCase):
 
         return patch.object(HTTPSHandler, 'https_open', https_open)
 
+    def test_publisher_read_retries_only_identified_transients_within_budget(self):
+        from tools import work_publish as pw
+        with rest.use_publisher_token(TOKEN), pw.final_reads(), patch.object(rest, 'sleep') as delay:
+            with self.responses((503, {}, b''), (200, {}, b'{}')):
+                self.assertEqual(pw.api(''), {})
+            delay.assert_called_once_with(.2)
+            for status, method in ((401,'GET'), (403,'GET'), (404,'GET'), (302,'GET'),
+                                   (500,'GET'), (503,'POST'), (502,'PATCH'), (504,'PUT'), (503,'DELETE')):
+                with self.subTest(status=status, method=method), self.responses((status, {}, b'')):
+                    with self.assertRaises(rest.Failure):
+                        pw.api('pulls', method)
+            with self.responses((502, {}, b''), (504, {}, b'')), self.assertRaises(rest.Failure):
+                pw.api('')
+            with (self.responses((503, {}, b'')), patch.object(rest, 'monotonic', side_effect=[0, 0, 15]),
+                  self.assertRaises(rest.Failure)):
+                pw.api('')
+            with (patch.object(HTTPSHandler, 'https_open', side_effect=URLError('unknown')) as read,
+                  self.assertRaises(rest.Failure)):
+                pw.api('')
+            read.assert_called_once()
+
     def test_startup_prefers_gh_token_and_removes_both_exported_values(self):
         for variables, expected in (
             ({'GH_TOKEN': '  ' + TOKEN, 'GITHUB_TOKEN': 'fallback'}, TOKEN),
