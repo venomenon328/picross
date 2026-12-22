@@ -138,3 +138,106 @@ class ModelTests(unittest.TestCase):
         for names in (["x", "x"], ["1"], ["x y"]):
             with self.assertRaisesRegex(ValueError, "variable|expected"):
                 model.version(dict(row, variables=names))
+
+
+class ReconciliationModelTests(unittest.TestCase):
+    def test_whole_plural_and_input_isolation(self):
+        from copy import deepcopy
+        from tools.puzzle_editor import translation_reconciliation as r
+
+        source = model.ui("ui.demo.items", {"one": "{n} Teil {x}", "other": "{n} Teile {x}"},
+                          "Counter", variables=["n", "x"], plural="n")
+        key = source["key"]
+        baseline = model.translation(source, {"one": "{n} part {x}", "other": "{n} parts {x}"},
+                                     "manual", reviewed=True, **EN)
+        local = model.translation(source, {"one": "{x}: {n} part", "other": "{x}: {n} parts"},
+                                  "ai", reviewed=True, **EN)
+        concurrent = model.translation(source, {"one": "{n} item {x}", "other": "{n} items {x}"},
+                                       "manual", reviewed=True, **EN)
+        edits = {key: r.LocalEdit("en", local, baseline, review_intent=True)}
+        before = deepcopy(([source], [concurrent], edits))
+        result = r.reconcile([source], [concurrent], edits, **EN)[key]
+        self.assertEqual(result.status, "conflict")
+        self.assertEqual(result.effective, local)
+        self.assertEqual(result.public, concurrent)
+        self.assertEqual(result.original.baseline, baseline)
+        self.assertFalse(result.eligible)
+        self.assertEqual(([source], [concurrent], edits), before)
+        result.effective["text"]["one"] = "mutated copy"
+        self.assertEqual(([source], [concurrent], edits), before)
+        reordered = dict(local, variables=["x", "n"], text=dict(reversed(list(local["text"].items()))))
+        equal = r.reconcile([source], [reordered], edits, **EN)[key]
+        self.assertEqual(equal.status, "public")
+        self.assertIsNone(equal.remaining)
+        self.assertEqual(equal.effective, reordered)
+        model.encode([equal.effective], **EN)
+
+    def test_metadata_and_explicit_review_decisions(self):
+        from tools.puzzle_editor import translation_reconciliation as r
+
+        source = model.title("help", "Hilfe")
+        key = source["key"]
+        unchecked = model.translation(source, "Help", "manual", **EN)
+        checked = model.translation(source, "Help", "manual", reviewed=True, **EN)
+        illustrated = model.translation(source, "Help", "manual", reviewed=True, illustrated=True, **EN)
+        old_art = dict(checked, image="0" * 64)
+        # A stale snapshot with equal wording cannot roll back current review or artwork.
+        edits = {key: r.LocalEdit("en", old_art, unchecked)}
+        followed = r.reconcile([source], [illustrated], edits, **EN)[key]
+        self.assertEqual(followed.effective, illustrated)
+        self.assertEqual(followed.status, "public")
+        self.assertIsNone(followed.remaining)
+        # An explicit review, even with no wording changes, is local intent.
+        intentional = {key: r.LocalEdit("en", checked, unchecked, review_intent=True)}
+        local = r.reconcile([source], [unchecked], intentional, **EN)[key]
+        self.assertTrue(local.eligible)
+        self.assertEqual(local.effective, checked)
+        agreed = r.reconcile([source], [illustrated], intentional, **EN)[key]
+        self.assertEqual(agreed.effective, illustrated)
+        self.assertIsNone(agreed.remaining)
+        # The public row gained review/artwork while the local user expressly removed review.
+        unreview = {key: r.LocalEdit("en", unchecked, checked, review_intent=True)}
+        conflict = r.reconcile([source], [illustrated], unreview, **EN)[key]
+        self.assertEqual(conflict.status, "conflict")
+        self.assertFalse(conflict.eligible)
+        self.assertEqual(conflict.effective, unchecked)
+        self.assertEqual(conflict.public, illustrated)
+        self.assertIsNone(r.resolve(conflict, "public"))
+        # Unproven v1 metadata differences stay recoverable and unclassified.
+        legacy = r.legacy_edits([unchecked], **EN)
+        unknown = r.reconcile([source], [illustrated], legacy, **EN)[key]
+        self.assertEqual(unknown.status, "unresolved")
+        self.assertEqual(unknown.original.local, unchecked)
+        self.assertFalse(unknown.eligible)
+        kept = r.resolve(unknown, "local")
+        classified = r.reconcile([source], [illustrated], {key: kept}, **EN)[key]
+        self.assertEqual(classified.status, "local")
+        self.assertEqual(classified.effective, unchecked)
+        self.assertFalse(classified.eligible)
+        # With v1 no authorship can be inferred even from metadata-only differences.
+        art_only = r.reconcile([source], [illustrated], r.legacy_edits([checked], **EN), **EN)[key]
+        chosen_art = r.resolve(art_only, "local")
+        self.assertEqual(r.reconcile([source], [illustrated], {key: chosen_art}, **EN)[key].effective,
+                         checked)
+
+    def test_locale_and_whole_value_binding(self):
+        from tools.puzzle_editor import translation_reconciliation as r
+
+        source = model.category("demo", "Beispiel")
+        key = source["key"]
+        en = model.translation(source, "English", "manual", reviewed=True, **EN)
+        ja = model.translation(source, "日本語", "manual", reviewed=True, **JA)
+        change = {key: r.LocalEdit("en", en, None, review_intent=True)}
+        english = r.reconcile([source], [], change, **EN)[key]
+        japanese = r.reconcile([source], [ja], {}, **JA)[key]
+        self.assertEqual((english.effective, english.status, english.eligible), (en, "local", True))
+        self.assertEqual((japanese.effective, japanese.status, japanese.eligible), (ja, "public", False))
+        with self.assertRaisesRegex(ValueError, "invalid local edit"):
+            r.reconcile([source], [ja], change, **JA)
+        # Equal literal text in another source version cannot stand in for that version.
+        older = model.translation(dict(source, text="Alt"), "English", "manual", reviewed=True, **EN)
+        unknown = r.reconcile([source], [en], r.legacy_edits([older], **EN), **EN)[key]
+        self.assertEqual(unknown.status, "unresolved")
+        self.assertTrue(unknown.source_status["stale"])
+        self.assertEqual(unknown.original.local, older)
+        self.assertFalse(unknown.eligible)
