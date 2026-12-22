@@ -635,7 +635,8 @@ static func diagnoses(r: SceneTree) -> void:
 	stock.order.append("pz-"+"unbekannt-".repeat(12))
 	stock.conflicts[second] = 1
 	await inventory_pass(client)
-	for view: Array in [[Vector2i(1280,720),1.25],[Vector2i(1920,1080),1.0]]:
+	# End at the tight size that this process already uses for the later cases.
+	for view: Array in [[Vector2i(1920,1080),1.0],[Vector2i(1280,720),1.25]]:
 		await case_layout(r,view[0],view[1])
 	stock.conflicts.clear()
 	a.definition.reveal.name = name
