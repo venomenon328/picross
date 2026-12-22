@@ -13,7 +13,7 @@ const DE := {
 	"tool.redo": "Zurückgenommenen Strich wiederholen (Strg+Y oder Strg+Umschalt+Z)",
 	"tool.minus": "Raster verkleinern",
 	"tool.plus": "Raster vergrößern",
-	"colour": "{name} wählen (Taste {key}) · aktiviert Füllen",
+	"colour": "{name} ({key})",
 	"colour.black": "Schwarz",
 	"colour.charcoal": "Anthrazit",
 	"colour.dark-grey": "Dunkelgrau",
@@ -240,4 +240,6 @@ func colour_name(rgb: Color) -> String:
 	return resolve(best)
 
 func colour(rgb: Color, key: int) -> String:
-	return resolve("colour", {"name":colour_name(rgb), "key":key})
+	# Some languages store the names in lower case. The caption starts with one.
+	var caption := resolve("colour", {"name":colour_name(rgb), "key":key})
+	return caption.left(1).to_upper() + caption.substr(1)

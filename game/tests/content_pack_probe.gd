@@ -257,7 +257,7 @@ func run() -> void:
 	play.replace("fil-PH", local.bundled("play", "fil-PH"))
 	check(play.resolve("replay.start") == "Replay"
 		and play.resolve("help.reveal_left", {"count":2}) == "Punan ang isang cell · Natitira: 2"
-		and play.colour(Color.RED, 1) == "Piliin ang pula (key 1) · lilipat sa Punan",
+		and play.colour(Color.RED, 1) == "Pula (1)",
 		"PCK Filipino play and hint substitution")
 	settings.replace("fil-PH", local.bundled("settings", "fil-PH"))
 	check(settings.resolve("mode.borderless") == "Borderless window"
@@ -290,7 +290,7 @@ func run() -> void:
 		help_text.replace(locale, local.bundled("help", locale))
 		check(help_text.resolve("basics.tab") == ("Come si gioca" if italian else "Como jogar"), "PCK help " + locale)
 		play.replace(locale, local.bundled("play", locale))
-		check(play.colour(Color.RED, 1).contains("Rosso" if italian else "Vermelho"), "PCK colour " + locale)
+		check(play.colour(Color.RED, 1) == ("Rosso (1)" if italian else "Vermelho (1)"), "PCK colour " + locale)
 	check("uk-UA" in preferences.additional() and selector.LANGUAGES.get("uk-UA", {}).get("name") == "Українська"
 		and selector.LANGUAGES.get("uk-UA", {}).get("flag") == "flag-ua", "PCK selectable Ukrainian endonym and flag")
 	catalog.replace("uk-UA", local.bundled("catalog", "uk-UA"), local.bundled("categories", "uk-UA"), local.bundled("names", "uk-UA"))
@@ -303,7 +303,7 @@ func run() -> void:
 	help_text.replace("uk-UA", local.bundled("help", "uk-UA"))
 	check(help_text.resolve("basics.tab") == "Як грати", "PCK complete Ukrainian help")
 	play.replace("uk-UA", local.bundled("play", "uk-UA"))
-	check(play.colour(Color.RED, 1).contains("Червоний"), "PCK Ukrainian colour name")
+	check(play.colour(Color.RED, 1) == "Червоний (1)", "PCK Ukrainian colour name")
 	var examples = load("res://ui/help_examples.gd")
 	check(examples.all().size() == 16,"PCK complete passive teaching diagrams")
 	var ids: Array[String] = Registry.catalog_ids()

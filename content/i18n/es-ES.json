@@ -3738,9 +3738,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "49074de9dbcc6762973301a97fdad57294841f5ab4beedb91f34e41a1db71477",
-      "source": "c4f18582360a0ab4a79635a3ae4c79525c940d511230b98eaae6c16b827d248c",
-      "text": "Elegir {name} (tecla {key}) · activa el relleno",
+      "review": "97d0d402a891792cf9f602c0f116d059f817be5713cdb4f9753cc6bf8a5a49fe",
+      "source": "f351eb8c503a258ff663d19614e73bb9a7c3cd8f1707e4bb8ecc4a09fceacbfb",
+      "text": "{name} ({key})",
       "variables": [
         "name",
         "key"
