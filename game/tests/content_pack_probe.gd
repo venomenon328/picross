@@ -304,18 +304,32 @@ func run() -> void:
 	check(help_text.resolve("basics.tab") == "Як грати", "PCK complete Ukrainian help")
 	play.replace("uk-UA", local.bundled("play", "uk-UA"))
 	check(play.colour(Color.RED, 1).contains("Червоний"), "PCK Ukrainian colour name")
+	check("pt-PT" in preferences.additional() and selector.LANGUAGES.get("pt-PT", {}).get("name") == "Português (Portugal)"
+		and selector.LANGUAGES.get("pt-PT", {}).get("flag") == "flag-pt", "PCK selectable European Portuguese endonym and flag")
+	catalog.replace("pt-PT", local.bundled("catalog", "pt-PT"), local.bundled("categories", "pt-PT"), local.bundled("names", "pt-PT"))
+	# European Portuguese uses one only for exactly 1, unlike the Brazilian edition.
+	check(catalog.sheet(3) == "Folha 03" and catalog.resolve("filter.matches", {"count":0}) == "0 resultados"
+		and catalog.resolve("filter.matches", {"count":1}) == "1 resultado"
+		and catalog.resolve("filter.matches", {"count":3}) == "3 resultados"
+		and catalog.resolve("nav.settings") == "Abrir as definições", "PCK reviewed European Portuguese catalog and counts")
+	words = selector.resolve("pt-PT", local.bundled("language", "pt-PT"))
+	check(words["language.label"] == "Idioma", "PCK European Portuguese language label")
+	help_text.replace("pt-PT", local.bundled("help", "pt-PT"))
+	check(help_text.resolve("basics.tab") == "Como jogar", "PCK complete European Portuguese help")
+	play.replace("pt-PT", local.bundled("play", "pt-PT"))
+	check(play.colour(Color.RED, 1).contains("Vermelho") and play.resolve("view.grid") == "Grelha", "PCK European Portuguese play words")
 	var examples = load("res://ui/help_examples.gd")
 	check(examples.all().size() == 16,"PCK complete passive teaching diagrams")
 	var ids: Array[String] = Registry.catalog_ids()
 	# Fixed shared KB resources, independent of the growing puzzle catalog.
 	var book_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/manifest.json"))
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	check(icons.size() == 40 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph","flag-dk","flag-it","flag-br","flag-ua"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
+	check(icons.size() == 41 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph","flag-dk","flag-it","flag-br","flag-ua","flag-pt"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
 		and icons.has("help-check") and icons.has("help-reveal"), "PCK active HZ-B/SBR and campaign help icon inventory")
 	check(book_manifest.has("hz_icon_source") and FileAccess.file_exists("res://art/book/HZ-B-284-NOTICE.txt"), "PCK HZ-B provenance")
 	for name: String in icons:
 		var texture: Texture2D = load("res://art/book/"+name+".svg")
-		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56),"flag-dk":Vector2(108,82),"flag-it":Vector2(108,74),"flag-br":Vector2(108,78),"flag-ua":Vector2(108,74)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
+		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56),"flag-dk":Vector2(108,82),"flag-it":Vector2(108,74),"flag-br":Vector2(108,78),"flag-ua":Vector2(108,74),"flag-pt":Vector2(108,74)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
 		var bound: bool = false
 		for entry: Dictionary in book_manifest.files:
 			if entry.file == name+".svg": bound = true
