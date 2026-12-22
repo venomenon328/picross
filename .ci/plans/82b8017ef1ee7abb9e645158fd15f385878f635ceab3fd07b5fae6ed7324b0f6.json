@@ -1,0 +1,24 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1426",
+  "package": "SYNC-DIAG-A",
+  "modules": [
+    "native.catalog.information",
+    "tools.production"
+  ],
+  "purpose": "Keep unresolved account inventory visible per puzzle. The information process runs the account, language and settings path with a synthetic service. tools.production checks extraction and projection of the new account texts.",
+  "omitted": "sync.server: no protocol or service change, its client does not use account_client.gd. native.core: journal and save format unchanged. native.catalog.pages, native.graphics, native.export, tools.editor: no catalog layout, drawing, pack or editor change, residual risk is a purely visual defect outside the two checked sizes. Browser and delivery: no web-specific branch touched, so no claim about real web operation.",
+  "test_changes": [
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Permanent regression for S01 to S06 and the spoiler limit in the existing account path. It fails on the previous client after a confirmed upload of another puzzle."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

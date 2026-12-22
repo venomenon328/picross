@@ -699,6 +699,12 @@ foreign reply and a superseded success, retries failure and checks that a
 duplicate cannot replace the restored session. This uses a deferred adapter.
 The played guest restart and actual IDBFS failure require a visible browser.
 
+The account cases also run inventory passes against a synthetic service for
+[unresolved inventory](../game/SAVE_SYNC.md#unresolved-inventory). They cover
+mixed causes in both orders, a confirmed upload of another puzzle, offline and
+aborted passes, a concurrent conflict, settlement, sign-out, a second account,
+hidden IDs, earned names and the layout at 1280×720/UI125 and 1920×1080/UI100.
+
 Im vorhandenen Informationsprozess prüft sync_account_cases.gd die direkten
 Kontoaktionen, Sitzungswechsel, Codeanzeige und Fokus, Fehler beim lokalen
 Speichern, laufende Aktionen, veraltete Antworten und ungelösten Konfliktstatus.

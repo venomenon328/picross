@@ -32,6 +32,54 @@ class Replies extends Transport:
 		if delayed: await issued
 		return next
 
+## Synthetic account service with a controllable inventory. A record without a
+## local definition is listed only; reading it would count as an extra request.
+class Stock extends Transport:
+	const Protocol = preload("res://model/sync_protocol.gd")
+	const Cases = preload("res://tests/sync_cases.gd")
+	const SPACE := "/v3/spaces/precampaign-v1"
+	var owner_client: Node
+	var order: Array[String] = []
+	var records := {}
+	var conflicts := {}
+	var offline := false
+	var broken := ""
+	var posts := 0
+	var paths: Array[String] = []
+	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":"precampaign-v1",
+		"account_id":ACCOUNT,"device_id":DEVICE,"last_request_seq":0,"last_request_hash":null,
+		"response_status":null,"response_body":null}
+
+	func send(_server: String, path: String, method: int, _raw: String, _session: Dictionary) -> Dictionary:
+		paths.append(path)
+		if offline: return {"status":0,"retry_after":0}
+		if path == "/v1/account": return answer({"account_id":ACCOUNT,"device_id":DEVICE,"username":NAME})
+		if path == SPACE+"/device/checkpoint": return answer(checkpoint.duplicate(true))
+		if path == SPACE+"/puzzles":
+			var items := []
+			for id: String in order:
+				items.append({"puzzle_id":id,"server_revision":records.get(id,{}).get("server_revision",1),"conflict_count":conflicts.get(id,0)})
+			return answer({"progress_space":"precampaign-v1","items":items,"next_cursor":null})
+		if method == HTTPClient.METHOD_POST:
+			posts += 1
+			var request: Dictionary = owner_client.profile.resume_request()
+			var body: Dictionary = JSON.parse_string(request.body)
+			var receipt: Dictionary = Cases.reply(request,"ok",2)
+			var score: Dictionary = body.save.attempt.duplicate(true)
+			score.performance = body.save.performance
+			receipt.merge({"format":"picross-sync/v3","progress_space":"precampaign-v1","achievement":score},true)
+			var record: Dictionary = records[body.save.definition_id]
+			record.merge({"server_revision":2,"save":body.save,"performance":body.save.performance},true)
+			checkpoint.merge({"last_request_seq":request.seq,"last_request_hash":Protocol.request_hash(request),
+				"response_status":200,"response_body":JSON.stringify(receipt)},true)
+			return answer(receipt)
+		var id := path.get_file()
+		if id == broken or not records.has(id): return {"status":500,"retry_after":0,"generation":GENERATION,"body":{}}
+		return answer(records[id].duplicate(true))
+
+	func answer(body: Dictionary) -> Dictionary:
+		return {"status":200,"generation":GENERATION,"body":body}
+
 static func reply(status: int, body: Dictionary = {}) -> Dictionary:
 	return {"status":status,"generation":GENERATION,"body":body}
 
@@ -408,6 +456,223 @@ static func guest_binding(r: SceneTree, guest: RefCounted) -> void:
 	r.check(app.session == bound and guest.flush_confirmed(),"Late duplicate never rebuilds play")
 	guest._adapter = guest._journal
 
+static func filled(item: RefCounted) -> Array:
+	var changes := []
+	for i: int in item.player.cells.size():
+		var value: int = item.definition.solution[i / item.player.width][i % item.player.width]
+		if value > 0 and item.player.cells[i] != value: changes.append({"index":i,"before":item.player.cells[i],"after":value})
+	return changes
+
+## A server version of one puzzle with its first cell filled correctly.
+static func stored(client: Node, item: RefCounted, revision: int) -> Dictionary:
+	var copy = client.Session.new(item.definition)
+	copy.start_attempt("precampaign-v1")
+	copy.player.commit([filled(copy).front()])
+	var save: Dictionary = client.Protocol.progress(client.profile._store.slot_snapshot(copy,copy.view_state),"precampaign-v1")
+	save.definition_revision = revision
+	return {"save":save,"validation":"progress_structure_checked","progress_space":"precampaign-v1","performance":save.performance,
+		"puzzle_id":item.definition.id,"definition_revision":revision,"server_revision":1,"kind":"snapshot",
+		"device_id":DEVICE,"device_name":"Test","updated_at":"2026-01-01T00:00:00Z"}
+
+static func inventory_pass(client: Node) -> void:
+	client.inventory_ready = false
+	await client.send_batch()
+
+static func case_texts(client: Node) -> Array[String]:
+	var result: Array[String] = []
+	for line: Label in client.dialog.find_children("*","Label",true,false):
+		if line.is_visible_in_tree(): result.append(line.text)
+	return result
+
+static func shows(client: Node, part: String) -> bool:
+	return case_texts(client).any(func(text: String) -> bool: return text.contains(part))
+
+static func case_layout(r: SceneTree, size: Vector2i, scale: float) -> void:
+	var app: Control = r.app
+	var client: Node = app.accounts
+	r.surface.size = size
+	app.set_ui_scale(scale)
+	app.show_information("settings")
+	await r.frames()
+	var scroll: Rect2 = app.info_scroll.get_global_rect()
+	var bottom := -INF
+	for line: Label in client.dialog.case_lines.get_children():
+		var box := line.get_global_rect()
+		r.check(box.position.x >= scroll.position.x and box.end.x <= scroll.end.x+1 and box.position.y >= bottom
+			and line.get_minimum_size().y <= box.size.y+1 and line.get_minimum_size().x <= box.size.x+1,
+			"SYNC-DIAG S05 wrapped case stays inside the settings at %s" % size)
+		bottom = box.end.y
+	r.check(client.dialog.ids_button.get_global_rect().position.y >= bottom,"SYNC-DIAG S05 ID switch follows the cases at %s" % size)
+	app.show_album()
+	await r.frames()
+	var status: Rect2 = app.account_status.get_global_rect()
+	r.check(app.account_status.get_minimum_size().y <= status.size.y+1 and Rect2(Vector2.ZERO,size).encloses(status)
+		and status.end.y <= app.album.summary.global_position.y and not status.intersects(app.album.navigation.get_global_rect())
+		and app.album.summary.get_global_rect().end.y <= app.album.notice_area.global_position.y+1,
+		"SYNC-DIAG S05 catalog status never covers the hit count at %s" % size)
+
+static func diagnoses(r: SceneTree) -> void:
+	const FOREIGN := "pz-geheimes-motiv"
+	const CAUSE := "Inkompatible Rasterrevision."
+	const WARNING := "Ungeklärte Rätselstände: %d"
+	const LONG := "Ein ausgesprochen langer Motivname mit Donaudampfschifffahrtsgesellschaftskapitänsmütze"
+	var app: Control = r.app
+	var client: Node = app.accounts
+	var panel: Control = client.dialog
+	var transport = client.transport
+	var stock := Stock.new()
+	stock.owner_client = client
+	client.add_child(stock)
+	client.transport = stock
+	client.set_process(false)
+	client.access.server = "https://sync-diag-%d.invalid" % Time.get_ticks_usec()
+	client.access.directory = client.Profile.ROOT.path_join(client.access.server.sha256_text())
+	var guest_text: String = app.account_status.text
+	app.show_information("settings")
+	r.check(guest_text == "Gast" and not shows(client,"ID"),"SYNC-DIAG S05 guest shows no diagnosis")
+	var identity := session(ACCOUNT)
+	identity.merge({"server":client.access.server,"generation":GENERATION})
+	if not await client.activate(identity,true):
+		r.check(false,"SYNC-DIAG isolated account opens")
+		return
+	var a = app.sessions[0]
+	var b = app.sessions[1]
+	var first: String = a.definition.id
+	var second: String = b.definition.id
+	var local: int = a.definition.revision
+	var sheet: String = app.catalog_text.sheet(app.Registry.ordinal(first))
+	stock.records[first] = stored(client,a,local+7)
+	stock.records[second] = stored(client,b,b.definition.revision)
+	stock.order.assign([first,second])
+	var before: Array = a.player.cells.duplicate()
+	app.show_information("settings")
+	await inventory_pass(client)
+	await r.frames()
+	a = app.sessions[0]
+	b = app.sessions[1]
+	r.check(a.player.cells == before and app.slot_status[0] == "fresh" and b.player.cells == Array(stock.records[second].save.cells) and app.slot_status[1] == "loaded",
+		"SYNC-DIAG S01/S06 only the compatible version is adopted")
+	r.check(stock.paths.size() == 5 and stock.posts == 0,"SYNC-DIAG S01 needs no request beyond the regular pass")
+	r.check(shows(client,CAUSE) and shows(client,"Lokal: Revision %d · Server: Revision %d" % [local,local+7]) and shows(client,sheet),
+		"SYNC-DIAG S01 names the sheet, cause and both revisions")
+
+	# Solve and upload B. This block also runs against older clients.
+	app.show_album()
+	app.select_puzzle(1)
+	b.player.commit(filled(b))
+	b.evaluate()
+	app._on_commit()
+	app.show_album()
+	await r.frames()
+	await client.send_batch()
+	await r.frames()
+	r.check(b.completed and stock.posts == 1 and client.profile.status().entries.is_empty(),"SYNC-DIAG S02 B is solved and its upload confirmed")
+	r.check(app.account_status.visible and app.account_status.text.contains(WARNING % 1) and not app.account_status.text.contains("Synchronisiert"),
+		"SYNC-DIAG S02 catalog warning survives the upload of B")
+	app.show_information("settings")
+	await r.frames()
+	r.check(shows(client,CAUSE) and shows(client,"Server: Revision %d" % (local+7)) and not shows(client,"Synchronisiert"),
+		"SYNC-DIAG S02 the cause of A survives the upload of B")
+	if client.get("unresolved") == null: return
+
+	# Both inventory orders keep both cases, without reading the unknown record.
+	for order: Array in [[FOREIGN,first,second],[second,first,FOREIGN]]:
+		stock.order.assign(order)
+		stock.paths.clear()
+		await inventory_pass(client)
+		r.check(client.unresolved.size() == 2 and client.unresolved[first] == {"reason":"revision","local":local,"server":local+7}
+			and client.unresolved[FOREIGN].reason == "unknown" and not stock.paths.any(func(path: String) -> bool: return path.contains(FOREIGN)),
+			"SYNC-DIAG S03 both causes recorded for "+str(order))
+		r.check(panel.case_rows.size() == 2 and panel.case_rows[0].begins_with(sheet+": ") and panel.case_rows[1] == "Unbekanntes Rätsel: Unbekannte Rätseldefinition.",
+			"SYNC-DIAG D4 known sheets precede unknown puzzles")
+	var rows: Array = panel.case_rows.duplicate()
+	var name: String = a.definition.reveal.name
+	r.check(not shows(client,first) and not shows(client,FOREIGN) and not shows(client,name) and not app.account_status.text.contains(first),
+		"SYNC-DIAG D5 no name or ID before revealing")
+
+	# Transient states precede the warning and never remove a case.
+	stock.offline = true
+	await inventory_pass(client)
+	r.check(app.account_status.text.contains("Offline") and app.account_status.text.ends_with(WARNING % 2) and panel.case_rows == rows,
+		"SYNC-DIAG S03 offline keeps warning and details")
+	stock.offline = false
+	stock.broken = second
+	stock.order.assign([second])
+	await inventory_pass(client)
+	r.check(not client.inventory_ready and panel.case_rows == rows,"SYNC-DIAG S03 an aborted pass settles nothing")
+	stock.broken = ""
+	stock.order.assign([first,second,FOREIGN])
+	stock.conflicts[second] = 1
+	await inventory_pass(client)
+	r.check(app.account_status.text.count("Konflikt") == 1 and app.account_status.text.count(WARNING % 2) == 1 and panel.case_rows == rows,
+		"SYNC-DIAG S03 a conflict elsewhere stands beside the warning once")
+	client.transport_busy = true
+	client.refresh_status()
+	r.check(app.account_status.text.contains("Abgleich läuft") and app.account_status.text.contains(WARNING % 2) and panel.case_rows == rows,
+		"SYNC-DIAG S03 a running transfer keeps the details")
+	client.transport_busy = false
+	stock.conflicts.clear()
+	await inventory_pass(client)
+	app.show_album()
+	await r.frames()
+	r.check(app.account_status.text == NAME+" · "+WARNING % 2,"SYNC-DIAG S03 the warning stands alone back in the catalog")
+
+	# Explicit ID switch, earned names, live language and both target sizes.
+	app.show_information("settings")
+	await r.frames()
+	await press(r,panel.ids_button)
+	r.check(panel.ids_visible and panel.case_rows[0].ends_with("ID: "+first) and panel.case_rows[1].ends_with("ID: "+FOREIGN)
+		and panel.ids_button.text == "Rätsel-IDs ausblenden" and not app.account_status.text.contains(first),
+		"SYNC-DIAG D5 IDs appear only on request and only in the details")
+	var stars: int = a.best_stars
+	a.best_stars = 3
+	a.definition.reveal.name = LONG
+	app.language.choose("en-GB")
+	r.check(panel.case_rows[0].begins_with(LONG+": Incompatible grid version. Local: version ") and panel.case_rows[1].begins_with("Unknown puzzle: ")
+		and panel.ids_button.accessibility_name == "Hide puzzle IDs" and app.account_status.text.ends_with("Puzzles needing review: 2"),
+		"SYNC-DIAG S05 earned name and language refresh in place")
+	app.language.choose("de")
+	stock.order.append("pz-"+"unbekannt-".repeat(12))
+	stock.conflicts[second] = 1
+	await inventory_pass(client)
+	for view: Array in [[Vector2i(1280,720),1.25],[Vector2i(1920,1080),1.0]]:
+		await case_layout(r,view[0],view[1])
+	stock.conflicts.clear()
+	a.definition.reveal.name = name
+	a.best_stars = stars
+	app.show_information("settings")
+	await r.frames()
+	await press(r,panel.ids_button)
+	r.check(not panel.ids_visible and not shows(client,first) and not shows(client,LONG),"SYNC-DIAG D5 IDs can be hidden again")
+
+	# Only a complete pass settles a case, one by one.
+	stock.order.assign([first,second])
+	await inventory_pass(client)
+	r.check(client.unresolved.keys() == [first] and app.account_status.text.contains(WARNING % 1),"SYNC-DIAG S04 only the settled case leaves")
+	stock.records[first] = stored(client,a,local)
+	await inventory_pass(client)
+	await r.frames()
+	r.check(client.unresolved.is_empty() and not panel.cases.visible and app.account_status.text == NAME+" · Synchronisiert"
+		and app.sessions[0].player.cells == Array(stock.records[first].save.cells),"SYNC-DIAG S04 full settlement reports success again")
+
+	# No binding inherits a diagnosis or the visible IDs of another one.
+	stock.order.append(FOREIGN)
+	await inventory_pass(client)
+	panel.toggle_ids()
+	r.check(client.unresolved.size() == 1 and panel.ids_visible,"SYNC-DIAG S04 prepares a case before sign-out")
+	stock.offline = true
+	await client.logout()
+	r.check(client.unresolved.is_empty() and not panel.ids_visible and not panel.cases.visible and app.account_status.text == guest_text,
+		"SYNC-DIAG S04 sign-out leaves no diagnosis with the guest")
+	var other := session("a8170001-0000-4000-8000-000000000009")
+	other.merge({"server":client.access.server,"generation":GENERATION})
+	r.check(await client.activate(other,true) and client.unresolved.is_empty() and not panel.cases.visible and not app.account_status.text.contains("Ungeklärt"),
+		"SYNC-DIAG S04 another account starts without foreign diagnoses")
+	client.bind(null,{})
+	client.set_process(true)
+	client.transport = transport
+	stock.queue_free()
+
 static func run(r: SceneTree) -> void:
 	var app: Control = r.app
 	var client: Node = app.accounts
@@ -718,6 +983,8 @@ static func run(r: SceneTree) -> void:
 	await help_presentation(r)
 	await recovery(r,guest)
 	await guest_binding(r,guest)
+	app.rebind_profile(null)
+	await diagnoses(r)
 	app.rebind_profile(null)
 	client.transport = original_transport
 	client.access = original_access
