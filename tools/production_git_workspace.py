@@ -67,7 +67,9 @@ def store_for(root, repository):
                 pass  # A concurrent bootstrap won; validate its complete store below.
     require(io.read(base, OWNER, 4096) == current.encoded(owner), 'Foreign production workspace')
     db = io.safe(base, 'objects.git')
-    require(gitdir(db) == db and git(db, 'rev-parse', '--is-bare-repository') == 'true'
+    # Git directory and bare state from one read-only rev-parse.
+    location, bare = git(db, 'rev-parse', '--absolute-git-dir', '--is-bare-repository').splitlines()
+    require(io.external(location) == db and bare == 'true'
             and git(db, 'remote', 'get-url', 'origin') == transport.REMOTE, 'Foreign production Git store')
     return base, db
 
@@ -106,8 +108,12 @@ def qualification(root, job, *, verify_parent=False):
                 if record.get('qualification') or verify_parent:
                     require(record['format'] in current.PUBLISHED_FORMATS, 'Expected published PW parent')
                     origin = current.work_assets.work_refs.asset_role(record['work_release'])
-                    require(transport.remote_head(root, 'refs/heads/content/pw/' + job) == head and
-                            transport.remote_head(root, 'refs/tags/work-prod-' + job, **({'asset_origin': origin} if origin else {})) == record['work_release']['anchor'],
+                    tag_ref = 'refs/tags/work-prod-' + job
+                    work, tag = transport.remote_heads(root, 'refs/heads/content/pw/' + job, tag_ref)
+                    if origin:
+                        # An external work tag lives in the asset repository.
+                        tag = transport.remote_head(root, tag_ref, asset_origin=origin)
+                    require(work == head and tag == record['work_release']['anchor'],
                             'Published qualification source changed')
                     require(record['puzzle_id'] == job, 'Different qualification subject')
                     if origin:
@@ -316,16 +322,6 @@ def inbox_job_leaf(base, db, job, parent):
     return min(candidates)[1] if candidates else canonical.name
 
 
-def main_and_work(db, work_ref):
-    main = 'refs/heads/main'
-    found = {}
-    for row in transport.remote_refs(db, work_ref, main).decode().splitlines():
-        oid, name = row.split('\t')
-        require(name in (main, work_ref) and name not in found, 'Ambiguous remote binding')
-        found[name] = check_commit(oid)
-    return found.get(main), found.get(work_ref)
-
-
 CLOSURE_ANCHOR = 'refs/pw-closure/verified'
 
 
@@ -411,17 +407,17 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         recovering = False
 
         def check_refs():
+            # One advertisement for all refs of this control point.
             work_ref = 'refs/heads/content/pw/' + job
-            if installed_final:
-                observed_main, observed_work = main_and_work(db, work_ref)
-            else:
-                observed_main = transport.remote_head(db, 'refs/heads/main')
-                observed_work = transport.remote_head(db, work_ref)
+            refs = ['refs/heads/main', work_ref]
+            if integration:
+                git(db, 'check-ref-format', 'refs/heads/' + integration)
+                refs.append('refs/heads/' + integration)
+            observed_main, observed_work, *observed_integration = transport.remote_heads(db, *refs)
             require(observed_work == expected,
                     'Main or work ref changed; refresh pinned commits')
             if integration:
-                git(db, 'check-ref-format', 'refs/heads/' + integration)
-                require(transport.remote_head(db, 'refs/heads/' + integration) == integration_head,
+                require(observed_integration[0] == integration_head,
                         'Integration ref changed; bind its actual head')
             if remote_basis is not None and not recovering:
                 remote_basis(main, observed_main)

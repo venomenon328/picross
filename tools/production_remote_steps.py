@@ -361,8 +361,13 @@ def verify_delivery(product, job, parent, commit, expected, *, repository):
     """Compare every committed change with the selected registration transaction."""
     changes = plans.changed_metadata(parent, commit, root=product)
     require(set(changes) == set(expected), 'Committed product paths differ from registration')
+    # One local batch for the committed delivery and the plan's base reads; any
+    # other object is read individually as before.
+    batch = publish_git.blob_batch(product, [*(commit + ':' + name for name in expected),
+                                             commit + ':' + categories.PATH, parent + ':' + plans.RUNTIME])
     def read(name, *, old=False, raw=False):
-        data = publish_git.git(product, 'show', (parent if old else commit) + ':' + name)
+        spec = (parent if old else commit) + ':' + name
+        data = batch[spec] if spec in batch else publish_git.git(product, 'show', spec)
         return data if raw else io.json_bytes(data, current.LIMIT * 8)
     for name, checksum in expected.items():
         require(io.checksum(read(name, raw=True)) == checksum, 'Committed delivery bytes differ: ' + name)

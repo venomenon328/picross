@@ -305,8 +305,19 @@ class Writer:
     def _advance(self, op, save, db, token):
         req, auth, scope = op['request'], op['auth'], op['execution']['scope']
         job = req['job']
-        main = git.remote_head(db, 'refs/heads/main')
+        work_ref, product_ref = 'refs/heads/content/pw/' + job, 'refs/heads/' + prs.product_branch(job)
+        # One start observation of main, work and product. It is reused only until the
+        # first saved transition; writes and later gates read again.
+        main, *start = git.remote_heads(db, 'refs/heads/main', work_ref, product_ref)
         require(main, 'Main konnte nicht gelesen werden.')
+        persist = save
+
+        def save():
+            start.clear()
+            persist()
+
+        def pair():
+            return tuple(start) if start else git.remote_heads(db, work_ref, product_ref)
         def check_basis():
             check_main(db, main)
         if op['origin']:
@@ -318,8 +329,7 @@ class Writer:
             replacement = op.get('replacement')
             if op.get('category_amendment') and not replacement:
                 require(resume_category(op) is not None, 'Ungebundene Kategorieergänzung.')
-                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
-                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                work, product = pair()
                 if work == req['expected'] and product is None and prs.lookup(job) is None:
                     raw = pw.pinned_record(work, job)
                     require(io.checksum(raw) == req['record_sha256'], 'Quellrecord der Schlussentscheidung verändert.')
@@ -343,8 +353,7 @@ class Writer:
                 require(replacement['request']['expected'] == req['expected'] and
                         replacement['request']['record_sha256'] == req['record_sha256'],
                         'Arbeitsgeneration für neuen Schlussauftrag verändert.')
-                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
-                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                work, product = pair()
                 if op['origin'] and work and work != req['expected'] and product:
                     # If the original atomic publication won the race, only its exact
                     # confirmed pair may proceed. Never install a replacement over it.
@@ -365,8 +374,7 @@ class Writer:
                 with preparation.writer(self.root, req):
                     preparation.rebind(self.root, req, main)
                 check_basis()
-                require(git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected'] and
-                        git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) is None and
+                require(git.remote_heads(db, work_ref, product_ref) == (req['expected'], None) and
                         prs.lookup(job) is None, 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
                 history = {k: op[k] for k in ('events', 'diagnoses', 'automatic') if k in op}
                 replacement['request'].update(main=main, tools=main)
@@ -376,8 +384,7 @@ class Writer:
                 save()
                 return
             if main != req['main']:
-                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
-                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                work, product = pair()
                 if work == req['expected'] and product is None:
                     require(prs.lookup(job) is None, 'Produkt-PR bereits belegt.')
                     before = preparation.predecessor(req)
@@ -389,7 +396,7 @@ class Writer:
                     save()
                     return
             if op['origin'] is None:
-                require(main == req['main'] and git.remote_head(db, 'refs/heads/content/pw/' + job) == req['expected']
+                require(main == req['main'] and pair()[0] == req['expected']
                         and io.checksum(pw.pinned_record(req['expected'], job)) == req['record_sha256'],
                         'Arbeitsstand oder Main vor Ausführung verändert. Quellen aktualisieren.')
                 raw = pw.pinned_record(req['expected'], job)
@@ -410,8 +417,7 @@ class Writer:
                 git.git(db, 'update-ref', '--no-deref', 'refs/pw-final/' + job, op['product'])
             else:
                 # A confirmed atomic publication may have lost its response before Main advanced.
-                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
-                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                work, product = git.remote_heads(db, work_ref, product_ref)
                 require(work and product and remote.owner(work, parent=req['expected']) == reader.digest(req)
                         and remote.owner(product, parent=req['main']) == reader.digest(req),
                         'Ursprüngliche Publikation am alten Main nicht bestätigt.')
@@ -482,8 +488,7 @@ class Writer:
         if op['recovery'] or main != op['base']:
             change = op['recovery']
             if change and change['main'] != main:
-                work = git.remote_head(db, 'refs/heads/content/pw/' + job)
-                product = git.remote_head(db, 'refs/heads/' + prs.product_branch(job))
+                work, product = git.remote_heads(db, work_ref, product_ref)
                 if (work, product) != (op['work'], op['product']):
                     # A lost publication response can leave the prior pair on the remote.
                     # Its immutable originals must prove the pair before it becomes a predecessor.
@@ -508,9 +513,7 @@ class Writer:
             op.update(base=change['main'], product=result['head'], work=result['work'], ci=None, recovery=None)
             save()
             return
-        require(git.remote_head(db, 'refs/heads/content/pw/' + job) == op['work'] and
-                git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) == op['product'],
-                'Gebundene Arbeits- oder Produktgeneration verändert.')
+        require(pair() == (op['work'], op['product']), 'Gebundene Arbeits- oder Produktgeneration verändert.')
         if not pr:
             require(op['pr'] is None, 'Gebundener Produkt-PR fehlt.')
             binding = pw.bound_record(pw.pinned_record(op['work'], job), job)['work_release']
@@ -568,8 +571,7 @@ class Writer:
             raise reader.CIChanged('Changed CI run or attempt; refresh the original reads')
         require(final_pr.merge_rules(bound, fresh, ci) == rules,
                 'PR, Schutzregeln oder CI seit dem Lieferbericht verändert.')
-        require(git.remote_head(db, 'refs/heads/content/pw/' + job) == op['work'] and
-                git.remote_head(db, 'refs/heads/' + prs.product_branch(job)) == op['product'],
+        require(git.remote_heads(db, work_ref, product_ref) == (op['work'], op['product']),
                 'Gebundene Arbeits- oder Produktgeneration verändert.')
         verify_generation(db, job, cache)
         check_basis()

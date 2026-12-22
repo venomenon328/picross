@@ -273,7 +273,10 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
         from .production_remote_inspect import bound
         bound(root, req, execution=execution)
         return {'request': digest(req), 'work_head': expected, 'main': basis, 'operation': op}
-    observed_main = git.remote_head(root, 'refs/heads/main')
+    # Main, work, work tag, product and job lease of this preflight from one advertisement.
+    product_ref, lock_ref = 'refs/heads/' + prs.product_branch(job), 'refs/heads/' + pw.job_branch(job)
+    refs = pw.observed_refs(root, job, product_ref, lock_ref)
+    observed_main = refs['refs/heads/main']
     if execution:
         execution.preparation_basis(basis, observed_main)
     else:
@@ -284,7 +287,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
         execution.preparation_basis(basis, rest_main)
 
     observed = pw.observe(root, operation, job, expected, pw.REPO, auth, result_delivery='delivery' in req,
-                          publication_snapshot=publication_snapshot,
+                          publication_snapshot=publication_snapshot, refs=refs,
                           **({'check_main': check_main} if execution else {}))
     if execution:
         execution.preparation_basis(basis, observed['main'])
@@ -297,8 +300,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
             'Expected the bound test-only fixture')
     work = observed['work_head']
     request_id = digest(req)
-    product = git.remote_head(root, 'refs/heads/' + prs.product_branch(job))
-    lock = git.remote_head(root, 'refs/heads/' + pw.job_branch(job))
+    product, lock = refs[product_ref], refs[lock_ref]
     ci = workflow(prs.WORKFLOW) if op not in ('step3', 'step4') else None
     worker = workflow(WORKFLOW)
     if op in ('step3', 'step4', 'step5') and work != expected:
@@ -703,10 +705,12 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             if execution:
                 execution.check()
             parent = verified_parent(req, product, execution)
-            require(git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product and
+            observed_product, observed_main = git.remote_heads(root, 'refs/heads/' + prs.product_branch(job),
+                                                               'refs/heads/main')
+            require(observed_product == product and
                     owner(product, parent=parent) == req_id, 'Product publication not confirmed on bound basis')
             if execution is None:
-                pw.require_basis(git.remote_head(root, 'refs/heads/main'), parent, 'Main changed after publication')
+                pw.require_basis(observed_main, parent, 'Main changed after publication')
             if execution and replay_step5 and intent is None:
                 result.update(main=execution.basis, execution_binding=execution.record('publication-readback'))
             if execution and parent != execution.basis:

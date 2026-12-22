@@ -224,8 +224,9 @@ class Publication:
             heads.add(self.target)
             drafts.add(io.checksum(self.source.read(self.target, self.name, current.LIMIT)))
             indices.add(io.checksum(self.source.read(self.target, current.INDEX, 8 * current.LIMIT)))
-        require(ws.git(self.root, 'rev-parse', 'HEAD') in heads and ws.git(self.root, 'write-tree') in
-                {ws.git(self.root, 'rev-parse', h + '^{tree}') for h in heads}, 'Foreign local HEAD or staged files')
+        # HEAD and the trees of the allowed heads from one read-only rev-parse.
+        head, *trees = ws.git(self.root, 'rev-parse', 'HEAD', *(h + '^{tree}' for h in sorted(heads))).splitlines()
+        require(head in heads and ws.git(self.root, 'write-tree') in trees, 'Foreign local HEAD or staged files')
         require(io.file_hash(self.root, self.name, current.LIMIT) in drafts and
                 io.file_hash(self.root, current.INDEX, 8 * current.LIMIT) in indices,
                 'Foreign local record or index during publication')
