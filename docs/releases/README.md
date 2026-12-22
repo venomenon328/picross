@@ -30,12 +30,12 @@ Read the single JSON block as UTF-8. Keys are closed. Product keys select the fi
     },
     "PW": {
       "retrospective": {"first": "0.2.0", "last": "0.6.1", "count": 15},
-      "target": null,
+      "target": {"version": "0.7.2", "state": "planned", "issue": 1423},
       "current": {"version": "0.7.0", "build": "0.1.93", "source": "a7817e1fa6e47a69979d43272d30633524f5da3f", "release": "https://github.com/venomenon328/picross-pw/releases/tag/pw-v0.1.93"}
     },
     "PE": {
       "retrospective": {"first": "0.3.0", "last": "0.6.2", "count": 10},
-      "target": null,
+      "target": {"version": "0.7.2", "state": "planned", "issue": 1423},
       "current": {"version": "0.7.0", "build": "0.2.67", "source": "a7817e1fa6e47a69979d43272d30633524f5da3f", "release": "https://github.com/venomenon328/picross-pe/releases/tag/pe-v0.2.67"}
     }
   }
@@ -112,7 +112,7 @@ The label is `MAJOR.MINOR.PATCH.C`. The fourth field is numerically the third fi
 
 | Case | Product | Build | Label |
 | --- | --- | --- | --- |
-| Current builds under the released milestones (PE and PW 0.7.0 per [#1227](https://github.com/venomenon328/picross/issues/1227), register entry in #1272) | PE 0.7.0 · PW 0.7.0 · PG 0.6.0 | 0.7.80 · 0.7.114 · 0.6.135 | `0.7.0.80` · `0.7.0.114` · `0.6.0.135` until a later version is designated |
+| Current builds under the designated milestones (register `current`: PE and PW 0.7.0 per [#1227](https://github.com/venomenon328/picross/issues/1227), PG 0.6.0) | PE 0.7.0 · PW 0.7.0 · PG 0.6.0 | 0.7.80 · 0.7.114 · 0.6.135 | `0.7.0.80` · `0.7.0.114` · `0.6.0.135` until a later version is designated |
 | Ordinary next build of a confirmed product | PE 0.7.0 | 0.7.81, only if actually published | `0.7.0.81` |
 | Hypothetical patch, minor, major | PE 0.7.1 · 0.8.0 · 1.0.0 | 0.7.82 · 0.7.83 · 0.7.84 | `0.7.1.82` · `0.8.0.83` · `1.0.0.84`, each only after an explicit product decision and a verified assigned build. This is no commitment. |
 | Same fingerprint or identical retry | unchanged | no new build | unchanged label |
@@ -138,7 +138,7 @@ The owner [decided](https://github.com/venomenon328/picross/issues/1423#issuecom
 | Product | Target | Cuts and the delivered state each one ended with |
 | --- | --- | --- |
 | PG | 0.6.2 (register target) | 0.6.1 stock revision, ended at build 0.6.134 · 0.6.2 languages, solution replay and collection, ended at build 0.6.135 |
-| PE | 0.7.2 | 0.7.1 language management, ended at build 0.7.76 · 0.7.2 palette editing, ended at build 0.7.78 |
-| PW | 0.7.2 | 0.7.1 fixes after the atelier start, ended at build 0.7.104 · 0.7.2 rasters and palettes, ended at build 0.7.113 |
+| PE | 0.7.2 (register target) | 0.7.1 language management, ended at build 0.7.76 · 0.7.2 palette editing, ended at build 0.7.78 |
+| PW | 0.7.2 (register target) | 0.7.1 fixes after the atelier start, ended at build 0.7.104 · 0.7.2 rasters and palettes, ended at build 0.7.113 |
 
-The register keeps the PE and PW target 0.7.0 from [#1227](https://github.com/venomenon328/picross/issues/1227) until [#1272](https://github.com/venomenon328/picross/pull/1272) records the 0.7.0 milestone. Entering 0.7.2 as their target afterwards is a separate small documentation step.
+All three targets are entered in the register as `planned` with issue 1423. For PE and PW, `current` stays the 0.7.0 milestone from [#1227](https://github.com/venomenon328/picross/issues/1227) with builds 0.2.67 and 0.1.93, recorded in [#1272](https://github.com/venomenon328/picross/pull/1272).

@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1423",
+  "package": "VERSION-4-B",
+  "modules": [],
+  "purpose": "Enter the decided PE and PW target 0.7.2 in the product version register and update the planner snapshot data only.",
+  "omitted": "Normative Markdown and the data literal of an offline HTML only. No game, publisher, installer, tool or CI logic changes. Register and snapshot are checked once by comparison and offline browser view.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
