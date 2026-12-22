@@ -124,7 +124,8 @@ Status und X werden nicht eigenständig gespeichert. Keine zusätzliche
 Lösungsprüfung, Fehlerhilfe, automatische Zellmarkierung oder Abschlussbedingung.
 
 Der P1-Sitzungsschalter zeigt bei Aus normale Zahlen ohne Abschwächung/X, bei
-An den aktuell abgeleiteten Stand. Zellvorschau und Animationen sind unabhängig
+An den aktuell abgeleiteten Stand. Die [Einstellungsvorschau](CLUE_TYPOGRAPHY.md#einstellungsvorschau-1432)
+zeigt unabhängig davon immer alle drei Zustände. Zellvorschau und Animationen sind unabhängig
 und folgen [UI_DRAWING_STYLE](UI_DRAWING_STYLE.md).
 
 ## Prüfung und Abnahme

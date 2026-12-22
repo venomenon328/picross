@@ -151,6 +151,27 @@ Pro Schrift und Variante reserviert sie das Maximum über beide C1-Zweige.
 Zoomwunsch, bestätigte semantische Hinweisanker, History, Farbwahl und
 Rätselfortschritt bleiben beim Wechsel erhalten.
 
+## Einstellungsvorschau (#1432)
+
+Zwei Zeilen zeigen je eine dunkle einstellige und eine sehr helle zweistellige
+Zahl in den drei Zuständen offen, erfüllt und abgeschlossen. Zahl und Farbe
+bleiben je Dreiergruppe gleich. Gezeichnet wird ausschließlich über den
+gemeinsamen Zeichenpfad mit gewählter Schrift, C1-Kontur, Abschwächung und X.
+Die Beispiele sind unabhängig vom Schalter für erfüllte Hinweise und enthalten
+keine Rätseldaten.
+
+Die erste Zeile behält Grad 12 × UI. Die zweite übernimmt beim Einstieg aus
+einem gültigen Rätsel den Schriftgrad seiner aktuellen Zellgröße, wenn die
+vollständige Reihe in die Breite und in den Platz der Beispielgröße 22 × UI
+samt ihrem unteren Abstand von 5 × UI passt. Sonst und beim Einstieg aus dem
+Katalog gilt die Beispielgröße. Ihr Platz bleibt immer reserviert, damit kein
+Schriftgrad die folgenden Einstellungen verschiebt.
+
+Schrift, Kontur und UI-Skalierung wirken sofort. Gemessen wird nur bei einer
+solchen Änderung, beim Öffnen und bei neuer Breite. Das verdeckte Brett wird
+dafür nicht neu eingepasst. Ändert eine andere UI-Skalierung bei der Rückkehr
+auch die Zellgröße, zeigt erst das nächste Öffnen den neuen Grad.
+
 ## HF · vollständiges Hinweis-Overlay (#149)
 
 Die nichtmodale Ergänzung zeigt ausschließlich bei echtem Überlauf die ganze Folge.

@@ -592,9 +592,9 @@ func set_ui_scale(value: float) -> void:
 	theme.set_constant("line_spacing", "Label", roundi(3 * value))
 	_scale_labels(self)
 	help_panel.set_ui_scale(value)
-	clue_font_preview.configure(value)
 	if display_settings != null: display_settings.layout_card()
 	board.ui_scale = value
+	_refresh_clue_preview()
 	ui_scale_choice.select(1 if ui_scale == 1.25 else 0)
 	_layout_book()
 	board.queue_redraw()
@@ -1576,7 +1576,6 @@ func _build_information() -> void:
 	clue_contour_choice.item_selected.connect(set_clue_contour)
 	puzzle_group.add_child(_settings_field("", clue_contour_choice))
 	clue_font_preview = ClueFontPreview.new()
-	clue_font_preview.configure(ui_scale)
 	puzzle_group.add_child(clue_font_preview)
 	clue_font_feedback = label("", 16)
 	clue_font_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1704,6 +1703,14 @@ func _layout_settings(width: float) -> void:
 		if is_instance_valid(field): field.set_columns(ceilf(label_width),ui_scale)
 	for child: Node in settings_panel.get_children():
 		if child is SettingsGroup: child.set_scale_value(ui_scale)
+	_refresh_clue_preview()
+
+## The settings entry decides whether an active puzzle supplies the second size.
+func _refresh_clue_preview() -> void:
+	var grade: int = 0
+	if information_origin != "album" and session != null and board is FullViewBoard and board.session == session:
+		grade = board.current_cell_grade()
+	clue_font_preview.configure(ui_scale, grade)
 
 func _text_button(caption: String, action: Callable) -> BookButton:
 	var item: BookButton = BookButton.new()
@@ -1787,10 +1794,10 @@ func _apply_clue_appearance() -> void:
 		_cancel_interaction()
 		ClueTypography.active_face = clue_font_preference.selection
 		ClueTypography.active_contour = clue_font_preference.contour
-		clue_font_preview.configure(ui_scale)
 		help_panel.remember_reading()
 		help_panel.set_ui_scale(ui_scale)
 		board.refresh_clue_appearance()
+		_refresh_clue_preview()
 	_save_clue_typeface()
 
 func _save_clue_typeface() -> void:
