@@ -1,4 +1,5 @@
 """Local authority, exact delivery and resumable PR boundaries."""
+from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 import threading
@@ -20,6 +21,14 @@ def operation(scope, job_id=JOB):
     job.update(format=fw.current.findings.PUBLISHED, work_release={'id': 42, 'anchor': MAIN},
                state='background_review', qualification={'facts': {}}, test_only=False)
     return fw.decision(job_id, job, MAIN, WORK, '1' * 64, 'none', scope, 'gh', {})
+
+
+@contextmanager
+def live_refs(read):
+    """Mock single and bundled remote ref reads with the same ref function."""
+    with (patch.object(fw.git, 'remote_head', side_effect=read) as single,
+          patch.object(fw.git, 'remote_heads', side_effect=lambda root, *refs, **_: tuple(read(root, ref) for ref in refs))):
+        yield single
 
 
 class FinalTests(unittest.TestCase):
@@ -124,7 +133,7 @@ class FinalTests(unittest.TestCase):
     def test_final_ci_boundary_main_change_stop_and_inflight_merge(self):
         from tools.production_workspace.server import Service
         for draft in (True, False):
-            for change in (('main', 'stop') if draft else ('main', 'stop', 'drain')):
+            for change in (('main', 'stop', 'product') if draft else ('main', 'stop', 'drain', 'product')):
                 with self.subTest(draft=draft, change=change), tempfile.TemporaryDirectory() as tmp:
                     service = Service(Mock(state=Path(tmp)))
                     op = operation('integrate')
@@ -132,7 +141,7 @@ class FinalTests(unittest.TestCase):
                     authority = deepcopy(op['execution'])
                     fw.current._atomic(Path(tmp), final.STATE, fw.current.encoded({JOB: op}))
                     controller = service.final = final.Final(service)
-                    base = [MAIN]
+                    base, product = [MAIN], [PRODUCT]
                     repo = dict(full_name=fw.pw.REPO, id=fw.reader.REPOSITORIES[fw.pw.REPO])
                     pr = dict(number=7, node_id='P', state='open', draft=draft, merged=False,
                               mergeable=True, mergeable_state='clean',
@@ -152,6 +161,9 @@ class FinalTests(unittest.TestCase):
                             service.begin_stop()
                         elif change == 'main':
                             base[0] = 'e'*40
+                        elif change == 'product':
+                            # After the start observation; only the fresh merge gate can see it.
+                            product[0] = 'e'*40
                     def rules(*args):
                         if rules_spy.call_count == 2:
                             boundary()
@@ -161,9 +173,9 @@ class FinalTests(unittest.TestCase):
                             boundary()
                         return dict(status='checks-passed', attempt=1)
                     def head(db, ref):
-                        return base[0] if ref.endswith('/main') else WORK if '/pw/' in ref else PRODUCT
+                        return base[0] if ref.endswith('/main') else WORK if '/pw/' in ref else product[0]
                     controller.writer.advance = lambda op, save: controller.writer._advance(op, save, Path(tmp), None)
-                    with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.git, 'git'),
+                    with (live_refs(head), patch.object(fw.git, 'git'),
                           patch.object(fw.ws, 'git') as ancestry, patch.object(fw.prs, 'lookup', return_value=pr),
                           patch.object(fw.pw, 'api', side_effect=api), patch.object(fw.remote, 'workflow'),
                           patch.object(fw.prs, 'ci_status', side_effect=ci), patch.object(fw, 'delivery_note'),
@@ -171,6 +183,10 @@ class FinalTests(unittest.TestCase):
                           patch.object(fw.final_pr, 'merge_rules', side_effect=rules) as rules_spy):
                         controller.advance(JOB)
                         ready.assert_not_called()
+                        if change == 'product':
+                            self.assertTrue(all(method == 'GET' for _, method in api_calls))
+                            self.assertIn('Produktref verändert', controller.view[0]['diagnosis']['cause'])
+                            continue
                         self.assertEqual(final.Final(service).running, {JOB})
                         self.assertEqual(controller.orders[JOB]['execution'], authority)
                         if change == 'drain':
@@ -373,8 +389,8 @@ class FinalTests(unittest.TestCase):
             fw.current._atomic(root, final.STATE, fw.current.encoded({JOB: op}))
             ctrl = controller()
             with (patch.object(final.Final, 'start_worker'), patch.object(fw.pw, 'api', side_effect=api),
-                  patch.object(fw.git, 'remote_head', side_effect=lambda _, ref: MAIN if ref.endswith('/main') else
-                               WORK if '/pw/' in ref else PRODUCT), patch.object(fw.prs, 'lookup', return_value=pr),
+                  live_refs(lambda _, ref: MAIN if ref.endswith('/main') else
+                            WORK if '/pw/' in ref else PRODUCT), patch.object(fw.prs, 'lookup', return_value=pr),
                   patch.object(fw.remote, 'workflow', return_value=19), patch.object(fw, 'delivery_note'),
                   patch.object(fw, 'verify_generation'), patch.object(fw.final_pr, 'receipt') as receipt, patch.object(fw.final_pr, 'merge_rules', return_value={}) as rules,
                   patch.object(fw.github_rest, 'ready_for_review', side_effect=ready)):
@@ -488,7 +504,7 @@ class FinalTests(unittest.TestCase):
                   patch.object(fw.pw, 'api', return_value=dict(full_name=fw.pw.REPO,
                                id=1381196633, permissions={'push': True})),
                   patch.object(fw.ws, 'store_for', return_value=(root, root)),
-                  patch.object(fw.git, 'remote_head', side_effect=[MAIN, WORK]),
+                  patch.object(fw.git, 'remote_heads', return_value=(MAIN, WORK, None)),
                   patch.object(fw.pw, 'remote_record', return_value=fw.current.encoded(record)),
                   patch.object(fw, 'compatible'), patch.object(fw, 'original') as mutation,
                   patch.object(fw.pw, 'check_asset_access') as access):
@@ -549,7 +565,7 @@ class FinalTests(unittest.TestCase):
                 evidence = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(req, op['execution']))
                 def head(_, ref):
                     return MAIN if ref.endswith('main') else WORK if '/pw/' in ref else PRODUCT if occupied else None
-                with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.pw, 'api', return_value=evidence),
+                with (live_refs(head), patch.object(fw.pw, 'api', return_value=evidence),
                       patch.object(prep, 'predecessor'), patch.object(fw, 'compatible'),
                       patch.object(fw.prs, 'lookup', return_value=None), patch.object(prep, 'writer'),
                       patch.object(prep, 'rebind') as rebind):
@@ -580,7 +596,7 @@ class FinalTests(unittest.TestCase):
             successor = 'e'*40
             def head(_, ref):
                 return MAIN if ref.endswith('main') else successor if '/pw/' in ref else PRODUCT
-            with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.pw, 'api', return_value=evidence),
+            with (live_refs(head), patch.object(fw.pw, 'api', return_value=evidence),
                   patch.object(fw.remote, 'owner', return_value=fw.reader.digest(req)),
                   patch.object(fw.pw, 'remote_record'),
                   patch.object(fw.pw, 'bound_record', return_value=dict(state='registered', integration={'commit': PRODUCT})),
@@ -642,7 +658,7 @@ class FinalTests(unittest.TestCase):
                 def ref(_, name):
                     return main if name.endswith('/main') else work if '/pw/' in name else product
                 with (patch.object(fw.git, 'git', side_effect=[WORK.encode(), MAIN.encode()]) as command,
-                      patch.object(fw.git, 'check_range'), patch.object(fw.git, 'remote_head', side_effect=ref),
+                      patch.object(fw.git, 'check_range'), live_refs(ref),
                       self.assertRaises(exception)):
                     fw.git.publish_completion(Path('.'), JOB, successor, WORK, ORIGIN, MAIN, previous_product=PRODUCT)
                 self.assertEqual(command.call_count, 2)  # No push on any mismatch.
@@ -664,6 +680,7 @@ class FinalTests(unittest.TestCase):
 
     def test_substituted_committed_bytes_block_before_completion(self):
         with patch('tools.ci_production_plan.changed_metadata', return_value={'game/file': ('000000','100644','A')}), \
+             patch.object(fw.git, 'blob_batch', return_value={PRODUCT + ':game/file': b'other'}), \
              patch.object(fw.git, 'git', return_value=b'other'):
             with self.assertRaisesRegex(ValueError, 'bytes differ'):
                 steps.verify_delivery(Path('.'), JOB, MAIN, PRODUCT, {'game/file': fw.io.checksum(b'approved')},
@@ -691,8 +708,8 @@ class FinalTests(unittest.TestCase):
                     self.assertFalse(args, 'Unexpected remote mutation')
                     return origin if path == 'git/commits/'+ORIGIN else deepcopy(pr)
                 with patch.object(fw.pw, 'api', side_effect=read), patch.object(fw.prs, 'lookup', return_value=pr), \
-                     patch.object(fw.git, 'remote_head', side_effect=lambda _, ref: MAIN if ref.endswith('main')
-                                  else PRODUCT if 'integrate-' in ref else WORK), \
+                     live_refs(lambda _, ref: MAIN if ref.endswith('main')
+                               else PRODUCT if 'integrate-' in ref else WORK), \
                      patch.object(fw, 'delivery_note', return_value='Lieferung'), \
                      patch.object(fw.final_pr, 'receipt'), patch.object(fw.remote, 'workflow', return_value=17), \
                      patch.object(fw.prs, 'ci_status', return_value={'status':'checks-incomplete'}):
@@ -726,7 +743,7 @@ class FinalTests(unittest.TestCase):
                     if '/pw/' in ref:
                         return WORK
                     return PRODUCT if competing else None
-                with (patch.object(fw.git, 'remote_head', side_effect=head), patch.object(fw.pw, 'api', return_value=origin),
+                with (live_refs(head), patch.object(fw.pw, 'api', return_value=origin),
                       patch.object(prep, 'predecessor'), patch.object(fw, 'compatible'), patch.object(fw.git, 'git'),
                       patch.object(fw.ws, 'git'), patch.object(fw.prs, 'lookup', return_value=None),
                       patch.object(prep, 'writer'), patch.object(prep, 'rebind') as rebind, patch.object(fw.remote, 'owner', return_value='foreign')):
@@ -927,7 +944,7 @@ class FinalTests(unittest.TestCase):
             self.assertEqual(row['step'], 'retire')
             self.assertIn('Integriert',row['label'])
             origin = dict(sha=ORIGIN, parents=[dict(sha=MAIN)], message=fw.origin_message(op['request'], op['execution']))
-            with patch.object(fw.git, 'remote_head', return_value=MAIN), patch.object(fw.pw, 'api', return_value=origin), \
+            with live_refs(lambda _, ref: MAIN), patch.object(fw.pw, 'api', return_value=origin), \
                  patch.object(fw.pw, 'observe', return_value=dict(work_head=None, tag_anchor=None, release_id=None)), \
                  patch.object(fw.final_pr, 'receipt') as receipt, patch.object(fw.remote, 'retire', side_effect=[OSError('offline'), 'closed']) as retire:
                 with self.assertRaises(OSError):

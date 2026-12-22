@@ -1,0 +1,31 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1149",
+  "package": "PW-FINAL-PERF-B",
+  "modules": [
+    "tools.pw.publication",
+    "tools.pw.workspace",
+    "tools.pw.remote",
+    "tools.ci"
+  ],
+  "purpose": "Exercise bundled exact remote ref observation against single reads, fresh observations before every write gate with ref changes between control point and gate, unchanged lost-response and lease readbacks, batched read-only local Git queries and the regenerated CMD launcher. Compare 3+3 warm synthetic runs with and without a simulated 300 ms remote delay separately in the PR.",
+  "omitted": "No adapter, catalog, installer, game, browser or deployment contract changes. No ref cache across writer steps or processes, no GitHub API substitute for ref reads and no network SLA. No interactive or installed speed claim; the 30 s target stays to be confirmed on an authorized live integration.",
+  "test_changes": [
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Compare the bundled reader with single reads for suffix matches, duplicates, missing refs, invalid SHA and readback diagnostics, detect lease and main changes between observation and push, and move slow-read injections to the bundled observation."
+    },
+    {
+      "path": "tools/test_production_final.py",
+      "disposition": "change-scoped",
+      "reason": "Serve single and bundled ref reads from the same fixture and detect a product change after the start observation at the fresh merge gate."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

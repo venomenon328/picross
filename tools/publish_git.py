@@ -295,6 +295,77 @@ def _remote_head(root, ref, *, asset_origin=None):
     return oid
 
 
+_GLOB = re.compile(r'[*?\[\\]')
+
+
+def remote_heads(root, *refs, asset_origin=None):
+    """Read several exact refs from one ls-remote advertisement, in argument order.
+
+    Each ref keeps the result of a separate remote_head call: ls-remote patterns
+    match ref-name endings, so every advertised name equal to the ref or ending
+    in '/' + ref belongs to it. Exactly one equal name with a full SHA gives its
+    commit, no row gives None, anything else is an ambiguous binding.
+    """
+    names = tuple(dict.fromkeys(refs))
+    if not names or not all(isinstance(ref, str) and ref.startswith('refs/') and not _GLOB.search(ref)
+                            for ref in names):
+        raise ValueError('Exact remote ref names required')
+
+    def read():
+        rows = []
+        for line in remote_refs(root, *names, asset_origin=asset_origin).decode().splitlines():
+            oid, separator, name = line.partition('\t')
+            if not separator or '\t' in name:
+                raise ValueError('Ambiguous remote binding')
+            rows.append((oid, name))
+        result = {}
+        for ref in names:
+            hits = [(oid, name) for oid, name in rows if name == ref or name.endswith('/' + ref)]
+            if not hits:
+                result[ref] = None
+            elif len(hits) == 1 and hits[0][1] == ref and SHA.fullmatch(hits[0][0]):
+                result[ref] = hits[0][0]
+            else:
+                result[ref] = ValueError('Ambiguous remote binding')
+        return result
+
+    values = diagnostics.readback_many(diagnostic_repository(asset_origin), names, read)
+    return tuple(values[ref] for ref in refs)
+
+
+_BATCH_HEADER = re.compile(rb'([0-9a-f]{40}) (blob|tree|commit|tag) ([0-9]+)')
+
+
+def blob_batch(root, specs):
+    """Read several local '<commit>:<path>' blobs with one cat-file process.
+
+    Returns {spec: bytes} only for regular blob results, which are the bytes
+    `git show <commit>:<path>` prints for them. Callers read every other spec
+    individually as before, so missing paths and other objects keep their errors.
+    """
+    specs = list(dict.fromkeys(specs))
+    if not specs:
+        return {}
+    if not all(isinstance(spec, str) and ':' in spec and '\n' not in spec and '\r' not in spec for spec in specs):
+        raise ValueError('Invalid local blob specification')
+    out = git(root, 'cat-file', '--batch', data=''.join(spec + '\n' for spec in specs).encode('utf-8'))
+    result, pos = {}, 0
+    for spec in specs:
+        end = out.index(b'\n', pos)
+        header = _BATCH_HEADER.fullmatch(out[pos:end])
+        pos = end + 1
+        if header:
+            size = int(header[3])
+            if out[pos + size:pos + size + 1] != b'\n':
+                raise ValueError('Invalid local blob batch')
+            if header[2] == b'blob':
+                result[spec] = out[pos:pos + size]
+            pos += size + 1
+    if pos != len(out):
+        raise ValueError('Invalid local blob batch')
+    return result
+
+
 def publish(root, branch, head, expected, *, api=False, warm_store=False):
     if api:
         return _publish(root, branch, head, expected, api=True)
@@ -307,8 +378,8 @@ def _publish(root, branch, head, expected, *, api=False, warm_store=False):
     git(root, 'check-ref-format', ref)
     if branch == 'main' or branch.startswith('-'):
         raise ValueError('Expected an owned work branch')
-    main = remote_head(root, 'refs/heads/main')
-    actual = remote_head(root, ref)
+    # One advertisement for the control point right before the leased push.
+    main, actual = remote_heads(root, 'refs/heads/main', ref)
     if actual != expected:
         raise RefConflict('Remote changed; refresh before publishing')
     if not main:
@@ -385,9 +456,11 @@ def _publish_completion(root, job, work, expected, product, main, *, previous_pr
         raise ValueError('Recovery requires a distinct expected product generation')
     check_range(root, work, [main, expected])
     check_range(root, product, [main])
-    if (remote_head(root, work_ref) != expected or remote_head(root, product_ref) != previous_product):
+    # One fresh advertisement right before the atomic push; the typed checks keep their order.
+    observed_work, observed_product, observed_main = remote_heads(root, work_ref, product_ref, 'refs/heads/main')
+    if observed_work != expected or observed_product != previous_product:
         raise RefConflict('Completion work or product ref changed before atomic publication')
-    if remote_head(root, 'refs/heads/main') != main:
+    if observed_main != main:
         raise BasisAdvanced('Main changed before atomic completion publication')
     try:
         git(root, 'push', '--atomic', '--no-follow-tags', '--no-verify', '--recurse-submodules=no',
@@ -395,10 +468,11 @@ def _publish_completion(root, job, work, expected, product, main, *, previous_pr
             '--force-with-lease=' + product_ref + ':' + (previous_product or ''),
             '--', REMOTE, work + ':' + work_ref, product + ':' + product_ref)
     except (PushUnconfirmed, subprocess.SubprocessError, ConnectionError, TimeoutError):
-        if (remote_head(root, work_ref), remote_head(root, product_ref)) != (work, product):
+        # Lost-response readback: a fresh read of both refs after the push attempt.
+        if remote_heads(root, work_ref, product_ref) != (work, product):
             raise
         return work
-    if (remote_head(root, work_ref), remote_head(root, product_ref)) != (work, product):
+    if remote_heads(root, work_ref, product_ref) != (work, product):
         raise PushUnconfirmed('Read back both completion refs before retrying')
     return work
 
