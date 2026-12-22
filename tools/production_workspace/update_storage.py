@@ -87,6 +87,17 @@ class Stage:
         with self.target(name).open('xb') as stream:
             stream.write(raw); stream.flush(); os.fsync(stream.fileno())
 
+    def open(self, name):
+        """Read the actual staged file. Windows keeps an open file from being replaced."""
+        path = no_links(self.path / name)
+        stream = path.open('rb')
+        try:
+            no_links(path)
+        except BaseException:
+            stream.close()
+            raise
+        return stream
+
     def cleanup(self):
         no_links(self.path)
         for name in self.names:

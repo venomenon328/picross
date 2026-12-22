@@ -23,6 +23,8 @@ public static class UpdateHelper {
     const string ProductTitle="Picross-Spiel", InstallFolder="PicrossGame", Executable="Picross-Game.exe", UpdateFolder=".updates";
     const string Upgrade="C1DB6F47-0935-41B8-978E-627D4015B360", RegistryPath=@"Software\PicrossGame\Installer";
     const string HandoffFormat="picross-pg-update-handoff-v1";
+    // Payload policy from tools/app_products.py plus 1 MiB for the signed metadata.
+    const long MaxFileBytes=2049L*1024*1024;
 #elif PE
     const string ProductTitle="Picross-Bestandseditor", InstallFolder="PicrossPuzzleEditor", Executable="Picross-Bestandseditor.exe", UpdateFolder=".updates";
     const string Upgrade="6A6CBDE3-60BA-4A72-A44E-D1F3AF186985", RegistryPath=@"Software\PicrossPuzzleEditor\Installer";
@@ -33,6 +35,9 @@ public static class UpdateHelper {
     const string Upgrade="9F958827-537B-4D84-AF17-462F8F78A8D4", RegistryPath=@"Software\PicrossProductionWorkspace\Installer";
     const string HandoffFormat="picross-update-handoff-v1";
     const int Minor=1;
+#endif
+#if !PG
+    const long MaxFileBytes=513L*1024*1024;
 #endif
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     static string Install = Path.Combine(Local, "Programs", InstallFolder);
@@ -65,6 +70,7 @@ public static class UpdateHelper {
     static long Number(Dictionary<string,object> d, string k) { Need(d.ContainsKey(k) && (d[k] is int || d[k] is long)); return Convert.ToInt64(d[k]); }
     static void Shape(Dictionary<string,object> d, string fields) { Need(d.Keys.OrderBy(x=>x).SequenceEqual(fields.Split(' ').OrderBy(x=>x))); }
     static bool Hex(string s, int n) { return s.Length == n && s.All(c=>"0123456789abcdef".Contains(c)); }
+    static long AddSize(long total, long size) { Need(size>0 && size<=MaxFileBytes-total); return total+size; }
     static string Hash(Stream stream) { stream.Position=0; using(var h=SHA256.Create()) return BitConverter.ToString(h.ComputeHash(stream)).Replace("-", "").ToLowerInvariant(); }
     static string HashFile(string path) { NoLinks(path); using(var f=File.OpenRead(path)) return Hash(f); }
     static Dictionary<string,object> Read(string path) { NoLinks(path); Need(new FileInfo(path).Length <= 32768); return Map(Json.DeserializeObject(File.ReadAllText(path, new UTF8Encoding(false, true)))); }
@@ -444,7 +450,7 @@ public static class UpdateHelper {
             long total=0;
             foreach(var pair in files) {
                 var binding=Map(pair.Value); Shape(binding,"bytes sha256");
-                long size=Number(binding,"bytes"); total+=size; Need(size>0 && total<=513L*1024*1024 && Hex(Text(binding,"sha256"),64));
+                long size=Number(binding,"bytes"); total=AddSize(total,size); Need(Hex(Text(binding,"sha256"),64));
                 string path=Path.Combine(stage,pair.Key); NoLinks(path);
                 var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read); streams.Add(file);
                 Need(file.Length==size && Hash(file)==Text(binding,"sha256"));

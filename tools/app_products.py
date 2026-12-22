@@ -5,6 +5,7 @@ from pathlib import Path
 
 SOURCE_REPOSITORY = 'venomenon328/picross'
 SOURCE_REPOSITORY_ID = 1381196633
+MIB = 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,26 @@ class Product:
     @property
     def build_line(self):
         return (0, 6) if self.key == 'pg' else (0, 7)
+
+    # Update resource policy, shared by the client and the PG publisher.
+    # packaging/UpdateHelper.cs holds the matching compiled limit.
+    @property
+    def update_bytes(self):
+        """Inclusive total of the five signed payload assets."""
+        return (2048 if self.key == 'pg' else 512) * MIB
+
+    @property
+    def sidecar_bytes(self):
+        return 8 * MIB
+
+    @property
+    def download_seconds(self):
+        return 1800 if self.key == 'pg' else 300
+
+    @property
+    def handshake_seconds(self):
+        """The helper hashes every staged byte before it answers READY."""
+        return 300 if self.key == 'pg' else 20
 
     @property
     def first_patch(self):

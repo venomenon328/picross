@@ -101,6 +101,15 @@ public static class GameUpdateDiagnostic {
         Reject(()=>identity.Invoke(null,new object[]{args[1],"0.1.0",args[3],args[4]}));
         Reject(()=>identity.Invoke(null,new object[]{args[1],args[2],Guid.Empty.ToString(),args[4]}));
         Console.WriteLine("MSI database: PG accepted; false product, upgrade and version refused");
+        var add=Method(helper,"AddSize");
+        const long limit=2049L*1024*1024;
+        add.Invoke(null,new object[]{0L,new FileInfo(args[1]).Length});
+        add.Invoke(null,new object[]{limit-1,1L});
+        foreach(var sizes in new[]{new[]{0L,0L},new[]{0L,limit+1},new[]{limit,1L},new[]{1L,long.MaxValue}})
+            Reject(()=>add.Invoke(null,new object[]{sizes[0],sizes[1]}));
+        var clock=Stopwatch.StartNew();
+        Method(helper,"HashFile").Invoke(null,new object[]{args[1]});
+        Console.WriteLine("Helper size limit "+limit+" bytes; streamed MSI hash "+clock.ElapsedMilliseconds+" ms");
 
         var info=new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,"--wait-child") {
             UseShellExecute=false, RedirectStandardInput=true, RedirectStandardOutput=true, CreateNoWindow=true

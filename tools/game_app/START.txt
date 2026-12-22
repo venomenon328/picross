@@ -3,6 +3,9 @@ Die MSI-Datei installiert Picross für dein Windows-Benutzerkonto.
 Wechsel von 0.1.x auf 0.6.131: Speichere dein Spiel und schließe Picross.
 Installiere das veröffentlichte MSI einmal über die vorhandene Installation.
 Spielstände und Einstellungen bleiben erhalten. Ab 0.6.131 kannst du wieder im Launcher nach Updates suchen.
+Meldet der Launcher in 0.6.135 oder älter, dass ein App-Update nicht möglich ist, beende Picross.
+Installiere dann das neueste offizielle MSI einmal über die vorhandene Installation. Deinstalliere nichts.
+Der Launcher kann danach auch große Updates wieder selbst installieren.
 Öffne den Launcher im Startmenü über „Picross“. Die Desktopverknüpfung ist optional.
 Mit „Suche aktivieren“ prüft der Launcher bei jedem Öffnen, ob ein Update verfügbar ist.
 Erst mit „Update installieren“ lädst du das Update herunter.

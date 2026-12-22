@@ -1,6 +1,7 @@
 """APP-B2-T01: synthetic signed channel, bounded transport and cancellation."""
 import copy
 from dataclasses import replace
+import errno
 from types import SimpleNamespace
 from io import BytesIO
 import os
@@ -17,12 +18,13 @@ import urllib.request
 
 from tools import test_production_installer as fixtures
 from tools.app_products import PE, PG, PW
+from tools.game_app import update_diagnostic as game_diagnostic
 from tools.puzzle_production import github_rest
 from tools.production_workspace import app_updates, update_client as client, update_verifier as verifier
-from tools.production_workspace import update_diagnostic, update_windows as windows
+from tools.production_workspace import release_manifest, update_diagnostic, update_windows as windows
 from tools.production_workspace.update_storage import Preferences, Stage, recover, atomic_json, no_links
 from tools.production_workspace.payload import canonical
-from tools.production_workspace.release_manifest import strict_json
+from tools.production_workspace.release_manifest import SizeLimit, check_sizes, strict_json
 from tools.production_workspace.desktop import Startup
 
 
@@ -1063,6 +1065,286 @@ class EditorUpdateTests(unittest.TestCase):
         controller.select({"checkout":"late","port":"12"})
         controller.finish()
         handoff.commit.assert_not_called(); handoff.abort.assert_called()
+
+
+class GameUpdateSizeTests(unittest.TestCase):
+    """PG-UPDATE-SIZE-A: freshness, size policy and streamed staged files, small synthetic bytes only."""
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='pg-size-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.api = fixtures.MemoryGitHub(app=PG)
+        self.trust, self.secret = update_diagnostic.test_identity(app=PG)
+        _, self.provenance = fixtures.AppReleaseTests.candidate(self, '0.6.132', app=PG)
+        self.files = {name: (self.root / name).read_bytes() for name in self.provenance['assets']}
+        self.raw, self.signature = verifier._sign(self.provenance, self.files, self.secret, self.trust, app=PG)
+        self.msi = next(name for name in self.files if name.endswith('.msi'))
+        self.cancel = threading.Event()
+        self.local = SimpleNamespace(
+            version='0.6.132', commit=self.provenance['source_commit'], executable=self.root / 'program/Picross-Game.exe',
+            **{key: self.provenance[key] for key in ('payload_fingerprint', 'product_code', 'upgrade_code')})
+        self.older = SimpleNamespace(**{**vars(self.local), 'version': '0.6.131'})
+
+    def authenticate(self, raw, signature):
+        return verifier._verify_metadata(raw, signature, self.trust, app=PG)
+
+    def staged(self, raw, signature, open_asset, *, app=PG, checkpoint=lambda: None):
+        return verifier._verify_staged(raw, signature, open_asset, self.trust, app=app, checkpoint=checkpoint)
+
+    def search(self, installed, raw=None, signature=None):
+        folder = Path(tempfile.mkdtemp(dir=self.root))
+        return game_diagnostic.search_status(folder, client, self.authenticate, installed,
+                                             raw or self.raw, signature or self.signature, self.files)
+
+    def with_total(self, total, **sidecars):
+        sizes = {name: len(raw) for name, raw in self.files.items()} | sidecars
+        sizes[self.msi] = total - sum(size for name, size in sizes.items() if name != self.msi)
+        return game_diagnostic.resized(self.raw, self.secret, sizes)
+
+    def test_policy_values_and_inclusive_limits(self):
+        for app, total in ((PG, 2147483648), (PW, 536870912), (PE, 536870912)):
+            sidecar = 8388608
+            self.assertEqual((app.update_bytes, app.sidecar_bytes), (total, sidecar))
+            self.assertEqual(app.download_seconds, 1800 if app == PG else 300)
+            check_sizes({'app.msi': total}, app=app)
+            check_sizes({'app.msi': total - 2 * sidecar, 'a': sidecar, 'b': sidecar}, app=app)
+            for sizes in ({'app.msi': total + 1}, {'app.msi': total, 'a': 1}, {'app.msi': 1, 'a': sidecar + 1}):
+                with self.subTest(app=app.key, sizes=sizes), self.assertRaises(SizeLimit):
+                    check_sizes(sizes, app=app)
+            for size in (0, -1, True, 1.0):
+                with self.assertRaisesRegex(ValueError, 'Invalid asset size'):
+                    check_sizes({'app.msi': size}, app=app)
+        helper = (Path(windows.__file__).parent / 'packaging/UpdateHelper.cs').read_text(encoding='utf-8')
+        self.assertEqual([line.strip() for line in helper.splitlines() if 'const long MaxFileBytes' in line],
+                         ['const long MaxFileBytes=2049L*1024*1024;', 'const long MaxFileBytes=513L*1024*1024;'])
+
+    def test_same_build_is_current_at_any_payload_size(self):
+        # 625242025 bytes are the five payload assets published as pg-v0.6.135.
+        for total in (625242025, PG.update_bytes, PG.update_bytes + 1, 5 * PG.update_bytes):
+            with self.subTest(total=total):
+                self.assertEqual(self.search(self.local, *self.with_total(total)),
+                                 {'status': 'Keine neuere Appversion veröffentlicht.', 'offered': False})
+        with self.subTest('sidecar'):
+            result = self.search(self.local, *self.with_total(625242025, **{'START.txt': PG.sidecar_bytes + 1}))
+            self.assertIn('Keine neuere', result['status'])
+
+    def test_higher_build_is_offered_up_to_the_limit(self):
+        for total in (625242025, PG.update_bytes):
+            with self.subTest(total=total):
+                self.assertEqual(self.search(self.older, *self.with_total(total)),
+                                 {'status': 'Version 0.6.132 ist verfügbar.', 'offered': True})
+        for total, sidecars in ((PG.update_bytes + 1, {}), (625242025, {'START.txt': PG.sidecar_bytes + 1})):
+            with self.subTest(total=total, sidecars=sidecars):
+                result = self.search(self.older, *self.with_total(total, **sidecars))
+                self.assertFalse(result['offered'])
+                self.assertIn('zu groß für die automatische Installation', result['status'])
+                self.assertIn('https://github.com/venomenon328/picross/releases/tag/pg-v0.6.132', result['status'])
+
+    def test_unconfirmed_metadata_never_claims_freshness(self):
+        body, signature = self.with_total(625242025)
+        foreign = SimpleNamespace(**{**vars(self.local), 'payload_fingerprint': 'f' * 64})
+        newer = SimpleNamespace(**{**vars(self.local), 'version': '0.6.133'})
+        for name, args, expected in (
+                ('signature', (self.local, body, self.signature), 'Signatur, Kanal'),
+                ('foreign', (foreign, body, signature), 'Installationsidentität'),
+                ('downgrade', (newer, body, signature), 'Signatur, Kanal')):
+            with self.subTest(name):
+                result = self.search(*args)
+                self.assertFalse(result['offered'])
+                self.assertIn(expected, result['status'])
+                self.assertNotIn('Keine neuere', result['status'])
+        for change in (lambda assets: assets.pop(), lambda assets: assets[0].update(size=assets[0]['size'] + 1)):
+            channel = game_diagnostic.GameChannel(body, signature, self.files)
+            change(channel.row['assets'])
+            with self.assertRaises(ValueError):
+                client._discover('0.6.132', self.cancel, channel.metadata_transport(client), self.authenticate,
+                                 installation=self.local, app=PG)
+
+    def download(self, stage, *, transport=None, checkpoint=None):
+        transport = transport or game_diagnostic.GameChannel(self.raw, self.signature, self.files)
+        return client._download(self.authenticate(self.raw, self.signature), client.release_assets(transport.row, app=PG),
+                                stage, self.cancel, transport,
+                                lambda raw, sig, source, check: self.staged(raw, sig, source, checkpoint=checkpoint or check)[0],
+                                app=PG)
+
+    def stage(self):
+        stage = Stage(self.root / 'state/.updates')
+        self.addCleanup(lambda: stage.path.exists() and stage.cleanup())
+        return stage
+
+    def recheck(self, candidate, stage, check=lambda: None):
+        return windows.recheck_staged(candidate, stage, check, app=PG, verify=self.staged)
+
+    def test_both_boundaries_stream_the_msi_and_bind_the_actual_bytes(self):
+        stage = self.stage()
+        reads = []
+        original = Stage.open
+
+        def observed(self_, name):
+            stream = original(self_, name)
+            read = stream.read
+            wrapper = Mock(wraps=stream)
+            wrapper.__enter__ = lambda _: wrapper
+            wrapper.__exit__ = lambda *_: stream.close()
+            wrapper.read.side_effect = lambda size: reads.append((name, size)) or read(size)
+            return wrapper
+
+        with patch.object(Stage, 'open', observed), patch.object(release_manifest, 'CHUNK', 8), \
+                patch.object(Path, 'read_bytes', side_effect=AssertionError('whole staged file read')):
+            candidate = self.download(stage)
+            self.recheck(candidate, stage)
+        chunks = [size for name, size in reads if name == self.msi]
+        self.assertGreater(len(chunks), 2 * len(self.files[self.msi]) // 8)
+        self.assertLessEqual(max(chunks), 8)
+        self.assertEqual(candidate, verifier._verify(self.raw, self.signature, self.files, self.trust, app=PG))
+        for name in (*self.files, 'manifest.json', 'manifest.sig.json'):
+            path = stage.path / name
+            body = path.read_bytes()
+            for changed in (body[:-1], body + b'x', bytes([body[0] ^ 1]) + body[1:]):
+                path.write_bytes(changed)
+                with self.subTest(name=name, size=len(changed)), self.assertRaises(ValueError):
+                    self.recheck(candidate, stage)
+            path.unlink()
+            with self.assertRaises(OSError):
+                self.recheck(candidate, stage)
+            path.write_bytes(body)
+        self.recheck(candidate, stage)
+        os.link(stage.path / self.msi, self.root / 'alias')
+        with self.assertRaisesRegex(ValueError, 'link'):
+            self.recheck(candidate, stage)
+        (self.root / 'alias').unlink()
+
+    def test_cancel_and_time_budget_stop_both_hash_passes(self):
+        stage = self.stage()
+        candidate = self.download(stage)
+        stage.cleanup()
+
+        def cancelled():
+            self.cancel.set()
+            client.checkpoint(self.cancel, time.monotonic() + 60)
+
+        for check, error in ((cancelled, client.Cancelled),
+                             (lambda: client.checkpoint(threading.Event(), 0), TimeoutError)):
+            self.cancel.clear()
+            stage = self.stage()
+            with self.subTest(error=error), self.assertRaises(error):
+                self.download(stage, checkpoint=check)
+            stage.cleanup()
+            self.cancel.clear()
+            stage = self.stage()
+            self.download(stage)
+            with self.assertRaises(error):
+                self.recheck(candidate, stage, check)
+            stage.cleanup()
+            self.assertFalse(stage.path.exists())
+
+    def test_failed_download_reports_its_cause_and_removes_the_stage(self):
+        state = self.root / PG.state_directory
+        Preferences(state / '.updates').write(True)
+        runtime = SimpleNamespace(lock=SimpleNamespace(state=state, directory=state / '.updates'),
+                                  stop_requested=threading.Event())
+        cases = {'disk': (OSError(errno.ENOSPC, 'PRIVATE path'), 'Speicherplatz'),
+                 'reset': (ConnectionResetError('PRIVATE'), 'Netzwerkfehler'),
+                 'timeout': (TimeoutError('PRIVATE'), 'Zeitlimit'),
+                 'offline': (urllib.error.URLError('PRIVATE'), 'Netzwerkfehler'),
+                 'locked': (PermissionError('PRIVATE'), 'nicht speicherbar'),
+                 'short': (None, 'Download unvollständig'),
+                 'handoff': (ValueError('PRIVATE'), 'Übergabe')}
+        for name, (failure, expected) in cases.items():
+            transport = game_diagnostic.GameChannel(self.raw, self.signature, self.files)
+            transfer = transport.transfer
+
+            def partial(url, output, *args, **options):
+                if url.endswith('.msi') and name != 'handoff':
+                    output.write(b'partial')
+                    if failure:
+                        raise failure
+                    return
+                transfer(url, output, *args, **options)
+
+            transport.transfer = partial
+
+            def download(metadata, assets, stage, cancel, *, app, progress):
+                return self.download(stage, transport=transport)
+
+            with (self.subTest(name), patch.object(windows, 'installation', return_value=self.older),
+                  patch.object(client, 'download', side_effect=download),
+                  patch.object(windows, 'prepare', side_effect=failure) as prepare):
+                updates = app_updates.Updates(runtime, app=PG)
+                updates.offer = (Mock(), Mock())
+                updates.thread = Mock(is_alive=lambda: False)
+                self.assertTrue(updates.install_offer())
+                updates.thread.join(10)
+                self.assertEqual(prepare.called, name == 'handoff')
+            self.assertIn(expected, updates.status)
+            self.assertIn('bleibt spielbar', updates.status)
+            self.assertNotIn('PRIVATE', updates.status)
+            self.assertIsNone(updates.take())
+            self.assertFalse(updates.stage.path.exists())
+            self.assertTrue(updates.preferences.read())
+
+    def test_waiting_for_the_hashing_helper_is_bounded_and_cancellable(self):
+        for outcome in ('ready', 'cancel', 'timeout'):
+            self.cancel.clear()
+            stage = self.stage()
+            candidate = self.download(stage)
+            directory = self.root / 'state/.updates'
+            Preferences(directory).write(True)
+            helper = self.root / 'helper.exe'
+            helper.write_bytes(b'synthetic, never executed')
+            self.older.helper, self.older.helper_sha256 = helper, windows.sha(helper)
+            self.older.executable = helper
+            runtime = SimpleNamespace(lock=SimpleNamespace(state=self.root / 'state', directory=directory),
+                                      stop_requested=threading.Event())
+            release = threading.Event()
+            self.addCleanup(release.set)
+            process = Mock()
+            process.stdin.closed = False
+
+            def readline(_):
+                if outcome != 'ready':
+                    if outcome == 'cancel':
+                        self.cancel.set()
+                    release.wait(10)
+                return ('READY ' + stage.path.name + '\n').encode()
+
+            process.stdout.readline.side_effect = readline
+            # The synthetic delivery report has no executable binding.
+            report = {**strict_json(self.files['delivery.json']), 'exe_sha256': 'e' * 64, 'exe_bytes': 10}
+            decode = lambda raw: report if raw == self.files['delivery.json'] else strict_json(raw)
+            seconds = 0 if outcome == 'timeout' else PG.handshake_seconds
+            with (self.subTest(outcome), patch.object(windows, 'installation', return_value=self.older),
+                  patch.object(windows, 'verify_staged', self.staged), patch.object(windows, 'strict_json', decode),
+                  patch.object(windows.recheck_staged, '__kwdefaults__', {'verify': self.staged}),
+                  patch.object(type(PG), 'handshake_seconds', seconds),
+                  patch.object(windows, 'parent_handle', return_value=None),
+                  patch.object(windows.ctypes, 'WinDLL', create=True),
+                  patch.object(windows.subprocess, 'STARTUPINFO', create=True),
+                  patch.object(windows.subprocess, 'CREATE_NO_WINDOW', 0, create=True),
+                  patch.object(windows.subprocess, 'Popen', return_value=process)):
+                def prepare():
+                    return windows.prepare(candidate, stage, self.older, runtime, cancelled=self.cancel, app=PG)
+                if outcome == 'ready':
+                    self.assertFalse(prepare().committed)
+                    process.stdin.close.assert_not_called()
+                    (directory / 'update-pending.json').unlink()
+                else:
+                    with self.assertRaises(client.Cancelled if outcome == 'cancel' else TimeoutError):
+                        prepare()
+                    process.stdin.close.assert_called()
+                    self.assertFalse(stage.path.exists())
+                self.assertEqual(process.stdin.write.call_count, 1, 'handoff order only, never GO')
+            release.set()
+
+    def test_installer_diagnosis_accepts_the_streaming_client(self):
+        output = self.root / 'output'
+        output.mkdir()
+        with patch.object(game_diagnostic, 'gate_probe', return_value={}):
+            result = game_diagnostic.verify_client_bytes(self.root, self.root / 'work', output, client, verifier,
+                                                         windows, False)
+        self.assertEqual(set(result['statuses']), {'current', 'current_oversized', 'foreign_identity', 'bad_signature',
+                                                   'newer', 'newer_oversized'})
+        self.assertFalse(result['over_512_mib'])
 
 
 if __name__ == '__main__':
