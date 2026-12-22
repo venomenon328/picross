@@ -55,6 +55,17 @@ static func run(runner: Object) -> void:
 	var bakso: FontFile = preload("res://art/drawing/BaksoDaging-Regular.ttf")
 	var wrong_ellipse: Image = glyph_image(bakso, 24, 0x2026)
 	runner.check(dot_columns(wrong_ellipse) != 3 or wrong_ellipse.get_height() > 24 * 0.45, "HZ negative control detects Bakso's incorrect ellipse; title workaround retained")
+	# Display faces: Latin gaps stay on Plex, Cyrillic goes to handwritten Pangolin.
+	var display: Array[Font] = Text.display_fallbacks()
+	var work := FontFile.new()
+	work.data = bakso.data
+	work.allow_system_fallback = false
+	work.fallbacks = display
+	for sample: Array in [["Ж", 1, "Pangolin"], ["ї", 1, "Pangolin"], ["·", 0, "Plex"]]:
+		var line := TextLine.new()
+		line.add_string(sample[0], work, 24)
+		var glyphs: Array[Dictionary] = ts.shaped_text_get_glyphs(line.get_rid())
+		runner.check(glyphs.size() == 1 and glyphs[0].index > 0 and glyphs[0].font_rid in display[sample[1]].get_rids(), "HZ display fallback %s uses %s" % [sample[0], sample[2]])
 	for character: String in ["←", "→", "↑", "↓"]:
 		var line := TextLine.new()
 		line.add_string(character, font, 18)
