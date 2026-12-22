@@ -4,6 +4,39 @@ from contextvars import ContextVar
 import sys
 from time import monotonic, sleep
 
+# Values are private to one synchronous writer turn. Only fixed labels and
+# numeric aggregates reach the controller, never arguments or exception text.
+_measurements = ContextVar('pw_final_measurements', default=None)
+
+
+@contextmanager
+def measuring(totals):
+    token = _measurements.set(totals)
+    try:
+        yield
+    finally:
+        _measurements.reset(token)
+
+
+def count(label, amount=1):
+    totals = _measurements.get()
+    if totals is not None:
+        totals[label] = totals.get(label, 0) + amount
+
+
+@contextmanager
+def measure(label):
+    if _measurements.get() is None:
+        yield
+        return
+    start = monotonic()
+    count(label)
+    try:
+        yield
+    finally:
+        count(label + '_s', monotonic() - start)
+
+
 LIMIT = 300
 LOCAL = 'lokalen Schreibzugriff'
 REMOTE = 'andere Veröffentlichung'

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Picross · Versionsplaner</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--green:#165846;--ink:#172f29;--line:#d8dfd8;--soft:#ecf4ec;--warn:#fff1d8}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,sans-serif;background:#f6f5ee}
+main{width:min(1020px,94%);margin:4vh auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #c8cfc6;padding-bottom:16px;font-weight:650}
+.brand{display:flex;gap:12px;align-items:center}
+svg{width:34px;fill:var(--green)}
+h1,p,dl,dd{margin:0}
+h1{font:normal clamp(32px,5vw,51px)/1.08 Georgia,serif;letter-spacing:-.03em;margin:28px 0 10px}
+p,small,footer,summary,dd small{color:#486058}
+small,footer{font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 14px}
+section{min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+label,legend{font-weight:650;font-size:15px}
+fieldset{padding:0;border:0;margin:20px 0 0;min-width:0}
+legend{margin-bottom:7px;padding:0}
+select,input,button,textarea{font:inherit;color:inherit;border:1px solid #aebfb7;border-radius:9px;padding:10px 12px;background:white;min-width:0;max-width:100%}
+select,textarea,input[type=text]{display:block;width:100%;margin:5px 0 8px}
+input[type=radio],input[type=checkbox]{accent-color:var(--green);width:18px;height:18px;flex:none;margin:0}
+button,summary,select,input[type=radio],input[type=checkbox]{cursor:pointer}
+select:disabled{cursor:default;opacity:.6}
+button{color:white;background:var(--green);font-weight:650;border:0}
+button:hover{background:#0e4233}
+button:disabled{background:#687870;cursor:default}
+:focus-visible{outline:3px solid #bb6621;outline-offset:3px}
+.option{display:flex;padding:10px;align-items:center;gap:11px;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;cursor:pointer}
+.option:has(:checked){background:var(--soft);border-color:var(--green)}
+.option.off{opacity:.55}
+.option span{flex:1;min-width:0}
+.option small{display:block;font-weight:400}
+.option b{flex:none;white-space:nowrap;font:600 16px ui-monospace,monospace}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:14px}
+.pair input,.pair select{margin-bottom:0}
+.block{display:block;margin-top:14px}
+#snap{font-size:14px;background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:14px}
+#snap.conflict{background:var(--warn)}
+#snap p{color:var(--ink)}
+#snap p+p{margin-top:4px}
+#card{display:flex;flex-direction:column;gap:14px}
+.result{border-radius:12px;background:var(--green);color:white;padding:18px 22px}
+.result small{color:#d7eadd}
+output{display:block;font:normal 48px/1.25 Georgia,serif;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+dt{font-size:14px;font-weight:650}
+dd code{font:600 18px ui-monospace,monospace;overflow-wrap:anywhere}
+dd small{display:block}
+textarea{font-size:15px;line-height:1.55;flex:1;min-height:240px;resize:vertical;background:#fafbf8}
+#status{font-size:14px;min-height:22px}
+#reason.warning{background:var(--warn);padding:10px 12px;border-radius:8px}
+#majorWarning{background:var(--warn);padding:12px;border-radius:8px;margin:10px 0}
+#extra,#retryRow{display:flex;align-items:center;gap:10px;font-weight:400}
+#retryRow{margin-top:4px}
+details{margin-top:16px}
+footer{padding:8px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}main{margin:18px auto}.option b{font-size:14px}output{font-size:40px}}
+@media(max-width:420px){.pair{grid-template-columns:1fr}.pair>div+div{margin-top:10px}}
+</style>
+<main>
+<header><span class="brand"><svg viewBox="0 0 35 35" aria-hidden="true"><path d="M0 0h10v10H0zm12 0h10v10H12zm12 0h10v10H24zM0 12h10v10H0zm24 0h10v10H24zM0 24h10v10H0zm12-12h10v10H12z"/></svg>Picross · Versionsplaner</span><small>Offline · Keine Veröffentlichung</small></header>
+<h1>Was ändert sich für die Nutzer?</h1>
+<p>Wähle den Umfang der Änderung. Kopiere den Auftrag in einen Chat zum Projekt.</p>
+<div class="grid">
+<section>
+<label for="product">Produkt</label>
+<select id="product"><option value="PG">Picross · Spiel</option><option value="PE">PE · Bestandseditor</option><option value="PW">PW · Produktionsassistent</option></select>
+<div id="snap" role="note"></div>
+<div class="pair">
+<div><label for="basis">Produktversion als Basis</label><input id="basis" type="text" maxlength="24" autocomplete="off" spellcheck="false"></div>
+<div><label for="basisState">Zuordnung</label><select id="basisState"><option value="official">offiziell zugeordnet</option><option value="planned">geplant</option><option value="unconfirmed">nicht bestätigt</option><option value="reconstruction">Rekonstruktion</option></select></div>
+</div>
+<div class="pair">
+<div><label for="build">Technischer Build (optional)</label><input id="build" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="z. B. 0.7.80"></div>
+<div><label for="buildState">Buildstatus</label><select id="buildState"><option value="verified">veröffentlicht und verifiziert</option><option value="draft">Entwurf</option><option value="incomplete">unvollständig</option><option value="unverified">nicht verifiziert oder abgelehnt</option></select></div>
+</div>
+<label for="kindOfChange" class="block">Art der Änderung</label>
+<select id="kindOfChange"><option value="product">Funktion, Bedienung, Korrektur oder Technik</option><option value="single">Nur Rätselinhalt · einzelne Rätsel oder Motive</option><option value="content">Nur Rätselinhalt · größere zusammenhängende Integration oder Überarbeitung</option></select>
+<fieldset id="steps"><legend>Umfang</legend></fieldset>
+<label id="retryRow"><input id="retry" type="checkbox"> Kein neuer Build: gleicher Fingerprint, Wiederholung oder bestehender Build</label>
+<div id="majorWarning" hidden><label><input id="confirm" type="checkbox"> Ich entscheide mich ausdrücklich für eine neue Hauptversion.</label></div>
+<details id="more"><summary>Issue oder Anlass ergänzen</summary>
+<label for="issue">Issue-Nummer (optional)</label><input id="issue" type="text" inputmode="numeric" placeholder="z. B. 1250">
+<label for="why">Was ist neu? (optional, beim Inhalts-Patch nötig)</label><input id="why" type="text" maxlength="320" placeholder="z. B. Kürzere Buchbewegung">
+</details>
+</section>
+<section id="card">
+<div class="result" aria-live="polite"><small id="kind"></small><output id="result"></output><small id="resultNote"></small></div>
+<dl>
+<dt>Bezeichnung heute</dt><dd id="labelNow"></dd>
+<dt>Nach dem Schritt</dt><dd id="labelNext"></dd>
+</dl>
+<p id="reason"></p>
+<label id="extra"><input type="checkbox" id="advise"> Nur eine Empfehlung zum Issue-Abschluss anfordern</label>
+<div><label for="prompt">Auftrag für Codex oder ChatGPT</label></div>
+<textarea id="prompt" readonly spellcheck="false"></textarea>
+<div class="row"><button id="copy" type="button">Auftrag kopieren</button><span id="status" role="status"></span></div>
+</section>
+</div>
+<footer>Produktversion und technischer Build sind getrennte Nummern. Die vierstellige Bezeichnung dient nur der Kommunikation. Maßgeblich ist docs/releases/README.md auf main.</footer>
+</main>
+<script>
+'use strict';
+// Momentaufnahme. Nach Registeränderungen auf main nur diesen Block nachführen; die Logik bleibt gleich.
+// current und target wie im Register. pending: ausgelieferte (delivered) oder entschiedene (decided)
+// Stände, deren Registereintrag noch fehlt. latest: zuletzt veröffentlichter und verifizierter Build.
+const snapshot={
+ main:'e3863978033fdc3dabed6d1f0539bcb7848e9fff',
+ date:'22.12.2026',
+ builds:'öffentliche Release-Metadaten vom 22.12.2026',
+ products:{
+  PG:{name:'Picross',
+   current:{version:'0.6.0',build:'0.1.128'},
+   target:{version:'0.6.2',state:'planned',issue:1423},
+   pending:[],
+   latest:'0.6.135',
+   note:''},
+  PE:{name:'Bestandseditor',
+   current:{version:'0.7.0',build:'0.2.67'},
+   target:{version:'0.7.2',state:'planned',issue:1423},
+   pending:[],
+   latest:'0.7.80',
+   note:'PE und PW teilen den Meilenstein 0.7.0 (#1227). Historie, Freigabe und Buildzählung bleiben je Produkt getrennt.'},
+  PW:{name:'Produktionsassistent',
+   current:{version:'0.7.0',build:'0.1.93'},
+   target:{version:'0.7.2',state:'planned',issue:1423},
+   pending:[],
+   latest:'0.7.114',
+   note:'PE und PW teilen den Meilenstein 0.7.0 (#1227). Historie, Freigabe und Buildzählung bleiben je Produkt getrennt.'}
+ }
+};
+const byId=id=>document.getElementById(id);
+const steps=[
+ ['Build','Keine neue Produktnummer'],
+ ['Patch','Erkennbare Verbesserung, Korrektur oder größere Inhaltssammlung'],
+ ['Minor','Neue Nutzungsstufe oder zusammenhängender Umbau'],
+ ['Major','Erste stabile oder neue inkompatible Generation']
+];
+const registerStates={planned:'geplant',proposed:'vorgeschlagen'};
+const baseStates={official:'',planned:'geplant',unconfirmed:'nicht bestätigt',reconstruction:'Rekonstruktion'};
+const buildStates={verified:'veröffentlicht und verifiziert',draft:'Entwurf',incomplete:'unvollständig',unverified:'nicht verifiziert oder abgelehnt'};
+const triple=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const parse=text=>{const m=String(text).match(triple);return m&&m.slice(1).map(BigInt)};
+const cmp=(a,b)=>{const x=parse(a),y=parse(b);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]<y[i]?-1:1;return 0};
+const product=byId('product'),basis=byId('basis'),basisState=byId('basisState');
+const build=byId('build'),buildState=byId('buildState'),kindOfChange=byId('kindOfChange');
+const promptBox=byId('prompt'),copy=byId('copy'),statusLine=byId('status');
+const confirmation=byId('confirm'),retry=byId('retry'),advise=byId('advise');
+for(const [i,[name,description]] of steps.entries()){
+ const label=document.createElement('label');
+ label.className='option';
+ const radio=document.createElement('input');
+ radio.type='radio';radio.name='step';radio.value=String(i);
+ const text=document.createElement('span'),small=document.createElement('small');
+ small.textContent=description;
+ text.append(name,small);
+ label.append(radio,text,document.createElement('b'));
+ byId('steps').append(label);
+}
+function derive(p){
+ const delivered=[p.current&&p.current.version,...p.pending.filter(x=>x.kind==='delivered').map(x=>x.version)]
+  .filter(Boolean).sort(cmp).pop()||null;
+ const targets=[];
+ if(p.target)targets.push({version:p.target.version,state:(registerStates[p.target.state]||p.target.state)+' (#'+p.target.issue+')'});
+ for(const x of p.pending)if(x.kind==='decided')targets.push({version:x.version,state:'entschieden (#'+x.issue+')'});
+ const open=targets.filter(t=>!delivered||cmp(t.version,delivered)>0).sort((a,b)=>cmp(a.version,b.version));
+ const conflict=p.pending.length>0||targets.length>open.length;
+ return {delivered,open,conflict};
+}
+function registerLines(p){
+ return ['Register: '+(p.current?'offiziell '+p.current.version+' (Build '+p.current.build+')':'kein offizieller Stand')+
+  ' · Ziel '+(p.target?p.target.version+' '+(registerStates[p.target.state]||p.target.state)+' (#'+p.target.issue+')':'keins')+'.',
+  ...p.pending.map(x=>x.text),
+  'Letzter verifizierter Build: '+(p.latest||'keiner')+' ('+snapshot.builds+').'];
+}
+function pickProduct(){
+ const p=snapshot.products[product.value],d=derive(p);
+ basis.value=d.delivered||'';
+ basisState.value='official';
+ build.value=p.latest||'';
+ buildState.value='verified';
+ kindOfChange.value='product';
+ document.querySelectorAll('[name=step]')[0].checked=true;
+ byId('issue').value=byId('why').value='';
+ confirmation.checked=retry.checked=false;
+ const lines=registerLines(p);
+ if(d.conflict)lines.push('Das Register ist widersprüchlich. Der Auftrag hält vor jeder neuen Zielentscheidung an.');
+ lines.push('Momentaufnahme main '+snapshot.main.slice(0,8)+' vom '+snapshot.date+'. Bei neuerem Stand die Felder anpassen.');
+ const snap=byId('snap');
+ snap.replaceChildren(...lines.map(line=>{const el=document.createElement('p');el.textContent=line;return el}));
+ snap.classList.toggle('conflict',d.conflict);
+ render();
+}
+// Bezeichnung nach docs/releases/README.md, Abschnitt „Four-part product label“.
+function label(version,state,buildText,bState){
+ const suffix=baseStates[state]?' ('+baseStates[state]+')':'';
+ const b=parse(buildText);
+ if(state==='reconstruction')return [version,'Rekonstruktion: nur dreistellig, nie eine vierte Zahl'];
+ if(!b)return [version+suffix,'Ohne Build keine vierte Zahl'];
+ if(bState!=='verified')return [version+suffix,'Build '+buildText+' '+buildStates[bState]+': keine vierstellige Bezeichnung'];
+ const four=version+'.'+b[2];
+ if(state==='official')return [four,'Bestätigte Bezeichnung: Produkt '+version+' mit Build '+buildText];
+ return [version+suffix,'Vorschau '+four+', nicht bestätigt und keine Auslieferung'];
+}
+function show(id,[main,note]){
+ const code=document.createElement('code'),small=document.createElement('small');
+ code.textContent=main;small.textContent=note;
+ byId(id).replaceChildren(code,small);
+}
+function render(){
+ const code=product.value,p=snapshot.products[code],d=derive(p),name=p.name;
+ const given=basis.value.trim(),base=parse(given),state=basisState.value;
+ const buildText=build.value.trim(),b=parse(buildText);
+ buildState.disabled=!buildText;
+ const n=Number(document.querySelector('[name=step]:checked').value);
+ const adv=advise.checked,kind=kindOfChange.value,why=byId('why').value.trim();
+ const issueInput=byId('issue').value.trim(),issue=issueInput.replace(/^#/,'');
+ const values=Array.from(document.querySelectorAll('.option')).map((el,i)=>{
+  el.classList.toggle('off',kind==='single'&&i>0||kind==='content'&&i>1);
+  const out=el.querySelector('b');
+  if(!base)return out.textContent='–';
+  const parts=base.slice();
+  if(i){parts[3-i]++;parts.fill(0n,4-i)}
+  return out.textContent=parts.join('.');
+ });
+ const next=values[n],ver=n===0?given:next;
+ const openAhead=base?d.open.filter(t=>cmp(t.version,given)>0):[];
+ const top=openAhead[openAhead.length-1];
+ const same=base&&n>0&&openAhead.find(t=>cmp(t.version,next)===0);
+ const below=base&&n>0&&!same&&top&&cmp(next,top.version)<0;
+ const warning=[
+  !base&&'Bitte eine Produktversion wie 0.6.0 ohne führende Nullen eingeben.',
+  base&&d.delivered&&cmp(given,d.delivered)<0&&'Die Basis liegt vor dem letzten ausgelieferten Stand '+d.delivered+'.',
+  buildText&&!b&&'Bitte einen Build wie 0.7.80 ohne führende Nullen eingeben oder das Feld leeren.',
+  issueInput&&!/^[1-9]\d{0,14}$/.test(issue)&&'Bitte eine gültige Issue-Nummer eingeben.',
+  !adv&&kind==='single'&&n>0&&'Einzelne Rätsel oder Motivüberarbeitungen sind ein Build und heben keine Produktnummer.',
+  !adv&&kind==='content'&&n>1&&'Reiner Rätselinhalt hebt nie Minor oder Major, egal wie umfangreich.',
+  !adv&&kind==='content'&&n===1&&!why&&'Ein Inhalts-Patch braucht eine Begründung. Bitte unter „Was ist neu?“ Umfang und Anlass angeben.',
+  !adv&&n>0&&(state==='planned'||state==='unconfirmed')&&'Die Basis ist noch nicht ausgeliefert und zugeordnet. Jede Stufe braucht zuerst einen tatsächlich ausgelieferten Stand.',
+  !adv&&below&&next+' liegt unter dem offenen Ziel '+top.version+' '+top.state+'. Diese Stufen sind bereits entschieden.',
+  !adv&&n===3&&!confirmation.checked&&'Bitte die Hauptversion ausdrücklich bestätigen.'
+ ].find(Boolean)||'';
+ if(!adv&&kind==='content'&&n===1&&!why)byId('more').open=true;
+ byId('majorWarning').hidden=n!==3||adv;
+ byId('retryRow').hidden=adv;
+ byId('kind').textContent=name+' · '+(adv?'Empfehlung':steps[n][0]);
+ byId('result').textContent=adv||!base?'–':ver;
+ byId('resultNote').textContent=adv?'Die Versionswahl bleibt offen.':n===0?'Produktnummer unverändert':same?'bereits '+same.state:'geplant, noch keine Auslieferung';
+ const now=base?label(given,state,buildText,buildState.value):['–','Basis fehlt'];
+ show('labelNow',now);
+ const verified=b&&buildState.value==='verified';
+ const head=n===0?now[0]:next+' (geplant)';
+ let after;
+ if(!base||adv)after=['–','Kein Schritt gewählt'];
+ else if(state==='reconstruction')after=[n===0?given:head,'Keine vierte Zahl ohne gebundenen Build'];
+ else if(!verified)after=[head,'Ohne verifizierten Build keine vierte Zahl'];
+ else if(n===0&&retry.checked)after=[head,'Keine neue Nummer: gleiche Nutzlast oder Wiederholung'];
+ else after=[head,'Vorschau '+ver+'.'+(retry.checked?b[2]:b[2]+1n)+', nur wenn tatsächlich veröffentlicht'+(n?' und zugeordnet. Der Build wird nie zurückgesetzt.':'.')];
+ show('labelNext',after);
+ const reason=byId('reason');
+ reason.className=warning?'warning':'';
+ reason.textContent=warning||[
+  adv?'Der Auftrag lässt die Versionswahl offen.':
+  n===0?'Die Produktnummer bleibt unverändert.':
+  same?'Das Ziel '+next+' ist bereits '+same.state+'. Keine Doppelanlage.':
+  'Vorschlag für '+name+' auf Basis von '+given+'.'+(top?' Das offene Ziel '+top.version+' '+top.state+' geht vor.':''),
+  d.conflict&&'Register widersprüchlich: Der Auftrag hält vor jeder neuen Zielentscheidung an.',
+  p.note].filter(Boolean).join(' ');
+ const stand='Stand im Planer (Momentaufnahme main '+snapshot.main.slice(0,8)+' vom '+snapshot.date+', editierbar): '+
+  name+' '+given+' ('+(baseStates[state]||'offiziell zugeordnet')+'), '+
+  (b?'Build '+buildText+' ('+buildStates[buildState.value]+')':'ohne Build')+', Bezeichnung '+now[0]+
+  '. Gleiche das mit Register, Changelogs und Releases auf main ab und halte bei Abweichung an.';
+ const stop=d.conflict&&'Das Register ist widersprüchlich. Triff keine neue Zielentscheidung, solange die genannten Registereinträge fehlen. Benenne stattdessen den Konflikt und die nötigen Registerschritte.';
+ const contentLine=kind==='single'?'Art der Änderung: nur Rätselinhalt, einzelne Rätsel oder Motive. Das bleibt ein Build.':
+  kind==='content'&&'Art der Änderung: nur Rätselinhalt, größere zusammenhängende Integration oder Überarbeitung. Reiner Inhalt hebt nie Minor oder Major.';
+ const four='Die vierstellige Form X.Y.Z.C dient nur der Kommunikation. Gib sie nie als Versionsargument an Publisher oder Installer und nie als Vergleichswert an den Updater. Ein Produktschritt setzt den Build nie zurück. Eine Buildnummer entsteht nur durch den bestehenden Publisher bei geänderter Nutzlast. Erfinde keine Buildnummer und keine Auslieferung.';
+ let task;
+ if(adv)task='Ergänze die Abschlussmeldung um eine Zeile „Versionsvorschlag · Produkt · bisher → neu · Build, Patch, Minor oder Major · Grund“. Bei rein interner Arbeit und bei einzelnen Rätseln bleibt die Produktnummer gleich. Reiner Rätselinhalt trägt höchstens einen begründeten Patch. Berücksichtige die tatsächlichen Änderungen seit dem letzten Versionsschnitt und bestehende Ziele. Gib nur eine Empfehlung ab. Lass Versionsentscheidung und Dateien unverändert.';
+ else if(n===0)task='Behalte die Produktversion '+given+' bei. Prüfe, ob die Änderungen ohne neue Produktnummer gesammelt werden können. '+(retry.checked?'Gleicher Fingerprint oder Wiederholung desselben Kandidaten: kein neuer Build und keine neue Nummer. ':'')+'Ändere nichts.';
+ else if(same)task='Das Ziel '+next+' ist bereits '+same.state+'. Bestätige es ohne Doppelanlage. Lege kein neues Ziel an und ändere nichts.';
+ else task=(d.conflict?'Prüfe '+next+' als möglichen '+steps[n][0]+'-Schritt auf Basis von '+given+', ohne ihn festzulegen. ':'Lege '+next+' als '+steps[n][0]+'-Ziel auf Basis von '+given+' fest. ')+
+  'Prüfe den Umfang seit dem letzten Versionsschnitt nach „Assessing content and builds“. '+
+  (kind==='content'?'Begründe den Inhalts-Patch mit Umfang, Bedeutung, betroffenem Bereich und tatsächlich integriertem Stand, belegt durch eindeutige registrierte Rätsel-IDs und ihren Anteil am Bestand. ':'')+
+  (n===1?'Jede Patchstufe braucht einen eigenen tatsächlich ausgelieferten Stand. ':'')+
+  (top?'Das offene Ziel '+top.version+' '+top.state+' geht vor. ':'')+
+  'Bei abweichender Basis oder einem konkurrierenden Ziel halte an und benenne den Konflikt.'+
+  (d.conflict?'':' Dokumentiere eine neue Entscheidung im passenden Issue und bereite die Zieländerung als Draft-PR vor.');
+ const context=code+' · '+name+(issue?' · Issue #'+issue:'')+(why?'\nAnlass: '+JSON.stringify(why):'');
+ promptBox.value=warning?'':['venomenon328/picross · main',context,
+  'Lies AGENTS.md und docs/releases/README.md auf aktuellem main, besonders „Four-part product label“, „Assessing content and builds“ und „Decided targets“.',
+  stand,registerLines(p).join(' '),stop,contentLine,task,four,p.note,
+  'Der Auftrag gilt nur der Planung. Keine Änderung an Produkt, Buildnummern, MSI-Linien, Tags, Releases, Berechtigungen, Publishern oder installierten Apps. Kein Merge, keine Veröffentlichung.'
+ ].filter(Boolean).join('\n\n');
+ copy.disabled=!!warning;
+ statusLine.textContent='';
+}
+document.addEventListener('input',event=>{
+ if(event.target===product){pickProduct();return}
+ if(event.target!==confirmation)confirmation.checked=false;
+ render();
+});
+copy.addEventListener('click',async()=>{
+ if(!promptBox.value)return;
+ try{await navigator.clipboard.writeText(promptBox.value);statusLine.textContent='Kopiert.'}
+ catch{promptBox.focus();promptBox.select();statusLine.textContent='Markiert. Mit Strg+C kopieren.'}
+});
+pickProduct();
+</script>
+</html>

@@ -549,7 +549,13 @@ ACCOUNT_CONTEXT = {
     "sync.combined": "Concurrent status and conflict",
     "sync.unconfirmed": "No successful receipt",
     "sync.upload": "Waiting for upload",
-    "sync.review": "Unresolved inventory",
+    "sync.unresolved": "Number of protected puzzles, works for any count",
+    "sync.case": "Protected puzzle and its cause",
+    "sync.case.revision": "Protected puzzle, its cause and both grid revision numbers",
+    "sync.case.unknown": "Neutral name for a puzzle missing locally",
+    "sync.case.id": "Protected puzzle line with its technical ID",
+    "sync.ids.show": "Reveal technical puzzle IDs, which may spoil motifs",
+    "sync.ids.hide": "Conceal technical puzzle IDs",
     "sync.success": "Fully synced",
     "sync.exit": "Exit blocked",
     "sync.error": "Unknown account error",
@@ -573,6 +579,10 @@ ACCOUNT_VARIABLES = {
     "profile.local": ["name"],
     "sync.status": ["detail"],
     "sync.combined": ["detail", "conflict"],
+    "sync.unresolved": ["count"],
+    "sync.case": ["puzzle", "cause"],
+    "sync.case.revision": ["puzzle", "cause", "local", "server"],
+    "sync.case.id": ["detail", "id"],
 }
 
 

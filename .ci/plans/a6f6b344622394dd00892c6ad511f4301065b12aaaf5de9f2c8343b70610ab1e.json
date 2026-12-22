@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1427",
+  "package": "PG-UPDATE-SIZE-A",
+  "purpose": "Check PG update freshness, the shared size policy, streamed staged-file verification, helper limits, status causes and the publisher size gate, with unchanged PW and PE limits.",
+  "omitted": "No Godot rules, sync, catalog, browser, production or editor modules: only the separate update and release path changes. The frozen PG installer, launcher and helper run in the non-publishing game-installer dispatch on the PR head. A one-off local probe streams an asset above 512 MiB. Real installation and the first follow-up update stay with the owner after release.",
+  "modules": [
+    "tools.updates"
+  ],
+  "test_changes": [
+    {
+      "path": "tools/test_app_updates.py",
+      "disposition": "change-scoped",
+      "reason": "Small synthetic cases for freshness before size, exact limits, streamed double verification, cancellation, time budgets, causes and the helper wait. They prevent a client that rejects its own release."
+    },
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "One small publisher case keeps oversized PG candidates away from every mutation, including resume, without disqualifying published releases."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -88,6 +88,11 @@ def merge_rules(req, pr, ci):
                                                 'require_last_push_approval'))
         require(not protection.get('lock_branch', {}).get('enabled') and not protection.get('restrictions'),
                 'Branch gesperrt oder Schreibbeschränkung erfordert gesonderten Nachweis.')
+    if pr.get('draft'):
+        # Drafts can be blocked precisely because they are drafts. Bind the
+        # policy now and evaluate merge eligibility on the subsequent turn.
+        return dict(draft=True, policy=reader.digest([branch['protection'], rules, classic,
+                    protection if classic else None, gate['reviewDecision']]))
     kinds = []
     sources = []
     for rule in rules:

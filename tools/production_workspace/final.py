@@ -177,6 +177,23 @@ def event(op, message):
     del events[:-HISTORY]
 
 
+def timing_line(step, seconds, totals, elapsed, idle=None, created=None):
+    """Only hard-coded labels, measured numbers and a validated UTC time."""
+    parts = [f"Messung {LABELS[step]} {seconds:.2f} s"]
+    if step in ('publish', 'pull'):
+        parts.append('seit Start/Fortsetzen ' + (f'{elapsed:.2f} s' if elapsed is not None else UNKNOWN))
+    if step == 'pull':
+        parts.append('PR auf Server ' + (created if isinstance(created, str)
+                     and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', created) else UNKNOWN))
+    if idle is not None:
+        parts.append(f'CI-Pause {idle:.2f} s')
+    for key, value in totals.items():
+        if not key.endswith('_s'):
+            duration = totals.get(key + '_s')
+            parts.append(f'{key} {value}' + (f'/{duration:.2f} s' if duration is not None else ''))
+    return ' · '.join(parts)
+
+
 class Final:
     def __init__(self, service):
         self.service = service
@@ -187,6 +204,9 @@ class Final:
         self.running = {job for job, op in self.orders.items() if op.get('automatic') is True}
         self.lock = threading.RLock()
         self.poll_after = {}
+        self.build = None
+        self.started = {}
+        self.waiting_since = {}
         self.thread = None
         self.stop = threading.Event()
         self.save_view()
@@ -318,6 +338,9 @@ class Final:
                 else:
                     self.orders[job] = existing
                 raise
+            self.writer.reset(job)
+            self.started[job] = monotonic()
+            self.waiting_since.pop(job, None)
             self.start_worker()
             return self.view
 
@@ -387,13 +410,45 @@ class Final:
                     event(op, message)
                     persist()
 
+        def measured_turn():
+            step, start = op['step'], monotonic()
+            last = self.waiting_since.pop(job, None)
+            totals = {}
+            with writer_wait.measuring(totals):
+                try:
+                    result = self.writer.advance(op, checkpoint)
+                finally:
+                    end = monotonic()
+                    if totals:
+                        elapsed = end - self.started[job] if job in self.started else None
+                        if self.build is None:
+                            try:
+                                build = hex_id(runtime.build_id(), re.compile('[0-9a-f]{40}|[0-9a-f]{64}'))
+                            except (OSError, ValueError, KeyError, TypeError):
+                                build = UNKNOWN
+                            self.build = build
+                        if op.get('measurement_build') != self.build:
+                            op['measurement_build'] = self.build
+                            event(op, 'PW FINAL · Build ' + self.build)
+                        message = timing_line(step, end - start, totals, elapsed,
+                                              start - last if last is not None else None, op.get('server_created'))
+                        # Keep only the latest consecutive waiting sample.
+                        if step == 'ci' and op.get('events') and op['events'][-1][1].startswith('Messung ' + LABELS['ci']):
+                            op['events'].pop()
+                        event(op, message)
+            if totals:
+                persist()
+            if result == 'wait':
+                self.waiting_since[job] = end
+                poll_later()
+
         try:
             with writer_wait.cooperative(self.stop.is_set, lock_status), writer_wait.observe(status=status):
-                if op['step'] not in TERMINAL and self.writer.advance(op, checkpoint) == 'wait':
-                    poll_later()
+                if op['step'] not in TERMINAL:
+                    measured_turn()
             if op['step'] in TERMINAL:
                 with self.lock:
-                    self.running.remove(job)
+                    self.end_turns(job)
                     self.orders[job] = {k: op[k] for k in ('step', 'pr', 'merge', 'execution', 'message', 'events') if k in op}
                     ended = sorted((v.get('events', [['', '']])[-1][0], k) for k, v in self.orders.items()
                                    if v['step'] in TERMINAL and k != job)
@@ -439,8 +494,14 @@ class Final:
             op.update(automatic=False, message=f"{detail['phase']} · {detail['cause']} (Diagnose {detail['id']})")
             event(op, op['message'])
             with self.lock:
-                self.running.remove(job)
+                self.end_turns(job)
                 persist()
+
+    def end_turns(self, job):
+        self.running.remove(job)
+        self.writer.reset(job)
+        self.started.pop(job, None)
+        self.waiting_since.pop(job, None)
 
     def run(self):
         while not self.stop.wait(2):

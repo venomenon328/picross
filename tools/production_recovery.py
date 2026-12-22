@@ -178,13 +178,19 @@ def inspect(root, req, auth):
 
 def product_diff(root, job, parent, product, *, request):
     require(ws.git(root, 'show', '-s', '--format=%P', product) == parent, 'Different integration basis')
-    def read(name, *, old=False, raw=False):
-        data = git.git(root, 'show', (parent if old else product) + ':' + name)
-        return data if raw else io.json_bytes(data, current.LIMIT * 8)
     from .production_remote_steps import package
+    from .puzzle_production import categories
     repository = request['repository']
     changes = plans.changed_metadata(parent, product, root=root)
     path = plans.original_path(lambda *args: git.git(root, *args), parent, repository, job)
+    # One local batch for the changed files and the plan's base reads; any other
+    # object is read individually as before.
+    batch = git.blob_batch(root, [*(product + ':' + name for name, (_, _, status) in changes.items() if status != 'D'),
+                                  product + ':' + path, product + ':' + categories.PATH, parent + ':' + plans.RUNTIME])
+    def read(name, *, old=False, raw=False):
+        spec = (parent if old else product) + ':' + name
+        data = batch[spec] if spec in batch else git.git(root, 'show', spec)
+        return data if raw else io.json_bytes(data, current.LIMIT * 8)
     require(request['job'] == job and read(path, raw=True) == current.encoded(package(request)),
             'Different original Step 5 plan')
     # Historical v1 issue payloads still have to meet the closed delivery contract.

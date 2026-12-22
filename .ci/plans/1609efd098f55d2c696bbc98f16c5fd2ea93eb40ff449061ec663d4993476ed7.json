@@ -1,0 +1,35 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1326",
+  "package": "PE-I18N-uk-UA",
+  "modules": [
+    "tools.production",
+    "native.core",
+    "native.export"
+  ],
+  "purpose": "Reviewed complete Ukrainian locale including help, account and motif notes: verify projections, earned info build for the extra locale, preference, flag geometry, bundled Cyrillic display fallbacks and pack registration.",
+  "omitted": "No title artwork (delivered separately; label fallback stays active), no editor changes, no gameplay or server changes. No live deployment, manual Windows acceptance or browser dispatch.",
+  "test_changes": [
+    {
+      "path": "game/tests/hz_b_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Extend active inventory and check the Ukrainian flag's blue and yellow halves in the existing native process."
+    },
+    {
+      "path": "game/tests/hz_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Bind display-face fallbacks: Cyrillic to handwritten Pangolin, Latin punctuation gaps unchanged on Plex."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify imported flag, released Ukrainian ID, endonym, catalog/selector text, count-neutral matches, help and colour name in the actual pack."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -403,7 +403,7 @@ func test_scene() -> void:
 		check(app.sessions[2].definition.id == "T-04" and app.choices[2].caption.text == "Puzzle 03", "synthetic third sheet has a neutral title")
 	app.show_information("settings")
 	var choice: OptionButton = app.find_child("clue-font", true, false)
-	check(choice != null and choice.item_count == 3 and app.clue_font_preview.samples.size() == 14, "all three fonts and both samples are reachable from catalog settings")
+	check(choice != null and choice.item_count == 3 and app.clue_font_preview.samples.size() == 12, "all three fonts and both samples are reachable from catalog settings")
 	var contours: OptionButton = app.find_child("clue-contour", true, false)
 	check(contours != null and contours.item_count == 3, "all three contours are reachable from catalog settings")
 	var preview_before: Array = app.clue_font_preview.samples.duplicate(true)

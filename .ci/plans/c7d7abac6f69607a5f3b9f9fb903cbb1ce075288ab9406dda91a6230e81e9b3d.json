@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1423",
+  "package": "VERSION-4-A",
+  "modules": [],
+  "purpose": "Record the four-part product label, the content assessment rule and the decided patch targets in the normative release convention. Set the PG register target to 0.6.2.",
+  "omitted": "Normative Markdown and plan only. No player build, native, tool, installer or browser suites: no app payload, publisher, installer, updater or CI logic changes. One-off editorial and register comparison at the PR head instead of permanent tests.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

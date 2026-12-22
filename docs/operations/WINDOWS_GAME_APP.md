@@ -25,6 +25,8 @@ signierte Metadaten, Kataloggrenzen und Draft-Recovery. Die
 
 **Wechsel auf 0.6.131** — Speichere dein Spiel und schließe Picross. Installiere nach Veröffentlichung das MSI aus dem offiziellen PG-Release einmal über die vorhandene Installation. Öffne Picross und prüfe die Buildnummer, deinen Spielstand und die Einstellung für die automatische Suche. Ab 0.6.131 bietet der Launcher weitere Updates nach Zustimmung an. Bei geändertem Paket folgt 0.6.132.
 
+**Große Pakete nach 0.6.135** — Der Launcher in 0.6.135 und älteren Builds lehnt Updates über 512 MiB ab und meldet „App-Update nicht möglich“. Ist der erste Build mit [PG-UPDATE-SIZE-A](../tools/PRODUCTION_UPDATES.md#pg-update-size-a) größer, installiere sein offizielles MSI einmal über die vorhandene Installation. Beende Picross vorher und deinstalliere nichts. Spielstände, Einstellungen und Suchzustimmung bleiben erhalten. Ab diesem Build bietet der Launcher Updates bis 2 GiB wieder automatisch an.
+
 Das MSI installiert für den aktuellen Benutzer. Der Startmenüeintrag **Picross**
 und die optionale Desktopverknüpfung öffnen den eigenständigen Windows-x64-Launcher. Seine Python-, Tk- und
 Kryptografielaufzeiten liegen im MSI. Der Launcher prüft die Hashes des gebauten `picross-p1.exe` und `picross-p1.pck`,
@@ -62,6 +64,9 @@ Eine authentisierte höhere Version erscheint mit Versionsnummer und **Update
 installieren**. Erst dieser Klick lädt die fünf gebundenen Nutzassets, zeigt
 ihren Bytefortschritt und verifiziert alle Dateien vor der Helferübergabe.
 Gleichversion und Fehler erhalten ihren eigenen Status im offenen Launcher.
+Er unterscheidet Größe, Speicherplatz, Netzwerk oder Zeitlimit, Signatur oder
+Kanal, Installationsidentität, Download und Übergabe. Eine zu große neue
+Version nennt den offiziellen Release für die manuelle Installation.
 **Spielen** verwirft einen offenen Versuch und startet einmal die installierte
 Fassung. Ausschalten oder Schließen bricht vor der atomaren READY-Übernahme ab.
 Nach Übernahme sperrt der Launcher weitere Aktionen. Der PG-Helfer prüft
@@ -93,7 +98,7 @@ bindet diese Eingänge, die Pins und die tatsächlich erzeugten Bytes. Das
 MSI-Inventar und `--compare-build` binden alle entpackten Dateien an den Build.
 Die Engineversion steht getrennt von der Appversion im Baubericht.
 
-The default diagnostic for [PG-BUILD-060](../tools/PRODUCTION_UPDATES.md#pg-build-060) builds 0.6.132. Its frozen client checks a synthetic paginated history and a test signature over the actual candidate. It rejects automatic installation from 0.1.131 before payload download and exercises the update from 0.6.131. Set `diagnostic_version=0.6.131` to inspect the manual MSI separately. Neither run installs an MSI. The owner verifies the actual upgrade and subsequent update on Windows 11 with the published installers.
+The default diagnostic for [PG-BUILD-060](../tools/PRODUCTION_UPDATES.md#pg-build-060) builds 0.6.132. Its frozen client checks a synthetic paginated history and a test signature over the actual candidate. It rejects automatic installation from 0.1.131 before payload download and exercises the update from 0.6.131. Set `diagnostic_version=0.6.131` to inspect the manual MSI separately. It also reports the candidate size, the client's peak memory, the staged-file rejections and the status for current, newer, oversized and rejected releases. Neither run installs an MSI. The owner verifies the actual upgrade and subsequent update on Windows 11 with the published installers.
 
 Der [Installerworkflow](../../.github/workflows/game-installer.yml) kann
 diagnostisch am fixierten Branchcommit bauen. Alternativ führt Windows lokal

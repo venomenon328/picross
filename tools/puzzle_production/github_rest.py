@@ -6,7 +6,8 @@ import http.client
 import json
 import os
 import re
-from urllib.error import HTTPError
+from time import monotonic, sleep
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -15,6 +16,18 @@ from tools.app_products import PW
 from tools.work_refs import REPOSITORY
 API = 'https://api.github.com/repos/' + REPOSITORY
 TOKEN_NAMES = ('GH_TOKEN', 'GITHUB_TOKEN')
+_final = ContextVar('pw_final_http', default=False)
+
+
+@contextmanager
+def final_transport():
+    token = _final.set(True)
+    try:
+        yield
+    finally:
+        _final.reset(token)
+
+
 _workspace_token = None
 _publisher_token = ContextVar('publisher_token', default=None)
 
@@ -164,6 +177,34 @@ def _pw_update_tag(route):
         return False
 
 
+def _publisher_read(opener, request, timeout):
+    """Retry opening a GET once. Never replay a body, redirect or write."""
+    from . import writer_wait
+    deadline = monotonic() + timeout
+    for attempt in range(2):
+        remaining = min(timeout, deadline - monotonic())
+        if remaining <= 0:
+            writer_wait.count('Timeout-REST-GET')
+            raise TimeoutError()
+        try:
+            with writer_wait.measure('REST-GET'):
+                return opener.open(request, timeout=writer_wait.io_timeout(remaining))
+        except HTTPError as exc:
+            if (attempt or exc.code not in (502, 503, 504) or (exc.headers or {}).get('Retry-After')
+                    or deadline - monotonic() <= .2):
+                raise
+            exc.close()
+        except (URLError, ConnectionResetError, TimeoutError) as exc:
+            cause = exc.reason if isinstance(exc, URLError) else exc
+            if isinstance(cause, TimeoutError):
+                writer_wait.count('Timeout-REST-GET')
+            if (attempt or not isinstance(cause, (ConnectionResetError, TimeoutError))
+                    or deadline - monotonic() <= .2):
+                raise
+        sleep(writer_wait.io_timeout(.2))
+        writer_wait.count('Lesewiederholung')
+
+
 @contextmanager
 def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
              method='GET', data=None, upload=False, redirect=None, origin=None, app_update=False):
@@ -197,7 +238,22 @@ def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
         # Defense in depth: urllib never copies this header to a redirect request.
         request.add_unredirected_header('Authorization', 'Bearer ' + token)
     with transport_errors(api=True, authenticated=bool(token)):
-        with build_opener(ProxyHandler({}), redirect or NoRedirect()).open(request, timeout=timeout) as response:
+        opener = build_opener(ProxyHandler({}), redirect or NoRedirect())
+        if _final.get() and publisher_token() and method == 'GET' and data is None and redirect is None:
+            response = _publisher_read(opener, request, timeout)
+        elif not _final.get():
+            response = opener.open(request, timeout=timeout)
+        else:
+            from . import writer_wait
+            label = 'REST-Schreiben' if method != 'GET' else 'REST-GET'
+            with writer_wait.measure(label):
+                try:
+                    response = opener.open(request, timeout=timeout)
+                except (TimeoutError, URLError) as exc:
+                    if isinstance(getattr(exc, 'reason', exc), TimeoutError):
+                        writer_wait.count('Timeout-' + label)
+                    raise
+        with response:
             yield response
 
 
@@ -254,7 +310,8 @@ def _graph(query, variables):
     data = json.dumps({'query': query, 'variables': variables}).encode()
     request = Request('https://api.github.com/graphql', data=data, headers={'Content-Type': 'application/json'})
     request.add_unredirected_header('Authorization', 'Bearer ' + token)
-    with transport_errors(api=True, authenticated=True):
+    from . import writer_wait
+    with writer_wait.measure('GraphQL'), transport_errors(api=True, authenticated=True):
         with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=15) as response:
             raw = response.read(65537)
     if len(raw) > 65536:

@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1257",
+  "package": "VERSION-PLANER",
+  "modules": [],
+  "purpose": "Check the standalone version planner manually in offline Chrome. Cover all three products, number changes, input errors, advice, copy and narrow windows.",
+  "omitted": "Offline documentation only. No changes to the game, publishers or CI. No native, browser or tool suites required.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

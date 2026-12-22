@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1227",
+  "package": "ATELIER-070-RELEASE",
+  "modules": [],
+  "purpose": "Check paired release notes and signed build bindings for PE and PW 0.7.0. Preserve PG and historical records.",
+  "omitted": "Documentation only. No changes to app payloads, installers, publishers or CI logic. No additional runtime modules.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

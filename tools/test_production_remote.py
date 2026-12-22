@@ -552,6 +552,16 @@ class RemoteTests(unittest.TestCase):
         execution = remote.WorkerExecution(self.repo, req, invocation)
         other = self.f.work / 'planning-main'
         subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(other)], check=True)
+        # A warm store must still observe Main after checking local objects.
+        warm = self.area / 'warm'
+        warm.mkdir()
+        remote.ws.prepare(warm, self.job, self.main, self.main, req['expected'])
+        with (patch.object(remote.ws.transport, 'git', wraps=remote.ws.transport.git) as local,
+              patch.object(remote.ws.transport, 'remote_heads', side_effect=[
+                  (self.main, req['expected']), ('a'*40, req['expected'])])):
+            with self.assertRaisesRegex(ValueError, 'Main or work ref changed'):
+                remote.ws.prepare(warm, self.job, self.main, self.main, req['expected'])
+            self.assertFalse(any('fetch' in call.args for call in local.call_args_list))
         transport = remote.ws.transport.git
         advances = iter(('chapters.json', 'puzzles.json'))
         changed = []

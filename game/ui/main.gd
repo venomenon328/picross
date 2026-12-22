@@ -246,11 +246,13 @@ func _ready() -> void:
 	ClueTypography.active_contour = clue_font_preference.contour
 	var work_font: FontFile = WORK_TITLE_FONT
 	work_font.allow_system_fallback = false
-	# Bakso lacks only the middle dot in real work titles; all other title
-	# glyphs are verified on its own RID. Use the existing offline Plex dot.
-	var punctuation: FontFile = BODY_FONT.duplicate()
-	punctuation.allow_system_fallback = false
-	work_font.fallbacks = [punctuation]
+	# Bakso lacks only the middle dot in real Latin work titles; all other
+	# title glyphs are verified on its own RID. The offline Plex dot covers it.
+	# Neither Bakso nor Fraunces has Cyrillic: the bundled display fallbacks
+	# keep Ukrainian titles handwritten, also on the web without system fonts.
+	work_font.fallbacks = UiText.display_fallbacks()
+	var heading_font: FontFile = TITLE_FONT
+	heading_font.fallbacks = UiText.display_fallbacks()
 	get_tree().auto_accept_quit = false
 	store = create_store()
 	if not DisplaySettings.supported(self) and not OS.has_feature("web") and DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--p1-capture"):
@@ -525,7 +527,7 @@ func _build() -> void:
 	dancing.allow_system_fallback = false
 	caption_font.base_font = dancing
 	caption_font.variation_opentype = {"wght":600.0}
-	caption_font.fallbacks = UiText.font().fallbacks
+	caption_font.fallbacks = UiText.display_fallbacks()
 	completion_title.add_theme_font_override("font",caption_font)
 	completion_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	completion_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -592,9 +594,9 @@ func set_ui_scale(value: float) -> void:
 	theme.set_constant("line_spacing", "Label", roundi(3 * value))
 	_scale_labels(self)
 	help_panel.set_ui_scale(value)
-	clue_font_preview.configure(value)
 	if display_settings != null: display_settings.layout_card()
 	board.ui_scale = value
+	_refresh_clue_preview()
 	ui_scale_choice.select(1 if ui_scale == 1.25 else 0)
 	_layout_book()
 	board.queue_redraw()
@@ -1581,7 +1583,6 @@ func _build_information() -> void:
 	clue_contour_choice.item_selected.connect(set_clue_contour)
 	puzzle_group.add_child(_settings_field("", clue_contour_choice))
 	clue_font_preview = ClueFontPreview.new()
-	clue_font_preview.configure(ui_scale)
 	puzzle_group.add_child(clue_font_preview)
 	clue_font_feedback = label("", 16)
 	clue_font_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1709,6 +1710,14 @@ func _layout_settings(width: float) -> void:
 		if is_instance_valid(field): field.set_columns(ceilf(label_width),ui_scale)
 	for child: Node in settings_panel.get_children():
 		if child is SettingsGroup: child.set_scale_value(ui_scale)
+	_refresh_clue_preview()
+
+## The settings entry decides whether an active puzzle supplies the second size.
+func _refresh_clue_preview() -> void:
+	var grade: int = 0
+	if information_origin != "album" and session != null and board is FullViewBoard and board.session == session:
+		grade = board.current_cell_grade()
+	clue_font_preview.configure(ui_scale, grade)
 
 func _text_button(caption: String, action: Callable) -> BookButton:
 	var item: BookButton = BookButton.new()
@@ -1792,10 +1801,10 @@ func _apply_clue_appearance() -> void:
 		_cancel_interaction()
 		ClueTypography.active_face = clue_font_preference.selection
 		ClueTypography.active_contour = clue_font_preference.contour
-		clue_font_preview.configure(ui_scale)
 		help_panel.remember_reading()
 		help_panel.set_ui_scale(ui_scale)
 		board.refresh_clue_appearance()
+		_refresh_clue_preview()
 	_save_clue_typeface()
 
 func _save_clue_typeface() -> void:

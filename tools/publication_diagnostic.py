@@ -278,6 +278,48 @@ def readback(repository, ref, call):
     return result
 
 
+def readback_many(repository, refs, call):
+    """Record each bound ref of one bundled advertisement like a separate readback.
+
+    `call` returns {ref: oid, None or an exception}. A ref with an exception is
+    recorded as unreadable; the first such exception is raised afterwards.
+    """
+    value = active()
+    if value is None:
+        value = getattr(sys.exception(), 'publication_diagnostic', None)
+    tracked = valid(value) and value['repository'] == repository
+    key = 'after' if tracked and value['dispatch'] == 'begun' else 'before'
+    rows = {}
+    if tracked:
+        for ref in refs:
+            found = [row for row in value['refs'] if row['ref'] == ref]
+            if found:
+                rows[ref] = found[0]
+    try:
+        results = call()
+    except _ERRORS as exc:
+        for row in rows.values():
+            observe(row, key, observation('unreadable'))
+        if rows and valid(value):
+            exc.publication_diagnostic = value
+        raise
+    failure = None
+    for ref in refs:
+        result = results[ref]
+        if isinstance(result, Exception):
+            failure = failure or result
+            seen = observation('unreadable')
+        else:
+            seen = observation('absent' if result is None else 'present', result)
+        if ref in rows:
+            observe(rows[ref], key, seen)
+    if failure is not None:
+        if rows and valid(value):
+            failure.publication_diagnostic = value
+        raise failure
+    return results
+
+
 def for_request(value, req, binding, *, action, mode, phase):
     """Limit a worker report to the mutations of its actual request stage."""
     if mode not in ('execute', 'preflight') or not valid(value):

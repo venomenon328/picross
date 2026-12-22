@@ -503,6 +503,19 @@ func clue_text_font(_font: Font, text: String) -> Font:
 func clue_font_size() -> int:
 	return type_size
 
+## Grade of the current cell size, 0 without a valid layout. A hidden board is
+## fitted again only on return, so measure a changed UI scale without touching it.
+func current_cell_grade() -> int:
+	if session == null or not layout_valid or not layout_key.begins_with("%d/" % session.get_instance_id()):
+		return 0
+	var kept: Array = [type_size, type_minimum, slot_pitch]
+	configure_typography(view.cell_size)
+	var grade: int = type_size
+	type_size = kept[0]
+	type_minimum = kept[1]
+	slot_pitch = kept[2]
+	return grade
+
 func clue_baseline_offset(fs: int) -> float:
 	return Typography.baseline(fs)
 

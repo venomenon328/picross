@@ -190,13 +190,16 @@ ein gleich großer Gewinn des kritischen Pfads. Laufzeiten, Queue, CPU soweit
 messbar, Cachezustand und Uploadkosten getrennt ausweisen.
 
 Bestehende Prozess-/Netzwerk-Hängerschutzgrenzen bleiben technische Grenzen:
-der native Prozessstandard beträgt 300 s; `kat2-kk` und `kat2-pages` warnen einmal
-bei 300 s und stoppen bei 600 s. Die gezielte Pages-Erweiterung folgt der
+der native Prozessstandard beträgt 300 s; `kat2-kk`, `kat2-pages` und
+`kat2-information` warnen einmal bei 300 s und stoppen bei 600 s. Die gezielte Pages-Erweiterung folgt der
 [HP-I2-Präzisierung](https://github.com/venomenon328/picross/issues/561#issuecomment-6772219227):
 Im [gepaarten Lauf](https://github.com/venomenon328/picross/actions/runs/42848507277)
 bestanden Basis und Kandidat dieselben sieben Fälle mit 5.040 Checks in
 332,898 s beziehungsweise 310,620 s. Getrennte gleichartige Runner belegen keine
 Produktbeschleunigung; beide erfolgreichen Läufe überschritten den alten Schutz.
+`kat2-information` folgt mit SYNC-DIAG-A (#1426): Auf
+[unverändertem `main`](https://github.com/venomenon328/picross/actions/runs/51082656707)
+brauchte die Gruppe 330,152 s und lag damit unmittelbar an der Phasengrenze.
 Normale Exit-/Engine-/Marker-/Fachprüfungen gelten auch zwischen diesen Werten.
 Der Originalbericht bindet wirksame Timeout-/Warnwerte und tatsächliche Dauer;
 Warnung/Logging verlängern die harte Frist nicht. Ein Timeout bleibt Fehler und
@@ -698,6 +701,12 @@ It checks that no cards, reset, resume or switch are available, rejects a
 foreign reply and a superseded success, retries failure and checks that a
 duplicate cannot replace the restored session. This uses a deferred adapter.
 The played guest restart and actual IDBFS failure require a visible browser.
+
+The account cases also run inventory passes against a synthetic service for
+[unresolved inventory](../game/SAVE_SYNC.md#unresolved-inventory). They cover
+mixed causes in both orders, a confirmed upload of another puzzle, offline and
+aborted passes, a concurrent conflict, settlement, sign-out, a second account,
+hidden IDs, earned names and the layout at 1280×720/UI125 and 1920×1080/UI100.
 
 Im vorhandenen Informationsprozess prüft sync_account_cases.gd die direkten
 Kontoaktionen, Sitzungswechsel, Codeanzeige und Fokus, Fehler beim lokalen

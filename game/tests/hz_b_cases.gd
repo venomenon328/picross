@@ -27,15 +27,16 @@ static func run(runner: Object) -> void:
 			runner.check(not Geometry2D.triangulate_polygon(polygon).is_empty(),"HZ-B fill has no self-intersecting pen overruns")
 			runner.check(style.test_mask(Vector2(0.1,0.1),rect) and not style.test_mask(Vector2(-0.1,0),rect),"HZ-B rectangular boundary unchanged")
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	runner.check(icons.size() == 39 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph","flag-dk","flag-it","flag-br"]) and icons.has_all(["quit","help-check","help-reveal"]),"HZ-B/SBR complete active icon family")
+	runner.check(icons.size() == 40 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph","flag-dk","flag-it","flag-br","flag-ua"]) and icons.has_all(["quit","help-check","help-reveal"]),"HZ-B/SBR complete active icon family")
 	for id: String in icons:
 		var texture: Texture2D = load("res://art/book/"+id+".svg")
-		runner.check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56),"flag-dk":Vector2(108,82),"flag-it":Vector2(108,74),"flag-br":Vector2(108,78)}.get(id,Vector2(26,26)),"HZ-B imported texture "+id)
+		runner.check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56),"flag-dk":Vector2(108,82),"flag-it":Vector2(108,74),"flag-br":Vector2(108,78),"flag-ua":Vector2(108,74)}.get(id,Vector2(26,26)),"HZ-B imported texture "+id)
 		var image: Image = texture.get_image()
 		if id == "flag-gb" and image.get_size() == Vector2i(108,56): check_union_flag(runner, image)
 		if id == "flag-se" and image.get_size() == Vector2i(108,68): check_sweden_flag(runner, image)
 		if id == "flag-ph" and image.get_size() == Vector2i(108,56): check_philippines_flag(runner, image)
 		if id == "flag-dk" and image.get_size() == Vector2i(108,82): check_denmark_flag(runner, image)
+		if id == "flag-ua" and image.get_size() == Vector2i(108,74): check_ukraine_flag(runner, image)
 		runner.check(image.is_invisible() == (id == "check-empty"),"HZ-B only native unselected placeholder has no ink "+id)
 	runner.check(load("res://art/book/reset.svg").get_image().get_data() != load("res://art/book/undo.svg").get_image().get_data(),"HZ-B reset visually differs from undo")
 	runner.check(Controls.icon("checkbox-checked",1.0).get_image().get_data() != Controls.icon("checkbox-empty",1.0).get_image().get_data(),"HZ-B checkbox state has shape difference")
@@ -99,3 +100,12 @@ static func check_denmark_flag(runner: Object, image: Image) -> void:
 	for point: Vector2i in [Vector2i(15,15), Vector2i(15,66), Vector2i(85,15), Vector2i(85,66)]:
 		var pixel := image.get_pixelv(point)
 		runner.check(pixel.r > 0.6 and pixel.g < 0.35 and pixel.b < 0.35, "HZ-B Danish red field "+str(point))
+
+static func check_ukraine_flag(runner: Object, image: Image) -> void:
+	# Blue upper half over yellow lower half, clear of the irregular pen contour.
+	for point: Vector2i in [Vector2i(15,15), Vector2i(54,20), Vector2i(93,15)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.b > 0.5 and pixel.r < 0.3 and pixel.g < 0.5, "HZ-B Ukrainian blue upper half "+str(point))
+	for point: Vector2i in [Vector2i(15,58), Vector2i(54,54), Vector2i(93,58)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.r > 0.85 and pixel.g > 0.65 and pixel.b < 0.35, "HZ-B Ukrainian yellow lower half "+str(point))

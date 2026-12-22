@@ -1,4 +1,4 @@
-"""Closed build provenance, signed metadata and byte bindings (no I/O)."""
+"""Closed build provenance, signed metadata and byte bindings (no path I/O)."""
 import hashlib
 import json
 import re
@@ -9,6 +9,11 @@ from .release import release, version_tuple
 from tools.app_products import PW, SOURCE_REPOSITORY as REPOSITORY, SOURCE_REPOSITORY_ID
 FORMAT = 'picross-pw-release-v1'
 SIGNED_FORMAT = 'picross-pw-release-v2'
+CHUNK = 1024 * 1024
+
+
+class SizeLimit(ValueError):
+    """The application's update client would refuse these asset sizes."""
 
 
 def require(condition, message):
@@ -18,6 +23,27 @@ def require(condition, message):
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def check_sizes(sizes, *, app):
+    """One size policy for the installed client and the publisher."""
+    require(all(type(size) is int and size > 0 for size in sizes.values()), 'Invalid asset size')
+    if (sum(sizes.values()) > app.update_bytes or
+            any(size > app.sidecar_bytes for name, size in sizes.items() if not name.endswith('.msi'))):
+        raise SizeLimit('Update assets exceed the ' + app.key.upper() + ' client size limits')
+
+
+def measure(stream, limit, checkpoint):
+    """Length and SHA-256 of the actual bytes, one bounded chunk at a time."""
+    result, count = hashlib.sha256(), 0
+    while True:
+        checkpoint()
+        chunk = stream.read(min(CHUNK, limit + 1 - count))
+        if not chunk:
+            return count, result.hexdigest()
+        count += len(chunk)
+        require(count <= limit, 'Asset exceeds its signed size')
+        result.update(chunk)
 
 
 def strict_json(raw):
@@ -94,6 +120,34 @@ def verify_files(manifest, files, *, app=PW):
     for name, row in manifest['assets'].items():
         require(type(files[name]) is bytes and len(files[name]) == row['bytes'] and digest(files[name]) == row['sha256'],
                 'Asset hash mismatch: ' + name)
+    _verify_content(manifest, files, app=app)
+
+
+def verify_streams(manifest, open_asset, *, app, checkpoint):
+    """verify_files for staged assets. Only the bounded sidecars are held in memory.
+
+    open_asset(name) returns the binary stream of the actual file. Every length
+    and hash is computed here and never supplied by the caller.
+    """
+    validate_manifest(manifest, app=app)
+    check_sizes({name: row['bytes'] for name, row in manifest['assets'].items()}, app=app)
+    msi = release(version=manifest['version'], app=app)['filename']
+    sidecars = {}
+    for name, row in manifest['assets'].items():
+        with open_asset(name) as stream:
+            if name == msi:
+                actual = measure(stream, row['bytes'], checkpoint)
+            else:
+                checkpoint()
+                raw = sidecars[name] = stream.read(row['bytes'] + 1)
+                actual = len(raw), digest(raw)
+        require(actual == (row['bytes'], row['sha256']), 'Asset hash mismatch: ' + name)
+    _verify_content(manifest, sidecars, app=app)
+    return sidecars
+
+
+def _verify_content(manifest, files, *, app):
+    """Cross-bindings between assets whose bytes already match the manifest."""
     product = release(version=manifest['version'], app=app)
     report = strict_json(files['delivery.json'])
     require(type(report) is dict, 'Invalid delivery report')
@@ -101,10 +155,11 @@ def verify_files(manifest, files, *, app=PW):
             ('payload_fingerprint', 'payload_fingerprint'), ('product_code', 'product_code'), ('upgrade_code', 'upgrade_code'))),
             'Unbound delivery report')
     msi = product['filename']
+    binding = manifest['assets'][msi]
     require(report['msi_file'] == msi and type(report['msi_bytes']) is int and
-            report['msi_bytes'] == len(files[msi]) and report['msi_sha256'] == digest(files[msi]),
+            report['msi_bytes'] == binding['bytes'] and report['msi_sha256'] == binding['sha256'],
             'Unbound MSI delivery bytes')
-    require(files[msi + '.sha256'] == (digest(files[msi]) + '  ' + msi + '\n').encode(), 'Invalid checksum sidecar')
+    require(files[msi + '.sha256'] == (binding['sha256'] + '  ' + msi + '\n').encode(), 'Invalid checksum sidecar')
     inputs = strict_json(files['inputs.json'])
     shape(inputs, 'format sha256 files', 'Invalid input inventory shape')
     require(inputs['format'] == 'picross-app-inputs-v1' and inputs['sha256'] == manifest['payload_fingerprint'] and

@@ -43,11 +43,11 @@ def product_pr(req, head, owner, *, create=False, actor=False, basis=None):
 def create_bound(root, req, work, product, owner, binding, *, basis=None):
     basis = basis or req['main']
     job = req['job']
-    pw.transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', pw.transport.REMOTE, basis)
+    pw.workspace.ensure_objects(root, basis)
     identity = dict(operation='product-pr', job=job, expected=work)
     with pw.production_writer(root, basis, identity, binding, request=owner, product=product):
-        require(pw.transport.remote_head(root, 'refs/heads/content/pw/' + job) == work and
-                pw.transport.remote_head(root, 'refs/heads/' + product_branch(job)) == product,
+        require(pw.transport.remote_heads(root, 'refs/heads/content/pw/' + job,
+                                          'refs/heads/' + product_branch(job)) == (work, product),
                 'Product PR generation changed before creation')
         return product_pr(req, product, owner, create=True, basis=basis)
 

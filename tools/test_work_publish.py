@@ -332,6 +332,54 @@ assert code == 0 and not calls, (code, calls)
         with patch.object(pub, 'asset_api', side_effect=[assets, []]):
             self.assertEqual(check_release_inventory(None, 11, tag, published), 100)
 
+    def test_missing_blob_behind_present_commit_requires_bound_fetch(self):
+        paths, _ = self.managed()
+        db = Path(paths['store'])
+        name = 'game/art/unused/unselected.bin'
+        oid = fixtures.git(db, 'rev-parse', self.main + ':' + name)
+        # Repack the isolated fixture as loose objects in a fresh bare store.
+        target = self.area / 'closure.git'
+        fixtures.git(db, 'init', '--bare', str(target))
+        fixtures.git(target, '-c', 'fetch.unpackLimit=10000', 'fetch', str(db), self.main)
+        fixtures.git(target, 'config', 'fetch.unpackLimit', '10000')
+        blob = target / 'objects' / oid[:2] / oid[2:]
+        self.assertTrue(blob.is_file())
+        parent = fixtures.git(db, 'rev-parse', self.main + '^')
+        anchor = pub.workspace.CLOSURE_ANCHOR
+        ensure = pub.workspace.ensure_objects
+        real = guard.git
+
+        def fetched(calls):
+            return [c.args for c in calls.call_args_list if 'fetch' in c.args]
+
+        def omitted(*args, **kwargs):
+            return b'' if 'fetch' in args else real(*args, **kwargs)
+        # The blob first appears in main, beyond the parent's verified closure.
+        blob.rename(target / 'omitted-blob')
+        with patch.object(guard, 'git', wraps=guard.git) as calls:
+            ensure(target, parent)
+            self.assertEqual(fetched(calls), [])
+            self.assertEqual(fixtures.git(target, 'rev-parse', anchor), parent)
+            self.assertEqual(fixtures.git(target, 'cat-file', '-t', self.main), 'commit')
+            with patch.object(guard, 'git', side_effect=omitted):
+                with self.assertRaisesRegex(ValueError, 'Incomplete writer object closure'):
+                    ensure(target, self.main)
+            self.assertEqual(fixtures.git(target, 'rev-parse', anchor), parent)
+            ensure(target, self.main)
+            self.assertTrue(any(oid in args for args in fetched(calls)))
+            self.assertEqual(fixtures.git(target, 'cat-file', '-s', oid), '8192')
+            self.assertEqual(fixtures.git(target, 'rev-parse', anchor), self.main)
+            calls.reset_mock()
+            ensure(target, self.main, parent)
+            self.assertEqual(fetched(calls), [])
+        # A dangling anchor never hides a gap: the full closure is walked again.
+        blob.rename(target / 'omitted-again')
+        (target / anchor).write_text('f' * 40 + '\n', encoding='ascii')
+        with patch.object(guard, 'git', wraps=guard.git) as calls:
+            ensure(target, self.main)
+            self.assertTrue(any(oid in args for args in fetched(calls)))
+        self.assertEqual(fixtures.git(target, 'rev-parse', anchor), self.main)
+
     def test_shared_sparse_job_publish_recovery_and_completion(self):
         from tools import production_git_workspace as space, production_worktree_publish as follow
         from tools.puzzle_production import catalog_integration as integration, target_adapter
@@ -1350,6 +1398,17 @@ except BuildError:
                 ref['asset'] = dict(repository=role.repository if role else pub.REPO, job=job, release_id=11, asset_id=101)
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
             self.assertEqual(len(cache), 2)
+            with (work_assets.local_originals(self.root, [ref]), patch.object(work_assets, 'get') as download,
+                  patch.object(pub.io, 'read', return_value=raw) as local):
+                self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
+                download.assert_not_called()
+                local.return_value = b'bad!'
+                with self.assertRaisesRegex(ValueError, 'Local original changed'):
+                    work_assets.read(ref, 8, releases=cache)
+                local.return_value = raw
+                cache[work_assets.cache_key(tag, 11, origin)]['id'] = 12
+                with self.assertRaisesRegex(ValueError, 'release missing'):
+                    work_assets.read(ref, 8, releases=cache)
             redirect = work_assets.AssetRedirect(origin)
             request = work_assets.Request('https://api.github.com/repos/synthetic/assets/releases/assets/101')
             request.add_unredirected_header('Authorization', 'Bearer synthetic')
@@ -1999,15 +2058,23 @@ except BuildError:
                 self.assertEqual(json.loads(catalog_file.read_bytes()), inner)
                 fixtures.git(self.remote, 'update-ref', '-d', catalog_ref, self.main)
             else:
-                remote_head = guard.remote_head
+                remote_head, remote_heads = guard.remote_head, guard.remote_heads
                 first_read = True
-                def expired_read(root, ref):
+                def expire(refs):
                     nonlocal first_read
-                    if first_read and ref == job_ref:
+                    if first_read and job_ref in refs:
                         first_read = False
                         raise writer_wait.BusyTimeout('retry deadline')
+                def expired_read(root, ref):
+                    expire((ref,))
                     return remote_head(root, ref)
-                with patch.object(guard, 'remote_head', side_effect=expired_read), self.assertRaises(writer_wait.BusyTimeout):
+                def expired_reads(root, *refs, **kwargs):
+                    # The claim observes its lease bundled with main.
+                    expire(refs)
+                    return remote_heads(root, *refs, **kwargs)
+                with (patch.object(guard, 'remote_head', side_effect=expired_read),
+                      patch.object(guard, 'remote_heads', side_effect=expired_reads),
+                      self.assertRaises(writer_wait.BusyTimeout)):
                     with pub.production_writer(self.root, self.main, owner, binding):
                         self.fail('Late retry admitted')
                 self.assertEqual(guard.remote_head(self.root, job_ref), outer['nonce'])
@@ -2029,18 +2096,26 @@ except BuildError:
 
     def test_slow_catalog_read_and_late_push_never_admit_a_writer(self):
         ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
-        read, push = guard.remote_head, guard.publish
+        read, reads, push = guard.remote_head, guard.remote_heads, guard.publish
         for scenario in ('free-read', 'confirmed-push', 'lost-push', 'final-read'):
             with self.subTest(scenario=scenario):
                 clock = [0]
                 calls = []
-                def delayed_read(root, name):
-                    result = read(root, name)
+                def delay(name):
                     if name == ref and not calls and scenario == 'free-read':
                         calls.append('poll')
                         clock[0] = 305
                     if name == 'refs/heads/main' and calls == ['push'] and scenario == 'final-read':
                         clock[0] = 305
+                def delayed_read(root, name):
+                    result = read(root, name)
+                    delay(name)
+                    return result
+                def delayed_reads(root, *names, **kwargs):
+                    # A bundled observation is slow for every ref it carries.
+                    result = reads(root, *names, **kwargs)
+                    for name in names:
+                        delay(name)
                     return result
                 def delayed_push(*args):
                     self.assertNotEqual(scenario, 'free-read')
@@ -2053,6 +2128,7 @@ except BuildError:
                     return result
                 with (patch.object(writer_wait, 'monotonic', lambda: clock[0]),
                       patch.object(guard, 'remote_head', delayed_read),
+                      patch.object(guard, 'remote_heads', delayed_reads),
                       patch.object(guard, 'publish', delayed_push),
                       self.assertRaises(writer_wait.BusyTimeout)):
                     with pub.catalog_writer(self.root, self.main):
@@ -2118,6 +2194,37 @@ except BuildError:
             with pub.catalog_writer(self.root, self.main):
                 self.assertIsNotNone(guard.remote_head(self.root, ref))
         self.assertFalse((state / pub.CATALOG_OWNER).exists())
+
+
+    def test_ref_change_after_lease_observation_reaches_the_fresh_gates(self):
+        ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
+        original = guard.publish
+        attempts = []
+        def foreign_lease(*args, **kwargs):
+            attempts.append(args[2])
+            if len(attempts) == 1:
+                # Another writer takes the lease after this claim observed it free.
+                fixtures.git(self.remote, 'update-ref', ref, self.main, '0' * 40)
+            return original(*args, **kwargs)
+        def release(_):
+            fixtures.git(self.remote, 'update-ref', '-d', ref, self.main)
+        with patch.object(guard, 'publish', foreign_lease), patch.object(writer_wait, 'sleep', release):
+            with pub.catalog_writer(self.root, self.main):
+                self.assertEqual(guard.remote_head(self.root, ref), attempts[-1])
+        self.assertEqual(len(set(attempts)), 2)
+        self.assertIsNone(guard.remote_head(self.root, ref))
+        newer = fixtures.git(self.remote, '-c', 'user.name=Synthetic', '-c', 'user.email=fixture@example.invalid',
+                             'commit-tree', self.main + '^{tree}', '-p', self.main, '-m', 'independent main advance')
+        def main_advance(*args, **kwargs):
+            # Main moves after the observation that admitted the acquisition.
+            fixtures.git(self.remote, 'update-ref', 'refs/heads/main', newer, self.main)
+            return original(*args, **kwargs)
+        with patch.object(guard, 'publish', main_advance):
+            with self.assertRaisesRegex(guard.BasisAdvanced, 'after catalog acquisition'):
+                with pub.catalog_writer(self.root, self.main):
+                    self.fail('stale main observation admitted the writer')
+        self.assertIsNone(guard.remote_head(self.root, ref))
+        self.assertFalse((pub.workspace.gitdir(self.root) / pub.CATALOG_OWNER).exists())
 
 
 class PublicationGuardTests(unittest.TestCase):
@@ -2454,11 +2561,14 @@ class PublisherTransportTests(unittest.TestCase):
                 later_denied = guard.RefAccessDenied('synthetic-private later read')
                 claim_reads = iter((None, None, first or denied, later or later_denied))
 
-                def read_ref(_root, name, **_):
-                    value = main if name == main_ref else next(claim_reads)
-                    if isinstance(value, Exception):
-                        raise value
-                    return (value + '\t' + name + '\n').encode() if value else b''
+                def read_ref(_root, *names, **_):
+                    rows = b''
+                    for name in names:
+                        value = main if name == main_ref else next(claim_reads)
+                        if isinstance(value, Exception):
+                            raise value
+                        rows += (value + '\t' + name + '\n').encode() if value else b''
+                    return rows
 
                 with (patch.object(pub.workspace, 'gitdir', return_value=root),
                       patch.object(guard, 'remote_refs', side_effect=read_ref) as reads,
@@ -2475,8 +2585,10 @@ class PublisherTransportTests(unittest.TestCase):
                     self.assertIs(type(caught.exception), InvalidInput)
                     self.assertEqual(str(caught.exception), 'Catalog lease acquisition not confirmed')
                 self.assertEqual((root / pub.CATALOG_OWNER).exists(), kept)
-                self.assertEqual([call.args[1] for call in reads.call_args_list],
-                                 [ref, main_ref, main_ref, ref, ref, ref])
+                # Lease and main share one advertisement at the claim and at the push gate;
+                # both lease readbacks stay separate reads.
+                self.assertEqual([call.args[1:] for call in reads.call_args_list],
+                                 [(ref, main_ref), (main_ref, ref), (ref,), (ref,)])
                 self.assertEqual(sum('push' in call.args[0] for call in calls.call_args_list), 1)
                 result = diag.failure(caught.exception)
                 self.assertEqual((result['operation'], result['response'], result['failure']),
@@ -2499,6 +2611,108 @@ class PublisherTransportTests(unittest.TestCase):
                     self.assertEqual(json.loads(out.getvalue()), result)
                     self.assertNotIn('synthetic-private', err.getvalue())
             self.assertFalse(root.exists())
+
+    def test_bundled_ref_reader_matches_single_reads(self):
+        """One advertisement gives every ref the verdict of its own remote_head call."""
+        env = dict(os.environ, GIT_AUTHOR_NAME='Synthetic', GIT_AUTHOR_EMAIL='fixture@example.invalid',
+                   GIT_COMMITTER_NAME='Synthetic', GIT_COMMITTER_EMAIL='fixture@example.invalid')
+        main, work, trapped, doubled = ('refs/heads/main', 'refs/heads/content/pw/pz-bundle',
+                                        'refs/heads/content/pw/pz-trapped', 'refs/heads/content/pw/pz-doubled')
+        tag, missing = 'refs/tags/work-prod-pz-bundle', 'refs/heads/content/integrate-pz-bundle'
+        with tempfile.TemporaryDirectory() as tmp:
+            remote = Path(tmp) / 'remote.git'
+            def git(*args):
+                return subprocess.check_output(['git', '-C', str(remote), *args], env=env, text=True).strip()
+            subprocess.run(['git', 'init', '-q', '--bare', str(remote)], check=True)
+            tree = git('mktree')
+            first, second = (git('commit-tree', tree, '-m', name) for name in ('first', 'second'))
+            # ls-remote patterns match name endings: a lone suffix hit and an exact name plus a suffix hit.
+            for ref, oid in ((main, first), (work, second), (tag, first), ('refs/heads/x/' + trapped, first),
+                             (doubled, first), ('refs/heads/x/' + doubled, second)):
+                git('update-ref', ref, oid)
+            refs = (main, work, trapped, doubled, tag, missing)
+            with patch.object(guard, 'REMOTE', str(remote)):
+                def single(ref):
+                    try:
+                        return guard.remote_head(tmp, ref)
+                    except ValueError as exc:
+                        return str(exc)
+                expected = {ref: single(ref) for ref in refs}
+                self.assertEqual(expected, {main: first, work: second, trapped: 'Ambiguous remote binding',
+                                            doubled: 'Ambiguous remote binding', tag: first, missing: None})
+                clean = [ref for ref in refs if expected[ref] != 'Ambiguous remote binding']
+                with patch.object(guard, 'remote_refs', wraps=guard.remote_refs) as reads:
+                    self.assertEqual(guard.remote_heads(tmp, *clean), tuple(expected[ref] for ref in clean))
+                    self.assertEqual(guard.remote_heads(tmp, work, main, work), (second, first, second))
+                self.assertEqual(reads.call_count, 2)
+                for ref in (trapped, doubled):
+                    with self.assertRaisesRegex(ValueError, 'Ambiguous remote binding'):
+                        guard.remote_heads(tmp, main, ref, missing)
+        for lines in ([f'{"a" * 40}\t{work}', f'{"a" * 40}\t{work}'], [f'{"g" * 40}\t{work}'], [f'{"a" * 40} {work}']):
+            raw = ''.join(line + '\n' for line in lines).encode()
+            with self.subTest(lines=lines), patch.object(guard, 'remote_refs', return_value=raw):
+                with self.assertRaises(ValueError):
+                    guard.remote_head('.', work)
+                with self.assertRaisesRegex(ValueError, 'Ambiguous remote binding'):
+                    guard.remote_heads('.', work)
+        for invalid in ((), ('main',), (work + '*',), ('refs/heads/content/pw/pz-[a]',)):
+            with self.subTest(invalid=invalid), patch.object(guard, 'remote_refs') as reads:
+                with self.assertRaisesRegex(ValueError, 'Exact remote ref names'):
+                    guard.remote_heads('.', *invalid)
+                reads.assert_not_called()
+
+    def test_blob_batch_returns_show_bytes_and_leaves_other_objects_to_single_reads(self):
+        env = dict(os.environ, GIT_AUTHOR_NAME='Synthetic', GIT_AUTHOR_EMAIL='fixture@example.invalid',
+                   GIT_COMMITTER_NAME='Synthetic', GIT_COMMITTER_EMAIL='fixture@example.invalid')
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args, data=None):
+                return subprocess.check_output(['git', '-C', tmp, *args], input=data, env=env)
+            git('init', '-q')
+            (Path(tmp) / 'dir').mkdir()
+            (Path(tmp) / 'dir/binary.bin').write_bytes(b'\n\x00blob 3\n' + bytes(range(256)))
+            (Path(tmp) / 'name with space.json').write_bytes(b'{}\n')
+            git('add', '.')
+            git('commit', '-qm', 'fixture')
+            head = git('rev-parse', 'HEAD').decode().strip()
+            specs = [head + ':dir/binary.bin', head + ':name with space.json', head + ':dir', head + ':absent']
+            with patch.object(guard, 'git', wraps=guard.git) as calls:
+                batch = guard.blob_batch(tmp, specs + specs[:1])
+            self.assertEqual(calls.call_count, 1)
+            self.assertEqual(set(batch), set(specs[:2]))
+            for spec in specs[:2]:
+                self.assertEqual(batch[spec], guard.git(tmp, 'show', spec))
+            self.assertEqual(guard.blob_batch(tmp, []), {})
+            for invalid in (['no-colon'], [head + ':a\nb']):
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    guard.blob_batch(tmp, invalid)
+
+    def test_bundled_readback_records_each_bound_ref(self):
+        work = 'refs/heads/content/pw/pz-diagnostic'
+        product = 'refs/heads/content/integrate-pz-diagnostic'
+        expected, target, delivered = 'a' * 40, 'b' * 40, 'c' * 40
+        rows = [(work, expected, target), (product, None, delivered)]
+        with patch.object(guard, 'remote_refs', return_value=(expected + '\t' + work + '\n').encode()):
+            with self.assertRaises(guard.RefConflict) as caught:
+                with guard.publication_scope(rows):
+                    self.assertEqual(guard.remote_heads('.', work, product, 'refs/heads/main'), (expected, None, None))
+                    raise guard.RefConflict('synthetic')
+        result = guard.diagnostics.failure(caught.exception)
+        self.assertEqual([r['before'] for r in result['refs']],
+                         [{'state': 'present', 'sha': expected}, {'state': 'absent', 'sha': None}])
+        ambiguous = (expected + '\t' + work + '\n' + delivered + '\trefs/heads/x/' + product + '\n').encode()
+        with patch.object(guard, 'remote_refs', return_value=ambiguous):
+            with self.assertRaisesRegex(ValueError, 'Ambiguous') as caught:
+                with guard.publication_scope(rows):
+                    guard.remote_heads('.', work, product)
+        result = guard.diagnostics.failure(caught.exception)
+        self.assertEqual([r['before']['state'] for r in result['refs']], ['present', 'unreadable'])
+        with patch.object(guard, 'remote_refs', side_effect=OSError('private-path')):
+            with self.assertRaises(OSError) as caught:
+                with guard.publication_scope(rows):
+                    guard.remote_heads('.', work, product)
+        result = guard.diagnostics.failure(caught.exception)
+        self.assertEqual([r['before']['state'] for r in result['refs']], ['unreadable', 'unreadable'])
+        self.assertNotIn('private-path', guard.diagnostics.encoded(result))
 
     def test_http_errors_and_originals_use_the_selected_token(self):
         token = 'synthetic-rest-credential'

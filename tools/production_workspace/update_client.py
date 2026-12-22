@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 from .release import version_tuple
-from .release_manifest import REPOSITORY, require, strict_json
+from .release_manifest import REPOSITORY, SizeLimit, check_sizes, require, strict_json
 from . import update_verifier as verifier
 from .update_storage import no_links
 
@@ -22,16 +22,18 @@ def repository_name(app):
     return app.distribution.repository if app.distribution else REPOSITORY
 
 
+def repository_page(app):
+    return 'https://github.com/' + repository_name(app)
+
+
 def download_prefix(app):
-    return 'https://github.com/' + repository_name(app) + '/releases/download/'
+    return repository_page(app) + '/releases/download/'
 
 
 API = repository_url(PW) + '/releases'
 DOWNLOAD = download_prefix(PW)
 PAGE_LIMIT = 4
 PAGE_BYTES = 4 * 1024 * 1024
-TOTAL_BYTES = 512 * 1024 * 1024  # Functional resource bound, not a CI artifact gate.
-SIDECAR_BYTES = 8 * 1024 * 1024
 
 
 class Cancelled(ValueError):
@@ -40,6 +42,13 @@ class Cancelled(ValueError):
 
 class InstallationMismatch(ValueError):
     pass
+
+
+class UpdateTooLarge(ValueError):
+    """An authenticated newer release that only a manual installation can provide."""
+    def __init__(self, version):
+        super().__init__('Authenticated update exceeds the client size limits')
+        self.version = version
 
 
 def checkpoint(cancel, deadline):
@@ -226,9 +235,7 @@ def _discover(local_version, cancel, transport, authenticate, *, installation=No
             len(raw) == assets['manifest.json']['size'] and len(signature) == assets[verifier.SIGNATURE]['size'],
             'Release/manifest identity changed')
     for name, binding in manifest['assets'].items():
-        require(assets[name]['size'] == binding['bytes'] and
-                binding['bytes'] <= (TOTAL_BYTES if name.endswith('.msi') else SIDECAR_BYTES), 'Asset size mismatch/limit')
-    require(sum(a['bytes'] for a in manifest['assets'].values()) <= TOTAL_BYTES, 'Candidate size limit')
+        require(assets[name]['size'] == binding['bytes'], 'Asset size mismatch')
     checkpoint(cancel, deadline)
     if installation is not None and metadata.version == local_version:
         # Publication status only, NEVER an authenticated local manifest binding
@@ -241,19 +248,44 @@ def _discover(local_version, cancel, transport, authenticate, *, installation=No
             raise InstallationMismatch('Installed identity differs from the signed release')
     else:
         verifier.assess_update(metadata, local_version, app=app)  # Original same/old guard remains intact.
+        # Only an installation needs the payload. Size never decides whether the build is current.
+        try:
+            check_sizes({name: row['bytes'] for name, row in manifest['assets'].items()}, app=app)
+        except SizeLimit:
+            raise UpdateTooLarge(metadata.version) from None
     return metadata, assets
 
 
+class HashingWriter:
+    """Bind the received bytes without reading a large staged file into memory."""
+    def __init__(self, stream):
+        self.stream = stream
+        self.count = 0
+        self.sha256 = hashlib.sha256()
+
+    def write(self, chunk):
+        self.count += len(chunk)
+        self.sha256.update(chunk)
+        return self.stream.write(chunk)
+
+
 def download(metadata, assets, stage, cancel, *, transport=None, app=PW, progress=None):
-    return _download(metadata, assets, stage, cancel, transport or Transport(app=app),
-                     lambda raw, sig, files: verifier.verify_candidate(raw, sig, files, app=app),
-                     progress=progress)
+    if app == PG:
+        def authenticate(raw, sig, open_asset, check):
+            return verifier.verify_staged(raw, sig, open_asset, app=app, checkpoint=check)[0]
+    else:
+        def authenticate(raw, sig, files):
+            return verifier.verify_candidate(raw, sig, files, app=app)
+    return _download(metadata, assets, stage, cancel, transport or Transport(app=app), authenticate,
+                     app=app, progress=progress)
 
 
-def _download(metadata, assets, stage, cancel, transport, authenticate, *, progress=None):
+def _download(metadata, assets, stage, cancel, transport, authenticate, *, app=PW, progress=None):
+    """PG authenticates its staged files as streams, PW and PE the collected bytes."""
     require(type(metadata) is verifier.VerifiedMetadata, 'Authenticated metadata required')
     manifest = strict_json(metadata.manifest_bytes)
-    deadline = time.monotonic() + 300
+    check_sizes({name: row['bytes'] for name, row in manifest['assets'].items()}, app=app)
+    deadline = time.monotonic() + app.download_seconds
     total = sum(asset['bytes'] for asset in manifest['assets'].values())
     count = 0
     transfer_options = {}
@@ -275,16 +307,21 @@ def _download(metadata, assets, stage, cancel, transport, authenticate, *, progr
         checkpoint(cancel, deadline)
         path = stage.target(name)
         with path.open('xb') as stream:
-            transport.transfer(assets[name]['browser_download_url'], stream, binding['bytes'], cancel, deadline,
+            output = HashingWriter(stream)
+            transport.transfer(assets[name]['browser_download_url'], output, binding['bytes'], cancel, deadline,
                                expected=binding['bytes'], **transfer_options)
             stream.flush()
         no_links(path)
-        raw = path.read_bytes()
-        require(len(raw) == binding['bytes'] and hashlib.sha256(raw).hexdigest() == binding['sha256'], 'Download hash mismatch')
-        files[name] = raw
+        require(output.count == binding['bytes'] and output.sha256.hexdigest() == binding['sha256'], 'Download hash mismatch')
+        if app != PG:
+            files[name] = path.read_bytes()
     checkpoint(cancel, deadline)
     if progress is not None:
         progress('verify', count, total)
-    candidate = authenticate(metadata.manifest_bytes, metadata.signature_bytes, files)
+    if app == PG:
+        candidate = authenticate(metadata.manifest_bytes, metadata.signature_bytes, stage.open,
+                                 lambda: checkpoint(cancel, deadline))
+    else:
+        candidate = authenticate(metadata.manifest_bytes, metadata.signature_bytes, files)
     require(type(candidate) is verifier.VerifiedCandidate and candidate.binding == metadata.binding, 'Candidate changed')
     return candidate

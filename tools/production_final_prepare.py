@@ -6,7 +6,7 @@ from . import production_git_workspace as ws, production_remote_steps as steps
 from . import production_worktree_publish as publication, publish_git as git, work_publish as pw, work_refs
 from . import production_recovery as recovery
 from .production_workspace.sources import GitSource
-from .puzzle_production import current_delivery
+from .puzzle_production import current_delivery, writer_wait
 from .puzzle_production import catalog_integration, catalog_io as io, current_authoring as current
 from .puzzle_production.authoring_package import require
 from .puzzle_production.contract import digest
@@ -46,7 +46,7 @@ def store(data, value):
 
 
 def predecessor(req):
-    raw = pw.remote_record(req['expected'], req['job'])
+    raw = pw.pinned_record(req['expected'], req['job'])
     require(io.checksum(raw) == req['record_sha256'], 'Quellrecord der Schlussentscheidung verändert.')
     return pw.local_record(pw.bound_record(raw, req['job']))
 
@@ -118,9 +118,10 @@ def prepare(root, req, auth, token, check):
         with ws.job_writer(db, req['job']):
             state = adopt(base, db, data, req, before)
     if state is None:
-        ws.prepare(root, job, main, main, req['expected'],
+        ws.prepare(root, job, main, main, req['expected'], installed_final=True,
                    remote_basis=lambda expected, actual: pw.require_basis(actual, expected, 'Main changed during workspace preparation'))
-        pw.resume(data, job, req['expected'], auth=auth, token=token)
+        with writer_wait.measure('Originale'):
+            pw.resume(data, job, req['expected'], auth=auth, token=token)
         require(io.read(data, name, current.LIMIT) == current.encoded(before), 'Fremder lokaler Arbeitsstand.')
         state = dict(request=digest(req), expected=req['expected'], main=main, product=None, completion=None)
         store(data, state)
@@ -137,7 +138,8 @@ def prepare(root, req, auth, token, check):
                     clean = ws.recovery_target(base, db, job, main)
                     path, plan_raw = steps.new_plan(db, main, req)
                     operation = catalog_integration.Registration(incoming)
-                    plan = operation.run(clean)
+                    with writer_wait.measure('Plan'):
+                        plan = operation.run(clean)
                     require(plan['status'] == 'planned', 'Erstregistrierung nicht mehr frei.')
                     def commit_files(changes):
                         require(set(changes) == {r['path'] for r in plan['changes']}, 'Lieferplan verändert.')
@@ -146,7 +148,8 @@ def prepare(root, req, auth, token, check):
                         steps.verify_delivery(db, job, main, candidate, {p: io.checksum(v) for p, v in files.items()},
                                               repository=req['repository'])
                         return candidate
-                    result = operation.run(clean, apply=True, commit_files=commit_files)
+                    with writer_wait.measure('Registrierung'):
+                        result = operation.run(clean, apply=True, commit_files=commit_files)
                     state['product'] = result['commit']
                     store(data, state)
             def verify(tree, identity, commit):
@@ -182,9 +185,9 @@ def finish_pair(root, req, main, work, product):
             if stage:
                 require(stage['product'] == product, 'Anderer Produkthead im lokalen Journal.')
             if not op.value['confirmed']:
-                git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, main)
+                ws.ensure_objects(db, main)
                 owner = dict(operation='publish', job=req['job'], expected=req['expected'], draft=op.value['draft'])
-                generation = pw.bound_record(pw.remote_record(req['expected'], owner['job']), owner['job'])['work_release']
+                generation = pw.bound_record(pw.pinned_record(req['expected'], owner['job']), owner['job'])['work_release']
                 with pw.production_writer(data, main, owner, generation, request=digest(req), product=product):
                     pw.finish_pushed_request(op, main, remote_request=True)
             op.finish(work)
@@ -204,7 +207,7 @@ def rebind(root, req, main):
                 'Publikationsausgang nicht eindeutig. Erneut zurücklesen.')
         pw.require_basis(git.remote_head(db, 'refs/heads/main'), main, 'Main changed during final rebind')
     check()
-    git.git(db, 'fetch', '--no-tags', '--', git.REMOTE, req['main'], main)
+    ws.ensure_objects(db, req['main'], main)
     ws.git(db, 'merge-base', '--is-ancestor', req['main'], main)
     before = predecessor(req)
     stage = saved(data, req)
@@ -215,7 +218,7 @@ def rebind(root, req, main):
                 pending = (publication.JOURNAL, pw.CATALOG_OWNER, pw.job_claim_file(job), 'pw-local-asset-' + job + '.json')
                 if (ws.git(data, 'rev-parse', 'HEAD') == req['expected']
                         and io.read(data, current.path(job), current.LIMIT) in
-                        (current.encoded(before), pw.remote_record(req['expected'], job))
+                        (current.encoded(before), pw.pinned_record(req['expected'], job))
                         and not any((private / path).exists() for path in pending)):
                     ws.check_work(data, job)
                     check()
@@ -251,7 +254,7 @@ def rebind(root, req, main):
         asset = 'pw-local-asset-' + job + '.json'
         if journal.exists() or pw.pending_claim(private, job) or (private / asset).exists():
             owner = dict(operation='publish', job=job, expected=req['expected'], draft=io.checksum(raw))
-            generation = pw.bound_record(pw.remote_record(req['expected'], job), job)['work_release']
+            generation = pw.bound_record(pw.pinned_record(req['expected'], job), job)['work_release']
             with pw.production_writer(data, main, owner, generation, request=digest(req), product=stage['product']):
                 check()
                 if journal.exists():
@@ -260,7 +263,7 @@ def rebind(root, req, main):
                             'Publikation bereits bestätigt.')
                 asset_raw = io.read(private, asset, 8192, missing=True)
                 if asset_raw:
-                    prior = pw.bound_record(pw.remote_record(req['expected'], job), job)
+                    prior = pw.bound_record(pw.pinned_record(req['expected'], job), job)
                     origin = work_refs.asset_role(prior['work_release'])
                     require(origin is not None, 'Fremdes Assetjournal.')
                     pw.verify_asset_journal(asset_raw, pw.asset_journal_owner(origin, job, req['expected'],

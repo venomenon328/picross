@@ -1,4 +1,6 @@
 """Read published production originals by an immutable GitHub asset identity."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 import re
 import time
@@ -92,6 +94,20 @@ def cache_key(tag, release_id, origin):
             origin.anchor if origin else None, tag, release_id)
 
 
+_originals = ContextVar('pw_final_originals', default=None)
+
+
+@contextmanager
+def local_originals(root, references):
+    """Only during installed FINAL. Local bytes never replace release checks."""
+    known = {r['file']: r for r in references if 'asset' in r}
+    token = _originals.set((root, known))
+    try:
+        yield
+    finally:
+        _originals.reset(token)
+
+
 def read(ref, limit, *, releases=None):
     ident = ref['asset']
     origin = None if ident['repository'] == REPOSITORY else work_refs.external_assets()
@@ -134,6 +150,23 @@ def read(ref, limit, *, releases=None):
         path = '/releases/assets/' + str(ident['asset_id'])
     else:
         path = '/releases/download/' + tag + '/' + name
-    raw = fetch(path, ref['bytes'], binary=True)
+    local = _originals.get()
+    raw = None
+    if local and local[1].get(ref['file']) == ref:
+        root = local[0]
+        from . import catalog_io
+        raw = catalog_io.read(root, ref['file'], ref['bytes'], missing=True)
+        require(rows[0].get('digest') in (None, 'sha256:' + ref['sha256']), 'Different original digest')
+    if local is None:
+        raw = fetch(path, ref['bytes'], binary=True)
+    elif raw is None:
+        from . import writer_wait
+        with writer_wait.measure('Download'):
+            raw = fetch(path, ref['bytes'], binary=True)
+        writer_wait.count('Bytes', len(raw))
+    else:
+        from . import writer_wait
+        require(content.ref(ref['file'], raw) == local_ref(ref), 'Local original changed')
+        writer_wait.count('Original-Treffer')
     require(content.ref(ref['file'], raw) == local_ref(ref), 'Original asset bytes differ')
     return raw
