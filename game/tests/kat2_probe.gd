@@ -296,6 +296,7 @@ func run() -> void:
 		await preload("res://tests/display_cases.gd").translated(self)
 		await new_app()
 		await preload("res://tests/display_cases.gd").run(self)
+		await preload("res://tests/display_cases.gd").clue_preview(self)
 		await preload("res://tests/view_title_cases.gd").run(self)
 		await preload("res://tests/marginalia_cases.gd").run(self)
 		await preload("res://tests/navigation_cases.gd").work(self)

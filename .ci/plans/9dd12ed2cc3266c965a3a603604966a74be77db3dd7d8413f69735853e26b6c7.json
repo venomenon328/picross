@@ -1,0 +1,35 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1432",
+  "package": "SCHRIFT-STATUS",
+  "modules": [
+    "native.core",
+    "native.graphics",
+    "native.catalog.information"
+  ],
+  "purpose": "The settings preview draws open, satisfied and crossed clue numbers through the shared board path and selects its second size from the active puzzle. native.graphics covers the shared clue typography, contour layers and board geometry whose grade is now measured without a fit. native.catalog.information runs the settings page, font, contour and scale changes, both entries and the return, including the new preview case. native.core is added to the two modules named in the issue because the existing scene case that counts the preview samples changes and runs only there.",
+  "omitted": "No full catalogue or history suite: cards, filters, slots and the save path are unchanged. No export, web, delivery, tool, production or server module: no packaged resource, text or contract of theirs changes. The full font, contour and scale matrix was rendered once locally; a permanent image comparison is not added, so a purely visual regression of a non-default font or contour in the preview is only covered through the shared typography checks.",
+  "test_changes": [
+    {
+      "path": "game/tests/display_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Permanent preview case in the existing information process: state groups, rendered fading and cross, size selection, immediate font, contour and scale changes, fallback without an active puzzle and unchanged progress on return."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Calls the preview case after the existing display settings case."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "The existing settings check expects two lines of six state samples instead of seven plain numbers."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
