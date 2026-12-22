@@ -2,15 +2,13 @@
 
 [Versionsübersicht](README.md) · [Technische Details](PW-TECH.md)
 
-Die 15 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
+Die 15 Versionen bis einschließlich 0.6.1 wurden rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
 
-## Ausblick
+## 0.7.0
 
-**0.7.0 · Gemeinsames Ziel nach [#1227](https://github.com/venomenon328/picross/issues/1227)**
+Veröffentlicht · 2026-12-18 · Vom ersten Entwurf bis zum fertigen Motiv
 
-In der überarbeiteten Werkstatt sollen Motiv, nächster Arbeitsschritt und Speicherstand auf einen Blick erkennbar sein. Deutsche und englische Namen und Infotexte sollen direkt beim Motiv erreichbar sein.
-
-Werkstatt und Editor sollen die gemeinsame Version erst erhalten, wenn alle vier Atelier-Pakete umgesetzt sind und der Eigentümer beide Werkzeuge in einer gemeinsamen Bedienprobe abgenommen hat.
+Im Atelier siehst du bei jedem Motiv, welcher der fünf Schritte als Nächstes ansteht. Vergleiche Entwürfe, prüfe den Umfang eines Auftrags und setze unterbrochene Arbeiten fort. Namen und Infotexte kannst du direkt auf Deutsch und Englisch bearbeiten. Du kannst ohne Englisch weiterarbeiten oder deine englischen Entwürfe zur Prüfung an den Bestandseditor übergeben.
 
 ## 0.6.1
 

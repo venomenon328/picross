@@ -30,13 +30,13 @@ Read the single JSON block as UTF-8. Keys are closed. Product keys select the fi
     },
     "PW": {
       "retrospective": {"first": "0.2.0", "last": "0.6.1", "count": 15},
-      "target": {"version": "0.7.0", "state": "planned", "issue": 1227},
-      "current": null
+      "target": null,
+      "current": {"version": "0.7.0", "build": "0.1.93", "source": "a7817e1fa6e47a69979d43272d30633524f5da3f", "release": "https://github.com/venomenon328/picross-pw/releases/tag/pw-v0.1.93"}
     },
     "PE": {
       "retrospective": {"first": "0.3.0", "last": "0.6.2", "count": 10},
-      "target": {"version": "0.7.0", "state": "planned", "issue": 1227},
-      "current": null
+      "target": null,
+      "current": {"version": "0.7.0", "build": "0.2.67", "source": "a7817e1fa6e47a69979d43272d30633524f5da3f", "release": "https://github.com/venomenon328/picross-pe/releases/tag/pe-v0.2.67"}
     }
   }
 }
