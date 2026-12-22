@@ -71,6 +71,23 @@ static func font() -> FontFile:
 		normal.fallbacks = [punctuation]
 	return normal
 
+# Display faces without Cyrillic (Bakso, Dancing Script) keep Plex for their
+# few Latin punctuation gaps. Cyrillic skips Plex and uses the handwritten
+# Pangolin, so Ukrainian titles keep the drawn look. Latin text is unchanged.
+static var display: Array[Font] = []
+
+static func display_fallbacks() -> Array[Font]:
+	if display.is_empty():
+		var punctuation := FontFile.new()
+		punctuation.data = FALLBACK.data
+		punctuation.allow_system_fallback = false
+		punctuation.set_script_support_override("Cyrl", false)
+		var hand := FontFile.new()
+		hand.data = SOURCE.data
+		hand.allow_system_fallback = false
+		display = [punctuation, hand]
+	return display
+
 static func ink(typeface: Font, text: String, fs: int) -> Rect2:
 	# Measure the shaped glyphs' actual RIDs: a primary-RID character lookup
 	# misses fallback arrows/punctuation, kerning and shaped glyph offsets.

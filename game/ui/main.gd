@@ -244,11 +244,13 @@ func _ready() -> void:
 	ClueTypography.active_contour = clue_font_preference.contour
 	var work_font: FontFile = WORK_TITLE_FONT
 	work_font.allow_system_fallback = false
-	# Bakso lacks only the middle dot in real work titles; all other title
-	# glyphs are verified on its own RID. Use the existing offline Plex dot.
-	var punctuation: FontFile = BODY_FONT.duplicate()
-	punctuation.allow_system_fallback = false
-	work_font.fallbacks = [punctuation]
+	# Bakso lacks only the middle dot in real Latin work titles; all other
+	# title glyphs are verified on its own RID. The offline Plex dot covers it.
+	# Neither Bakso nor Fraunces has Cyrillic: the bundled display fallbacks
+	# keep Ukrainian titles handwritten, also on the web without system fonts.
+	work_font.fallbacks = UiText.display_fallbacks()
+	var heading_font: FontFile = TITLE_FONT
+	heading_font.fallbacks = UiText.display_fallbacks()
 	get_tree().auto_accept_quit = false
 	store = create_store()
 	if not DisplaySettings.supported(self) and not OS.has_feature("web") and DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--p1-capture"):
@@ -523,7 +525,7 @@ func _build() -> void:
 	dancing.allow_system_fallback = false
 	caption_font.base_font = dancing
 	caption_font.variation_opentype = {"wght":600.0}
-	caption_font.fallbacks = UiText.font().fallbacks
+	caption_font.fallbacks = UiText.display_fallbacks()
 	completion_title.add_theme_font_override("font",caption_font)
 	completion_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	completion_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

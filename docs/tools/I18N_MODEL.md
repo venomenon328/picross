@@ -207,6 +207,26 @@ commas and a space before %. Put a comma before subordinate clauses
 title artwork is delivered, the Danish titles show as text labels. Use
 `python -m tools.i18n_audit --locale da-DK --forms one other`.
 
+### Ukrainian editorial conventions (uk-UA)
+
+[Ukrainian](../../content/i18n/uk-UA.json) is a registered addition with `one`
+and `other` and covers all current German texts including motif notes. Write
+standard Ukrainian following the 2019 orthography, without Russianisms. Address
+the player as ти. Use головоломка for one puzzle, японський кросворд for the
+genre, аркуш for the puzzle sheet, сторінка for book pages, числа for the
+number clues and підказки for optional assistance. Use клітинка and сітка for
+cells and the grid, резервна копія for backups and відновити, скинути and
+синхронізувати for restoring, resetting and syncing. Use Налаштування and
+Довідка in the game. Ukrainian needs more plural categories than the player
+supports, so every counted text is worded count-neutrally (for example
+«Знайдено: {count}») and both forms may be identical. Use sentence case, the
+typographic apostrophe ’, «ялинки» quotation marks, an ellipsis directly after
+the word, metric units, decimal commas and a no-break space before units and
+%. Normal text uses Pangolin. The display faces Bakso, Fraunces and Dancing
+Script have no Cyrillic and draw it with the bundled handwritten Pangolin, while
+their Latin punctuation gaps stay on Plex Sans. Until title artwork is
+delivered, the Ukrainian titles show as handwritten text labels. Use `python -m tools.i18n_audit --locale uk-UA --forms one other`.
+
 ### Other installed languages
 
 [Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target

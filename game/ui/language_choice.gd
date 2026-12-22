@@ -13,6 +13,7 @@ const LANGUAGES := {
 	"sv-SE": {"name":"Svenska", "flag":"flag-se"},
 	"fil-PH": {"name":"Filipino", "flag":"flag-ph"},
 	"da-DK": {"name":"Dansk", "flag":"flag-dk"},
+	"uk-UA": {"name":"Українська", "flag":"flag-ua"},
 }
 const DE := {
 	"language.label":"Sprache",
