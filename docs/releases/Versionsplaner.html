@@ -111,9 +111,9 @@ footer{padding:8px}
 // current und target wie im Register. pending: ausgelieferte (delivered) oder entschiedene (decided)
 // Stände, deren Registereintrag noch fehlt. latest: zuletzt veröffentlichter und verifizierter Build.
 const snapshot={
- main:'2a756601235bb0f8b7446e02261d1dc24826d5f8',
+ main:'e3863978033fdc3dabed6d1f0539bcb7848e9fff',
  date:'22.12.2026',
- builds:'öffentliche Release-Metadaten vom 21.12.2026',
+ builds:'öffentliche Release-Metadaten vom 22.12.2026',
  products:{
   PG:{name:'Picross',
    current:{version:'0.6.0',build:'0.1.128'},
@@ -122,19 +122,15 @@ const snapshot={
    latest:'0.6.135',
    note:''},
   PE:{name:'Bestandseditor',
-   current:null,
-   target:{version:'0.7.0',state:'planned',issue:1227},
-   pending:[
-    {kind:'delivered',version:'0.7.0',issue:1227,text:'0.7.0 ist freigegeben und ausgeliefert (#1227), der Registernachtrag #1272 steht aus.'},
-    {kind:'decided',version:'0.7.2',issue:1423,text:'0.7.2 ist entschieden (#1423), der Registereintrag VERSION-4-B steht aus.'}],
+   current:{version:'0.7.0',build:'0.2.67'},
+   target:{version:'0.7.2',state:'planned',issue:1423},
+   pending:[],
    latest:'0.7.80',
    note:'PE und PW teilen den Meilenstein 0.7.0 (#1227). Historie, Freigabe und Buildzählung bleiben je Produkt getrennt.'},
   PW:{name:'Produktionsassistent',
-   current:null,
-   target:{version:'0.7.0',state:'planned',issue:1227},
-   pending:[
-    {kind:'delivered',version:'0.7.0',issue:1227,text:'0.7.0 ist freigegeben und ausgeliefert (#1227), der Registernachtrag #1272 steht aus.'},
-    {kind:'decided',version:'0.7.2',issue:1423,text:'0.7.2 ist entschieden (#1423), der Registereintrag VERSION-4-B steht aus.'}],
+   current:{version:'0.7.0',build:'0.1.93'},
+   target:{version:'0.7.2',state:'planned',issue:1423},
+   pending:[],
    latest:'0.7.114',
    note:'PE und PW teilen den Meilenstein 0.7.0 (#1227). Historie, Freigabe und Buildzählung bleiben je Produkt getrennt.'}
  }
