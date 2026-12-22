@@ -4,15 +4,21 @@
   "package": "SYNC-DIAG-A",
   "modules": [
     "native.catalog.information",
+    "tools.ci",
     "tools.production"
   ],
-  "purpose": "Keep unresolved account inventory visible per puzzle. The information process runs the account, language and settings path with a synthetic service. tools.production checks extraction and projection of the new account texts.",
+  "purpose": "Keep unresolved account inventory visible per puzzle. The information process runs the account, language and settings path with a synthetic service. tools.production checks extraction and projection of the new account texts. The information process gets the existing 300 s warning and 600 s hang guard of kk and pages, because unchanged main already runs at the 300 s limit. No assertion is dropped. tools.ci covers that guard.",
   "omitted": "sync.server: no protocol or service change, its client does not use account_client.gd. native.core: journal and save format unchanged. native.catalog.pages, native.graphics, native.export, tools.editor: no catalog layout, drawing, pack or editor change, residual risk is a purely visual defect outside the two checked sizes. Browser and delivery: no web-specific branch touched, so no claim about real web operation.",
   "test_changes": [
     {
       "path": "game/tests/sync_account_cases.gd",
       "disposition": "change-scoped",
       "reason": "Permanent regression for S01 to S06 and the spoiler limit in the existing account path. It fails on the previous client after a confirmed upload of another puzzle."
+    },
+    {
+      "path": "tools/test_p1_product.py",
+      "disposition": "change-scoped",
+      "reason": "Move kat2-information from the default limit to the shared extended hang guard. Warning, hard stop, exit, marker and engine error checks apply to it unchanged."
     }
   ],
   "core_change": null,

@@ -42,6 +42,9 @@ def guard_registry(source):
         raise AssertionError(f"Unexpected source registry access: {accesses}")
 
 
+EXTENDED_PHASES = ("kat2-kk", "kat2-pages", "kat2-information")
+
+
 class ProductHarnessTests(unittest.TestCase):
     def simulate_phase(self, name, duration, *, timeout=300, exit_code=0, output="KAT2_PROBE_OK\n"):
         from p1_product import run_phase
@@ -54,7 +57,7 @@ class ProductHarnessTests(unittest.TestCase):
             process.__enter__.return_value = process
             def wait(timeout=None):
                 waits.append(timeout)
-                if len(waits) == 2 and name in ("kat2-kk", "kat2-pages"):
+                if len(waits) == 2 and name in EXTENDED_PHASES:
                     # The warning must already be flushed while the child runs.
                     self.assertIn(f"WARNING: {name} reached 300s", log.read_text())
                 if timeout is not None and clock[0] + timeout < duration:
@@ -80,8 +83,8 @@ class ProductHarnessTests(unittest.TestCase):
             self.assertEqual(result["log"]["original_bytes"], log.stat().st_size)
             return result, waits, process
 
-    def test_kk_and_pages_finish_before_warning(self):
-        for name in ("kat2-kk", "kat2-pages"):
+    def test_extended_phases_finish_before_warning(self):
+        for name in EXTENDED_PHASES:
             with self.subTest(name=name):
                 result, waits, process = self.simulate_phase(name, 299)
                 self.assertEqual(waits, [300])
@@ -93,8 +96,8 @@ class ProductHarnessTests(unittest.TestCase):
                 require_clean_output(result, "KAT2_PROBE_OK")
                 process.kill.assert_not_called()
 
-    def test_kk_and_pages_warning_allows_success_until_hard_deadline(self):
-        for name in ("kat2-kk", "kat2-pages"):
+    def test_extended_phases_warning_allows_success_until_hard_deadline(self):
+        for name in EXTENDED_PHASES:
             for duration in (301, 599):
                 with self.subTest(name=name, duration=duration):
                     result, waits, process = self.simulate_phase(name, duration)
@@ -106,8 +109,8 @@ class ProductHarnessTests(unittest.TestCase):
                     require_clean_output(result, "KAT2_PROBE_OK")
                     process.kill.assert_not_called()
 
-    def test_kk_and_pages_warning_preserves_exit_marker_and_engine_error_checks(self):
-        for name in ("kat2-kk", "kat2-pages"):
+    def test_extended_phases_warning_preserves_exit_marker_and_engine_error_checks(self):
+        for name in EXTENDED_PHASES:
             for exit_code, output in ((4, "KAT2_PROBE_OK\n"), (0, "missing marker\n"),
                                       (0, "KAT2_PROBE_OK\nERROR: failure\n"),
                                       (0, "KAT2_PROBE_OK\nSCRIPT ERROR: failure\n")):
@@ -118,8 +121,8 @@ class ProductHarnessTests(unittest.TestCase):
                     with self.assertRaises(PreflightError):
                         require_clean_output(result, "KAT2_PROBE_OK")
 
-    def test_kk_and_pages_hard_timeout_records_effective_budget_and_cleanup(self):
-        for name in ("kat2-kk", "kat2-pages"):
+    def test_extended_phases_hard_timeout_records_effective_budget_and_cleanup(self):
+        for name in EXTENDED_PHASES:
             with self.subTest(name=name):
                 result, waits, process = self.simulate_phase(name, 601)
                 self.assertEqual(waits, [300, 298, None])
@@ -131,7 +134,7 @@ class ProductHarnessTests(unittest.TestCase):
                 process.kill.assert_called_once_with()
 
     def test_other_phases_keep_caller_timeout_without_warning(self):
-        for name in ("kat2-kk-import", "kat2-pages-import", "kat2-information", "perf-b-native", "tests", "book-native"):
+        for name in ("kat2-kk-import", "kat2-pages-import", "perf-b-native", "tests", "book-native"):
             for timeout in (1, 300, 600):
                 with self.subTest(name=name, timeout=timeout):
                     result, waits, process = self.simulate_phase(name, timeout + 1, timeout=timeout)
@@ -197,7 +200,7 @@ class ProductHarnessTests(unittest.TestCase):
                     self.assertIsNone(result["exit_code"])
                     self.assertIn(f"{phase_name} exceeded {effective_timeout}s", result["output"])
                     self.assertEqual(result["timeout_seconds"], effective_timeout)
-                    self.assertEqual(result["warning_emitted"], phase_name in ("kat2-kk", "kat2-pages"))
+                    self.assertEqual(result["warning_emitted"], phase_name in EXTENDED_PHASES)
                     self.assertIsNone(unrelated.poll())
                     for name in ("child", "leaf"):
                         pid = int((root / (name + ".pid")).read_text())
