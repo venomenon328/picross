@@ -1134,14 +1134,30 @@ completion; booked service completions stay final.
 | Case | Result |
 | --- | --- |
 | Primary archive missing or damaged, slot valid | The card reset (`restart_error_slot`) first keeps the progress: a new archive for the same slot bytes takes the lower bound of a valid Backup archive of the same attempt, else an unknown start, always `incomplete`. The card shows the fixed notice. |
-| Slot damaged, Backup valid | `repair_from_backup` adopts the Backup pair as a new generation. A half-moved state is finished, never rolled back. |
-| Invalid Backup | `discard_invalid_backup` drops the Backup reference; Primary stays. |
+| Slot damaged, Backup valid | `repair_from_backup` adopts the Backup pair as a new generation, merged with what the ledger and the sheet's readable archives know: typed help, a completion of the same attempt with its exact record, and all other records. A completed attempt keeps the Backup board but no open clock. Help booked after an untouched Backup makes the start unknown, `incomplete`. |
+| Invalid Backup | `discard_invalid_backup` drops the Backup reference, then the file; Primary stays. |
 | Nothing readable | `restart_error_slot` starts a fresh attempt that keeps every readable completion record and the best stars. |
 | Device recovery | Rebuilds the v6 image from verified slots and archives, Backup reference first; an open attempt keeps its largest own lower bound, `incomplete`. It removes nothing: a slot temp file stops it with the file in place. Queue entries come back as `recovery_choice`. |
 | Request discard | `prepare_abandon` keeps the original route version: v3 stays v3, v4 stays v4. |
 
 A repair the player chose replaces slot files only after an exact copy of each
 is in `recovery/<sha256>.<ext>`.
+
+An adopted completion of an account is queued over v4 with its recorded time,
+because the queued upload it replaces may be the only one. The service books
+equal offers once. Open adopted progress goes over v3 as before. A held request
+keeps its bytes.
+
+**Interruption.** The new Primary is staged, verified and exchanged while the
+Backup file stays. The Backup file goes only afterwards, and only if its bytes
+equal the new Primary; merged bytes keep the Backup pair. A failure or process
+end before any single write, removal or rename leaves files from which the
+action offered next reaches the same result.
+
+**Order.** The card reset tries the time rebuild, the Backup adoption and the
+fresh card in this order. The next one runs only if the milder one provably does
+not apply. A failed write or an unproven read error ends the action with a
+visible error and keeps the valid files. A valid Primary is never restarted.
 
 Loading never repairs: a missing or damaged archive shows the error card and
 writes nothing until the player chooses the repair.

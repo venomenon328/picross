@@ -642,6 +642,7 @@ func time_notice(id: String) -> String:
 	return str(_time_notices.get(id, ""))
 
 func _repair_timed(definition: Dictionary, operation: String, target: Session = null, keep_edits: bool = false) -> Dictionary:
+	_last_error = ""
 	if _space != Protocol.PRECAMPAIGN or not flush_confirmed() or not _begin(): return {}
 	var key := _store.key_for_definition(str(definition.id))
 	var result := {}
@@ -658,6 +659,8 @@ func _repair_timed(definition: Dictionary, operation: String, target: Session = 
 				if repair.drop_backup(key, definition, clock): result = {"version": 0}
 			"restart":
 				result = repair.repair(key, definition, clock)
+		if result == Repair.SKIPPED: result = {}
+		if result.is_empty(): _last_error = "Reparatur nicht abgeschlossen. Der gültige Stand bleibt erhalten; bitte erneut versuchen."
 		if result.has("session"):
 			var session: Session = result.session
 			_time_bases[definition.id] = session.timing.checkpoint() if session.timing != null else {}
@@ -671,8 +674,7 @@ func repair_from_backup(definition: Dictionary, target: Session = null, keep_edi
 		var adopted := _repair_timed(definition, "backup", target, keep_edits)
 		if adopted.is_empty(): return 0
 		if target != null:
-			var session: Session = adopted.session
-			if not keep_edits: Store.apply(_store.slot_snapshot(session, session.view_state), target)
+			_follow_adopted(target, adopted.session, keep_edits)
 			target.slot_generation = adopted.version
 		return adopted.version
 	if target != null and (not _current_session(target) or target.definition != definition): return 0
@@ -689,6 +691,31 @@ func repair_from_backup(definition: Dictionary, target: Session = null, keep_edi
 				target.slot_generation = version
 	_journal.release()
 	return _confirm(version)
+
+## The live session continues on the adopted pair: its attempt basis, records
+## and clock. Kept edits stay on the board with their own running time, unless
+## the attempt is already completed or its start became unknown.
+func _follow_adopted(target: Session, adopted: Session, keep_edits: bool) -> void:
+	var state := adopted.timing.checkpoint()
+	var own: bool = keep_edits and not adopted._time_solved() and target.timing != null \
+		and (target._time_solved() or not state.incomplete or target.timing.checkpoint().incomplete)
+	var solved := {}
+	if own and target._records.has(target.attempt_id): solved = target._records[target.attempt_id]
+	if own:
+		target.help_uses = adopted.help_uses.duplicate()
+		target.help_count = adopted.help_count
+		target.best_stars = maxi(target.best_stars, adopted.best_stars)
+	elif keep_edits:
+		# The adopted basis with the player's board, history and view.
+		var data := _store.slot_snapshot(adopted, adopted.view_state)
+		var edits := _store.slot_snapshot(target, target.view_state)
+		for field: String in ["baseline", "cells", "history", "cursor", "undo_used", "completed", "view"]: data[field] = edits[field]
+		Store.apply(data, target)
+	else:
+		Store.apply(_store.slot_snapshot(adopted, adopted.view_state), target)
+	target._records = adopted._records.duplicate(true)
+	if own and not solved.is_empty(): target._records[target.attempt_id] = solved
+	elif not own: target.timing = adopted.timing
 
 func discard_invalid_backup(definition: Dictionary) -> bool:
 	if _timed: return not _repair_timed(definition, "drop").is_empty()

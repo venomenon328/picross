@@ -54,6 +54,13 @@ static func run(t: SceneTree) -> void:
 	adopt_backup(t)
 	drop_backup(t)
 	restart_card(t)
+	for role: String in ["guest", "pending", "held", "received"]: solved_behind_backup(t, role)
+	for keep_edits: bool in [false, true]: live_adoption(t, keep_edits)
+	queued_completion(t)
+	help_after_backup(t)
+	unbooked_completion(t)
+	for kind: String in ["open", "solved", "restart", "archive", "drop"]: repair_faults(t, kind)
+	failed_step_stops(t)
 	abandon(t)
 	device_recovery(t)
 	web_upgrade(t)
@@ -408,6 +415,260 @@ static func restart_card(t: SceneTree) -> void:
 	var s := again.new_session(t.fixture, {}, clock) if J.open(again, true, false) else null
 	t.check(s != null and s._records.size() == 1 and FileAccess.file_exists(p._root.path_join("recovery").path_join("x".sha256_text() + ".json")),
 		"restart: reopens, damaged bytes kept")
+
+## One attempt saved open, then solved: Primary solved, Backup still open.
+static func solved_attempt(t: SceneTree, area: String, clock: Clock, guest: bool = true) -> Dictionary:
+	var p := profile(area)
+	t.check(J.open(p, guest, true) and (guest or p.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH)), area + ": v6 profile")
+	var s := p.new_session(t.fixture, {}, clock)
+	J.start(t, s, clock)
+	# A marked empty cell, so that the same attempt can still be solved.
+	play(s, 0, 0)
+	clock.ticks += MINUTE
+	t.check(p.save(s, s.view_state) == 1, area + ": open save")
+	return {"profile": p, "session": s}
+
+static func own_record(s: Session) -> Dictionary:
+	return s._records.get(s.attempt_id, {}).duplicate(true)
+
+## The v4 receipt of a measured upload names the booked completion.
+static func booked_reply(request: Dictionary, code: String, revision: int) -> Dictionary:
+	var body: Dictionary = JSON.parse_string(request.body)
+	var uses: Array = body.save.attempt.completion_uses.values()
+	return TimeSync.timed_reply(request, code, revision, {"attempt_id": body.time.attempt_id,
+		"definition_revision": body.save.definition_revision, "first_solution": true, "incomplete": body.time.incomplete,
+		"start_unix": body.time.start_unix, "active_ms": body.time.active_ms, "end_unix": body.time.end_unix,
+		"checks": uses.count("check"), "reveals": uses.count("reveal"), "stars": Protocol.stars_for(uses.size())})
+
+## ZH-B1 and ZH-B2: only the Primary slot file is damaged, its archive still
+## holds the completion. The adopted Backup keeps it, and an account uploads
+## it with its exact time exactly once: from the queue, behind a held request
+## and after a receipt.
+static func solved_behind_backup(t: SceneTree, role: String) -> void:
+	var guest := role == "guest"
+	var area := "solved-" + role
+	var clock := Clock.new()
+	var made := solved_attempt(t, area, clock, guest)
+	var p: Profile = made.profile
+	var s: Session = made.session
+	t.check(complete(p, s, clock) == 2, area + ": solved save")
+	var record := own_record(s)
+	var held := {}
+	if role in ["held", "received"]: held = p.prepare(2, 0)
+	if role == "received":
+		t.check(p.receive(held, Sync.EPOCH, 200, booked_reply(held, "ok", 1)) and p.status().entries.is_empty(), area + ": receipt")
+	write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+	var reopened := profile(area)
+	t.check(J.open(reopened, guest, false) and reopened.load_slot(t.fixture, clock).status == "recovered", area + ": Backup offered")
+	t.check(reopened.repair_from_backup(t.fixture) == 3 and reopened.last_error().is_empty(), area + ": repaired")
+	var again := profile(area)
+	var r := again.new_session(t.fixture, {}, clock) if J.open(again, guest, false) else null
+	if r == null or record.is_empty():
+		t.check(false, area + ": reopens")
+		return
+	t.check(own_record(r) == record and r._records.size() == 1 and r._time_solved() and r.timing.checkpoint().is_empty(),
+		area + ": completion referenced, attempt not open as well")
+	t.check(r.player.cells[0] == 0 and not r.completed and r.best_stars == 3, area + ": Backup board, stars kept")
+	if not guest:
+		var last := 0 if role == "pending" else 1
+		var seen: Dictionary = TimeSync.checkpoint(Sync.DEVICE)
+		if role == "received":
+			seen = TimeSync.checkpoint(Sync.DEVICE, 1).merged({"last_request_hash": Protocol.request_hash(held),
+				"response_status": 200, "response_body": JSON.stringify(booked_reply(held, "ok", 1))}, true)
+		t.check(again.bind_checkpoint(seen, Sync.EPOCH), area + ": checkpoint")
+		var times := []
+		if role == "held":
+			t.check(again.resume_request() == held and again.receive(held, Sync.EPOCH, 200, booked_reply(held, "ok", 1)), area + ": held request unchanged")
+			times.append(Protocol.integral(JSON.parse_string(held.body).time))
+		t.check(again.status().entries.keys() == ["3"], area + ": one queued upload")
+		var request := again.prepare(3, last)
+		var body: Variant = JSON.parse_string(request.get("body", "null"))
+		t.check(body is Dictionary and body.save.attempt.completion_uses is Dictionary, area + ": completion uploaded")
+		if not body is Dictionary: return
+		times.append(Protocol.integral(body.time))
+		# Equal offers: the service books the attempt once and returns that booking.
+		for time: Dictionary in times:
+			t.check(time.status == "measured" and time.active_ms == record.active_ms and time.start_unix == record.start_unix
+				and time.end_unix == record.end_unix and time.incomplete == record.incomplete, area + ": exact recorded time")
+		t.check(again.receive(request, Sync.EPOCH, 200, booked_reply(request, "ok", last + 1)) and again.status().entries.is_empty(),
+			area + ": nothing left to upload")
+	play(r, 1, 1)
+	t.check(again.save(r, r.view_state) > 0 and again.new_attempt(r) > 0 and r._records.values().has(record), area + ": saves and starts anew")
+
+## The page repairs its live session: it goes on saving, with or without
+## edits made on the offered Backup.
+static func live_adoption(t: SceneTree, keep_edits: bool) -> void:
+	for solved: bool in [false, true]:
+		var area := "live-%s-%s" % [keep_edits, solved]
+		var clock := Clock.new()
+		var made := solved_attempt(t, area, clock)
+		var p: Profile = made.profile
+		var s: Session = made.session
+		if solved: complete(p, s, clock)
+		else:
+			play(s, 1, 1)
+			p.save(s, s.view_state)
+		var record := own_record(s)
+		write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+		var q := profile(area)
+		var live := q.new_session(t.fixture, {}, clock) if J.open(q, true, false) else null
+		if live == null:
+			t.check(false, area + ": Backup session")
+			continue
+		live.timing.set_playable(true)
+		play(live, 2, 1)
+		live.timing.activity(Timing.Action.CELL)
+		clock.ticks += MINUTE
+		t.check(q.save(live, live.view_state) == 0 and q.repair_from_backup(t.fixture, live, keep_edits) > 0, area + ": repaired")
+		t.check((live.player.cells[2] == 1) == keep_edits and own_record(live) == record, area + ": board and completion")
+		play(live, 3, 1)
+		t.check(q.save(live, live.view_state) > 0, area + ": live session saves")
+		var again := profile(area)
+		var r := again.new_session(t.fixture, {}, clock) if J.open(again, true, false) else null
+		t.check(r != null and own_record(r) == record and r.player.cells[3] == 1
+			and (solved or int(r.timing.checkpoint().active_ms) == (2 if keep_edits else 1) * MINUTE), area + ": time and completion")
+
+## Primary slot and archive damaged: only the account's queue still holds the
+## measured completion. It is uploaded unchanged; locally the time is unknown.
+static func queued_completion(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var made := solved_attempt(t, "queued", clock, false)
+	var p: Profile = made.profile
+	t.check(complete(p, made.session, clock) == 2, "queued: solved save")
+	var time: Dictionary = p.status().entries["2"].attempt_time
+	DirAccess.remove_absolute(Profile.Timed.new(p._root, p)._path(p.status().slots[t.fixture.id].primary))
+	write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+	var q := profile("queued")
+	t.check(J.open(q, false, false) and q.repair_from_backup(t.fixture) == 3, "queued: repaired")
+	var r := q.new_session(t.fixture, {}, clock)
+	t.check(r != null and r._records.is_empty() and r._time_solved() and r.timing.checkpoint().is_empty(), "queued: local time unknown, not open")
+	t.check(q.status().entries.keys() == ["3"] and time.status == "measured" and q.status().entries["3"].attempt_time == time, "queued: exact time uploaded once")
+
+## Help booked after an untouched Backup proves work: unknown start, never a
+## complete measurement and no refused repair.
+static func help_after_backup(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var p := profile("help-lead")
+	t.check(J.open(p, true, true), "help lead: v6 guest")
+	var s := p.new_session(t.fixture, {}, clock)
+	J.start(t, s, clock)
+	t.check(complete(p, s, clock) == 1 and p.new_attempt(s) == 2, "help lead: untouched second attempt")
+	s.timing.set_playable(true)
+	t.check(p.request_help(s, "reveal", 22, Callable()) > 0 and s.help_count == 1, "help lead: help booked")
+	write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+	var q := profile("help-lead")
+	t.check(J.open(q, true, false) and q.repair_from_backup(t.fixture) > 0, "help lead: repaired")
+	var r := q.new_session(t.fixture, {}, clock)
+	t.check(r != null and r.help_count == 1 and r._records.size() == 1 and r.timing.checkpoint().started and r.timing.checkpoint().incomplete
+		and not q.time_notice(t.fixture.id).is_empty(), "help lead: help kept, unknown start")
+
+## A completion whose journal image was never published still counts.
+static func unbooked_completion(t: SceneTree) -> void:
+	var clock := Clock.new()
+	var made := solved_attempt(t, "unbooked", clock)
+	var p: Profile = made.profile
+	var s: Session = made.session
+	play(s, 1, 0)
+	t.check(p.save(s, s.view_state) == 2, "unbooked: second save")
+	s.timing.activity(Timing.Action.CELL)
+	J.Archive.solve(s)
+	p._store.fail_step = "after_temp"
+	t.check(p.save(s, s.view_state) == 0, "unbooked: solve not published")
+	var record := own_record(s)
+	write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+	var q := profile("unbooked")
+	t.check(J.open(q, true, false) and q.repair_from_backup(t.fixture) > 0, "unbooked: repaired")
+	var r := q.new_session(t.fixture, {}, clock)
+	t.check(r != null and not record.is_empty() and own_record(r) == record and r.best_stars == 3, "unbooked: completion kept")
+
+## The action the card offers for the current state of the sheet.
+static func offered(t: SceneTree, p: Profile, clock: Clock) -> bool:
+	match p.load_slot(t.fixture, clock).status:
+		"recovered": return p.repair_from_backup(t.fixture) > 0
+		"backup_invalid": return p.discard_invalid_backup(t.fixture)
+		"loaded": return true
+	# The book shows any unreadable sheet as the error card.
+	return p.restart_error_slot(t.fixture.id) != null
+
+## A sheet whose damage needs exactly the repair kind.
+static func damaged(t: SceneTree, kind: String, area: String, clock: Clock) -> Legacy.Local:
+	var p: Legacy.Local
+	if kind == "solved":
+		var made := solved_attempt(t, area, clock)
+		p = made.profile
+		complete(p, made.session, clock)
+	else: p = history(t, area, clock)
+	var primary := p._store.path_for("t01")
+	var backup := p._store.path_for("t01", ".bak")
+	match kind:
+		"open", "solved": write(primary, "broken".to_utf8_buffer())
+		"drop": write(backup, "broken".to_utf8_buffer())
+		"archive":
+			DirAccess.remove_absolute(Profile.Timed.new(p._root, p)._path(p.status().slots[t.fixture.id].primary))
+		"restart":
+			write(primary, "x".to_utf8_buffer())
+			write(backup, "y".to_utf8_buffer())
+	if kind != "drop": write(p._store.path_for("t01", ".tmp"), "partial".to_utf8_buffer())
+	return p
+
+## ZH-B3: stop before every single write, removal and rename of each repair.
+## The next offered action reaches the full result, in the same process and
+## after a reopen (a process end leaves the same files).
+static func repair_faults(t: SceneTree, kind: String) -> void:
+	for reopen: bool in [false, true]:
+		var step := 0
+		var stopped := true
+		while stopped and step < 20:
+			step += 1
+			var area := "fault-%s-%s-%d" % [kind, reopen, step]
+			var clock := Clock.new()
+			var record := first_record(damaged(t, kind, area, clock), t)
+			var p := profile(area)
+			t.check(J.open(p, true, false), area + ": opens")
+			p._store.fail_step = "repair:%d" % step
+			var done := offered(t, p, clock)
+			stopped = not done
+			if stopped: t.check(not p.last_error().is_empty() and p._blocked.is_empty(), area + ": visible error")
+			p._store.fail_step = ""
+			if reopen:
+				p = profile(area)
+				t.check(J.open(p, true, false), area + ": reopens")
+			t.check(offered(t, p, clock), area + ": finished")
+			var again := profile(area)
+			var r := again.new_session(t.fixture, {}, clock) if J.open(again, true, false) else null
+			if r == null:
+				t.check(false, area + ": readable")
+				return
+			var cells := [r.player.cells[0], r.player.cells[1]]
+			var expected := [-1, -1] if kind == "restart" else ([0, -1] if kind == "solved" else [1, -1] if kind == "open" else [1, 1])
+			t.check(cells == expected, area + ": progress %s" % [cells])
+			t.check(r._records.values().has(record) and r._records.size() == 1, area + ": completion")
+			play(r, 7, 1)
+			r.timing.set_playable(true)
+			r.timing.activity(Timing.Action.CELL)
+			t.check(again.save(r, r.view_state) > 0, area + ": saves")
+		t.check(not stopped and step > 2, "fault-%s: all %d steps covered" % [kind, step - 1])
+
+## ZH-B4: a failed repair ends the action. The valid files stay as they are;
+## only a repair proven not to apply hands over to the next one.
+static func failed_step_stops(t: SceneTree) -> void:
+	for kind: String in ["archive", "open"]:
+		var area := "stops-" + kind
+		var clock := Clock.new()
+		var p := damaged(t, kind, area, clock)
+		var primary := FileAccess.get_file_as_bytes(p._store.path_for("t01"))
+		var backup := FileAccess.get_file_as_bytes(p._store.path_for("t01", ".bak"))
+		var q := profile(area)
+		t.check(J.open(q, true, false), area + ": opens")
+		var journal := FileAccess.get_file_as_bytes(q._journal.path)
+		q._store.fail_step = "time_quota"
+		t.check(q.restart_error_slot(t.fixture.id) == null and not q.last_error().is_empty(), area + ": visible error")
+		t.check(FileAccess.get_file_as_bytes(p._store.path_for("t01")) == primary and FileAccess.get_file_as_bytes(p._store.path_for("t01", ".bak")) == backup
+			and FileAccess.get_file_as_bytes(q._journal.path) == journal, area + ": no fall through")
+		q._store.fail_step = ""
+		var s := q.restart_error_slot(t.fixture.id)
+		t.check(s != null and s.player.cells[0] == 1 and (s.player.cells[1] == 1) == (kind == "archive"), area + ": milder repair after the retry")
+		t.check(q.restart_error_slot(t.fixture.id) == null, area + ": no restart over a valid Primary")
 
 ## Request abandon on v6: a v4 request over v4, the receipt archived.
 static func abandon(t: SceneTree) -> void:
