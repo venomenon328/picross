@@ -124,12 +124,15 @@ const DE := {
 }
 var overrides: Dictionary = {}
 
+var _locale := "de"
+
 func replace(locale: String, data: PackedByteArray) -> void:
+	_locale = locale
 	var words := {} if locale == "de" else LocalText.read_preview(data, "picross-play-preview/v1", locale)
 	overrides = LocalText.overrides(words, DE)
 
 func resolve(key: String, values: Dictionary = {}) -> String:
-	return LocalText.render(overrides.get(key, DE[key]), values)
+	return LocalText.render(overrides[key], values, _locale) if overrides.has(key) else LocalText.render(DE[key], values)
 
 func sheet(item: RefCounted) -> String:
 	return resolve("sheet", {"number":"%02d" % item.sheet_ordinal(),

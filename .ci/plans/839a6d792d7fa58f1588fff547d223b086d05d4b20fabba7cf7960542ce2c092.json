@@ -1,0 +1,47 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1166",
+  "package": "I18N-IT-BR",
+  "modules": [
+    "tools.production",
+    "native.catalog",
+    "native.export",
+    "native.graphics",
+    "delivery"
+  ],
+  "purpose": "Verify reviewed projections, HZ icons, language and title changes in the book, counts, Windows pack and offline Web resources.",
+  "omitted": "No editor or server behavior changed. No live sync, Windows launch or deployment. German notes remain the explicit fallback.",
+  "test_changes": [
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Check new illustration pins and projections"
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise exported plural rules, flags, colours and titles"
+    },
+    {
+      "path": "game/tests/view_title_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify visible title selection and label fallback"
+    },
+    {
+      "path": "game/tests/hz_b_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify expanded icon inventory and native dimensions"
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Check every registered language ID in order in empty and invalid catalogs, retaining the built-in label and icon assertions."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

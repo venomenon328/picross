@@ -30,6 +30,8 @@ Weitere lokalisierte Originale und ihre Manifeste
 | [es-ES](../../game/art/drawing/view_titles/manifest-es-ES.json) | Catálogo de puzles | Ajustes | Ayuda |
 | [fil-PH](../../game/art/drawing/view_titles/manifest-fil-PH.json) | Katalogo ng mga puzzle | Mga setting | Tulong |
 | [fr-FR](../../game/art/drawing/view_titles/manifest-fr-FR.json) | Catalogue de grilles | Paramètres | Aide |
+| [it-IT](../../game/art/drawing/view_titles/manifest-it-IT.json) | Catalogo dei rompicapi | Impostazioni | Aiuto |
+| [pt-BR](../../game/art/drawing/view_titles/manifest-pt-BR.json) | Catálogo de nonogramas | Configurações | Ajuda |
 | [sv-SE](../../game/art/drawing/view_titles/manifest-sv-SE.json) | Pusselkatalog | Inställningar | Hjälp |
 
 Jedes dieser Manifeste bindet pro Bild die verwendete deutsche Vorlage und den

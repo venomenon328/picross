@@ -131,6 +131,15 @@ reviews and `-en-US.json` projections. Rebuild with the exact target locale and
 the same two plural categories. The English editions share Help and Settings
 artwork. Use `python -m tools.i18n_audit --locale en-US` for the American edition.
 
+### Italian and Brazilian Portuguese
+
+Use *tu* in Italian and *você* in Brazilian Portuguese. Distinguish *indizi*
+and *pistas* (number clues) from *aiuti* and *ajudas* (optional assistance).
+Use *rompicapo* and *nonograma* for individual puzzles. In the integer counts
+used by the player, Italian uses one for 1, Brazilian Portuguese for 0 and 1.
+German fallback messages keep German agreement. Both editions use the shared
+motif note fallback until the corresponding translation has been reviewed.
+
 ### English editorial conventions
 
 For lists of three or more items, use the Oxford comma in American English
@@ -180,6 +189,23 @@ spaces (U+00A0), a nonbreaking space before the colon and percent sign, a
 narrow nonbreaking space (U+202F) before question and exclamation marks and
 semicolons, and an ellipsis directly after the word. The normal UI font uses
 Plex Sans as its bundled fallback for the narrow nonbreaking space.
+
+### Danish editorial conventions (da-DK)
+
+[Danish](../../content/i18n/da-DK.json) is a registered addition with `one` and
+`other` and covers all current German texts including motif notes. Write
+Rigsdansk following Retskrivningsordbogen. Address the player as du and use
+imperatives on buttons. Use opgave for one puzzle, nonogram for the genre, ark
+for the puzzle sheet, side for book pages, ledetal for the number clues and
+hjælp for optional assistance. Use felt and gitter for cells and the grid,
+sikkerhedskopi for backups and gendanne, nulstille and synkronisere for
+restoring, resetting and syncing. Use Indstillinger and Hjælp in the game and
+Vejledning for the separate guide. Use sentence case, the established Danish
+names of species and landmarks, »guillemets« in prose, metric units, decimal
+commas and a space before %. Put a comma before subordinate clauses
+(startkomma) consistently. Use lagring for saving errors and states. Until
+title artwork is delivered, the Danish titles show as text labels. Use
+`python -m tools.i18n_audit --locale da-DK --forms one other`.
 
 ### Other installed languages
 

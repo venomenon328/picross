@@ -118,6 +118,8 @@ Die Sichtprüfung bewertet die tatsächlichen Konturen und Aussparungen.
 | Q-R03 · Flächennutzung und Innenleerlinien | [RS-03](images/RASTER.md#rs-03-flächennutzung) | Je Kandidat Belegung, isolierte Einzelzellen und vollständig leere Innenzeilen/-spalten erfassen und ansehen; Prüfanlässe motivisch bewerten, nicht als automatische Ablehnung behandeln. |
 | Q-R04 · Tatsächlich verwendete Palette, alle Farbpaare | [RS-04](images/RASTER.md#rs-04-palette-und-sichtbare-zuordnung), §8.4–8.5 | Früh beim Paletten-/Rastervergleich und am endgültigen Raster alle tatsächlich verwendeten IDs/RGB-Werte paarweise visuell beurteilen, einschließlich seltener/unbenachbarter Paare. Q-H01/Q-H02 separat prüfen; numerische Diagnose und Sichturteil getrennt binden. |
 
+**KI-Sichtung vor dem Angebot ([PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b)).** In aktivierten Aufträgen vergleicht die KI vor jedem Angebot jedes tatsächliche Raster kurz mit dem Originalabschlussbild, etwa an einem gemeinsamen Kontaktbogen. Sie prüft nur grobe Fehler bei Identität, Proportionen, wesentlichen Merkmalen, Konturen, Streupixeln und Farbflächen und hält je Revision `Geeignet`, `Korrekturbedarf` oder `Verwerfen` fest. Die Sichtung ist kein Einzelurteil nach Q-R01–Q-H03, ersetzt keinen technischen Nachweis und erteilt keine Wahl. Q-R01–Q-H03 folgen vollständig für das gewählte Raster.
+
 ### 3.4 Hinweisansicht und Spielstruktur
 
 | ID / Kriterium | Herkunft | Methode und Zeitpunkt |

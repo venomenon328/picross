@@ -38,6 +38,8 @@ static func translated(r: SceneTree) -> void:
 		and app.language_text["language.label"] == "Idioma",
 		"Spanish selector and language label")
 	var localized := {
+		"pt-BR": {"catalog": "Catálogo de nonogramas", "settings": "Configurações", "help": "Ajuda"},
+		"it-IT": {"catalog": "Catalogo dei rompicapi", "settings": "Impostazioni", "help": "Aiuto"},
 		"es-ES": {
 			"catalog": "Catálogo de puzles",
 			"help": "Ayuda",

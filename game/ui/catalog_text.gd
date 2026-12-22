@@ -102,8 +102,11 @@ var _names: Dictionary[String, String] = {}
 var _motifs: Dictionary = {}
 static var invalid_name := RegEx.create_from_string(r"[\t\n\x7f-\x9f\x{2028}\x{2029}]")
 
+var _locale := "de"
+
 func replace(locale: String, data: PackedByteArray, names: PackedByteArray = PackedByteArray(),
 		motifs: PackedByteArray = PackedByteArray()) -> void:
+	_locale = locale
 	_overrides = {}
 	_names.clear()
 	_motifs = {}
@@ -128,7 +131,7 @@ func category_name(category: Dictionary) -> String:
 	return _names.get(category.id, category.name)
 
 func resolve(key: String, values: Dictionary = {}) -> String:
-	return LocalText.render(_overrides.get(key, DE[key]), values)
+	return LocalText.render(_overrides[key], values, _locale) if _overrides.has(key) else LocalText.render(DE[key], values)
 
 func levels() -> Array[String]:
 	return [resolve("level.l1"), resolve("level.l2"), resolve("level.l3"), resolve("level.l4"), resolve("level.l5")]

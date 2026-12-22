@@ -1,6 +1,6 @@
 # Picross: Produktionsregeln
 
-**Version 0.8.0 · Dokumentrevision 19 · 17.12.2026 · MOTIVINFO-PW-A**
+**Version 0.8.0 · Dokumentrevision 20 · 21.12.2026 · PW-RASTER-B**
 
 In den Schritten 1 bis 4 jedes zur Wahl gestellte Angebot an seinen tatsächlichen Dateien vollständig qualifizieren. Zulässige offene Mängel vor der Wahl mit ihren konkreten Folgen zeigen. Die Schlussentscheidung bindet die vorliegenden Befunde. Schritt 5 prüft Zuordnung, Befugnisse und Lieferung.
 
@@ -20,7 +20,7 @@ Querverweise lösen keine rekursive Volllektüre aus.
 | --- | --- | --- | --- |
 | 1 · Abschlussbilder | [Karte 1](../cards/SCHRITT_1.md) | [REVEAL](../images/REVEAL.md) | [Schritt 1](PUZZLE_AUTHORING_STEP_1.md) |
 | 2 · Motivvorlage | [Karte 2](../cards/SCHRITT_2.md) | [MOTIF](../images/MOTIF.md); das gewählte Reveal als Originalreferenz | [Schritt 2](PUZZLE_AUTHORING_STEP_2.md) |
-| 3 · Rasterangebote | [Karte 3](../cards/SCHRITT_3.md) | [RASTER](../images/RASTER.md); freigegebene Motivvorlage und Reveal als Originalreferenzen | [Schritt 3](PUZZLE_AUTHORING_STEP_3.md) |
+| 3 · Rasterangebote | [Karte 3](../cards/SCHRITT_3.md) | [RASTER](../images/RASTER.md); freigegebene Motivvorlage und Reveal als Originalreferenzen; aktivierte Aufträge 6+2 mit KI-Sichtung | [Schritt 3](PUZZLE_AUTHORING_STEP_3.md) |
 | 4 · Kontextzeichnungen | [Karte 4](../cards/SCHRITT_4.md) | [BACKGROUND](../images/BACKGROUND.md) | [Schritt 4](PUZZLE_AUTHORING_STEP_4.md) |
 | 5 · Abschluss/Integration | [Karte 5](../cards/SCHRITT_5.md) | Gebundene Bildurteile und gewählte Dateien ausliefern | [Schritt 5](PUZZLE_AUTHORING_STEP_5.md) |
 

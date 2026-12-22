@@ -1,0 +1,37 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1397",
+  "package": "PW-RASTER-B",
+  "purpose": "Check the activated 6+2 raster flow: inbox defaults, record marker and origins, AI screening gates, local and remote direct drafts, budget and round limits, comparison view and order texts. Verify combined PALETTE-D successor binding, historical correction bases, renewed selection and ZA-1 delivery.",
+  "omitted": "No game, server or stock runs. Synthetic local and remote fixtures only; legacy jobs stay on their prior rules.",
+  "modules": [
+    "tools.pw.workspace",
+    "tools.pw.remote",
+    "tools.production",
+    "production.images",
+    "production.adapter"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Partial aborts report the started attempt; add activated-flow cases for screening states, proof gate, marker binding, rebind, local CLI, budget and rounds, plus unchanged legacy jobs. Activated local RGB, add/remove, historical corridor and renewed choice/delivery regression."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Add remote 6+2 sweep, direct, zero-hit, retry without double charge, screening sheet and choice cases, and cumulative attempt and round limits. Activated remote sweep/direct palette correction and renewed choice."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "New orders bind the flow marker and 20/5/4 limits; legacy orders without the marker stay unchanged."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
