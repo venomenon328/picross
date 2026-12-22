@@ -628,7 +628,7 @@ static func diagnoses(r: SceneTree) -> void:
 	a.best_stars = 3
 	a.definition.reveal.name = LONG
 	app.language.choose("en-GB")
-	r.check(panel.case_rows[0].begins_with(LONG+": Incompatible grid version. Local: version ") and panel.case_rows[1].begins_with("Unknown puzzle: ")
+	r.check(panel.case_rows[0].begins_with(LONG+": Incompatible grid version. Local: version ") and panel.case_rows[1].begins_with("Unidentified entry: Unknown puzzle.")
 		and panel.ids_button.accessibility_name == "Hide puzzle IDs" and app.account_status.text.ends_with("Puzzles needing review: 2"),
 		"SYNC-DIAG S05 earned name and language refresh in place")
 	app.language.choose("de")
