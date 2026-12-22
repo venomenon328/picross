@@ -557,8 +557,8 @@ class RemoteTests(unittest.TestCase):
         warm.mkdir()
         remote.ws.prepare(warm, self.job, self.main, self.main, req['expected'])
         with (patch.object(remote.ws.transport, 'git', wraps=remote.ws.transport.git) as local,
-              patch.object(remote.ws.transport, 'remote_head', side_effect=[
-                  self.main, req['expected'], 'a'*40, req['expected']])):
+              patch.object(remote.ws.transport, 'remote_heads', side_effect=[
+                  (self.main, req['expected']), ('a'*40, req['expected'])])):
             with self.assertRaisesRegex(ValueError, 'Main or work ref changed'):
                 remote.ws.prepare(warm, self.job, self.main, self.main, req['expected'])
             self.assertFalse(any('fetch' in call.args for call in local.call_args_list))

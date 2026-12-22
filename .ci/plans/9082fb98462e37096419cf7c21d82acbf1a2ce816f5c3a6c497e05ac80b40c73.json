@@ -20,6 +20,11 @@
       "path": "tools/test_production_final.py",
       "disposition": "change-scoped",
       "reason": "Serve single and bundled ref reads from the same fixture and detect a product change after the start observation at the fresh merge gate."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Inject the main change on the bundled warm-store ref observation before and after local object checks."
     }
   ],
   "core_change": null,
