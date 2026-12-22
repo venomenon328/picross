@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Projekteigentümers
+changes: Unveränderte native PNG-Originaldatei
+source: Native Bildgenerierung in dieser Codex-Sitzung, Textbriefing Phönix
+usage_basis: Auftragsbezogen neu erzeugter Output. OpenAI Europe Terms of Use, Ownership of content: https://openai.com/policies/eu-terms-of-use/ (Rechtezuordnung zwischen Nutzer und OpenAI im gesetzlich zulässigen Umfang).

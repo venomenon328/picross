@@ -14,11 +14,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 1082881,
+      "bytes": 1576095,
       "file": "game/art/backgrounds/pz-9a79befc7a834e2d9d5896a477328962.png",
-      "sha256": "c842e93f3f04eb8ea8659a38ae14abb3f33fdf8b922ac4949b849d0818daba31"
+      "sha256": "7fc88411706830b70bdf84a1ccdb9cd66d4253ea21806d50b3e91f0a89c55b88"
     },
-    "image_revision": 4,
+    "image_revision": 5,
     "status": "selected"
   },
   "category_id": "voegel",
@@ -274,17 +274,17 @@
         "category_id": "voegel",
         "id": "pz-9a79befc7a834e2d9d5896a477328962",
         "image": {
-          "bytes": 2301738,
+          "bytes": 2160906,
           "file": "game/art/content/buntspecht_001.png",
-          "sha256": "611cf52c2f087f8e1d18c7e79b23c4508a9e54e63d2669348750f0b22405caf8"
+          "sha256": "f3a2ea802c86300f4a2d96dc796dd78cf4561a3f69cde26fdb875f6147b34a50"
         },
         "name": "Buntspecht",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-9a79befc7a834e2d9d5896a477328962",
       "kind": "fact",
-      "revision": "85f3ae059e323480a1c068ede5fe63b5430a4169560f765dc31aac169a899f03",
+      "revision": "2e907d285c66eca1269826d6a2f4fddb94d802603dbed9c70e1021dedbb2b968",
       "sources": [
         {
           "claim": "Roter Nackenfleck beim Männchen und Nutzung von Spechtschmieden",
@@ -296,7 +296,7 @@
     },
     "player": {
       "id": "pz-9a79befc7a834e2d9d5896a477328962",
-      "revision": "85f3ae059e323480a1c068ede5fe63b5430a4169560f765dc31aac169a899f03",
+      "revision": "2e907d285c66eca1269826d6a2f4fddb94d802603dbed9c70e1021dedbb2b968",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -315,18 +315,18 @@
   "name": "Buntspecht",
   "reveal": {
     "asset": {
-      "bytes": 2301738,
+      "bytes": 2160906,
       "file": "game/art/content/buntspecht_001.png",
-      "sha256": "611cf52c2f087f8e1d18c7e79b23c4508a9e54e63d2669348750f0b22405caf8"
+      "sha256": "f3a2ea802c86300f4a2d96dc796dd78cf4561a3f69cde26fdb875f6147b34a50"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 14614,
+            "bytes": 11812,
             "file": "game/art/catalog/pz-9a79befc7a834e2d9d5896a477328962-ui100.png",
-            "sha256": "67da8b3848e870efbafc6298071103c3156cec72aa19d3a3ba930b355d9d7a85"
+            "sha256": "159197462c4447a26c28a71f2bc9c111b117fcd9f7c706eccd9ed9f576a26ff8"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -334,9 +334,9 @@
         },
         {
           "asset": {
-            "bytes": 21883,
+            "bytes": 17217,
             "file": "game/art/catalog/pz-9a79befc7a834e2d9d5896a477328962-ui125.png",
-            "sha256": "c24692b8a443be65a5994c297c60c25398fed242fa612ae1b5b3ea590497d87c"
+            "sha256": "afd60b49060eb10141644ab91a28916cbf774a265340f8a0f217d626d7655f14"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -346,7 +346,7 @@
       "source_height": 1536,
       "source_width": 1024
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "buntspecht_001",
   "visible": true

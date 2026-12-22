@@ -1,5 +1,6 @@
 """Closed wire shapes and definition-independent progress validation."""
 
+import os
 import unicodedata
 from typing import Annotated, Generic, Literal, TypeVar
 
@@ -14,6 +15,23 @@ PuzzleId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 Uuid = Annotated[str, Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")]
 Secret = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")]
 Username = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$"), AfterValidator(str.lower)]
+# ZS-O2: names of synthetic time test accounts are reserved unless the service opts out explicitly.
+RESERVED_PREFIX = "timetest"
+_reservation = os.environ.get("SYNC_ALLOW_TIMETEST") or "0"
+if _reservation not in ("0", "1"):
+    raise ValueError("SYNC_ALLOW_TIMETEST must be 0 or 1")
+TIMETEST_ALLOWED = _reservation == "1"
+
+
+def unreserved(value: str) -> str:
+    if not TIMETEST_ALLOWED and value.startswith(RESERVED_PREFIX):
+        raise ValueError("reserved username")
+    return value
+
+
+NewUsername = Annotated[Username, AfterValidator(unreserved)]
+
+
 def password_bytes(value: str) -> str:
     if len(value.encode("utf-8")) > 1024:
         raise ValueError("password byte length")
@@ -55,7 +73,7 @@ class Save(Shape):
 
 
 class Register(Shape):
-    username: Username
+    username: NewUsername
     password: Password
     invitation: Secret
     device_name: DeviceName
@@ -442,3 +460,122 @@ class TypedRecord(SpaceRecord):
 
 class TypedCandidate(SpaceCandidate):
     save: TypedSave | None
+
+
+class AttemptTime(Shape):
+    """Confirmed absolute duration of one attempt on its edit basis. Never a delta."""
+
+    attempt_id: Uuid
+    status: Literal["open", "measured", "unknown"]
+    started: bool
+    incomplete: bool
+    start_unix: Natural | None
+    active_ms: Natural | None
+    end_unix: Natural | None
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.status == "unknown":
+            valid = (not self.started and not self.incomplete and self.start_unix is None
+                     and self.active_ms is None and self.end_unix is None)
+        elif self.active_ms is None or (self.start_unix is None) != (not self.started or self.incomplete):
+            valid = False
+        elif self.status == "open":
+            valid = self.end_unix is None and (self.started or (self.active_ms == 0 and not self.incomplete))
+        else:
+            valid = self.started and self.end_unix is not None
+        if not valid:
+            raise ValueError("inconsistent attempt time")
+        return self
+
+
+class Completion(Shape):
+    """One booked completion. The service assigns first_solution, checks, reveals and stars."""
+
+    attempt_id: Uuid
+    definition_revision: Positive
+    first_solution: bool
+    incomplete: bool
+    start_unix: Natural | None
+    active_ms: Natural
+    end_unix: Natural
+    checks: Natural
+    reveals: Natural
+    stars: Annotated[int, Field(ge=1, le=3)]
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if (self.start_unix is None) != self.incomplete or self.checks + self.reveals > MAX_INT \
+                or self.stars != max(1, 3 - self.checks - self.reveals):
+            raise ValueError("inconsistent completion")
+        return self
+
+
+class TimedSnapshot(TypedSnapshot):
+    format: Literal["picross-sync/v4"]
+    time: AttemptTime
+
+    @model_validator(mode="after")
+    def same_attempt(self):
+        if self.time.attempt_id != self.save.attempt.id:
+            raise ValueError("time belongs to another attempt")
+        if (self.time.status == "open") != (self.save.attempt.completion_uses is None):
+            raise ValueError("time status contradicts the completion basis")
+        return self
+
+
+class TimedReset(TypedReset):
+    format: Literal["picross-sync/v4"]
+
+
+class TimedChoose(TypedChoose):
+    format: Literal["picross-sync/v4"]
+
+
+class TimedRestore(TypedRestore):
+    format: Literal["picross-sync/v4"]
+
+
+TimedMutationRequest = Annotated[TimedSnapshot | TimedReset | TimedChoose | TimedRestore, Field(discriminator="operation")]
+
+
+class TimedAchievement(TypedAchievement):
+    time: AttemptTime | None
+    completion: Completion | None
+
+
+class TimedMutation(TypedMutation):
+    format: Literal["picross-sync/v4"]
+    achievement: TimedAchievement | None = None
+    code: Literal[
+        "ok",
+        "conflict_saved",
+        "revision_conflict",
+        "candidate_missing",
+        "history_missing",
+        "conflict_limit",
+        "storage_limit",
+        "completion_conflict",
+        "sequence_reused",
+        "sequence_stale",
+        "sequence_gap",
+        "request_abandoned",
+    ]
+
+
+class TimedCheckpoint(TypedCheckpoint):
+    format: Literal["picross-device-checkpoint/v4"]
+
+
+class TimedAbandon(TypedAbandon):
+    format: Literal["picross-request-abandon/v4"]
+
+
+class TimedRecord(TypedRecord):
+    time: AttemptTime | None
+    completions: list[Completion]
+
+
+class TimedCandidate(TypedCandidate):
+    time: AttemptTime | None
+    completions: list[Completion]

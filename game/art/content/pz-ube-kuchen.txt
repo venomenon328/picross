@@ -1,0 +1,4 @@
+author: OpenAI ChatGPT, native Bildgenerierung im Nutzerauftrag
+changes: Keine; unveränderte generierte Originalbytes.
+source: Native ChatGPT-Bildgenerierung; gespeicherte originale PNG-Datei
+usage_basis: Auftragsbezogen generiertes Original für das beauftragte Picross-Rätsel; keine fremden Bildvorlagen verwendet.

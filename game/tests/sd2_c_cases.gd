@@ -58,10 +58,10 @@ static func run(runner: SceneTree) -> void:
 	for index: int in range(1, with_v3.entries.size()):
 		runner.check(Difficulty.valid(with_v3.entries[index].difficulty,5), "V3 mixed orientation-v3/0.4 projections are valid")
 	runner.check(Registry.validate(with_v3).is_empty(), "V3 runtime v5 mixed orientation-v3/0.4 validates")
-	Registry.cached = mixed
 	# The frozen partial/completed saves exercise actual load, undo/redo and reveal.
 	for key: String in ["f01","f02"]:
-		Registry.cached.entries.append({"id":"F-0"+key.right(1),"key":key,"save_slot":key,"definition":"tests/fixtures/kat1/definitions/"+key+".json","reveal":"","visible":false,"category_id":"voegel","difficulty":rating("L3"),"added_at":null})
+		mixed.entries.append({"id":"F-0"+key.right(1),"key":key,"save_slot":key,"definition":"tests/fixtures/kat1/definitions/"+key+".json","reveal":"","visible":false,"category_id":"voegel","difficulty":rating("L3"),"added_at":null})
+	Registry.cached = mixed
 	var store: Store = Store.new(Store.test_root_override + "-sd2-c")
 	DirAccess.make_dir_recursive_absolute(store.root)
 	for key: String in ["f01","f02"]:
@@ -79,7 +79,9 @@ static func run(runner: SceneTree) -> void:
 		var snapshot: Dictionary = Store.snapshot(session,session.view_state)
 		runner.check(JSON.parse_string(JSON.stringify(snapshot)) == loaded.data, "SD2-C save semantics remain exact")
 		runner.check(session.completed == (key == "f02") and not session.reveal().is_empty() == (key == "f02"), "SD2-C earned completion and reveal survive")
-		Registry.cached.entries[-2 if key == "f01" else -1].difficulty = rating("L5","picross-difficulty-0.3")
+		var rerated: Dictionary = Registry.cached.duplicate(true)
+		rerated.entries[-2 if key == "f01" else -1].difficulty = rating("L5","picross-difficulty-0.3")
+		Registry.cached = rerated
 		runner.check(store.load_slot(definition) == loaded and FileAccess.get_file_as_bytes(destination) == bytes, "SD2-C rating methods do not change save identity or bytes")
 		if key == "f01":
 			runner.check(session.player.cursor == 1 and session.player.history.size() == 2 and session.player.undo_used, "SD2-C partial history intact")

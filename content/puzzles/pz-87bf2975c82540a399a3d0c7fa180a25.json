@@ -11,11 +11,11 @@
   },
   "background": {
     "asset": {
-      "bytes": 627398,
+      "bytes": 411146,
       "file": "game/art/backgrounds/pz-87bf2975c82540a399a3d0c7fa180a25.png",
-      "sha256": "7883c3128bdaaddeb3cb87188dd517c775cb0edc895b4ff3242e5a5f94f7b631"
+      "sha256": "ca737957b9dc5275d400cf452afa7890fb220cf0459c591a4c7c4aabdcac53f4"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "mythen-fantasie",
@@ -263,17 +263,17 @@
         "category_id": "mythen-fantasie",
         "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
         "image": {
-          "bytes": 1369591,
+          "bytes": 1492298,
           "file": "game/art/content/om_001.png",
-          "sha256": "3ce9799443da21c46dc63754670f3fb89ec3822ca267c26c27d1e4cb4ce3387e"
+          "sha256": "7a0508860f22cb75add5551c0bb0c219c2bb22f048643380d21c2f1611abc2ce"
         },
         "name": "Om",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
       "kind": "fact",
-      "revision": "1d8fecc04c7481fad31e0dcd52650095fc9c499fda82bb321623506a4277c3d5",
+      "revision": "cb3a9b3daea51202725d3dfc544bae2bdea4fed81681d3cd00c9a62fd90bdd4c",
       "sources": [
         {
           "claim": "Hinduistische Rezitation, Lautfolge A-U-M und anschließende Stille",
@@ -285,7 +285,7 @@
     },
     "player": {
       "id": "pz-87bf2975c82540a399a3d0c7fa180a25",
-      "revision": "1d8fecc04c7481fad31e0dcd52650095fc9c499fda82bb321623506a4277c3d5",
+      "revision": "cb3a9b3daea51202725d3dfc544bae2bdea4fed81681d3cd00c9a62fd90bdd4c",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -304,18 +304,18 @@
   "name": "Om",
   "reveal": {
     "asset": {
-      "bytes": 1369591,
+      "bytes": 1492298,
       "file": "game/art/content/om_001.png",
-      "sha256": "3ce9799443da21c46dc63754670f3fb89ec3822ca267c26c27d1e4cb4ce3387e"
+      "sha256": "7a0508860f22cb75add5551c0bb0c219c2bb22f048643380d21c2f1611abc2ce"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 18922,
+            "bytes": 19981,
             "file": "game/art/catalog/pz-87bf2975c82540a399a3d0c7fa180a25-ui100.png",
-            "sha256": "1e6127dd388afffc7e350b1c550ceb0a79507c42a100f357ae6a3a83d7334a8e"
+            "sha256": "b6497d109fdcd39de6ff7632d8ef9967a2fa95b02b445f7c2c005c754600de84"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -323,9 +323,9 @@
         },
         {
           "asset": {
-            "bytes": 27198,
+            "bytes": 28778,
             "file": "game/art/catalog/pz-87bf2975c82540a399a3d0c7fa180a25-ui125.png",
-            "sha256": "efd902a30774d70183903244afe6820da65369c1bfb5fbceee313eb0f136e23f"
+            "sha256": "e1410cadc849612427a65fd6b85124ba4da6dede3d67d852ed1acdcf8c302aa9"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -335,7 +335,7 @@
       "source_height": 1254,
       "source_width": 1254
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "om_001",
   "visible": true

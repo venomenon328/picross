@@ -6,13 +6,23 @@ definiert die lokale API und ihre Grenzen; der
 [Paketentscheid](https://github.com/venomenon328/picross/issues/640)
 führt K01–K08, T01–T03, unabhängiges Review A01 und persönliche Bedienprobe U01.
 
+## Beide Sprachen am Motiv
+
+Öffne **DE / EN · Texte** am ausgewählten Rätsel, auch wenn es ausgeblendet ist. Prüfe Namen über die Rätselpflege. Vergleiche den deutschen Text mit Bild, Kategorie und Belegen. Speichere den Entwurf, prüfe die Fassung und bestätige beim Übernehmen gegebenenfalls das Ersetzen. Kontrolliere den neu gelesenen Stand.
+
+Rechts steht der englische Entwurf. Nur beim ersten Mal dient öffentliches Englisch als Ausgangspunkt. Lücken im privaten Stand bleiben leer. **Vorschau** zeigt den Vergleich. Bestätige geschützte Änderungen einzeln. Eine KI-Antwort kannst du korrigieren oder ablehnen. Markiere nur selbst geprüfte Fassungen als geprüft. **Lokalisierung** zeigt dieselbe offene Eingabe. Bei Konflikten wähle zwischen Eingabe und gespeichertem Text und prüfe erneut. Nur gespeicherte Arbeit überlebt sicher einen Neustart.
+
+Für **Private PW-Übergabe** wähle die Datei am registrierten Motiv. Vergleiche den Eingang mit Deutsch, Zielbasis und beiden heutigen Fassungen. Entscheide jedes Feld einzeln. Bei unklarem Ausgang öffne dieselbe Datei erneut. Übertrage erst die angezeigte Eingangsbestätigung zurück ins PW. Bei einem ungeklärten Zwischenstand behalte beide Originale.
+
+Im eigenen Bestand kannst du geprüfte Namen und Informationen für einen späteren **Sprach-PR** auswählen. Prüfe die Schlüssel und die Dateiliste gegen den aktuellen Hauptbranch. Die Ausgabe ist eine lokale Vorschau. Die Pflegeliste bleibt unverändert. Veröffentlichung und erneute Prüfung gehören zu einem eigenen Auftrag.
+
 ## Motivinformationen
 
 1. **Motivinformationen** öffnet direkt das ausgewählte Rätsel im lokalen Stand. Eingaben aus der Rätselpflege bleiben bis zur Übernahme getrennt. Ohne Auswahl zuerst nach Name, ID oder Kategorie suchen. Zielsprache bei Bedarf wählen. Mehrere Filter gelten gleichzeitig. Auch ausgeblendete Rätsel erscheinen. Bei gleichen Namen entscheidet die ID. „Deutsch ausgesetzt“ bedeutet, dass die alte Prüfung nicht mehr zum Motivkontext passt.
 2. Aktuelles Bild, Text und Belege anhand des [Leitfadens](../../docs/tools/MOTIF_INFO.md#editorial-checklist) prüfen. Text, Art und für jeden Beleg Titel, Fundstelle und Aussage eintragen. Abweichungen von 50–90 Wörtern oder ein bis zwei Absätzen begründen. **Entwurf lokal speichern** erhält die Eingaben über einen Neustart. **Eingaben zurücksetzen** lädt den gespeicherten Stand. **Letzte Bearbeitung zurücknehmen** holt den Vorgänger zurück.
 3. Für einen Vorschlag zuerst Handarbeit speichern. Änderungswunsch eintragen, Auftrag kopieren und mit **Aktuelles Bild speichern** genau das angezeigte Bild manuell an ChatGPT oder Codex übergeben. Gerade bei unveröffentlichten Bildern kann das Bild auf GitHub abweichen. Nur die vollständige JSON-Antwort einfügen. Vorschlag mit Bestand und Entwurf vergleichen, verwerfen oder gegebenenfalls korrigiert als ungeprüften Entwurf übernehmen.
 4. Bei geändertem Kontext die bisherige Fassung am neuen Bild prüfen und als neuen Entwurf speichern. Erst nach fachlicher Kontrolle **Motiv und Belege geprüft** wählen. **Übernahme prüfen** zeigt beide vollständigen Fassungen. Auch bei einer reinen Quellenkorrektur den Ersatz bestätigen. **In Bestand übernehmen** schreibt nur den gewählten Rätselrecord. Im eigenen Bestand anschließend die Pflegeliste unter **Zur Rätselpflege** prüfen. Veröffentlichen bleibt eine separate Aktion. Mit `--root` bleibt die Änderung im gewählten Checkout.
-5. **Zur Übersetzung** öffnet die passende Zeile. Fehlt die Sprache, lege sie unter **Übersetzungen** an. Eine neue deutsche Fassung lässt die bisherige Übersetzung zur Prüfung stehen. Nur geänderte Belege lassen die Sprachprüfung gültig. Offene Eingaben vor dem erneuten Öffnen sichern.
+5. **Zur Übersetzung** öffnet die passende Zeile. Fehlt die Sprache, lege sie unter **Lokalisierung** an. Eine neue deutsche Fassung lässt die bisherige Übersetzung zur Prüfung stehen. Nur geänderte Belege lassen die Sprachprüfung gültig. Offene Eingaben vor dem erneuten Öffnen sichern.
 
 Bei Unterbrechung denselben PE-Zustandsordner verwenden. Den privaten Verlauf in
 `motif-desk.sqlite` und den gesamten Ordner `bestand` einschließlich Schlüssel und
@@ -22,19 +32,29 @@ löschen oder von Hand nachtragen. Bei einem Konflikt mit main vor dem Verwerfen
 auch die abhängigen Änderungen prüfen. Die [Dienstbeschreibung](../../docs/tools/PUZZLE_EDITOR.md#note-replay)
 erklärt die Wiederaufnahme.
 
-## Übersetzungen
+<a id="übersetzungen"></a>
 
-Öffne **Übersetzungen** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Übersetzungseingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Für geprüfte Pflegepläne gilt [Verwerfen und Bereichswechsel](#verwerfen-und-bereichswechsel). Entwürfe gelten nur für die deutschen Spieltexte aus Katalog, Kategorienamen, Motivnamen, Motivinformationen, Spielerhilfe, Sprachwahl, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtiteln. Ältere Entwürfe lassen sich direkt öffnen. Die neuen Texte erscheinen als fehlend, bis du sie übersetzt. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Sie gelangen weder ins Spiel noch in einen PR.
+## Lokalisierung
+
+Öffne **Lokalisierung** auch ohne Rätselauswahl. **Zur Rätselpflege** wechselt zurück. Ungespeicherte Übersetzungseingaben bleiben beim Wechsel im Tab. Speichere sie vor dem Schließen oder Neuladen. Für geprüfte Pflegepläne gilt [Verwerfen und Bereichswechsel](#verwerfen-und-bereichswechsel). Entwürfe gelten nur für die deutschen Spieltexte aus Katalog, Kategorienamen, Motivnamen, Motivinformationen, Spielerhilfe, Sprachwahl, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtiteln. Ältere Entwürfe lassen sich direkt öffnen. Die neuen Texte erscheinen als fehlend, bis du sie übersetzt. Sie bleiben im PE-Zustandsordner unter `catalog-translations`, außerhalb der Pflegeliste. Die private Entwurfsdatei bleibt lokal.
+
+Die **Sprachverwaltung** zeigt je Zielsprache den gespeicherten Fortschritt. **Implementiert** bezieht sich auf den geladenen Spielbestand. Ein Entwurf kann davon abweichen. Öffne **Französisch · fr-FR** direkt. Alle noch fehlenden Einträge haben im Auftrag leere Textfelder.
+
+Mit **Treffer zur Prompt-Liste hinzufügen** sammelst du über mehrere Filter und Seiten hinweg. Gleiche Schlüssel zählen einmal. **Ganze Prompt-Liste** zeigt auch verdeckte Treffer. Über **Weitere Texte suchen** kannst du ergänzen. Für Motivinformationen sind 15, für Hilfetexte 30, für gemischte UI-Texte 50 und für kurze Namen 100 gute Startwerte.
+
+Im eigenen Bestand zeigt **Implementieren** die Änderungen gegenüber main. Speichere und prüfe vorher die gewünschten Texte. Der Spieler unterstützt die Formen one und other. Prüfe insbesondere Ersetzungen öffentlicher Fassungen und die GitHub-Anmeldung unter Rätselpflege. Erst nach Bestätigung erstellt der PE einen separaten Entwurfs-PR. Fehlende Texte verwenden die vorhandene öffentliche Fassung oder Deutsch. Nach unterbrochener Bestätigung denselben Stand erneut prüfen. Nach dem Merge den Bestand aktualisieren. Die Spielversion ändert sich erst mit einem neuen Build.
 
 1. Unter **Sprache anlegen** die Kennung (z. B. `en`) und die Mehrzahlformen wählen. `other` gehört immer dazu. Für Englisch wähle `one` und `other`. Eine vorhandene Sprache mit **Öffnen / aktualisieren** laden.
 2. Bereich und Prüfbedarf eingrenzen. **Webrahmen** filtert die Browsertexte innerhalb der Einstellungen. Behalte Produktname und Buildkennung als Platzhalter und setze das Prozentzeichen passend zur Sprache. Nutze für die Vorschau `--scope settings`. Den gemeinsamen Knopf „Speichern erneut versuchen“ findest du im Katalog. **Partie** enthält Fortsetzen, Arbeitsblatt, Speichern, Wiederherstellung und Abschluss. Prüfe bei Handpflege und KI-Import beide Formen für Restmengen, Fehler und Sterne. Achte auf die Richtung beim Ersetzen von Spielstand oder Backup. **Einstellungen und Buchnavigation** umfasst Anzeige, Rätselansicht und Wege im Buch. Prüfe beim Countdown für Handarbeit und KI beide Formen mit `{count}`. **Sprachwahl** bleibt ein eigener Bereich. **Katalog** enthält auch Meldungen mit mehreren Formen. Bei `ui.catalog.best` gibst du zum Beispiel `Best: {count} star out of 3` für `one` und `Best: {count} stars out of 3` für `other` ein. Prüfe bei Handarbeit und KI-Vorschlägen beide Zeilen zusammen. **Kategorien** zeigt alle Kategorienamen, auch unbenutzte. Du übersetzt nur den Namen. Geschweifte Klammern gehören dort zum Text. Die deutschen Kategorien verwaltest du weiter in der Rätselpflege. Unter **Spielerhilfe** findest du alle vier Kapitel samt Lehrbeispielen. Prüfe Zahlen, Farben, X und Leerfelder am Diagramm. Behalte F für Füllen und R für Radieren bei. Der Schriftzug „Hilfe“ gehört zu **Bildtitel**. Wähle **Sprachwahl** für die Texte der Spracheinstellung. Beim zugänglichen Namen steht `{name}` für die unveränderte Eigenbezeichnung. Du kannst den Platzhalter im Satz verschieben. Alle gesetzten Filter müssen zutreffen. Unter dem Schlüssel stehen Kontext, Fundstelle und Hinweise. **Bearbeiten** öffnet den Zieltext. Platzhalter wie `{number}` je Form genau einmal verwenden. Auch zur reinen Prüfung eines gespeicherten Textes **Vorschau erstellen** wählen.
-3. Für externe Hilfe **KI-Auftrag aus der gefilterten Tabelle** öffnen. Aktuelle geprüfte Texte sind zunächst ausgenommen. Gruppe auswählen, bei Bedarf ein Glossar ohne private Angaben ergänzen und **Auftrag erstellen**. Nur **Auftrag kopieren** und selbst in den Chat einfügen. Den Tab und den PE offen lassen. Die vollständige Antwort ohne Markdown einfügen und **Antwort prüfen**. Bei Fehlern die Antwort korrigieren lassen. Bei zu großen Antworten kleinere Gruppen neu beauftragen.
-4. Bisherigen Text, Vorschlag und Ergebnis für jede Form vergleichen. Nach **Korrigieren** erst **Korrekturen erneut prüfen**. Jede Zeile annehmen oder verwerfen. Ersetzen geprüfter Handarbeit und erneutes Binden eines unveränderten veralteten Textes ausdrücklich bestätigen. **Als geprüft markieren** ist eine eigene Entscheidung. **Entscheidungen speichern** übernimmt die Gruppe zusammen. Der Bildbedarf bleibt unabhängig davon sichtbar.
-5. Bei Konflikten Eingaben zuerst separat sichern. Nach einer Umbenennung bleibt die bisherige Übersetzung als veraltet erhalten. Prüfe sie erneut. Eine neue Kategorie braucht auch bei gleichem Namen eine eigene Übersetzung. Sprache neu öffnen, geänderte Quellen und alte Texte vergleichen und neu auswählen. Entfallene Texte bleiben unten lesbar. Bei einem Quellfehler die angezeigte Ursache im Bestand klären und erneut öffnen. Nach einem Verbindungsabbruch zuerst den gespeicherten Stand prüfen.
+3. Suche in Schlüssel, Deutsch oder Ziel mit Bereich und Prüfbedarf kombinieren. **Menü und Navigation** fasst die Navigation zusammen. Zum Übersetzen alle passenden Treffer markieren oder einzelne Haken setzen. Eine Wahl umfasst alle Formen. Die Zähler beziehen sich auf sämtliche Treffer, auch auf weiteren Seiten. Filterwechsel lassen die Auswahl bestehen. **Markierte** zeigt nur Gewähltes. Geprüfte Texte erst nach Warnung einbeziehen. Fehlendes oder ausgesetztes Deutsch sperrt die Zeile.
+4. **Auswahl prüfen** zeigt auch verdeckte Texte. Zum Ändern zurück über **Bearbeitung verwerfen**. Vor dem Bestätigen alle Zeilen und das optionale Glossar auf private Angaben prüfen. Wähle 1 bis 150 Texte pro Gruppe. Der Editor kann die Gruppen verkleinern. Nur den einzelnen Auftrag manuell in den Chat kopieren, bei gesperrter Zwischenablage mit Strg+C. Den Tab und den PE offen lassen.
+5. Antworten in beliebiger Reihenfolge als vollständige JSON-Objekte ohne Markdown einfügen. Mehrere mit einer eigenen Zeile aus drei Bindestrichen trennen. **Antworten prüfen** merkt gültige Gruppen vor. Fehler im Eingabefeld korrigieren. Zu große Gruppen über **Kleiner aufteilen** mit neuen Kennungen erneut anfordern. **Nächste Gruppen** öffnet die nächste Runde, sobald alle laufenden Antworten gültig sind.
+6. Öffentliche und private Fassung, Vorschlag und Ergebnis vergleichen. **Korrigieren** und **Korrekturen erneut prüfen** machen eine neue Entscheidung für den geänderten Text nötig. Jede Zeile einzeln oder gesammelt annehmen oder verwerfen. Sammelannahme lässt geschützte Zeilen aus. Ersetzen geprüfter Handarbeit und unveränderte Neubindung eines veralteten Textes einzeln bestätigen. **Als geprüft markieren** ist eine eigene Entscheidung. **Entscheidungen speichern** übernimmt alle Gruppen zusammen. Die Bildprüfung bleibt separat.
+7. Bei geändertem Bestand oder unklarer Speicherantwort **Öffnen / aktualisieren** wählen. Prüfe zuerst, was tatsächlich gespeichert wurde. Die bisherigen Markierungen gelten nur für den alten Stand. Nach ausdrücklichem Leeren kannst du frühere Eingaben im Tab mit den neuen Quellen vergleichen. Für dieselbe Sprache als neue Einzelpflege verwenden oder nach neuer Auswahl unter **Korrigieren** einsetzen. Vorschau und Entscheidung wiederholen. Entfallene Texte bleiben separat lesbar. Fehlende Quelldateien zuerst im Bestand klären. Nach dem Neustart bleiben nur gespeicherte Entwürfe.
 
 Wähle **Motivnamen** für Handpflege oder KI-Aufträge. Prüfe jede Übersetzung am Motiv, auch bei unveränderten Eigennamen. Verwende höchstens 128 Zeichen in einer Zeile. Akzente und geschweifte Klammern gehören zum Namen. Öffne die Sprache nach deutscher Rätselpflege erneut. Neue Namen fehlen zunächst, umbenannte behalten ihre bisherige Übersetzung als veraltet. Entfallene Texte bleiben einsehbar. Eine neue Kategorie ändert keine Namensprüfung. Für die [Offline-Vorschau](../../docs/tools/I18N_MODEL.md#offline-previews) nutze `--scope names`.
 
-Ohne lokalen englischen Entwurf zeigt **en** unter **Sprachstände** den geprüften englischen Spielbestand aus `content/i18n/en.json`. Er enthält Katalog, Kategorien, Motivnamen, Sprachwahl, Spielerhilfe, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtitel. Unter **Bildtitel** siehst du die Textprüfung, die Bindung an den Zieltext und das Prüfergebnis der deutschen und übersetzten Datei getrennt. Steht ein anderer Wortlaut in Klammern, passt die Zeichnung nicht zum Text. Auch eine geprüfte Übersetzung braucht eine passende Bilddatei. Handpflege und KI-Antworten bestätigen kein Bild. Erst das Speichern legt deine private Arbeitsfassung an. Ein vorhandener Entwurf hat Vorrang. Auch bei älteren Entwürfen ergänzt der PE fehlende Texte nicht automatisch. Um den Spielbestand separat zu prüfen, verwende einen frischen PE-Zustandsordner. Die deutschen Quellen sind Katalog, Spielerhilfe (`game/ui/help_text.gd`), Sprachwahl, Einstellungen (`game/ui/settings_text.gd`), Spielerkonto und Sync (`game/model/account_messages.gd`), Partie (`game/ui/play_text.gd`), Kategorien, registrierte Rätsel, Bildtitel und deren Manifest.
+Ohne lokalen englischen Entwurf zeigt **en** unter **Sprachstände** den geprüften englischen Spielbestand aus `content/i18n/en.json`. Er enthält Katalog, Kategorien, Motivnamen, Sprachwahl, Spielerhilfe, Einstellungen, Buchnavigation, Spielerkonto, Sync, Partie, Webrahmen und drei Bildtitel. Unter **Bildtitel** siehst du die Textprüfung, die Bindung an den Zieltext und das Prüfergebnis der deutschen und übersetzten Datei getrennt. Steht ein anderer Wortlaut in Klammern, passt die Zeichnung nicht zum Text. Auch eine geprüfte Übersetzung braucht eine passende Bilddatei. Handpflege und KI-Antworten bestätigen kein Bild. Erst das Speichern legt deine private Arbeitsfassung an. Ein vorhandener Entwurf hat Vorrang. Auch bei älteren Entwürfen ergänzt der PE fehlende Texte nicht automatisch. In der Vorschau siehst du beide Fassungen nebeneinander. Die deutschen Quellen sind Katalog, Spielerhilfe (`game/ui/help_text.gd`), Sprachwahl, Einstellungen (`game/ui/settings_text.gd`), Spielerkonto und Sync (`game/model/account_messages.gd`), Partie (`game/ui/play_text.gd`), Kategorien, registrierte Rätsel, Bildtitel und deren Manifest.
 
 Unter **Spielerkonto und Sync** kannst du Texte filtern, direkt bearbeiten oder für den KI-Austausch auswählen. Verschiebe Platzhalter wie `{name}` bei Bedarf. Verwende keine echten Kontodaten oder Codes. Prüfe nach dem Speichern den erneut geöffneten Entwurf. Mit `--scope account` exportierst du die geprüften Kontotexte.
 
@@ -86,6 +106,22 @@ des Merges noch unklar sein. Nach Bestätigung liest der PE zuerst den PR.
 Ist er offen, kann er nach erfolgreichen Prüfungen gemergt werden. Ist der
 Merge bestätigt, prüft der PE die Dateien und schließt den Vorgang lokal ab.
 Die Wiederherstellung des Inhaltsjournals ist davon unabhängig.
+
+Meldet der PE „ohne Merge geschlossen“, wurden die Änderungen vielleicht über
+einen anderen PR in main übernommen. **Übernahme auf main prüfen** liest den
+PR und den aktuellen main-Stand nur. Die Vorschau zeigt Ursprungs-PR, geprüften
+main-Stand und jeden Eintrag. Fehlt ein Nachweis, nennt sie Einträge und Gründe
+und ändert nichts. Auch lokale Indexabweichungen vom veröffentlichten Stand
+sperren den Abschluss. Nur bei vollständigem Nachweis erscheint **Veröffentlichung
+lokal abschließen**. Danach steht der Bestand auf dem geprüften main-Stand, die
+Pflegeliste samt Importkopien ist geleert und das Ergebnis heißt „anderweitig
+integriert“. Wird der Abschluss unterbrochen, setzt **Lokalen Abschluss
+fortsetzen** genau diesen Vorgang fort, auch bei einem nur teilweise umgestellten
+Bestand. Abweichende, keinem gebundenen Stand zugehörige Dateien bleiben erhalten
+und sperren die Fortsetzung. Auch die vom unterbrochenen Abschluss eindeutig
+gebundenen Git-Sperren werden bei der ausdrücklichen Fortsetzung abgeschlossen.
+Fremde oder nicht belegbare Git-Sperren bleiben erhalten und blockieren den
+Abschluss. Auf GitHub ändert sich nichts.
 
 Alternativ das portable Diagnose-ZIP vollständig in einen eigenen Programmordner entpacken und
 `Picross-Bestandseditor.exe` doppelt anklicken. Kein Administrator, Pythonsetup,
@@ -173,8 +209,25 @@ Fehler nennen Zeile/Spalte und leeren die Grafik statt falsche Daten zu zeigen.
 Hell/Dunkel oben im Fenster gilt für die gesamte Oberfläche und bleibt nach
 Neustart und Portwechsel erhalten. Motivfarben und Spielpapier bleiben original.
 
-Rastertext steht nachgeordnet aufklappbar mit unveränderbarer Palette und
-deterministischen Hinweisen bereit. 0 ist leer. Zeilen-/Zellfehler sind 1-basiert.
+Öffne **Rastertext bearbeiten · Palette**. Ändere ein Farbfeld mit dem
+Farbwähler oder gib einen Hexwert wie #173354 ein. **Farbe hinzufügen** hängt
+eine ID an. Trage sie im Rastertext an den gewünschten Stellen ein. Vor
+**Entfernen** einer belegten Farbe wählst du eine Ersatz-ID oder ausdrücklich
+**0 · leeren**. Höhere IDs rücken auf. Prüfe danach die Zellzahlen.
+**Palette und Raster zurücksetzen** stellt beides gemeinsam wieder her.
+
+Verwende alle ein bis acht Farben. 0 bleibt leer. Zeilen und Spalten zählen
+ab 1. Speichere Größenänderungen, Bilder und Metadaten separat. Vergleiche
+vor der Übernahme beide Papieransichten, Motiv, kleine Zahlen und Warnpaare.
+Bei gesperrten Paaren vergrößere den Abstand. Reine Farbwertänderungen erhalten
+den Fortschritt. Bei Konflikten bleibt der Entwurf stehen. Sichere Text und
+Hexwerte vor dem Neuladen und vergleiche sie mit dem neuen Stand.
+
+Nach einer Palettenänderung erstellst du den Rasterprompt erst nach der
+Prüfung. Jede weitere Bearbeitung erfordert eine neue Prüfung. Vorschläge
+aus dem Abschlussbild stehen nach Zurücksetzen oder Speichern wieder bereit.
+Kontrolliere vor der Veröffentlichung die Zielfarben in der Pflegeliste.
+
 „Prüfen / Vorschau“ führt den gezielten aktuellen Editorplan aus; bei neuer Logik
 einschließlich Deduktion und aktuellem Rating. Paarlinien ist eine ausdrückliche
 Profilwahl. Unvollständige Logiknachweise sind gesperrt. Die Vorschau nennt die
@@ -211,7 +264,7 @@ mit ID-Änderungen nicht als gemeinsame atomare Transaktion darstellen.
 
 ### Verwerfen und Bereichswechsel
 
-- **Noch nicht geprüft** – Zu **Motivinformationen** oder **Übersetzungen** wechseln und im selben Tab zurückkehren. Die Eingaben bleiben am bisherigen Rätsel als ungespeichert markiert. Vor dem Schließen oder Aktualisieren des Browsertabs offene Arbeit sichern.
+- **Noch nicht geprüft** – Zu **Motivinformationen** oder **Lokalisierung** wechseln und im selben Tab zurückkehren. Die Eingaben bleiben am bisherigen Rätsel als ungespeichert markiert. Vor dem Schließen oder Aktualisieren des Browsertabs offene Arbeit sichern.
 - **Plan geprüft** – Beim Wechsel in einen der beiden Bereiche kannst du abbrechen und mit dem Plan weiterarbeiten, solange er gültig ist. Bestätigst du das Verwerfen, entfernt der Editor den Plan samt Eingaben und zugehörigen Importen. Gespeicherte Änderungen in der Pflegeliste sowie Motiv- und Übersetzungsentwürfe bleiben erhalten.
 - **Verwerfen**, **Vorschau verwerfen**, **Neu laden**, Kategorienverwaltung und Wechsel zu einer anderen Zeile fragen auch bei offenen Änderungen nach. Nach dem Verwerfen zeigt der Editor den frisch gelesenen lokalen Stand des bisherigen Rätsels oder der bewusst gewählten Zeile. Fehlt das Rätsel, bleibt die Auswahl leer.
 - **Stand wird geprüft** – Warte, bis die Pflege wieder freigegeben ist. Fehlt die Bestätigung des Dienstes, wähle **Verwerfen erneut versuchen**. Mit **Stand erneut lesen** wiederholst du nur das Laden. Nach einem Fehler bleibst du in der Rätselpflege. Öffne den gewünschten Bereich anschließend erneut.

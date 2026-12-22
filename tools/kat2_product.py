@@ -59,7 +59,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     directory.mkdir()
     reports = []
     import time
-    from native_contract import CATALOG_GROUPS
+    from native_contract import CATALOG_GROUPS, CATALOG_SPLITS
     from native_results import bind_files
     began = time.monotonic()
     base_inventory = bind_files(imported_base)
@@ -143,5 +143,8 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     reuse = python_phase("kat2-imported-base-copies", verified_copies)
     write_json(directory/"import-copies.json", reuse)
     summary = dict(format="picross-kat2-product-v1", test_only=True, reports=reports)
+    if group in CATALOG_SPLITS:
+        # A split summary names its half, so no reader can take it for the full catalog.
+        summary["part"] = group
     write_json(directory / "summary.json", summary)
     return summary, sorted(directory.iterdir())

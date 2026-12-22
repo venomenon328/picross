@@ -5,15 +5,16 @@
   <div class="brand"><span class="eyebrow">Picross · Atelier</span><h1>Bestandseditor</h1></div>
   <details class="checkout"><summary>Verbindung</summary><div><strong id="checkout">Verbindung wird hergestellt</strong><span id="origin"></span></div></details>
   <button id="notes-toggle" aria-controls="notes" aria-expanded="false">Motivinformationen</button>
-  <button id="workspace" aria-controls="translations" aria-expanded="false">Übersetzungen</button>
+  <button id="workspace" aria-controls="translations" aria-expanded="false">Lokalisierung</button>
   <button id="theme" aria-pressed="false">Dunkel</button>
   <button id="reload">Neu laden</button>
   <button id="stop">Beenden</button>
 </header>
+<dialog id="pair" aria-label="DE / EN · Texte"></dialog>
 <section id="notes" hidden aria-labelledby="n-heading">
   <div class="tr-line"><h2 id="n-heading">Motivinformationen</h2><span id="n-count" class="badge"></span>
     <label>Zielsprache<select id="n-locale"></select></label><button id="n-refresh">Neu einlesen</button>
-    <span id="n-message" role="status"></span></div>
+    <button id="pair-back" hidden>Zurück zum Motiv</button><span id="n-message" role="status"></span></div>
   <div class="n-grid">
     <div>
       <label>Suche nach Name, ID oder Kategorie<input type="search" id="n-query"></label>
@@ -33,7 +34,10 @@
         <div class="n-context"><img id="n-image" alt="Aktuelles Abschlussbild">
           <div><h2 id="n-name"></h2><p id="n-context"></p><small id="n-ref"></small>
           <div class="tr-line"><a id="n-download">Aktuelles Bild speichern</a><button id="n-translate">Zur Übersetzung</button></div></div></div>
-        <div id="n-compare"></div>
+        <div class="pair-columns"><div>
+        <div id="pairedName" hidden><label>Deutscher Name · Rätselpflege<input id="de-name" maxlength="128"></label>
+          <button id="name-plan">Änderungen in der Rätselpflege prüfen</button></div>
+        <details id="n-originals"><summary>Fassungen und Belege vergleichen</summary><div id="n-compare"></div></details>
         <h3 id="n-title"></h3>
         <p>Was ist das und was macht es besonders? Eigene Worte wählen, Überlieferungen kennzeichnen und reale Aussagen einzeln belegen. 50–90 Wörter in ein bis zwei Absätzen.</p>
         <div id="n-form">
@@ -60,24 +64,24 @@
         <div id="n-plan" hidden><h3>Übernahme in den lokalen Bestand</h3><div id="n-delta"></div>
           <label><input type="checkbox" id="n-replace">Genau diese bisherige Prüfung durch die neue ersetzen</label>
           <button class="primary" id="n-apply">In Bestand übernehmen</button></div>
+        </div><div id="english" hidden></div></div>
       </div>
     </div>
   </div>
 </section>
 <section id="translations" hidden aria-labelledby="tr-title">
   <div class="tr-line">
-    <h2 id="tr-title">Übersetzungen</h2>
+    <h2 id="tr-title">Lokalisierung</h2>
     <strong id="tr-language" class="badge">Keine Sprache geöffnet</strong>
     <span id="tr-count"></span>
   </div>
-  <p>Deutsche Spieltexte · Katalog, Kategorienamen, Motivnamen, Spielerhilfe, Partie, Einstellungen, Spielerkonto, Sprachwahl, Webrahmen und drei Bildtitel. Ohne lokalen Entwurf öffnet en den englischen Spielbestand. Änderungen bleiben als lokaler Entwurf getrennt von Rätselpflege und Veröffentlichung.</p>
   <div class="tr-line">
     <label>Sprachstände<select id="tr-local"></select></label>
     <button id="tr-open">Öffnen / aktualisieren</button>
     <details id="tr-new">
       <summary>Sprache anlegen</summary>
       <div class="tr-line">
-        <label>Sprachkennung<input id="tr-locale" placeholder="z. B. en-GB" maxlength="12" spellcheck="false"></label>
+        <label>Sprachkennung<input id="tr-locale" placeholder="z. B. es-ES" maxlength="12" spellcheck="false"></label>
         <fieldset id="tr-forms"><legend>Benötigte Mehrzahlformen</legend>
           <label><input type="checkbox" value="zero">zero</label>
           <label><input type="checkbox" value="one" checked>one</label>
@@ -90,8 +94,16 @@
       </div>
     </details>
   </div>
+  <details id="tr-manager" open>
+    <summary>Sprachverwaltung</summary>
+    <div class="tr-line"><span>Gespeicherte Texte · Spielstatus im geladenen Bestand</span>
+      <button id="tr-refresh">Status aktualisieren</button></div>
+    <div id="tr-languages"></div>
+    <div id="tr-implementation"></div>
+  </details>
   <p id="tr-message" role="status" aria-live="polite"></p>
   <div id="tr-content" hidden>
+    <details id="tr-archive" hidden><summary>Frühere Eingaben vergleichen</summary><div></div></details>
     <div id="tr-work" hidden>
       <h3 id="tr-heading"></h3>
       <div id="tr-input"></div>
@@ -101,28 +113,29 @@
         <button id="tr-cancel">Bearbeitung verwerfen</button>
       </div>
     </div>
+    <div id="tr-browser">
     <div id="tr-filters" class="tr-line">
-      <label>Bereich<select id="tr-area"><option value="">Alle Bereiche</option><option value="ui.catalog">Katalog</option><option value="ui.play">Partie</option><option value="ui.account">Spielerkonto und Sync</option><option value="ui.options">Einstellungen und Buchnavigation</option><option value="ui.options.web">Webrahmen</option><option value="ui.settings.language">Sprachwahl</option><option value="category">Kategorien</option><option value="puzzle">Alle Motivtexte</option><option value="puzzle.name">Motivnamen</option><option value="puzzle.info">Motivinformationen</option><option value="ui.help">Spielerhilfe</option><option value="ui.title">Bildtitel</option></select></label>
+      <label class="tr-search">Suche<input type="search" id="tr-search" placeholder="Schlüssel, Deutsch oder Ziel"></label>
+      <label>Bereich<select id="tr-area"><option value="">Alle Bereiche</option><option value="ui.catalog">Katalog</option><option value="ui.play">Partie</option><option value="ui.account">Spielerkonto und Sync</option><option value="nav">Menü und Navigation</option><option value="ui.options">Einstellungen und Buchnavigation</option><option value="ui.options.web">Webrahmen</option><option value="ui.settings.language">Sprachwahl</option><option value="category">Kategorien</option><option value="puzzle">Alle Motivtexte</option><option value="puzzle.name">Motivnamen</option><option value="puzzle.info">Motivinformationen</option><option value="ui.help">Spielerhilfe</option><option value="ui.title">Bildtitel</option></select></label>
       <label class="check"><input type="checkbox" id="tr-missing">Fehlend</label>
       <label class="check"><input type="checkbox" id="tr-stale">Veraltet</label>
       <label class="check"><input type="checkbox" id="tr-unchecked">Ungeprüft</label>
+      <label>Weitere Filter<select id="tr-state"><option value="">Alle</option><option value="text_ready">Geprüft</option><option value="missing_source">Deutsch fehlt</option><option value="art">Bildprüfung offen</option><option value="selected">Markierte</option></select></label>
     </div>
-    <details id="tr-exchange">
-      <summary>KI-Auftrag aus der gefilterten Tabelle</summary>
-      <p>Nur den Auftrag kopieren. Glossar auf private Angaben prüfen. Es wird nichts automatisch übertragen.</p>
-      <label>Glossar (optional)<textarea id="tr-glossary" rows="2" maxlength="16384"></textarea></label>
-      <div class="tr-line">
-        <label class="check"><input type="checkbox" id="tr-reviewed">Aktuelle geprüfte Texte einschließen</label>
-        <label>Gruppengröße<select id="tr-size"><option>1</option><option>3</option><option>5</option><option selected>10</option><option>20</option></select></label>
-        <label>Gruppe<select id="tr-group"></select></label>
-        <button id="tr-build" class="primary">Auftrag erstellen</button>
-      </div>
-      <p id="tr-keys" class="muted"></p>
-    </details>
+    <div class="tr-line tr-bulk">
+      <button id="tr-all">Treffer zur Prompt-Liste hinzufügen</button><button id="tr-none">Treffer entfernen</button>
+      <label><input type="checkbox" id="tr-reviewed">Geprüfte einbeziehen</label>
+      <strong id="tr-total" role="status"></strong>
+      <button id="tr-show">Ganze Prompt-Liste</button>
+      <button id="tr-clear">Liste leeren</button>
+      <button id="tr-build" class="primary">Auswahl prüfen</button>
+    </div>
+    <div id="tr-pages" class="tr-line"></div>
     <div class="tr-scroll"><table>
-      <thead><tr><th>Deutsch und Kontext</th><th>Zieltext</th><th>Textstatus</th><th>Bildbindung und Dateien</th><th>Bearbeitung</th></tr></thead>
+      <thead><tr><th>Wahl</th><th>Deutsch und Kontext</th><th>Zieltext</th><th>Textstatus</th><th>Bildprüfung</th><th>Einzeln</th></tr></thead>
       <tbody id="tr-rows"></tbody>
     </table></div>
+    </div>
     <details id="tr-retired"><summary>Entfallene Texte · nur zur Ansicht</summary><div></div></details>
   </div>
 </section>
@@ -132,7 +145,7 @@
 <section id="stock" hidden>
   <div class="stock-head">
     <strong id="stock-title">PE-Bestand</strong><span id="stock-base" class="muted"></span>
-    <div class="stock-actions"><label class="inline">Anmeldung<select id="stock-auth"><option value="gh">GitHub CLI (gh)</option><option value="env">Umgebungstoken</option></select></label><button id="stock-update" type="button">Aktualisieren</button><button id="stock-publish" type="button">Änderungen veröffentlichen</button></div>
+    <div class="stock-actions"><label class="inline">Anmeldung<select id="stock-auth"><option value="gh">GitHub CLI (gh)</option><option value="env">Umgebungstoken</option></select></label><button id="stock-update" type="button">Aktualisieren</button><button id="stock-publish" type="button">Änderungen veröffentlichen</button><button id="stock-integrated" type="button" hidden>Übernahme auf main prüfen</button></div>
   </div>
   <p id="stock-last" class="muted"></p>
   <details id="stock-details"><summary id="stock-summary">Keine unveröffentlichten Änderungen</summary><ol id="stock-entries"></ol></details>
@@ -144,6 +157,7 @@
 <form id="form" hidden novalidate>
   <div class="detail-heading">
     <div><h2 id="title"></h2><code id="identity"></code> <strong id="outside" hidden>Außerhalb des Filters</strong></div>
+    <button id="texts" type="button">DE / EN · Texte</button>
     <strong id="dirty" class="badge" role="status">Gespeichert</strong>
     <div class="actions"><button id="check" type="submit" class="primary">Prüfen / Vorschau</button><button id="discard" type="button">Verwerfen</button></div>
   </div>
@@ -158,7 +172,16 @@
 <article><h3>Wirksamer Hintergrund</h3><label>Hintergrundzustand<select id="background"><option value="legacy">Standard (bisher ohne eigene Zuordnung)</option><option value="standard">Standard der aktuellen Kategorie</option><option value="selected">Eigenes Bild</option><option value="none">Kein Hintergrund</option></select></label><div id="background-pictures" class="pictures background"></div><p id="background-note" class="muted"></p><label class="drop" data-kind="background">PNG ablegen oder auswählen · 2304 × 768 oder 576<input id="background-file" type="file" accept=".png"></label><div id="background-info" class="muted"></div></article></div>
 
   <section id="offer"><div class="offer-head"><div><h3>Rastervorschläge aus dem Abschlussbild</h3></div><div class="offer-actions"><button type="button" id="offer-run">Vorschläge berechnen</button><button type="button" id="offer-reset" hidden>Bisheriges Raster</button></div></div><div id="offer-list" aria-label="Geprüfte Vorschläge"></div></section>
-  <details id="raster-tools"><summary>Rastertext bearbeiten</summary><p>0 = leer; nur vorhandene Farb-IDs. Zeilen von oben nach unten. Die Palette bleibt unverändert.</p><div id="palette"></div><label>Numerische Lösungsmatrix<textarea id="raster" aria-describedby="grid-status" spellcheck="false" rows="12"></textarea></label><div id="grid-status" role="status"></div><details><summary>Abgeleitete Zeilen- und Spaltenhinweise</summary><pre id="clues"></pre></details><label>Prüfprofil<select id="profile"><option value="line">Deduktive Linienprüfung</option><option value="paired">Erweitertes Paarlinienprofil</option></select></label><p>Bei neuer Logik werden Deduktion und aktuelle Schwierigkeit wirklich geprüft. Ein unvollständiger Proof sperrt die Übernahme. Nach erfolgreicher Rasteränderung beginnt nur dieses Rätsel beim nächsten Laden im Spiel neu.</p></details>
+  <details id="raster-tools"><summary>Rastertext bearbeiten · Palette</summary>
+    <p>0 bleibt leer. Farbe auswählen oder #rrggbb eingeben. Neue IDs im Rastertext zuweisen. Beim Entfernen rücken höhere IDs um eine Stelle auf.</p>
+    <p id="palette-error" class="field-error" tabindex="-1" role="alert" hidden></p>
+    <div id="palette"></div>
+    <div class="actions">
+      <button type="button" id="add-color">Farbe hinzufügen</button>
+      <button type="button" id="palette-reset">Palette und Raster zurücksetzen</button>
+    </div>
+    <p>Bis zu acht Farben. Maße beibehalten und Bilder sowie Metadaten separat speichern. Rastervorschläge verwenden die gespeicherte Palette.</p>
+    <label>Numerische Lösungsmatrix<textarea id="raster" aria-describedby="grid-status" spellcheck="false" rows="12"></textarea></label><div id="grid-status" role="status"></div><details><summary>Abgeleitete Zeilen- und Spaltenhinweise</summary><pre id="clues"></pre></details><label>Prüfprofil<select id="profile"><option value="line">Deduktive Linienprüfung</option><option value="paired">Erweitertes Paarlinienprofil</option></select></label><p>Bei neuer Logik werden Deduktion und aktuelle Schwierigkeit wirklich geprüft. Ein unvollständiger Proof sperrt die Übernahme. Nach erfolgreicher Rasteränderung beginnt nur dieses Rätsel beim nächsten Laden im Spiel neu.</p></details>
 
 
   <p class="muted">Ausblenden erhält Spielstände, Raster und Bilder. Du kannst das Rätsel jederzeit wieder einblenden.</p>
@@ -175,5 +198,15 @@
   <p class="banner" id="drop-imports" hidden>Die gespeicherten Importkopien werden ebenfalls gelöscht. Für einen erneuten Import brauchst du die Originaldateien.</p>
   <button id="drop-cancel" autofocus>Abbrechen</button>
   <button id="drop-confirm"></button>
+</dialog>
+<dialog id="integrated-dialog" aria-labelledby="integrated-title">
+  <h2 id="integrated-title">Übernahme auf main</h2>
+  <p id="integrated-source"></p>
+  <ol id="integrated-list"></ol>
+  <p class="banner" id="integrated-warning" hidden>Nicht vollständig auf main nachgewiesen. Der PE ändert nichts: Bestand, Pflegeliste, Importkopien und Veröffentlichungszustand bleiben erhalten. Ein lokaler Abschluss würde hier lokale Arbeit verlieren.</p>
+  <p id="integrated-imports" hidden>Gespeicherte Importkopien werden mit dem Abschluss gelöscht. Die Bilder sind auf main enthalten.</p>
+  <p id="integrated-effect" hidden>„Veröffentlichung lokal abschließen“ setzt den Bestand auf den geprüften main-Stand, leert die Pflegeliste und weist das Ergebnis als anderweitig integriert aus. Auf GitHub ändert sich nichts.</p>
+  <button id="integrated-cancel" autofocus>Abbrechen</button>
+  <button id="integrated-confirm" hidden>Veröffentlichung lokal abschließen</button>
 </dialog>
 </body></html>

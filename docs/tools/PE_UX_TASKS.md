@@ -14,12 +14,18 @@ Use separate Windows process, PE state and browser profiles. Run the native laun
 | T4 Assets | Compare stock and imports. Copy scoped requests. Try invalid input, file selection and drop, switch backgrounds and categories. Zoom, break and repair a cell, try an offer, reset and paste a return. | Check preview, file list, revision warning, original bytes and saved state after reload. |
 | T5 Switch | Move from maintenance to notes, translation and back with raw fields, checked plans and saved changes. Reload and restart at dirty and saved boundaries. | Track actual ID, tab values, persisted drafts and misleading saved indicators. |
 | T6 Notes | Find hidden ID, add evidence, save, request and correct a suggestion. Undo, review, withdraw, review and apply. Replace the image, inspect suspension and re-review. | Compare local history, approved pair, queue and source available to translation. |
-| T7 Languages | Open without a puzzle, inspect public English, create a language, filter, edit directly and by group. Break a reply, protect a row, change source during preview and remove a required source. | Compare old, proposed and saved text. Check the private draft, restart and unchanged queue. |
+| T7 Languages | Open Lokalisierung without a puzzle. Run the [exact selection and stale trials](PW_PE_UX_CONCEPT.md#rehearsal). Compare public English and private work, add a language and use both editing paths. Break a reply, protect a row, change source during preview and remove a required source. | Compare old, proposed and saved text. Check the private draft, restart and unchanged queue. |
 | T8 Replay | Refresh a nonempty queue against an unrelated change, then against a competing record. Preview category and file dependencies. Cancel and confirm separately. | Check applied prefix, import copies, remaining entries and independent drafts. |
 | T9 Publish | Cancel, confirm against failed checks, then lose the simulated merge reply. Restart with the same state and resume. | Compare operation journal, remote outcome, merge count, stock and queue. |
 | T10 Recover | Interrupt a content write after a target replacement. Open, cancel recovery, confirm and reopen. | Check journal retention on cancel and bound old bytes after recovery. |
 
 Count each field entry, selection, activation, navigation key and confirmation once. Log explicit refocusing, scroll distances, repeated work, failures and workspace changes separately. Measure from Start to an interactive list, search to second apply, file selection to checked grid, German edit to saved translation and lost response to confirmed publication. Record environment, timing boundaries, internal waits and external delays separately. Compare the same selection in compact light and large dark views, then vary theme at fixed size.
+
+## Paired rehearsal at 1920 × 1080 or larger
+
+- T5–T6. From a hidden ID open both columns once. Edit, cancel leaving, undo or withdraw, compare evidence, approve, replace, read back and save English. Count M4 actions and area switches. Test parallel edits and caret restoration from both entry points.
+- T7. Rename Wolkenwal to Abendwal and compare Cloud whale. Change one paragraph, then only its evidence. Replace the reveal, verify suspension and identical reactivation. Compare Sky whale with the incoming proposal, distinguish absent and unknown bases, interrupt before and after the write and reopen twice. Test malformed, oversized, foreign and stale inputs.
+- T7 release. In isolated managed stock select reviewed keys only. Race main and the private revision. Compare all remaining bytes, name projection and both packed info resources on Windows and Web. Check missing and stale fallback independently. Keep the maintenance queue and public files unchanged.
 
 ## Reading the inventory
 
@@ -115,24 +121,24 @@ Source keys refer to [desktop.py](../../tools/puzzle_editor/desktop.py) (D), [in
 
 | ID | Entry, state and purpose | Task and evidence | Disposition and reason |
 | --- | --- | --- | --- |
-| L01 | Open independently, return to maintenance and resume tab input | T5/T7 UI L workspace | Keep selection optional and pending work visible |
-| L02 | Select language, open or refresh public baseline or private draft | T7 UI L languages, tr-open. S empty selector | Improve indication of which source won |
-| L03 | Expand new language, enter locale, choose plural forms and create | T7 UI L tr-create with one and other. S other combinations | Keep explicit policy per target language |
-| L04 | Choose all, catalog, play, account and sync, options and navigation, web, language, categories, all motif texts, names, notes, help or titles | T7 UI H tr-area, L render. S individual scopes beyond catalog, names, notes and all | Keep one scope shared by table and groups |
-| L05 | Filter missing, stale and unchecked, read count | T7 UI L filters, render | Keep distinct work queues by need |
-| L06 | Read text and review status, expand key context and inspect title artwork independently | T7 UI L render, artwork. S expanded table context and title variants | Keep traceability and separate asset checks |
-| L07 | Inspect retired entries when a source disappeared | T7 S L showDraft, tr-retired | Keep old text accessible without accidental reuse |
-| L08 | Edit available row, one input per form. Missing or suspended source blocks editing | T7 UI L direct, inputs | Keep complete variable and form validation |
-| L09 | Preview manual edit and compare previous text, suggestion and result | T7 UI L showPreview, comparison | Keep changes visible before saving |
-| L10 | Expand exchange, enter glossary and optionally include current reviewed rows | T7 UI H tr-exchange, L filters. S inclusion toggle | Keep protected work out by default |
-| L11 | Set group size and index, inspect eligible keys or disabled empty group | T7 UI L render, showGroup. S no eligible keys | Keep bounded batches inspectable |
-| L12 | Build task and copy prompt for manual transfer | T7 UI L tr-build. S clipboard refusal | Keep fallback text accessible |
-| L13 | Enter reply, validate and retry malformed responses | T7 UI L tr-input, run | Improve mixed-language diagnostics |
-| L14 | Expand correction, change suggestions and recheck before deciding again | T7 UI L edited, showPreview | Keep preview invalidation on revision |
-| L15 | Accept or reject each key and optionally mark reviewed | T7 UI L decisions. S missing choice | Keep acceptance distinct from review |
-| L16 | Confirm replacement of reviewed work or rebinding unchanged stale text | T7 UI L protect. S unchanged rebind | Keep separate protection against silent overwrite |
-| L17 | Save decisions together, reopen after conflict and check private file | T5/T7 UI L tr-save, tr-open | Improve recovery of entered work after stale preview |
-| L18 | Cancel editing or confirm replacement by opening another draft or job | T7 UI L tr-cancel, mayReplace. S decline replacement | Keep an explicit exit from a pending task |
+| L01 | Open **Lokalisierung** without a puzzle, switch areas, return to tab input | T5/T7 workspace | Keep pending work visible |
+| L02 | Choose language and refresh. Cancel, then clear marks explicitly | T7 tr-open | Distinguish public and private origin, prevent cross-revision marks |
+| L03 | Create locale with own plural policy | T7 tr-create | Preserve the policy |
+| L04 | Switch areas including menu and navigation | T7 tr-area | Preserve hidden marks and exceptions |
+| L05 | Search key, German and target, intersect review filters | T7 tr-search, tr-state | Count matching, hidden and total marks |
+| L06 | Expand context and inspect title files | T7 render, artwork | Separate text and artwork checks |
+| L07 | Inspect retired entries | T7 tr-retired | Prevent accidental reuse |
+| L08 | Edit all forms manually | T7 direct | Block missing or suspended German |
+| L09 | Preview manual changes | T7 comparison | Compare public, private, suggestion and result |
+| L10 | Mark all results, clear, make exceptions, include reviewed by warning | T7 tr-all, tr-none, tr-reviewed | Include off-page matches |
+| L11 | Inspect full selection, exclusions, glossary and size | T7 tr-build | Confirm exact union before prompts |
+| L12 | Copy individual prompts, deny clipboard | T7 exchange | Keep manual copy available |
+| L13 | Paste mixed replies, retry errors and split oversized groups | T7 tr-reply | Preserve valid siblings |
+| L14 | Correct and recheck | T7 review | Invalidate affected decisions |
+| L15 | Accept or reject individually and together, set review separately | T7 review | Prospective status follows actual decision |
+| L16 | Confirm manual replacement or unchanged stale rebind | T7 tr-protect | Bulk acceptance skips protected work |
+| L17 | Save all waves together, conflict, reopen, compare and reuse | T7 tr-save, tr-archive | One private replacement or no conflict write |
+| L18 | Cancel work or switch language, decline abandonment | T7 tr-cancel, mayReplace | Preserve input on cancellation |
 
 ### Stock and recovery
 

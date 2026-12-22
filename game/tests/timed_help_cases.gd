@@ -38,14 +38,14 @@ static func replay(t: SceneTree, guest: bool) -> void:
 	clock.calendar = 1700000012
 	JournalCases.Archive.solve(s)
 	t.check(p.save(s, s.view_state) == 1, "A saved")
-	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":JournalCases.SPACE,
+	var checkpoint := {"format":"picross-device-checkpoint/v4","progress_space":JournalCases.SPACE,
 		"account_id":Sync.ACCOUNT,"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,
 		"response_status":null,"response_body":null}
 	var request := {}
 	if not guest:
 		t.check(p.bind_checkpoint(checkpoint, Sync.EPOCH), "bind initial request")
 		request = p.prepare(1, 0)
-		t.check(not request.is_empty() and not request.body.contains("time"), "ordinary prepared A")
+		t.check(not request.is_empty() and not request.body.contains("archive") and request.path.begins_with("/v4/"), "v4 prepared A")
 	t.check(p.new_attempt(s) == 2, "switch to B")
 	var b := s.attempt_id
 	clock.calendar = 1700000100
@@ -127,7 +127,8 @@ static func replay(t: SceneTree, guest: bool) -> void:
 		t.check(entries.size() == 2 and entries.has_all(["1", "4"]) and entries["1"].value.attempt.id == a
 			and entries["4"].value.attempt.id == b and entries["4"].value.attempt.uses == basis
 			and entries["4"].parent_local == 1 and entries["4"].base_server_revision == 0
-			and not JSON.stringify(entries["4"]).contains("time") and restart.bind_checkpoint(checkpoint, Sync.EPOCH)
+			and not JSON.stringify(entries["4"]).contains("archive") and entries["4"].attempt_time.status == "measured"
+			and int(entries["4"].attempt_time.active_ms) == 19876 and restart.bind_checkpoint(checkpoint, Sync.EPOCH)
 			and restart.resume_request() == request, "A bytes and B edit basis survive")
 	loaded.undo()
 	t.check(restart.request_help(loaded, "reveal", 22, Callable()) == 5 and loaded.completed

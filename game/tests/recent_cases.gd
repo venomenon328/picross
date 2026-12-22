@@ -208,9 +208,9 @@ static func freshness_layout(probe) -> void:
 	var panel = app.recent_panel
 	var bytes: Dictionary = probe.save_bytes()
 	var own = panel.preview.cells.duplicate()
-	for locale: String in ["en","de"]:
+	for locale: String in ["en-GB","de"]:
 		app.language.choose(locale)
-		probe.check(panel.caption.text == ("Resume last puzzle" if locale == "en" else "Zuletzt bearbeitetes Rätsel fortsetzen")
+		probe.check(panel.caption.text == ("Resume last puzzle" if locale == "en-GB" else "Zuletzt bearbeitetes Rätsel fortsetzen")
 			and panel.detail.text == app.play_text.sheet(app.session) and panel.accessibility_description == panel.detail.text
 			and not panel.detail.text.contains(app.session.definition.reveal.name)
 			and panel.preview.cells == own and panel.fits(panel.size.x,panel.size.y)

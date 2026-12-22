@@ -29,6 +29,11 @@ var epoch := 0
 var status_key := []
 var unresolved_inventory := false
 var device_schedules := {}
+## ZEIT-SYNC-B: only the explicit time test mode syncs v6 accounts over v4.
+var timed := Profile.TimeTest.active()
+
+func space_api() -> String:
+	return "/v4/spaces/" + SPACE if timed else SPACE_API
 
 func words(key: String, values: Dictionary = {}) -> String:
 	return app.account_text(key, values)
@@ -65,9 +70,12 @@ func safe_switch() -> bool:
 	return true
 
 func activate(data: Dictionary, _fresh: bool) -> bool:
+	if timed and not Profile.TimeTest.synthetic(str(data.get("username",""))):
+		problem = "sync.error"
+		return false
 	var target := Profile.new()
 	var root := access.directory.path_join(data.account_id).path_join("spaces/v3").path_join(SPACE)
-	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root)):
+	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root),null,timed):
 		# A fresh open can only fail with a profile block, never a slot write.
 		problem = target._blocked if not target._blocked.is_empty() else "sync.error"
 		return false
@@ -128,6 +136,10 @@ func can_authenticate(action: String) -> bool:
 
 func authenticate(action: String, username: String, password: String, code: String, replace_lost: bool = false) -> void:
 	if changing or dialog.has_code() or not can_authenticate(action): return
+	if timed and not Profile.TimeTest.synthetic(username):
+		# The time test mode never signs in a real account.
+		show_feedback("action.open_failed")
+		return
 	if password.length() < 8 or password.length() > 128 or password.to_utf8_buffer().size() > 1024:
 		show_feedback("action.length")
 		return
@@ -287,6 +299,10 @@ func recovery_checkpoint(data: Dictionary) -> Dictionary:
 
 func inspect_recovery() -> void:
 	if changing or recovery_session.is_empty(): return
+	if timed:
+		# Device recovery rebuilds a v5 journal. The v6 test mode does not offer it.
+		show_feedback("action.mismatch")
+		return
 	start_action("action.inspect")
 	var data := recovery_session.duplicate()
 	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation,SPACE)
@@ -353,7 +369,10 @@ func read(path: String, method: int = HTTPClient.METHOD_GET, raw: String = "") -
 	var stamp := epoch
 	var result := await transport.send(access.server,path,method,raw,identity.duplicate())
 	if epoch != stamp: return {}
-	if path.begins_with(SPACE_API) and result.status == 404 and path in [SPACE_API+"/puzzles",SPACE_API+"/device/checkpoint"]:
+	var api := space_api()
+	# An older service without v4 leaves the work locally pending.
+	if path.begins_with(api) and result.status == 404 and (path in [api+"/puzzles",api+"/device/checkpoint"] or (timed and method == HTTPClient.METHOD_POST)) \
+			and not (result.body is Dictionary and result.body.has("request_seq")):
 		problem = "sync.protocol"
 		schedule.transient(0)
 		return {}
@@ -395,13 +414,13 @@ func fetch_pages(path: String) -> Dictionary:
 func reconcile() -> bool:
 	var own := await read("/v1/account")
 	if own.get("status") != 200 or own.body.get("account_id") != identity.account_id or own.body.get("device_id") != identity.device_id or own.body.get("username") != identity.username: return false
-	var pages := await fetch_pages(SPACE_API+"/puzzles")
+	var pages := await fetch_pages(space_api()+"/puzzles")
 	if pages.is_empty(): return false
 	var listing := {}
 	for row: Variant in pages.items:
 		if not row is Dictionary or row.size() != 3 or not Protocol.matches(row.get("puzzle_id"),"\\A[A-Za-z0-9_-]{1,128}\\z") or not Protocol.count(row.get("server_revision")) or not Protocol.count(row.get("conflict_count")) or listing.has(row.puzzle_id): return false
 		listing[row.puzzle_id] = row
-	var checkpoint := await read(SPACE_API+"/device/checkpoint")
+	var checkpoint := await read(space_api()+"/device/checkpoint")
 	if checkpoint.get("status") != 200 or not profile.bind_checkpoint(checkpoint.body,identity.generation):
 		if problem.is_empty(): problem = "sync.checkpoint"
 		return false
@@ -427,7 +446,7 @@ func wait_for_disk(owner: Profile) -> bool:
 
 func pull(id: String) -> bool:
 	if not await wait_for_disk(profile): return false
-	var result := await read(SPACE_API+"/puzzles/"+id)
+	var result := await read(space_api()+"/puzzles/"+id)
 	if result.get("status") == 404 and inventory[id].server_revision == 0: return true
 	if result.get("status") != 200: return false
 	var record: Dictionary = result.body
@@ -445,14 +464,14 @@ func pull(id: String) -> bool:
 			if record.kind == "snapshot": profile.confirm_equal(slot,record)
 			return true
 	if app.presentation_locked or (slot == app.session and app._puzzle_view_active()): return false
-	if not profile.accept_record(slot,record): return false
+	if not (profile.accept_record(slot,record,app.time_clock) if timed else profile.accept_record(slot,record)): return false
 	app.slot_status[index] = "fresh" if record.kind == "reset" else "loaded"
 	if slot == app.session: app._bind_session(index)
 	if app.album.visible: app.album.present(app.sessions,app.slot_status,app.slot_errors,app.catalog_error,id)
 	return true
 
 func take_checkpoint(req: Dictionary, cp: Dictionary) -> bool:
-	if not Protocol.valid_checkpoint(cp,identity.account_id,identity.device_id,SPACE) or cp.last_request_seq != req.seq or cp.last_request_hash != Protocol.request_hash(req): return false
+	if not Protocol.valid_checkpoint(cp,identity.account_id,identity.device_id,SPACE,timed) or cp.last_request_seq != req.seq or cp.last_request_hash != Protocol.request_hash(req): return false
 	if not Access.Registry.unique_keys(cp.response_body): return false
 	var receipt: Variant = JSON.parse_string(cp.response_body)
 	return receipt is Dictionary and profile.receive(req,identity.generation,int(cp.response_status),receipt)
@@ -460,8 +479,8 @@ func take_checkpoint(req: Dictionary, cp: Dictionary) -> bool:
 func abandon(req: Dictionary) -> void:
 	if changing or transport_busy or not inventory_ready or not profile: return
 	changing = true
-	var cp := await read(SPACE_API+"/device/checkpoint")
-	if cp.get("status") == 200 and Protocol.valid_checkpoint(cp.body,identity.account_id,identity.device_id,SPACE):
+	var cp := await read(space_api()+"/device/checkpoint")
+	if cp.get("status") == 200 and Protocol.valid_checkpoint(cp.body,identity.account_id,identity.device_id,SPACE,timed):
 		if cp.body.last_request_seq == req.seq:
 			if not take_checkpoint(req,cp.body): problem = "sync.device"
 		elif cp.body.last_request_seq == int(req.seq)-1 and profile.prepare_abandon(req):

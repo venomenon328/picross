@@ -3,8 +3,16 @@ extends "res://ui/book_choice.gd"
 const LocalText = preload("res://ui/local_text.gd")
 const Preference = preload("res://model/language_preference.gd")
 const LANGUAGES := {
+	"it-IT": {"name":"Italiano", "flag":"flag-it"},
+	"pt-BR": {"name":"Português (Brasil)", "flag":"flag-br"},
 	"de": {"name":"Deutsch", "flag":"flag-de"},
-	"en": {"name":"English", "flag":"flag-gb"},
+	"en-GB": {"name":"English (UK)", "flag":"flag-gb"},
+	"en-US": {"name":"English (US)", "flag":"flag-us"},
+	"es-ES": {"name":"Español", "flag":"flag-es"},
+	"fr-FR": {"name":"Français", "flag":""},
+	"sv-SE": {"name":"Svenska", "flag":"flag-se"},
+	"fil-PH": {"name":"Filipino", "flag":"flag-ph"},
+	"da-DK": {"name":"Dansk", "flag":"flag-dk"},
 }
 const DE := {
 	"language.label":"Sprache",

@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag durch Codex
+changes: Native PNG-Originalbytes; separate Ableitung mit dem gebundenen Hintergrundprofil.
+source: Native KI-Bildgenerierung anhand des Kontextbriefings. Sachlicher Kontext: https://www.spurlock.illinois.edu/blog/p/beauty-and-adornment/467/
+usage_basis: Auftragsbezogen generierte neue Illustration zur Verwendung in Picross

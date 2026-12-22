@@ -1,0 +1,342 @@
+{
+  "added": {
+    "added_at": "2026-12-20T01:45:26Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T01:45:26Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1330111,
+      "file": "game/art/backgrounds/pz-ceviche.png",
+      "sha256": "2d28b3d755b8a0eeacf5dbc9f81afe7844b991e6ea0d8c34a335636d33b6a959"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 3298,
+    "file": "game/data/content/pz-ceviche.json",
+    "sha256": "0d62955c5a60e1738067d93f8ea03331ae556541f38085121f723846eafddb89"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "64fae287fdecb74fe018998421b3a0645dcb82f5d67a8e8bdfe2954747bcfe41",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          0,
+          1
+        ],
+        "spans": 87,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "baed67e8ecaa468d80fbe0bc471ce135cd3b27399ab7b5f72810151930379890",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 79,
+        "cells": 171,
+        "clue_length_histogram": {
+          "1": 30,
+          "11": 1,
+          "15": 1,
+          "2": 44,
+          "3": 23,
+          "4": 5,
+          "5": 3
+        },
+        "colors": 5,
+        "geometric_slack": 94,
+        "height": 9,
+        "mandatory_gaps": 0,
+        "short_blocks": 74,
+        "total_clue_length": 248,
+        "total_clues": 107,
+        "width": 19
+      },
+      "trace_hash": "10e03d2696a6fc0fd59d57caf5baa6a21f2f9d476fab8d2d9cdceb55cc0b4b90"
+    },
+    "logic_binding": {
+      "matrix_hash": "c563f594670bf2393888809fdbdc7e54981141481994c63b8698b2aab6fe841f"
+    },
+    "rating": {
+      "analysis_result_hash": "baed67e8ecaa468d80fbe0bc471ce135cd3b27399ab7b5f72810151930379890",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "5f73379d96c5baf36934cfbcba6d946804d4668e82e9c0a35a86e7cf49093d15",
+      "result": {
+        "boundary_margin": [
+          707645,
+          2318628
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            737,
+            2670
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            51,
+            835
+          ],
+          "geometry_workload": [
+            3,
+            52
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            0,
+            1
+          ],
+          "search_peak": [
+            0,
+            1
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            4576973,
+            11593140
+          ]
+        },
+        "display_score": "0.644800",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            0,
+            1
+          ],
+          "spans": 87,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": false,
+        "score": [
+          3737629,
+          5796570
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.644800",
+            "level": 1,
+            "score": [
+              3737629,
+              5796570
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.594800",
+            "level": 1,
+            "score": [
+              6895601,
+              11593140
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.694800",
+            "level": 1,
+            "score": [
+              1610983,
+              2318628
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.644800",
+            "level": 1,
+            "score": [
+              3737629,
+              5796570
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.644800",
+            "level": 1,
+            "score": [
+              3737629,
+              5796570
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.565840",
+            "level": 1,
+            "score": [
+              32799317,
+              57965700
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.723760",
+            "level": 1,
+            "score": [
+              13984421,
+              19321900
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 79,
+          "cells": 171,
+          "clue_length_histogram": {
+            "1": 30,
+            "11": 1,
+            "15": 1,
+            "2": 44,
+            "3": 23,
+            "4": 5,
+            "5": 3
+          },
+          "colors": 5,
+          "geometric_slack": 94,
+          "height": 9,
+          "mandatory_gaps": 0,
+          "short_blocks": 74,
+          "total_clue_length": 248,
+          "total_clues": 107,
+          "width": 19
+        }
+      },
+      "source": {
+        "bytes": 3298,
+        "definition_id": "pz-ceviche",
+        "engine_logic_hash": "64fae287fdecb74fe018998421b3a0645dcb82f5d67a8e8bdfe2954747bcfe41",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "0d62955c5a60e1738067d93f8ea03331ae556541f38085121f723846eafddb89"
+      }
+    },
+    "rating_revision": 2
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-ceviche",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-ceviche",
+        "image": {
+          "bytes": 2848509,
+          "file": "game/art/content/pz-ceviche.png",
+          "sha256": "2e9665da05c6ff20c779dce6f23c100e7177eb7a2929f03400a1d16c51d8c81f"
+        },
+        "name": "Ceviche",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-ceviche",
+      "kind": "fact",
+      "revision": "1e78a1fdeb4d513bbe7fe851610555c468baca1f9fe6e07c0b4447050e0f0580",
+      "sources": [
+        {
+          "claim": "Peruanisches Gericht, roher weißer Fisch, Limette, rote Zwiebeln, Chili, Salz; Zitronensäure verändert die Eiweißstruktur und macht den Fisch fester und undurchsichtig; regionale Varianten.",
+          "locator": "https://uwyoextension.org/uwnutrition/wp-content/uploads/2025/06/6-26-25-Ceviche-podcast-transcript.pdf",
+          "title": "University of Wyoming Extension: Ceviche: Peru’s Culinary Jewel"
+        },
+        {
+          "claim": "Traditionelles peruanisches Gericht, unterschiedliche regionale Rezepte.",
+          "locator": "https://ich.unesco.org/doc/src/62333-EN.pdf#page=16",
+          "title": "UNESCO: 18.COM 8.b.4, Practices and meanings associated with the preparation and consumption of ceviche"
+        },
+        {
+          "claim": "Aufnahme der Praktiken und Bedeutungen rund um Zubereitung und Verzehr von Ceviche in die Repräsentative Liste des immateriellen Kulturerbes im Jahr 2023.",
+          "locator": "https://www.unesco.org/en/articles/unesco-peru-successfully-concludes-second-phase-international-project-safeguard-food-practices",
+          "title": "UNESCO Peru successfully concludes the second phase of an international project to safeguard food practices as living heritage (21.05.2026)"
+        }
+      ],
+      "version": "24448038614a682381e088d0a50250087146af2f6f3cefe8c1467bfc80f5a084"
+    },
+    "player": {
+      "id": "pz-ceviche",
+      "revision": "1e78a1fdeb4d513bbe7fe851610555c468baca1f9fe6e07c0b4447050e0f0580",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-ceviche.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ceviche ist ein traditionelles Gericht aus der peruanischen Küche. Roher Fisch wird in Limettensaft mariniert und häufig mit roten Zwiebeln, Chili und Salz gewürzt. Die Säure verändert die Eiweiße im Fisch, sodass sein Fleisch fester und undurchsichtig wird, ganz ohne Erhitzen. In Peru unterscheiden sich die Rezepte von Region zu Region. Seit 2023 zählt das Wissen rund um die Zubereitung und den Verzehr von Ceviche zum immateriellen Kulturerbe der UNESCO.",
+        "variables": []
+      },
+      "version": "24448038614a682381e088d0a50250087146af2f6f3cefe8c1467bfc80f5a084"
+    }
+  },
+  "mode": "color",
+  "name": "Ceviche",
+  "reveal": {
+    "asset": {
+      "bytes": 2848509,
+      "file": "game/art/content/pz-ceviche.png",
+      "sha256": "2e9665da05c6ff20c779dce6f23c100e7177eb7a2929f03400a1d16c51d8c81f"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 50157,
+            "file": "game/art/catalog/pz-ceviche-ui100.png",
+            "sha256": "6102a181ba11a1f8a9d341301c4e0f1f6958af3bbeb01e75bcd76bb8ac7491af"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 219
+        },
+        {
+          "asset": {
+            "bytes": 75570,
+            "file": "game/art/catalog/pz-ceviche-ui125.png",
+            "sha256": "73fa22e4c3286c702f94da889da5cd9c70401b7b69dcc15f21ddb83bcf4737a9"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 274
+        }
+      ],
+      "source_height": 897,
+      "source_width": 1752
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-ceviche",
+  "visible": true
+}

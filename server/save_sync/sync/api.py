@@ -25,7 +25,7 @@ GEN = "X-Picross-Generation"
 PUBLIC = {"register", "login", "recover", "live", "ready"}
 LISTS = {"puzzles", "history", "conflicts"}
 app = FastAPI(
-    title="Picross Save Sync", version="3.0", docs_url=None, redoc_url=None, openapi_url="/openapi.json"
+    title="Picross Save Sync", version="4.0", docs_url=None, redoc_url=None, openapi_url="/openapi.json"
 )
 app.router.redirect_slashes = False
 
@@ -84,7 +84,7 @@ class WireRoute(APIRoute):
                 if header != str(request.state.instance["generation"]):
                     raise Failure(409, "server_generation_changed")
             needs_body = request.method == "POST" and self.name != "logout"
-            cap = (16 << 20) if self.name in ("mutation", "space_mutation", "typed_mutation") else (16 << 10)
+            cap = (16 << 20) if self.name in ("mutation", "space_mutation", "typed_mutation", "timed_mutation") else (16 << 10)
             size = request.headers.get("content-length")
             if size and (not size.isascii() or not size.isdigit() or len(size) > 12 or int(size) > cap):
                 raise Failure(413, "payload_too_large")
@@ -132,7 +132,7 @@ app.add_middleware(
 async def metadata(request, call_next):
     generation = None
     try:
-        if request.url.path.startswith(("/v1/", "/v2/", "/v3/")):
+        if request.url.path.startswith(("/v1/", "/v2/", "/v3/", "/v4/")):
             request.state.instance = await run_in_threadpool(current_instance)
             generation = str(request.state.instance["generation"])
         response = await call_next(request)
@@ -315,9 +315,15 @@ def space_key(db, request, space, puzzle):
     return device["account_id"], device["progress_space"], puzzle
 
 
+def timed_route(request):
+    return request.url.path.startswith("/v4/")
+
+
 def scoped_identity(db, request, space):
-    storage_space = "/v3/" + space if request.url.path.startswith("/v3/") else space
-    return store.scoped_device(db, auth.session(db, request), storage_space)
+    # v4 reads and writes the same progress rows and device watermark as v3.
+    storage_space = "/v3/" + space if request.url.path.startswith(("/v3/", "/v4/")) else space
+    device = store.scoped_device(db, auth.session(db, request), storage_space)
+    return {**device, "protocol": 4} if timed_route(request) else device
 
 
 @scoped.get("/device/checkpoint", response_model=m.SpaceCheckpoint)
@@ -343,7 +349,7 @@ def space_puzzles(space: m.Space, request: Request):
 @scoped.get("/puzzles/{puzzle}", response_model=m.SpaceRecord, response_model_exclude_unset=True)
 def space_current(space: m.Space, request: Request, puzzle: m.PuzzleId):
     with connect() as db:
-        return store.version(db, space_key(db, request, space, puzzle))
+        return store.version(db, space_key(db, request, space, puzzle), timed=timed_route(request))
 
 
 @scoped.get(
@@ -357,7 +363,7 @@ def space_history(space: m.Space, request: Request, puzzle: m.PuzzleId):
 @scoped.get("/puzzles/{puzzle}/history/{revision}", response_model=m.SpaceRecord, response_model_exclude_unset=True)
 def space_previous(space: m.Space, request: Request, puzzle: m.PuzzleId, revision: Annotated[int, Path(ge=1, le=m.MAX_INT)]):
     with connect() as db:
-        return store.version(db, space_key(db, request, space, puzzle), revision)
+        return store.version(db, space_key(db, request, space, puzzle), revision, timed=timed_route(request))
 
 
 @scoped.get(
@@ -373,7 +379,7 @@ def space_conflicts(space: m.Space, request: Request, puzzle: m.PuzzleId):
 @scoped.get("/puzzles/{puzzle}/conflicts/{candidate_id}", response_model=m.SpaceCandidate, response_model_exclude_unset=True)
 def space_conflict(space: m.Space, request: Request, puzzle: m.PuzzleId, candidate_id: m.Uuid):
     with connect() as db:
-        return store.candidate(db, space_key(db, request, space, puzzle), candidate_id)
+        return store.candidate(db, space_key(db, request, space, puzzle), candidate_id, timed=timed_route(request))
 
 
 @scoped.post(
@@ -413,6 +419,35 @@ def typed_mutation(space: m.Space, request: Request, puzzle: m.PuzzleId, body: m
     return space_mutation(space, request, puzzle, body)
 
 
+# v4: the v3 progress space plus attempt time and append-only completions.
+timed = APIRouter(prefix="/v4/spaces/{space}", route_class=WireRoute, responses=errors,
+                  dependencies=[Depends(require_headers)])
+for path, handler, model in (
+    ("/device/checkpoint", space_checkpoint, m.TimedCheckpoint),
+    ("/puzzles", space_puzzles, m.SpacePage[m.Inventory]),
+    ("/puzzles/{puzzle}", space_current, m.TimedRecord),
+    ("/puzzles/{puzzle}/history", space_history, m.SpacePage[m.Summary]),
+    ("/puzzles/{puzzle}/history/{revision}", space_previous, m.TimedRecord),
+    ("/puzzles/{puzzle}/conflicts", space_conflicts, m.SpacePage[m.CandidateSummary]),
+    ("/puzzles/{puzzle}/conflicts/{candidate_id}", space_conflict, m.TimedCandidate),
+):
+    timed.add_api_route(path, handler, methods=["GET"], response_model=model,
+                        response_model_exclude_unset=True,
+                        dependencies=[Depends(pagination)] if handler.__name__.removeprefix("space_") in LISTS else [])
+
+
+@timed.post("/device/abandon", response_model=m.TimedCheckpoint)
+def timed_abandon(space: m.Space, request: Request, body: m.TimedAbandon):
+    return space_abandon(space, request, body)
+
+
+@timed.post("/puzzles/{puzzle}/mutations", response_model=m.TimedMutation,
+            responses={409: {"model": m.TimedMutation | m.Error}})
+def timed_mutation(space: m.Space, request: Request, puzzle: m.PuzzleId, body: m.TimedMutationRequest):
+    return space_mutation(space, request, puzzle, body)
+
+
+app.include_router(timed)
 app.include_router(typed)
 app.include_router(scoped)
 app.include_router(health)
@@ -428,7 +463,7 @@ def document_headers():
             for status, response in operation["responses"].items():
                 headers = response.setdefault("headers", {})
                 headers["Cache-Control"] = {"required": True, "schema": {"const": "no-store"}}
-                if path.startswith(("/v1/", "/v2/", "/v3/")):
+                if path.startswith(("/v1/", "/v2/", "/v3/", "/v4/")):
                     headers[GEN] = {
                         "required": status != "503",
                         "schema": {"type": "string", "format": "uuid"},

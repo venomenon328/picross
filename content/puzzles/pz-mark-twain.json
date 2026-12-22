@@ -1,0 +1,360 @@
+{
+  "added": {
+    "added_at": "2026-12-20T12:40:43Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T12:40:43Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1116888,
+      "file": "game/art/backgrounds/pz-mark-twain.png",
+      "sha256": "ed4acd95ef4522f78e709e055d394e7767b37bbb18053a7a2ce577ed0a2fe623"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 6014,
+    "file": "game/data/content/pz-mark-twain.json",
+    "sha256": "1888971bb0a367869a66a4be5588806de780d9716055ba6934f82d2c76632743"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "7449e3b390469f6b6411fe1fdc1ebbec770e1606e9d191257fcc596afb9be4f1",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 23,
+        "pair_waves": 0,
+        "peak_strain": [
+          266815,
+          303831
+        ],
+        "spans": 390,
+        "strong_waves": 2,
+        "wave_count": 47
+      },
+      "reason": null,
+      "result_hash": "0b06599ebeb455225b5b7074cb10cb3953fb24caa4ab24b7621ccd0e9b589788",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 800,
+        "clue_length_histogram": {
+          "1": 10,
+          "10": 7,
+          "11": 2,
+          "13": 10,
+          "15": 2,
+          "19": 2,
+          "2": 51,
+          "23": 1,
+          "25": 3,
+          "3": 25,
+          "4": 12,
+          "5": 21,
+          "6": 6,
+          "7": 8,
+          "8": 9,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 576,
+        "height": 32,
+        "mandatory_gaps": 114,
+        "short_blocks": 61,
+        "total_clue_length": 910,
+        "total_clues": 171,
+        "width": 25
+      },
+      "trace_hash": "8b9fdb94b73a870b341ed09f1706af00a184fcc0615e30d6efad7147b2463ac7"
+    },
+    "logic_binding": {
+      "matrix_hash": "e22960fccd9eb9acd0a358764f101a88c80b9579799d17715de1bd154b7a252b"
+    },
+    "rating": {
+      "analysis_result_hash": "0b06599ebeb455225b5b7074cb10cb3953fb24caa4ab24b7621ccd0e9b589788",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "77be276d95fd33d8570fba0c802d68a709ad211e22d8c65490abcaf1b52c7480",
+      "result": {
+        "boundary_margin": [
+          522105131087,
+          4411585609200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1441,
+            3310
+          ],
+          "demand": [
+            8,
+            5
+          ],
+          "fragmentation_workload": [
+            537,
+            4700
+          ],
+          "geometry_workload": [
+            7,
+            48
+          ],
+          "repetition": [
+            1,
+            10
+          ],
+          "search": [
+            2916974,
+            3544695
+          ],
+          "search_peak": [
+            266815,
+            405108
+          ],
+          "search_recurrence": [
+            23,
+            140
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            12982679,
+            18668400
+          ]
+        },
+        "display_score": "3.118349",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 4,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 23,
+          "pair_waves": 0,
+          "peak_strain": [
+            266815,
+            303831
+          ],
+          "spans": 390,
+          "strong_waves": 2,
+          "wave_count": 47
+        },
+        "near_boundary": false,
+        "score": [
+          13756861958687,
+          4411585609200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "3.118349",
+            "level": 4,
+            "score": [
+              13756861958687,
+              4411585609200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.798349",
+            "level": 3,
+            "score": [
+              12345154563743,
+              4411585609200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.438349",
+            "level": 4,
+            "score": [
+              15168569353631,
+              4411585609200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.953766",
+            "level": 3,
+            "score": [
+              13030792126399,
+              4411585609200
+            ]
+          },
+          "search_plus20": {
+            "display_score": "3.282931",
+            "level": 4,
+            "score": [
+              193105757213,
+              58821141456
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.979261",
+            "level": 3,
+            "score": [
+              16429083492727,
+              5514482011500
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "3.257436",
+            "level": 4,
+            "score": [
+              35926142807981,
+              11028964023000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 800,
+          "clue_length_histogram": {
+            "1": 10,
+            "10": 7,
+            "11": 2,
+            "13": 10,
+            "15": 2,
+            "19": 2,
+            "2": 51,
+            "23": 1,
+            "25": 3,
+            "3": 25,
+            "4": 12,
+            "5": 21,
+            "6": 6,
+            "7": 8,
+            "8": 9,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 576,
+          "height": 32,
+          "mandatory_gaps": 114,
+          "short_blocks": 61,
+          "total_clue_length": 910,
+          "total_clues": 171,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 6014,
+        "definition_id": "pz-mark-twain",
+        "engine_logic_hash": "7449e3b390469f6b6411fe1fdc1ebbec770e1606e9d191257fcc596afb9be4f1",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "1888971bb0a367869a66a4be5588806de780d9716055ba6934f82d2c76632743"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-mark-twain",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-mark-twain",
+        "image": {
+          "bytes": 3022171,
+          "file": "game/art/content/pz-mark-twain.png",
+          "sha256": "d5430d33bc72541f09f519ee9f58a0e80419b40e403527337af1cc3eb41ced78"
+        },
+        "name": "Mark Twain",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mark-twain",
+      "kind": "fact",
+      "revision": "290f1716433ecdd7053a32096a07648d57b5d19776ab734acac16bcc04c9d760",
+      "sources": [
+        {
+          "claim": "Name, Lebensdaten, Tätigkeit als Lotse auf dem Mississippi, Romane um Tom Sawyer und Huckleberry Finn.",
+          "locator": "https://marktwainhouse.org/about/mark-twain/Biography/",
+          "title": "Mark Twain House & Museum – A Life Lived in a Rapidly Changing World: Samuel L. Clemens, 1835–1910"
+        },
+        {
+          "claim": "Clemens übernahm 1863 den Lotruf für zwei Faden Wassertiefe als Pseudonym. Zwölf Fuß entsprechen 3,6576 Metern.",
+          "locator": "https://marktwainhouse.org/about/mark-twain/frequently-asked-questions/",
+          "title": "Mark Twain House & Museum – Frequently Asked Questions"
+        },
+        {
+          "claim": "Vollständiger Name, Lebensdaten, Bezug des Pseudonyms zum Mississippi und Autorschaft der Romane um Tom Sawyer und Huckleberry Finn.",
+          "locator": "https://guides.loc.gov/world-of-1898/mark-twain",
+          "title": "Library of Congress – World of 1898: Mark Twain"
+        }
+      ],
+      "version": "bbce5eb4e1de7af77aa7bbae7ab905991a9351e4895e1e736f5948f7066f3443"
+    },
+    "player": {
+      "id": "pz-mark-twain",
+      "revision": "290f1716433ecdd7053a32096a07648d57b5d19776ab734acac16bcc04c9d760",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mark-twain.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wer auf einem Mississippi-Dampfer „Mark twain!“ rief, meldete eine Wassertiefe von zwei Faden. Das sind zwölf Fuß oder rund 3,66 Meter. Samuel Langhorne Clemens (1835–1910) kannte diesen Ruf aus seiner Zeit als Lotse auf dem Mississippi. 1863 machte er ihn zu seinem Schriftstellernamen. Als Mark Twain erzählte der amerikanische Autor später von den Abenteuern Tom Sawyers und Huckleberry Finns.",
+        "variables": []
+      },
+      "version": "bbce5eb4e1de7af77aa7bbae7ab905991a9351e4895e1e736f5948f7066f3443"
+    }
+  },
+  "mode": "mono",
+  "name": "Mark Twain",
+  "reveal": {
+    "asset": {
+      "bytes": 3022171,
+      "file": "game/art/content/pz-mark-twain.png",
+      "sha256": "d5430d33bc72541f09f519ee9f58a0e80419b40e403527337af1cc3eb41ced78"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22023,
+            "file": "game/art/catalog/pz-mark-twain-ui100.png",
+            "sha256": "4ed9f8c35b7531101ed33f8207f2b9bfa900ed784068356c6caf8845e2248d06"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 94
+        },
+        {
+          "asset": {
+            "bytes": 32770,
+            "file": "game/art/catalog/pz-mark-twain-ui125.png",
+            "sha256": "4d881096d4c356f4d6654f7d7560dad5bfeec4358d52dfd6c3240fc684a26e2c"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 117
+        }
+      ],
+      "source_height": 1374,
+      "source_width": 1145
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-mark-twain",
+  "visible": true
+}

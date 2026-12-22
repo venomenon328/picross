@@ -47,6 +47,7 @@ class Inbox:
     def update_view(self):
         with self.view_lock:
             self.view = {'folder': self.data['folder'], 'drafts': dict(self.data['drafts']),
+                         'text_receipts': dict(self.data.get('text_receipts', {})),
                          'generations': dict(self.data['generations']), 'orders': [
                 {**{k: order.get(k) for k in ('puzzle_id', 'request_id', 'draft_id', 'phase', 'step', 'status',
                                               'paused', 'result', 'prompt', 'brief', 'inputs', 'intent')},
@@ -229,6 +230,10 @@ class Inbox:
                     else:
                         self.discard_stage(order)
                         if action == 'acknowledge':
+                            local = order.get('draft_id')
+                            if matched and local and not order['source']['work_head'] and self.data['drafts'].get(local) == job:
+                                self.data.setdefault('text_receipts', {})[job] = dict(
+                                    key=local, id=job, request=order['request_id'], head=order['result']['head'])
                             self.data['abandoned_work'].pop(order['puzzle_id'], None)
                     if action == 'cancel' and not order['source']['work_head'] and order['puzzle_id'] not in self.data['drafts'].values():
                         self.data['drafts'][str(uuid4())] = order['puzzle_id']
@@ -399,7 +404,8 @@ class Inbox:
         else:
             require(head is None and phase == 'reveal' and intent == 'offer' and not body['selection'], 'Neue unbenutzte Produktions-ID erforderlich.')
             source_hash = None
-            limits = {'raster_candidates': 16, 'repair_rounds': 3, 'image_corrections': 4}
+            # PW-RASTER-B: new orders activate 6+2 with AI screening and the larger raster budget.
+            limits = {'raster_candidates': 20, 'repair_rounds': 5, 'image_corrections': 4}
         brief_length = len(brief)
         if body['jid']:
             brief_length += len(record['brief']) + (2 if brief else 0)
@@ -410,7 +416,10 @@ class Inbox:
                  'source': {'main_commit': main['commit'], 'work_head': head, 'record_sha256': source_hash},
                  'choice': choice, 'declarations': declarations, 'limits': limits, 'brief': brief, 'inputs': body['inputs'], 'test_only': False, 'step': 'scan',
                  'status': 'Wartet auf die Lieferung.', 'files': {}, 'paused': False}
-        binding = {k: order[k] for k in ('request_id', 'puzzle_id', 'phase', 'intent', 'target', 'source', 'brief', 'choice', 'declarations', 'limits')}
+        if not body['jid']:
+            order['raster_flow'] = current.raster_inputs.FLOW
+        binding = {k: order[k] for k in ('request_id', 'puzzle_id', 'phase', 'intent', 'target', 'source', 'brief', 'choice',
+                                         'declarations', 'limits', 'raster_flow') if k in order}
         # The prompt contains only the remote folder binding.
         order['folder'] = dict(folder)
         order['child'] = job

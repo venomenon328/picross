@@ -10,7 +10,8 @@ from tools import p1_preflight as toolchain
 TOOLS = {
     'tools/__init__.py', 'tools/app_products.py', 'tools/msi_database.py',
     'tools/build_main_player.py', 'tools/player_delivery_texts.py', 'tools/p1_preflight.py',
-    'content/categories.json', 'content/i18n/en.json',
+    'content/categories.json', 'content/i18n/en.json', 'content/i18n/en-US.json',
+    'content/i18n/es-ES.json',
     'tools/i18n_model.py', 'tools/i18n_sources.py', 'tools/i18n_preview.py',
     'tools/i18n_info.py', 'tools/motif_info.py',
     'tools/background_import.py', '.github/workflows/game-installer.yml', '.gitattributes',
@@ -66,6 +67,7 @@ def runtime(path):
 def selected(path):
     return (path in TOOLS or path in LICENSES or path in {'game/README.md'}
             or runtime(path)
+            or re.fullmatch(r'content/i18n/[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?\.json', path) is not None
             or re.fullmatch(r'content/puzzles/pz-[a-z0-9][a-z0-9-]{0,59}\.json', path) is not None
             or path.removeprefix('tools/game_app/') in GAME_APP
             or path.removeprefix('tools/production_workspace/') in COMMON

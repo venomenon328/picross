@@ -1,0 +1,15 @@
+{
+  "core_change": null,
+  "evidence": {
+    "expires": null,
+    "mode": "none",
+    "purpose": null
+  },
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1328",
+  "modules": [],
+  "omitted": "No mechanics, layout code, editor or browser changes. No additional suites or persistent tests for individual wording. Visual fit is not verified by the export.",
+  "package": "I18N-US-COPY",
+  "purpose": "Check the reviewed English text resources and Windows export. Compare locale bindings and projections separately for this editorial change.",
+  "test_changes": []
+}

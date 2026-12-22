@@ -13,6 +13,27 @@ else:
     import i18n_sources as sources
 
 ROOT = Path(__file__).resolve().parents[1]
+# Installed player bundles. The player selects only one and other.
+INSTALLED = ("en", "en-US", "es-ES")
+EXTRA = "game/data/extra-languages.json"
+
+
+def extra_languages(root):
+    return extra_in_game(root / "game")
+
+
+def extra_in_game(game):
+    raw = sources.catalog_io.read(game, EXTRA.removeprefix("game/"), 16384, missing=True)
+    ids = json.loads(raw.decode("utf-8")) if raw is not None else []
+    if not isinstance(ids, list):
+        raise ValueError("Expected a list of additional player languages")
+    for code in ids:
+        model._policy(code, ["one", "other"])
+    if ids != sorted(set(ids)) or set(ids).intersection((*INSTALLED, "en-GB")):
+        raise ValueError("Duplicate or reserved player language")
+    return ids
+
+
 # Selection prefix, prefix and suffix to strip, wire format.
 SCOPES = {
     "names": ("puzzle.", "puzzle.", ".name", "picross-names-preview/v1"),
@@ -47,7 +68,7 @@ def _decode(raw, locale, forms):
         raise ValueError("PE draft: excessive JSON nesting") from error
 
 
-def _project(current, targets, locale, forms, scope):
+def _project(current, targets, locale, forms, scope, *, root=None):
     if scope not in PREVIEWS:
         raise ValueError(f"Unknown preview scope: {scope}")
     area, prefix, suffix, wire_format = PREVIEWS[scope]
@@ -55,8 +76,8 @@ def _project(current, targets, locale, forms, scope):
     texts = {row["key"]: row["text"] for row in targets}
     overrides, included, omitted, titles = {}, {}, {}, {}
     if any(row["kind"] == "title" for row in current):
-        german = sources.title_stock(ROOT, "de")
-        target = sources.title_stock(ROOT, locale)
+        german = sources.title_stock(root or ROOT, "de")
+        target = sources.title_stock(root or ROOT, locale)
     by_key = {row["key"]: row for row in current}
     for key, state in states.items():
         reasons = [flag for flag in ("missing_source", "missing", "stale", "unchecked") if state[flag]]
@@ -101,8 +122,8 @@ def project(target: bytes | None, *, locale: str, forms, scope: str):
         return german_info(current), dict(missing_source=[r["key"] for r in current
                                                           if r["kind"] == "info" and r["text"] is None])
     rows = model.decode(target, locale=locale, forms=forms)
-    if locale == "en" and set(forms) != {"one", "other"}:
-        raise ValueError("forms: en requires one and other")
+    if locale in (*INSTALLED, "en-GB") and set(forms) != {"one", "other"}:
+        raise ValueError(f"forms: {locale} requires one and other")
     return _project(sources.extract(ROOT), rows, locale, forms, scope)
 
 

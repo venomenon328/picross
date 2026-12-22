@@ -1,0 +1,346 @@
+{
+  "added": {
+    "added_at": "2026-12-20T23:26:50Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T23:26:50Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1484459,
+      "file": "game/art/backgrounds/pz-rangoli.png",
+      "sha256": "34f11ca35e5b02b8d2a7c8577919ea8ec6966631011bf61cf3d14b75a6a93d3e"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 8581,
+    "file": "game/data/content/pz-rangoli.json",
+    "sha256": "47ee7f8dc7a1a14d9b1f59f1dd6ff2e993a6a2c9f862b9de3f9e6958de86d314"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "41f3da4bf06a02522a71c87b4152d24832d10de22131e53f0e03723153feae64",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          0,
+          1
+        ],
+        "spans": 241,
+        "strong_waves": 0,
+        "wave_count": 7
+      },
+      "reason": null,
+      "result_hash": "46c705026d0d632a8bd3025e55b67cb247e6e61160aa87565ca39f30744e4f6e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 263,
+        "cells": 483,
+        "clue_length_histogram": {
+          "1": 95,
+          "2": 101,
+          "3": 47,
+          "4": 34,
+          "5": 21,
+          "6": 2,
+          "7": 3,
+          "8": 2,
+          "9": 2
+        },
+        "colors": 5,
+        "geometric_slack": 220,
+        "height": 23,
+        "mandatory_gaps": 0,
+        "short_blocks": 196,
+        "total_clue_length": 746,
+        "total_clues": 307,
+        "width": 21
+      },
+      "trace_hash": "51513405250876b68d603b3438187ccbf3ec2f2981b48aeff2037bbefc57d686"
+    },
+    "logic_binding": {
+      "matrix_hash": "71e3645b1cbffd3cefe70c57018daa7fc47b8dc8032038b53b8e4c4e3beea0f1"
+    },
+    "rating": {
+      "analysis_result_hash": "46c705026d0d632a8bd3025e55b67cb247e6e61160aa87565ca39f30744e4f6e",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "408902a52b41097b4a141aa3fc52622a01e45c94bf3577bdd0eabc5b71a0d727",
+      "result": {
+        "boundary_margin": [
+          122849949,
+          882452540
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            2937,
+            4670
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            109,
+            1070
+          ],
+          "geometry_workload": [
+            383,
+            3532
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            0,
+            1
+          ],
+          "search_peak": [
+            0,
+            1
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            740566727,
+            882452540
+          ]
+        },
+        "display_score": "1.089214",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            0,
+            1
+          ],
+          "spans": 241,
+          "strong_waves": 0,
+          "wave_count": 7
+        },
+        "near_boundary": false,
+        "score": [
+          480589931,
+          441226270
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.089214",
+            "level": 2,
+            "score": [
+              480589931,
+              441226270
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.039214",
+            "level": 2,
+            "score": [
+              183411447,
+              176490508
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.139214",
+            "level": 2,
+            "score": [
+              1005302489,
+              882452540
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.089214",
+            "level": 2,
+            "score": [
+              480589931,
+              441226270
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.089214",
+            "level": 2,
+            "score": [
+              480589931,
+              441226270
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.921371",
+            "level": 1,
+            "score": [
+              4065332583,
+              4412262700
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.257057",
+            "level": 2,
+            "score": [
+              5546466037,
+              4412262700
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 263,
+          "cells": 483,
+          "clue_length_histogram": {
+            "1": 95,
+            "2": 101,
+            "3": 47,
+            "4": 34,
+            "5": 21,
+            "6": 2,
+            "7": 3,
+            "8": 2,
+            "9": 2
+          },
+          "colors": 5,
+          "geometric_slack": 220,
+          "height": 23,
+          "mandatory_gaps": 0,
+          "short_blocks": 196,
+          "total_clue_length": 746,
+          "total_clues": 307,
+          "width": 21
+        }
+      },
+      "source": {
+        "bytes": 8581,
+        "definition_id": "pz-rangoli",
+        "engine_logic_hash": "41f3da4bf06a02522a71c87b4152d24832d10de22131e53f0e03723153feae64",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "47ee7f8dc7a1a14d9b1f59f1dd6ff2e993a6a2c9f862b9de3f9e6958de86d314"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-rangoli",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-rangoli",
+        "image": {
+          "bytes": 2861901,
+          "file": "game/art/content/pz-rangoli.png",
+          "sha256": "ca6344a6ff913f807dc4cab270c4e41c20d8fb9f86b2000bf38971a8c3ce18d6"
+        },
+        "name": "Rangoli",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-rangoli",
+      "kind": "fact",
+      "revision": "d558162fdcb97649fe22baa4a4a34ec2c977eff91cfbcc8a7230450d02545f6d",
+      "sources": [
+        {
+          "claim": "Traditionelle Bodenmuster werden unter anderem aus Reismehl, Kreidepulver und Blütenblättern gestaltet; sie dienen der Begrüßung.",
+          "locator": "https://fowler.ucla.edu/events/special-event-the-art-of-rangoli/",
+          "title": "Fowler Museum at UCLA: Special Event: The Art of Rangoli (14.08.2019)"
+        },
+        {
+          "claim": "Zu Diwali entstehen Rangoli aus farbigem Sand, Reis, Pulver oder Blütenblättern; Familien begrüßen damit Gäste und Gottheiten und schmücken mit kleinen Öllämpchen (Diyas).",
+          "locator": "https://www.vam.ac.uk/blog/museum-life/letsmakewednesdays-diwali",
+          "title": "Victoria and Albert Museum: #LetsMakeWednesdays – Diwali (11.11.2020)"
+        },
+        {
+          "claim": "Reispulvermuster entstehen an indischen Türschwellen; laut Museumsmitarbeiter David Nash fressen Vögel und Ameisen das Reispulver, wodurch die Muster allmählich verschwinden.",
+          "locator": "https://asia-archive.si.edu/inspired-by-rangoli/",
+          "title": "Smithsonian National Museum of Asian Art: Inspired by…Rangoli (11.08.2012)"
+        }
+      ],
+      "version": "153df51da089c14b15de83a584b4e69cb11ca4fdfc797ef0dcd5de6878951c54"
+    },
+    "player": {
+      "id": "pz-rangoli",
+      "revision": "d558162fdcb97649fe22baa4a4a34ec2c977eff91cfbcc8a7230450d02545f6d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-rangoli.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Rangoli ist eine traditionelle indische Bodenkunst, bei der farbiges Pulver, Reismehl oder sogar Blütenblätter zu Mustern gestreut werden. Zum Lichterfest Diwali schmücken Familien damit ihre Eingänge und stellen kleine Öllämpchen, sogenannte Diyas, auf. Die Muster sollen Gäste und Gottheiten willkommen heißen. Der Reiz dieser Kunst liegt auch in ihrer Vergänglichkeit: Bei manchen mit Reismehl gezeichneten Mustern helfen sogar Ameisen und Vögel beim Verschwinden, indem sie das Mehl fressen.",
+        "variables": []
+      },
+      "version": "153df51da089c14b15de83a584b4e69cb11ca4fdfc797ef0dcd5de6878951c54"
+    }
+  },
+  "mode": "color",
+  "name": "Rangoli",
+  "reveal": {
+    "asset": {
+      "bytes": 2861901,
+      "file": "game/art/content/pz-rangoli.png",
+      "sha256": "ca6344a6ff913f807dc4cab270c4e41c20d8fb9f86b2000bf38971a8c3ce18d6"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28991,
+            "file": "game/art/catalog/pz-rangoli-ui100.png",
+            "sha256": "6ac495a543218f71e553b2fc0184d94297d7af03e8769be12eb1643c34ff8f93"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 43428,
+            "file": "game/art/catalog/pz-rangoli-ui125.png",
+            "sha256": "9cea1df8de982cfc6269972a8c672241ca58ac85f78231fd6df6020880c6420d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-rangoli",
+  "visible": true
+}

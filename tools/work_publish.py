@@ -323,7 +323,7 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
             remote_object.get('type') == 'commit',
             'Git and REST main differ; refresh both in the selected context')
     if check_main is None:
-        require(remote_object.get('sha') == main, 'Git and REST main differ; refresh both in the selected context')
+        require_basis(remote_object.get('sha'), main, 'Git and REST main differ; refresh both in the selected context')
     else:
         check_main(main, remote_object.get('sha'))
     actual = transport.remote_head(root, 'refs/heads/content/pw/' + job)
@@ -511,8 +511,8 @@ def job_owner(owner, binding, *, request=None, product=None):
                 product=product)
 
 
-class BasisAdvanced(ValueError):
-    """The publisher observed a new Main at an admission check before asset/ref publication."""
+# Shared with the low-level atomic completion publisher.
+BasisAdvanced = transport.BasisAdvanced
 
 
 def require_basis(actual, expected, message):
@@ -953,9 +953,9 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     additions = sum('original-' + h not in present for h in own)
     if origin is None:
         release_catalog.capacity(rows, elapsed, tag, additions, reserved_apps=len(PRODUCTS))
-    require(transport.remote_head(root, ref) == actual and asset_head(root, tag_ref, origin) == anchor and
-            transport.remote_head(root, 'refs/heads/main') == main,
-            'Main, work ref or tag changed after preflight; refresh before mutating the release')
+    require(transport.remote_head(root, ref) == actual and asset_head(root, tag_ref, origin) == anchor,
+            'Work ref or tag changed after preflight; refresh before mutating the release')
+    require_basis(transport.remote_head(root, 'refs/heads/main'), main, 'Main changed before mutating the release')
     if remote_request and 'before_release' in remote_request:
         remote_request['before_release']()
     generation_file = None
@@ -1105,8 +1105,8 @@ def finish_pushed_request(operation, main, *, remote_request):
     previous_ids = {r['asset']['asset_id'] for r in current.references(previous)
                     if 'asset' in r and r['asset']['release_id'] == binding['id']} if previous else set()
     require(retained <= {a['id'] for a in release['assets']}, 'Missing bound assets after publication')
-    require(transport.remote_head(root, ref) == actual and transport.remote_head(root, 'refs/heads/main') == main,
-            'Work ref or Main changed during publication recovery')
+    require(transport.remote_head(root, ref) == actual, 'Work ref changed during publication recovery')
+    require_basis(transport.remote_head(root, 'refs/heads/main'), main, 'Main changed during publication recovery')
     name = asset_journal_name(job)
     saved = io.read(operation.state, name, 8192, missing=True)
     if saved is not None:
@@ -1346,9 +1346,9 @@ def _resume(root, job, expected, repository, auth):
     require(transport.git(root, 'rev-parse', 'HEAD').decode().strip() == expected,
             'Use a dedicated worktree at the selected work commit')
     with authoring_writer(root, [job]):
-        require(transport.remote_head(root, 'refs/heads/main') == observed['main'] and
-                transport.remote_head(root, 'refs/heads/content/pw/' + job) == expected and
-                workspace.git(root, 'rev-parse', 'HEAD') == expected, 'Main or work ref changed during resume')
+        require(transport.remote_head(root, 'refs/heads/content/pw/' + job) == expected and
+                workspace.git(root, 'rev-parse', 'HEAD') == expected, 'Work ref changed during resume')
+        require_basis(transport.remote_head(root, 'refs/heads/main'), observed['main'], 'Main changed during resume')
         binding = workspace.read_binding(root)
         if binding is not None:
             require(binding['role'] == 'job' and binding['job'] == job, 'Wrong resume worktree')
@@ -1358,9 +1358,9 @@ def _resume(root, job, expected, repository, auth):
         require(published == GitSource(root).read(expected, current.path(job), MIB), 'Different pinned qualification record')
         current.qualification._published(bound_record(published, job))
         def check_sources():
-            require(transport.remote_head(root, 'refs/heads/main') == observed['main'] and
-                    transport.remote_head(root, 'refs/heads/content/pw/' + job) == expected and
+            require(transport.remote_head(root, 'refs/heads/content/pw/' + job) == expected and
                     workspace.git(root, 'rev-parse', 'HEAD') == expected, 'Resume source changed')
+            require_basis(transport.remote_head(root, 'refs/heads/main'), observed['main'], 'Main changed during resume')
             record = bound_record(published, job)
             origin = work_refs.asset_role(record['work_release'])
             release = owned_release(asset_api(origin, 'releases/' + str(observed['release_id'])), job)

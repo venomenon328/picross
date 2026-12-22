@@ -102,7 +102,7 @@ The Python equivalent is `report = export(Path("../draft-en.json"), Path("../pre
 - Default `catalog` uses `picross-catalog-preview/v1` and removes `ui.catalog.` from catalog keys. Shared status and filter labels appear once. Keep scalar values such as `"sheet": "Sheet {number}"` unchanged. The plural keys `best`, `summary`, `save.more`, `filter.matches` and `filter.relax.*` carry the complete target form object. For example, `"best": {"one":"Best: {count} star out of 3","other":"Best: {count} stars out of 3"}`. The English reader selects by count and rejects a bad form set as one entry. Older scalar-only previews still work. Missing overrides fall back to German.
 - `language` uses `picross-language-preview/v1`. Select `ui.settings.language.*` and remove only `ui.settings.`. Require exactly one movable `{name}` in `language.accessible` and no other placeholders in this scope.
 - `settings` uses `picross-settings-preview/v1`. Strip only `ui.options.`. The desktop and minimum sizes take `{width}` and `{height}`. Both forms of `display.countdown` take `{count}`. The selector belongs exclusively to `language`. The [web shell](../operations/WEB_HOSTING.md#language-persistence) uses `web.*` from this same projection.
-- `info` uses the same projection in previews and player builds. Run `python -m tools.i18n_preview ../de.json --scope info --locale de` for German and `python -m tools.i18n_preview ../draft-en.json ../en.json --scope info --locale en --forms one other` for a PE copy. Both emit canonical UTF-8 JSON with final LF and exactly `format="picross-info-preview/v1",locale,overrides`. Each bare ID maps to `{source,text}` with the German model version and full literal prose. German includes all confirmed notes. Targets include only current reviewed translations. Use the matching target when its source equals the German version, otherwise German. Without that German ID return no text. The player loads the pair for earned access. Display is deferred.
+- `info` uses the same projection in previews and player builds. Run `python -m tools.i18n_preview ../de.json --scope info --locale de` for German and `python -m tools.i18n_preview ../draft-en.json ../en.json --scope info --locale en --forms one other` for a PE copy. Both emit canonical UTF-8 JSON with final LF and exactly `format="picross-info-preview/v1",locale,overrides`. Each bare ID maps to `{source,text}` with the German model version and full literal prose. German includes all confirmed notes. Targets include only current reviewed translations. Use the matching target when its source equals the German version, otherwise German. Without that German ID return no text. The player loads German and the selected target for earned access. Display is deferred.
 - `names` uses `picross-names-preview/v1`. Each bare puzzle ID maps to exactly `{source, text}`. After checking review, hash the full key `puzzle.<id>.name`, one LF and the exact German name as UTF-8 with SHA-256 (lowercase hex). This player binding in `source` lets the game reject an obsolete row after German maintenance without reading editorial data. Compare against the earned name from the current session. A mismatch or invalid literal affects only that ID. Keep old translations in editorial storage. Puzzle publication needs no translation update.
 - `play` uses `picross-play-preview/v1`. Strip `ui.play.` for resume, worksheet, recovery and completion. Project both forms together for remaining uses, marked errors and star ratings. Supply the padded sheet number and dimensions separately. Insert earned names as literal values only where already visible.
 - `account` uses `picross-account-preview/v1`. Strip `ui.account.` from the scalar messages. The book substitutes names and translated status or recovery fragments only at display time. Check placeholders against the German message before substitution.
@@ -113,6 +113,108 @@ The Python equivalent is `report = export(Path("../draft-en.json"), Path("../pre
 - `titles` uses `picross-titles-preview/v1`. Strip `ui.title.` and emit each current reviewed role as `{text, sha256}`. The digest is null for a label fallback. The report separates German and target wording (`german` and `artwork`, each with requested text, stock wording, match and file status), translation review, illustration binding and final target readiness. No translation supplies a path. See [file checks](I18N_EDIT.md) and [book fallback](../game/VIEW_TITLE_ART.md).
 
 ### Bundled text
+
+[PE language management](PUZZLE_EDITOR.md#language-management) adds further
+locales through [extra-languages.json](../../game/data/extra-languages.json),
+a sorted unique array of target IDs (UTF-8, at most 16384 bytes) excluding
+the built-in locales and the British alias. Missing list means no additions.
+Use one and other. Register each target with all nine scope files in one PR.
+The builder creates the corresponding info resource per extra locale during
+export. Missing messages use German. Registration is independent of draft
+creation. A language may be partially implemented.
+
+The player uses `en-GB` for British English (default) and `en-US` for American English.
+The existing PE/PW code `en`, draft names, verified source bindings and `-en.json`
+resources remain the British edition. The game maps that edition at load time.
+[US English](../../content/i18n/en-US.json) is a separate target with independent
+reviews and `-en-US.json` projections. Rebuild with the exact target locale and
+the same two plural categories. The English editions share Help and Settings
+artwork. Use `python -m tools.i18n_audit --locale en-US` for the American edition.
+
+### Italian and Brazilian Portuguese
+
+Use *tu* in Italian and *você* in Brazilian Portuguese. Distinguish *indizi*
+and *pistas* (number clues) from *aiuti* and *ajudas* (optional assistance).
+Use *rompicapo* and *nonograma* for individual puzzles. In the integer counts
+used by the player, Italian uses one for 1, Brazilian Portuguese for 0 and 1.
+German fallback messages keep German agreement. Both editions use the shared
+motif note fallback until the corresponding translation has been reviewed.
+
+### English editorial conventions
+
+For lists of three or more items, use the Oxford comma in American English
+(“tomatoes, peppers, and potatoes”). In British English normally omit it
+(“tomatoes, peppers and potatoes”). Keep punctuation needed for clarity.
+Use metric measurements in both editions without conversions. Preserve
+diacritics in names. In US prose, put periods and commas inside closing
+quotation marks. In British motif notes, use single quotation marks and
+place punctuation outside unless it belongs to the quoted text. Use double
+quotation marks for UI labels in help. Keep controls and help consistent.
+
+### Spanish editorial conventions (es-ES)
+
+Use familiar names in Spain, including established Spanish names for landmarks
+and species. Preserve culturally specific terms and their diacritics (Fūrin,
+Torii, Jebena). Explain unfamiliar terms in the motif note when needed.
+Use sentence case for common names and respect proper names and brands.
+Use metric units, decimal commas, a space before %, Spanish punctuation
+and «comillas» in prose. Normally omit the comma before the last y in a list.
+
+Address the player as tú. Use puzle for one puzzle, nonograma for the genre,
+hoja for the puzzle sheet, página for book navigation, pistas for the number
+clues and ayudas for optional assistance. Use Ajustes and Ayuda in the game
+and Guía del juego for the separate guide. Distinguish comparing data,
+recovering a profile and synchronising progress. Say what happens to the best
+result when restarting or deleting progress.
+
+### French editorial conventions (fr-FR)
+
+Address the player as *tu* consistently. Use the infinitive for action labels.
+Use *grille* for a single puzzle, *nonogramme* for the genre, *feuille* for the
+numbered puzzle sheet, *page* for book navigation, *indices* for number clues
+and *aide* for optional assistance. Use *Meilleur résultat* for the best rating,
+*Recommencer* for a new attempt that keeps it, and *Effacer la progression*
+when erasing the attempt and rating. Distinguish restoring from a backup,
+recreating the backup, comparing protected data, restoring a profile and
+synchronising progress. Explain the actual consequence and available action
+without losing the distinctions between recovery states.
+
+Use idiomatic names established in France for species and geographical names.
+Keep culturally specific names and their diacritics (Fūrin, Torii, Jebena).
+Use sentence case for foreign common names (Bánh mì, Halo-halo, Nasi lemak,
+Sepak takraw) while preserving proper names, brands and established exceptions.
+Keep the ampersand in compact category labels. Use metric units and decimal
+commas, typographic apostrophes, French quotation marks with nonbreaking
+spaces (U+00A0), a nonbreaking space before the colon and percent sign, a
+narrow nonbreaking space (U+202F) before question and exclamation marks and
+semicolons, and an ellipsis directly after the word. The normal UI font uses
+Plex Sans as its bundled fallback for the narrow nonbreaking space.
+
+### Danish editorial conventions (da-DK)
+
+[Danish](../../content/i18n/da-DK.json) is a registered addition with `one` and
+`other` and covers all current German texts including motif notes. Write
+Rigsdansk following Retskrivningsordbogen. Address the player as du and use
+imperatives on buttons. Use opgave for one puzzle, nonogram for the genre, ark
+for the puzzle sheet, side for book pages, ledetal for the number clues and
+hjælp for optional assistance. Use felt and gitter for cells and the grid,
+sikkerhedskopi for backups and gendanne, nulstille and synkronisere for
+restoring, resetting and syncing. Use Indstillinger and Hjælp in the game and
+Vejledning for the separate guide. Use sentence case, the established Danish
+names of species and landmarks, »guillemets« in prose, metric units, decimal
+commas and a space before %. Put a comma before subordinate clauses
+(startkomma) consistently. Use lagring for saving errors and states. Until
+title artwork is delivered, the Danish titles show as text labels. Use
+`python -m tools.i18n_audit --locale da-DK --forms one other`.
+
+### Other installed languages
+
+[Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target
+with `-es-ES.json` projections and the same two plural categories `one` and
+`other`. It is incomplete: missing rows fall back to German one by one, and
+untranslated titles keep the German artwork. A private PE draft with other
+plural categories must be recreated with `one` and `other` before release. Use
+`python -m tools.i18n_audit --locale es-ES --forms one other`.
 
 For a reviewed change, transfer only the intended target rows with their source and review bindings to the public target. Preserve unrelated entries. For scopes other than `info`, regenerate affected English resources with the same projection used for offline review. For example, after a reviewed settings or browser text change run
 
@@ -127,7 +229,7 @@ Path("game/data/i18n-settings-en.json").write_bytes(data)
 
 ### Building and checking earned info
 
-Before Godot import, the [builder](../../tools/i18n_info.py) reads every registered record, including hidden puzzles, checks the registry projection and review context against the current categories, and projects the public English target. It creates `data/i18n-info-de.json` and `data/i18n-info-en.json` only in the isolated game. Never check these files in. Missing, stale, unchecked and retired translations stay in the target and are omitted from the English projection. An empty pair is valid. Invalid input structure, contradictory records or missing or different bytes in either exported PCK fail the build. Synthetic test catalogs use their own empty pair.
+Before Godot import, the [builder](../../tools/i18n_info.py) reads every registered record, including hidden puzzles, checks the registry projection and review context against the current categories, and projects every installed public target. It creates `data/i18n-info-de.json`, `data/i18n-info-en.json`, `data/i18n-info-en-US.json` and `data/i18n-info-es-ES.json` only in the isolated game. Never check these files in. Missing, stale, unchecked and retired translations stay in the target and are omitted from the target projections. An empty set is valid. Invalid input structure, contradictory records or missing or different bytes in either exported PCK fail the build. Synthetic test catalogs use their own empty projections.
 
 For a local comparison run `python -m tools.i18n_audit --pack path/to/index.pck` or supply `picross-p1.pck` from the same stock. `info.packed` reports byte counts and SHA-256 after exact comparison. A broken pack or a mismatch is an input error (exit 2). Editorial coverage and fallback remain separate from this check. Exit 1 with matching packed bytes means the editorial audit still has gaps. Builders require byte agreement regardless of coverage.
 
@@ -135,6 +237,6 @@ Run `python -m tools.i18n_audit` from the repository root for the public English
 
 [LocalText](../../game/ui/local_text.gd) maps each installed scope and exact locale to a fixed player file. Both exports include `data/*.json`. At startup, before configuring the selector, and on every language change replace all ten sets of overrides. Isolated tests can supply bytes in `catalog_sources`, `category_sources`, `language_sources`, `settings_sources`, `account_sources`, `play_sources`, `name_sources`, `title_sources`, `help_sources` and `info_sources` by locale. An explicit entry always replaces the file, even when empty or corrupt.
 
-Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. The [player release list](../../game/model/language_preference.gd) enables German and English in both builds. The [web shell](../operations/WEB_HOSTING.md#language-persistence) reads the same list for startup. Editing or projecting a target cannot change availability.
+Reject malformed UTF-8, duplicate JSON keys, invalid envelopes and mismatched formats or locales for that source alone. Ignore unknown keys. Fall back to German per invalid or missing message, including both forms when either is invalid. The player reads no PE state. The [player release list](../../game/model/language_preference.gd) enables German, both English editions, Spanish and registered additions in both builds. The [web shell](../operations/WEB_HOSTING.md#language-persistence) reads the same list for startup. Editing or projecting a target cannot change availability.
 
-Keep private draft previews outside version control. The tool neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.
+Keep private draft previews outside version control. The offline preview command neither installs resources nor releases a language. Loading, switching and refreshing visible text in the game require separate integration tests.

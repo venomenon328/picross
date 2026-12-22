@@ -27,7 +27,9 @@ function controls(value) {
   }
   for (const input of $('form').querySelectorAll('input,select,textarea')) input.disabled = value || locked;
   $('stock-auth').disabled = value || recovering;
-  $('stock-publish').disabled = value || !!pendingRead || recovering || (!stockState?.publication && (locked || !stockState?.entries.length));
+  $('stock-publish').disabled = value || !!pendingRead || recovering || !!stockState?.publication?.integrated ||
+    (!stockState?.publication && (locked || !stockState?.entries.length));
+  $('stock-integrated').disabled = value || !!pendingRead || recovering;
   $('stock-update').disabled = value || !!pendingRead || recovering || !!stockState?.publication;
   for (const button of $('stock-entries').querySelectorAll('button')) button.disabled = value || !!stockState?.publication;
 }
@@ -98,6 +100,8 @@ async function perform(fn) {
   }
 }
 function mark() {
+  $('palette-error').hidden = true;
+  invalidatePrompt();
   dirty = true; plan = null; $('preview').hidden = true;
   $('dirty').textContent = 'Ungespeicherte Änderungen'; $('dirty').classList.add('changed');
 }
@@ -110,6 +114,7 @@ function clearDetail() {
   failedPreviews.clear();
   generation++;
   current = plan = null;
+  colors = []; paletteEdited = false;
   imports = {}; importAssets = {}; revealSuffix = null;
   for (const url of blobs) URL.revokeObjectURL(url);
   blobs = []; pictureCache.clear();
@@ -182,6 +187,8 @@ async function leave(id = current?.detail.id, reload = false) {
 }
 function choose(id) {
   if (busy || pendingRead) return;
+  const unsaved = window.pendingEnglish?.() || [];
+  if (unsaved.length && id !== current?.detail.id && !confirm('Ungespeichert · '+unsaved.join(', ')+'. Im Tab behalten und wechseln?')) return;
   focusId = id;
   $('list').focus();
   renderList(false);
@@ -333,21 +340,117 @@ async function select(id) {
   $('background').value = result.detail.runtime.background.status;
   $('background-note').textContent = $('background').value === 'legacy' ? 'Bisherige Kategoriezeichnung. Eine erste ausdrückliche Standardzuordnung ist eine eigene Entscheidung.' : '';
   $('raster').value = result.raster.text; $('profile').value = 'line';
-  clearOffer(); $('ai-text').hidden = true; $('ai-note').textContent = '';
+  clearOffer(); invalidatePrompt();
   $('reveal-file').value = ''; $('background-file').value = ''; $('reveal-info').textContent = ''; $('background-info').textContent = '';
-  $('palette').replaceChildren();
-  const empty = document.createElement('span'); empty.className = 'swatch'; empty.textContent = '0 · leer'; $('palette').append(empty);
-  for (const color of result.raster.palette) {
-    const span = document.createElement('span'); span.className = 'swatch';
-    const swatch = document.createElement('i'); swatch.style.backgroundColor = '#' + color.color;
-    span.append(swatch, document.createTextNode(color.id + ' · ' + (color.name || color.color || color.hex || ''))); $('palette').append(span);
-  }
+  resetPalette();
   await showPictures('reveal', result.pictures.reveal); await showPictures('background', result.pictures.background);
   $('composition').style.backgroundImage = 'url(' + await picture(result.pictures.paper) + ')';
   compose();
   fitGrid = true;
   grid(); clean(); renderList(); message('Detail und aktuelle Quellen geprüft. Änderungen erst nach Prüfen und Übernehmen.');
 }
+// IDs in the textarea always refer to this ordered target palette.
+let colors = [], paletteEdited = false, promptVersion = 0;
+const validRGB = value => /^#[0-9a-f]{6}$/i.test(value);
+
+function invalidatePrompt() {
+  promptVersion++;
+  $('ai-text').hidden = true;
+  $('ai-text').value = $('ai-note').textContent = '';
+}
+function paletteEdit() {
+  paletteEdited = true;
+  mark();
+  clearOffer();
+  $('offer-run').hidden = true;
+  grid();
+}
+function resetPalette() {
+  colors = [...current.raster.palette].sort((a,b) => a.id - b.id).map(c => '#' + c.color.toLowerCase());
+  paletteEdited = false;
+  $('palette-error').hidden = true;
+  $('offer-run').hidden = false;
+  renderPalette();
+}
+function renderPalette() {
+  $('palette').replaceChildren();
+  $('add-color').hidden = colors.length >= 8;
+  colors.forEach((rgb, index) => {
+    const id = index + 1;
+    const row = document.createElement('div');
+    const label = document.createElement('label');
+    const picker = document.createElement('input'), hex = document.createElement('input');
+    picker.type = 'color';
+    picker.setAttribute('aria-label', 'Farbwähler ID ' + id);
+    if (validRGB(rgb)) picker.value = rgb;
+    hex.id = 'hex-' + id;
+    hex.value = rgb;
+    hex.spellcheck = false;
+    hex.placeholder = '#rrggbb';
+    hex.setAttribute('aria-label', 'Hexwert ID ' + id);
+    label.append('ID ' + id, picker);
+    picker.oninput = () => {
+      colors[index] = hex.value = picker.value;
+      paletteEdit();
+    };
+    hex.oninput = () => {
+      colors[index] = hex.value;
+      if (validRGB(hex.value)) picker.value = hex.value;
+      paletteEdit();
+    };
+    const count = document.createElement('span');
+    count.id = 'count-' + id;
+    row.append(label, hex, count);
+    if (colors.length > 1) {
+      const replacement = document.createElement('select'), remove = document.createElement('button');
+      replacement.setAttribute('aria-label', 'Ersatz für ID ' + id);
+      replacement.add(new Option('Ersatz wählen', ''));
+      replacement.add(new Option('0 · leeren', '0'));
+      colors.forEach((_, i) => {
+        if (i !== index) replacement.add(new Option('ID ' + (i+1), String(i+1)));
+      });
+      remove.type = 'button';
+      remove.textContent = 'Entfernen';
+      remove.setAttribute('aria-label', 'ID ' + id + ' entfernen');
+      remove.onclick = () => {
+        const matrix = grid();
+        if (!matrix) return $('raster').focus();
+        if (!replacement.value && matrix.some(line => line.includes(id))) {
+          message('ID ' + id + ' ist belegt. Ersatz wählen oder ausdrücklich leeren.', true);
+          return replacement.focus();
+        }
+        const target = Number(replacement.value);
+        const mapped = matrix.map(line => line.map(old => {
+          const value = old === id ? target : old;
+          return value > id ? value - 1 : value;
+        }).join(' '));
+        colors.splice(index, 1);
+        $('raster').value = mapped.join('\n');
+        renderPalette();
+        paletteEdit();
+        $('raster').focus();
+      };
+      row.append(replacement, remove);
+    }
+    $('palette').append(row);
+  });
+}
+$('add-color').onclick = () => {
+  if (colors.length >= 8) return;
+  colors.push('#000000');
+  renderPalette();
+  paletteEdit();
+  $('hex-' + colors.length).focus();
+};
+$('palette-reset').onclick = () => {
+  if (!confirm('Palette und gesamten Rastertext auf den gespeicherten Stand zurücksetzen?')) return;
+  $('raster').value = current.raster.text;
+  resetPalette();
+  clearOffer();
+  mark();
+  grid();
+};
+
 function clues(line) {
   const result = []; let prev = 0;
   for (const color of line) { if (color) { if (prev === color) result.at(-1).length++; else result.push({color, length: 1}); } prev = color; }
@@ -356,25 +459,35 @@ function clues(line) {
 function grid() {
   if (!current) return;
   try {
-    const allowed = new Set([0, ...current.raster.palette.map(row => row.id)]);
+    const bad = colors.findIndex(value => !validRGB(value));
+    if (bad >= 0) throw new Error('ID ' + (bad+1) + ' · opaken Hexwert #rrggbb eingeben.');
+    if (new TextEncoder().encode($('raster').value).length > 65536) throw new Error('Rastertext über 64 KiB.');
     const lines = $('raster').value.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
     const matrix = lines.map((line, y) => {
       const tokens = line.trim().split(/\s+/);
       if (!line.trim() || y >= 50) throw new Error(`Zeile ${y + 1}, Spalte 1: leere Zeile oder mehr als 50 Zeilen`);
       return tokens.map((token, x) => {
-        if (!/^[0-9]+$/.test(token) || !allowed.has(Number(token)) || x >= 50) throw new Error(`Zeile ${y + 1}, Spalte ${x + 1}: ungültige Palette-ID oder mehr als 50 Zellen`);
+        if (!/^[0-9]+$/.test(token) || Number(token) > colors.length || x >= 50) throw new Error(`Zeile ${y + 1}, Spalte ${x + 1}: ungültige ID „${token.slice(0, 12)}“ oder mehr als 50 Zellen`);
         return Number(token);
       });
     });
     matrix.forEach((row, y) => { if (row.length !== matrix[0].length) throw new Error(`Zeile ${y + 1}, Spalte ${Math.min(row.length, matrix[0].length) + 1}: abweichende Zeilenbreite`); });
+    const ids = matrix.flat();
+    colors.forEach((_, i) => {
+      $('count-' + (i+1)).textContent = ids.filter(value => value === i+1).length + ' Zellen';
+    });
     $('dimensions').textContent = '· ' + matrix[0].length + ' × ' + matrix.length;
     const rows = matrix.map(clues), cols = matrix[0].map((_, x) => clues(matrix.map(row => row[x])));
     $('clues').textContent = JSON.stringify({rows, columns: cols}, null, 2);
     drawGrid(matrix);
     $('grid-status').classList.remove('error');
-    $('grid-status').textContent = 'Textstruktur gültig. Deduktion und Rating erfolgen erst beim Prüfen.';
-    return true;
-  } catch (error) { $('dimensions').textContent = '· ungültig'; $('grid-status').textContent = error.message; $('grid-status').classList.add('error'); $('clues').textContent = ''; $('grid').width = 0; }
+    $('grid-status').textContent = paletteEdited
+      ? 'Entwurf · Textstruktur gültig. Farbabstände und geänderte Logik werden beim Prüfen ausgewertet.'
+      : 'Textstruktur gültig. Deduktion und Rating erfolgen erst beim Prüfen.';
+    return matrix;
+  } catch (error) {
+    colors.forEach((_, i) => { $('count-' + (i+1)).textContent = '—'; });
+    $('dimensions').textContent = '· ungültig'; $('grid-status').textContent = error.message; $('grid-status').classList.add('error'); $('clues').textContent = ''; $('grid').width = 0; }
 }
 async function upload(kind, file) {
   if (!current) throw new Error('Zuerst ein Rätsel auswählen.');
@@ -383,6 +496,7 @@ async function upload(kind, file) {
   if (!file.size || file.size > 32 * 1024 * 1024) throw new Error('Datei muss 1 Byte bis 32 MiB groß sein.');
   // A submitted upload invalidates a checked plan, even if validation fails.
   plan = null; $('preview').hidden = true;
+  invalidatePrompt();
   const result = await job('upload/' + kind + '/' + suffix, file, suffix === 'png' ? 'image/png' : 'image/svg+xml');
   // Validation replaced the old binding on the service. Only a visible
   // replacement can become the next plan input.
@@ -415,7 +529,7 @@ async function upload(kind, file) {
   info.textContent = file.name + ' · ' + result.bytes + ' Bytes · geprüft, noch nicht übernommen';
   message('Originaldatei geprüft. Vorschau vor dem Speichern kontrollieren.');
 }
-function request() {
+function request(matrix) {
   if (failedPreviews.size) throw new Error('Fehlende Bildvorschau zuerst durch erneute Dateiauswahl laden.');
   const old = current.detail.metadata;
   const metadata = {};
@@ -425,6 +539,17 @@ function request() {
   const bg = $('background').value;
   const backgroundChanged = bg !== current.detail.runtime.background.status || (bg === 'selected' && !!imports.background);
   if (backgroundChanged && bg === 'legacy') throw new Error('Für Rückkehr die ausdrückliche Standardpräferenz wählen.');
+  if (paletteEdited) {
+    if (Object.keys(metadata).length || backgroundChanged || imports.reveal || imports.background)
+      throw new Error('Palette und Raster separat von Namen, Kategorie, Sichtbarkeit und Bildern prüfen. Andere Änderungen zuerst zurücknehmen.');
+    if (matrix.length !== current.raster.height || matrix[0].length !== current.raster.width)
+      throw new Error('Für Palettenpflege die gespeicherten Maße beibehalten. Größenänderungen separat übernehmen.');
+    const unused = colors.findIndex((_, i) => !matrix.some(line => line.includes(i+1)));
+    if (unused >= 0) throw new Error('ID ' + (unused+1) + ' im Raster zuweisen oder entfernen.');
+    return {snapshot: current.snapshot, id: current.detail.id, profile: $('profile').value,
+      record_sha256: current.record_sha256, definition_sha256: current.definition_sha256,
+      colors: colors.map(value => value.toLowerCase()), matrix};
+  }
   const rasterChanged = $('raster').value !== current.raster.text;
   return {snapshot: current.snapshot, id: current.detail.id, metadata: Object.keys(metadata).length ? metadata : null,
     text: rasterChanged ? $('raster').value : null, profile: $('profile').value,
@@ -453,9 +578,87 @@ function backgroundNote() {
 function imageDelta(files, before, after) {
   return [before, after].some(path => path && files.includes('game/' + path));
 }
+function paletteComparison(result) {
+  const box = $('plan-summary'), after = result.after;
+  const note = document.createElement('p');
+  note.textContent = after.save === 'restart'
+    ? 'Deduktion und Neubewertung geprüft. Zuordnung alt → neu: ' +
+      after.assignments.map(a => a.from + ' → ' + (a.to.join(', ') || 'unbenutzt')).join(' · ')
+    : 'Spielstand, Hinweise und Bewertung bleiben erhalten.';
+  const pair = p => p.ids.join('/') + ' · D ' + p.D;
+  const panels = document.createElement('div');
+  panels.className = 'palette-comparison';
+  for (const [title, view] of [['Vorher', result.before], ['Nachher', after]]) {
+    const data = view.definition, report = view.assessment;
+    const panel = document.createElement('article'), heading = document.createElement('h3');
+    const mode = data.palette.length === 1 ? 'Mono' : 'Farbig';
+    heading.textContent = title + ' · ' + mode + ' · Revision ' + data.revision;
+    panel.append(heading);
+    const inks = new Map();
+    for (const color of data.palette) {
+      const line = document.createElement('div'), chip = document.createElement('i');
+      line.className = 'swatch';
+      const rgb = '#' + color.color;
+      inks.set(color.id, rgb);
+      chip.style.backgroundColor = rgb;
+      const used = report.used.find(item => item.id === 'c' + color.id);
+      line.append(chip, color.id + ' (' + color.symbol + ') · ' + rgb + ' · ' + (used?.cells || 0) + ' Zellen');
+      panel.append(line);
+    }
+    panel.append('0 · leer · ' + report.empty_cells + ' Zellen');
+    const paper = document.createElement('div'), canvas = document.createElement('canvas');
+    paper.className = 'palette-paper';
+    paper.tabIndex = 0;
+    paper.style.backgroundImage = $('composition').style.backgroundImage;
+    const left = Math.max(...data.rows.map(line => line.length));
+    const top = Math.max(...data.columns.map(line => line.length));
+    canvas.width = (left + data.width) * 18;
+    canvas.height = (top + data.height) * 18;
+    canvas.setAttribute('aria-label', title + ' auf Spielpapier mit Hinweisen');
+    const ctx = canvas.getContext('2d');
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#34261544';
+    data.solution.forEach((line, y) => line.forEach((id, x) => {
+      const px = (x + left)*18, py = (y + top)*18;
+      if (id) {
+        ctx.fillStyle = inks.get(id);
+        ctx.fillRect(px, py, 18, 18);
+      }
+      ctx.strokeRect(px, py, 18, 18);
+    }));
+    [data.rows, data.columns].forEach((lines, vertical) => lines.forEach((line, i) => {
+      line.forEach((clue, j) => {
+        const offset = j - line.length;
+        ctx.fillStyle = inks.get(clue.color);
+        ctx.fillText(clue.length, (left + (vertical ? i : offset))*18 + 9, (top + (vertical ? offset : i))*18 + 13);
+      });
+    }));
+    paper.append(canvas);
+    panel.append(paper);
+    for (const [label, pairs] of [['Negativ', report.negative_pairs], ['Warnung', report.warning_pairs]]) {
+      if (!pairs.length) continue;
+      const alert = document.createElement('p');
+      alert.className = 'banner';
+      alert.textContent = label + ' · ' + pairs.map(pair).join(', ') + ' · Abstand erhöhen';
+      panel.append(alert);
+    }
+    const pairs = document.createElement('details'), summary = document.createElement('summary');
+    summary.textContent = report.pairs.length + ' gemessene Farbpaare';
+    pairs.append(summary, report.pairs.map(pair).join(' · ') || 'Nur eine Farbe');
+    panel.append(pairs);
+    panels.append(panel);
+  }
+  const cells = document.createElement('details'), summary = document.createElement('summary');
+  summary.textContent = after.affected_cells.length + ' betroffene Zellen (Zeile/Spalte)';
+  cells.append(summary, after.affected_cells.map(cell => cell.join('/')).join(', '));
+  const review = document.createElement('p');
+  review.textContent = 'Sichtprüfung offen · Motiv und kleine Hinweiszahlen auf Papier prüfen. Plan ' + result.plan_hash;
+  box.append(note, panels, cells, review);
+}
 function preview(result) {
   if (!result?.plan || !Array.isArray(result.files)) throw new Error('Bestätigung der Prüfung fehlt. Bitte erneut prüfen.');
-  plan = result; $('preview').hidden = false;
+  plan = null; $('preview').hidden = true;
   $('plan-summary').replaceChildren();
   const p = document.createElement('p'); p.textContent = (result.id || 'Kategorien / Runtimeprojektion') + ' · ' + result.files.length + ' geänderte Dateien';
   $('plan-summary').append(p);
@@ -472,7 +675,9 @@ function preview(result) {
     if (before?.visible !== after?.visible) row('Im Spielkatalog', shown(before?.visible), shown(after?.visible));
   };
   const background = value => ({legacy: 'Standard (ohne eigene Zuordnung)', standard: 'Standard der Kategorie', selected: 'Eigenes Bild', none: 'Kein Hintergrund'}[value]);
-  if (result.kind === 'metadata') {
+  if (result.kind === 'palette' || result.kind === 'palette-raster') {
+    paletteComparison(result);
+  } else if (result.kind === 'metadata') {
     for (const change of result.after) {
       if (change.kind === 'category') row('Kategorie ' + change.id, change.before?.name, change.after?.name);
       else { row('Rätsel ' + change.id, change.before?.name, change.after?.name); metadata(change.before, change.after); }
@@ -497,9 +702,10 @@ function preview(result) {
       $('plan-summary').append(text);
     }
   }
-  $('plan-summary').append(table);
+  if (table.children.length > 1) $('plan-summary').append(table);
   $('plan-files').textContent = result.files.join('\n') || 'No-op: keine Dateiänderung.';
   $('revision-warning').hidden = !result.logic_changed;
+  plan = result; $('preview').hidden = false;
   focusAfter = $('preview');
   $('preview').scrollIntoView({block: 'start'});
   message(result.files.length ? 'Plan geprüft · zehn Minuten gültig. Erst „Lokal übernehmen“ speichert.' : 'Plan geprüft · keine Änderungen.');
@@ -508,13 +714,13 @@ const filterList = () => { $('list').scrollTop=0; renderList(); };
 $('search').oninput = filterList; $('filter').onchange = filterList; $('visibility').onchange = filterList; $('sort').onchange = filterList;
 $('form').addEventListener('input', event => {
   const field = event.target;
-  if (field.type === 'file') return;
+  if (field.type === 'file' || field.closest('#palette')) return;
   if (field.id === 'zoom') { fitGrid = false; grid(); return; }
   mark();
   if (field.id === 'raster') { grid(); markOffer(); }
 });
 $('form').addEventListener('change', event => {
-  if (event.target.type === 'file' || event.target.id === 'zoom') return;
+  if (event.target.closest('#palette') || event.target.type === 'file' || event.target.id === 'zoom') return;
   mark();
   if (['category','background'].includes(event.target.id)) perform(backgroundPreview);
 });
@@ -522,14 +728,29 @@ $('form').onsubmit = event => {
   event.preventDefault();
   return perform(async () => {
     if (!$('name').value.trim()) return fieldError($('name'), 'Bitte einen Namen eingeben.');
-    if (!grid()) {
+    const matrix = grid();
+    if (!matrix) {
       $('raster-tools').open = true;
-      focusAfter = $('raster');
+      const bad = colors.findIndex(value => !validRGB(value));
+      focusAfter = bad < 0 ? $('raster') : $('hex-' + (bad+1));
       $('grid-status').scrollIntoView({block:'center'});
       return;
     }
     plan = null; $('preview').hidden = true;
-    preview(await job('plan', request()));
+    invalidatePrompt();
+    $('palette-error').hidden = true;
+    try {
+      preview(await job('plan', request(matrix)));
+    } catch (error) {
+      if (!paletteEdited) throw error;
+      $('raster-tools').open = true;
+      const reason = /Stale palette source|catalog changed|Selected projection differs/i.test(error.message)
+        ? 'Ausgangsstand geändert. Entwurf vor dem Neuladen sichern.' : error.message;
+      $('palette-error').hidden = false;
+      $('palette-error').textContent = current.detail.id + ' · Prüfung fehlgeschlagen. ' + reason;
+      focusAfter = $('palette-error');
+      message('Palettenentwurf erhalten. Eingaben und Ausgangsstand prüfen.', true);
+    }
   });
 };
 for (const kind of ['reveal', 'background']) {
@@ -566,9 +787,14 @@ $('apply').onclick = () => perform(async () => {
   if (!plan) throw new Error('Plan fehlt.');
   const prepared = plan, id = current?.detail.id;
   plan = null; $('preview').hidden = true;
+  invalidatePrompt();
   let result;
   try {
     result = await job('apply', {plan: prepared.plan, id: prepared.id});
+    if (result?.status === 'conflict' && result.id === prepared.id) {
+      message('Konflikt · Ausgangsdaten geändert. Entwurf erhalten. Vor dem Neuladen Eingaben sichern.', true);
+      return;
+    }
     const expected = prepared.files.length ? 'updated' : 'noop';
     if (result?.status !== expected || !result.catalog?.snapshot ||
         JSON.stringify(result.files) !== JSON.stringify(prepared.files)) throw new Error('Quittung fehlt oder weicht ab.');
@@ -602,7 +828,7 @@ async function recover() {
 }
 $('recover').onclick = () => perform(recover);
 $('stop').onclick = async () => {
-  if (!confirm((dirty || plan || translationDirty || noteDirty ? 'Ungespeicherte Änderungen gehen verloren. ' : '') + 'Editor geordnet beenden? Bereits laufende Fachoperationen werden abgeschlossen.')) return;
+  if (!confirm((dirty || plan || translationDirty || noteDirty ? 'Ungespeicherte Änderungen gehen verloren. '+(window.pendingEnglish?.() || []).join(', ')+' ' : '') + 'Editor geordnet beenden? Bereits laufende Fachoperationen werden abgeschlossen.')) return;
   try { await api('stop', {confirmed: true}); message('Editor beendet neue Arbeit und wartet auf laufende Fachoperationen.'); } catch (error) { message(error.message, true); }
 };
 $('categories').onclick = () => perform(async () => {
@@ -674,10 +900,10 @@ function drawGrid(matrix) {
     $('zoom').value = Math.max(1, Math.min(64, size));
     view.scrollTop = view.scrollLeft = 0;
   }
-  const canvas=$('grid'), cell=Number($('zoom').value), colors=new Map(current.raster.palette.map(c=>[c.id,'#'+c.color]));
+  const canvas=$('grid'), cell=Number($('zoom').value), inks=new Map(colors.map((rgb,i)=>[i+1,rgb]));
   canvas.width=matrix[0].length*cell+1; canvas.height=matrix.length*cell+1;
   const ctx=canvas.getContext('2d');
-  matrix.forEach((row,y)=>row.forEach((value,x)=>{ ctx.fillStyle=colors.get(value)||'#faf6ec'; ctx.fillRect(x*cell,y*cell,cell,cell); }));
+  matrix.forEach((row,y)=>row.forEach((value,x)=>{ ctx.fillStyle=inks.get(value)||'#faf6ec'; ctx.fillRect(x*cell,y*cell,cell,cell); }));
   for(let x=0;x<=matrix[0].length;x++) {ctx.strokeStyle=x%5===0?'#4d514b':'#9c9b91';ctx.beginPath();ctx.moveTo(x*cell+.5,0);ctx.lineTo(x*cell+.5,canvas.height);ctx.stroke();}
   for(let y=0;y<=matrix.length;y++) {ctx.strokeStyle=y%5===0?'#4d514b':'#9c9b91';ctx.beginPath();ctx.moveTo(0,y*cell+.5);ctx.lineTo(canvas.width,y*cell+.5);ctx.stroke();}
 }
@@ -705,6 +931,7 @@ function publicationStatus(op) {
     ci:'Phase CI · Merge-Ausgang ungeklärt. Zuerst PR und Merge-Status lesen, bei offenem PR die Checks prüfen.',
     merged:'Merge bestätigt. Integrierte Dateien prüfen und den lokalen Abschluss fortsetzen.'
   };
+  if (op.integrated) return ['PR #' + op.pr, op.branch, 'Lokaler Abschluss bestätigt, noch nicht beendet. „Lokalen Abschluss fortsetzen“ wählen.'].join(' · ');
   const pr = Number.isSafeInteger(op.pr) && op.pr > 0 ? 'PR #' + op.pr : 'Keine bestätigte PR-Nummer';
   return [pr, op.branch, phase[op.step] || 'Phase unklar. Vorgang prüfen.'].filter(Boolean).join(' · ');
 }
@@ -722,6 +949,9 @@ function renderStock(stock) {
     ? 'Angehalten · ' + stock.applied + ' von ' + count + ' angewendet'
     : count ? count + (count === 1 ? ' unveröffentlichte Änderung' : ' unveröffentlichte Änderungen') : 'PE-Bestand';
   $('stock-publish').textContent = stock.publication ? 'Veröffentlichung fortsetzen' : 'Änderungen veröffentlichen';
+  // PE-LOKALABSCHLUSS-A: only a journal in phase CI with a confirmed PR can be checked against main.
+  $('stock-integrated').hidden = !(stock.publication?.step === 'ci' && stock.publication.pr);
+  $('stock-integrated').textContent = stock.publication?.integrated ? 'Lokalen Abschluss fortsetzen' : 'Übernahme auf main prüfen';
   if (blocked) $('stock-details').open = true;
   $('stock-summary').textContent = count ? 'Änderungen anzeigen' : 'Keine unveröffentlichten Änderungen';
   const list = $('stock-entries'); list.replaceChildren();
@@ -761,9 +991,12 @@ function renderStock(stock) {
     focusAfter = $('stock-publish');
   }
   else if (stock.last) {
-    $('stock-last').replaceChildren(document.createTextNode('Zuletzt veröffentlicht: '));
+    const other = stock.last.integrated;
+    $('stock-last').replaceChildren(document.createTextNode(other ? 'Anderweitig integriert: ' : 'Zuletzt veröffentlicht: '));
     const link = document.createElement('a'); link.href = 'https://github.com/venomenon328/picross/pull/' + stock.last.pr; link.target = '_blank'; link.rel = 'noopener';
-    link.textContent = 'PR #' + stock.last.pr; $('stock-last').append(link, document.createTextNode(' · ' + (stock.last.finished || '').replace('T', ' ').slice(0, 16) + ' UTC'));
+    link.textContent = 'PR #' + stock.last.pr;
+    $('stock-last').append(link, document.createTextNode((other ? ' ohne Merge geschlossen · geprüft auf main ' + other.main.slice(0, 7) : '') +
+      ' · ' + (stock.last.finished || '').replace('T', ' ').slice(0, 16) + ' UTC'));
   } else $('stock-last').textContent = '';
 }
 async function stockTask(route, body, done) {
@@ -782,6 +1015,34 @@ async function stockTask(route, body, done) {
     throw new Error('Veröffentlichung nicht bestätigt. Stand neu einlesen.');
   if (!stockBlocked()) message(done);
 }
+$('stock-integrated').onclick = () => perform(async () => {
+  if (!stockState?.publication) return;
+  const {preview} = await job('stock/integrated/check', {auth: $('stock-auth').value});
+  await load();
+  const dialog = $('integrated-dialog');
+  $('integrated-source').textContent = (preview.resume ? 'Bestätigter Abschluss wird fortgesetzt. ' : '') +
+    'Ursprungs-PR #' + preview.pr + ' (' + preview.branch + ', ohne Merge geschlossen) · geprüfter main-Stand ' + preview.main;
+  $('integrated-list').replaceChildren(...preview.entries.map(entry => {
+    const li = document.createElement('li');
+    li.textContent = [entry.id, entry.summary, entry.integrated ? 'auf main nachgewiesen' : 'nicht nachgewiesen',
+      entry.imports && 'inkl. Importkopie', ...entry.reasons].filter(Boolean).join(' · ');
+    li.classList.toggle('conflict', !entry.integrated);
+    return li;
+  }));
+  $('integrated-warning').hidden = preview.complete;
+  $('integrated-imports').hidden = !preview.complete || !preview.imports;
+  $('integrated-effect').hidden = $('integrated-confirm').hidden = !preview.complete;
+  dialog.onclose = () => { if (!busy) $('stock-integrated').focus(); };
+  $('integrated-cancel').onclick = () => dialog.close();
+  $('integrated-confirm').onclick = () => perform(async () => {
+    dialog.close();
+    await stockTask('stock/integrated/complete', {auth: $('stock-auth').value, selection: preview.selection},
+      'Veröffentlichung lokal abgeschlossen. Anderweitig integriert, Bestand auf main ' + preview.main.slice(0, 7) + '.');
+  });
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  focusAfter = $('integrated-cancel');
+});
 $('stock-update').onclick = () => perform(() => stockTask('stock/update', {}, 'Bestand auf dem aktuellen main-Stand. Unveröffentlichte Änderungen wurden erneut angewendet.'));
 $('stock-publish').onclick = () => perform(async () => {
   const count = stockState?.entries.length || 0, op = stockState?.publication;
@@ -789,7 +1050,9 @@ $('stock-publish').onclick = () => perform(async () => {
   const question = op
     ? publicationStatus(op) + '\n\nNur diese Veröffentlichung fortsetzen?' +
       (op.step === 'merged' ? '' : ' Ist sie noch offen, kann der PE nach erfolgreichen Prüfungen in main mergen.')
-    : count + (count === 1 ? ' Änderung' : ' Änderungen') + ' veröffentlichen? Der PE legt einen PR an, wartet auf die CI und mergt danach in main. Das kann einige Minuten dauern.';
+    : count + (count === 1 ? ' Änderung' : ' Änderungen') +
+      ' veröffentlichen? Der PE legt einen PR an, wartet auf die CI und mergt danach in main. Das kann einige Minuten dauern.\n\n' +
+      stockState.entries.map(entry => entry.summary).join('\n');
   if (!confirm(question)) return;
   await stockTask('stock/publish', {auth: $('stock-auth').value}, 'Veröffentlicht und gemergt. Die Änderungen sind auf main.');
 });
@@ -806,7 +1069,7 @@ function markOffer() {
     card.classList.toggle('active', active);
     card.setAttribute('aria-pressed', String(active));
   });
-  $('offer-reset').hidden = !current || text === current.raster.text;
+  $('offer-reset').hidden = paletteEdited || !current || text === current.raster.text;
 }
 function thumbnail(text) {
   const matrix = text.split('\n').map(line => line.split(' ').map(Number));
@@ -852,23 +1115,27 @@ $('codex-work-root-save').onclick = async () => {
   } catch(error) { message(error.message, true); }
   finally { field.disabled = false; button.disabled = busy; }
 };
+$('ai-target').onchange = $('ai-wish').oninput = invalidatePrompt;
 $('ai-build').onclick = async () => {
-  const selected = generation;
+  invalidatePrompt();
+  const selected = generation, version = promptVersion;
   try {
+    if (paletteEdited && !plan) throw new Error('Palettenentwurf zuerst prüfen.');
     if (!current) throw new Error('Zuerst ein Rätsel auswählen.');
     const row = current.detail.runtime, background = row.background.status === 'selected' ? row.background.asset.file : null;
     const puzzle = {name: current.detail.metadata.name, category: listing.categories.find(c => c.id === current.detail.metadata.category_id)?.name || current.detail.metadata.category_id,
-      reveal: row.reveal, background, palette: current.raster.palette.map(c => ({id: c.id, color: c.color})), raster: $('raster').value};
-    const result = await api('prompt', {id: current.detail.id, snapshot: current.snapshot, target: $('ai-target').value, wish: $('ai-wish').value, puzzle});
-    if (selected !== generation) return;
+      reveal: row.reveal, background, palette: colors.map((rgb, i) => ({id: i+1, color: rgb.slice(1).toLowerCase()})), raster: $('raster').value};
+    const result = await api('prompt', {id: current.detail.id, snapshot: current.snapshot, target: $('ai-target').value, wish: $('ai-wish').value, puzzle,
+      ...(paletteEdited ? {plan: plan.plan} : {})});
+    if (selected !== generation || version !== promptVersion) return;
     $('ai-text').value = result.text; $('ai-text').hidden = false;
     let copied = true;
     try { await navigator.clipboard.writeText(result.text); } catch { copied = false; }
-    if (selected !== generation) return;
+    if (selected !== generation || version !== promptVersion) return;
     if (!copied) $('ai-text').select();
     $('ai-note').textContent = (copied ? 'Prompt kopiert. ' : 'Prompt markiert; mit Strg+C kopieren. ') +
       (result.local ? 'Achtung: Dieses Rätsel hat unveröffentlichte Änderungen; die Dateilinks zeigen den Stand auf main.' : '');
     message(copied ? 'Prompt in die Zwischenablage kopiert.' : 'Prompt erstellt.');
-  } catch (error) { if (selected === generation) message(error.message, true); }
+  } catch (error) { if (selected === generation && version === promptVersion) message(error.message, true); }
 };
 

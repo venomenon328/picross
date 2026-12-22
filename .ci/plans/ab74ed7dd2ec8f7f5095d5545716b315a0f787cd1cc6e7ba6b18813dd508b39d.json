@@ -1,0 +1,34 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-EREIGNIS-A",
+  "modules": [
+    "native.core",
+    "native.catalog.information"
+  ],
+  "purpose": "Verify the mapping of page events and player actions onto the bound attempt clock with an injected clock in native.core, and the real book flow with an isolated v6 guest bound via rebind_profile in native.catalog.information: opening and viewing, ruler, zoom, long thinking, player help, settings, focus, sheet switch, resumption after the transition, solved reopening, undo, unchanged v5 bytes, return and quit. Regular Windows x64 build.",
+  "omitted": "Unchanged rendering, export, adapters, completion images, server, transport and browser. A build proves no Windows start, an injected focus or minimize is no real operating system event, and the web mapping is not exercised in a browser.",
+  "test_changes": [
+    {
+      "path": "game/tests/time_event_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Small permanent regressions of the event mapping with an injected clock and of the real book flow with an isolated v6 guest."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the mapping regressions in native.core."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the book flow cases in the existing information process."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

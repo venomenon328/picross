@@ -48,8 +48,9 @@ READS = ('inspect', 'inspect-product')
 REPOSITORIES = {'venomenon328/picross': 1381196633, 'venomenon328/picross-remote-test': 1470169013}
 ASSETS = {'reveal', 'motif', 'background'}
 # sweep-sheet (#1105): one contact sheet of the motif and every raster of the candidate's sweep prefix.
-RASTERS = {'definition', 'preview', 'proof', 'difficulty', 'cells-clues', 'sweep-sheet', 'crop-before', 'crop-preview',
-           'crop-protection'}
+# screening-sheet (PW-RASTER-B): the selected reveal and every open raster for the AI screening.
+RASTERS = {'definition', 'preview', 'proof', 'difficulty', 'cells-clues', 'sweep-sheet', 'screening-sheet', 'crop-before',
+           'crop-preview', 'crop-protection'}
 # motif-raster (#1105, step 2): the motif rasterized at the corridor target and minimum, before approval.
 PREVIEWS = {'motif-raster'}
 PRODUCT = {'product-definition', 'product-reveal', 'product-background'}
@@ -108,12 +109,19 @@ def result_selection(req):
                     for i in items) and any(i['role'] in RASTERS for i in items),
                 'Delivery must name planned sweep rasters')
         return {i['candidate'] for i in items if i['role'] in RASTERS}
+    if 'direct' in data:
+        planned = {d['id'] for d in data['direct']['drafts']}
+        require(all(i['role'] in ('reveal', 'motif') or i['role'] in RASTERS and i['candidate'] in planned
+                    for i in items) and any(i['role'] in RASTERS for i in items),
+                'Delivery must name planned direct drafts')
+        return {i['candidate'] for i in items if i['role'] in RASTERS}
     if 'design' in data:
         target = data['design']['variants'][0]['id']
     else:
         require(len(data) == 1, 'Expected one result-producing operation')
         kind, = data
-        require(kind in ('fixed', 'profile_check', 'repair'), 'This raster operation does not publish a deliverable result')
+        require(kind in ('fixed', 'profile_check', 'repair') or kind == 'palette' and data[kind]['plan_sha256'],
+                'This raster operation does not publish a deliverable result')
         plan = data[kind]
         source = plan['source']['candidate']
         target = source if kind == 'profile_check' else plan['output']
@@ -129,7 +137,7 @@ def result_available(req, before, after):
         offered = {a['id']: a['prepared'] for a in after['assets'] if a['role'] == 'background'}
         original = {a['id']: a['prepared'] for a in before['assets'] if a['role'] == 'background'}
         return all(offered.get(i) for i in targets) and any(offered[i] != original.get(i) for i in targets)
-    if 'sweep' in req['input']:
+    if {'sweep', 'direct'}.intersection(req['input']):
         old = {r['id'] for r in before['rasters']}
         return any(r['id'] in targets and r['id'] not in old for r in after['rasters'])
     target, = targets
@@ -189,8 +197,10 @@ def resolve_sources(req, record):
             require(ref['file'] == 'game/' + path, 'Different product file')
         elif role in RASTERS:
             raster = next((r for r in record['rasters'] if r['id'] == candidate), None)
-            if raster is None and req.get('format') == WIRE_V2 and 'sweep' in (req.get('input') or {}):
-                missing.append({**item, 'reason': 'The sweep produced fewer candidates'})
+            produced = {'sweep', 'direct'}.intersection(req.get('input') or {})
+            if raster is None and req.get('format') == WIRE_V2 and produced:
+                missing.append({**item, 'reason': 'The sweep produced fewer candidates' if 'sweep' in produced
+                                else 'This direct draft produced no certified raster'})
                 continue
             require(raster is not None and record['selected']['raster'] in (None, candidate), 'Different raster')
             if role.startswith('crop-'):
@@ -204,6 +214,14 @@ def resolve_sources(req, record):
                 ref, derive = motif['file'], 'sweep-sheet'
                 members = [{'candidate': r['id'], 'label': r['label'], 'definition': r['definition']}
                            for r in record['rasters'] if r['id'].rsplit('-', 1)[0] == prefix]
+            elif role == 'screening-sheet':
+                reveal = next((a for a in record['assets'] if a['role'] == 'reveal'
+                               and a['id'] == record['selected']['reveal']), None)
+                require(reveal is not None and record['selected']['raster'] is None and 'correction_basis' not in raster,
+                        'A screening sheet needs the selected reveal and an open current raster choice')
+                ref, derive = reveal['file'], 'screening-sheet'
+                members = [{'candidate': r['id'], 'label': r['label'], 'definition': r['definition']}
+                           for r in record['rasters'] if 'correction_basis' not in r]
             else:
                 ref = raster[role]
         else:

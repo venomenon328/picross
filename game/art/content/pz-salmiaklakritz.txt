@@ -1,0 +1,4 @@
+author: OpenAI ImageGen / Codex (KI-generierte Neuanfertigung)
+changes: Unveränderte finale PNG-Ausgabe der generativen Illustration.
+source: Native Bildgenerierung im aktuellen Salmiaklakritz-Auftrag
+usage_basis: Eigene Auftragsgenerierung für Picross; generierte Ausgabe zur Nutzung im beauftragten Projekt. Keine fremden Vorlagen verwendet.

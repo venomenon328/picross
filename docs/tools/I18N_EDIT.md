@@ -6,7 +6,7 @@
 
 The [PE translation workspace](PUZZLE_EDITOR.md#translation-workspace) uses one table filtered by area and review needs for both direct editing and external AI exchange. Preview differences, accept, correct or reject individual suggestions, protect reviewed manual work and reopen saved drafts without programming or editing JSON. The API below supports that workflow. Opening the workspace extracts the player texts directly from the bound checkout. Drafts are local to PE state, separate from puzzle selection, maintenance and publication.
 
-For English without a private draft, the PE opens the [public target](../../content/i18n/en.json) for the installed areas. The first save creates a private copy. Reopening an older draft preserves its own rows and shows missing keys without merging public additions. Use a fresh PE state to compare the baseline. Publication and [resource generation](I18N_MODEL.md#bundled-text) are separate from editing. The info preview remains outside the game.
+Without a private draft, the PE opens the public [British](../../content/i18n/en.json) or [American](../../content/i18n/en-US.json) English or the [Spanish](../../content/i18n/es-ES.json) target for the installed areas. [French](../../content/i18n/fr-FR.json) starts empty. Use [language management](PUZZLE_EDITOR.md#language-management) for a separate implementation PR. The first save creates a private copy. Reopening an older draft preserves its own rows and shows missing keys without merging public additions. Compare public and private versions in the preview. Publication and [resource generation](I18N_MODEL.md#bundled-text) are separate from editing. The info preview remains outside the game.
 
 <a id="partial-german-export"></a>
 
@@ -57,8 +57,11 @@ Use the same job with fresh source bytes for [preview and decisions](#decisions)
 Build `Stock(german, target, locale, forms)` from independent policy and UTF-8 document bytes. For a new language encode an empty target list. Document reads validate both through the model. Rebuild Stock from fresh bytes for preview and again for output.
 
 - `inventory()` returns a key map and sorted retired target keys. Each value holds `de` (full source including location), `target` (full saved row or null) and `status` (all model flags including missing_source and image).
-- `groups(size=10)` returns local jobs in lexical key order, 1–100 rows each. Except for the two motif selectors above, optional `area` matches a dotted prefix such as ui.demo followed by a dot. `key` matches exactly. Optional booleans `missing`, `stale`, `unchecked` intersect independently. Missing German and retired keys never qualify. Set `include_reviewed=True` to include current reviewed text even when a title image is missing.
+- `groups(size=10)` returns local jobs in lexical key order, 1–150 rows each. Except for the two motif selectors above, optional `area` matches a dotted prefix such as ui.demo followed by a dot. `key` matches exactly. Optional booleans `missing`, `stale`, `unchecked` intersect independently. Missing German and retired keys never qualify. Set `include_reviewed=True` to include current reviewed text even when a title image is missing.
 - Each job freezes the selected rows, policy and a fresh random UUID4 in 32 lowercase hex digits. Trust only locally created jobs. Never send snapshots or accept replacements from a translator.
+- In PE, combine search in key, German and target with area and review filters. Menu and navigation covers navigation segments and `ui.options.back` when present. Marking or clearing applies to the whole filtered result. Show marked matches, hidden marks and the total. Before switching languages or refreshing, identify pending marks and require explicit clearance. Keep old input for comparison in the tab only. Reuse requires a fresh selection, preview and decision.
+- For a batch, inspect the entire selection, including hidden rows, exclusions, prior text and protection before confirmation. `exact_groups` uses only the validated inventory, excludes unavailable and retired sources, requires explicit inclusion of reviewed work and rejects duplicates. Use stable key order, one whole row per key including all plural forms, and check the disjoint union before copying.
+- The PE suggests 15 for notes, 30 for help, 50 for mixed UI and 100 for short names and categories. Pack up to 150 rows, measuring actual prompt and template bytes and a POST with German-length example translations for each target form. A larger actual answer may need smaller replacement groups. Reject an indivisible excess by key. The [PE protocol](PUZZLE_EDITOR.md#exact-selection-and-joint-review) limits active jobs and buffers and binds each group to all source versions and prior targets, including absence.
 
 ## Exchange
 
@@ -87,7 +90,27 @@ Both exports and the reply use UTF-8 JSON bytes without BOM, at most 16 MiB each
 
 4. Call `job.apply(fresh_stock, raw, decisions, origin=..., edits=...)` with the same origin and edits. It rebuilds the preview for the entire job, checks decisions, preserves unrelated and retired rows, evaluates the full result and returns new validated target bytes. Stage in a new file. The caller owns concurrent file access after reading.
 
+In PE, paste originals in any order, separated by a line containing only `---`. A malformed reply leaves other valid previews intact. Recheck corrections against the original. Discard decisions for changed results. Bulk acceptance skips protected work. Decide every row explicitly. The prospective text review never grants artwork approval. After a conflict compare the retained corrections against a freshly opened inventory. After an uncertain response reopen before taking any new action. Restart discards live jobs.
+
 Invalid documents, duplicate fields, unexpected IDs, policy or version mismatches, malformed forms, invalid decisions and size violations raise ValueError with a field, key or parser location. Any selected source version or saved row change, including creation or review, invalidates the batch. Start a fresh selection on conflict. No partial result or input mutation.
+
+## Paired motif exchange
+
+Both tools request just the selected available German name or information for the bound ID. Use the same context, hints, job/template validation and decision rules above. Do not copy previous targets, marked neighbors, private evidence or paths. Inspect free prose before copying. Correct a suggestion manually or reject it. Neither reply nor import grants review.
+
+The separate PW → PE file is UTF-8 JSON, at most 192 KiB. Reject duplicate or unknown members, invalid types, a second ID, missing sources and invalid model strings. The closed envelope has exactly these fields.
+
+| Field | Value |
+| --- | --- |
+| `format` | `pw-english/v1` |
+| `transfer` | Canonical lowercase random UUID v4 |
+| `id` | One production ID valid in the language model |
+| `fields` | One or both exact keys `puzzle.<id>.name`, `puzzle.<id>.info` |
+| `digest` | Lowercase SHA-256 of UTF-8 JSON of the other members, recursively sorted keys, compact separators, non-ASCII characters unescaped |
+
+Each field has exactly `de,version,text,origin,base`. German and proposed English are nonblank literal strings up to 16,384 Unicode characters, names one line up to 128 characters. Use the [model](I18N_MODEL.md) version for the corresponding extracted source including the motif title hint. Origin is `ai` or `manual`. Basis is the complete previous EN target row for that key, null for proven absence or the string `unknown` when unavailable. PW emits unknown without verified target knowledge. No auxiliary metadata, paths, credentials or internal evidence. The checksum detects damage and binds the receipt. It cannot authenticate an author or prove a review.
+
+[PE intake](PUZZLE_EDITOR.md#private-intake-and-release-selection) shows former and current sources, public and private targets and incoming text. Clarify an unknown or changed basis explicitly. Keep or accept each field separately, confirm protected handwork and unchanged stale rebinding individually. Cancellation before apply has no write. Changed text starts unchecked. Reopen the exact file after interruption and keep the [PW original](PRODUCTION_WORKSPACE.md#private-state-and-identity) until receipt or explicit cancellation.
 
 ## Executable example
 

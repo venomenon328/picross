@@ -1,0 +1,121 @@
+{
+  "format": "picross-view-title-art-v1",
+  "locale": "pt-BR",
+  "style": "BTI-B-V2-rev1",
+  "created": "2026-12-21",
+  "tool": "Built-in OpenAI image_gen.imagegen",
+  "model": null,
+  "version": null,
+  "seed": null,
+  "parameters": {
+    "transparent_background": true
+  },
+  "processing": "Separate generations. Original RGBA PNGs copied byte for byte. No retouching or conversion. Lossless mipmapped Godot import.",
+  "approval": null,
+  "rights": "Commissioned generated outputs for picross (Italian and Brazilian Portuguese localization). Style references are the project's three German originals. No external lettering or font. No separate third-party licence supplied. No claim of exclusivity or broader grant. German approvals apply only to the German files.",
+  "reference_commit": "13b0f73730bf29ffa689000fe33061c1efb23515",
+  "assets": [
+    {
+      "role": "catalog",
+      "title": "Catálogo de nonogramas",
+      "file": "catalog-pt-BR.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1275141,
+      "sha256": "bb3625ea744b129d861c5401e303b67599c70408c9ab0cb6d4f54707c45eb7b9",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        0,
+        9,
+        2172,
+        704
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        10,
+        142,
+        2162,
+        609
+      ],
+      "prompt": "Localize this exact Picross graphite title. Replace all text with exactly “Catálogo de nonogramas” in a single line, case and accents exactly as shown. Extra-wide landscape 3:1. Fill almost the entire width, leave a small transparent margin on every side. Distinct spaces between words. Let a lowercase g have a graceful leftward tail. Match the supplied original closely: broad chunky right-leaning hand drawn letters, lively uneven baseline, dark neutral graphite outlines retraced by hand, visibly coarse diagonal graphite pencil hatching with gaps inside the strokes. Only this lettering on true transparent background, transparent counters. No shadows, paper, noise outside letters, stray marks or decorations. ",
+      "original": "exec-59dd6f90-b900-4ec6-9a53-c402299cc3fc.png",
+      "references_in_order": [
+        {
+          "file": "catalog.png",
+          "sha256": "0931abd9e2b67211b6895575f7ab157d10547348d62d2e99c4ba067ee4772cc4"
+        }
+      ]
+    },
+    {
+      "role": "settings",
+      "title": "Configurações",
+      "file": "settings-pt-BR.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1901277,
+      "sha256": "49d805c4c37103d3f5bab5717358b0e65e157e5b3aff83e3628e7c8a8dcff61f",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        0,
+        0,
+        2172,
+        724
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        10,
+        41,
+        2163,
+        689
+      ],
+      "prompt": "Localize this exact Picross graphite title. Replace all text with exactly “Configurações” in a single line, case and accents exactly as shown. Extra-wide landscape 3:1. Fill almost the entire width, leave a small transparent margin on every side. Keep both the cedilla under ç and tilde above õ distinct, extend the lower g leftward like the original. Match the supplied original closely: broad chunky right-leaning hand drawn letters, lively uneven baseline, dark neutral graphite outlines retraced by hand, visibly coarse diagonal graphite pencil hatching with gaps inside the strokes. Only this lettering on true transparent background, transparent counters. No shadows, paper, noise outside letters, stray marks or decorations. ",
+      "original": "exec-c31e7747-67a3-49d3-93eb-51d7429b29e2.png",
+      "references_in_order": [
+        {
+          "file": "settings.png",
+          "sha256": "d4c84fbe95279c51e1a07df9511e3482b3d65591942d1849655c2ef8dc452c75"
+        }
+      ]
+    },
+    {
+      "role": "help",
+      "title": "Ajuda",
+      "file": "help-pt-BR.png",
+      "width": 1911,
+      "height": 823,
+      "bytes": 2379875,
+      "sha256": "2434ac2a9d0e3c99c7193c5fc212d91c725f3331f694d074099d8b2eb60967c9",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "alpha_bounds": [
+        29,
+        16,
+        1896,
+        823
+      ],
+      "optical_alpha_min": 16,
+      "optical_bounds": [
+        37,
+        23,
+        1891,
+        806
+      ],
+      "prompt": "Localize this exact Picross graphite title. Replace all text with exactly “Ajuda” in a single line, case and accents exactly as shown. Short word, natural proportions. Extend the j descender in a tapered leftward sweep below the A. Match the supplied original closely: broad chunky right-leaning hand drawn letters, lively uneven baseline, dark neutral graphite outlines retraced by hand, visibly coarse diagonal graphite pencil hatching with gaps inside the strokes. Only this lettering on true transparent background, transparent counters. No shadows, paper, noise outside letters, stray marks or decorations. ",
+      "original": "exec-b920ffd0-81c3-4a9f-9966-afd6fe5cad4d.png",
+      "references_in_order": [
+        {
+          "file": "help.png",
+          "sha256": "5ae830d1fe70007c67ed04570c034b446a3007c8ec78676cc335875bf3f8e87a"
+        }
+      ]
+    }
+  ]
+}

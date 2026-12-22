@@ -4,7 +4,7 @@
   "kb_icon_source": "tools/book_icons_kb.json; KB-168-NOTICE.txt",
   "hz_icon_source": {
     "file": "tools/book_icons_hz.json",
-    "sha256": "ab9817993cd2a516750715980db25b75bde97529ea4a3fcedb4a032982ea7cda",
+    "sha256": "ef37abcb931090072ebc07c7927b739ac936893835fdf6f678cfb48c61b1e941",
     "generator": "tools/z2_resources.py",
     "notice": "HZ-B-284-NOTICE.txt"
   },
@@ -19,7 +19,7 @@
     },
     {
       "file": "HZ-B-284-NOTICE.txt",
-      "sha256": "e87b25513139879d7498a9c3b82405b872076269191998cd995593cc4d721f4c"
+      "sha256": "5c9ca09b23304d49b39e86be13ce5d2f04c5b380748f158036b8783c0ca73966"
     },
     {
       "file": "KB-168-NOTICE.txt",
@@ -90,12 +90,40 @@
       "sha256": "1adb0f8deeec7913d541f8b5bd2de3e5494a39c1abf32e293a325445528df8c6"
     },
     {
+      "file": "flag-br.svg",
+      "sha256": "9b26df7b3ab07c30239f76af346269d6d802c43b5026b749eb200a8a14d698de"
+    },
+    {
       "file": "flag-de.svg",
       "sha256": "66bcceafdedf877992f1ff54c68e162d5ea7b80298f9ae298eb9377268259824"
     },
     {
+      "file": "flag-dk.svg",
+      "sha256": "3a5201cfc2af03cb00e2e7fe72201fa7bdcbc27a3b614fa0055bf39f5086f3b0"
+    },
+    {
+      "file": "flag-es.svg",
+      "sha256": "b35e318410cdc96953d4aef9f9bb64a0e674b0960482aa3a5dc170b628eef71a"
+    },
+    {
       "file": "flag-gb.svg",
       "sha256": "c1df722891ef995eb72dcdedf5aca1a92266cd2b0128aa790a60e01faeddc517"
+    },
+    {
+      "file": "flag-it.svg",
+      "sha256": "9157a7265317513884e50804c9594447ffabb389a6701058270e4fea52103e54"
+    },
+    {
+      "file": "flag-ph.svg",
+      "sha256": "3b02a6bc98bfe0ac14b31be06fb972a788329fe7993bc71c0401dab6ffbc4b4d"
+    },
+    {
+      "file": "flag-se.svg",
+      "sha256": "efc4e893d8eb14635486889fe4a72cefd03a6c7302b85702c973384ee62c20d6"
+    },
+    {
+      "file": "flag-us.svg",
+      "sha256": "2c7c1725f773c1facd4568bc2186cd518c062d8f5c460229ea30e36113aa5294"
     },
     {
       "file": "frame-palette.png",
@@ -127,7 +155,7 @@
     },
     {
       "file": "icons.json",
-      "sha256": "e48d66c26d366a2e1c10709741273115e8844c727f6e0241903346e46bde2637"
+      "sha256": "494ba4782bd0a3baada63a5cc1e7ac78c5523c8ead9ee3cb4765b8b97252630b"
     },
     {
       "file": "menu.svg",

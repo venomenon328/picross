@@ -1,0 +1,348 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:04:33Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:04:33Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1268277,
+      "file": "game/art/backgrounds/pz-dalapferd.png",
+      "sha256": "3518f16f4842be9759f1e48797dfd30421385e16cde99fd2948b352d011f00de"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 4489,
+    "file": "game/data/content/pz-dalapferd.json",
+    "sha256": "6173e5d937ec30814cf952e76a31255f97e40f25f16e151869c5f77310129279"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "c385227340b4a0206261bd0778bd611ce1e2e12ede5d8ac54b66f835f2193da8",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          337059,
+          1154560
+        ],
+        "spans": 212,
+        "strong_waves": 0,
+        "wave_count": 11
+      },
+      "reason": null,
+      "result_hash": "f24eceae43e0bc425b3f9b51c32cf47fa585cafc5682759680b34ee497da6c01",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 91,
+        "cells": 420,
+        "clue_length_histogram": {
+          "1": 37,
+          "16": 1,
+          "2": 40,
+          "3": 28,
+          "4": 9,
+          "5": 10,
+          "6": 5,
+          "7": 1,
+          "8": 5,
+          "9": 2
+        },
+        "colors": 3,
+        "geometric_slack": 436,
+        "height": 21,
+        "mandatory_gaps": 6,
+        "short_blocks": 77,
+        "total_clue_length": 398,
+        "total_clues": 138,
+        "width": 20
+      },
+      "trace_hash": "28ccf07b4d8517022dffcceff1b842bcecd2aa6f269bfe0b748c082f177d4f56"
+    },
+    "logic_binding": {
+      "matrix_hash": "d004ce65333d19d7cfe595d03839401441c38241105e89c6c48f2a2571ea897f"
+    },
+    "rating": {
+      "analysis_result_hash": "f24eceae43e0bc425b3f9b51c32cf47fa585cafc5682759680b34ee497da6c01",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "2378bdeb6f3061e27acd905f16791b17b75766f671f3d4dbdbe19a7b3e415fed",
+      "result": {
+        "boundary_margin": [
+          3836528197,
+          50232596480
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            539,
+            1490
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            573,
+            5840
+          ],
+          "geometry_workload": [
+            4,
+            41
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            1011177,
+            4618240
+          ],
+          "search_peak": [
+            1011177,
+            4618240
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            19886913,
+            35676560
+          ]
+        },
+        "display_score": "1.026375",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            337059,
+            1154560
+          ],
+          "spans": 212,
+          "strong_waves": 0,
+          "wave_count": 11
+        },
+        "near_boundary": true,
+        "score": [
+          51557494853,
+          50232596480
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.026375",
+            "level": 2,
+            "score": [
+              51557494853,
+              50232596480
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.976375",
+            "level": 2,
+            "score": [
+              49045865029,
+              50232596480
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.076375",
+            "level": 2,
+            "score": [
+              54069124677,
+              50232596480
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.982585",
+            "level": 2,
+            "score": [
+              61697225509,
+              62790745600
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.070166",
+            "level": 2,
+            "score": [
+              134393023247,
+              125581491200
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.914891",
+            "level": 1,
+            "score": [
+              229786700761,
+              251162982400
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.137860",
+            "level": 2,
+            "score": [
+              285788247769,
+              251162982400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 91,
+          "cells": 420,
+          "clue_length_histogram": {
+            "1": 37,
+            "16": 1,
+            "2": 40,
+            "3": 28,
+            "4": 9,
+            "5": 10,
+            "6": 5,
+            "7": 1,
+            "8": 5,
+            "9": 2
+          },
+          "colors": 3,
+          "geometric_slack": 436,
+          "height": 21,
+          "mandatory_gaps": 6,
+          "short_blocks": 77,
+          "total_clue_length": 398,
+          "total_clues": 138,
+          "width": 20
+        }
+      },
+      "source": {
+        "bytes": 4489,
+        "definition_id": "pz-dalapferd",
+        "engine_logic_hash": "c385227340b4a0206261bd0778bd611ce1e2e12ede5d8ac54b66f835f2193da8",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "6173e5d937ec30814cf952e76a31255f97e40f25f16e151869c5f77310129279"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-dalapferd",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-dalapferd",
+        "image": {
+          "bytes": 1569883,
+          "file": "game/art/content/pz-dalapferd.png",
+          "sha256": "9b30008aad6994cf17a84b9a4c16419f6c369262c76a7548420237b18b612d7d"
+        },
+        "name": "Dalapferd",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dalapferd",
+      "kind": "fact",
+      "revision": "432bce435591ead6e06d4eccf6b940239af69ff206ff2619c6e6fe407e4caffb",
+      "sources": [
+        {
+          "claim": "Holzpferde aus Dalarna als Schnitzhandwerk und Kinderspielzeug, 1939 ein 2,8 Meter hohes Pferd am Eingang des schwedischen Pavillons in New York und Wandel zum Nationalsymbol.",
+          "locator": "https://www.isof.se/folkminnen/folkminnesbloggen/inlagg/2023-12-05-trahastar-och-dalahastar-i-arkivens-lekfulla-stallar",
+          "title": "Institutet för språk och folkminnen – Trähästar och dalahästar i arkivens lekfulla stallar (Marlene Hugoson, 2023)"
+        },
+        {
+          "claim": "Herkunft aus Dalarna, traditionelles Schnitzen und Bemalen von Hand, stilisierte Blumen, Blätter und Ranken des Kurbitsmusters, internationale Bekanntheit durch die Weltausstellung 1939.",
+          "locator": "https://webshop.skansen.se/inspiration-tips/dalahasten",
+          "title": "Skansenbutiken – Dalahästen – historia, hantverk och tradition från Dalarna"
+        },
+        {
+          "claim": "Großes bemaltes rotes Dalapferd am Eingang des schwedischen Pavillons in New York 1939 und Wandel vom regionalen Souvenir zum Nationalsymbol.",
+          "locator": "https://dalarnasmuseum.se/exhibitions/",
+          "title": "Dalarnas museum – Exhibitions: Dala horses a symbol of Sweden"
+        }
+      ],
+      "version": "1330abeca96d396411b7dea73b8479900cac8d1f16721f6fc306ee0302a4aa50"
+    },
+    "player": {
+      "id": "pz-dalapferd",
+      "revision": "432bce435591ead6e06d4eccf6b940239af69ff206ff2619c6e6fe407e4caffb",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dalapferd.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Dalapferd stammt aus der schwedischen Landschaft Dalarna. Die geschnitzten Holzpferde waren einst Kinderspielzeug und sind heute als bemaltes Kunsthandwerk bekannt. Die geschwungenen Blumen und Blätter ihrer Verzierung gehören zur dortigen Volkskunst des Kurbitsmalens. Bei der Weltausstellung 1939 in New York schmückte ein 2,8 Meter hohes Dalapferd den Eingang zum schwedischen Pavillon und verhalf dem kleinen Holzpferd zu internationalem Ruhm.",
+        "variables": []
+      },
+      "version": "1330abeca96d396411b7dea73b8479900cac8d1f16721f6fc306ee0302a4aa50"
+    }
+  },
+  "mode": "color",
+  "name": "Dalapferd",
+  "reveal": {
+    "asset": {
+      "bytes": 1569883,
+      "file": "game/art/content/pz-dalapferd.png",
+      "sha256": "9b30008aad6994cf17a84b9a4c16419f6c369262c76a7548420237b18b612d7d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 17854,
+            "file": "game/art/catalog/pz-dalapferd-ui100.png",
+            "sha256": "dc8bfb92a5d68ed5cf696649d66e00a25038f77e0e0d30159d28e39ecc95a646"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 123
+        },
+        {
+          "asset": {
+            "bytes": 26133,
+            "file": "game/art/catalog/pz-dalapferd-ui125.png",
+            "sha256": "56b1e1dc2d7924d838458bd379fb0ee5e534ee1b88aee931cb1d82b0bdf71f1d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 154
+        }
+      ],
+      "source_height": 1199,
+      "source_width": 1312
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-dalapferd",
+  "visible": true
+}

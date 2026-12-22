@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1270",
+  "package": "PG-REC-129-FOLLOWUP",
+  "modules": [
+    "tools.updates"
+  ],
+  "purpose": "Verify the PG-only START.txt delivery change and the normal signed update path after recovery. Post-merge: verify the automatic publisher and release inventory without the one-time approval.",
+  "omitted": "No executable, workflow, bundle selection, game logic or server changes. No native, browser or production groups. Live publishing is observed separately on main.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

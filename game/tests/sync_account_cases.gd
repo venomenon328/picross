@@ -115,9 +115,9 @@ static func help_presentation(r: SceneTree) -> void:
 	var history: Array = item.player.history.duplicate(true)
 	var view_before: Dictionary = app.board.capture_view()
 	var attempt: String = item.attempt_id
-	for locale: String in ["en","de"]:
+	for locale: String in ["en-GB","de"]:
 		app.language.choose(locale)
-		r.check(app.check_note.text == ("1 mistake marked" if locale == "en" else "1 Fehler markiert")
+		r.check(app.check_note.text == ("1 mistake marked" if locale == "en-GB" else "1 Fehler markiert")
 			and app.board.error_cells == [0] and app.coordinate.text == app.play_text.coordinates(app.board.hover)
 			and app.session == item and item.attempt_id == attempt and item.player.history == history
 			and app.board.capture_view() == view_before and profile.status().local == journal,
@@ -134,7 +134,7 @@ static func help_presentation(r: SceneTree) -> void:
 	app._redo()
 	r.check(cleared(app),"redo clears clean check")
 	await check_snapshot(r,"1 Fehler markiert",[0])
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(app.actions["help-check"].disabled and app.actions["help-check"].accessibility_name.ends_with("0 uses left")
 		and app.actions["help-check"].accessibility_description == "No uses left."
 		and app.play_text.result(0) == "No mistakes found" and app.play_text.result(2) == "2 mistakes marked"
@@ -241,7 +241,7 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	r.check(app.session.help_count == recovery_count, "KR-C02 guarded recovery action spends nothing")
 	app.show_album()
 	app._ask_repair_id(id)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(app.repair_id == id and app.repair_dialog.dialog_text.contains("valid backup will replace")
 		and app.repair_dialog.get_ok_button().text == "Restore backup", "I18N backup to primary")
 	app.language.choose("de")
@@ -259,9 +259,9 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	writer.write(backup,"damaged")
 	app.rebind_profile(profile)
 	app._ask_reset_id(id)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(app.reset_id == id and app.reset_dialog.dialog_text.contains("best result will be kept")
-		and app.reset_dialog.get_ok_button().text == "New attempt", "I18N restart keeps best")
+		and app.reset_dialog.get_ok_button().text == "Start over", "I18N restart keeps best")
 	app.language.choose("de")
 	app.reset_dialog.get_cancel_button().pressed.emit()
 	app.reset_dialog.hide()
@@ -288,7 +288,7 @@ static func language_cases(r: SceneTree, fixture: Replies) -> void:
 	var client: Node = app.accounts
 	var panel: Control = client.dialog
 	var group = app.settings_panel.get_node("account-settings")
-	r.check(app.language.active == "en" and app.account_overrides.size() == app.AccountMessages.DE.size()
+	r.check(app.language.active == "en-GB" and app.account_overrides.size() == app.AccountMessages.DE.size()
 		and app.account_status.text == "Guest" and group.heading.text == "Player account"
 		and panel.action_buttons.login.accessibility_name == "Sign in", "Account uses bundled English on first display")
 	app.account_sources.en = PackedByteArray()
@@ -305,7 +305,7 @@ static func language_cases(r: SceneTree, fixture: Replies) -> void:
 	var server: String = client.access.server
 	client.access.server = ""
 	client.refresh_status()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(panel.sync_status.text.contains("not configured") and not panel.actions.visible,
 		"Unconfigured account service stays inactive")
 	client.access.server = server
@@ -326,7 +326,7 @@ static func confirmations(r: SceneTree, fixture: Replies) -> void:
 	var accepted := []
 	panel.confirm_choice("confirm.recovery",func() -> void: accepted.append(true), "effect.abandon")
 	var modal: ConfirmationDialog = panel.question
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(modal.visible and modal.title == "Confirm account action" and modal.dialog_text.contains("Both sets")
 		and modal.get_ok_button().text == "Confirm" and modal.get_cancel_button().text == "Cancel",
 		"Open recovery question retains its effect and both actions")
@@ -356,7 +356,7 @@ static func pending_upload(r: SceneTree, fixture: Replies) -> void:
 	var before := fixture.paths.size()
 	var digest: String = client.profile._journal.digest
 	await press(r,button)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(panel.question.dialog_text.contains("Cancel this pending upload") and button.text == "Cancel pending upload …",
 		"Open cancellation and its source action switch together")
 	panel.question.get_cancel_button().pressed.emit()
@@ -445,7 +445,7 @@ static func run(r: SceneTree) -> void:
 		settings.username.text = NAME
 		settings.password.grab_focus()
 		settings.password.select(1,4)
-		app.language.choose("en")
+		app.language.choose("en-GB")
 		await r.frames()
 		r.check(settings.action == id and settings.password.has_focus() and settings.password.has_selection()
 			and settings.password.text == "synthetic-pass" and settings.password.secret and settings.code.secret
@@ -482,7 +482,7 @@ static func run(r: SceneTree) -> void:
 	r.click(settings.submit_button)
 	r.check(fixture.calls == 1 and not app.book.information_routes.request_return(),
 		"SYNC-UX pending action prevents duplicate requests and invalidated return")
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(settings.message.text == "Signing in …" and settings.submit_button.disabled, "Live pending state translated")
 	fixture.issued.emit()
 	await r.frames()
@@ -523,7 +523,7 @@ static func run(r: SceneTree) -> void:
 	settings.recovery_code.grab_focus()
 	settings.recovery_code.select_all()
 	settings.set_copy_status("copy.pending")
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	await r.frames()
 	r.check(settings.recovery_code.has_focus() and settings.recovery_code.get_selected_text() == DISPLAY_CODE
 		and settings.copy_status.text == "Copying …" and settings.message.text.contains("local activation failed")
@@ -534,7 +534,7 @@ static func run(r: SceneTree) -> void:
 	app.language.choose("de")
 	r.check(settings.copy_status.text.contains("manuell"), "Unconfirmed copy switches with the open notice")
 	settings.copy_result(true,settings.copy_stamp)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(settings.copy_status.text == "Copied.", "Clipboard success remains localised")
 	app.language.choose("de")
 	app.set_ui_scale(1.0)
@@ -546,7 +546,7 @@ static func run(r: SceneTree) -> void:
 	r.check(settings.recovery_code.text.is_empty() and settings.password.text.is_empty() and settings.code.text.is_empty(),
 		"SYNC-UX closing clears transient fields")
 
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(not settings.has_code() and settings.recovery_code.text.is_empty() and settings.copy_status.text.is_empty(),
 		"Language change never restores dismissed code")
 	app.language.choose("de")
@@ -558,7 +558,7 @@ static func run(r: SceneTree) -> void:
 	fixture.next = reply(201,session(ACCOUNT,DISPLAY_CODE))
 	fixture.delayed = true
 	await press(r,settings.submit_button)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	fixture.issued.emit()
 	fixture.delayed = false
 	await r.frames()
@@ -592,7 +592,7 @@ static func run(r: SceneTree) -> void:
 	r.check(settings.password.visible and not settings.username.visible and not settings.code.visible,
 		"SYNC-UX code renewal asks only for the current password")
 	settings.password.text = "synthetic-pass"
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(settings.password.accessibility_name == "Current password" and settings.password.text == "synthetic-pass"
 		and settings.submit_button.text == "Generate a new recovery code", "Renewal keeps its password and action")
 	app.language.choose("de")
@@ -651,7 +651,7 @@ static func run(r: SceneTree) -> void:
 	client.refresh_status()
 	var retry: Button = settings.choices.get_child(0)
 	retry.grab_focus()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(settings.sync_status.text.count("Conflict") == 1 and app.account_status.text.count("Conflict") == 1
 		and settings.sync_status.text.contains("Offline") and retry.has_focus() and retry.text == "Retry local save"
 		and settings.message.text.contains("local save") and client.profile._journal.digest == prior_digest,
@@ -673,7 +673,7 @@ static func run(r: SceneTree) -> void:
 		"SYNC-UX local logout distinguishes missing server confirmation")
 	var local: Button = settings.choices.get_child(0)
 	local.grab_focus()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	r.check(local.has_focus() and local.text == "Open "+NAME+" locally" and settings.message.text.contains("hasn’t confirmed"),
 		"Existing profile button retains binding and focus")
 	r.click(app.actions["nav-work"])
@@ -700,7 +700,7 @@ static func run(r: SceneTree) -> void:
 	fixture.next = reply(200,session(ACCOUNT))
 	fixture.delayed = true
 	await press(r,settings.submit_button)
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	client.bind(null,{})
 	fixture.issued.emit()
 	r.check(settings.message.text.is_empty() and client.profile == null, "Superseded English reply is ignored")

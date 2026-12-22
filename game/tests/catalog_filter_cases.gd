@@ -22,29 +22,31 @@ static func switch(probe, words: Dictionary) -> void:
 	app.language.choose("de")
 	if not words.is_empty():
 		app.catalog_sources.en = resource(words)
-		app.language.choose("en")
+		app.language.choose("en-GB")
 
 static func bundled(probe) -> void:
 	var app = probe.app
 	var choice = app.language_choice
 	var album = app.album
-	probe.check(app.language.active == "en" and choice.caption.text == "Language", "I18N automatic bundled English")
+	probe.check(app.language.active == "en-GB" and choice.caption.text == "Language", "I18N automatic bundled English")
 	var before: Dictionary = probe.save_bytes()
-	for locale: String in ["en", "de", "en", "de"]:
+	for locale: String in ["en-GB", "de", "en-GB", "de"]:
 		if locale != app.language.active: app.language.choose(locale)
-		var en := locale == "en"
+		var en := locale == "en-GB"
 		var card = album.choices[0]
 		var number := Registry.ordinal(card.action_id)
-		var sheet := ("Sheet %02d" if en else "Blatt %02d") % number
+		var sheet := ("Puzzle %02d" if en else "Blatt %02d") % number
 		var birds: bool = album.metadata[card.action_id].category_id == "voegel"
 		var category := ("Birds" if en else "Vögel") if birds else ("Buildings & Structures" if en else "Gebäude & Bauwerke")
 		probe.check(choice.caption.text == ("Language" if en else "Sprache")
-			and choice.accessibility_name == ("Language: English" if en else "Sprache: Deutsch")
+			and choice.accessibility_name == ("Language: English (UK)" if en else "Sprache: Deutsch")
 			and choice.icon != null and choice.get_item_metadata(choice.selected) == locale,
 			"I18N bundled selector from first configuration through "+locale)
 		probe.check(card.sheet_number == sheet and card.detail.text == category
 			and card.accessibility_name.contains(sheet) and card.accessibility_name.contains(category)
-			and album.filter_panel.status.get_item_text(5) == ("Improve stars" if en else "Sterne verbessern")
+			and album.filter_panel.status.get_item_text(1) == ("Never solved" if en else "Noch offen")
+			and album.filter_panel.status.get_item_text(3) == ("In progress" if en else "Begonnen")
+			and album.filter_panel.status.get_item_text(5) == ("Improve rating" if en else "Sterne verbessern")
 			and album.next_button.tooltip_text == ("Next page" if en else "Nächste Seite")
 			and album.category_choice.text == ("All puzzles (54)" if en else "Alle Rätsel (54)")
 			and app.help_panel.buttons[0].text == ("How to play" if en else "Spielprinzip"),
@@ -64,9 +66,9 @@ static func bundled(probe) -> void:
 			wire.replace('"en"', '"fr"').to_utf8_buffer(), wire.replace('"Test"', '"Test","language.label":"Other"').to_utf8_buffer()]:
 		probe.check(LanguageChoice.resolve("en", data) == LanguageChoice.DE, "I18N invalid selector source")
 	app.language_sources.en = PackedByteArray()
-	app.language.choose("en")
-	probe.check(choice.caption.text == "Sprache" and choice.accessibility_name == "Sprache: English"
-		and album.labels.sheet(1) == "Sheet 01", "I18N explicit empty selector source")
+	app.language.choose("en-GB")
+	probe.check(choice.caption.text == "Sprache" and choice.accessibility_name == "Sprache: English (UK)"
+		and album.labels.sheet(1) == "Puzzle 01", "I18N explicit empty selector source")
 	app.language.choose("de")
 	app.category_sources.en = PackedByteArray()
 	app.catalog_sources.en = PackedByteArray([255])
@@ -77,8 +79,8 @@ static func bundled(probe) -> void:
 			and messages["language.retry"] == "Sprachwahl erneut speichern" and not messages.has("unknown"),
 			"I18N per-entry selector fallback")
 	app.language_sources.en = selector_preview("{name} selected")
-	app.language.choose("en")
-	probe.check(choice.accessibility_name == "English selected" and album.labels.sheet(1) == "Blatt 01"
+	app.language.choose("en-GB")
+	probe.check(choice.accessibility_name == "English (UK) selected" and album.labels.sheet(1) == "Blatt 01"
 		and album.labels.category_name({"id":"voegel","name":"Vögel"}) == "Vögel"
 		and app.help_panel.buttons[0].text == "How to play", "I18N explicit inputs stay independent")
 	app.language.choose("de")
@@ -99,7 +101,7 @@ static func fallbacks(probe) -> void:
 			'{"format":"picross-catalog-preview/v1","locale":"en","overrides":[]}'.to_utf8_buffer()]:
 		app.language.choose("de")
 		app.catalog_sources.en = bytes
-		app.language.choose("en")
+		app.language.choose("en-GB")
 		probe.check(app.album.filter_panel.status.text == "Alle" and labels.sheet(3) == "Blatt 03",
 			"I18N absent, empty, foreign or broken resource falls back")
 	for sheet: String in ["Sheet", "{n}", "{number} {number}", "{number}}"]:
@@ -145,7 +147,7 @@ static func localized_pages(probe) -> void:
 	await probe.frames()
 	album.selected_id = all_ids[0]
 	album.choices[23].grab_focus()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	await probe.frames()
 	var expected := all_ids.slice(48) + all_ids.slice(0,48)
 	var card = album.choices[5]
@@ -184,7 +186,7 @@ static func localized_pages(probe) -> void:
 	album.selected_id = all_ids[23]
 	album.filter_button.grab_focus()
 	app.show_information()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	app.return_to_work()
 	await probe.frames()
 	probe.check(album.page_index == 1 and album.visible_ids[5] == all_ids[23],
@@ -622,7 +624,7 @@ static func navigation(probe) -> void:
 	await probe.frames()
 	probe.check(album.positions() == pair and album.generation == generation,"K-A same filter is a true no-op for both scrolls and live cards")
 	app.show_information()
-	app.language.choose("en")
+	app.language.choose("en-GB")
 	app.return_to_work()
 	await probe.frames()
 	probe.check(album.choices[0].sheet_number.ends_with(" sheet") and album.filtered_ids == ids,

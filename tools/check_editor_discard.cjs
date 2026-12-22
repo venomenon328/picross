@@ -10,7 +10,7 @@ const elements = new Map();
 function element(id) {
   return {
     id, value:'', dataset:{}, style:{}, children:[], hidden:true, scrollTop:0, clientHeight:300,
-    classList:{add:noop, remove:noop, toggle:noop}, setAttribute:noop, removeAttribute:noop,
+    select:noop, checkValidity:() => true, classList:{add:noop, remove:noop, toggle:noop}, setAttribute:noop, removeAttribute:noop,
     addEventListener(type, fn) { this['on'+type] = fn; },
     parentElement:{}, add:noop, append(...items) {
       this.children.push(...items);
@@ -20,7 +20,12 @@ function element(id) {
     decode:noop, reset:noop, scrollIntoView:noop, remove:noop, closest:() => null, after:noop,
     focus() { document.activeElement = this; },
     querySelector(selector) { return this.querySelectorAll(selector)[0]; },
-    querySelectorAll(selector) { return this.children.filter(child => child.id === selector); },
+    contains(item) { return item === this || this.children.some(c => c?.contains?.(item)); },
+    querySelectorAll(selector) {
+      if (selector === '[data-unsaved]') return this.children.flatMap(child =>
+        child?.dataset?.unsaved ? [child] : child?.querySelectorAll?.(selector) || []);
+      return this.children.filter(child => child.id === selector);
+    },
     getContext:() => ({fillRect:noop, beginPath:noop, moveTo:noop, lineTo:noop, stroke:noop}),
   };
 }
@@ -32,7 +37,9 @@ const document = {
   body:element(), documentElement:element(), getElementById:get, createElement:element,
   createTextNode:noop, querySelector:element, querySelectorAll:() => ['check','apply'].map(get),
 };
-let plannedFiles = [];
+let plannedFiles = [], conflict = false, promptBody;
+let savedText, replaceDraft, planHandle, cancelled;
+let key = 'ui.options.back', finishOK = false;
 let accept = false, prompts = 0, snapshot = 0, fail = '', job, resolvePrompt;
 const calls = [], requests = [];
 const entries = ['01','02'].map(id => ({id, name:'Segel '+id, category_id:'sea', visible:true}));
@@ -40,7 +47,10 @@ async function fetch(url, options) {
   const route = url.slice('/api/pe/v1/'.length);
   const body = typeof options.body === 'string' && JSON.parse(options.body);
   calls.push(route);
-  if (route === fail) throw Error('offline');
+  if (route === fail || (route === 'translations/cancel' && fail === 'translations/plan')) {
+    if (route === 'translations/plan') planHandle = body.batch;
+    throw Error('offline');
+  }
   const ok = data => ({ok:true, json:() => data});
   function start(result) {
     job = {id:'job', state:'done', result};
@@ -58,11 +68,48 @@ async function fetch(url, options) {
       requests.push(body);
       return start({id:body.id,plan:'checked',files:plannedFiles,kind:'metadata',after:[]});
     case 'discard': return ok({discarded:true});
-    case 'translations/list': return ok({locales:[]});
+    case 'translations/plan':
+      planHandle = body.batch;
+      return ok({batch:body.batch, order:['job'], groups:{job:[key]}, prompts:{job:'prompt'}});
+    case 'translations/cancel':
+      cancelled = body.id;
+      return ok({cancelled:true});
+    case 'translations/group': return ok({job:'job',prompt:'German'});
+    case 'translations/direct':
+    case 'translations/stage': {
+      const row = {de:{text:'Zurück',variables:[]},status:{missing:true},changed_forms:[''],
+        suggestion:'Back',after:{text:'Back',origin:'manual'},resulting_status:{unchecked:true}};
+      return ok({job:'job',preview:'preview',changes:{[body.key || key]:row}});
+    }
+    case 'translations/apply':
+    case 'translations/finish':
+      if (finishOK && route === 'translations/finish') {
+        savedText = 'Back';
+        return fetch('/api/pe/v1/translations/open', {});
+      }
+      if (replaceDraft) savedText = 'Back';
+      throw Error('offline');
+    case 'translations/open': {
+      const rows = {};
+      for (let i=0; i<42; i++) rows['puzzle.pz-'+i+'.name'] = {
+        de:{kind:'name',text:'Fuchs '+i,variables:[]},status:{missing:true}};
+      rows['puzzle.pz-0.info'] = {de:{kind:'info',text:'Fuchs',variables:[]},status:{missing_source:true}};
+      rows['puzzle.pz-1.info'] = rows['puzzle.pz-0.info'];
+      rows['ui.options.back'] = {de:{kind:'ui',text:'Zurück',variables:[]},status:{missing:true}};
+      if (savedText) rows[key].target = {text:savedText,origin:'manual'};
+      return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base'});
+    }
+    case 'translations/overview': return ok({managed:true,languages:[
+      {locale:'fr-FR',installed:false,total:45,translated:0,text_ready:0,missing:45,stale:0,unchecked:0,missing_source:0},
+      {locale:'en',installed:true,total:45,translated:42,text_ready:42,missing:3,stale:0,unchecked:0,missing_source:0}
+    ]});
+    case 'translations/list': return ok({locales:['en']});
     case 'notes/list': return start({rows:entries});
+    case 'notes/preview': return start({plan:'checked',revision:'current'});
     case 'notes/open':
       return start({context:{id:body.id, image:{file:'test.png'}}, asset:'paper'});
     case 'apply':
+      if (conflict) return start({status:'conflict', id:body.id});
       return start({status:plannedFiles.length ? 'updated' : 'noop', files:plannedFiles, catalog:{snapshot}});
     case 'upload/background/png':
     case 'upload/reveal/png': {
@@ -70,14 +117,16 @@ async function fetch(url, options) {
       if (file.name === 'small.png') return {ok:false, json:() => ({error:'too small'})};
       return start({upload:file.name, asset:file.name, bytes:file.size});
     }
-    case 'prompt': return new Promise(resolve => { resolvePrompt = () => resolve(ok({text:'obsolete'})); });
+    case 'prompt':
+      if (body.plan) { promptBody = body; return ok({text:'bound'}); }
+      return new Promise(resolve => { resolvePrompt = () => resolve(ok({text:'obsolete'})); });
     default:
       if (route.startsWith('image/')) return {ok:true, blob:() => route.slice(6)};
       throw Error(route);
   }
 }
 const context = vm.createContext({
-  document, fetch, window:{addEventListener:noop}, location:{hash:''},
+  document, fetch, TextEncoder, crypto:require('node:crypto').webcrypto, window:{addEventListener:noop}, location:{hash:''},
   history:{replaceState:noop}, sessionStorage:{getItem:noop}, setTimeout:setImmediate,
   ResizeObserver:class { observe() {} }, Option:class {},
   URL:{createObjectURL:asset => 'blob:'+asset, revokeObjectURL:noop},
@@ -186,6 +235,55 @@ test('exact ID, nearest remaining row and hidden notes use separate identities',
   get('search').oninput();
   await run('perform(() => leave("01", true))');
   assert.equal(document.activeElement, get('search'));
+});
+
+test('palette edits invalidate plans and prompts, conflicts retain the draft', async () => {
+  await run('perform(() => select("02"))');
+  run(`current.raster = {text:'1 2 0', width:3, height:1, palette:[{id:1,color:'000000'},{id:2,color:'ffffff'}]};
+       current.record_sha256='record'; current.definition_sha256='definition'; resetPalette()`);
+  const check = () => get('form').onsubmit({preventDefault:noop});
+  const rows = () => get('palette').children;
+  get('raster').value = '1 2 0';
+  const hex = rows()[0].children[1];
+  hex.value = '#1122AA';
+  hex.oninput();
+  await check();
+  assert.deepEqual(requests.at(-1).colors, ['#1122aa','#ffffff']);
+  assert.equal(requests.at(-1).record_sha256, 'record');
+  await click('ai-build');
+  assert.equal(promptBody.plan, 'checked');
+  assert.equal(promptBody.puzzle.palette[0].color, '1122aa');
+  await click('add-color');
+  assert.equal(run('plan'), null);
+  assert(get('ai-text').hidden);
+  const old = requests.length;
+  await check();
+  assert.equal(requests.length, old);
+  get('raster').value = '3 2 1';
+  await check();
+  assert.deepEqual(requests.at(-1).matrix, [[3,2,1]]);
+  const row = rows()[1].children;
+  row[4].onclick();
+  assert.equal(rows().length, 3);
+  row[3].value = '1';
+  row[4].onclick();
+  assert.equal(get('raster').value, '2 1 1');
+  assert.equal(run('plan'), null);
+  await check();
+  assert.deepEqual(requests.at(-1).matrix, [[2,1,1]]);
+  conflict = true;
+  await click('apply');
+  conflict = false;
+  assert.equal(get('raster').value, '2 1 1');
+  assert.equal(run('plan'), null);
+  await check();
+  accept = false;
+  await click('cancel-plan');
+  assert.equal(run('plan.plan'), 'checked');
+  accept = true;
+  await click('cancel-plan');
+  assert.equal(run('paletteEdited'), false);
+  assert.equal(get('raster').value, '0');
 });
 
 test('plan rows follow exact writer files and background modes', () => {
@@ -306,3 +404,213 @@ test('blocked prefix, waiting suffix and journal-specific confirmation', async (
   assert.doesNotMatch(run('publicationStatus({step:"pr"})'), /PR #/);
   assert.match(run('publicationStatus({step:"merged"})'), /Merge bestätigt/);
 });
+
+test('localization keeps exceptions and off-page marks when filters change', async () => {
+  await click('tr-refresh');
+  assert.equal(findControl(get('tr-languages'),'Implementieren').disabled,true);
+  assert.equal(findControl(get('tr-languages'),'Implementierung aktualisieren').disabled,false);
+  get('tr-retired').querySelector = () => element();
+  get('tr-area').value = 'puzzle.name';
+  await click('tr-open');
+  assert.equal(get('tr-rows').children.length,40);
+  await click('tr-all');
+  const box = get('tr-rows').children[0].children[0].children[0];
+  box.checked = false;
+  box.onchange();
+  get('tr-area').value = 'nav';
+  get('tr-filters').onchange({target:get('tr-area')});
+  await click('tr-all');
+  assert.equal(get('tr-total').textContent,'1 sichtbar · 41 verdeckt · 42 gesamt');
+  await click('tr-show');
+  assert.equal(get('tr-total').textContent,'42 sichtbar · 0 verdeckt · 42 gesamt');
+  await click('tr-show');
+  get('tr-area').value = 'nav';
+  get('tr-filters').onchange({target:get('tr-area')});
+  await click('tr-none');
+  get('tr-area').value = 'puzzle.name';
+  get('tr-filters').onchange({target:get('tr-area')});
+  assert.equal(get('tr-total').textContent,'41 sichtbar · 0 verdeckt · 41 gesamt');
+  assert.equal(get('tr-rows').children[0].children[0].children[0].checked,false);
+});
+
+function findControl(root, name) {
+  if (root.textContent === name || root.id === name) return root;
+  for (const child of root.children || []) {
+    const found = findControl(child, name);
+    if (found) return found;
+  }
+}
+const input = name => findControl(get('tr-input'), name);
+
+async function openNavigation() {
+  accept = true;
+  get('tr-area').value = 'nav';
+  get('tr-local').value = 'en';
+  get('tr-retired').querySelector = () => element();
+  get('tr-archive').querySelector = () => get('comparison');
+  await click('tr-open');
+}
+
+test('paired name and localization share one open value while missing info stays locked', async () => {
+  await openNavigation();
+  get('tr-area').value = 'puzzle.name';
+  get('tr-filters').onchange({target:get('tr-area')});
+  await context.window.attachEnglish('pz-0');
+  const pair = () => findControl(get('english'),'en-name');
+  assert.equal(findControl(get('english'),'en-info').readOnly,true);
+  pair().value = 'Cloud whale';
+  pair().oninput();
+  assert.ok(context.window.detachEnglish());
+  const area = get('tr-input'), original = area.querySelector;
+  area.querySelector = selector => selector === 'textarea' ? input('label').children[0] : original.call(area,selector);
+  try {
+    await findControl(get('tr-rows'),'Bearbeiten').onclick();
+  } finally { area.querySelector = original; }
+  const field = input('label').children[0];
+  assert.equal(field.value,'Cloud whale');
+  field.value = 'Sky whale';
+  field.oninput();
+  await context.window.attachEnglish('pz-0');
+  assert.equal(pair().value,'Sky whale');
+  pair().value = 'Whale';
+  pair().oninput();
+  assert.equal(field.value,'Whale');
+  assert.ok(context.window.detachEnglish());
+  await click('tr-cancel');
+  assert.equal(context.window.pendingEnglish().length,0);
+});
+
+test('successful batch preserves newer paired input and an unrelated name across switches', async () => {
+  key = 'puzzle.pz-0.name';
+  await openNavigation();
+  get('tr-area').value = 'puzzle.name';
+  get('tr-search').value = key;
+  get('tr-search').oninput();
+  await click('tr-all');
+  await click('tr-build');
+  await input('Bestätigen und aufteilen').onclick();
+  input('tr-reply').value = '{"job":"job"}';
+  await input('Antworten prüfen').onclick();
+  await findControl(get('tr-preview'),'Alle annehmen').onclick();
+  get('translations').hidden = false;
+  await click('workspace');
+  for (const id of ['pz-0','pz-1']) {
+    await context.window.attachEnglish(id);
+    const field = findControl(get('english'),'en-name');
+    field.value = 'New '+id;
+    field.oninput();
+    assert.ok(context.window.detachEnglish());
+  }
+  await click('workspace');
+  finishOK = true;
+  await click('tr-save');
+  finishOK = false;
+  assert.equal(savedText,'Back');
+  await click('workspace');
+  for (const id of ['pz-0','pz-1']) {
+    await context.window.attachEnglish(id);
+    const field = findControl(get('english'),'en-name');
+    assert.equal(field.value,'New '+id);
+    assert.equal(field.readOnly,id==='pz-0');
+    await findControl(get('english'),id==='pz-0'?'Gespeicherten Text verwenden':'Eingabe verwerfen').onclick();
+    assert.equal(findControl(get('english'),'en-name').value,id==='pz-0'?'Back':'');
+    assert.ok(context.window.detachEnglish());
+  }
+  savedText = undefined;
+  key = 'ui.options.back';
+  get('tr-search').value = '';
+});
+
+test('paired correction and unprocessed reply survive a cancelled change and German refresh guard', async () => {
+  await openNavigation();
+  const ui = context.window, area = get('english');
+  await run("perform(() => select('01'))");
+  await click('notes-toggle');
+  get('pair').open = true;
+  await click('n-preview');
+  assert.ok(calls.includes('notes/preview'));
+  await ui.attachEnglish('pz-0');
+  const field = findControl(area,'en-name');
+  field.value = 'Original';
+  field.oninput();
+  for (const [action,id] of [['Vorschau','correction-name'],['KI-Auftrag','reply-name']]) {
+    await findControl(area,action).onclick();
+    const open = findControl(area,id);
+    open.value = 'Keep this';
+    open.oninput?.();
+    accept = false;
+    const before = prompts;
+    field.value = 'Edited';
+    field.oninput();
+    assert.equal(prompts,before+1);
+    assert.equal(field.value,'Original');
+    await click('n-apply');
+    assert.equal(prompts,before+2);
+    assert.ok(!calls.includes('notes/apply'));
+    assert.match(get('n-message').textContent,/Eingaben erhalten/);
+    assert.equal(findControl(area,id),open);
+    assert.equal(open.value,'Keep this');
+    accept = true;
+    field.value = 'Original';
+    field.oninput();
+    assert.equal(findControl(area,id),undefined);
+  }
+  assert.ok(ui.detachEnglish());
+  await ui.attachEnglish('pz-0');
+  await findControl(area,'Eingabe verwerfen').onclick();
+  assert.ok(ui.detachEnglish());
+  get('pair').open = false;
+  await click('notes-toggle');
+});
+
+test('lost plan can be cancelled by its original handle', async () => {
+  await openNavigation();
+  await click('tr-all');
+  await click('tr-build');
+  fail = 'translations/plan';
+  await input('Bestätigen und aufteilen').onclick();
+  fail = '';
+  await click('tr-cancel');
+  assert.match(planHandle, /^[a-f0-9]{32}$/);
+  assert.equal(cancelled, planHandle);
+});
+
+for (const action of ['apply','finish']) for (const written of [false,true]) {
+  test('lost '+action+' locks editing until readback, replacement '+written, async () => {
+    replaceDraft = written;
+    savedText = undefined;
+    await openNavigation();
+    if (action === 'finish') {
+      await click('tr-all');
+      await click('tr-build');
+      await input('Bestätigen und aufteilen').onclick();
+      input('tr-reply').value = '{"job":"job"}';
+      await input('Antworten prüfen').onclick();
+    } else {
+      await findControl(get('tr-rows'),'Bearbeiten').onclick();
+      input('label').children[0].value = 'Back';
+      await input('Vorschau erstellen').onclick();
+    }
+    await findControl(get('tr-preview'),'Alle annehmen').onclick();
+    const start = calls.length;
+    await click('tr-save');
+    fail = 'translations/open';
+    await click('tr-cancel');
+    await click('tr-build');
+    await click('tr-open');
+    get('translations').hidden = false;
+    await click('workspace');
+    await click('workspace');
+    await click('tr-save');
+    assert.equal(get('tr-content').inert,true);
+    assert.match(get('tr-message').textContent,/neu öffnen/);
+    assert.ok(calls.slice(start).includes('translations/open'));
+    assert.deepEqual(calls.slice(start).filter(r => /\/(plan|direct|apply|finish)$/.test(r)),['translations/'+action]);
+    fail = '';
+    await click('tr-open');
+    assert.equal(get('tr-content').inert,false);
+    const card = get('comparison').children[1];
+    assert.ok(card.children[2].textContent.endsWith(written ? 'Back' : '—'));
+    assert.match(card.children[3].textContent,/Back/);
+  });
+}

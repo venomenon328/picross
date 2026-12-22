@@ -1,0 +1,4 @@
+author: KI-generierte Graphitillustration (OpenAI Imagegen), im Auftrag für Picross
+changes: Original-PNG unverändert übernommen; separate proportionale HG31-Ableitung der vollständigen Leinwand auf 2304 × 768 RGBA.
+source: Native Einzelillustration aus dem Kontextbriefing in dieser Codex-Sitzung, ohne externe Bildvorlage erstellt.
+usage_basis: Auftragsbezogen generierter Output; Rechte am Output im Verhältnis zu OpenAI gemäß Nutzungsbedingungen, Abschnitt Content: https://openai.com/policies/eu-terms-of-use/. Veröffentlichung zur Auswahl vom Auftrag gedeckt.

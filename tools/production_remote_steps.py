@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from . import ci_production_plan as plans, production_git_workspace as ws, publish_git
-from .puzzle_production import authoring_builder, catalog_io as io, catalog_integration, current_authoring as current
+from .puzzle_production import authoring_builder, categories, catalog_io as io, catalog_integration, current_authoring as current
 from .puzzle_production import current_tools
 from .puzzle_production.authoring_package import require
 from .puzzle_production.contract import digest, exact_keys
@@ -67,6 +67,11 @@ def sweep(req, job, root, scratch):
     require(len(corridors) == 1, 'The sweep needs exactly one approved v2 corridor')
     used = max(job['budgets']['used']['raster_candidates'], len(job['rasters']))
     remaining = min(job['budgets']['limits']['raster_candidates'] - used, 20 - len(job['rasters']))  # record maximum
+    flow = current.raster_inputs.active(job)
+    if flow:
+        # PW-RASTER-B: both sources share the eight-entry first round.
+        counts = current.raster_inputs.sources(job)
+        remaining = min(remaining, current.raster_inputs.FIRST_ROUND - counts['sweep'] - counts['direct'])
     require(remaining > 0, 'Candidate budget exhausted')
     normal, _, _ = images.normalize_bytes(io.read(root, motif['file']['file'], 32 * current.LIMIT),
                                           max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
@@ -90,6 +95,10 @@ def sweep(req, job, root, scratch):
                 row[field] = {**ref, 'file': name}
                 files.append({'path': name, 'source': f'{candidate["id"]}/{ref["file"]}',
                               'bytes': ref['bytes'], 'sha256': ref['sha256']})
+        if flow:
+            definition = io.json_bytes((output / candidate['id'] / candidate['files']['definition']['file']).read_bytes(),
+                                       2 * current.LIMIT)
+            row['origin'] = current.raster_inputs.origin(job, row, 'sweep', 0, current.raster_inputs.flow_palette(definition), [])
         draft['rasters'].append(row)
     draft['budgets']['used']['raster_candidates'] = used + len(summary['candidates'])
     draft['state'] = 'raster_review'
@@ -101,9 +110,76 @@ def sweep(req, job, root, scratch):
             'next': 'Inspect the published rasters, proofs and previews before making visual judgments.'}
 
 
+def direct(req, job, root, scratch):
+    """PW-RASTER-B: certify one or two AI cell designs drawn directly from the selected reveal."""
+    from .puzzle_production import raster_inputs as inputs
+    options = req['input']['direct']
+    require(inputs.active(job), 'Direct drafts require an activated raster job')
+    reveal = current.findings.subjects(job).get(job['selected']['reveal'])
+    require(reveal and reveal['file']['sha256'] == options['reveal_sha256'], 'Selected reveal bytes changed')
+    checked = current.Checked(job, lambda name, limit: io.read(root, name, limit))
+    ctx = inputs.design_context(job, options['option'], options['palette'])
+    drafts = [{'id': d['id'], 'reveal': ctx['reveal'], 'context': ctx['context'], 'palette': ctx['palette'],
+               'cells': d['cells'], 'protected': d['protected']} for d in options['drafts']]
+    budgets = job['budgets']
+    used = dict(budgets['used'], raster_candidates=max(budgets['used']['raster_candidates'], len(job['rasters'])))
+    for _ in drafts:  # Admission check before any computation; charged below per started attempt.
+        used = inputs.charge(used, 'direct', limits=budgets['limits'])
+    results = inputs.direct(checked, options['option'], options['palette'], drafts, profile=options['profile'])
+    draft = deepcopy(job)
+    charged = dict(job['budgets']['used'], raster_candidates=max(job['budgets']['used']['raster_candidates'], len(job['rasters'])))
+    files, report = [], []
+    for given, result in zip(options['drafts'], results):
+        if result['started']:
+            charged = inputs.charge(charged, 'direct', limits=budgets['limits'])
+        if 'error' in result:
+            report.append({'id': given['id'], 'started': result['started'], 'error': result['error']})
+            continue
+        key = result['id']
+        row = {'id': key, 'label': given['label'], 'review': {}, 'exceptions': [], 'origin': result['origin']}
+        for field, raw in result['files'].items():
+            name = {'preview': 'preview.png'}.get(field, field + '.json')
+            path = f'content/authoring/{req["job"]}/data/{key}/{name}'
+            source = scratch / key / name
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_bytes(raw)
+            row[field] = current.content.ref(path, raw)
+            files.append({'path': path, 'source': f'{key}/{name}', 'bytes': len(raw), 'sha256': io.checksum(raw)})
+        require(current.raster_inputs.origin(job, row, 'direct', options['option'], options['palette'],
+                                             given['protected']) == row['origin'], 'Direct draft changed after certification')
+        draft['rasters'].append(row)
+        report.append({'id': key, 'started': True, 'certified': True})
+    if not any(r['started'] for r in results):
+        return {'status': 'no-op', 'direct': report, 'next': 'No valid direct draft. Fix the reported inputs.'}
+    draft['budgets']['used'] = charged
+    if len(draft['rasters']) > len(job['rasters']):
+        draft['state'] = 'raster_review'
+    current.build({'format': current.REQUEST, 'record': draft, 'expected': io.checksum(current.encoded(job)),
+                   'files': files}, scratch, root)
+    return {'direct': report, 'sources': inputs.sources(draft),
+            'next': 'Screen every new revision against the original reveal before any offer.'}
+
+
+def screening(req, job, root, scratch):
+    """PW-RASTER-B: short AI outcomes per revision. No budget, no selection, no essay."""
+    from .puzzle_production import raster_inputs as inputs
+    options = req['input']['screening']
+    draft = deepcopy(job)
+    screened = inputs.screen(draft, options['verdicts'], actor=options['actor'], timestamp_utc=options['timestamp_utc'])
+    current.build({'format': current.REQUEST, 'record': draft, 'expected': io.checksum(current.encoded(job)),
+                   'files': []}, scratch, root)
+    states = {r['id']: inputs.screening_state(draft, r) for r in draft['rasters'] if 'origin' in r}
+    return {'screened': screened, 'screening': states,
+            'next': 'Present only eligible certified offers; the owner chooses in the PW.'}
+
+
 def step3(req, job, root, scratch):
     if 'sweep' in req['input']:
         return sweep(req, job, root, scratch)
+    if 'direct' in req['input']:
+        return direct(req, job, root, scratch)
+    if 'screening' in req['input']:
+        return screening(req, job, root, scratch)
     if not {'choice', 'assessment', 'design'}.intersection(req['input']):
         from .production_remote_raster import execute
         return execute(req['input'], job, root, scratch)
@@ -113,6 +189,7 @@ def step3(req, job, root, scratch):
     require(job['operation'] == 'production' and job['state'] in ('motif_approved', 'raster_review', 'raster_ready')
             and job['selected']['raster'] is None, 'Expected approved motif and an open raster choice')
     options = req['input']
+    require(not current.raster_inputs.active(job), 'Activated raster jobs use the sweep and direct drafts')
     design = images.validate_design(options['design'])
     variant, = design['variants']
     motif = next((a for a in job['assets'] if a['id'] == job['selected']['motif'] and a['role'] == 'motif'), None)
@@ -211,10 +288,23 @@ def step4(req, job, root, scratch):
     return {'backgrounds': list(offers)}
 
 
+def complete_category(draft, category):
+    """An explicit missing-category decision leaves the creative selections unchanged."""
+    require(draft['category_id'] is None, 'Category already bound')
+    require(isinstance(category, str) and categories.ID.fullmatch(category), 'Invalid explicit final category')
+    draft['category_id'] = category
+    if 'info' in draft:
+        draft['info']['subject'] = current.notes.subject(draft)
+        draft['info']['generation'] += 1
+    draft['decisions'] = [d for d in draft['decisions'] if d['scope'] not in ('final', 'integration')]
+
+
 def final_decisions(req, job):
     require(job['operation'] == 'production' and job['state'] in
             ('background_review', 'content_ready', 'editorially_approved'), 'Expected a selected raster for finalization')
     draft = deepcopy(job)
+    if 'category_id' in req['input']:
+        complete_category(draft, req['input']['category_id'])
     selection = req['input']['background']
     if selection is not None:
         require(draft['selected']['background'] in (None, selection), 'Changed prior background choice')

@@ -20,13 +20,13 @@
   },
   "category_id": "sport-spiele",
   "definition": {
-    "bytes": 2166,
+    "bytes": 2279,
     "file": "game/data/content/pz-sepak-takraw.json",
-    "sha256": "301ee326d4fdfdb1acb1efab34d3be59ac822044067f81ef3f64b0739b3463b7"
+    "sha256": "9bf669290bd044292198be5281579aa68e25873fcf5468dc3a316e813c601bfe"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "b7eaf521bc7df1948f4b05a8fbf0d5816694cfda81781058f14a9580ccae369f",
+      "analysis_hash": "53ba10089d9954cac2f2b0432ea83c85db94ef33768a9a0a97f430933b34a1ba",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,71 +35,72 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          833,
-          7566
+          2106,
+          9541
         ],
-        "spans": 117,
+        "spans": 120,
         "strong_waves": 0,
-        "wave_count": 7
+        "wave_count": 10
       },
       "reason": null,
-      "result_hash": "17b63dc9c52b5a8778fc6b0a394f926905f60c73963bfb7422a92f97ba93fa1d",
+      "result_hash": "947edf706f2e27e297a7ff8021c6545c0b00ec481c849a3344a2bc9cb52e9c9d",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 225,
         "clue_length_histogram": {
           "1": 6,
-          "10": 1,
+          "10": 2,
           "11": 2,
           "13": 1,
-          "15": 4,
-          "2": 11,
-          "3": 14,
+          "15": 1,
+          "2": 15,
+          "3": 16,
           "4": 3,
-          "5": 6,
-          "6": 2,
-          "8": 3,
-          "9": 5
+          "5": 7,
+          "6": 1,
+          "7": 3,
+          "8": 2,
+          "9": 4
         },
         "colors": 1,
-        "geometric_slack": 124,
+        "geometric_slack": 137,
         "height": 15,
-        "mandatory_gaps": 28,
-        "short_blocks": 17,
-        "total_clue_length": 298,
-        "total_clues": 58,
+        "mandatory_gaps": 33,
+        "short_blocks": 21,
+        "total_clue_length": 280,
+        "total_clues": 63,
         "width": 15
       },
-      "trace_hash": "c89ec6404fcbf917421bc95ced8e397233c7c34486922d6d64e56ec3ee0753a9"
+      "trace_hash": "ea84434bb7e9122985f9a498f1f1e0a7e35fa69b6843cb5d601bbbd104487c00"
     },
     "logic_binding": {
-      "matrix_hash": "82e6c345b0256fa0cd289afcfc4d4bc7365cc35d5c3d01fea1fd630c6158d800"
+      "matrix_hash": "bdc98f874df44e50f16a5d506741f833869430714386a613fa77cf788fabfd30"
     },
     "rating": {
-      "analysis_result_hash": "17b63dc9c52b5a8778fc6b0a394f926905f60c73963bfb7422a92f97ba93fa1d",
+      "analysis_result_hash": "947edf706f2e27e297a7ff8021c6545c0b00ec481c849a3344a2bc9cb52e9c9d",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "c7040779539df8c33ff298961536d177d54a3bf0796f2fa1551c5090cac89c98",
+      "rating_hash": "c35c894766275a57093090d824a9b693690b24ea62dfc99f449ba0fd1163dbf3",
       "result": {
         "boundary_margin": [
-          432086813,
-          1083098120
+          497440211,
+          1702114400
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            99,
-            1090
+            253,
+            2230
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            153,
-            1970
+            63,
+            800
           ],
           "geometry_workload": [
             1,
@@ -110,12 +111,12 @@
             1
           ],
           "search": [
-            833,
-            10088
+            3159,
+            19082
           ],
           "search_peak": [
-            833,
-            10088
+            3159,
+            19082
           ],
           "search_recurrence": [
             0,
@@ -126,11 +127,11 @@
             4
           ],
           "workload": [
-            93833,
-            429460
+            43209,
+            178400
           ]
         },
-        "display_score": "0.551064",
+        "display_score": "0.657752",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -141,73 +142,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            833,
-            7566
+            2106,
+            9541
           ],
-          "spans": 117,
+          "spans": 120,
           "strong_waves": 0,
-          "wave_count": 7
+          "wave_count": 10
         },
         "near_boundary": false,
         "score": [
-          596856401,
-          1083098120
+          1119568469,
+          1702114400
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.551064",
+            "display_score": "0.657752",
             "level": 1,
             "score": [
-              596856401,
-              1083098120
+              1119568469,
+              1702114400
             ]
           },
           "demand_minus20": {
-            "display_score": "0.501064",
+            "display_score": "0.607752",
             "level": 1,
             "score": [
-              108540299,
-              216619624
+              1034462749,
+              1702114400
             ]
           },
           "demand_plus20": {
-            "display_score": "0.601064",
+            "display_score": "0.707752",
             "level": 1,
             "score": [
-              651011307,
-              1083098120
+              1204674189,
+              1702114400
             ]
           },
           "search_minus20": {
-            "display_score": "0.534549",
+            "display_score": "0.624642",
             "level": 1,
             "score": [
-              72371174,
-              135387265
+              1063211909,
+              1702114400
             ]
           },
           "search_plus20": {
-            "display_score": "0.567579",
+            "display_score": "0.690861",
             "level": 1,
             "score": [
-              61474341,
-              108309812
+              1175925029,
+              1702114400
             ]
           },
           "workload_minus20": {
-            "display_score": "0.507366",
+            "display_score": "0.609311",
             "level": 1,
             "score": [
-              2747635179,
-              5415490600
+              1296396319,
+              2127643000
             ]
           },
           "workload_plus20": {
-            "display_score": "0.594762",
+            "display_score": "0.706192",
             "level": 1,
             "score": [
-              3220928831,
-              5415490600
+              3005049707,
+              4255286000
             ]
           }
         },
@@ -220,39 +221,40 @@
           "cells": 225,
           "clue_length_histogram": {
             "1": 6,
-            "10": 1,
+            "10": 2,
             "11": 2,
             "13": 1,
-            "15": 4,
-            "2": 11,
-            "3": 14,
+            "15": 1,
+            "2": 15,
+            "3": 16,
             "4": 3,
-            "5": 6,
-            "6": 2,
-            "8": 3,
-            "9": 5
+            "5": 7,
+            "6": 1,
+            "7": 3,
+            "8": 2,
+            "9": 4
           },
           "colors": 1,
-          "geometric_slack": 124,
+          "geometric_slack": 137,
           "height": 15,
-          "mandatory_gaps": 28,
-          "short_blocks": 17,
-          "total_clue_length": 298,
-          "total_clues": 58,
+          "mandatory_gaps": 33,
+          "short_blocks": 21,
+          "total_clue_length": 280,
+          "total_clues": 63,
           "width": 15
         }
       },
       "source": {
-        "bytes": 2166,
+        "bytes": 2279,
         "definition_id": "pz-sepak-takraw",
-        "engine_logic_hash": "b7eaf521bc7df1948f4b05a8fbf0d5816694cfda81781058f14a9580ccae369f",
+        "engine_logic_hash": "53ba10089d9954cac2f2b0432ea83c85db94ef33768a9a0a97f430933b34a1ba",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "301ee326d4fdfdb1acb1efab34d3be59ac822044067f81ef3f64b0739b3463b7"
+        "runtime_revision": 2,
+        "sha256": "9bf669290bd044292198be5281579aa68e25873fcf5468dc3a316e813c601bfe"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-sepak-takraw",
@@ -263,17 +265,17 @@
         "category_id": "sport-spiele",
         "id": "pz-sepak-takraw",
         "image": {
-          "bytes": 1956951,
+          "bytes": 2295747,
           "file": "game/art/content/pz-sepak-takraw.png",
-          "sha256": "cbbcadc310939de93c5ba95e8fc879e2ea581468caa741759aa484fb079142a3"
+          "sha256": "f9474b7a9d907c9aeaa3297b8b927877125b9147f9dc9965436b1331671082ce"
         },
         "name": "Sepak Takraw",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-sepak-takraw",
       "kind": "fact",
-      "revision": "4e86bc5c5f4ca8af5a7a0f3801d53e860f970c5509f9418966ed9c64976961ab",
+      "revision": "fb8dc643bc57d6f4c0bd3c862df751430ad5c131b022dbbf2fc7f744d578f346",
       "sources": [
         {
           "claim": "Drei Ballkontakte, zulässige Körperteile, Netz und Herkunft der beiden Namensbestandteile",
@@ -285,7 +287,7 @@
     },
     "player": {
       "id": "pz-sepak-takraw",
-      "revision": "4e86bc5c5f4ca8af5a7a0f3801d53e860f970c5509f9418966ed9c64976961ab",
+      "revision": "fb8dc643bc57d6f4c0bd3c862df751430ad5c131b022dbbf2fc7f744d578f346",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -304,18 +306,18 @@
   "name": "Sepak Takraw",
   "reveal": {
     "asset": {
-      "bytes": 1956951,
+      "bytes": 2295747,
       "file": "game/art/content/pz-sepak-takraw.png",
-      "sha256": "cbbcadc310939de93c5ba95e8fc879e2ea581468caa741759aa484fb079142a3"
+      "sha256": "f9474b7a9d907c9aeaa3297b8b927877125b9147f9dc9965436b1331671082ce"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 25706,
+            "bytes": 26331,
             "file": "game/art/catalog/pz-sepak-takraw-ui100.png",
-            "sha256": "bcb8bdb81e6ecc82d3580ff0889e78691a9c88d0a598e3377b70e8912db1f2d4"
+            "sha256": "4b8609db04a3e0fdfeb8d22aa16256ee0333f2c9445b3d5e410822c940279af1"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -323,9 +325,9 @@
         },
         {
           "asset": {
-            "bytes": 37742,
+            "bytes": 38730,
             "file": "game/art/catalog/pz-sepak-takraw-ui125.png",
-            "sha256": "64bcf6251bfab49002a808e67d0b94272108a6b8f65bcabfe4d0b43a764a35cc"
+            "sha256": "a9dc1db8a2002d3c6429cbac2e13b80adfd71d270a1b74dbc9fb9bbc3c15b8c4"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -335,7 +337,7 @@
       "source_height": 1254,
       "source_width": 1254
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-sepak-takraw",
   "visible": true

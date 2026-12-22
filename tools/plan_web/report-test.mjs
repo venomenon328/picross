@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, puzzleFilterStats, groupRows, reservationNeedsRetry, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, puzzleFilterStats, groupRows, reservationNeedsRetry, reservationMatches, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const comments = new CommentState();
 const objects = new Map([["idee-a", { hint: "A" }]]);
@@ -36,6 +36,18 @@ const stale = { ...puzzle, id: "p2", assessment: { ...assessed, status: "stale" 
 const hidden = { ...puzzle, id: "p3", visible: false };
 const idea = { ...puzzle, id: "i1", difficulty: null, produced: null };
 const made = { ...idea, id: "i2", produced: { id: "p1" } };
+
+const chapters = new Map([["nord", "Nord"], ["sued", "Süd"]]);
+assert.deepEqual(reservationMatches(puzzle, chapters), assessed.matches);
+assert.deepEqual(reservationMatches(stale, chapters), assessed.matches);
+assert.deepEqual(reservationMatches(stale, new Map([["nord", "Nord"]])), [assessed.matches[0]]);
+assert.deepEqual(reservationMatches(hidden, chapters), []);
+assert.deepEqual(reservationMatches(null, chapters), []);
+for (const status of ["unreviewed", "unresolved", "no_fit"]) {
+  assert.deepEqual(reservationMatches({ ...puzzle, assessment: { ...assessed, status } }, chapters), []);
+}
+assert.deepEqual(chapterPools("nord", [stale], []).passend, []);
+assert.equal(puzzleFilterStats([stale]).chapterEligible, 0);
 
 const puzzles = [puzzle, stale, hidden];
 const selection = filterRows(puzzles, { chapter: "sued", visibility: "visible", search: "ratsel",

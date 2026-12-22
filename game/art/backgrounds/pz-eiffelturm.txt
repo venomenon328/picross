@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag für Picross
+changes: Vollständige korrigierte Gesamtkomposition als natives PNG, Originalbytefolge unverändert übernommen. HG31-Ableitung proportional auf 2304 × 768.
+source: Eigenständiges natives ImageGen-Original für diesen Picross-Auftrag aus dem Kontextbriefing ohne Fremdvorlage.
+usage_basis: Neu erzeugter OpenAI-Output zur Nutzung in Picross nach den anwendbaren OpenAI-Nutzungsbedingungen.

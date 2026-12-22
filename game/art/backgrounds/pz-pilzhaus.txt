@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Nutzers
+changes: Neu generierte qualifizierte Originalbytes unverändert; fertige PNG ausschließlich proportional durch current_tools background mit dem HG31-Profil abgeleitet.
+source: Native Bildgenerierung zu eigenem Kontextbriefing ohne fremde Bildvorlage.
+usage_basis: Auftragsbezogen generierte eigenständige Kontextzeichnung zur Verwendung in der Picross-Produktion.

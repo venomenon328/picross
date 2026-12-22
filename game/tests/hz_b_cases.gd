@@ -27,12 +27,15 @@ static func run(runner: Object) -> void:
 			runner.check(not Geometry2D.triangulate_polygon(polygon).is_empty(),"HZ-B fill has no self-intersecting pen overruns")
 			runner.check(style.test_mask(Vector2(0.1,0.1),rect) and not style.test_mask(Vector2(-0.1,0),rect),"HZ-B rectangular boundary unchanged")
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	runner.check(icons.size() == 32 and icons.has_all(["flag-de","flag-gb"]) and icons.has_all(["quit","help-check","help-reveal"]),"HZ-B/SBR complete active icon family")
+	runner.check(icons.size() == 39 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph","flag-dk","flag-it","flag-br"]) and icons.has_all(["quit","help-check","help-reveal"]),"HZ-B/SBR complete active icon family")
 	for id: String in icons:
 		var texture: Texture2D = load("res://art/book/"+id+".svg")
-		runner.check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56)}.get(id,Vector2(26,26)),"HZ-B imported texture "+id)
+		runner.check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56),"flag-dk":Vector2(108,82),"flag-it":Vector2(108,74),"flag-br":Vector2(108,78)}.get(id,Vector2(26,26)),"HZ-B imported texture "+id)
 		var image: Image = texture.get_image()
 		if id == "flag-gb" and image.get_size() == Vector2i(108,56): check_union_flag(runner, image)
+		if id == "flag-se" and image.get_size() == Vector2i(108,68): check_sweden_flag(runner, image)
+		if id == "flag-ph" and image.get_size() == Vector2i(108,56): check_philippines_flag(runner, image)
+		if id == "flag-dk" and image.get_size() == Vector2i(108,82): check_denmark_flag(runner, image)
 		runner.check(image.is_invisible() == (id == "check-empty"),"HZ-B only native unselected placeholder has no ink "+id)
 	runner.check(load("res://art/book/reset.svg").get_image().get_data() != load("res://art/book/undo.svg").get_image().get_data(),"HZ-B reset visually differs from undo")
 	runner.check(Controls.icon("checkbox-checked",1.0).get_image().get_data() != Controls.icon("checkbox-empty",1.0).get_image().get_data(),"HZ-B checkbox state has shape difference")
@@ -62,3 +65,37 @@ static func check_union_flag(runner: Object, image: Image) -> void:
 			var correct := above > below if x == 18 else below > above
 			runner.check(red > 0 and mini(above, below) > 0 and correct,
 				"HZ-B Union Flag white margins at x=%d y=%d (above=%d below=%d)" % [x, top, above, below])
+
+static func check_sweden_flag(runner: Object, image: Image) -> void:
+	# Verify both arms and blue quadrants clear of the irregular pen contour.
+	for point: Vector2i in [Vector2i(41,12), Vector2i(41,55), Vector2i(14,34), Vector2i(92,34)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.r > 0.8 and pixel.g > 0.6 and pixel.b < 0.4, "HZ-B Swedish yellow Nordic cross "+str(point))
+	for point: Vector2i in [Vector2i(14,12), Vector2i(14,55), Vector2i(92,12), Vector2i(92,55)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.b > 0.5 and pixel.b > pixel.r and pixel.r < 0.4, "HZ-B Swedish blue field "+str(point))
+
+static func check_philippines_flag(runner: Object, image: Image) -> void:
+	# Peace-time orientation, the white triangle, sun and three stars.
+	var top := image.get_pixel(80, 12)
+	var bottom := image.get_pixel(80, 44)
+	var hoist := image.get_pixel(6, 20)
+	runner.check(top.b > 0.5 and top.b > top.r and top.r < 0.4, "HZ-B Philippine blue upper field")
+	runner.check(bottom.r > 0.6 and bottom.g < 0.4 and bottom.b < 0.5, "HZ-B Philippine red lower field")
+	runner.check(hoist.r > 0.8 and hoist.g > 0.8 and hoist.b > 0.7, "HZ-B Philippine white hoist triangle")
+	for point: Vector2i in [Vector2i(17,28), Vector2i(9,11), Vector2i(9,45), Vector2i(37,28)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.r > 0.8 and pixel.g > 0.6 and pixel.b < 0.4, "HZ-B Philippine yellow sun/star "+str(point))
+	for point: Vector2i in [Vector2i(24,28), Vector2i(22,33), Vector2i(17,35), Vector2i(11,33),
+		Vector2i(9,28), Vector2i(11,22), Vector2i(17,20), Vector2i(22,22)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.r > 0.8 and pixel.g > 0.6 and pixel.b < 0.4, "HZ-B Philippine eight sun rays "+str(point))
+
+static func check_denmark_flag(runner: Object, image: Image) -> void:
+	# Off-centre white Nordic cross on red, clear of the irregular pen contour.
+	for point: Vector2i in [Vector2i(41,15), Vector2i(41,66), Vector2i(15,42), Vector2i(85,42)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.r > 0.9 and pixel.g > 0.9 and pixel.b > 0.85, "HZ-B Danish white Nordic cross "+str(point))
+	for point: Vector2i in [Vector2i(15,15), Vector2i(15,66), Vector2i(85,15), Vector2i(85,66)]:
+		var pixel := image.get_pixelv(point)
+		runner.check(pixel.r > 0.6 and pixel.g < 0.35 and pixel.b < 0.35, "HZ-B Danish red field "+str(point))

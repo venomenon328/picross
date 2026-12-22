@@ -50,9 +50,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "232b121c38cdf8ef48b02b8891167be9ae51813a02362660dc5b79900ed39baf",
+      "review": "b235a6ce693a45077a197dd79f3baf8d077f328d92d06be928d01cb8a4469441",
       "source": "7f551a3cfdd6368c4333c33aab0a4fb35c6d9fe060895620dbc8ea23f3ef56de",
-      "text": "Meals & Savoury Snacks",
+      "text": "Dishes & Snacks",
       "variables": []
     },
     {
@@ -105,9 +105,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "b7b14122d6ab23420d1cba0e919e4d82488afb537b5ecb1b6ae3d1042ebf824c",
+      "review": "2c5ceccc7fd526e046e796d2742aca8d22f9085d6e4244e40019a249ab699bcf",
       "source": "071aed81849bd3315ba5f4f692fe6401ab33351e621d2bb95450c73b70009f96",
-      "text": "People & Jobs",
+      "text": "People & Professions",
       "variables": []
     },
     {
@@ -116,9 +116,9 @@
       "kind": "category",
       "origin": "ai",
       "plural": null,
-      "review": "5970d491aee2d98e72076bfc6733be7eb8bdc3ecbfe19004899022c36f3658b4",
+      "review": "eada7180ad301d629626171d0cf1ec7fc50dba2a23fce9750fc51ee1a2da8d70",
       "source": "0e9b5867b0fbdaff63b2aa3892d0bcb1be0c18017c3e77c69073bbe7ec3e32c2",
-      "text": "Music & Theatre",
+      "text": "Music & Performance",
       "variables": []
     },
     {
@@ -270,9 +270,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "5249d44774d598acac57a37f97c0ff26ef573cfab171c0e0aac6459869a087b3",
+      "review": "7b6c55285688fcade826997644b8b8a4745587391e5ef7aeb032fb0e93dd279c",
       "source": "0d9b19f21ab3fab0ee4b3c7c6b9d8a83c17cb1f4f4b2a9febd56659ed65acaac",
-      "text": "“Baluuuut!” As evening falls in the Philippines, some street vendors announce a hot snack with that long, drawn-out call. Balut is a fertilised duck egg, often incubated for about 18 days and then boiled. Crack open the shell and alongside the yolk you’ll find a duck embryo.",
+      "text": "‘Baluuuut!’ As evening falls in the Philippines, some street vendors announce a hot snack with that long, drawn-out call. Balut is a fertilised duck egg, often incubated for about 18 days and then boiled. Crack open the shell and alongside the yolk you’ll find a duck embryo.",
       "variables": []
     },
     {
@@ -336,20 +336,20 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "65ceb9a6130815d82eb87b42a38a5b4c0dde2d16b697084e8ebcb5800ad35510",
-      "source": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7",
-      "text": "The breeze plays percussion on this wind chime. A flat sail dangles below the hanging tubes, giving the wind plenty to catch hold of. The clapper hangs from the same cord, so when the sail swings, the clapper moves too. The clapper taps first one tube and then another, setting them ringing.",
+      "review": "ee7728976d62c62f9501fb7debf65591fefdf046974b584f2c25e9d813a9b6f0",
+      "source": "01fbfa3182dcf5bc21d96fbba6f037eb47b08d144cf1db137625585875385dbc",
+      "text": "In Japan, the gentle tinkling of fūrin is part of summer. Even on hot days, the sound of these wind chimes calls a refreshing breeze to mind. A narrow strip of paper called a tanzaku catches the wind and moves the clapper.\n\nTraditional Edo fūrin from Tokyo are painted on the inside of the glass bell. That helps the colours last longer.",
       "variables": []
     },
     {
       "image": null,
       "key": "puzzle.pz-20219e14dbe242689b9ef06297828f34.name",
       "kind": "name",
-      "origin": "ai",
+      "origin": "manual",
       "plural": null,
-      "review": "fc162a22e9ae417b3ce4a370e1b12dd3ab559d193af952095df9b1d4b86a761b",
-      "source": "db3ead9930b370be64877270e27ccb49ab4c3260dd72c0bee5077bbdf0fbb1b9",
-      "text": "Wind Chime",
+      "review": "a12f1cee95b5424e57316534581ddf3fc3be364af77bdf198485a49cbead1ef8",
+      "source": "d237eac502783eb86b0df36c9dd1d4dc48dd5cf428d42c9e2328a4015eb49dd8",
+      "text": "Fūrin",
       "variables": []
     },
     {
@@ -721,9 +721,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "c8ddec0b12c9af528df50caad1b164e247f8e0ac569ae60b1e8e0917a2334516",
+      "review": "582f7bd9f87014badf0ffdffeb0b81f80f93f78d605a46f0f441a37cfa2e0783",
       "source": "6aa08c8e223f8d17e83e8e9798b407364f3d1572b1fea159638004a94f31c572",
-      "text": "Chess Knight",
+      "text": "Knight",
       "variables": []
     },
     {
@@ -743,9 +743,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "92b827c50e2f08d8f0aa857c103d77c4f0ad4416a99a36a51df55e52495c7f19",
+      "review": "3a1dc86ae772fc0648c5e7156f75a9612a1cd007b4610974f0d61459999fd2ee",
       "source": "2a17dd2b5ca6bbe716216e5e0d465cd2eed0886ccc81afa28144438899776d4e",
-      "text": "Cầu Vàng",
+      "text": "Golden Bridge",
       "variables": []
     },
     {
@@ -776,9 +776,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "79f7836db783856f9af61353d4105e92621f2574f5e8cf76fae89cffb4e166cf",
+      "review": "b81d4d5c1a280848fc7dfb497a4c85503d9ae8752791886818d146e806362554",
       "source": "18ec58e4f4fad85177a5e226e798e773c47349356ee385b81a753e7e0039e00a",
-      "text": "On a shelf, a golden pothos lets its long stems trail down. In the tropics, the same plant can climb high up a tree. Its appearance changes with age. The heart-shaped leaves we know from the potted plant, often flecked with yellow, look positively tiny beside the huge leaves of a fully grown climber.",
+      "text": "On a shelf, devil’s ivy, also known as golden pothos, lets its long stems trail down. In the tropics, the same plant can climb high up a tree. Its appearance changes with age. The heart-shaped leaves we know from the potted plant, often flecked with yellow, look positively tiny beside the huge leaves of a fully grown climber.",
       "variables": []
     },
     {
@@ -787,9 +787,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "170283b15a059abbf64c910f561893af476a7ba607e017b0e572854c201e87ec",
+      "review": "317a43e466288bcf15f8d0b9ea1fc47ce64e19fec3ce055d78534cef83000af8",
       "source": "ae77e0083af1ac25a1bdebfef704ba0a2ec293f38472a15d9365446e023cddbb",
-      "text": "Golden Pothos",
+      "text": "Devil’s Ivy",
       "variables": []
     },
     {
@@ -820,9 +820,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "f4dcaa53c766fba2d759d43fb3b2116e69ba4089b359bc8b8c7dbe02898e9b3f",
+      "review": "3db2daddbf547234f6408012e97846a62ab3a5bf966d27b05a879e0fc3b24d03",
       "source": "b6f163b54746a7a561db732b8923aa151614b09bc86cd2cd31f32191f4b4e227",
-      "text": "That knobbly piece of “ginger root” has a slightly misleading name. The part we prize for its fiery taste in the kitchen is actually a stem that grows underground. Botanists call it a rhizome. A whole new ginger plant can grow from a piece of it. The shoots that appear above ground look a little like reeds.",
+      "text": "That knobbly piece of ‘ginger root’ has a slightly misleading name. The part we prize for its fiery taste in the kitchen is actually a stem that grows underground. Botanists call it a rhizome. A whole new ginger plant can grow from a piece of it. The shoots that appear above ground look a little like reeds.",
       "variables": []
     },
     {
@@ -1036,6 +1036,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-alphorn.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "a9a9ada548407314c74dfd6b464127ed984a90ba5f89e82340b79448c2c82340",
+      "source": "73fecb9eee90043f494bfd9e175a10b835175bf622d05f40556bb57309f75183",
+      "text": "The alphorn is a wooden wind instrument. Herders once used it to send signals from one alpine pasture to the next and down into the valley. Today it’s regarded as Switzerland’s national instrument. Horn makers used to carve the curved bell from fir trees that had grown crooked on the mountainside. Don’t bother looking for valves or keys. Players make the natural notes with their vibrating lips. In a series of notes based on C, the famous alphorn fa even falls between F and F sharp.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-alphorn.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0efa1eb1a6db80a20b7106771acc2169030c94fedac4d5201048bcc6461959b6",
+      "source": "b035fed6927613bdd7d46e9d599bd90de44835d6e33477cdba3ac32a87886053",
+      "text": "Alphorn",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-andenkondor.info",
       "kind": "info",
       "origin": "ai",
@@ -1150,9 +1172,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "341a704de9d0ab461fa7c5f7ef7fab8753b4baa69270dd1d4d9425c7ea8d10ba",
+      "review": "847aeda04c79c4d66355761ebd8ec286412bdd243a9fd4cfb46eaded02b79627",
       "source": "379b45f01593f679d12096802475c120091b8dd0bdea22b624109826b8f8d754",
-      "text": "While studying medicine in Heidelberg, the Filipino writer José Rizal was also working on a book that would bring him to the attention of the police. His novel “Noli me tangere” criticised the Catholic Church’s role in Spanish colonial rule in the Philippines. When Rizal returned there in 1887, the police dogged his every step.",
+      "text": "While studying medicine in Heidelberg, the Filipino writer José Rizal was also working on a book that would bring him to the attention of the police. His novel ‘Noli me tangere’ criticised the Catholic Church’s role in Spanish colonial rule in the Philippines. When Rizal returned there in 1887, the police dogged his every step.",
       "variables": []
     },
     {
@@ -1469,9 +1491,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "e84a279ba51fc364cb11dbe4220af2dd1a4b34a4f3e8aaf6e1583d0a0eaddf56",
+      "review": "ad2c03d36929e6a3c54a8ddce8a163f141951aaad8151909398b5fe339bfa4b4",
       "source": "997657fa3b09266961e31a0842debeeb2e1da46cbbe69f5dbba911faefda6f3a",
-      "text": "Pretzel",
+      "text": "Soft Pretzel",
       "variables": []
     },
     {
@@ -1502,9 +1524,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "cacbb9c41a2c4aaab44e127f4996bf82cddfd74c940cae0c9aeec26f3b8b6ac6",
+      "review": "ffc4a5132a3cb41541b1faf72483795931f760834c8091440afe51f47067b02e",
       "source": "3c555f36c46dbbc88d3e94436a103b4038fcf61bfb67b43019cf2c3f41eb565d",
-      "text": "In carrom, you flick a disc across a square board with your finger. The idea is to use this striker to knock your pieces into the corner pockets. The red queen has a special rule. If you pocket her, you must also “cover” her by pocketing one of your own pieces on the same shot or the very next one.",
+      "text": "In carrom, you flick a disc across a square board with your finger. The idea is to use this striker to knock your pieces into the corner pockets. The red queen has a special rule. If you pocket her, you must also ‘cover’ her by pocketing one of your own pieces on the same shot or the very next one.",
       "variables": []
     },
     {
@@ -1516,6 +1538,28 @@
       "review": "2e65a1e39f3b481882e02aba195e9fc2eae5234fce57875d4e23dba97bd0f93b",
       "source": "c747d2aa34e5771769bbb161e3ec850f2ac260958e3d88e327979f7ef199935b",
       "text": "Carrom",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-chatschapuri.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "4ecd6058d2404350e4a08e6cd35d25de3f1f7adc0a427d0dd67251843ada0b13",
+      "source": "d911e3f57afd44ca81062582cd965ecc7a4fb1a797afd2dc2fa565a14c8e1424",
+      "text": "Khachapuri is a Georgian cheese bread with many regional variations. The boat-shaped version comes from Adjara on the Black Sea. According to one tradition, the egg in the middle recalls the sun setting into the sea. To eat it, stir the soft yolk into the melted cheese and butter, tear pieces off the crust and dip them into the warm filling. The bread itself becomes your cutlery.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-chatschapuri.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "83cb80a0339989a64860b27e99ebb4df0b61be89f106cb7ba5f1e586805d5c58",
+      "source": "cef036abc4058cb0c05cdfcaa66c48d666d061535d72ca5c71f6ec548a95ed00",
+      "text": "Khachapuri",
       "variables": []
     },
     {
@@ -1568,9 +1612,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bfd5399810a84e9dbc28b14ee55aae09de81aed64b80e8e32136317c0d74d95c",
+      "review": "67598fb02827cc178dae855684d41df9efc053e0040b52d9d96128b589e1ecea",
       "source": "7c03eeaabaeec414228666301843039c3c13e784ec4c153a9886d4879cb3d106",
-      "text": "Spot a name ending in “jinja” on a signpost in Japan and you’re probably being pointed towards a Shinto shrine. People come to these shrines to worship kami. They include deities and ancestors, but a tree or even a whole mountain can be a kami too. Mount Fuji is a famous example.",
+      "text": "Spot a name ending in ‘jinja’ on a signpost in Japan and you’re probably being pointed towards a Shintō shrine. People come to these shrines to worship kami. They include deities and ancestors, but a tree or even a whole mountain can be a kami too. Mount Fuji is a famous example.",
       "variables": []
     },
     {
@@ -1579,9 +1623,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "f911f1691118ca0a4d1669f13f4773040bd60d0ea965eec5b95d7690420143b2",
+      "review": "adf90a4ae72f5b720b2e423db85f651b09574ad00db392b4ce5170f748966480",
       "source": "13852c9a8b73ba02998351a1d98f3ea76a2c30458d0f46c02d10ddef13c8374f",
-      "text": "Shinto Shrine",
+      "text": "Shintō Shrine",
       "variables": []
     },
     {
@@ -1648,6 +1692,28 @@
       "review": "3bee61fd486ba8e6043f4b18eba7428fdc400d18be9b4722e7fb534976906a41",
       "source": "739a7ff7440a6e918b686d29ff21f49a2e6c0053b2ee01eb16a2ad9a867aea12",
       "text": "Rainbow",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dalapferd.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "3a4abd4f758d22678bee0a1b7914ca3b4f6bc92a40fe884d0f2b9e6c4de08c07",
+      "source": "1330abeca96d396411b7dea73b8479900cac8d1f16721f6fc306ee0302a4aa50",
+      "text": "The Dala horse comes from the Swedish province of Dalarna. These carved wooden horses were once children’s toys and are now known as painted handicrafts. The flowing flowers and leaves that decorate them belong to the local folk art of kurbits painting. At the 1939 World’s Fair in New York, a Dala horse 2.8 metres tall adorned the entrance to the Swedish pavilion and brought the little wooden horse international fame.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dalapferd.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0ab55a9fcb89dfb9512fb3c3e744f73439cfb1980731557f91e2ccd5343ae0dc",
+      "source": "a1cb769c789fb56c7d30270d1888592048564c8fd4c929ca604b0f5d719ebb19",
+      "text": "Dala Horse",
       "variables": []
     },
     {
@@ -1766,9 +1832,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "b07cdd7f5b2e8bb0c9747631bd05627ffe34d41f81df58e0fd83e33f987847ae",
+      "review": "c9453b41e5a2ceefb50b717fb46824e1bb151fc030bde97baf7151e5c12c221a",
       "source": "0a2ab65c12c7a964d6c0756cd5333d704eed66311f052fbcb471e0ce6bc95c68",
-      "text": "The cords round the belly of a djembe have a musical job to do. They tighten the skin stretched across this goblet-shaped drum. On some instruments it’s goatskin that covers the wooden body. In Mali, the djembe accompanies dancing and adds sharp bursts of rhythm to popular music too.",
+      "text": "The cords round the belly of a djembé have a musical job to do. They tighten the skin stretched across this goblet-shaped drum. On some instruments it’s goatskin that covers the wooden body. In Mali, the djembé accompanies dancing and adds sharp bursts of rhythm to popular music too.",
       "variables": []
     },
     {
@@ -1777,9 +1843,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "89f2ea0726ce16c7c946fcc09a4ccfa5c500326ad00e8c1bf407bbf465135f21",
+      "review": "27b5597afd2b2b5bec9c7aceb105e6eb7930c12fc17594ef2e4158b4c05d4e2c",
       "source": "3e23353943b83451089d4053f624312945834e182dab3ab2b3a53cd1c4338c6a",
-      "text": "Djembe",
+      "text": "Djembé",
       "variables": []
     },
     {
@@ -1916,6 +1982,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-eiffelturm.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "14d61fe3c4bba634e9cfbd35aef22547ffddc04b07b0fd77192e02da19384ace",
+      "source": "47bbf895f27b34cacbcbfbec3464672e8173a91a8d2a10baa5b4984b3d201891",
+      "text": "The Eiffel Tower needs a fresh coat of paint every so often. On average every seven years, teams of painters repaint the iron structure, mostly by hand with a brush. A single campaign uses around 60 tonnes of paint. The tower was built for the 1889 World’s Fair in Paris. Even so, it never stands entirely still. When the sun shines on just one side, the iron there expands and the tower leans ever so slightly away from the sun.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eiffelturm.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "cf486b93964d4a4005bc1a834052dc94d5e20df720b38361496e90587db0fb76",
+      "source": "bfee51e1753cfb4e7ba65b4fd57bb8f529380d12102663dd1eafd466e394eaa6",
+      "text": "Eiffel Tower",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-eisfischen.info",
       "kind": "info",
       "origin": "ai",
@@ -1986,9 +2074,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "4d82af14ab561f586e19e030f3a1c50493aaba0e5aa070cf3759030afdd11a4e",
+      "review": "41bc65fb2d4804acf5881c384e5c5bc071af93ca1894323698f142827cc96521",
       "source": "632bd7b9954438c73a703e0e80674b7833d1d94b0571d9517b0724ff7bbf23b5",
-      "text": "A gateway with no doors and no wall on either side? In Japan, a gateway like this, called a torii, often marks a Shinto shrine. At Fushimi Inari Taisha in Kyoto, one is only the beginning. On the way up Mount Inari, thousands of bright orange gates stand so close together that they form a long tunnel.",
+      "text": "A gateway with no doors and no wall on either side? In Japan, a gateway like this, called a torii, often marks a Shintō shrine. At Fushimi Inari Taisha in Kyoto, one is only the beginning. On the way up Mount Inari, thousands of bright orange gates stand so close together that they form a long tunnel.",
       "variables": []
     },
     {
@@ -2184,9 +2272,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "2a2ac29504b1a6bc648fa47c63821c22787f091b5ea19d720e420b77551d9948",
+      "review": "d9fe15d1a076ab21a7264464bb3b32f48f90107e7859025361514dfbf0beb281",
       "source": "22d137dd10d1e4a0a0331199c872d0c37d5eb97b67297369c06b4e2bd118b5a7",
-      "text": "The Golden Gate Bridge wears a colour with a name of its own, “International Orange”. The paint protects the steel of the suspension bridge from the salty air that can make it rust. One persistent story has it that the whole bridge gets a fresh coat every year. In fact, painting goes on all the time, a section here and a patch there.",
+      "text": "The Golden Gate Bridge wears a colour with a name of its own, ‘International Orange’. The paint protects the steel of the suspension bridge from the salty air that can make it rust. One persistent story has it that the whole bridge gets a fresh coat every year. In fact, painting goes on all the time, a section here and a patch there.",
       "variables": []
     },
     {
@@ -2228,9 +2316,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "2b089d91ad64a6c7449dc324a169479dbc14f753ce4d67895866b2105519fba9",
+      "review": "38d829d683bf7a4e3e2122fe890d663e5517da4391496fb0f32c1d5ce5120a04",
       "source": "89a701226349a26b9b815c1807989362ddde9e3ed68e15fb70f31ccfea774af0",
-      "text": "Hagia Sophia means “Holy Wisdom”. The building began life as a church in Istanbul, then known as Constantinople. Stand in the middle and look up into a dome some 31 metres across. Four great arches bear its weight. Even early accounts of the building likened its dome to the vault of heaven.",
+      "text": "Hagia Sophia means ‘Holy Wisdom’. The building began life as a church in Istanbul, then known as Constantinople. Stand in the middle and look up into a dome some 31 metres across. Four great arches bear its weight. Even early accounts of the building likened its dome to the vault of heaven.",
       "variables": []
     },
     {
@@ -2250,9 +2338,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "a93e9dec1e4f37f75b47ef7d537f420da110a66f02115b39e4f0492614eebb32",
+      "review": "0384a97000c1e7d9f3ce51f6a72684f8dce328bc498bfe6ebf88a0747358e69a",
       "source": "754f8443ae9d4f192189919bf6e7c54651996e8e5a16da8163339c10935ea669",
-      "text": "Admire it first, then give it a good stir. Halo-halo means roughly “mix, mix”. Under a mound of shaved ice and milk, this Filipino dessert hides all sorts of surprises. Among the fruit and colourful bits of jelly you might even find sweetened beans. There’s still room on top for a scoop of ice cream or a dollop of purple yam jam.",
+      "text": "Admire it first, then give it a good stir. Halo-halo means roughly ‘mix, mix’. Under a mound of shaved ice and milk, this Filipino dessert hides all sorts of surprises. Among the fruit and colourful bits of jelly you might even find sweetened beans. There’s still room on top for a scoop of ice cream or a dollop of purple yam jam.",
       "variables": []
     },
     {
@@ -2272,9 +2360,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "7b5daefd8d92486327d6cbb5d6d37e71ac235f86f35a7ade6d5e8c5371684783",
+      "review": "9d338e00f9a38ce21a9411febdb8834101c3fef9265b6d7b4300895b8052e3c8",
       "source": "00a3cc547650e7ab32706fd0add421a99b268a80e2ad0ea8b363e7bd6981e057",
-      "text": "A bottle of freshly brewed, ruby-red healing potion clinks in an adventurer’s medicine kit as she travels. One sip heals the scratches left by a dragon’s claws. Take two and even a bitten-off little toe grows back. Unfortunately, the alchemist mixed up the labels on her last delivery. If you let out a loud neigh after the first sip, you’ve got the bottle meant for the warhorse.",
+      "text": "A bottle of freshly brewed, ruby-red health potion clinks in an adventurer’s medicine kit as she travels. One sip heals the scratches left by a dragon’s claws. Take two and even a bitten-off little toe grows back. Unfortunately, the alchemist mixed up the labels on her last delivery. If you let out a loud neigh after the first sip, you’ve got the bottle meant for the warhorse.",
       "variables": []
     },
     {
@@ -2283,9 +2371,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "7c090f7eb89b90fdf250677eb7979ec50e7590ea03b65a19978992fed323d30b",
+      "review": "25083814818f28981d5cea9d8c5fe35bb1147d2b6551a3d901911d23522417eb",
       "source": "7544f8264bb52c801d1d3fed2ee50bc6fde42f0cab731542c62287595238bcd7",
-      "text": "Healing Potion",
+      "text": "Health Potion",
       "variables": []
     },
     {
@@ -2378,6 +2466,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-jalebi.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "ebb52f262dcd88f8f48f83fdb039915134a42d49ee3cb2364a91d26b5c7c267d",
+      "source": "e90b27fac54c3a8b0201b15cc586107f379c1c70e444aa3fe8869c49f9ec50e5",
+      "text": "Jalebi are a popular street-food sweet in South Asia. Traditionally, slightly fermented batter is piped straight into hot oil in intricate spirals. While they’re still warm, the curls take a bath in sugar syrup. Bite into one and the crust cracks to reveal sticky syrup inside. In the Indian city of Agra, jalebi are even part of breakfast, alongside fried bedhai and spiced vegetables.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jalebi.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "e91c45f2c8d842565bdb4df318183ca460d17be87159f21165834ea0ca294cde",
+      "source": "41248edd7cc630642a56ba64d4967a84cd528a9a207573d515141e2c356a70a6",
+      "text": "Jalebi",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-jeepney.info",
       "kind": "info",
       "origin": "ai",
@@ -2426,9 +2536,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bfd34a9a8dedf2f639d6acbd2d59b57ff5f59bbf623a93e6236d78cac41b5f32",
+      "review": "a7cf711b06c7c3a396af6acdafc15aa8cdfe5ff4920032cc0d4864bb972cc6a6",
       "source": "37b4bfd073f1e86f8cd1b0d9ae84904038f3b7b354a4f26a12537c62c07a6aa6",
-      "text": "A night at the theatre in Berlin inspired one of Käthe Kollwitz’s best-known works. In February 1893 the artist saw Gerhart Hauptmann’s play “The Weavers”. In her series of prints, “A Weavers’ Revolt”, she set the uprising in her own day. Halfway through the series she switched techniques. Three lithographs are followed by three etchings.",
+      "text": "A night at the theatre in Berlin inspired one of Käthe Kollwitz’s best-known works. In February 1893 the artist saw Gerhart Hauptmann’s play ‘The Weavers’. In her series of prints, ‘A Weavers’ Revolt’, she set the uprising in her own day. Halfway through the series she switched techniques. Three lithographs are followed by three etchings.",
       "variables": []
     },
     {
@@ -2444,13 +2554,35 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-katta.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "67d9ce269ac8e9ffc5e758b3d16c53e9795e0877cd7dd715ac37252a5d5bb7ac",
+      "source": "6e9877037008994eec6b6ee2538c0de9b35f548deaa5c31e811e32223e32e925",
+      "text": "The ring-tailed lemur lives in southern and south-western Madagascar. As a group moves through its territory, the animals hold their striped tails high like flags so they don’t lose sight of one another. When rivals clash, the tails take on a rather different role. The males rub their tails on their scent glands and waft the smell towards each other. A real stink fight!",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-katta.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "15485992185203e58bae5a482a3a9fdb108e9ba6f7074ac1ce6c73cfe3bc571c",
+      "source": "10504b2fb4ded1665e67419267188d458d57f5606beba9213f5e1cc78887b5cb",
+      "text": "Ring-Tailed Lemur",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-koenigsprotea.info",
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "bc7df5613878f47a14c256d27556a5ea7c67843c03bf8ab5965e0d2b804d4501",
+      "review": "7af30071e668f67e370aef44d229e7e7907946ed695cc5e7f5a90c727cd1f507",
       "source": "d26bb2ff677045123ae42f7b9c9a969536d64a7a97f3a2c0265679d1267d4c88",
-      "text": "The leaves of a king protea do a convincing impression of petals. Those large pink points around the edge are specially shaped leaves called bracts. The actual flowers crowd together in the centre. South Africa’s national flower even has a sporting side. The country’s national cricket team goes by the nickname “The Proteas”.",
+      "text": "The leaves of a king protea do a convincing impression of petals. Those large pink points around the edge are specially shaped leaves called bracts. The actual flowers crowd together in the centre. South Africa’s national flower even has a sporting side. The country’s national cricket team goes by the nickname ‘The Proteas’.",
       "variables": []
     },
     {
@@ -2514,9 +2646,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "7a4277c1c13efec57173c1df2eb50bbd1a12bc505fffaa26ce7eb6fe7d8daca1",
+      "review": "e954a96c04718afd8b4182044f81d3e0d20de5d9d265191f82424e0714d664aa",
       "source": "37e9b47774ae795947f1f68e69b53c026b9acf3652c7ce595180d10c5346a5e6",
-      "text": "A crane heading south-west in autumn has a choice of places to spend the winter. Thousands of these large birds stop to rest at Lac du Der in France on their migration. For some, France is their winter home. Others are just taking a break before flying on to Spain.",
+      "text": "A Eurasian crane heading south-west in autumn has a choice of places to spend the winter. Thousands of these large birds stop to rest at Lac du Der in France on their migration. For some, France is their winter home. Others are just taking a break before flying on to Spain.",
       "variables": []
     },
     {
@@ -2525,9 +2657,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "9778c9a124e205597d88721aa1f2a787a04b758c0062df6276505a45089a3788",
+      "review": "78d79370ef7893fa250cff73cea235c8b227df92ff6f8b42f3e4e5ccfffd12c1",
       "source": "47fb54584c57dabd2f6fbbed8a90b218c3999ad8590fe5433b8022420898a09d",
-      "text": "Crane",
+      "text": "Eurasian Crane",
       "variables": []
     },
     {
@@ -2591,9 +2723,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "d895a7b163eb75a2881b3e0787060c601bc7732f1434d7abcc696c2e99cd6af7",
+      "review": "fd77e59e069898ccfe8842e03a5ec0ac75acbe117230d78cb7fd75d699a5241c",
       "source": "eed5c710d9ace9568fc7e9e0347abb6863d2cf63b0cd105a56807acb58053104",
-      "text": "Lucha Libre",
+      "text": "Luchador Mask",
       "variables": []
     },
     {
@@ -2602,9 +2734,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "a453ca5c7a2ac7cf377c4d18e42a5eedd5aba56105e7715934789ac81367e416",
+      "review": "a30af9db71411064eb4580221c8aecf95ed5ff3c6847a4cb3950ebfa0b15cfe5",
       "source": "8cd4c8824f11f24abfec987f1f008493639794c1691a2d8213698ade09bae71c",
-      "text": "The secret of the Norwegian lusekofte lies in the tiny dots. Each of these “lice” is a single stitch in a colour that stands out against the background. Men in Norway’s Setesdal valley were wearing these knitted jumpers as early as the mid-19th century. Today you’ll also see the pattern on woollen cardigans that open all the way down the front.",
+      "text": "The secret of the Norwegian lusekofte lies in the tiny dots. Each of these ‘lice’ is a single stitch in a colour that stands out against the background. Men in Norway’s Setesdal valley were wearing these knitted jumpers as early as the mid-19th century. Today you’ll also see the pattern on woollen cardigans that open all the way down the front.",
       "variables": []
     },
     {
@@ -2679,9 +2811,9 @@
       "kind": "name",
       "origin": "ai",
       "plural": null,
-      "review": "5f9a896f44923eec48909672b44174ff5eea7e5368dfe89c07c3fefd41e63dfa",
+      "review": "6fc5570da135148504101a713911f0ab37a80f110efc3fef10c3e43101b3003a",
       "source": "7ec2ad4d309341eae90a59ca3ef1c7e4dabf7a2ce53225e43ed8fb0fd3c02800",
-      "text": "Maneki-neko",
+      "text": "Maneki-Neko",
       "variables": []
     },
     {
@@ -2726,6 +2858,28 @@
       "review": "af27160fddb30af1cb0b0fa9131bc5b9c42a0ad59d4f1731cd724131c10e6b4f",
       "source": "9108e41f789568a81c41bc669e470f424856242e8e76c9b37e84a70974b86c84",
       "text": "Yerba Mate",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-medovik.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "8486224d8932690af4434bb0c184d1f36fcce9f9aae2d0faa964619a53f9b6e3",
+      "source": "ea4a007b0f065177907e25b235533b2928f90cd78cc0e5f8d88f6896f30dbb8d",
+      "text": "Medovik is a honey cake popular in Russia. Its thin layers are baked one at a time and spread with a cream filling, often made with soured cream. The scraps left over from cutting out the layers can be baked too and sprinkled over the cake as crumbs. The secret of its tender texture is patience. Overnight in the fridge, the layers soak up moisture from the cream and turn soft.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-medovik.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "2b96c77baaeae5287ce35a00bde9da7565bd6229de165dfc56706448b1974c9b",
+      "source": "d8398f254bb4c798447a4c5e1e826d3771d260b99b5989dee1a67e4b1fa5cffb",
+      "text": "Medovik",
       "variables": []
     },
     {
@@ -2972,13 +3126,35 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-oryx.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "408f19da52479cde0e285b66d977544f0187c1038f7b56e7ad02dd5cfc5424f7",
+      "source": "0e013d05919219d792b38ae71dd2213ce1a835ea9d54ab0044b6c440f276b7cb",
+      "text": "The gemsbok (Oryx gazella), one of the oryx antelopes, lives in the Namib Desert in southern Africa. Males and females alike carry long, almost straight horns. The gemsbok can survive even where there’s hardly a waterhole to be found. Its diet is part of the secret. In dry spells it also eats juicy underground tubers and wild tsamma melons, which supply it with moisture.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-oryx.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ec836ea3bba01fef4365e484210034a6e1876818931a184681add1ba40acb5f5",
+      "source": "e3045fea1d1c1d5f2ab9998792345490bac9095e74d45e5e60a4c435181f41c7",
+      "text": "Gemsbok",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-oware.info",
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "2209a32538333e695bc5b6930204857cfc6d88427f361a5c3346d909e515b363",
+      "review": "8b793ff29fe4ad20be78a5d20b00892d3eddec19589e9f930a7e6478ce354374",
       "source": "cea8bfbe843dddf3a31b5bd574d60e1575f872e64c0ed3c7994fee3eb8f7d4f7",
-      "text": "To play oware, you need two rows of six pits and 48 seeds, four in each pit. The first player picks up all four seeds from any pit on their own side. Moving anticlockwise, they drop one seed into each of the next four pits. The move is called “sowing”, as if the players were tending a field together.",
+      "text": "To play oware, you need two rows of six pits and 48 seeds, four in each pit. The first player picks up all four seeds from any pit on their own side. Moving anticlockwise, they drop one seed into each of the next four pits. The move is called ‘sowing’, as if the players were tending a field together.",
       "variables": []
     },
     {
@@ -3086,9 +3262,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "fea4e5ae43b51707d2c218cf28e5ed0104ce6e729611ce3d9b0402d79eed324a",
+      "review": "c3637c5426556a0549a51aca2bc5c2ebc2e6a5b6768fd16d5f8c6cbe8901ee5c",
       "source": "e8a104b12a4554bb89c954c13e278bcf0e5694f70ba807d9bd598f1027aba6a9",
-      "text": "How do you count a herd when all you have is a handful of strings? The Inca recorded numbers like these on a quipu. From a main cord hung other cords with carefully placed knots. Both the number of knots and the way they were tied carried information. Quipu means “knot” in Quechua.",
+      "text": "How do you count a herd when all you have is a handful of strings? The Inca recorded numbers like these on a quipu. From a main cord hung other cords with carefully placed knots. Both the number of knots and the way they were tied carried information. Quipu means ‘knot’ in Quechua.",
       "variables": []
     },
     {
@@ -3236,6 +3412,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-salmiaklakritz.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "92b782f7c5af8d0adb8b158d7e543564724a0f8dc6466ed041bdeef6fdff852f",
+      "source": "6cb3c8b98d348c85f05ac09754359a39f5aedcfac1147d2e9d53ab6686f51e09",
+      "text": "Salty liquorice owes its strong, salty and slightly bitter taste to sal ammoniac, known to chemists as ammonium chloride. Combined with extract of liquorice root, it makes a distinctive sweet that also comes in the classic diamond shape. It’s especially popular in the Nordic countries and the Netherlands. In Finland it’s called salmiakki, and its flavour has even found its way into ice cream, chocolate and pastries.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-salmiaklakritz.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "592579946c153fc2e66f772eeb91960e690c50dd514ef6525cf188564e9a8c1d",
+      "source": "815a85580a1e9fa4fca0d5830818cbb0e169b932ddc788f558eea661e0c74a89",
+      "text": "Salty Liquorice",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-samowar.info",
       "kind": "info",
       "origin": "ai",
@@ -3350,9 +3548,9 @@
       "kind": "info",
       "origin": "ai",
       "plural": null,
-      "review": "3749dc215332573b52c07058f82de34166f172d7b2dab478b93d09b2b347fd13",
+      "review": "2efea6d47cb349d5050e35aa355b1ec551f5949fe7bee0ff3cf9d1e3f2fd5b1d",
       "source": "b6cb9a72bccac9713fc1a5ac0f63809531107fda4c24e3784edd890d41a745e4",
-      "text": "In sepak takraw, a team has at most three touches to send the ball over a net. Sound like volleyball? Here’s the catch. You can use your head, legs and torso, but hands and arms are off limits. The name brings two languages together. In Malay, sepak can mean “kick”, and takraw is Thai for a rattan ball.",
+      "text": "In sepak takraw, a team has at most three touches to send the ball over a net. Sound like volleyball? Here’s the catch. You can use your head, legs and torso, but hands and arms are off limits. The name brings two languages together. In Malay, sepak can mean ‘kick’, and takraw is Thai for a rattan ball.",
       "variables": []
     },
     {
@@ -3386,6 +3584,28 @@
       "review": "988982c2183876a3f2b032f8aa0bffda9a2b39ca6aa8fca706396690c6b37682",
       "source": "17ab920a08a56e6f0569c1841c33574c11a040f6382ba89a2dc14287bec2469a",
       "text": "Shiitake",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-siamkatze.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "1425f9e41e079c9457447496eee1cb9fbc87b9e9ad565d226aa00be91dc5deed",
+      "source": "22a42a09a52967b2b790a8bb33c360115d72d69bf99bea551c528ab06f04df60",
+      "text": "The Siamese cat comes from Thailand, once known as Siam. Its blue eyes and the dark markings on its face, ears, paws and tail are its trademarks. A variant of the gene for the enzyme tyrosinase makes the coat’s pigment depend on temperature. Less pigment forms on the warmer parts of the body. Siamese kittens are born with pale fur and only develop their dark markings in the first few weeks of life.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-siamkatze.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "b609e32e6557bc0f2a5294e27011ef88be5a523e3cc1d289e8b53ea55b0fae2e",
+      "source": "77973c720aa6cdd072ddf6d05fdfb29a586482e267b9f08edd4663cf14a08921",
+      "text": "Siamese Cat",
       "variables": []
     },
     {
@@ -3522,6 +3742,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-ube-kuchen.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "3cf922e382163495b5991ba05c22468dfcc9374c6abdfc2cc6aa56d295c95322",
+      "source": "577abfa18a0e6990389dc5652542ed8b409874d174b841cd2de12697402490d4",
+      "text": "Ube cake is a Filipino speciality made with the purple yam known as ube (Dioscorea alata). Its sweet, nutty flavour suits desserts particularly well. The yam owes its surprising colour to natural plant pigments called anthocyanins. In the Philippines, ube is also made into halaya, a creamy sweet of yam, coconut milk and condensed milk. It flavours cakes and ice cream and crowns the Filipino shaved-ice dessert halo-halo.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ube-kuchen.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "7b5da6fc494b90329b6a8e4e7323a55db1ade2114ec502afdf60aa58cb9bf658",
+      "source": "2cdce5b5c6d21e1987a107beab141700ccfbc55cf2a0feba673a0f5defd31063",
+      "text": "Ube Cake",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-venezianische-maske.info",
       "kind": "info",
       "origin": "ai",
@@ -3588,6 +3830,28 @@
     },
     {
       "image": null,
+      "key": "puzzle.pz-weltraumaufzug.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "9b68092114754ffe93f031773f98aadbdde1ecb49b5432c9faefacc4392a1d2e",
+      "source": "1272f60bb7584d92cd47a33eeb3f7d9ae8e2442d694be580997f1bf9edd1a48b",
+      "text": "A space elevator would carry people and cargo from the Earth’s surface into space along a taut cable. Some 35,786 kilometres above the equator, a station would keep pace with the Earth’s rotation and seem to hang over the same spot. A counterweight further out would keep the cable taut. The material is the really tricky part. It would have to be extremely light and strong enough in tension for the cable to bear its own weight.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-weltraumaufzug.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ffe95b82650120887fb839ef3d354457dd51faebec765565fe07db9f0e01b65c",
+      "source": "c783d3d4c1c01356765ff80eaca554c186ab7766ee234c93891a7c44fea01267",
+      "text": "Space Elevator",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "puzzle.pz-wisent.info",
       "kind": "info",
       "origin": "ai",
@@ -3606,6 +3870,28 @@
       "review": "101e924e9a430aceb453904db2bec66059639b951822d97a15944f29821ec1aa",
       "source": "bd93395d159537ff2be072f1c3a7ece49be26d090e1cfdd924937ddf13a5b87b",
       "text": "European Bison",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zauberwuerfel.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "c6be696eb7e4e13bdd9b5a4661d4a4247b5b1280d280a0db287dc144308a7227",
+      "source": "a9980ecb1b324269986b9c40fdd9f1b9e3f1f6a6cc0962552a5e66df62656e17",
+      "text": "To solve a Rubik’s Cube, you turn its layers until each of the six faces is a single colour again. The Hungarian architecture lecturer Ernő Rubik developed it in Budapest in 1974 to make movement in space easier to picture. Only later did his idea become a toy.\n\nThe classic cube, with three by three squares on each face, can reach more than 43 quintillion positions. Even its inventor needed a whole month at first to put his scrambled prototype back in order.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-zauberwuerfel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "a931056ed6de1250a7028bca5f9461319ff3bf7b4b090e378ede4996718cb2cb",
+      "source": "b906478bf4bc301b95f0b32e9def97945dd2d550befe87b5daa1a08802aa60dd",
+      "text": "Rubik’s Cube",
       "variables": []
     },
     {
@@ -5018,9 +5304,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "38d52f07ec906e6d927f9860dfbd760dd4c017929ec1b42ee4e0e0d0efb417be",
+      "review": "b5140548d9b1b98ce56d5f1dad4c390d99fe17eeb7a745bdd363e6c5a6b09a39",
       "source": "86e9d47f9722bcc699b8b6c0fd1c7fb21e29b2d37cebd9bbf494310b03b3079c",
-      "text": "Reset puzzle",
+      "text": "Reset progress",
       "variables": []
     },
     {
@@ -5029,9 +5315,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "dd03bec927f1eb56e7b05cb2669a8a09a0196a0acde81a87dbb180d29c035279",
+      "review": "ae29b99d98440bcee288ab7f4549462c2a3bee5b331e3faebf0636520e9eb939",
       "source": "8b24a403d2906dcc1e6a01708540586f8ae94e463d981f3999fe08c6eb36c277",
-      "text": "New attempt",
+      "text": "Start over",
       "variables": []
     },
     {
@@ -5261,9 +5547,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "89e26d9a058345475ae56fd2b02973a16511da20ca19bd9773eb324465b29ee2",
+      "review": "8d8fb548010cce7d1b32270b01f3d17eff427a05bcab9405946bc5fcbd06ec0e",
       "source": "18f43e47815fddf48d9ac43fb6ee49e9936d0052e19946bcb5aeb55ed637dea2",
-      "text": "Improve stars",
+      "text": "Improve rating",
       "variables": []
     },
     {
@@ -5321,9 +5607,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "0165813314567e55a654510ea23b5225531b9c64d0b096e67f076b6acb45e0a8",
+      "review": "fe98da2658ab685ecf516f6ef54250de0ed37b91c00b2f28d6e5e859a22ac7c4",
       "source": "98c7061b9065afaa7a4e2838939fa449895f3602e95bfad874c9c29e89c2c351",
-      "text": "Unsolved",
+      "text": "Never solved",
       "variables": []
     },
     {
@@ -5648,9 +5934,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f2178b4675f73da5af8ce281847342e591e551cbed200c5aeda338dfd86e0ced",
+      "review": "12cd0db22e7f7e6a6f9099c59e73ab6083a560ac7b579bd936545f1cce286723",
       "source": "8425cfc9677c50e66be15962513a1cedf44514c2ac33b99a8c2cc5e35bb02cd6",
-      "text": "Colour",
+      "text": "Multicolour",
       "variables": []
     },
     {
@@ -5659,9 +5945,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d36fd34f88f90f2ec88085018659f671134f45996e4c69ecc3ff4d46aa4b281b",
+      "review": "196ee9ffb92cc474f8b9097d263a7815ece0214b2273fe0fbb8846d98a21c024",
       "source": "9315cbbf760b22975269064f7b86dd2b15d194de1d66274b95bd04b7ed995796",
-      "text": "Monochrome",
+      "text": "Single-colour",
       "variables": []
     },
     {
@@ -5858,9 +6144,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9319660530c072c283a54f2f4a459d68965f901c24a2c33a17c0b0e0b018ea0d",
+      "review": "81ba45bcae76f932c9059eb4421b660c9e66e40595ec25e02a10b6ccdbe79b12",
       "source": "91f44da93670d6872eadcaa35c3d595d9bf8d0cdf5a0f1c8e3b9f32acf9cabc9",
-      "text": "Sheet {number}",
+      "text": "Puzzle {number}",
       "variables": [
         "number"
       ]
@@ -6050,9 +6336,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "e8d25202403082eaf8d98b6cfd56acc15419c1f19c56164f9c82645178e137a5",
+      "review": "edfa8f7e873f6f15a837808225a5ca61b9cd63263113270ebf544878de9ce8f7",
       "source": "9fada75e468fa50d0eec6b2e713f3197d881cf7de0d6414b4f79d04dc8c813da",
-      "text": "Started",
+      "text": "In progress",
       "variables": []
     },
     {
@@ -6079,9 +6365,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ad68a17fa66cd047a5aba4361d4380b2a200942427c6e5a434d1e60a2d08600c",
+      "review": "62ce3e8d59f780778f51f84f8a5939704c8f68663f391029cb0493162b1e3c20",
       "source": "d54ac95a5a998d2c2b8517a853b54f81636937cb28b2126671bddc7ffdcc0de8",
-      "text": "Colour puzzle",
+      "text": "Multicolour puzzle",
       "variables": []
     },
     {
@@ -6090,9 +6376,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "d9b2cbb85e0030fb74a75f8ca79811c1939bc0ac946251246cedc2101f5371fb",
+      "review": "666305ed12c8c258047fce94417739a48ddd450de5ba8f875bca0e4ed43235dd",
       "source": "a6098a683dccbdc0075ae106ceb83e03ec97d746fca9641a12b43a3b5661a652",
-      "text": "Monochrome puzzle",
+      "text": "Single-colour puzzle",
       "variables": []
     },
     {
@@ -6431,9 +6717,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "1880f47e3208408d82f88057bdf08d754a850b5418e57329bb5c8808988393d4",
+      "review": "99f03fe63ecc159af3efd70f605bf4c3573ccfdef8b9b4abeeb9d69dd5826cf8",
       "source": "08980bdfd88a4184feaa1160d446c1c965b60bd173d51d9f1d9f3856a5967e61",
-      "text": "Colour puzzles",
+      "text": "Multicolour puzzles",
       "variables": []
     },
     {
@@ -6618,9 +6904,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "044254357b0e7e9816337d54d4d9470085bc6cee020e8c5b15c05f3f637bfc77",
+      "review": "517bb543f04036707d75e01ee8b9328408c6718b0fd7e7ecbc25862b9aacc8c0",
       "source": "78696a76c42d093fbcb9d1e568843f8cc59f318293a52a9889d628ab6132732d",
-      "text": "When you resume, the hints you used still count. Start a new attempt for a blank grid and a fresh supply of hints. You keep your picture and your best rating. Only finishing with more stars improves it.",
+      "text": "When you resume, the hints you used still count. Start over for a blank grid and a fresh supply of hints. You keep your picture and your best rating. Only finishing with more stars improves it.",
       "variables": []
     },
     {
@@ -6640,9 +6926,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "36dc3ff08815ea1bdeea0f333ef91539234900e2de7d2ec95abe7256c1ee8435",
-      "source": "ea7b784148cc6e82ca17420e3b097249fe92b841f4b816237544f0e3e9e4f3ef",
-      "text": "Click a swatch or press its number (1–8). Ctrl+left-click a visible clue number or one of your filled cells to pick up its colour. Corner marks show the selected swatch. Hover over it to see its number. Choosing a colour activates Fill, even after erasing.",
+      "review": "0dae329c6bf116730289a45d4d0ba3671b352bd15ee2375bda77ede1a000b5fd",
+      "source": "43c6b860fedf3e4c0bf279c96e05fe6595bf8de285e65d9e6dea1e4f84a0b95d",
+      "text": "Click a swatch or press its number (1–8). Ctrl+left-click a visible clue number or one of your filled cells to pick up its colour. Corner marks show the selected swatch. Hover over it to see its approximate colour name and number key. Choosing a colour activates Fill, even after erasing.",
       "variables": []
     },
     {
@@ -6662,9 +6948,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "c12e78925781d24151ff25c285f739166020d31bb5f5fae41121072a9cd5ec9f",
+      "review": "b37f5144c3e4247dd50648305145e781ac50793b1cd382dad73a06f6ebd14936",
       "source": "058621701a33d6cb19f6c9e24e123cccafe4812da8b1f85b2c3ba50b042c3104",
-      "text": "The pale preview shows the changes you’re about to make. You can drag all the way to the grid edge, even over other controls. From two cells onwards, the number beside the pointer counts the whole stroke, including protected cells.",
+      "text": "The pale preview shows the changes you’re about to make. You can drag all the way to the grid edge, even over other controls. Once you drag across a second cell, the number beside the pointer counts the whole stroke, including protected cells.",
       "variables": []
     },
     {
@@ -6827,9 +7113,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "cdc52fee9c8dfc7d4169451c50f9301817e7bc45a6f181af7fed653193f6687d",
+      "review": "d4314d47f45760b2ba3c24f76038faa054ad67a6d215c69415866eeb178e8072",
       "source": "82a1c97ebd4ca2d643973853371c65cd00619e72ff0f9992086232e96a359c63",
-      "text": "Grid view keeps the whole grid in sight. You can scroll long lines of clues individually. The full view shows all clues at once, so the cells may be smaller.",
+      "text": "“Fit grid” keeps the entire grid in view. You can scroll long lines of clues individually. “Fit all clues” shows every clue at once, so the cells may be smaller.",
       "variables": []
     },
     {
@@ -6838,9 +7124,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "959789e659c06548013d2926379d43d8b518be46e717a6ffa672cb608b91a7f5",
+      "review": "3fb40a64ecff083b092b7cf65e8801b0bc1ea3e1c3a86c4542098f39fc3de9e3",
       "source": "98eb24562f9c051f549fce442e5049a4143ccd8fec82930cecdf1167d5566c62",
-      "text": "Grid or all clues in view",
+      "text": "Fit grid or fit all clues",
       "variables": []
     },
     {
@@ -6970,9 +7256,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "506681d8ff00092bc49ebb71df611ed3bf606bc57d92bb1be8c668b3d689a6c0",
+      "review": "b667cd3d006fb1a21587b3c61e00405e1a195a8e7ce6d6224293dc59639f578d",
       "source": "2863b7c3176275d102e4c086679a6f7e6dcbe6a8eab4dcc9c066e1b233c54993",
-      "text": "Only hints you receive count. A check uses nothing if there are no entries to check. You also keep your hints if you cancel before the action runs or a technical problem prevents it.",
+      "text": "A hint only counts if it’s actually used. A check uses nothing if there are no entries to check. You also keep your hints if you cancel before the action runs or a technical problem prevents it.",
       "variables": []
     },
     {
@@ -6981,9 +7267,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "14ea01adbf92b55d1fc8322217e750683a8b052959e95f9fa0fc6c3e0c677878",
+      "review": "d393e96188df25bd9d708f280f678e02297aa5368a6518841fdb0126ab059858",
       "source": "4af9367d8086f9b6a88972bd4cb35c6ab7d6924854d83ac7b9bf88a25e3e93b2",
-      "text": "Click plus or scroll up over the grid to zoom in. You can zoom in as far as the whole grid will fit. You can’t zoom during a stroke.",
+      "text": "Click plus or scroll up over the grid to zoom in. You can zoom in as long as the entire grid remains visible. You can’t zoom during a stroke.",
       "variables": []
     },
     {
@@ -7539,9 +7825,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3397c8ee564260b5740e1a32699b5d8a87f67afccf0e3e3c440c05dd98e02b0a",
+      "review": "7263c6626c739456c59767680ec0e660baee9fe8842732a7f39bec8cf6194fb8",
       "source": "864d2ff8de0462f3b33e73e8685dcf9112c8a4fc0f150a94c6ce78dbfca2ceac",
-      "text": "Short speeds up opening and resuming puzzles, returning to the catalogue and turning catalogue pages. Help, settings and the picture reveal stay the same.",
+      "text": "Fast transitions shorten the time it takes to open or resume a puzzle, return to the catalogue and turn catalogue pages. Help, settings and picture reveals are unaffected.",
       "variables": []
     },
     {
@@ -7572,9 +7858,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f4462be17fa6b258b3186a3ba10e0d4f1877d3ba723aba32164fb45db04aa2d8",
+      "review": "17b5f0253c479181f65dd0129d2a2faf9af81af8d8f9fa64c1cfa3952c8f9b01",
       "source": "1ae8cf2aabd124bf0ef6ca5f4834952a7db3af8b6096d6d0b62bbac7bc9aad36",
-      "text": "Short",
+      "text": "Fast",
       "variables": []
     },
     {
@@ -7707,9 +7993,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "3610b55cee8487609f1da2d1edadd100ca4a327e1323f2eaf15d6be267870cc7",
+      "review": "fbfd7a069e3d88c99223d4ad45c044185c16993dc01818f48bb27c184ad83dbc",
       "source": "f350a81af999e564f80be5a7ea4791a5c285478327113cdbc48a155285699c79",
-      "text": "Full view with all clues",
+      "text": "Fit all clues",
       "variables": []
     },
     {
@@ -7718,9 +8004,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "a09c12c0349706376da1a0e1f1a62334db2d08256597876ef664c3e8a40f149c",
+      "review": "b977289486a5738a01fa1a5469b22a4f076518a4c45e1622c999b58b3d1fe7aa",
       "source": "ec909cc7106ad23ef77b176cf2ea52a4648c6e692068f3ede4a0c4fdb850093b",
-      "text": "Grid view",
+      "text": "Fit grid",
       "variables": []
     },
     {
@@ -7729,9 +8015,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9e7110aa97d8a336cac5cd50d80c18b187667c98dacbd5bc9844c9918276bcb0",
+      "review": "302cead877e295ef2e00fff95cf2555ddf90f2bac66d22c8c53058b502c4e6d6",
       "source": "1f8ec2070c5e8b38188f8fd197c91b42707e627e6dc5037b3bfdabb36796db9d",
-      "text": "Grid view keeps the whole grid in sight. You can scroll long lines of clues individually. Full view shows all clues at once, so the cells may be smaller.",
+      "text": "“Fit grid” keeps the entire grid in view. You can scroll long lines of clues individually. “Fit all clues” shows every clue at once, so the cells may be smaller.",
       "variables": []
     },
     {
@@ -8009,13 +8295,574 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "2c1b4b5734ff41b9afdda53e725b8bbbd0a96a0ab007c8c7e0a1faf6a1101291",
-      "source": "900eab56ff27ce7e32e631fa203521844678333570f017087881d18132d3faaa",
-      "text": "Select colour {number} (key {key}) · activates Fill",
+      "review": "d12d68f3819924ccc9350743eb5d95b045991226e7635a3c3f973f8ec967db92",
+      "source": "c4f18582360a0ab4a79635a3ae4c79525c940d511230b98eaae6c16b827d248c",
+      "text": "Select {name} (key {key}) · activates Fill",
       "variables": [
-        "number",
+        "name",
         "key"
       ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.aubergine",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f1e78518422f915159d5bc389695f068ec5f16811e7f5b672c5eaca454185d98",
+      "source": "fd74aae247882c693b09566dfb33e49497833f7827e3c0424b6d0d1cacfca01c",
+      "text": "aubergine",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.black",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "81437ee3cbcac3b4e251ab6f7ddf4ce77f9fb638a193c42ef6a7fff7837616a5",
+      "source": "4926c0367c1719b5f6ecd543aba8c83c1fdb1cc455623042c41c1133b5649731",
+      "text": "black",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.blue",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f43dced84874bdd287c5bb648b8c4d95bf19fa25adb2a08eb362c8a181c0f2af",
+      "source": "ad5de49367e1e6ef6e21308eecf74a132eb0605c04b7e449b7cba9ef9fbe1afe",
+      "text": "blue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.blue-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "57b0fdd868b31ea18ec6527bebc528436dfeb07706f3e0c1c70e2ae9b9e5dbfe",
+      "source": "f1b4725d5e723669e4e74ee0a0d4499d538f60f4e3f528de0609306dd6e2afd7",
+      "text": "blue-grey",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.brick",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "60c02e503c3cd947369837d5cc1ab934f1d4894fb907c42f0a1ab7bd2183a1a2",
+      "source": "da88bbc418e394142bd42a77e3b68fdcfde1bdcb962bbdacebed56dd8a4b5eb7",
+      "text": "brick red",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.bright-green",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a7f8a372b94db025213c9fcca52e25712a6b5251da0533e79f72319567ab525c",
+      "source": "c9e498106863661b0a505b2b7022ba9cbedd6dda3deb9ea9df819a82c7479617",
+      "text": "bright green",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.brown",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "67f3c581d2c47d61d218a5d04ef640e91bac5bc136c533e39e2ae2963bb0cb00",
+      "source": "86cc15f0e62331a17538e8d946c58e3fe6666c4d9866fe5470f2938945228524",
+      "text": "brown",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.burgundy",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7562f4462a8b2fcb89e2220108e81e7f2994c2c8ee48d911af848489e9f32b93",
+      "source": "0a0712fb3a2d5c12d128db6771af001fbf652b1b9ccf1746b3703556ddc1a1e5",
+      "text": "burgundy",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.carmine",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "34380d77add2b8f3b61af74d2244d894f5e1fe64003bec8b343f8ee2a308ae0a",
+      "source": "04ab4fb2505c5e2bfca2bb254f070396d6d11544e200008400c2ee82a3b265b3",
+      "text": "carmine",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.charcoal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "66dc9e035ca3993467458fe8d01d5bf19b3d8c0c1ac4ba82e877cd5868613b62",
+      "source": "e8bdb1c4294528b0347a3f5194ac9130843e946d3cf9dd1b4fa902c28f566226",
+      "text": "charcoal",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.chocolate",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "cf76be78b0b4f794c6502c63f2030f87b1be4ee00b26071f1d8695cd73d2d378",
+      "source": "e2f62d3c37d796aa6406f1c7c97bd20581bfdc0df2fa08902782ac266188b783",
+      "text": "chocolate brown",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.coral",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "68d96e7c7186ea14f5a98b1db64d39c346365932b270c4456718fdb31f7e38f0",
+      "source": "5885883fa64e26f3c16efd24d9c3ece5d99e5e2c88ad45c8ce9ccaa01e640680",
+      "text": "coral red",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.cream",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1a9958885fbc501972b3c4ded4907d3f78d433a210a2ab38d92ec011e24e2492",
+      "source": "7cda546e4ff58f8cebf4f86e7a36492c2cbd642a8ecba5bd3fbb784ba69bee3e",
+      "text": "cream white",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.cyan",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8cf0ab0341f2c301abc451817921785d682a4557b93ade88eacc30dec2b00b11",
+      "source": "c45e12d095192a6de7079d911a06daca3bdda925c01904ea8da7913308087709",
+      "text": "cyan",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.dark-blue",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d7fd71f7c7c54bd9139c4b836745814fae3112e0f044a51a1646d40c2f3ed676",
+      "source": "ebb9b22af95dfb0c6b301e94ca248cbd422ec220aace49d21050c56f7a8d800f",
+      "text": "dark blue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.dark-blue-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b9ca3a7e816333bea7f668b93540e9ac9afe4e49e8cdacc34632b6e6b3af1273",
+      "source": "3dbdabdadd605cda1c43e9f2c5813620f32d25e7dd82d8d87c909f6e812130b1",
+      "text": "dark blue-grey",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.dark-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b3da5e6a6c50989d0a476da47ce7f4486671130c1e3682e60a89d20a9291f421",
+      "source": "740543253c8b8605714f664ab7081a063eabf61d92f6904f7cf5820354cb22ca",
+      "text": "dark grey",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.emerald",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "605648852d73cb6de0d10bcb9e0de4da2c20cca905b0690f0f8709ae5d1b15cd",
+      "source": "6b9aef4089b03b0607446007b02b36387eee2c2bf0f3998d4a57a836f953d521",
+      "text": "emerald green",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.forest",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b47096f871c272b8dbc6400cb4e954bf9b8a0c391615721ac77d6e26a6004853",
+      "source": "63b6607201fd7fb7d09c671cc311d5aeb903628bc556f983961331864da2b153",
+      "text": "forest green",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.gold",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8011f13e14911723249dc2d90da6df6897747f17907d85b7b2c1357abefc137d",
+      "source": "6f2502a7f90cc5f141cf8cd792777d4c46ee2f50652efcf1b52c54de17a7c77b",
+      "text": "golden yellow",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.green",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "57ac0b2cebefb52abf926a8fbe340f71f48c40c15eb54459edcba7d0e5334856",
+      "source": "5b3d8fa601d1311b3a02c368d60c6a17fbf0a27e4488b4785e628097af406f2e",
+      "text": "green",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b465d2483f5e88c59cb7217dc370278d3400844830df8f721965c02f9ec57db6",
+      "source": "4ef42e7a2278d9b77a1966f1888374771d7ad5fadb3e98358a15a5aa2842670e",
+      "text": "grey",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.indigo",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0b1ba39a4635ca9a00684eace1a1f9a7c748e5a64782c73543224dda892595cf",
+      "source": "98dcea3f056e722594168de1b96d761b98b6594c21731a367ca78dc17c984c7c",
+      "text": "indigo",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.lavender",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2937084d5ed719ca8721d1d210088ac4a04eb3686493708465390c538cf5ce5c",
+      "source": "374ba882aade4de40245c5561770765fef875d96faecee9dd8901778abbdace0",
+      "text": "lavender",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.light-blue",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bbd66b2756c33b7f4657b151596dfc0d747666cb0ce4faee939c83a0d4f9e207",
+      "source": "05513c068c669b6ee26de8d5ad88724306b1326e175b329af5997935b8620cbf",
+      "text": "light blue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.light-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3100e811a657404f6458b56aa22adedb9730f877f2ff4d64959a37045ff85c6c",
+      "source": "9fe3d0503d335d3348e1801303721f69ab8abf7cc449dca34bb270ea772f869f",
+      "text": "light grey",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.light-yellow",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f45d73e28335639124b56fe6813d8797119ced4c5d9bf10b6f19476dfc2fa4ae",
+      "source": "9096fd7882c4035862940ac5cb86e9fb27335658b9af98d8b199bd62d68216b1",
+      "text": "light yellow",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.lilac",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "dacf45529df351a930f64a6298fd192738ad6ca241688fdbe6df59627d42eeda",
+      "source": "65e917ea763ba0e81697e170b54b005372a26d8f19a8cb9f049efe39ec6b7778",
+      "text": "lilac",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.lime",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c89b12016abd7aeb1e8e96f63893b0239a224bbba80de2c76facfafdb5c0efeb",
+      "source": "0116831fea7ca24634a25017c8f2f6bb418d632d202198d163ad4f5f82507747",
+      "text": "light lime green",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.magenta",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "113dc64588587cdaaca1d7e6acac10a6e14dac7dbedb82b17dde8f4a185614f9",
+      "source": "519fd179d1cfc87947db85e607dc50f74b8137b1b0ef0a92e3372e9a643810a8",
+      "text": "magenta",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.mint",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "26c5492452b1b42dda8204f8ccfee6ce3b8f28efb01ee1bb93814e216932a8eb",
+      "source": "4c551bf5d20ca19ba49bbf87c4f6f23fc3d6962b3c5cc18ae8a269c8020570b5",
+      "text": "mint green",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.navy",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "061fb442045c4f38d3a2481e548976c6c8dce2f7a9dca16a4ae36749badd3c62",
+      "source": "b03c7af5c2358d5c575a3fc103571ed4ae7fceeca79c2d1d39a2a08437234be3",
+      "text": "navy blue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.ochre",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "524cda767c4ab9fb4a2a9c2a8bedd4fd3f3644c9b5eb1151cc33619a28201b9a",
+      "source": "30408d7ae1668b5f2af066792ac2660734fa48d65775d177db663a76a917022f",
+      "text": "ochre",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.olive",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "90a8c324da55206ec9f40a03d139aea862e357514a9ab16485858fde9a1280d0",
+      "source": "044068625f10aa7e8ebaa59f331aca54f1c6f57a9faaafb77ea7bddc8380f9ef",
+      "text": "olive green",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.orange",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a02c1b86190d262861ee1040511fd4273a4f072cac7e9ae56c1a7c31ca34acfd",
+      "source": "38c18c6a7acc86887affe1cacae3212de6a0b1478fce860de78dd1d64a48d7dc",
+      "text": "orange",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.peach",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "045f4f39d3680b833020744f3aae7627976ab91e44a04a5f3d24a416ace7e0c6",
+      "source": "5f84634ec51d267b0c7e5031d716c909eb84a9b701b4001dea28e571639de53e",
+      "text": "peach",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.pink",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "dfcb90624dee4937d0b10661a1b11da1c533ffa069af4cb64a8f300271298ba8",
+      "source": "932d149d8bf02f0cda1d02295af1a5a8b25d2a181068aef1d604a69bf4d4cb82",
+      "text": "bright pink",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.red",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a946f16c79a7c96f08dbf5783924a89ee88c7b2e31c9d4407fc979cc375a6c71",
+      "source": "9170630175713549910ffcfcc42a2830b3b3e637871d956734257e0b23609009",
+      "text": "red",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.rose",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "956d938172417d3337457887226f5957b36a0b6e1f85900f77adfd04d4e1ba54",
+      "source": "cede28ca5fc9600688ab5bceabf4606575c21bd5dc79ceed3d023cce2133ac43",
+      "text": "pink",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.royal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "df50032856a31ec8a42ba6170d2ecf0a83e5ac4eee307fe4cf347563d4c7bf95",
+      "source": "27f0dc4d3fbdcd1c52656af34b61f8d61449ae05ab88a394830ffeba4cc3f883",
+      "text": "royal blue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.salmon",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "756e12e717e601313ae621401fc5bba3b328eb626dd9b65793868800cb5b885c",
+      "source": "78512b880b7c7808f7cf26d1d8f88092db16539c222c123aa684f8d2557ee1ff",
+      "text": "salmon pink",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.sand",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "22626fe59a8cc353fcf6d6112b3573053998aead841d669d9993575271644884",
+      "source": "6e6024a4051622653b5735dd76e29db041c97b58c97319ae0e7ba43d271be006",
+      "text": "sand beige",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.silver-grey",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "de84c5d4f8b38700d0f8dd101fe19384b6ee68667c7be0eff98e1e3fc6861b32",
+      "source": "cf9cb93466d989cefb140f7d65a7ef252c45fd3d1fcb6b1930e836241b9f8c65",
+      "text": "silver grey",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.sky",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3814d97fac879b970e681ef141d35c00c293851b6b469dbfa8c525156fec15ad",
+      "source": "9b4134539708eaa6de67dca96bbc9e867153601f014c94d7dc85f1cf6f1b05e3",
+      "text": "sky blue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.steel",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fa1e79c282fe2607aea53d99e3c9fa042da0206ad76b14b9cff96d3fbba6c086",
+      "source": "7529a21dcd88a500924d58574a918219b8454aba3c8a02bd6a6dc8f432ab5b65",
+      "text": "steel blue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.teal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e7639b0050479a9c9bff77cf0cdce76159601b5b0cb5037a5e805b4eaaaaa278",
+      "source": "72cebf442da463bb74f0d428498aa4a26b8c8fd371a580ebb0b4b7a90552e38e",
+      "text": "teal",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.turquoise",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3293e495326fb860fd47c24e09e9235e447458016e67341c617d67dcb521e2a3",
+      "source": "df601ed63ed4cf8e03810d9583623971a0c3828e7110632f884a30614e4fb928",
+      "text": "turquoise",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.violet",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "05d07ef01815568336c94d42ec98a7703f3e30a3048a3150834a6f66675ab300",
+      "source": "6ec7755ac349c2b67c2bd609379a85c69d5fbb010a3d8ae0d3018aa006e7993c",
+      "text": "violet",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.white",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "762b04fa1b41d68e7e8ea7021d2cc284cddce6976f3f0629a05f1e3512ee7635",
+      "source": "4cb658fe47387298f813cf89c179385ae1792ab9a42e604ae1e8a667372cd929",
+      "text": "white",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.yellow",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6a09bb0e8100099e76e6cb106b32a8e83713fb66b3d75c4d332d7a2ac9cca7db",
+      "source": "347ae7e62dbad89ff0f366ea62816d338dd57ce043d36147da13ab84b8689649",
+      "text": "yellow",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.colour.yellow-green",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "52f5e6fae7a77b2beb52ef5d27b361e68bd1c1a179da86bf135bdd4efbbdac27",
+      "source": "e3f30e4a44e9cb72c88350c102bc201f97e5de314e69473511cf51d314bd3c58",
+      "text": "yellow-green",
+      "variables": []
     },
     {
       "image": null,
@@ -8119,9 +8966,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "8be73c8cb7984a24d3affe800a3d297ab5e491bd3b062007f1af2aa0d42f520a",
+      "review": "2892c9026c3123c33131502a1d9650b00e507ea37e4e36fca24936779bef990a",
       "source": "a4d65430930a5677edb128e61f8f096ef0ce331879b10134f3f36f7ca70c5016",
-      "text": "Reveal a random filled cell",
+      "text": "Fill in a random unmarked cell correctly",
       "variables": []
     },
     {
@@ -8315,13 +9162,115 @@
     },
     {
       "image": null,
+      "key": "ui.play.replay.next",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0504d5f41f0e1f79433cb15a60ba14134541c0d22a0b50c6b7eff4b831b0f01d",
+      "source": "e2c770538776cf25edd742765cd3e4e379dad5dd4caf9b986a2d7d72e06c46ea",
+      "text": "Next move",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.partial",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "395658089dff545a6353c0462bcedc9384405958eb71eccc0fdf683090f72293",
+      "source": "c079f39cce2f917e3e808a773c5e1d0b0709b286774faa701668007c2c9191f2",
+      "text": "From local progress",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.pause",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "951d6fed3915ad85781421efa9f573a0aff1fb640b8d714d2fdfdd49d0ce30b9",
+      "source": "460f9451d6f14609c17944675ccfc620d00a1c5865cb4f261be77445dd1538c3",
+      "text": "Pause",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.position",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6d307b40ff37f4f395910ec09eb2496d80e6c6767d7fd97943029a479c06f445",
+      "source": "06ac1f88ce6e4a49b90989923155facfa5f0af87cc0bb5b0d405b65b57958be7",
+      "text": "{current}/{total}",
+      "variables": [
+        "current",
+        "total"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.previous",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "a11f7167178857c0f02d515dc9dcdbd99c8624e213efb0d76af714a2ccabf075",
+      "source": "949493ac9b213cf6bcac2c08c54cd82a03677200052c3ad11d236052576ff9b8",
+      "text": "Previous move",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.resume",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0206c77a645f9da731e584cebcc6a82440405a6fed2b02bd2d05f2dd18a0cc6e",
+      "source": "0b1fdfc42bbc10c01253e101a733e674dd2e183369a75a9c33fdb1513de2f9ee",
+      "text": "Resume",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.seek",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "721c013f0b4df2e40dcba2da6ffa75ef077d3d787b9d9725738b354bfd02684b",
+      "source": "c21e9e5ad47a5b402b55012676e5ef49edbf5d2f20b47e46249e3fcf32ce0ed3",
+      "text": "Go to move",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.start",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ad5ec762bd629b07de84c65a289c292c6e5931a2a1cdfac6a697869249641a47",
+      "source": "d9267bc32f8e35324a6ff70e2dd845e9001e5c14dc0a53857c3ed63fed5e9206",
+      "text": "Replay",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.play.replay.stop",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "dbe1eac900f49afa596248f9e9fd5a358669128d8494db43203823596f40f6a1",
+      "source": "012bb92df3ef5487f399d5c2747a75a32827f7712fd654d1a46fb3d4827012e2",
+      "text": "Stop",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.play.reset.body",
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "9de49c5320a096459e4688354bc3addb3612df900dd77ba009ca6aee245d68f4",
+      "review": "ded32af506cb839c0c4d4c3b26a075a28e5ba3c1c02215f3e99980f71ad9203f",
       "source": "c3b29a6ceab232ff1cdcca45177fad94833931a0430047fefd1e49515aabf9bf",
-      "text": "Reset all progress on {name}? Only this sheet will change.",
+      "text": "Reset all progress on {name}? Only this puzzle will change.",
       "variables": [
         "name"
       ]
@@ -8343,9 +9292,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "ad83e27f2c0335e1f5300fa2f6eb19240a758b4dc5d7f0e20859b75457b035dd",
+      "review": "6800a00d036cbefc9536ec0e89fa4de029ad12ba336edfb02068a6a563dc9bbe",
       "source": "67b63c8699aec68bb285abb32ab44b1f755f8f702558e0f9cffe69887a837602",
-      "text": "Start {name} again? Your best result will be kept.",
+      "text": "Start {name} from scratch? Your best result will be kept.",
       "variables": [
         "name"
       ]
@@ -8356,9 +9305,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "793d0bae089b932d047d0cd5ceab34f4c2d3a1cc5ff9435047e7e8abf472fabd",
+      "review": "490679eab143f6db8ffff2a8228334d90ae6bb58d0ca8857e3182861abe6ecba",
       "source": "57a34ae3ddf79756b3d81ac76b9e1308657750af4a0cc0c1e06b82be7ac4cb26",
-      "text": "New attempt?",
+      "text": "Start over?",
       "variables": []
     },
     {
@@ -8444,9 +9393,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "a3a24d0ed585cf8b92675e78d6f78623a76079ee695d0fd77fbb088fb9046192",
+      "review": "f8da8f93f66ab2ff15a80d2c064b51f33577081ad0715cd21fb4f084f25034af",
       "source": "c663a7bd0e178d0dc8b8145ebef842ed9935eee2d9543bec17c81d0968b4f069",
-      "text": "Help hasn’t been saved locally yet. Retry saving.",
+      "text": "Your hint usage hasn’t been saved yet. Try saving again.",
       "variables": []
     },
     {
@@ -8466,9 +9415,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "a3fee666ee69bfc6064ebbe1f29c5407c45ffdb0515a4eb029f46e16f38f917e",
+      "review": "379d0ff19bd6cd2667f6ad1238843068d3a72354322c4894e600c65d8e8b3f62",
       "source": "023fff4f70f6a2d3b50b82609ff60b98626a78c6e57fabcd3b98c9843ccec2aa",
-      "text": "Sheet {number} · {width} × {height}",
+      "text": "Puzzle {number} · {width} × {height}",
       "variables": [
         "number",
         "width",
@@ -8719,6 +9668,534 @@
       "review": "4466ba3375bc794727d090d07f5cbf81b469c9d0dabff42a06b58ebb02524b77",
       "source": "20e551248073c0f5a17f4565bc522ca12b1c9e55f1167e7d889428fe4cb8b73c",
       "text": "Settings",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-agadez-kreuz.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "b02e8b225bc744d2a6d2268acd8224728fac07a82dc02e0e3c770f200a54fa8f",
+      "source": "7e3e1b1cfdef4c134c13ddc918430b94e161d441a3e0738a73e8e7485af0728c",
+      "text": "The Agadez cross is a traditional piece of jewellery worn by the Tuareg people of Niger. Its name, Teneghelt, in the Tamasheq language refers to the flow of metal. In lost-wax casting, a model is first made from wax. When the surrounding clay mould is heated, the wax flows out. Molten silver fills the cavity, and once it has cooled, the mould is broken open. Tuareg women also wore the cross in their hair or attached to their veils.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ahornsirup.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "3f13dbd5c7880fac8de05e4660a7b2fe8a20fd86a280a3411785129199ae6807",
+      "source": "ed22c5e19c58daa67e2dac169aac4673dac0650a928ca4b0aa2b957e97198d9b",
+      "text": "Maple syrup is made from the sap of maple trees, especially sugar maples. Harvesting begins towards the end of winter, when frosty nights are followed by milder days. In Quebec, it takes an average of around 40 litres of sap to produce a single litre of syrup. As the sap boils down, water evaporates and the characteristic flavour and amber colour develop. No wonder a little drizzle on a pancake is so flavoursome.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ceviche.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "4729cb5b23ac93ec22a21be6de3d94d9ec06b44256c3e7df0c897bc9017c359d",
+      "source": "24448038614a682381e088d0a50250087146af2f6f3cefe8c1467bfc80f5a084",
+      "text": "Ceviche is a traditional dish from Peruvian cuisine. Raw fish is marinated in lime juice and often seasoned with red onions, chillies and salt. The acid alters the proteins in the fish, making its flesh firmer and opaque without any heat. Recipes vary from region to region in Peru. Since 2023, the knowledge surrounding the preparation and consumption of ceviche has been recognised by UNESCO as intangible cultural heritage.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-damaszener-rose.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "bcf0f9d10c4080cbee173cd8a998276862071c808d6b5c61b4af57f1eb7803c5",
+      "source": "b412605ea9a62b8c1c52d0fb59f1b8a37e332946f4be402439aa8a5739ec0b35",
+      "text": "The Damask rose is a particularly fragrant rose whose blossoms are used to produce essential rose oil for perfumes. Its cultivation has a centuries-old tradition in Bulgaria’s Rose Valley. During the flowering season in May and June, harvesting often begins before sunrise, when the blossoms contain especially large amounts of oil. At the distillery, steam is used to extract the precious fragrance from the freshly picked flowers.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dau.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "e64161c53b49a79e9ee93506f9fe2c97f659b7804caeba38f55002b4adcb0fe6",
+      "source": "f82684abae3dfc011224b9ba37813d57c0273297bd0c0367e15939b7f56d7450",
+      "text": "Dhow is a collective term for traditional sailing vessels of the western Indian Ocean. Fishermen used them to catch fish, while merchants linked the coasts of Arabia, India and East Africa. One ancient construction method is particularly remarkable. Some hulls were made by sewing wooden planks together. The planks were held in place with rope lashings. Iron nails later gradually replaced this traditional joining technique.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eisbaer.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "e0e637733f6435b649dc7d68d42c53a27f76a5aec696b68e2a1f2d7e5ca67a4f",
+      "source": "15b074d3f4e16b5cd46a5f888c69f43b9ab9671ab4eeb246df7639fd4969ee55",
+      "text": "The polar bear (Ursus maritimus) mainly hunts seals on Arctic sea ice. Its fur consists of colourless hairs that scatter light and therefore appear white. Beneath the fur, adult polar bears have black skin. Their enormous paws serve several purposes. When swimming, the front paws act as paddles and the hind paws help with steering. Small bumps on the soles provide traction on slippery ice.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-fennek.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "70c7e9b01a66db9fa5f44e9e365ea1db57de0afa6b8eac11a961c3d84ee3e4cc",
+      "source": "8221385c44affbfefc5a23f68d829530ed72363226eaa3649df5fda7d6468df5",
+      "text": "The fennec, also known as the desert fox, lives in the arid regions of North Africa, including the Sahara. Its enormous ears provide excellent hearing and act as a kind of air conditioning. They help it detect prey beneath the sand and release excess body heat. Even the soles of its paws are covered in fur. This protects them from hot sand and provides better traction. The fennec usually spends the hottest part of the day in its underground den.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-garuda.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "837ad8e5d748625a083a07cee36eced04c47e59f9599ad1afbc677d113fd5989",
+      "source": "40bb2c2e50c367db977642eaac1e6fbca1bf316d19bab4b551fba7a272c6d21a",
+      "text": "Garuda is a divine birdlike being in Hindu tradition who carries the god Vishnu through the skies. In art, he is often depicted as a creature combining human and eagle features. In northern India, Garuda even served as the royal emblem of the Gupta dynasty. A legend known on Java tells how he stole the elixir of immortality from the gods, despite it being guarded by two venomous snakes.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-granatapfel.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "3439b58b91a448495dabb234b2bb0427b2d8f4d2a91243f74ea07d7b5931b715",
+      "source": "af7d52fab9b357e52adb1465c998dd15f1836cd92c4bed6e4407636e196a3049",
+      "text": "Breaking open a pomegranate reveals a botanical surprise. The fruit, with its leathery rind, is classified as a berry. Its little crown is the persistent calyx of the flower. Inside, numerous seeds lie in separate chambers, surrounded by juicy, usually reddish flesh. Pomegranates were already known in ancient Egypt. In Persia, people even used pigments from the rind to dye carpets.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jebena.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "de21ff103ba8f935d00a0446b11d2adca5db6bfed46d83b0359d306a16a32a03",
+      "source": "396f5aef4fb6f99937e34287ea318a908777005b7f8c47d13e980d41dfe46fe1",
+      "text": "The jebena is a traditional fired-clay coffee pot used in coffee ceremonies in Ethiopia and Eritrea. The beans are roasted and ground especially for the guests. The circular stand is particularly practical. After brewing, the round-bellied pot rests in it until the coffee grounds have settled. In the Ethiopian highlands, three rounds of coffee are brewed from the same batch of ground beans, leaving plenty of time for conversation.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jerk-grill.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "8641f18f9999a6adeb6c8062ca1e5446a7345fd4d5e500016e474c095707ec4f",
+      "source": "18a81de86d1036282ac10c6b187935aec52becd853c98faa99ce45bd962ec6a1",
+      "text": "In Jamaica, old metal drums are often converted into charcoal grills known locally as jerk pans. Jerk refers both to a cooking method and to the seasoning blend. Its ingredients include allspice, thyme and hot Scotch bonnet peppers. The allspice tree plays a dual role in producing the traditional smoky flavour. Its berries season the meat, while its wood gives off the characteristic aroma during cooking.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-khanjar.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "b7c267acbb7cfff9d46faa73f1a5d37f4662af938eec6b2b9985fb42a1c5e113",
+      "source": "a7cac0185de3f57f5411349cb9d5169753f6faa864fba18b2efedf9d9bffaca1",
+      "text": "The khanjar is a traditional curved dagger from Oman. Men wear it on their belts at festive occasions such as weddings. Its sheath is often decorated with silverwork. One surprising source of silver was the Maria Theresa thaler. Omani craftspeople melted down these trade coins to make khanjars. The dagger also features on Oman’s national emblem. Since 2022, the associated craftsmanship and customs have been recognised by UNESCO as intangible cultural heritage.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-kryokapsel.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "52fb31f85050fe67b188f87725f02c55bffd9805efa894caed3e00f7548ed100",
+      "source": "c6ee1fa1ac7212f95fa169d0dfea6bbbbacb7fd7c4d757324b29b477a7f76b61",
+      "text": "In science fiction, a cryopod puts its passengers into an artificial state of cold-induced sleep during journeys to distant planets. They are awakened upon arrival. A related state occurs in nature. During torpor, some animals significantly slow their metabolism. A NASA-funded research project is even designing a hibernation laboratory for the International Space Station, with animal chambers intended to be cooled to four degrees Celsius.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-lota.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "4b6d37dcbc89e958a76b34d61d4596741f076c33ac1d75425ab0b425b25d926b",
+      "source": "f3acffc79d976a3ebe2f743dc95d71428219eb4008eea8efb10e56f4862f3ce7",
+      "text": "A lota is a traditional water vessel from South Asia. Its narrow neck is easy to grip, and its wide rim makes pouring easier. Large vessels are often used to carry and store water, while smaller ones are also used for everyday washing and religious rituals. Particularly elaborate Indian lotas combine brass and copper. This metalworking technique, known as Ganga-Jumna, takes its name from the contrasting colours of the Ganges and Yamuna rivers.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mark-twain.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "0e9d285b6bdc748e8c733d3c0f1fc434f4bc59d0d5d0255c65911f2fa27cb313",
+      "source": "bbce5eb4e1de7af77aa7bbae7ab905991a9351e4895e1e736f5948f7066f3443",
+      "text": "Anyone who called out ‘Mark twain!’ aboard a Mississippi steamboat was reporting a water depth of two fathoms. That is twelve feet, or about 3.66 metres. Samuel Langhorne Clemens (1835–1910) knew the call from his days as a Mississippi River pilot. In 1863, he adopted it as his pen name. As Mark Twain, the American author later recounted the adventures of Tom Sawyer and Huckleberry Finn.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-marula.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "f7c500b109dd69c0fc9662c55c269b644263994e30cf9409ef77314124a35372",
+      "source": "2b550256bcb64ed929129e955c3bb135f94c4a13a24fa5f9d726efb3d4fde303",
+      "text": "The marula is the fruit of an African savanna tree related to the mango and cashew. Its juicy flesh can be made into jam or alcoholic beverages. The hard stone holds a surprise of its own. Inside are usually two to three edible, oil-rich seeds. Fittingly, the botanical genus name Sclerocarya comes from the Greek words for ‘hard’ and ‘nut’.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mech.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "a04cf6935cd388c6fd28ca803aa6d4dd59bdab05c5f1ce19b35e0b2253ea753b",
+      "source": "37b2029de963dc913b8f892f17cc4fc0744c5ef0544c06f9334ea9fae1c36c4e",
+      "text": "Mechs are enormous controllable machines from science fiction that often walk on two legs. In the 1972 Japanese animated series Mazinger Z, the pilot sat inside such a giant robot. Real-world robotics was also making progress at the time. Completed in 1973 at Japan’s Waseda University, WABOT-1 could walk on two legs, grasp objects and even communicate with people in Japanese.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-meerjungfrau.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "8e64337419defb9fbe94823b65c264b13ec0b0d560d0ba88bd41dc4c8cb20c03",
+      "source": "b998b768d9da4584874b0aab8c6fb5563c0d54dfc85b1a84d2adf094d09e1af9",
+      "text": "Mermaids are mythical sea creatures with a human upper body and a fish’s tail. They appear in stories from many cultures. In Hans Christian Andersen’s 1837 fairy tale ‘The Little Mermaid’, merfolk can live for three hundred years. The heroine is nevertheless willing to give up this long life for an immortal soul. A famous mermaid statue has been sitting on a rock in Copenhagen’s harbour since 1913.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-pilzhaus.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "449f01b318e94e412eb860b7b2f8c0b9125d6e351120ad208c9146360b312181",
+      "source": "0448c80ed0baf4d9b2bc0158ec9a3f5cf28dde7c52fdc8c36908cc7e2a502a8a",
+      "text": "A mushroom house is an imaginary dwelling for tiny fairy-tale creatures. In English and Celtic folklore, fairy rings formed wherever fairies or elves danced in a circle. In reality, the mushrooms grow along the edge of a network of fungal threads spreading through the soil. The fly agaric makes a fitting fairy-tale roof. Its white spots are remnants of the covering that once enclosed the young fruiting body.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-poutine.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "091746f68486f0a58a36077cef625487b775730fc1fd1b3000350fcd60e72e3a",
+      "source": "bad4b0ea979d078e14d24f0a130c287b27258ff141f6058097041e4da2ab34d1",
+      "text": "Poutine originated in rural Quebec, where it became part of the local snack-bar cuisine in the 1950s. Hot chips are topped with fresh cheddar cheese curds and brown gravy. Who invented it remains a matter of debate. Both Warwick and Drummondville lay claim to it. There is even something to listen for while eating. The fresh cheese can squeak between your teeth because its elastic protein strands rub against the tooth enamel.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-riffmanta.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "68c6d57d790931df3ca97f2ba1a1b36c94449a3ff8dc8035372bd5c2416959f8",
+      "source": "807d4303c43eaa4385f6dddb3d769563cc3aabaf989b59e5df322cd617c82fd2",
+      "text": "The reef manta ray (Mobula alfredi) lives in the warm waters of the Indian Ocean and the western Pacific. When feeding, it unfurls its rolled-up cephalic fins and directs plankton-rich water into its mouth. Food is filtered out at the gills. Reef manta rays also visit cleaning stations on the reef, where small wrasses remove parasites and dead skin from their bodies.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-sorgenpuppe.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "6a78fbed84d0ec94be04dbdc17692fced09e526bed1dc1c2b4796febdbe6781f",
+      "source": "77dcb7e4bafbbf0b77068dcdf519b76eeb0292f53d4d2605814bd6c9d09e5b32",
+      "text": "Worry dolls, known in Spanish as muñecas quitapenas, are tiny handmade figures from Guatemala, often made of materials such as fabric and wood. According to a local tradition, people tell the dolls their fears and problems in the evening and then place them under their pillows. The dolls are believed to take away their worries overnight. Artisan Aura Lopez learned the ritual from her grandparents. Today, her family makes these dolls together and earns a living from their craft.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-tres-leches-kuchen.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "a41371c03798884d384cb4ad1b8de27ee53c97a2981118ad4aedb2143d572729",
+      "source": "f6e0add49e0ce4eeb3176c4567be346681137636ed2ebf0b14216eee91791075",
+      "text": "Tres leches cake is a popular dessert in Latin America. Its Spanish name means ‘three milks’. After baking, a light and airy sponge cake is soaked in a mixture of sweetened condensed milk, evaporated milk and whole milk or cream. Many small holes are poked into the cake with a fork so that the liquid can penetrate deeply. The cake absorbs it like a sponge. A layer of whipped cream is the usual topping. Who first invented the cake remains a matter of debate.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-venusfliegenfalle.info",
+      "kind": "info",
+      "origin": "ai",
+      "plural": null,
+      "review": "5ffe52e8cb2deee942ead58743ef7957a6f47a268062562b98a731bcc0f762b7",
+      "source": "9e03d8a153a72eb4e19610402de4786251736869e237fda36ae9f969062c5976",
+      "text": "The Venus flytrap (Dionaea muscipula) is native to the nutrient-poor wetlands of North and South Carolina in the United States. It supplements its nutrient intake by catching insects. Its trapping leaves can even count touches. The trigger hairs must be stimulated twice within about 20 seconds for the trap to snap shut. The teeth along the edges interlock, and digestive enzymes later break down the prey.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-agadez-kreuz.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "325d68e0b71fc55db0f3dbeb89c7a970a2ba3b3b37338807573b3672da06d5ef",
+      "source": "d801e12857ed0789cc02d30bf4f025b9cbdcc0ee5efd7ffac8d309ea5cca30c5",
+      "text": "Agadez Cross",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ahornsirup.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "aa52c688cdd4c5824fd12cbb4e14974fbdf9474ec42faa3b7ac63b303199f061",
+      "source": "2d4a08af5219e79943c2275f5c0ec0ba389fcb839438bbfc1b19fc70c75f0643",
+      "text": "Maple Syrup",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-ceviche.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "97c96d7e4425922ddd198ee9a7fc6f3a6fd606b5af472102da723d39ba4d1cae",
+      "source": "f228317b793c267487127f75f568f024a403ad70368665f0813b0ac7f2ddc27e",
+      "text": "Ceviche",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-damaszener-rose.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "020ac29fb5d930641f624bd0fbc580f8617d0787aaec1982ce66ce8390e52690",
+      "source": "819368da3218022eff6673f349533518dbabfc66c659f1fa15baa3611fc0cae3",
+      "text": "Damask Rose",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-dau.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0deec9504fe95407e395903a7cab074e7d6492b3f160f7f420685fa51eba3cbe",
+      "source": "73d334b237eff6dbe1a82faba228fb3358d00864e3476c79defb925e62a358c0",
+      "text": "Dhow",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-eisbaer.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "3f1a56ab92fc8d224699e6ccc7494ae04eef25d1cc424950f341ed947d6ad145",
+      "source": "7f8a0936c390e334107b15bf7b28531245afc0d2ca1958e4980d6ee12e4436e1",
+      "text": "Polar Bear",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-fennek.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "014c4d5a168f6834a93ebe842a0265b28956e0de3d687fff4230095e8c55cb3b",
+      "source": "a2a9b916fe5394729e4d0ddce175b364868f4c052ccd3aeb54c895036b4f83f1",
+      "text": "Fennec Fox",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-garuda.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "12b6f4f20264421b6749fb21910477e3dff76517cf31f6043d60539dcc83d002",
+      "source": "bb43764a5ddf8be0dcc9ebd645a7a01b2501c45d630e1ee17d14379d6c6f1681",
+      "text": "Garuda",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-granatapfel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "c4aa33925c156ff5d7b928bc1dcb79539a34925ce6db9af41cf8442c90dbee3b",
+      "source": "9cf421145cdfd9564fe3cabe19773c73e0f078c435f2358d995bccb7df3c8f7b",
+      "text": "Pomegranate",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jebena.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "2f2b44f5d85fbe6f0706a05181d52a1fe6f6a7ecf59d67b7a5dad4c148417bf6",
+      "source": "4a9a2c351479223c7228b01f8e26fd26cd3a99dd23ff9e20db6ae79a5499a49c",
+      "text": "Jebena",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-jerk-grill.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "0dd46b199c3bbde09a25101473549a0cb4bcb6acf84ff8bd10578a77b92f0240",
+      "source": "a4ade2761cd099c8c99b7a0e4338ce9350f3311e53eb33827fbef226ddb19836",
+      "text": "Jerk Grill",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-khanjar.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "92b3661551189f9c8eaa189b09297ef96221e7b7e38e2c6b7ee0882d546d2b62",
+      "source": "a10deea1618fcd9ac7cdb8e97c83856193243a9f4e5b40316a58a1c829dd223f",
+      "text": "Khanjar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-kryokapsel.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "8657e80244d1eada08a3587ffb7f2e52c706007f7e06ab584e45942cb068b63e",
+      "source": "bc58316a1ae85013783a2825c9c1d224df4fd5bcb102f2c242e0b0d4c4869887",
+      "text": "Cryopod",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-lota.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ddba73c69d0c39d421a84a840947fcc0dae2309dd61cd9f15800fb601a554190",
+      "source": "a2c991c2fc52c2b6e774bd85454a65fc747238b8e9d4fb4de289e31901478785",
+      "text": "Lota",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mark-twain.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "ae1d83209c112bf11655413200676bc6fdacf6c7aa53016e13d1f583b7f25b80",
+      "source": "f2ef94403108808a43f5d08dfbcf031513335668d9534a310a214bdd74ccc400",
+      "text": "Mark Twain",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-marula.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "7ceec413099363a2486dc9adb1f0d3655d15888fb90be6ed65ebcf17d368a48b",
+      "source": "34effd685d911b7f4d9db838466cb79a9f55b55f5c34da32c908e3570aab37bd",
+      "text": "Marula",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-mech.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "d9b125a02599673203bf583635d1ed87ee6b77eeb1028c26209d4f4cf8bc24a4",
+      "source": "8f025d161edfac8a63322f6f4c48b27078464ae73a51f481b683d9c8a0a8104c",
+      "text": "Mech",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-meerjungfrau.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "820ae47f5003e7825511a04243acdcf70c4600b42e7ea24f0d03440978e1a86b",
+      "source": "c6e32bc4b911900884732d72927daefb108580f2ae85bee77ea4af1b1d5abee1",
+      "text": "Mermaid",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-pilzhaus.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "8e6d23d629c72200c794e12aba4a5ba486d2a34fb7db48083e300711b43e20fc",
+      "source": "cfe5458b0b2f53feb6f73642b59a00b1e5a25bb68f444b48c90c8548416cc6c9",
+      "text": "Mushroom House",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-poutine.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "a6ae9b5d24512d470359673728dd3b6ea4a5e9fcb36c51e2433e49be951608ed",
+      "source": "8d90bb84395517df42eaea1345fc6be766e43f3d41f8f6381935e19067e14701",
+      "text": "Poutine",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-riffmanta.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "81f095b7448c743f1e48fa474bd13d5eb9fcc9b4288e466c44b944ef3d38c9e0",
+      "source": "3d3b374595bfcb4e0d4fae7967883c97ee22135e62325b7d66f4a1d49926c44b",
+      "text": "Reef Manta Ray",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-sorgenpuppe.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "a11656f75e45404422f0487519029a613b360b3939203cb9550d6c9e2e8a2ff4",
+      "source": "abe84f92c0d0c960eef07ea724925fa183b632b91c555c3c09c7fe5421f4be14",
+      "text": "Worry Doll",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-tres-leches-kuchen.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "f3507228818af08b1d534d6702e9ba3434ef1695aeb98bcdf28f58eb818f8840",
+      "source": "e870cf9f487077d3b63d40a822fbd26f91df60d32c95fbea314ca2075b039a44",
+      "text": "Tres Leches Cake",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-venusfliegenfalle.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "a20bbc0f1182586ae193de3d9730d7294a1822a4399ab175f83a0192e8f0fe32",
+      "source": "1c9b84d33bcb0e6c14231ee9d8e56346b2721cce43c6a02b3c0a67d863f48b37",
+      "text": "Venus Flytrap",
       "variables": []
     }
   ],

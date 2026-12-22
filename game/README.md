@@ -294,11 +294,11 @@ Feldname und Auswahl stehen nebeneinander. Die rahmenlosen Fragezeichen bei
 Tastaturfokus eine Erklärung. Die Fenstergrößenhilfe bleibt auch im Vollbild
 erreichbar. **UI-Skalierung** bietet **100 %** und **125 %** für die laufende Sitzung.
 Anzeigemodus, Sprache, UI-Skalierung und Buchbewegung nutzen ohne Fragezeichen die volle Zeilenbreite.
-Unter **Anzeige → Sprache** (Display → Language) kannst du jederzeit **Deutsch**
-oder **English** wählen, auch als Gast ohne offenes Rätsel. Ohne gültige gespeicherte
-Wahl startet das Spiel auf Englisch. Ein bereits gewähltes Deutsch bleibt erhalten.
+Unter **Anzeige → Sprache** (Display → Language) kannst du jederzeit **Deutsch**,
+**English (UK)**, **English (US)** oder **Español** wählen, auch als Gast ohne offenes Rätsel. Ohne gültige gespeicherte
+Wahl startet das Spiel auf britischem Englisch. Eine frühere Wahl von Englisch gilt als **English (UK)**. Deutsch bleibt erhalten, wenn du es gewählt hast.
 Die Auswahl gilt sofort für Gäste und Spielkonten im selben Windows-Benutzerprofil
-bzw. Browserprofil auf derselben Website. Auch eine erneute Wahl von English speichert
+bzw. Browserprofil auf derselben Website. Auch eine erneute Wahl von **English (UK)** speichert
 diese Sprache. Warte im Browser auf die Speicherbestätigung. Bei einem Fehler wähle
 **Sprachwahl erneut speichern** oder **Retry saving language choice**.
 Die drei großen Seitentitel **Rätselkatalog**, **Hilfe** und **Einstellungen** sind
@@ -360,7 +360,7 @@ Das Spiel enthält bereits englische Texte für Katalog, Kategorien, Sprachwahl,
 Spielerhilfe, Anzeige, Rätselansicht, Buchnavigation, Spielerkonto und Sync.
 Auch Fortsetzen, Arbeitsblatt, Wiederherstellung und Abschluss sind übersetzt.
 Verdiente Motivnamen sind ebenfalls übersetzt. Fehlt eine aktuelle Übersetzung, erscheint der deutsche Name.
-Der Webrahmen enthält die englischen Lade-, Start- und Beendenmeldungen. Auch „Puzzle Catalogue“, „Help“ und „Settings“ sind als Schriftzüge enthalten.
+Der Webrahmen enthält die englischen und spanischen Lade-, Start- und Beendenmeldungen. Auch „Puzzle Catalogue“ (UK), „Puzzle Catalog“ (US), „Help“ und „Settings“ sind als Schriftzüge enthalten. Spanisch ist noch unvollständig; fehlende Texte erscheinen auf Deutsch.
 Die Sprache wechselst du über das Zahnrad.
 Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 
@@ -401,8 +401,8 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
 - Radierer links neutralisiert alle Markierungen; rechts gilt die Kreuzregel.
   Rückgängig/Wiederholen stellt ganze Striche mit exakten Vorzuständen wieder her.
 - Bei Farbrätseln: Farbe über die unbeschrifteten Farbfelder in den Originalfarben wählen.
-  Eckmarkierungen zeigen die Auswahl; Status und Tooltip nennen die vorhandenen Farben 1 bis 8.
-  Ihre Ziffer wählt die Farbe. F aktiviert Füllen, R den Radierer. Strg+Z nimmt einen Strich zurück,
+  Eckmarkierungen zeigen die Auswahl; der Tooltip nennt den ungefähren Farbnamen und die Ziffertaste.
+  Die Tasten 1 bis 8 wählen die jeweiligen Farben. F aktiviert Füllen, R den Radierer. Strg+Z nimmt einen Strich zurück,
   Strg+Y oder Strg+Umschalt+Z wiederholt ihn. Strg+Linksklick übernimmt die Farbe einer
   sichtbaren Hinweiszahl oder einer eigenen Füllung und aktiviert Füllen.
   Farbwahl aktiviert Füllen, auch nach Radierer. Die frühere A–D-Beschriftung
@@ -504,6 +504,19 @@ Rasterlinien; Hintergrund-X und unbekannte Felder bleiben leer. Es lässt sich
 nicht bearbeiten oder zoomen. Beide Ansichten bleiben vollständig sichtbar.
 Jeder neue Besuch beginnt mit Bild; Resize, UI-Skalierung, Fokusverlust und
 gewöhnliches Refresh erhalten die Auswahl. Umschalten speichert nichts.
+
+Mit **Lösungsweg** kannst du nach der Enthüllung oder beim erneuten Öffnen
+deine Züge ansehen. Die Schaltfläche erscheint, wenn für diesen Versuch ein
+gültiger Verlauf auf diesem Gerät vorliegt. **Ab lokalem Stand** bedeutet,
+dass die Wiedergabe bei einem übernommenen Spielstand beginnt.
+
+Jeder Strich, der Farbe setzt, ändert oder entfernt, zählt als ein Zug.
+X-Markierungen bleiben unsichtbar und zählen nicht als eigene Züge. **Pause** hält die Wiedergabe an.
+Ziehe den Regler zu einem Zug oder gehe mit **−** und **+** einen Zug zurück
+oder vor. Die Anzeige zeigt den aktuellen Zug und die Gesamtzahl. Auch am
+letzten Zug kannst du so stehen bleiben. Nach einem Fenster- oder Tabwechsel
+geht es mit **Fortsetzen** weiter. Am Ende, mit **Beenden** oder mit Esc
+kehrst du zur vorherigen Ansicht zurück. Dein Spielstand bleibt unverändert.
 
 Bereits gelöste Blätter öffnen direkt das fertige Bild. Fenster- oder UI-Größenänderung und Fokusverlust beenden eine laufende Enthüllung; sie wird danach nicht wiederholt. Bestätigtes Zurücksetzen unter dem Bild öffnet dasselbe Blatt leer. Abbrechen erhält den Stand und die gewählte Bild-/Rasteransicht. Der Reset einer Katalogkarte bleibt im Katalog. Nach erneutem Lösen läuft die Enthüllung wieder.
 

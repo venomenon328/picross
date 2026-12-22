@@ -159,8 +159,8 @@ Historische `legacy`-Werte werden nicht als neue manuelle Entscheidung ausgegebe
 ## 5. Rastertext und Spielstandrevision
 
 Das Textfeld bearbeitet die numerische `solution`-Matrix: Zeilen von oben nach
-unten, Zellen von links nach rechts, `0` leer, positive Werte als vorhandene
-Palette-IDs. Fehler nennen Zeile/Zelle und Ursache. Dimensionen und Palette
+unten, Zellen von links nach rechts, `0` leer, positive Werte als IDs der
+angezeigten Palette. Fehler nennen Zeile/Zelle und Ursache. Dimensionen und Palette
 werden geprüft, `rows/columns` reproduzierbar erzeugt. Ungültige oder noch nicht
 erfolgreich geprüfte Änderungen werden nicht in den spielbaren Bestand übernommen.
 Ein eigener dauerhafter Entwurfsbestand ist für den ersten Editor nicht erforderlich.
@@ -222,8 +222,7 @@ Die früheren PE-A2-Quellen-, Notice-, Namespace- und Migrationsformen stehen im
 `text` ist ein UTF-8-String bis 64 KiB mit einer nichtleeren Zeile je Matrixzeile.
 Whitespace trennt vorzeichenlose Dezimaltokens. Ein abschließender Zeilenumbruch
 ist erlaubt; CRLF und LF sind semantisch gleich. Jede Achse umfasst 1…50 Zellen.
-`0` bezeichnet leer; positive IDs müssen aus der unveränderten vorhandenen Palette
-stammen. Fehlerpositionen sind 1-basiert. Die Profile `line` und `paired` verwenden
+`0` bezeichnet leer; positive IDs beziehen sich auf die aktuelle Palette oder die ausdrücklich angegebene Zielpalette aus §13. Fehlerpositionen sind 1-basiert. Die Profile `line` und `paired` verwenden
 die bestehende Mono-/Farbverifikation; Paarwahl allein behauptet keine R4-Notwendigkeit.
 
 Kanonisch gleiche Maße, Farb-ID-Semantik und Matrix lösen keinen Solverlauf,
@@ -344,13 +343,14 @@ No caller-supplied content file/checkout path or command API.
 | GET `settings` | No body; exactly `{theme,codex_work_root}`, no `format`. Values per §13.4; no worker or catalog access. |
 | POST `settings` | Nonempty subset of `{theme,codex_work_root}`; unknown keys rejected. Validate all supplied values before one atomic update; return the same closed pair as GET. |
 | GET `catalog` | Kein Body; `snapshot,categories,entries,runtime_format,migration_required`. Die Katalogansicht liest aktuelle Indizes; snapshot bindet deren Bytes und Runtime. Keine Bild-/Paketprüfung in Suche/Filter. Ein inkompatibler Stand erlaubt keine Mutation; der Editor bietet keine Migration. |
-| POST `detail` | `{id,snapshot}`; startet Job. Ergebnis exakt `detail,raster,snapshot,definition_sha256,source_migration_required,pictures`; gezielte Ansichten gemäß §13. `pictures={reveal:[asset-id],background:[asset-id],paper:asset-id}` mit null bis zwei Hintergrundbildern. Keine Vollbestandsprüfung. |
+| POST `detail` | `{id,snapshot}`; startet Job. Ergebnis exakt `detail,raster,snapshot,record_sha256,definition_sha256,source_migration_required,pictures`; gezielte Ansichten gemäß §13. `pictures={reveal:[asset-id],background:[asset-id],paper:asset-id}` mit null bis zwei Hintergrundbildern. Keine Vollbestandsprüfung. |
 | GET `image/<asset-id>` | Tokenheader, kein Body. Nur im Detail/Upload freigegebene aktuelle Datei; Ref-Hash/Bytes und Pfadsicherheit beim Abruf erneut prüfen. Originalbytes, kein Encoding. |
 | GET `standard/<category-id>` | Nur aktuelle validierte Kategorie; `assets` mit null bis zwei opaken Bildkennungen für die vorhandene Kategoriezeichnung. Keine Definition-/Paketprüfung, kein freier Bildpfad. |
 | POST `upload/<reveal|background>/<png|svg>` | Rohbytes, Hintergrund nur png. Startet Prüfjob; Ergebnis exakt `upload,asset,sha256,bytes` mit opaker Import- und Vorschaukennung; keine Clientdateinamen/Pfade. Vor Vorschau vorhandene Bildprüfer aufrufen; keine unvalidierten SVG ausliefern. |
 | POST `plan` | `{snapshot,id,metadata,text,profile,reveal,background}`. Bei `id=null` genau eine `category_create`-, `category_rename`- oder `category_delete`-Operation in metadata; alle übrigen Fachfelder null. Sonst metadata null oder die aktuelle ID-Änderung, text null oder Rasterstring, profile line/paired, reveal null oder `{upload}`, background null oder `{status,upload}`. Kein authority-/provenance-Feld. |
+| POST `plan` (palette) | Exactly `{snapshot,id,record_sha256,definition_sha256,profile,colors,matrix}`. Use one open detail and the full §13 v4 matrix. Reject mixed operations. |
 | POST `raster/offer` | `{id,snapshot,upload}`; gebunden an das angezeigte Detail, upload null oder die opake Kennung eines geprüften PNG-Abschlussbildimports. Startet Job; Ergebnis `picross-pe-raster-offer-v1` mit `definition_sha256` des angezeigten Rasters, `source` current/import und `candidates` (Rastertext, Maße, Bereinigungsstufe, Farben, Einzelzellen, Beschriftung). Schreibt nichts; siehe §17. |
-| POST `prompt` | `{id,snapshot,target,wish,puzzle}`; synchron, gebunden an das angezeigte Detail. target reveal/background/raster, puzzle exakt `name,category,reveal,background,palette,raster` wie angezeigt (Rastertext geprüft). Ergebnis `picross-pe-prompt-v1` mit `text`, `commit` (Bestandsstand oder null) und `local` (unveröffentlichte Einträge dieses Rätsels). Schreibt nichts; siehe §18. |
+| POST `prompt` | `{id,snapshot,target,wish,puzzle}`; synchron, gebunden an das angezeigte Detail. For a checked palette also send the plan handle in `plan` (§18). target reveal/background/raster, puzzle exakt `name,category,reveal,background,palette,raster` wie angezeigt (Rastertext geprüft). Ergebnis `picross-pe-prompt-v1` mit `text`, `commit` (Bestandsstand oder null) und `local` (unveröffentlichte Einträge dieses Rätsels). Schreibt nichts; siehe §18. |
 | POST `apply` | `{plan,id}`; gebundener vorbereiteter Plan, ID null ausschließlich bei Kategorienaktion. Frische relevante Altbyte-/Planhashprüfung gemäß §13; Ergebnis tatsächliche Writerquittung. |
 | POST `recover` | `{confirmed:true}`; gezielte Pending-Prüfung und bei vorhandenem Journal gemeinsames `content_registry.recover`. Ohne Journal/Staging bestätigter No-op ohne Vollbestandsprüfung. Keine freien Restore-/Löschpfade. |
 | POST `discard` | `{confirmed:true}`; eigene Pläne/Uploads verwerfen, `discarded:true`; keine Inhaltsdatei ändern. |
@@ -364,7 +364,7 @@ keine simulierten Prozentwerte. Fachbudgets bleiben je 300 s; Abbruch eines
 Requests beendet keine Mutation. Fertige Ergebnisse bleiben bis zur nächsten
 Operation/Stop. Ein Planresultat enthält exakt
 `plan,id,plan_hash,kind,files,before,after,quality,logic_changed,expires_seconds`;
-kind metadata/images/raster. Vorher/nachher stammen aus dem echten Plan.
+kind metadata/images/raster/palette/palette-raster. Vorher/nachher stammen aus dem echten Plan.
 Apply vergleicht Planbundle, Eingangsbytes, Snapshot, ID, Sitzung und Frist frisch.
 Alle Änderungen verwenden denselben gezielten Writer aus §13;
 Kategorien bleiben eine eigene Aktion.
@@ -383,14 +383,17 @@ Lokale Einstellungen und GET/POST `settings` folgen §13.4.
 
 **Maintenance state in the browser**
 
-- Mark edits as unsaved. Without a checked plan, switching to **Motivinformationen** or **Übersetzungen** keeps the fields with their original ID in this tab. Warn before leaving the tab. Resolve pending work before changing rows or checkouts, opening category management or reloading.
+- Mark edits as unsaved. Without a checked plan, switching to **Motivinformationen** or **Lokalisierung** keeps the fields with their original ID in this tab. Warn before leaving the tab. Resolve pending work before changing rows or checkouts, opening category management or reloading.
 - Checking writes no content. Compare actual file targets against both old and new runtime image references under `game/`. Count same-path replacements, distinguish background preferences and exclude unused uploads, identical bytes and unrelated files. Show the writing set, including changed catalog profiles, and a reset warning and proof only for changed logic on this ID.
 - Apply only on explicit request. An unchanged plan has a normal plan ID and a no-op receipt without a queue entry. After writer acknowledgement reopen the catalog and selected detail, including effective images and grid. Clear import notices. If the receipt is missing, block new work until explicit readback. Never replay the write. Publication is separate (§16).
 - With a checked plan, either workspace switch, direct discard, preview cancellation, row change by mouse or keyboard and **Neu laden** ask once about discarding the plan, inputs and imports. Cancel keeps the current selection, focus in maintenance, fields, preview and original lifetimes. Independent editorial drafts retain their own protections.
 - On confirmation, invalidate the form, derived views, upload references and plan locally. Show **Stand wird geprüft** and block editing, planning and applying until the service confirms discard and fresh local data is available. Read the catalog and use its snapshot to open the same stable ID, or the chosen destination on a row change. Clear the selection if absent. A category plan needs no puzzle ID. Ignore stale responses.
 - On failure stay in maintenance and focus retry. Only an explicit retry may resend an unconfirmed discard. After acknowledgement retry reads only. Never replay a write. Discarding a preview changes neither content nor the §16 queue. Show **Gespeichert** only after successful readback. Use the confirmed values as the baseline for the next plan.
 
-Palette unveränderbar. Dimensionen und Hinweise deterministisch aus numerischem Text,
+**Palette in the raster detail.** Use a picker or opaque sRGB hex. Append a color and assign its ID in the numeric text. Removing a used ID requires an explicit replacement or 0. Rewrite all cells once in the displayed numbering, then close the gap. Reset restores palette and text together after confirmation. Every edit invalidates preview and prompt. Keep the draft on rejection. A verified pre-write input conflict returns exactly status=conflict and id in the job result. An uncertain write still requires readback.
+
+Compare both plan definitions on the original paper with small colored clues, symbols, usage, mode, affected positions, pair distances, warnings and save impact. The measurement grants no visual approval. Check the motif and clue contrast separately against this plan hash before applying.
+Dimensionen und Hinweise deterministisch aus numerischem Text,
 Zellfehler 1-basiert. Der aktuelle Editor bietet keine Migrationsaktion.
 
 Portable Windowsausgabe bindet CPython 3.13.14 x64, Pillow 12.3.0, Tcl/Tk und
@@ -462,7 +465,7 @@ Rechte-/Lizenzinformationen bleiben unberührt.
 
 Der allgemeine CLI-Einstieg ist `python -m tools.puzzle_production.editor_cli`.
 `list`, `detail --id`, `plan --request --output`, `apply --plan` und `recover`
-verwenden jeweils `--target-root`. Die versionierte Requestform heißt
+verwenden jeweils `--target-root`. Die allgemeine Requestform heißt
 `picross-editor-request-v2`, mit exakt `format,id,metadata,text,profile,reveal,
 background,imports`. `metadata` ist bei einer ID die optionale Name/Kategorie-
 Änderung mit mindestens einem von `name`, `category_id`, `visible` (Boolean), sonst eine Liste der unten definierten
@@ -513,7 +516,7 @@ Lesen der Base64-Vergrößerung der betroffenen Bildbytes; alte Journale werden 
 | Form | Exakte Felder |
 | --- | --- |
 | `picross-puzzle-editor-plan-v1` | `format,action,id,entry,reads,changes,before,after,quality,plan_hash` |
-| `action` | `metadata`, `images` oder `raster`, plus internal `info` for [stock intake](MOTIF_INFO.md#registered-stock) only. Kategorienpflege ist metadata mit id/entry null. |
+| `action` | `metadata`, `images`, `raster`, `palette` or `palette-raster`, plus internal `info` for [stock intake](MOTIF_INFO.md#registered-stock) only. Kategorienpflege ist metadata mit id/entry null. |
 | `entry` | Der aus dem ausgewählten Record abgeleitete Identitätseintrag, bei Kategorienpflege null. Er begrenzt technische Zielpfade, keine erneute Produktionsabnahme. |
 | `reads` | Pfad → SHA-256 oder null für tatsächlich benötigte aktuelle Quellen/Abwesenheiten. Keine Namespace- oder Vollbestandsbindung. |
 | `changes` | Pfad → exakt `{old,new}`; jede Seite Base64 der tatsächlichen Bytes oder null. Nur unterschiedliche Seiten, ausschließlich tatsächliche Schreibmenge. |
@@ -558,6 +561,89 @@ Recovery aus; frischer Readback entscheidet zwischen erledigt und offen.
 Die gemeinsamen Recoverydispatches erkennen diese Generation ausdrücklich.
 
 The internal `info` action requires one selected ID. It binds exactly the category file, runtime, record, definition and actual reveal under the same lock. Only the canonical record can change, limited to format and the approved pair. Quality is null. The generic plan input rejects this action. Recovery verifies the same closed delta and dependencies without a desk. All other actions preserve the pair, including when a context change suspends its use.
+
+### RGB maintenance by chat or CLI
+
+Use [PALETTE-A](https://github.com/venomenon328/picross/issues/1401#palette-a) for one registered puzzle in a development checkout. Read the selected ID, current source commit and local edits first. Confirm the intended old palette against `detail`. Resolve conflicting instructions before planning. Show the actual comparison before applying and follow the owner's order separately for application and publication. Leave unregistered PW candidates in PW.
+
+| Input or result | Contract |
+| --- | --- |
+| CLI `detail` | Adds `record_sha256` for the selected canonical record. The existing `definition_sha256` binds the entire original palette and grid. HTTP detail exposes the same hashes. |
+| `picross-editor-request-v3` | Exactly `format,id,record_sha256,definition_sha256,updates`. Use the two lowercase SHA-256 values from the same detail. Supply 1–8 objects with exactly `id,from,to`. Each ID is a distinct existing foreground integer 1–8. Both colors are opaque sRGB `#rrggbb`, case insensitive. Check all old values. Store changed colors as six lowercase digits. Keep unchanged bytes including spelling. No metadata, image, cell, ID or symbol edits. |
+| Plan and journal | Action `palette`, quality null. Bind both indexes, one record and its definition. No-op writes nothing in the checkout. Otherwise change just the definition and record. The writer derives the delta from actual bytes on apply and recovery. It accepts only the expected RGB values with the corresponding definition and rating source lengths and hashes plus the recomputed rating hash. Check the unchanged runtime row. No deduction, reassessment, revision increment or save reset. |
+| `before,after` | Each has `definition,assessment,affected_cells,save,visual_review`. Use the [P-B1 report](../../tools/puzzle_production/README.md#p-b1-palette-diagnosis-and-p-b2-gates) with runtime ID and revision, source ID `runtime`, actual definition hash, `c1`…`c8` and `empty`. Count all used pairs. List affected cells as one-based row/column pairs. Save is `preserved`. Visual review stays `not_checked`. |
+| Review | Inspect both paper views, motif, small clue digits and all warning pairs under [Quality §§8.4–8.5](../production/PUZZLE_QUALITY.md#84-verbindliche-berechnung-und-randwerte). Record the visual decision separately with the plan hash. Approximate German labels use the nearest Oklab reference for display only. Hex values govern. Negative pairs block a change. PE accepts no inherited exception or free-text override. Choose more distinct colors and plan again. |
+
+PowerShell 7 example from the code root with an isolated registered two-color fixture. Replace the ID and expected values only after reading the intended target. Use a fresh external directory. The preview command verifies the plan and sources and emits standalone HTML.
+
+```powershell
+$root = (Get-Location).Path
+$work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+$cli = "tools.puzzle_production.editor_cli"
+git status -sb
+git rev-parse HEAD
+$d = python -m $cli detail --target-root $root --id pz-current | ConvertFrom-Json
+$d.raster.palette
+@{
+  format = "picross-editor-request-v3"
+  id = $d.detail.id
+  definition_sha256 = $d.definition_sha256
+  record_sha256 = $d.record_sha256
+  updates = @(
+    @{ id = 1; from = "#202020"; to = "#123457" }
+    @{ id = 2; from = "#dd6600"; to = "#fabcde" }
+  )
+} | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM "$work/request.json"
+python -m $cli plan --target-root $root --request "$work/request.json" --output "$work/plan.json"
+python -m $cli preview --target-root $root --plan "$work/plan.json" > "$work/preview.html"
+if ($LASTEXITCODE -eq 0) { Invoke-Item "$work/preview.html" }
+```
+
+Only after review and an order to apply, compare the plan hash against the preview and run
+
+```powershell
+python -m $cli apply --target-root $root --plan "$work/plan.json"
+python -m $cli detail --target-root $root --id $d.detail.id
+git diff --stat
+```
+
+Read back after a lost response. Only for a confirmed interrupted transaction, with no active writer, run `python -m $cli recover --target-root $root` and read the detail again. Recovery rolls back the bound changes. For a repeat, build a fresh request with today's hashes and current RGB as `from`. A stale request fails even if the desired colors are already present.
+
+### Add, merge or remove colors by chat or CLI
+
+[PALETTE-B](https://github.com/venomenon328/picross/issues/1401#palette-b) uses the same registered source, review, preview, apply and recovery steps as [RGB maintenance](#rgb-maintenance-by-chat-or-cli). The PE sends the complete matrix form from §11.2. The service supplies v4, mapping=null and cells=null. A net RGB-only edit uses the same delta checks as v3. Confirm the full old palette and grid in `detail`. Before applying, show the ID, both modes, symbols, colors, assignments, affected cells, clues, warnings and save consequence from the verified plan.
+
+The closed `picross-editor-request-v4` has exactly these required fields.
+
+| Fields | Meaning |
+| --- | --- |
+| `format,id,record_sha256,definition_sha256` | Use v4 and the same ID and source bindings as v3. |
+| `colors` | Complete ordered array of 1–8 opaque sRGB strings as in v3. Position 1…K is the final ID. Assign every color or omit it and adjust the target IDs. No implicit removal, approximation or exception carry-over. |
+| `profile` | `line` or `paired`. |
+| `mapping,cells,matrix` | Choose exactly one of the two forms below. All numbers are integers. Target 0 explicitly clears a cell. Dimensions stay fixed. |
+
+1. Set `matrix=null`. Supply one `mapping` element per original foreground ID in numeric order. Each element is a final ID or 0. Read every source cell once. Empty stays empty. Then assign the explicit `cells` array (possibly empty) of exact `{row,column,id}` objects in final IDs, with unique one-based positions. For example, removing old 2 into old 1 and moving old 3 into position 2 uses `[1,1,2]`. No cascading replacement.
+2. Set `mapping=null,cells=null`. Supply the entire rectangular `matrix` of final IDs in row order, including empty cells.
+
+For the two-color example above, substitute this request before running `plan` and `preview`. It fills the empty center with a third color and changes the first RGB.
+
+```powershell
+@{
+  format = "picross-editor-request-v4"
+  id = $d.detail.id
+  record_sha256 = $d.record_sha256
+  definition_sha256 = $d.definition_sha256
+  colors = @("#000000", "#dd6600", "#00ffff")
+  profile = "line"
+  mapping = @(1, 2)
+  cells = @(@{ row = 2; column = 2; id = 3 })
+  matrix = $null
+} | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM "$work/request.json"
+```
+
+With identical final numeric cells and ID set, v3 delta rules apply, preserving symbols and skipping analysis even for a net no-op. Otherwise `palette-raster` assigns A…H by final ID, stores lowercase RGB, derives clues, sets `mono` for one used color or `color` for 2–8, and increments raster and rating revisions once. Both views add `mode`, set `save=restart` and list cells whose ID or RGB changes. The after view adds `assignments` with each source ID and the sorted destination IDs actually reached. Warn about the [older save restart](#93-sicherer-automatischer-save-neustart) even when the picture looks unchanged.
+
+Check all used target pairs before analysis. Require a complete independently verified deduction ending at this matrix and a fresh active assessment. Bind the method default in addition to the v3 reads. Write only definition, record and any changed runtime projection together. Preview, apply and rollback validate the actual delta, proof and assessment bindings without rerunning the solver. Retry with fresh detail and the final assignments after a confirmed write.
 
 ### 13.3 Aktive Quellen
 
@@ -634,8 +720,9 @@ als unsignierte Bauprovenienz, `picross-pe-release-v2` als ausschließlich vom
 Publisher erzeugte Updateautorität, `picross-pe-signature-v1`,
 `picross-pe-trust-v1`, Signaturdomäne ASCII `picross-pe-release-v2` plus NUL.
 Tags heißen `pe-vX.Y.Z`, MSI `Picross-Bestandseditor-X.Y.Z-windows-x64.msi`.
-0.2.0 ist ausschließlich Portable-Startanker, erster MSI-Kandidat 0.2.1;
-anschließend genau Patch +1 bei verändertem veröffentlichtem Fingerprint.
+The portable baseline is 0.2.0. MSI versions start at 0.2.1 and
+advance through 0.2.68 before the [manual switch to 0.7.69](PRODUCTION_UPDATES.md#build-070), preserving the
+[permanent PE reservation](PRODUCTION_UPDATES.md#pe-rec-066).
 PW-Kandidaten sind in PE und PE-Kandidaten in PW unzulässig. Feste Produktadapter
 kommen aus dem Programmpaket, niemals aus Inhaltscheckout oder Updateauftrag.
 
@@ -676,7 +763,7 @@ ersetzt keine persönliche Installations-/Bedienprobe und keine Betriebsfreigabe
 
 Vertrag vor konsumierendem Code gemäß [Paketentscheidung #691](https://github.com/venomenon328/picross/issues/691#umsetzungsvorbereitung-pe-app-b--startgate-selbstupdate-und-sicherer-wiederanlauf).
 Der gemeinsame PW-Client, Verifier, private Stage und C#-Helfer verwenden nur
-fest eingebaute PW-/PE-Adapter. PE bleibt auf pe-v0.2.x, eigener MSI-Identität,
+fest eingebaute PW-/PE-Adapter. PE bleibt an pe-v0.2.x und pe-v0.7.x, eigene MSI-Identität,
 Programmpfad und PE-Trust gebunden; Datencheckout und --state liefern keine
 Programmautorität. PW-Wireformen und sein aktiver Releasebetrieb bleiben erhalten.
 
@@ -751,6 +838,8 @@ ohne manuelles Git. Code: `tools/puzzle_editor/stock.py` und `publication.py`.
 | Abschluss | Eigene Pfade im Mergecommit mit den Bestandsbytes vergleichen, Bestand auf main setzen, Pflegeliste leeren, eigenen Branch löschen. Der Zustand `veroeffentlichung.json` macht jeden Schritt nach Neustart fortsetzbar. |
 | Anmeldung | Wie im PW wählbar: aktive GitHub-CLI-Anmeldung (Standard) oder Umgebungstoken; gespeichert als `auth` in `config.json`. Der Token verlässt den PE-Prozess nur in der GitHub-Anfrage. |
 
+For palette changes keep the v4 request, original record and definition hashes and full target matrix in the ordinary queue. Replay through §13 and compare the actual file hashes. Show ID, target colors, affected count and save impact in the queue and publication confirmation. A no-op creates no entry.
+
 **Browser state.** The applied prefix is confirmed. Mark only the first remaining entry as blocked and later entries as waiting, untested. Lock editing while replay is blocked or a publication is pending. Keep the drop preview available for replay conflicts. For a publication, show its journal step, branch and confirmed PR number if present before confirmation. In `ci` the merge outcome is unknown. Resume that operation through the normal publisher, read the PR first and check the merge and local completion before reporting success. Content recovery (§13.2) is a separate explicit decision.
 
 **Resume.** A missing, stale or failed check keeps the PR open. After a base change, obtain a fresh PR event for this head and base, then publish again. Rerunning the old event cannot update its checkout. A changed attempt or PR stops the merge. GitHub's squash request binds the head. It cannot lock main between the final read and the request.
@@ -760,6 +849,19 @@ ohne manuelles Git. Code: `tools/puzzle_editor/stock.py` und `publication.py`.
 1. Stop PE. Check the original branch, commit and tree against `bestand/veroeffentlichung.json`, including after a lost ref response. Look up any PR for that branch even if its number is missing. Stop on ambiguous ownership, different bytes or an uncertain merge. A confirmed merge only needs normal completion.
 2. If present, close only the verified own unmerged PR without merging. Keep the original branch and commit. Once non-integration is confirmed, move the unchanged journal to a unique backup outside `bestand`. Keep the stock and entire `pflege` queue intact.
 3. Restart the updated PE and publish the queue again. PE fetches main, replays the entries and checks their bytes before creating a new attempt with its own branch and plan. Resolve any replay conflict first. Only the new PR's fresh checks can qualify it for merge.
+
+**Integrated elsewhere (PE-LOKALABSCHLUSS-A, [#1300](https://github.com/venomenon328/picross/issues/1300)).** A `ci` journal whose own PR was closed without merge can be finished locally when main already holds its changes. Code: `tools/puzzle_editor/integrated.py`. The normal resume names this option when it finds the PR closed.
+
+| Step | Binding behavior |
+| --- | --- |
+| Check | POST `stock/integrated/check` with `{auth}` runs as a task and writes nothing to stock, queue or journal; it only fetches Git objects. Allowed only for a `ci` journal with PR number. The PR must match number, repositories, `main` base, branch and journal head, and be `closed` with `merged=false` and no `merged_at`. Open or merged PRs keep the normal flow. A missing remote branch does not matter. Any API error or unclear identity blocks. The journal commit must have the journal tree and the base as its only parent. |
+| Local proof | The queue must equal the journal entries and summaries in order, be fully applied on the journal base, and match the worktree (`check_own`) and the stored import copies. A pending content recovery or motif intent blocks. The journal tree must hold the local final bytes of every own path and both shared indexes. Any local index deviation blocks before confirmation. |
+| Compare | Bind the fresh main SHA. Per own path, the last entry of the whole queue counts, deletions included; main must hold exactly those bytes. Compare both indexes from the original journal tree per affected puzzle ID (runtime row) and category ID (catalog and runtime entry), including the categories of affected puzzles, deletions and remaining references to a deleted category. Other main additions are allowed. An empty path set is no proof. Plans, merge history, PR titles and comments are ignored. |
+| Preview | Original PR, checked main, every entry with its result and reasons, and the import copies that completion deletes. Without a complete proof there is no selection and nothing changes. |
+| Complete | POST `stock/integrated/complete` with `{auth, selection}`. The selection is an HMAC of the session over journal bytes, stock state, queue, entry digests, main, PR state and result. Re-run the whole check first; any change needs a new check. Then record `integrated` (main, PR) in the journal, verify that every worktree path holds the own final, the old base or main's bytes, and check out the confirmed main. Each shared index must match the journal tree or the confirmed main. Git prepares the target index away from the live index. The PE binds the prepared index and detached HEAD files to the journal and reserves Git's `index.lock` and `HEAD.lock` via hard links to those files. Under the OS-owned editor instance lock, the PE rechecks each file immediately before atomically installing the required blob bytes and publishes the index and HEAD through their locks. Clear the queue, set the stock to main and write `letzte-veroeffentlichung.json` with `merge: null` and `integrated`. Delete the journal last. |
+| Restart | A journal with `integrated` blocks publish and update. Start the service and return a resume preview even if an interrupted checkout has left the catalog inconsistent. Completion checks the transition bytes and continues exactly the recorded main. A remaining Git lock is owned only if its file identity and bytes match the prepared journal-bound file. A foreign or unprovable lock blocks the completion and is preserved. No child Git checkout can outlive the editor's instance lock and write the worktree. All invocations through the stock Git runner disable optional locks, so status and comparison readers cannot refresh the live index or replace a journal-bound index file. Clean up the bound lock files only after verifying the target Git state and indexes. The normal catalog readback is required after completion. No automatic action at start. |
+
+GitHub stays read-only on this path: no push, ref, PR, merge, close or branch deletion.
 
 Die Merge-Freigabe ist die ausdrückliche Bedienhandlung „Änderungen
 veröffentlichen“ des Eigentümers. Die persönliche Bedienprobe erfolgt am
@@ -778,6 +880,8 @@ Code: `tools/puzzle_production/editor_raster_offer.py`.
 | Angebot | Höchstens acht Vorschläge, je Größe der beste originalgetreue und bereinigte. Angeboten wird nur, was sich vom aktuellen Raster unterscheidet und einen unabhängig verifizierten vollständigen Deduktionsnachweis hat. |
 | Übernahme | Ein Klick setzt nur den Rastertext. Prüfen und Übernehmen laufen über den normalen Rasterplan (§13) mit erneutem Nachweis und Rating; Hintergründe und Bilder bleiben unberührt. Im eigenen Bestand wird die Übernahme wie jede Änderung gespeichert und veröffentlicht (§16). |
 
+The offer uses the stored palette. Editing colors clears offers and hides generation until reset or fresh detail. Never apply a stored-palette suggestion under renumbered IDs.
+
 ## 18. PE-PFLEGE-D · KI-Aufträge für ChatGPT oder Codex
 
 Scope: short maintenance prompts, without a production run or record.
@@ -789,7 +893,7 @@ Code: `tools/puzzle_editor/prompts.py`.
 | --- | --- |
 | Context | Target (reveal, background or raster), puzzle name, stable ID, category, grid size, bound main stock commit, asset links, owner's wish and the applicable REVEAL/BACKGROUND/RASTER norm link. Assets and existing image norm links remain bound to the stock commit; norms are linked, not copied. |
 | Image output | Read `codex_work_root` from program settings. Each reveal/background prompt supplies that root and the concrete absolute final file path, using UTC at prompt creation for its filename. Add only [§18.1](#181-pe-image-files) as the mandatory storage source, with an explicit instruction to read that subsection. Link it on current main, independently of the stock commit, which may predate D2. Do not copy its rules or add the full PE/development/production manuals as required reading. |
-| Raster | Include the palette and displayed raster text; return exactly one code block in the PE raster format. No image output parameters or storage source. |
+| Raster | Include the palette and displayed raster text. For an edited palette require the current plan handle, compare both source hashes and the displayed colors and matrix with the request, and attach plan and definition hashes. A raster prompt without a handle must use the stored colors. For raster output, return exactly one code block in the PE raster format. No image output parameters or storage source. |
 | Return | Images follow §18.1, then the owner drops the file into the appropriate PE image input. Paste raster code into the raster input. Use normal check/apply (§13) and stock publication (§16). |
 | Local changes | Warn when the puzzle has unpublished entries: asset links show the bound main stock version. |
 
@@ -868,9 +972,30 @@ already matching record. Dropping an earlier category edit also drops dependent
 notes. The existing publication command, gates and merge readback still apply.
 Developer checkouts use the same content transaction without a queue.
 
+## Paired motif editing
+
+Open **DE / EN · Texte** from the selected registered ID, including hidden entries. The dialog uses the actual reveal, existing name plan and the private German desk. Validate the entire reviewed pair, including evidence and any exception. Confirm replacement separately, apply through the existing writer, then reopen the actual ID and extract translations again. Evidence alone does not change a text version. A different image suspends info until the German context matches again. An unchanged name remains independent.
+
+The English column and Lokalisierung share pending values by exact motif key with their source and target snapshots in the tab. Returning to a changed row requires reconciliation. An open batch still owns its selection. A paired prompt contains one eligible German key regardless of other marks. Preview, correction, replacement protection and explicit review use the same service as single editing. Discard explicitly or save before quitting. Reopen to resolve uncertain writes. Public English initializes only a missing private file. A partial private file wins in full.
+
+### Private intake and release selection
+
+The existing authenticated translation POST routes, profile lock and revision limits also govern the [handoff](I18N_EDIT.md#paired-motif-exchange).
+
+| Action | Body and effect |
+| --- | --- |
+| `intake` | `id,revision,raw`. Compare the selected ID, current registered German, both current targets, previous basis and proposal. A missing source blocks that field. Returns preview or prior receipt. |
+| `receive` | Same plus `preview,choices`. Each key maps to null to keep or to booleans `compare,confirm` for reconciliation and individual protection. Reopen on any change. One private write, verified before confirmation. |
+| `release` | `keys,revision`. Select current reviewed private EN name or info keys for a later order. Requires a managed stock at fresh main. |
+| `candidate` | Same plus `preview`. Repeat the full comparison and supply validated file contents for inspection only. |
+
+A private `catalog-translations/intake-<uuid>.json` intent binds packet digest, transfer, before/after private digests and the unchanged source and target basis. Retry only the same proven decision from the same before state. A matching after digest recovers a lost confirmation. A sealed completed receipt remains idempotent even after later edits. With unexplained bytes stop and compare. No receipt depends on a production branch.
+
+D3 reads the selected main objects in a temporary directory, validates the merged language, reports coverage, retired keys and title checks, and projects names and info. Only selected reviewed entries may differ in `content/i18n/en.json`. Only necessary matching overrides may differ in `game/data/i18n-names-en.json`. Check selected local German against main and verify both main and draft revision again before output. Keep unrelated and retired entries. Missing, stale or unchecked translations stay out of the projection. Preserve German fallback and the game's earned access. Generated info files belong exclusively in an isolated game export. No queue edits, automatic Git operation for publication, activation or release. A later content order must compare again and verify published bytes.
+
 ## Translation workspace
 
-Open **Übersetzungen** without selecting a puzzle. Translation inputs stay in the tab when switching workspaces. Checked maintenance plans follow [§11.3](#113-ablage-benutzerführung-und-lieferung). Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.
+Open **Lokalisierung** without selecting a puzzle. Translation inputs stay in the tab when switching workspaces. Checked maintenance plans follow [§11.3](#113-ablage-benutzerführung-und-lieferung). Only saved drafts survive a restart. The [operator guide](../../tools/puzzle_editor/README.md#übersetzungen) covers decisions and recovery. The [editing API](I18N_EDIT.md) owns selection, prompts, validation and decision semantics.
 
 ### Sources and state
 
@@ -888,7 +1013,7 @@ Open **Übersetzungen** without selecting a puzzle. Translation inputs stay in t
 - Under the program state directory only, `catalog-translations/draft-<locale>.json` holds exactly `format` = `picross-pe-catalog-titles-v1`, `forms` (target categories) and `target` (the [model](I18N_MODEL.md#wire-contract) target object). This partial draft has a 16 MiB + 1024 byte envelope limit. Validate the locale before constructing a path. No full language files, browser persistence, puzzle queue, Git operations or automatic transfers.
 - Serialize under the service and settings locks. Bind the session, stock generation and base, source, language policy and saved target to a revision. Opening a language reads fresh data. Selection, preview, correction and application reject stale state across the entire draft. Recheck before writing. Flush and atomically replace one valid draft. An interrupted or lost response requires reopening to see which version persisted.
 - For illustrated titles, open, preview and save report German and target wording, illustration binding and actual file checks separately. See [title verification](I18N_EDIT.md). A draft never supplies paths or confirms a drawing. Preserve old partial drafts even if the public language now has verified titles.
-- Keep up to 16 jobs in service memory. A stock operation or service restart invalidates them. Each new preview replaces the previous decision binding for that job. Job snapshots and decision tokens stay on the server.
+- Keep up to 16 active jobs across all tabs. A stock operation or service restart invalidates them. Each new preview replaces the previous decision binding for that job. Job snapshots and decision tokens stay on the server.
 
 ### HTTP contract
 
@@ -905,7 +1030,55 @@ Use §11 transport, including the 256 KiB request limit. POST under `/api/pe/v1/
 | `revise` | `job,preview,edits` mapping selected keys to complete replacements relative to the original suggestion | New preview |
 | `apply` | `job,preview,choices` covering every key. Null rejects, otherwise exactly `confirm,review` (booleans). Confirm must equal the protection flag. | Saved inventory |
 
-Inventory returns `locale,forms,revision,rows,retired`. Revision is a SHA-256 string, rows the Stock inventory map and retired an array of preserved target rows. Filters are a subset of Stock's `area,size,include_reviewed,missing,stale,unchecked`. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes are the complete Job preview map with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
+Inventory returns `locale,forms,revision,rows,retired,private,public`. Revision is a session-bound SHA-256 over generation, base, policy, source, effective target, public bytes and private envelope digest or absence. Rows are the Stock inventory. Retired is the preserved target array. The boolean private identifies the effective source. Public maps keys to published English rows, empty without a baseline. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes expose the Job preview with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
+
+### Language management
+
+The overview uses the same fixed public targets and private drafts as editing.
+[French](../../content/i18n/fr-FR.json) starts with zero entries. Absent entries
+produce blank template strings. Never store empty strings as completed rows.
+An installed locale can also have a partial private draft. Count current
+translations and reviewed texts separately. Exclude retired keys from totals.
+
+| POST route | Closed request | Result |
+| --- | --- | --- |
+| overview | Empty | managed and languages with locale, private, installed, total, translated, text_ready, missing_source, missing, stale, unchecked, retired or locale and error |
+| implementation | locale, revision | main, preview digest, changed keys with before and after text, ready, total and file hashes |
+| implement | Same plus preview and auth (gh or env) | Open draft PR number and head after explicit confirmation |
+
+Only the managed stock can publish. Rebuild the preview against fresh main
+objects and check the local revision again. Require matching German and public
+targets and at least one current reviewed text. Overlay reviewed edits only,
+preserving other public rows. Show replacements before upload. For additional
+languages use the [release list](I18N_MODEL.md#bundled-text). A private draft
+never enters the Git index. Stage only the target, changed projections,
+registration if needed and a branch plan in a separate temporary index.
+Use the [verified PE publisher](GIT_PUBLICATION.md) with one parent and a
+deterministic branch. On retry verify the same tree, parent, message and head.
+Never merge or write the maintenance journal. Refresh the stock after merge.
+The paired motif selection remains preview-only.
+
+### Exact selection and joint review
+
+The UI uses the following routes for external exchange. The single-group filter route remains for existing callers. Follow [selection and protection](I18N_EDIT.md#selection). All IDs except the 64-hex batch preview are random 32-hex handles. All operations use the same service and settings locks.
+
+| Route | Request fields | Result |
+| --- | --- | --- |
+| plan | `locale,revision,keys,size,include_reviewed,glossary` plus optional `batch`. Nonempty unique key array, integer 1–150, boolean, string or null | Wave |
+| wave | `batch` | Wave with available slots filled |
+| split | `batch,job` for one active group of at least two rows | Wave replacing that group with smaller groups and new IDs |
+| stage | `batch,job,raw` with one original reply string | Batch plus preview for that active job. Accept each job once |
+| correct | `batch,job,preview,edits` as for revise | Batch plus new preview bound to original reply and corrections |
+| finish | `batch,answers` with exactly one `{preview,choices}` per job, choices as for apply | Read-back inventory after reconciling all groups |
+| cancel | `id` of batch or single job | `cancelled=true`. No write |
+
+Before sending a plan the tab generates a fresh random 32-character lowercase hex `batch` and keeps it through the response. The service rejects collisions. Older callers may omit it for a server-generated ID. On response loss cancel that handle, retaining it until cancellation succeeds. After an uncertain apply or finish, lock editing across workspace switches and discard until the same locale reopens successfully. Keep inputs for comparison and never replay the write.
+
+A wave returns `batch,order,groups,prompts`. Order lists all job IDs. Groups maps each to its keys and prompts maps only active IDs to copyable strings. Retain the ordered union digest, group bindings, original accepted replies, corrections and preview bindings until completion, cancellation or invalidation. Inactive planned slots and staged previews require no live Job. Count single jobs and active prompts together. Never evict another tab's work to make room.
+
+For oversized plan, finish, correct, direct or revise bodies, call `begin` with `action,batch,bytes,sha256` for the whole UTF-8 JSON. Use the same batch as the payload for plan, correct and finish, otherwise null (also null for a plan without a handle). Use the returned `upload` to send consecutive `chunk` objects with `upload,index,text` starting at zero. Each returns cumulative `received` bytes. End with `complete` or `forget`, each taking only `upload`. Complete consumes the upload, verifies length and digest and dispatches the same closed action. Forget returns `cancelled=true`. No chunk can authorize copying or writing on its own. Every POST including escaping stays within 256 KiB. Never segment a returned AI answer to bypass this limit.
+
+The shared pool charges actual compact UTF-8 JSON for batches and pending transfers. Reserve the estimated escaped return per missing answer and correction, preview overhead and a decision allowance per job and key. Check 64 MiB before issuing prompts and before retaining each addition. On excess leave accepted siblings intact. The bound concerns serialized data only. At finish rebuild every preview and check every decision against fresh inputs before encoding once. Compare again before a changed draft's single atomic replacement and verify the private bytes on readback. No-op decisions keep the previous binding.
 
 ## Katalogprofile für Abschlussbilder
 

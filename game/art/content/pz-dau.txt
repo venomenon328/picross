@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung (KI-generiert im Auftrag des Projekteigentümers)
+changes: Unveränderte native PNG-Originalbytes.
+source: Native ChatGPT-Bildgenerierung, 20.12.2026, aus dem Motivbriefing; keine externe Bildvorlage.
+usage_basis: Neu erzeugter eigener Auftragsoutput gemäß OpenAI Europe Terms of Use, Abschnitt Ownership of content: https://openai.com/policies/eu-terms-of-use/

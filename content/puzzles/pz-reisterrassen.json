@@ -20,251 +20,255 @@
   },
   "category_id": "landschaften-natur",
   "definition": {
-    "bytes": 16721,
+    "bytes": 12629,
     "file": "game/data/content/pz-reisterrassen.json",
-    "sha256": "01b1a14c0468c261f2c80b6f2e61ae84e8f483fe349fc9775515bcc8a81940b1"
+    "sha256": "25db329b4ddf7c57e62002169064570e6509d55af5428310ab4979a6ac92ce96"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "109a9198f7f88ca5ed3502de7f5f75c908c0436718d14233241608ae22d216d5",
+      "analysis_hash": "1f9e91a3fdf90c2c4b89922ca61bc9e69041d6bebffe7fb08e68541b5c453e49",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
-        "max_line_family": 1,
+        "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 1,
+        "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          8200,
-          17043
+          152,
+          3519
         ],
-        "spans": 477,
-        "strong_waves": 0,
-        "wave_count": 16
+        "spans": 349,
+        "strong_waves": 1,
+        "wave_count": 10
       },
       "reason": null,
-      "result_hash": "789adfccb96ef23d869a0d6764b0772fa3920b93c6804c2afa28ef1bf7dc3b2b",
+      "result_hash": "b1adf696ae8743e926c8b27878c71f4df3f974f9c4d3b3faa716239821ccb30f",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 543,
-        "cells": 1026,
+        "adjacent_color_changes": 357,
+        "cells": 1102,
         "clue_length_histogram": {
-          "1": 290,
-          "10": 4,
-          "11": 4,
-          "12": 7,
+          "1": 85,
+          "10": 3,
+          "11": 7,
           "13": 3,
-          "14": 2,
           "15": 1,
-          "16": 3,
-          "18": 2,
-          "2": 157,
-          "21": 1,
-          "3": 59,
-          "4": 24,
-          "5": 22,
-          "6": 13,
-          "7": 10,
-          "8": 3,
-          "9": 6
+          "16": 6,
+          "18": 3,
+          "19": 3,
+          "2": 123,
+          "22": 1,
+          "24": 1,
+          "25": 1,
+          "29": 1,
+          "3": 76,
+          "4": 29,
+          "5": 23,
+          "6": 23,
+          "7": 18,
+          "8": 11,
+          "9": 8
         },
         "colors": 4,
-        "geometric_slack": 481,
-        "height": 27,
-        "mandatory_gaps": 3,
-        "short_blocks": 447,
-        "total_clue_length": 1568,
-        "total_clues": 611,
+        "geometric_slack": 520,
+        "height": 29,
+        "mandatory_gaps": 2,
+        "short_blocks": 208,
+        "total_clue_length": 1682,
+        "total_clues": 426,
         "width": 38
       },
-      "trace_hash": "6cc63f4c8cde080fb1f0bfd679738400a1adafe0d114591eb168fecc2be8afcd"
+      "trace_hash": "2ba6223979f0629111eb5e2f3ec0f3a4f9f3392951b922efcb74fde0c16f8993"
     },
     "logic_binding": {
-      "matrix_hash": "354225b8f6c56b8419b2f787296660e02e2fd29f6181ed90a2c405083e0814b8"
+      "matrix_hash": "b2e49cbf8d9882ff7ccfdd23a55abb2326130422c6b11fed8bd38c7d2669077e"
     },
     "rating": {
-      "analysis_result_hash": "789adfccb96ef23d869a0d6764b0772fa3920b93c6804c2afa28ef1bf7dc3b2b",
+      "analysis_result_hash": "b1adf696ae8743e926c8b27878c71f4df3f974f9c4d3b3faa716239821ccb30f",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "f12df71b25e668b5478278d24ee6ff6a4526b245db54449163a8a26f21b4bc73",
+      "rating_hash": "57e0afca6f0d684d61b28adcdfc7836446fe977d4f11b9055cbc0803c7d8a35e",
       "result": {
         "boundary_margin": [
-          28246472699,
-          378151703085
+          86278885778,
+          184548963885
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            6281,
-            7710
+            2123,
+            2930
           ],
           "demand": [
-            1,
-            4
+            3,
+            2
           ],
           "fragmentation_workload": [
-            1317,
-            11140
+            311,
+            2860
           ],
           "geometry_workload": [
-            463,
-            2852
+            501,
+            3004
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            8637,
-            22724
+            38,
+            1173
           ],
           "search_peak": [
-            2050,
-            5681
+            38,
+            1173
           ],
           "search_recurrence": [
-            1,
-            52
+            0,
+            1
           ],
           "technique": [
-            1,
-            4
+            3,
+            2
           ],
           "workload": [
-            3353520119,
-            3061957110
+            314690523,
+            314661490
           ]
         },
-        "display_score": "1.725304",
+        "display_score": "2.532488",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 2,
+        "level": 3,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
-          "max_line_family": 1,
+          "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 1,
+          "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            8200,
-            17043
+            152,
+            3519
           ],
-          "spans": 477,
-          "strong_waves": 0,
-          "wave_count": 16
+          "spans": 349,
+          "strong_waves": 1,
+          "wave_count": 10
         },
-        "near_boundary": true,
+        "near_boundary": false,
         "score": [
-          652426592854,
-          378151703085
+          467368005877,
+          184548963885
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.725304",
-            "level": 2,
+            "display_score": "2.532488",
+            "level": 3,
             "score": [
-              652426592854,
-              378151703085
+              467368005877,
+              184548963885
             ]
           },
           "demand_minus20": {
-            "display_score": "1.675304",
-            "level": 2,
+            "display_score": "2.232488",
+            "level": 3,
             "score": [
-              2534076030799,
-              1512606812340
+              824006633423,
+              369097927770
             ]
           },
           "demand_plus20": {
-            "display_score": "1.775304",
-            "level": 2,
+            "display_score": "2.832488",
+            "level": 3,
             "score": [
-              2685336712033,
-              1512606812340
+              209093078017,
+              73819585554
             ]
           },
           "search_minus20": {
-            "display_score": "1.649287",
-            "level": 2,
+            "display_score": "2.526009",
+            "level": 3,
             "score": [
-              2494723225507,
-              1512606812340
+              93234458443,
+              36909792777
             ]
           },
           "search_plus20": {
-            "display_score": "1.801320",
+            "display_score": "2.538967",
             "level": 3,
             "score": [
-              544937903465,
-              302521362468
+              156187906513,
+              61516321295
             ]
           },
           "workload_minus20": {
-            "display_score": "1.506260",
-            "level": 2,
+            "display_score": "2.332469",
+            "level": 3,
             "score": [
-              5695946459147,
-              3781517030850
+              4304548075291,
+              1845489638850
             ]
           },
           "workload_plus20": {
-            "display_score": "1.944348",
+            "display_score": "2.732506",
             "level": 3,
             "score": [
-              2450861799311,
-              1260505676950
+              5042812042249,
+              1845489638850
             ]
           }
         },
         "sensitivity_levels": [
-          2,
+          3,
           3
         ],
         "structure": {
-          "adjacent_color_changes": 543,
-          "cells": 1026,
+          "adjacent_color_changes": 357,
+          "cells": 1102,
           "clue_length_histogram": {
-            "1": 290,
-            "10": 4,
-            "11": 4,
-            "12": 7,
+            "1": 85,
+            "10": 3,
+            "11": 7,
             "13": 3,
-            "14": 2,
             "15": 1,
-            "16": 3,
-            "18": 2,
-            "2": 157,
-            "21": 1,
-            "3": 59,
-            "4": 24,
-            "5": 22,
-            "6": 13,
-            "7": 10,
-            "8": 3,
-            "9": 6
+            "16": 6,
+            "18": 3,
+            "19": 3,
+            "2": 123,
+            "22": 1,
+            "24": 1,
+            "25": 1,
+            "29": 1,
+            "3": 76,
+            "4": 29,
+            "5": 23,
+            "6": 23,
+            "7": 18,
+            "8": 11,
+            "9": 8
           },
           "colors": 4,
-          "geometric_slack": 481,
-          "height": 27,
-          "mandatory_gaps": 3,
-          "short_blocks": 447,
-          "total_clue_length": 1568,
-          "total_clues": 611,
+          "geometric_slack": 520,
+          "height": 29,
+          "mandatory_gaps": 2,
+          "short_blocks": 208,
+          "total_clue_length": 1682,
+          "total_clues": 426,
           "width": 38
         }
       },
       "source": {
-        "bytes": 16721,
+        "bytes": 12629,
         "definition_id": "pz-reisterrassen",
-        "engine_logic_hash": "109a9198f7f88ca5ed3502de7f5f75c908c0436718d14233241608ae22d216d5",
+        "engine_logic_hash": "1f9e91a3fdf90c2c4b89922ca61bc9e69041d6bebffe7fb08e68541b5c453e49",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 4,
-        "sha256": "01b1a14c0468c261f2c80b6f2e61ae84e8f483fe349fc9775515bcc8a81940b1"
+        "runtime_revision": 5,
+        "sha256": "25db329b4ddf7c57e62002169064570e6509d55af5428310ab4979a6ac92ce96"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-reisterrassen",
@@ -275,17 +279,17 @@
         "category_id": "landschaften-natur",
         "id": "pz-reisterrassen",
         "image": {
-          "bytes": 3696872,
+          "bytes": 3622509,
           "file": "game/art/content/pz-reisterrassen.png",
-          "sha256": "8226bcc46ebdb6fe252903229fa385c3187d0015304d820686630944190404fd"
+          "sha256": "de9977b21c35b8a58eb5652dd6d19306fb91560d22ab828f66ffb6da62ac15bc"
         },
         "name": "Reisterrassen",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-reisterrassen",
       "kind": "fact",
-      "revision": "8a71f2e861e809ea281ff561c317782330e78db34179fb61840310a60e00dd6b",
+      "revision": "788f923a0638176cb217b87e639e0d24c50aeb3d81b5f6cefc09cf026430a8a7",
       "sources": [
         {
           "claim": "Bergbauern der Ifugao, Bewässerung, Gemüseanbau und Fischhaltung auf den Terrassen",
@@ -297,7 +301,7 @@
     },
     "player": {
       "id": "pz-reisterrassen",
-      "revision": "8a71f2e861e809ea281ff561c317782330e78db34179fb61840310a60e00dd6b",
+      "revision": "788f923a0638176cb217b87e639e0d24c50aeb3d81b5f6cefc09cf026430a8a7",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -316,18 +320,18 @@
   "name": "Reisterrassen",
   "reveal": {
     "asset": {
-      "bytes": 3696872,
+      "bytes": 3622509,
       "file": "game/art/content/pz-reisterrassen.png",
-      "sha256": "8226bcc46ebdb6fe252903229fa385c3187d0015304d820686630944190404fd"
+      "sha256": "de9977b21c35b8a58eb5652dd6d19306fb91560d22ab828f66ffb6da62ac15bc"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 43850,
+            "bytes": 46204,
             "file": "game/art/catalog/pz-reisterrassen-ui100.png",
-            "sha256": "d29f35c626055923899e1fa6b82d040c13342bafb018fcba82c134b5aa6b9477"
+            "sha256": "3d7111198c556b45155322b95cc32023da4688c3de82a25492007fe96e6522bb"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -335,9 +339,9 @@
         },
         {
           "asset": {
-            "bytes": 67176,
+            "bytes": 70688,
             "file": "game/art/catalog/pz-reisterrassen-ui125.png",
-            "sha256": "aef95a2a093142504de86e7230334b8ef0409608d5acb6bd625777d1531e14f2"
+            "sha256": "a257f1864d239b8f83eaee6bf865292ac5a774e535e253ecf2aa83b190a11b31"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -347,7 +351,7 @@
       "source_height": 1024,
       "source_width": 1536
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-reisterrassen",
   "visible": true

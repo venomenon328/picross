@@ -24,14 +24,79 @@ def draft(rows):
                            target=json.loads(model.encode(rows, **EN)))).encode()
 
 
+def _source_stamp(root):
+    """Watch extract's inputs without reading record contents again."""
+    s = preview.sources
+    s.catalog_publication.require_idle(root)
+    paths = [root / name for name in (
+        s.CATALOG, s.ACCOUNT, s.PLAY, s.SETTINGS, s.HELP, s.TITLES, s.MANIFEST,
+        s.LANGUAGE, s.categories.PATH, s.current_content.RUNTIME,
+    )]
+    paths.extend(sorted((root / s.puzzle_record.DIRECTORY).iterdir()))
+    result = []
+    for path in paths:
+        info = path.stat()
+        result.append((path, s.catalog_io.signature(info), info.st_ctime_ns, info.st_mode))
+    return result
+
+
+def _snapshot(checkout, extract, stamp):
+    """Keep only immutable JSON between calls. Never cache custom readers."""
+    previous = frozen = None
+
+    def rows(root, **kwargs):
+        nonlocal previous, frozen
+        if root != checkout or kwargs:
+            return extract(root, **kwargs)
+        current = stamp(root)
+        if frozen is None or current != previous:
+            frozen = None
+            raw = json.dumps(extract(root), ensure_ascii=False)
+            if stamp(root) != current:
+                raise RuntimeError("Translation sources changed during extraction")
+            previous, frozen = current, raw
+        return json.loads(frozen)
+
+    return rows
+
+
+class SnapshotIsolation(unittest.TestCase):
+    def test_one_read_per_revision_and_independent_plural_forms(self):
+        calls = []
+
+        def extract(root):
+            calls.append(root)
+            return [{"text": {"other": len(calls)}}]
+
+        revision = 1
+        rows = _snapshot("checkout", extract, lambda root: revision)
+        rows("checkout")[0]["text"]["other"] = -1
+        self.assertEqual(rows("elsewhere")[0]["text"]["other"], 2)
+        self.assertEqual(rows("checkout")[0]["text"]["other"], 1)
+        revision += 1
+        self.assertEqual(rows("checkout")[0]["text"]["other"], 3)
+        self.assertEqual(calls, ["checkout", "elsewhere", "checkout"])
+
+
 class IntegratedEnglish(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._rows = staticmethod(_snapshot(preview.ROOT, preview.sources.extract, _source_stamp))
+        cls.addClassCleanup(delattr, cls, "_rows")
+
+    def setUp(self):
+        # Direct TestCase.run() has no class fixture and needs no shared state.
+        if hasattr(self, "_rows"):
+            self.enterContext(patch.object(preview.sources, "extract", self._rows))
+
     def test_inventory_routing_and_independent_diagnostics(self):
         root = preview.ROOT
         local = (root / "game/ui/local_text.gd").read_text(encoding="utf-8")
         editor = (root / "tools/puzzle_editor/ui/index.html").read_text(encoding="utf-8")
         current = preview.sources.extract(root)
         for scope, (area, _, _, _) in preview.SCOPES.items():
-            self.assertIn(f'"{scope}": {{"en": "res://data/i18n-{scope}-en.json"}}', local)
+            for bundle in preview.INSTALLED:
+                self.assertIn(f'"{bundle}": "res://data/i18n-{scope}-{bundle}.json"', local)
             self.assertIn(f'value="{area[:-1]}"', editor)
         # Exercise diagnostics on an altered in-memory inventory. No publication
         # gate on later additions/renames to the German puzzle collection.
@@ -51,15 +116,19 @@ class IntegratedEnglish(unittest.TestCase):
         root = preview.ROOT
         shell = (root / "game/web/shell.html").read_text(encoding="utf-8")
         script = 'const RELEASED: Array[String] = '
-        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en"], "en")]:
+        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en-US"], "de"), (["de", "es-ES"], "de"),
+                              (["de", "en-GB"], "en-GB")]:
             self.assertEqual(i18n_web.start_language(script + json.dumps(ids)), expected)
         messages = i18n_web.messages(root)
-        self.assertEqual(messages["de"].keys(), messages["en"].keys())
-        self.assertEqual(messages["en"]["progress"], "Loading game: {percent}%")
-        messages["en"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'
+        self.assertEqual(messages["en-US"].keys(), messages["de"].keys())
+        self.assertEqual(messages["es-ES"].keys(), messages["de"].keys())
+        self.assertEqual(messages["es-ES"]["progress"], "Cargando el juego: {percent} %")
+        self.assertEqual(messages["de"].keys(), messages["en-GB"].keys())
+        self.assertEqual(messages["en-GB"]["progress"], "Loading game: {percent}%")
+        messages["en-GB"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'
         with patch.object(i18n_web, "messages", return_value=messages):
             html = i18n_web.embed(shell, root)
-        self.assertIn('<html lang="en">', html)
+        self.assertIn('<html lang="en-GB">', html)
         data = html.split("const messages = ", 1)[1].split(";\n", 1)[0]
         self.assertNotIn("<", data)
         self.assertEqual(json.loads(data), messages)
@@ -134,8 +203,25 @@ class IntegratedEnglish(unittest.TestCase):
         words = json.loads(data)["overrides"]
         self.assertEqual({key: value["text"] for key, value in words.items()},
                          dict(help="Help", catalog="Puzzle Catalogue", settings="Settings"))
+        catalogs = {
+            "pt-BR": "Catálogo de nonogramas",
+            "it-IT": "Catalogo dei rompicapi",
+            "en": "Puzzle Catalogue",
+            "en-US": "Puzzle Catalog",
+            "es-ES": "Catálogo de puzles",
+            "fil-PH": "Katalogo ng mga puzzle",
+            "fr-FR": "Catalogue de grilles",
+            "sv-SE": "Pusselkatalog"
+        }
+        self.assertEqual(set(preview.sources.TITLE_MANIFESTS), set(catalogs) | {"de"})
         seen = set()
-        for locale, (name, digest) in preview.sources.TITLE_MANIFESTS.items():
+        for locale, (name, digest) in sorted(preview.sources.TITLE_MANIFESTS.items()):
+            if locale != "de":
+                target = (preview.ROOT / f"content/i18n/{locale}.json").read_bytes()
+                data, report = preview.project(target, locale=locale, forms=EN["forms"], scope="titles")
+                self.assertEqual(data, (preview.ROOT / f"game/data/i18n-titles-{locale}.json").read_bytes())
+                words = json.loads(data)["overrides"]
+                self.assertEqual(words["catalog"]["text"], catalogs[locale])
             path = preview.ROOT / name
             self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
             manifest = json.loads(path.read_bytes())
@@ -150,10 +236,13 @@ class IntegratedEnglish(unittest.TestCase):
                 self.assertTrue(binding["matches"])
                 self.assertEqual(binding["file"], "verified")
                 self.assertEqual(binding["text"], entry["title"])
-                if locale == "en":
+                if locale != "de":
                     self.assertEqual(words[role]["sha256"], entry["sha256"])
                 png = path.parent / entry["file"]
-                self.assertNotIn(entry["sha256"], seen)
+                if locale == "en-US" and role != "catalog":
+                    self.assertIn(entry["sha256"], seen)
+                else:
+                    self.assertNotIn(entry["sha256"], seen)
                 seen.add(entry["sha256"])
                 self.assertEqual(png.stat().st_size, entry["bytes"])
                 self.assertEqual(sha256(png.read_bytes()).hexdigest(), entry["sha256"])

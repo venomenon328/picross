@@ -1,0 +1,352 @@
+{
+  "added": {
+    "added_at": "2026-12-20T03:44:02Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T03:44:02Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 514565,
+      "file": "game/art/backgrounds/pz-eisbaer.png",
+      "sha256": "1fd12fff02a1f8d9ced80964330f31fbe64f597915dfa994eeea706c0dd6e466"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 4197,
+    "file": "game/data/content/pz-eisbaer.json",
+    "sha256": "fdd9d5cd0e1321268f76e91734b114db5cda76b444a111c4a773c6b65f121e90"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "ca500a588b7086bbcb1b4beed51230015baf4c3576ee0f26077803eb1eb2f68b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          22329,
+          232841
+        ],
+        "spans": 184,
+        "strong_waves": 0,
+        "wave_count": 9
+      },
+      "reason": null,
+      "result_hash": "97f7f65a8b013bc58ebbbfa2b353c488491288112ef27e5b74acce114d17861f",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 88,
+        "cells": 345,
+        "clue_length_histogram": {
+          "1": 34,
+          "10": 1,
+          "11": 1,
+          "13": 2,
+          "14": 1,
+          "15": 2,
+          "2": 25,
+          "3": 22,
+          "4": 17,
+          "5": 15,
+          "6": 7,
+          "9": 4
+        },
+        "colors": 4,
+        "geometric_slack": 223,
+        "height": 15,
+        "mandatory_gaps": 5,
+        "short_blocks": 59,
+        "total_clue_length": 462,
+        "total_clues": 131,
+        "width": 23
+      },
+      "trace_hash": "330a011bd0da10017601eb28d16504d38c8c46bb1da976087fa08f6c68c90b6e"
+    },
+    "logic_binding": {
+      "matrix_hash": "11c087d7bae434dec76279605b5ae72e491639035ce86ef04ac24e9015643b72"
+    },
+    "rating": {
+      "analysis_result_hash": "97f7f65a8b013bc58ebbbfa2b353c488491288112ef27e5b74acce114d17861f",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "b93e253cc05e3d52c838a7359a610d158829d0dd892e5485eb2559763e3b1958",
+      "result": {
+        "boundary_margin": [
+          392322508597,
+          3553705027488
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1001,
+            2910
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            161,
+            1760
+          ],
+          "geometry_workload": [
+            49,
+            596
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            66987,
+            931364
+          ],
+          "search_peak": [
+            66987,
+            931364
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            39504983,
+            76311840
+          ]
+        },
+        "display_score": "0.839602",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            22329,
+            232841
+          ],
+          "spans": 184,
+          "strong_waves": 0,
+          "wave_count": 9
+        },
+        "near_boundary": false,
+        "score": [
+          14918486337583,
+          17768525137440
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.839602",
+            "level": 1,
+            "score": [
+              14918486337583,
+              17768525137440
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.789602",
+            "level": 1,
+            "score": [
+              14030060080711,
+              17768525137440
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.889602",
+            "level": 1,
+            "score": [
+              3161382518891,
+              3553705027488
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.825217",
+            "level": 1,
+            "score": [
+              14662891276279,
+              17768525137440
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.853987",
+            "level": 1,
+            "score": [
+              15174081398887,
+              17768525137440
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.736066",
+            "level": 1,
+            "score": [
+              16348512985303,
+              22210656421800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.943137",
+            "level": 1,
+            "score": [
+              13965135239103,
+              14807104281200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 88,
+          "cells": 345,
+          "clue_length_histogram": {
+            "1": 34,
+            "10": 1,
+            "11": 1,
+            "13": 2,
+            "14": 1,
+            "15": 2,
+            "2": 25,
+            "3": 22,
+            "4": 17,
+            "5": 15,
+            "6": 7,
+            "9": 4
+          },
+          "colors": 4,
+          "geometric_slack": 223,
+          "height": 15,
+          "mandatory_gaps": 5,
+          "short_blocks": 59,
+          "total_clue_length": 462,
+          "total_clues": 131,
+          "width": 23
+        }
+      },
+      "source": {
+        "bytes": 4197,
+        "definition_id": "pz-eisbaer",
+        "engine_logic_hash": "ca500a588b7086bbcb1b4beed51230015baf4c3576ee0f26077803eb1eb2f68b",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "fdd9d5cd0e1321268f76e91734b114db5cda76b444a111c4a773c6b65f121e90"
+      }
+    },
+    "rating_revision": 2
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-eisbaer",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-eisbaer",
+        "image": {
+          "bytes": 2818205,
+          "file": "game/art/content/pz-eisbaer.png",
+          "sha256": "f7524602644d32b5a9e772b303bf70ca6cba644f86e46973e6d66b2445103219"
+        },
+        "name": "Eisbär",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-eisbaer",
+      "kind": "fact",
+      "revision": "27c6c7f21b5ebfc1f66f6d7e1ca4a9423a16d84afe23ca626898fccee330308b",
+      "sources": [
+        {
+          "claim": "Wissenschaftlicher Name Ursus maritimus; arktisches Verbreitungsgebiet; Robben sind die Hauptbeute und kommen auf beziehungsweise am Meereis vor.",
+          "locator": "https://www.arcticwwf.org/wildlife/polar-bear/",
+          "title": "WWF Arctic – Polar bear"
+        },
+        {
+          "claim": "Pigmentfreie transparente Haare streuen und reflektieren Licht; breite Pfoten; Vorderpfoten als Paddel, Hinterpfoten zur Steuerung beim Schwimmen; kleine Papillen an den Ballen erhöhen die Haftung auf Eis.",
+          "locator": "https://www.polarbearsinternational.org/polar-bears/polar-bear-facts/adaptations-characteristics/",
+          "title": "Polar Bears International – Adaptations and Characteristics"
+        },
+        {
+          "claim": "Nach den ersten Lebensmonaten ist die Haut unter dem Fell schwarz.",
+          "locator": "https://polarbearsinternational.org/news-media/articles/why-polar-bears-have-black-skin/",
+          "title": "Thea Bechshoft, Polar Bears International – Why Do Polar Bears Have Black Skin? (15.09.2021)"
+        }
+      ],
+      "version": "15b074d3f4e16b5cd46a5f888c69f43b9ab9671ab4eeb246df7639fd4969ee55"
+    },
+    "player": {
+      "id": "pz-eisbaer",
+      "revision": "27c6c7f21b5ebfc1f66f6d7e1ca4a9423a16d84afe23ca626898fccee330308b",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-eisbaer.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Eisbär (Ursus maritimus) jagt vor allem Robben auf dem Meereis der Arktis. Sein Fell besteht aus farblosen Haaren, die das Licht streuen und so weiß erscheinen. Darunter liegt bei erwachsenen Tieren schwarze Haut. Seine riesigen Pfoten erfüllen gleich mehrere Aufgaben. Beim Schwimmen dienen die Vorderpfoten als Paddel und die Hinterpfoten zum Steuern. Kleine Erhebungen auf den Sohlen geben Halt auf rutschigem Eis.",
+        "variables": []
+      },
+      "version": "15b074d3f4e16b5cd46a5f888c69f43b9ab9671ab4eeb246df7639fd4969ee55"
+    }
+  },
+  "mode": "color",
+  "name": "Eisbär",
+  "reveal": {
+    "asset": {
+      "bytes": 2818205,
+      "file": "game/art/content/pz-eisbaer.png",
+      "sha256": "f7524602644d32b5a9e772b303bf70ca6cba644f86e46973e6d66b2445103219"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 33757,
+            "file": "game/art/catalog/pz-eisbaer-ui100.png",
+            "sha256": "0b1c216225fd2c0178760c55d9601b18ecf617736edbd053117f2754bd8e6315"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 50105,
+            "file": "game/art/catalog/pz-eisbaer-ui125.png",
+            "sha256": "95f2736abbf80031b7dfad7a22661e7bae69c75531487036f7c218b4595221bc"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-eisbaer",
+  "visible": true
+}

@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Illustration im Medovik-Auftrag
+changes: Unveränderte Original-PNG-Datei.
+source: Native Bildgenerierung in ChatGPT/Codex nach textlichem Nutzerbriefing, 19.12.2026.
+usage_basis: Eigens für diesen Auftrag generierter Output zur Nutzung im Picross-Projekt gemäß OpenAI-Nutzungsbedingungen (https://openai.com/policies/eu-terms-of-use/).

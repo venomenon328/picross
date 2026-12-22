@@ -91,6 +91,10 @@ func _update() -> void:
 		_elapsed_ms = _duration()
 		_running_since = -1
 
+## Whether the clock currently counts. Pure observation, no sample is taken.
+func running() -> bool:
+	return _running_since >= 0
+
 func _duration() -> int:
 	if _running_since < 0:
 		return _elapsed_ms

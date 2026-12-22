@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt mit Codex im Auftrag des Projekteigentümers
+changes: Original-PNG unverändert übernommen.
+source: Native OpenAI ImageGen-Ausgabe für pz-ahornsirup (Schritt 1)
+usage_basis: Eigenständige native KI-Bildgenerierung für das beauftragte Picross-Motiv und dessen Nutzung im Spiel; keine Fremdbildvorlage oder fremden Markenassets verwendet.

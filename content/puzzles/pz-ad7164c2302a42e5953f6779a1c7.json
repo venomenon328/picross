@@ -282,17 +282,17 @@
         "category_id": "suesses-getraenke",
         "id": "pz-ad7164c2302a42e5953f6779a1c7",
         "image": {
-          "bytes": 1784163,
+          "bytes": 1874345,
           "file": "game/art/content/bierglas_001.png",
-          "sha256": "d0f0bc903adee507fedb5dbbfcf1d9dba5475395661c52cde78aef77a982b609"
+          "sha256": "6e3ebfed3e03c12dc68e8cc95be2a9db627c715c275ac5015d38437ddaf05c86"
         },
         "name": "Bier",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-ad7164c2302a42e5953f6779a1c7",
       "kind": "fact",
-      "revision": "4fc2f8b2aaf5297913d3809892dd320e4df1093dd87eff10696dd84043f96652",
+      "revision": "1ddbc56e48fcac2a3cff2cfb6504a5d5dc6382b1e8a279891a49755704fbaa0d",
       "sources": [
         {
           "claim": "Biergärung, Umwandlung von Getreidezucker in Alkohol und Kohlendioxid sowie Aromabildung",
@@ -304,7 +304,7 @@
     },
     "player": {
       "id": "pz-ad7164c2302a42e5953f6779a1c7",
-      "revision": "4fc2f8b2aaf5297913d3809892dd320e4df1093dd87eff10696dd84043f96652",
+      "revision": "1ddbc56e48fcac2a3cff2cfb6504a5d5dc6382b1e8a279891a49755704fbaa0d",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -323,18 +323,18 @@
   "name": "Bier",
   "reveal": {
     "asset": {
-      "bytes": 1784163,
+      "bytes": 1874345,
       "file": "game/art/content/bierglas_001.png",
-      "sha256": "d0f0bc903adee507fedb5dbbfcf1d9dba5475395661c52cde78aef77a982b609"
+      "sha256": "6e3ebfed3e03c12dc68e8cc95be2a9db627c715c275ac5015d38437ddaf05c86"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 21733,
+            "bytes": 20998,
             "file": "game/art/catalog/pz-ad7164c2302a42e5953f6779a1c7-ui100.png",
-            "sha256": "e46c1034fd06ac5ce949fa826e039c7df650ab18c539e651dbafdc4ace6aede6"
+            "sha256": "675b90d8e05142addc64254232b858fed94ee7bbc2388ed747440aaeb4c1ae88"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -342,9 +342,9 @@
         },
         {
           "asset": {
-            "bytes": 32345,
+            "bytes": 30951,
             "file": "game/art/catalog/pz-ad7164c2302a42e5953f6779a1c7-ui125.png",
-            "sha256": "2c18733abb3cfa2e327c54d82502557b0a0edeb7360e08e4794903c09217e44d"
+            "sha256": "b0f028bae280bd80efdf91880f6e649fd2f9e602fffbe7cd8708d05b314ac312"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -354,7 +354,7 @@
       "source_height": 1254,
       "source_width": 1254
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "bierglas_001",
   "visible": true

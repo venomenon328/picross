@@ -25,6 +25,20 @@ MANIFEST = "game/art/drawing/view_titles/manifest.json"
 ART = {"catalog": "catalog.png", "help": "help.png", "settings": "settings.png"}
 # Pin the inventories independently of editable text and of the PNGs themselves.
 TITLE_MANIFESTS = {
+    "pt-BR": ("game/art/drawing/view_titles/manifest-pt-BR.json",
+              "703a89a9aa10bfa49cb02b49ce1785521324545edfa79bdc834ca909962302c5"),
+    "it-IT": ("game/art/drawing/view_titles/manifest-it-IT.json",
+              "36619e574917ec9454227d4bc605cb92253f0e545e98416d6a4382372bb323a9"),
+    "es-ES": ("game/art/drawing/view_titles/manifest-es-ES.json",
+               "ffe33faeaa8dfa4c1ab6278bdd7100dd8fce5a555d01d70083e0e1f2ff502b1d"),
+    "fil-PH": ("game/art/drawing/view_titles/manifest-fil-PH.json",
+                "07119a82375282ad5a313ae0613f299e7f4e46aaca72f79ca68a85f0b0d9be0d"),
+    "fr-FR": ("game/art/drawing/view_titles/manifest-fr-FR.json",
+               "563c2aba3c15dca420ee14371904550ff832b630d94050a08f777ac99ef52036"),
+    "sv-SE": ("game/art/drawing/view_titles/manifest-sv-SE.json",
+               "d38b4a939cb2254dd12493f33c1d44f24423ac0b10ae1346985f731b95765a01"),
+    "en-US": ("game/art/drawing/view_titles/manifest-en-US.json",
+              "64ee8dfc688a6a5e21de992041405b83a37403a9adcea4ec556483b370d3f3a0"),
     "de": (MANIFEST, "a7bdb114ae3cd37b77b962385aab924fe00dcac7af966f3e720189895c878c93"),
     "en": ("game/art/drawing/view_titles/manifest-en.json",
            "09eca602729ebf65f0e78ce23f13a3fec71261d6d3b4f773bcb27c4747013ebf"),
@@ -164,7 +178,19 @@ PLAY_METADATA = {
     "tool.redo": ("Redo stroke", "Keep both shortcuts.", []),
     "tool.minus": ("Zoom out button", "Keep concise.", []),
     "tool.plus": ("Zoom in button", "Keep concise.", []),
-    "colour": ("Palette swatch and keyboard shortcut", "The colour number and digit key are separate values.", ["number", "key"]),
+    "colour": ("Palette swatch and keyboard shortcut", "Insert the approximate colour name and keep the digit key.", ["name", "key"]),
+    **{
+        f"colour.{name}": ("Approximate palette colour name", "Short standalone colour name, not a colour code.", [])
+        for name in (
+            "black charcoal dark-grey grey silver-grey light-grey white cream "
+            "chocolate brown ochre sand burgundy carmine red brick "
+            "coral salmon peach orange gold yellow light-yellow olive "
+            "lime yellow-green green bright-green forest emerald mint teal "
+            "turquoise cyan light-blue sky steel blue-grey dark-blue-grey navy "
+            "dark-blue blue royal indigo violet lilac lavender aubergine "
+            "magenta pink rose"
+        ).split()
+    },
     "coordinate": ("One-based hovered cell", "One short line under the thumbnail. Dashes when idle.", ["row", "column"]),
     "zoom.minimum": ("Zoom out unavailable", "Keep concise.", []),
     "zoom.maximum": ("Zoom in unavailable", "Keep concise.", []),
@@ -209,6 +235,15 @@ PLAY_METADATA = {
     "view.grid": ("Right switch label", "Very short, beside slider.", []),
     "view.name": ("Completion toggle accessible name", "Keep concise.", []),
     "view.selected": ("Completion toggle selection", "Keep concise.", ["view"]),
+    "replay.start": ("Solution replay: Replay", "Keep concise.", []),
+    "replay.partial": ("Solution replay: From local progress", "Keep concise.", []),
+    "replay.pause": ("Solution replay: Pause", "Keep concise.", []),
+    "replay.resume": ("Solution replay: Resume", "Keep concise.", []),
+    "replay.stop": ("Solution replay: Stop", "Keep concise.", []),
+    "replay.previous": ("Solution replay: Previous move", "Keep concise.", []),
+    "replay.next": ("Solution replay: Next move", "Keep concise.", []),
+    "replay.seek": ("Solution replay: Go to move", "Keep concise.", []),
+    "replay.position": ("Solution replay: {current}/{total}", "Keep concise.", ["current", "total"]),
     "rating.attempt": ("Current attempt star row", "Keep concise.", []),
     "rating.best": ("Best result star row", "Keep concise.", []),
     "rating.value": ("Accessible star rating for each role", "Include the translated role and earned count.", ["role", "count"]),
@@ -733,6 +768,11 @@ def _categories(data):
 
 
 @catalog_io.bounded
+def motif_name(name):
+    return dict(name, context="Earned motif title on the album card, completion page and in confirmations",
+                hint="One short line, max 128 characters. Keep proper names and literal braces.")
+
+
 def _names(root, catalog, *, strict=False):
     # The registry bounds membership. Only the leading record supplies copy.
     path = current_content.RUNTIME
@@ -760,9 +800,7 @@ def _names(root, catalog, *, strict=False):
                     text = saved["player"]["row"]["text"]
             name, info = model.puzzle(identifier, record["name"], text)
             result.append(info)
-            result.append(dict(name, location=path + ":name",
-                               context="Earned motif title on the album card, completion page and in confirmations",
-                               hint="One short line, max 128 characters. Keep proper names and literal braces."))
+            result.append(dict(motif_name(name), location=path + ":name"))
         catalog_publication.require_idle(root)
         return result
     except (Aborted, ValueError, OSError, TypeError, KeyError) as error:

@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Projekteigentümers)
+changes: Unveränderte native PNG-Originalbytes; separate vollständige proportionale HG31-Ableitung.
+source: Native transparente 3:1 Einzelbildgenerierung in ChatGPT/Codex für pz-kryokapsel, Raster sw1-4.
+usage_basis: Eigens für die beauftragte Picross-Kontextproduktion generiert und zur Projektnutzung bestimmt.

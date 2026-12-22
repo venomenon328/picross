@@ -229,6 +229,14 @@ python -m tools.production_workspace.build_launcher
 
 Der Regressionstest vergleicht die eingebetteten Bytes mit den Quellen.
 
+## Deutsch und Englisch am Motiv
+
+1. Öffne **DE / EN · Texte** beim Briefing oder am aktuellen Motiv. Trage den deutschen Namen getrennt vom Bildwunsch ein. **Privat speichern** sichert den Text in diesem Profil. Offene Eingaben bleiben nur im Tab. Vor Schritt 1 gibt es noch keinen Übersetzungsauftrag.
+2. Lass beim ersten Codex-Auftrag die Auftragskennung im Briefing stehen. Bestätige beim Empfang den veröffentlichten Arbeitsstand. Prüfe Kennung, Produktions-ID, Bild und beide Fassungen, bevor du den lokalen Entwurf zuordnest. Ein gleicher Titel genügt nie. Bei einer Sperre lies die Texte und setze den ursprünglichen Empfang fort.
+3. Bearbeite den deutschen Spielertext mit Art, Belegen und Ausnahmegrund. Warte auf die Veröffentlichung. Für einen gesperrten Namen nutze die gebundene Korrektur. Vor Schritt 5 prüfe das tatsächliche Bild, den Namen, die Kategorie und alle Aussagen erneut. Bestätige die aktuelle Fassung auch vor dem Kopieren. Englisch ist freiwillig.
+4. Speichere englische Vorschläge privat. Für eine KI-Hilfe kopiere nur den Auftrag des gewählten Feldes. Prüfe die Antwort und korrigiere oder verwerfe sie. Vergleiche bei Änderungen zuerst beide Fassungen. Markiere gespeicherte Felder und wähle **Auswahl exportieren**.
+5. Unter **Private Texte** findest du gespeicherte Originale auch nach Produktionsende. Lade bei Bedarf dieselbe Übergabe erneut herunter. Füge die Bestätigung aus dem PE ein oder brich die Übergabe bewusst ab. Erst dann kannst du das Original nach Prüfung löschen. Entferne heruntergeladene Kopien separat.
+
 ## Bedienung und Quellenstatus
 
 Neben der Hauptaktion wählst du ChatGPT oder Codex. Die Werkstatt merkt

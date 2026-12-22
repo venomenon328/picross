@@ -122,6 +122,20 @@ I-A-L01 gehört zum gesonderten Betreiberauftrag vor dem ersten v5-Snapshot.
 - Bei beschädigter oder fehlender Sicherheitsdatei Dienst stoppen, alte private Datei sichern, Code, Schlüssel und Generation gemeinsam neu erzeugen, die alte Sicherheitsdatei privat aus dem aktiven Pfad archivieren und `init-security` ausführen. Neustart mit der neuen Generation. Gleiches Verfahren für geplanten Codewechsel. Den Schreibmerker und beide Datenbranchdateien beibehalten. Für reguläre Neustarts die bestehenden Dateien verwenden.
 - Bei Abschaltung den Dienst anhalten. Der statische Bereich bleibt lesbar, der Browser meldet fehlende Betriebsdaten. Vor Berichtswechsel offene Writes aufklären. Eine spätere Wiederaufnahme nutzt dieselben bestätigten Branchdaten. Webserverzugriffe, Bodies, Cookies, Token und Sicherheitsspeicher gehören nicht in Reviewprotokolle.
 
+## Aktualisierung auf PLAN-WEB-RESERVATIONS-A
+
+Vor dem ersten neuen Snapshot nach Merge im separat beauftragten Betrieb
+zuerst die aktuelle Dienstversion aus demselben gebundenen Produktcommit
+installieren. Offene Operationen und Merker nach dem bestehenden
+Recoveryvertrag klären; Konfiguration, Datenbranch, Sicherheitsdatei,
+Aktiviererformat und Proxy bleiben unverändert. Kein Migrationsbefehl.
+Mit dem neuen Dienst zunächst den aktiven Altbericht und dessen State lesen.
+Anschließend den neuen Mainbericht manuell bauen, manifestprüfen und erst
+nach Livefreigabe aktivieren. Vor Freigabe den tatsächlichen Snapshotcommit,
+State, aktuelle und vorläufige Vormerkungen prüfen (Schreibproben nur isoliert
+oder eigens beauftragt). Ein älterer Dienst weist vorläufige Vormerkungen
+noch zurück; daher die neue Oberfläche nicht vor dem Dienst ausliefern.
+
 ## Beauftragte Ideenpflege
 
 `inbox` liest den aktuellen Head und den vollständigen validierten

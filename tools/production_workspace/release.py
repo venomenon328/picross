@@ -24,7 +24,7 @@ def release(path=None, *, version=None, app=PW):
     version_tuple(value['version'])
     if version is not None:
         requested = version_tuple(version)
-        if requested[:2] != app.line or requested < version_tuple(value['version']):
+        if not app.supports_line(requested) or requested < version_tuple(value['version']):
             raise ValueError('Publikationsversion muss in der monotonen Produktlinie bleiben.')
         value['version'] = version
     code = uuid.UUID(value['upgrade_code'])

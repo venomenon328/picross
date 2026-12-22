@@ -2,15 +2,15 @@
 
 [Versionsübersicht](README.md) · [Für die Nutzung](PG.md)
 
-Die 30 nummerierten Stände sind rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
+Die 30 Versionen bis einschließlich 0.5.9 wurden rückblickend vergeben. Das Datum bezeichnet den jeweiligen Quellstand. Für diese Nummern wurden keine eigenen Releases gebaut.
 
-## Ausblick
+## 0.6.0
 
-**0.6.0 · Geplant nach [#1176](https://github.com/venomenon328/picross/issues/1176)**
+Veröffentlicht · 2026-12-18 · Kürzere Wege durchs Buch
 
-Die Option „Kurz“ aus [#1242](https://github.com/venomenon328/picross/commit/ef4c1f1932638b19bc45b9fc59fbe3dc3528c56d) verkürzt die Bewegung beim Öffnen von 3,00 auf 1,20 s, bei der Rückkehr von 1,80 auf 0,75 s und beim Blättern von 0,85 auf 0,40 s. Die Zeiten schließen die Vorbereitung aus. Informationswechsel und Enthüllung bleiben unverändert. Mit [#1248](https://github.com/venomenon328/picross/commit/0d86a96d336ec8ca994e119c63e3347356f9da39) kamen englische Motivtexte in den Datenbestand. Ihre Anzeige im Spiel ist noch offen. Vor der Freigabe alle Änderungen seit 0.5.9 prüfen und den verifizierten Build mit seinem Quellstand separat angeben.
+Die geräteweite Option „Kurz“ verkürzt Öffnen und Fortsetzen von 3,00 auf 1,20 s, die Rückkehr von 1,80 auf 0,75 s und das Blättern von 0,85 auf 0,40 s, jeweils ohne Seitenvorbereitung. Seit 0.5.9 kamen lokale Zeitarchive und das optionale Journal v6 mit Wiederherstellung, Versuchswechseln und bestätigten Hilfen hinzu. Nach erfolgreicher lokaler Bestätigung entfernt es verdrängte Zeitarchive und erhält die aktuelle Fassung und ihre Sicherung. Nach 30 weiteren aktiven Sekunden fordert das Journal beim nächsten sicheren Prüfzeitpunkt eine lokale Sicherung an. Verzögerungen und fehlende Bestätigungen können das Verlustfenster verlängern. Das Modell kann für bestätigte v5-Versuche ein separates Zeitarchiv zur Vorschau erzeugen, ohne ins Profil zu schreiben. Eine Zeitanzeige ist damit noch nicht freigeschaltet. **Rückblick seit Build 0.1.125** · Sprachwahl, lokalisierte Motivnamen und Sternfilter ergänzen den Katalog. Die Freischaltung der Motivtexte ist an den Spielstand gebunden. Der Export enthält für alle 156 Texte passende englische Fassungen, die Anzeige steht noch aus. Die Builds 0.1.126 und 0.1.127 bleiben dauerhaft als unveröffentlichte Entwürfe reserviert. [Picross 0.6.0 (Build 0.1.128)](https://github.com/venomenon328/picross/releases/tag/pg-v0.1.128) wurde für Windows ausgeliefert.
 
-**Rückblick seit dem letzten öffentlichen Build** · Sprachwahl, freigeschaltete Motivtexte und Sternfilter im Katalog gesondert aufführen. Den Sprachumfang der Texte am gewählten Build prüfen.
+Quellen · [50b8e81b](https://github.com/venomenon328/picross/commit/50b8e81bfa9be3c5e8db9e938034caacbe27b516) · [ef4c1f19](https://github.com/venomenon328/picross/commit/ef4c1f1932638b19bc45b9fc59fbe3dc3528c56d) · [6ef013f3](https://github.com/venomenon328/picross/commit/6ef013f352ee6fbda1f31461e3d8afba56e35685) · [0d86a96d](https://github.com/venomenon328/picross/commit/0d86a96d336ec8ca994e119c63e3347356f9da39) · [fa0afc04](https://github.com/venomenon328/picross/commit/fa0afc0418e94d9ee2c0645dd7177cc7865e1a50) · [c42dd570](https://github.com/venomenon328/picross/commit/c42dd570353cbb176e4dc63e278d8cf7a8a1fcf1) · [3ad269d0](https://github.com/venomenon328/picross/commit/3ad269d0bf6f2ce7e244c2fed18da58dc6fab470) · [81b1226a](https://github.com/venomenon328/picross/commit/81b1226aebd7b9d1608c2c05ae3484aa2ac647d7) · [58998001](https://github.com/venomenon328/picross/commit/58998001dced335d8e87828bcb8392cbd8a64e5b) · [0e4e20b1](https://github.com/venomenon328/picross/commit/0e4e20b1ae6cec38497596afa1e653416647657c) · [ec91b8d9](https://github.com/venomenon328/picross/commit/ec91b8d993846063fd00b46e5ecefed14df41cd3)
 
 ## 0.5.9
 

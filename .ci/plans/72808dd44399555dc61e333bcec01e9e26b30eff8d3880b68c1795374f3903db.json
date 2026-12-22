@@ -1,0 +1,111 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1322",
+  "package": "I18N-REGIONAL",
+  "modules": [
+    "tools.production",
+    "tools.editor",
+    "tools.ci",
+    "tools.updates",
+    "native.core",
+    "native.catalog",
+    "native.completion",
+    "native.export",
+    "delivery"
+  ],
+  "purpose": "Check locale preference including the incomplete Spanish release, complete British and American English targets, reapproved German motif notes and the new Eiffel Tower note, translated UI and headings, PE drafts, generated resources, game installer inputs, Windows pack and web delivery. Check editorial equivalence and rendering once locally.",
+  "omitted": "No live deployment, account server, solver, adapters or gameplay changes. No separate browser dispatch or manual Windows acceptance in this package.",
+  "test_changes": [
+    {
+      "path": "game/tests/catalog_filter_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise the existing language-switch scenario with the released British ID"
+    },
+    {
+      "path": "game/tests/catalog_layout_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise the existing language-switch scenario with the released British ID"
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Check exported US artwork and four flag imports"
+    },
+    {
+      "path": "game/tests/display_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise the existing language-switch scenario with the released British ID"
+    },
+    {
+      "path": "game/tests/help_language_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise the existing language-switch scenario with the released British ID"
+    },
+    {
+      "path": "game/tests/hz_b_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Check the two new textures against the active icon family"
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Four choices with flags and regional endonyms, test reversed order separately"
+    },
+    {
+      "path": "game/tests/p13_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise the existing language-switch scenario with the released British ID"
+    },
+    {
+      "path": "game/tests/recent_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise the existing language-switch scenario with the released British ID"
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Default, legacy en mapping, invalid preferences, US and Spanish persistence"
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Exercise the existing language-switch scenario with the released British ID"
+    },
+    {
+      "path": "game/tests/view_title_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Switch live UK, US and Spanish headings, text, icons and fallback"
+    },
+    {
+      "path": "tools/test_build_main_player.py",
+      "disposition": "change-scoped",
+      "reason": "Reject missing, duplicated, incorrect and cross-locale info resources for all installed languages"
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Bind American, British and Spanish projections, artwork and shell startup"
+    },
+    {
+      "path": "tools/test_motif_info.py",
+      "disposition": "change-scoped",
+      "reason": "Supply separate US and Spanish targets in the isolated stock"
+    },
+    {
+      "path": "tools/test_p1_product.py",
+      "disposition": "change-scoped",
+      "reason": "Provide a generated info resource per installed language in the product fixture"
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Open US public stock independently of British drafts"
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -27,14 +27,16 @@ static func pattern(count: int) -> Dictionary:
 static func run(t: SceneTree) -> void:
 	t.check(Definition.validate(pattern(9)) == "Zu viele Vordergrundfarben.","nine foreground colors rejected")
 	# Exercise the production-ID reveal branch without adding permanent fixtures.
-	var cached: Dictionary = Registry.cached.duplicate(true)
+	var cached: Dictionary = Registry.cached
 	var production: Dictionary = pattern(8)
 	production.id = "pz-test-eight-colors"
 	production.reveal.definition_id = production.id
 	var entry: Dictionary = Registry.by_key("t02")
 	entry.id = production.id
 	entry.key = production.id
-	Registry.cached.entries.append(entry)
+	var extended: Dictionary = cached.duplicate(true)
+	extended.entries.append(entry)
+	Registry.cached = extended
 	t.check(Definition.validate(production).is_empty(),"production definition accepts eight colors")
 	Registry.cached = cached
 	var old_root: String = Store.test_root_override

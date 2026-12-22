@@ -1,0 +1,350 @@
+{
+  "added": {
+    "added_at": "2026-12-21T00:20:23Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-21T00:20:23Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 874408,
+      "file": "game/art/backgrounds/pz-phoenix.png",
+      "sha256": "a4b23ef5f21c7ec3fe7f022969dd5aad73dac89faa1341c1848deb8d5a4f2175"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 7490,
+    "file": "game/data/content/pz-phoenix.json",
+    "sha256": "371ac94e71de05da8803c4097d8832be603f849d638d568691444c41ee34d4b9"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "ab701aa2b44c0d713aa4e00db8e4658d58b46f739a5505ee30173d6c4a2de382",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 7,
+        "pair_waves": 0,
+        "peak_strain": [
+          80,
+          101
+        ],
+        "spans": 492,
+        "strong_waves": 1,
+        "wave_count": 41
+      },
+      "reason": null,
+      "result_hash": "7c3b8cac13b69bfb4b8e2f9ce8c136322b1b951bdeb1bb5432434359002e5e62",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 157,
+        "cells": 864,
+        "clue_length_histogram": {
+          "1": 27,
+          "10": 3,
+          "2": 57,
+          "20": 1,
+          "3": 41,
+          "4": 39,
+          "5": 32,
+          "6": 11,
+          "7": 10,
+          "8": 5,
+          "9": 2
+        },
+        "colors": 3,
+        "geometric_slack": 892,
+        "height": 27,
+        "mandatory_gaps": 12,
+        "short_blocks": 84,
+        "total_clue_length": 824,
+        "total_clues": 228,
+        "width": 32
+      },
+      "trace_hash": "a68955ded4922cf6fc01465ce54a0bb0e68f790420e44146c3f7846dd230476c"
+    },
+    "logic_binding": {
+      "matrix_hash": "6514214936878c7c567706f942d374352f157408e062e0564d71cef9a89209d3"
+    },
+    "rating": {
+      "analysis_result_hash": "7c3b8cac13b69bfb4b8e2f9ce8c136322b1b951bdeb1bb5432434359002e5e62",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "a449afd9515290e851e101af2eaa33f37b527f449c6a4a90f6363d15959b46a9",
+      "result": {
+        "boundary_margin": [
+          1532339557,
+          168228597680
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            517,
+            970
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            69,
+            572
+          ],
+          "geometry_workload": [
+            191,
+            1264
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            5267,
+            7676
+          ],
+          "search_peak": [
+            60,
+            101
+          ],
+          "search_recurrence": [
+            7,
+            76
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            70546137,
+            87664720
+          ]
+        },
+        "display_score": "2.990891",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 7,
+          "pair_waves": 0,
+          "peak_strain": [
+            80,
+            101
+          ],
+          "spans": 492,
+          "strong_waves": 1,
+          "wave_count": 41
+        },
+        "near_boundary": true,
+        "score": [
+          503153453483,
+          168228597680
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.990891",
+            "level": 3,
+            "score": [
+              503153453483,
+              168228597680
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.690891",
+            "level": 3,
+            "score": [
+              452684874179,
+              168228597680
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.290891",
+            "level": 4,
+            "score": [
+              553622032787,
+              168228597680
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.853658",
+            "level": 3,
+            "score": [
+              480066949471,
+              168228597680
+            ]
+          },
+          "search_plus20": {
+            "display_score": "3.128124",
+            "level": 4,
+            "score": [
+              105247991499,
+              33645719536
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.829946",
+            "level": 3,
+            "score": [
+              148774326907,
+              52571436775
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "3.151837",
+            "level": 4,
+            "score": [
+              1325572652159,
+              420571494200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 157,
+          "cells": 864,
+          "clue_length_histogram": {
+            "1": 27,
+            "10": 3,
+            "2": 57,
+            "20": 1,
+            "3": 41,
+            "4": 39,
+            "5": 32,
+            "6": 11,
+            "7": 10,
+            "8": 5,
+            "9": 2
+          },
+          "colors": 3,
+          "geometric_slack": 892,
+          "height": 27,
+          "mandatory_gaps": 12,
+          "short_blocks": 84,
+          "total_clue_length": 824,
+          "total_clues": 228,
+          "width": 32
+        }
+      },
+      "source": {
+        "bytes": 7490,
+        "definition_id": "pz-phoenix",
+        "engine_logic_hash": "ab701aa2b44c0d713aa4e00db8e4658d58b46f739a5505ee30173d6c4a2de382",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "371ac94e71de05da8803c4097d8832be603f849d638d568691444c41ee34d4b9"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-phoenix",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-phoenix",
+        "image": {
+          "bytes": 1968742,
+          "file": "game/art/content/pz-phoenix.png",
+          "sha256": "f74ee02068babc8def79a5566e139bd7251b735a387548fde2e67df87b80b953"
+        },
+        "name": "Phönix",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-phoenix",
+      "kind": "fact",
+      "revision": "2445d9a1dce5365e6bade5a76dd1cc5603030f33c9f8b5ba036495c6d7346a0f",
+      "sources": [
+        {
+          "claim": "Die spätere griechische Überlieferung kennt das Verbrennen und Wiederentstehen aus den Flammen. Der Phönix wurde zum Bild für Wiederauferstehung und Erneuerung.",
+          "locator": "https://www.livius.org/articles/mythology/phoenix",
+          "title": "Jona Lendering: Phoenix (Livius.org)"
+        },
+        {
+          "claim": "Nach fünfhundert Jahren errichtet der Phönix ein Nest in einer Palme, legt Duftstoffe darunter Zimt und Myrrhe hinein, stirbt und aus seinem Körper entsteht erneut ein junger Phönix.",
+          "locator": "https://beta.perseus.tufts.edu/urn:cts:latinLit:phi0959.phi006.perseus-eng3:15/",
+          "title": "Ovid: Metamorphosen, Buch XV (Perseus Digital Library, Übersetzung Brookes More)"
+        },
+        {
+          "claim": "Die verbreitete Sagenfassung beschreibt die Wiedergeburt des Phönix aus seiner eigenen Asche; die literarische Überlieferung umfasst auch Ovids duftendes Nest.",
+          "locator": "https://www.degruyterbrill.com/document/doi/10.7208/9780226195520-002/pdf?licenseType=free",
+          "title": "Joseph Nigg: The Phoenix: An Unnatural Biography of a Mythical Beast, Introduction: Cultural Transformations of the Phoenix"
+        }
+      ],
+      "version": "81a0c4ae3e43a3c68a52f150241c3d28eb621f497b927d9ff2fe04ddb4c5ef57"
+    },
+    "player": {
+      "id": "pz-phoenix",
+      "revision": "2445d9a1dce5365e6bade5a76dd1cc5603030f33c9f8b5ba036495c6d7346a0f",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-phoenix.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Phönix ist ein sagenhafter Vogel, der in der bekanntesten Überlieferung nach seinem Tod aus der eigenen Asche wieder aufersteht. In der Antike erzählte man sich auch eine duftende Variante. Beim römischen Dichter Ovid baut der Phönix nach fünfhundert Jahren ein Nest in einer Palme und polstert es mit Zimt und Myrrhe aus. Dort stirbt er, und aus seinem Körper entsteht ein junger Phönix. So steht der Vogel bis heute für Wiedergeburt und Erneuerung.",
+        "variables": []
+      },
+      "version": "81a0c4ae3e43a3c68a52f150241c3d28eb621f497b927d9ff2fe04ddb4c5ef57"
+    }
+  },
+  "mode": "color",
+  "name": "Phönix",
+  "reveal": {
+    "asset": {
+      "bytes": 1968742,
+      "file": "game/art/content/pz-phoenix.png",
+      "sha256": "f74ee02068babc8def79a5566e139bd7251b735a387548fde2e67df87b80b953"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 24611,
+            "file": "game/art/catalog/pz-phoenix-ui100.png",
+            "sha256": "e8ff65524ff5ef64810309d6e365c9a82bb72290f9bd33f2d4e52319599b0fa6"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 135
+        },
+        {
+          "asset": {
+            "bytes": 36160,
+            "file": "game/art/catalog/pz-phoenix-ui125.png",
+            "sha256": "ee8c5563d618ac8cc7d8ad109d60df538622e74b2799c0babb48e8857cdcc88a"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 168
+        }
+      ],
+      "source_height": 1145,
+      "source_width": 1374
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-phoenix",
+  "visible": true
+}

@@ -1,0 +1,345 @@
+{
+  "added": {
+    "added_at": "2026-12-19T17:58:12Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T17:58:12Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 609008,
+      "file": "game/art/backgrounds/pz-medovik.png",
+      "sha256": "4e8498bf284e7cd816d7297913833871eee25ad893ca3b9964164bab68051a29"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 7617,
+    "file": "game/data/content/pz-medovik.json",
+    "sha256": "9e70577d01313744ace713cd7207c9883ebcb217023b25b70e9c6262e19b96ff"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "1031333124e438ad0046ded1b45ad916c9097d584e21ff91901e699dff95b50a",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          621,
+          6358
+        ],
+        "spans": 107,
+        "strong_waves": 0,
+        "wave_count": 9
+      },
+      "reason": null,
+      "result_hash": "39ffbce64a6d16ddf34be9c88c75daabf6220fb75c2401e625a7a66706443dbf",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 225,
+        "cells": 475,
+        "clue_length_histogram": {
+          "1": 100,
+          "18": 1,
+          "2": 120,
+          "22": 1,
+          "24": 4,
+          "25": 6,
+          "3": 12,
+          "4": 17,
+          "5": 2,
+          "6": 2,
+          "7": 4
+        },
+        "colors": 3,
+        "geometric_slack": 170,
+        "height": 19,
+        "mandatory_gaps": 0,
+        "short_blocks": 220,
+        "total_clue_length": 780,
+        "total_clues": 269,
+        "width": 25
+      },
+      "trace_hash": "321617353595cfd8946b27b47f4f81fdd5c36367159e59520aa59c1378be9701"
+    },
+    "logic_binding": {
+      "matrix_hash": "2dc5c58b500964b3cb74b1b52201e0368837d932b198d216330a933ebade1c6e"
+    },
+    "rating": {
+      "analysis_result_hash": "39ffbce64a6d16ddf34be9c88c75daabf6220fb75c2401e625a7a66706443dbf",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "ee754b2b648d15b58090f04549ebb6b28fefa63fb49c3d8bd9f0d4d313343728",
+      "result": {
+        "boundary_margin": [
+          4629269,
+          34714680
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            229,
+            390
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            123,
+            1870
+          ],
+          "geometry_workload": [
+            3,
+            28
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            1863,
+            25432
+          ],
+          "search_peak": [
+            1863,
+            25432
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            155215,
+            204204
+          ]
+        },
+        "display_score": "1.083352",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            621,
+            6358
+          ],
+          "spans": 107,
+          "strong_waves": 0,
+          "wave_count": 9
+        },
+        "near_boundary": false,
+        "score": [
+          7521643,
+          6942936
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.083352",
+            "level": 2,
+            "score": [
+              7521643,
+              6942936
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.033352",
+            "level": 2,
+            "score": [
+              35872481,
+              34714680
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.133352",
+            "level": 2,
+            "score": [
+              39343949,
+              34714680
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.068701",
+            "level": 2,
+            "score": [
+              4637452,
+              4339335
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.098003",
+            "level": 2,
+            "score": [
+              19058407,
+              17357340
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.931332",
+            "level": 1,
+            "score": [
+              6466181,
+              6942936
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.235371",
+            "level": 2,
+            "score": [
+              2859035,
+              2314312
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 225,
+          "cells": 475,
+          "clue_length_histogram": {
+            "1": 100,
+            "18": 1,
+            "2": 120,
+            "22": 1,
+            "24": 4,
+            "25": 6,
+            "3": 12,
+            "4": 17,
+            "5": 2,
+            "6": 2,
+            "7": 4
+          },
+          "colors": 3,
+          "geometric_slack": 170,
+          "height": 19,
+          "mandatory_gaps": 0,
+          "short_blocks": 220,
+          "total_clue_length": 780,
+          "total_clues": 269,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 7617,
+        "definition_id": "pz-medovik",
+        "engine_logic_hash": "1031333124e438ad0046ded1b45ad916c9097d584e21ff91901e699dff95b50a",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "9e70577d01313744ace713cd7207c9883ebcb217023b25b70e9c6262e19b96ff"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-medovik",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-medovik",
+        "image": {
+          "bytes": 2982049,
+          "file": "game/art/content/pz-medovik.png",
+          "sha256": "ca0b28170ce0ecfb1356487510e7ce536cced589f1f89c968ef1d5938583d5a2"
+        },
+        "name": "Medovik",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-medovik",
+      "kind": "fact",
+      "revision": "17f9b137aeb8267e22761b9dcfd03daed1919cb64bca38bbaea2d1515de42bd5",
+      "sources": [
+        {
+          "claim": "In Russland verbreitete mehrschichtige Honigtorte mit Sauerrahmcreme; einzeln gebackene Böden, Krümelbelag und Ruhe über Nacht zum Durchziehen und Erweichen.",
+          "locator": "https://www.themoscowtimes.com/2021/02/27/medovik-russias-favorite-cake-a73094",
+          "title": "Jennifer Eremeeva: Medovik: Russia’s Favorite Cake (The Moscow Times, 27.02.2021)"
+        },
+        {
+          "claim": "Dünne Böden werden zugeschnitten und einzeln gebacken; abgeschnittene Teigreste können mitgebacken, zerkrümelt und auf Seiten und Oberseite gestreut werden.",
+          "locator": "https://www.olgasflavorfactory.com/recipes/favorites/medovik-honey-layer-cake/comment-page-2/",
+          "title": "Olga’s Flavor Factory: Medovik – Honey Layer Cake (19.12.2012, überarbeitet 20.07.2019)"
+        }
+      ],
+      "version": "ea4a007b0f065177907e25b235533b2928f90cd78cc0e5f8d88f6896f30dbb8d"
+    },
+    "player": {
+      "id": "pz-medovik",
+      "revision": "17f9b137aeb8267e22761b9dcfd03daed1919cb64bca38bbaea2d1515de42bd5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-medovik.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Medovik ist eine in Russland beliebte Honigtorte, deren dünne Böden einzeln gebacken und mit einer Creme, oft aus saurer Sahne, bestrichen werden. Die beim Ausschneiden der Böden anfallenden Teigreste können mitgebacken und als Krümel auf die Torte gestreut werden. Das Geheimnis der zarten Konsistenz ist Geduld. Über Nacht im Kühlschrank ziehen die Böden Feuchtigkeit aus der Creme und werden weich.",
+        "variables": []
+      },
+      "version": "ea4a007b0f065177907e25b235533b2928f90cd78cc0e5f8d88f6896f30dbb8d"
+    }
+  },
+  "mode": "color",
+  "name": "Medovik",
+  "reveal": {
+    "asset": {
+      "bytes": 2982049,
+      "file": "game/art/content/pz-medovik.png",
+      "sha256": "ca0b28170ce0ecfb1356487510e7ce536cced589f1f89c968ef1d5938583d5a2"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 34095,
+            "file": "game/art/catalog/pz-medovik-ui100.png",
+            "sha256": "696fc558176372a7e79c51175098e45706e287e5bd086c2537bff570d436d8e4"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 51462,
+            "file": "game/art/catalog/pz-medovik-ui125.png",
+            "sha256": "c40b0b640150d5c78398c32d725df8622a6c7edd26649cc448d85e8ff04d18a1"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-medovik",
+  "visible": true
+}

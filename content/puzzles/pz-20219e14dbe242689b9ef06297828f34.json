@@ -14,93 +14,96 @@
   },
   "background": {
     "asset": {
-      "bytes": 488262,
+      "bytes": 1424298,
       "file": "game/art/backgrounds/pz-20219e14dbe242689b9ef06297828f34.png",
-      "sha256": "2f125b32ac9a9722e48ca12e9e50e493819c87386f20994bc6d88aca8e7010c9"
+      "sha256": "ab9779258d4dd056226239f6db53d0c25b5e4c973edee0b4bcb5fdbc0d5f9474"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "musik-buehne",
   "definition": {
-    "bytes": 3252,
+    "bytes": 3222,
     "file": "game/data/content/windspiel_001.json",
-    "sha256": "c590aa9ba963a98f2c53819c9313925e4a3b54bcb7360ea41b86d39037351155"
+    "sha256": "42930bf3f8f557d7b5e581c4d3f1c5b439702db8f2723eee3067858ef14ef084"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "b0c4f6795381c8e13a9f41f521bd0db2b859191f719f81c249df8114aee6a6ac",
+      "analysis_hash": "81daabd4e2133218e9080686ed98447a4a24a3bb07bfa54407132e0bf8010a0a",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 1,
         "max_pair_cost": 0,
-        "narrow_waves": 0,
+        "narrow_waves": 1,
         "pair_waves": 0,
         "peak_strain": [
-          627299,
-          1442784
+          3243,
+          6160
         ],
-        "spans": 119,
+        "spans": 185,
         "strong_waves": 0,
-        "wave_count": 10
+        "wave_count": 17
       },
       "reason": null,
-      "result_hash": "e0049569dbc7a6e0189a405771528a38a43c857dcbfa9e6d5ac7d0353c89f51d",
+      "result_hash": "22ab79d4ee4c39a039ce79a2e917335d4ba969d131e6a5509b5c8fdf50452fc8",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 420,
         "clue_length_histogram": {
-          "1": 14,
-          "10": 3,
+          "1": 16,
+          "10": 1,
           "12": 1,
-          "13": 3,
-          "2": 46,
-          "3": 3,
+          "14": 3,
+          "16": 1,
+          "2": 22,
+          "3": 11,
           "4": 7,
-          "6": 1,
-          "7": 2,
-          "9": 4
+          "5": 7,
+          "6": 3,
+          "7": 5,
+          "8": 5,
+          "9": 1
         },
         "colors": 1,
-        "geometric_slack": 514,
+        "geometric_slack": 463,
         "height": 30,
-        "mandatory_gaps": 46,
-        "short_blocks": 60,
-        "total_clue_length": 280,
-        "total_clues": 84,
+        "mandatory_gaps": 39,
+        "short_blocks": 38,
+        "total_clue_length": 338,
+        "total_clues": 83,
         "width": 14
       },
-      "trace_hash": "76e27f5598797c64496cba765c513fc14e43858a885c313d6804b8cea1ab1ce0"
+      "trace_hash": "e969851610e9b28fe0a25afdc4e2152d5013b6cfce9f0dd79bdebd76247ed55f"
     },
     "logic_binding": {
-      "matrix_hash": "03594ff80ae9ac61ce2f23947094c71ca89b1c2053434f11c4bb767f90eef04c"
+      "matrix_hash": "45a8211a44af7ec5ed11506b92ce8ed694d198d93e218af406d6a5b4b4952d82"
     },
     "rating": {
-      "analysis_result_hash": "e0049569dbc7a6e0189a405771528a38a43c857dcbfa9e6d5ac7d0353c89f51d",
+      "analysis_result_hash": "22ab79d4ee4c39a039ce79a2e917335d4ba969d131e6a5509b5c8fdf50452fc8",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "b4d36bc55b7039e567d007e1869eddb25fad2d826ca1b62fb2a4b5115efb5e8d",
+      "rating_hash": "4ff08ee5ece84638fd3457fb98adce29821591160bacae3ebe73e5b6295c1220",
       "result": {
         "boundary_margin": [
-          988502139,
-          116759699840
+          397946947,
+          4125401280
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            121,
-            610
+            473,
+            2430
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            267,
-            3980
+            93,
+            1060
           ],
           "geometry_workload": [
             1,
@@ -111,147 +114,150 @@
             1
           ],
           "search": [
-            627299,
-            1923712
+            132637,
+            320320
           ],
           "search_peak": [
-            627299,
-            1923712
+            9729,
+            24640
           ],
           "search_recurrence": [
-            0,
-            1
+            1,
+            52
           ],
           "technique": [
             1,
             4
           ],
           "workload": [
-            88723,
-            242780
+            19699,
+            51516
           ]
         },
-        "display_score": "0.941534",
+        "display_score": "1.046463",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
-        "level": 1,
+        "level": 2,
         "method": "picross-difficulty-orientation-v3",
         "metrics": {
           "max_line_family": 1,
           "max_pair_cost": 0,
-          "narrow_waves": 0,
+          "narrow_waves": 1,
           "pair_waves": 0,
           "peak_strain": [
-            627299,
-            1442784
+            3243,
+            6160
           ],
-          "spans": 119,
+          "spans": 185,
           "strong_waves": 0,
-          "wave_count": 10
+          "wave_count": 17
         },
         "near_boundary": true,
         "score": [
-          109933212709,
-          116759699840
+          4317078163,
+          4125401280
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.941534",
-            "level": 1,
+            "display_score": "1.046463",
+            "level": 2,
             "score": [
-              109933212709,
-              116759699840
+              4317078163,
+              4125401280
             ]
           },
           "demand_minus20": {
-            "display_score": "0.891534",
-            "level": 1,
+            "display_score": "0.996463",
+            "level": 2,
             "score": [
-              104095227717,
-              116759699840
+              4110808099,
+              4125401280
             ]
           },
           "demand_plus20": {
-            "display_score": "0.991534",
+            "display_score": "1.096463",
             "level": 2,
             "score": [
-              115771197701,
-              116759699840
+              4523348227,
+              4125401280
             ]
           },
           "search_minus20": {
-            "display_score": "0.876316",
-            "level": 1,
+            "display_score": "0.963647",
+            "level": 2,
             "score": [
-              25579607537,
-              29189924960
+              4969289723,
+              5156751600
             ]
           },
           "search_plus20": {
-            "display_score": "1.006751",
+            "display_score": "1.129278",
             "level": 2,
             "score": [
-              11754799527,
-              11675969984
+              11646811369,
+              10313503200
             ]
           },
           "workload_minus20": {
-            "display_score": "0.868445",
-            "level": 1,
+            "display_score": "0.969985",
+            "level": 2,
             "score": [
-              506996688601,
-              583798499200
+              4001578979,
+              4125401280
             ]
           },
           "workload_plus20": {
-            "display_score": "1.014623",
+            "display_score": "1.122940",
             "level": 2,
             "score": [
-              592335438489,
-              583798499200
+              1544192449,
+              1375133760
             ]
           }
         },
         "sensitivity_levels": [
-          1,
+          2,
           2
         ],
         "structure": {
           "adjacent_color_changes": 0,
           "cells": 420,
           "clue_length_histogram": {
-            "1": 14,
-            "10": 3,
+            "1": 16,
+            "10": 1,
             "12": 1,
-            "13": 3,
-            "2": 46,
-            "3": 3,
+            "14": 3,
+            "16": 1,
+            "2": 22,
+            "3": 11,
             "4": 7,
-            "6": 1,
-            "7": 2,
-            "9": 4
+            "5": 7,
+            "6": 3,
+            "7": 5,
+            "8": 5,
+            "9": 1
           },
           "colors": 1,
-          "geometric_slack": 514,
+          "geometric_slack": 463,
           "height": 30,
-          "mandatory_gaps": 46,
-          "short_blocks": 60,
-          "total_clue_length": 280,
-          "total_clues": 84,
+          "mandatory_gaps": 39,
+          "short_blocks": 38,
+          "total_clue_length": 338,
+          "total_clues": 83,
           "width": 14
         }
       },
       "source": {
-        "bytes": 3252,
+        "bytes": 3222,
         "definition_id": "pz-20219e14dbe242689b9ef06297828f34",
-        "engine_logic_hash": "b0c4f6795381c8e13a9f41f521bd0db2b859191f719f81c249df8114aee6a6ac",
+        "engine_logic_hash": "81daabd4e2133218e9080686ed98447a4a24a3bb07bfa54407132e0bf8010a0a",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "c590aa9ba963a98f2c53819c9313925e4a3b54bcb7360ea41b86d39037351155"
+        "runtime_revision": 2,
+        "sha256": "42930bf3f8f557d7b5e581c4d3f1c5b439702db8f2723eee3067858ef14ef084"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 4
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-20219e14dbe242689b9ef06297828f34",
@@ -262,29 +268,34 @@
         "category_id": "musik-buehne",
         "id": "pz-20219e14dbe242689b9ef06297828f34",
         "image": {
-          "bytes": 1703793,
+          "bytes": 912590,
           "file": "game/art/content/windspiel_001.png",
-          "sha256": "7eb95ed3144950bb3e9235cee17736fef6ed6a8505abddf615cccfb253e44a72"
+          "sha256": "f823b6986a1b4dafb72e589b2687fa07015b945133845967de5f76de8ea6f865"
         },
-        "name": "Windspiel",
-        "revision": 1
+        "name": "Fūrin",
+        "revision": 2
       },
       "exception": null,
       "id": "pz-20219e14dbe242689b9ef06297828f34",
       "kind": "fact",
-      "revision": "04c646361d50a5d880abf48468f445307ba79e3f3c0b7e69c3f8a025b5734e38",
+      "revision": "27632871bc954f1e377adaf42fd6e73ba37b766fcea9fe041d31b6ca85d06b17",
       "sources": [
         {
-          "claim": "Funktionsprinzip mit Windfänger, Klöppel und frei hängenden Klangröhren",
-          "locator": "https://patentimages.storage.googleapis.com/5d/9a/3a/f89e4138a5034f/US4854214.pdf#page=1",
-          "title": "US 4,854,214 – Wind chime apparatus, Fig. 1"
+          "claim": "Sommertradition in Japan, Assoziation mit einer erfrischenden Brise, Bezeichnung und Funktion des Papierstreifens Tanzaku.",
+          "locator": "https://www.japansociety.org.uk/usercontent/b446424287e449864b768ae805221b74/History-of-Furin-Tanzaku-Haiku.pdf#page=1",
+          "title": "The Japan Society – What are Furin (風鈴)? (2022)"
+        },
+        {
+          "claim": "Traditionelle Herstellung der Edo-Fūrin in Tokio und Bemalung der Glasinnenseite zur längeren Haltbarkeit der Farben.",
+          "locator": "https://www.sangyo-rodo1.metro.tokyo.lg.jp/tourism/tokyogifts62/news/03/",
+          "title": "Shinohara Furin Honpo: Continuing to Protect the Traditions of Edo Wind Chimes for Over 100 Years"
         }
       ],
-      "version": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7"
+      "version": "01fbfa3182dcf5bc21d96fbba6f037eb47b08d144cf1db137625585875385dbc"
     },
     "player": {
       "id": "pz-20219e14dbe242689b9ef06297828f34",
-      "revision": "04c646361d50a5d880abf48468f445307ba79e3f3c0b7e69c3f8a025b5734e38",
+      "revision": "27632871bc954f1e377adaf42fd6e73ba37b766fcea9fe041d31b6ca85d06b17",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -293,48 +304,48 @@
         "location": null,
         "plural": null,
         "role": null,
-        "text": "Bei diesem Windspiel übernimmt die Brise den Part des Schlagzeugers. Unter den frei hängenden Klangröhren baumelt ein flaches Blatt. Es bietet dem Wind eine große Angriffsfläche. Gerät es ins Schwingen, nimmt es den Klöppel an derselben Schnur mit. Der stößt mal hier, mal dort an eine Röhre und bringt sie zum Klingen.",
+        "text": "In Japan gehört das zarte Klingeln der Fūrin zum Sommer. Der Klang dieser Windglöckchen erinnert selbst an heißen Tagen an eine erfrischende Brise. Ein schmaler Papierstreifen, Tanzaku genannt, fängt den Wind ein und bewegt den Klöppel.\n\nBei den traditionellen Edo-Fūrin aus Tokio werden die Verzierungen von innen auf die Glasglocke gemalt. So bleiben die Farben länger erhalten.",
         "variables": []
       },
-      "version": "ea230727a6370f6475f72e08ce3d99d55333ced448ca9cdb858b8bd651418ba7"
+      "version": "01fbfa3182dcf5bc21d96fbba6f037eb47b08d144cf1db137625585875385dbc"
     }
   },
   "mode": "mono",
-  "name": "Windspiel",
+  "name": "Fūrin",
   "reveal": {
     "asset": {
-      "bytes": 1703793,
+      "bytes": 912590,
       "file": "game/art/content/windspiel_001.png",
-      "sha256": "7eb95ed3144950bb3e9235cee17736fef6ed6a8505abddf615cccfb253e44a72"
+      "sha256": "f823b6986a1b4dafb72e589b2687fa07015b945133845967de5f76de8ea6f865"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 9878,
+            "bytes": 6303,
             "file": "game/art/catalog/pz-20219e14dbe242689b9ef06297828f34-ui100.png",
-            "sha256": "65b0454002a020d6a6ef46f12c195c4df0e0838909094dee302d5b3da6981057"
+            "sha256": "c7ee4046c6c05b01a47c0cb83e84af1112808b3b194f75cab982987dbfad79af"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 75
+          "width": 53
         },
         {
           "asset": {
-            "bytes": 14273,
+            "bytes": 8965,
             "file": "game/art/catalog/pz-20219e14dbe242689b9ef06297828f34-ui125.png",
-            "sha256": "ac769845bf17f6b483227ea9264cb8c81c4faeacbecac8e2d4bff0b35f9caa9e"
+            "sha256": "8e48c28000be7934c86da72406db1cbbfd90ba4395d237b6fb59b1037c017083"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 94
+          "width": 66
         }
       ],
-      "source_height": 1536,
-      "source_width": 1024
+      "source_height": 1836,
+      "source_width": 857
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "windspiel_001",
   "visible": true

@@ -1,0 +1,345 @@
+{
+  "added": {
+    "added_at": "2026-12-20T01:57:24Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T01:57:24Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1442103,
+      "file": "game/art/backgrounds/pz-lota.png",
+      "sha256": "d9fee196517fbf46e2b7ba37c143142969f3721749fe3d422aeffb8f457b0477"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "haushalt-alltag",
+  "definition": {
+    "bytes": 1698,
+    "file": "game/data/content/pz-lota.json",
+    "sha256": "708bbf265e355c29fecb12fe9355479ddc9b555cf90994f076ae09091d2285f7"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "fd497e1d8160e5f7d9bbba60ad7cf188eff0d989af8de703cccdfc644448237f",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          175,
+          5248
+        ],
+        "spans": 47,
+        "strong_waves": 0,
+        "wave_count": 4
+      },
+      "reason": null,
+      "result_hash": "f1dc10031dd5e83b3fbd133179deda8f568a826b94b3986a5b366dc6097b8fc2",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 210,
+        "clue_length_histogram": {
+          "1": 4,
+          "10": 3,
+          "11": 4,
+          "12": 4,
+          "15": 7,
+          "2": 4,
+          "3": 3,
+          "4": 2,
+          "6": 1,
+          "8": 6,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 81,
+        "height": 15,
+        "mandatory_gaps": 11,
+        "short_blocks": 8,
+        "total_clue_length": 328,
+        "total_clues": 40,
+        "width": 14
+      },
+      "trace_hash": "d99e54997459471e75035b30df35b2c93bdcf3bf70c1d78f500322d07efa1665"
+    },
+    "logic_binding": {
+      "matrix_hash": "f2461de2c3f42db9137f6b7ed67d3a719804aeb054217a01ff3d3e480036256b"
+    },
+    "rating": {
+      "analysis_result_hash": "f1dc10031dd5e83b3fbd133179deda8f568a826b94b3986a5b366dc6097b8fc2",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "446ec181e7bb1b730f16449ec21fe75e9f90c9201a0e7633bb2683140c3585ce",
+      "result": {
+        "boundary_margin": [
+          481462141,
+          813125120
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            0,
+            1
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            24,
+            635
+          ],
+          "geometry_workload": [
+            11,
+            244
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            525,
+            20992
+          ],
+          "search_peak": [
+            525,
+            20992
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            12841,
+            154940
+          ]
+        },
+        "display_score": "0.357887",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            175,
+            5248
+          ],
+          "spans": 47,
+          "strong_waves": 0,
+          "wave_count": 4
+        },
+        "near_boundary": false,
+        "score": [
+          291006723,
+          813125120
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.357887",
+            "level": 1,
+            "score": [
+              291006723,
+              813125120
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.307887",
+            "level": 1,
+            "score": [
+              250350467,
+              813125120
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.407887",
+            "level": 1,
+            "score": [
+              331662979,
+              813125120
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.352885",
+            "level": 1,
+            "score": [
+              71734887,
+              203281280
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.362889",
+            "level": 1,
+            "score": [
+              147536949,
+              406562560
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.341311",
+            "level": 1,
+            "score": [
+              1387644047,
+              4065625600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.374462",
+            "level": 1,
+            "score": [
+              1522423183,
+              4065625600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 210,
+          "clue_length_histogram": {
+            "1": 4,
+            "10": 3,
+            "11": 4,
+            "12": 4,
+            "15": 7,
+            "2": 4,
+            "3": 3,
+            "4": 2,
+            "6": 1,
+            "8": 6,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 81,
+          "height": 15,
+          "mandatory_gaps": 11,
+          "short_blocks": 8,
+          "total_clue_length": 328,
+          "total_clues": 40,
+          "width": 14
+        }
+      },
+      "source": {
+        "bytes": 1698,
+        "definition_id": "pz-lota",
+        "engine_logic_hash": "fd497e1d8160e5f7d9bbba60ad7cf188eff0d989af8de703cccdfc644448237f",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "708bbf265e355c29fecb12fe9355479ddc9b555cf90994f076ae09091d2285f7"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-lota",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Haushalt & Alltag",
+        "category_id": "haushalt-alltag",
+        "id": "pz-lota",
+        "image": {
+          "bytes": 2223894,
+          "file": "game/art/content/pz-lota.png",
+          "sha256": "f1a26f3ebcc9a0162930a46443e69e5b8f2994678746029db533a0bf81b3e6d1"
+        },
+        "name": "Lota",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-lota",
+      "kind": "fact",
+      "revision": "701425b96869e0ee2c752badd52dd9ebab3155294df31064ef5f852c5660ce64",
+      "sources": [
+        {
+          "claim": "Traditionelles Wassergefäß Südasiens, schmaler Hals zum Greifen und weiter Rand zum Ausgießen, große Gefäße für Wassertransport und Aufbewahrung, kleine zur alltäglichen oder rituellen Reinigung.",
+          "locator": "https://collections.lacma.org/object/134719",
+          "title": "Los Angeles County Museum of Art – Lota, 19th century, M.2006.167.2"
+        },
+        {
+          "claim": "Indische Metalltechnik mit Messing und Kupfer auf einem Gefäß; Ganga-Jumna nach den unterschiedlichen Farben von Ganges und Yamuna (Jumna) benannt.",
+          "locator": "https://www.metmuseum.org/art/collection/search/444557",
+          "title": "The Metropolitan Museum of Art – Water Container (Ganga-Jumna Lota), 91.1.557"
+        }
+      ],
+      "version": "f3acffc79d976a3ebe2f743dc95d71428219eb4008eea8efb10e56f4862f3ce7"
+    },
+    "player": {
+      "id": "pz-lota",
+      "revision": "701425b96869e0ee2c752badd52dd9ebab3155294df31064ef5f852c5660ce64",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-lota.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Eine Lota ist ein traditionelles Wassergefäß aus Südasien. Ihr enger Hals lässt sich gut greifen, der breite Rand erleichtert das Ausgießen. Große Gefäße dienen häufig dem Wassertransport und der Aufbewahrung, kleine auch der Reinigung im Alltag und bei religiösen Ritualen. Besonders kunstvolle indische Lotas verbinden Messing und Kupfer. Die als Ganga-Jumna bezeichnete Metalltechnik trägt ihren Namen nach den unterschiedlichen Farben der beiden Flüsse Ganges und Yamuna.",
+        "variables": []
+      },
+      "version": "f3acffc79d976a3ebe2f743dc95d71428219eb4008eea8efb10e56f4862f3ce7"
+    }
+  },
+  "mode": "mono",
+  "name": "Lota",
+  "reveal": {
+    "asset": {
+      "bytes": 2223894,
+      "file": "game/art/content/pz-lota.png",
+      "sha256": "f1a26f3ebcc9a0162930a46443e69e5b8f2994678746029db533a0bf81b3e6d1"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20219,
+            "file": "game/art/catalog/pz-lota-ui100.png",
+            "sha256": "b7b2eec8572c8e2cfbe1e3516bc8f7aaba603c7bfafa2885d7b0f682957351e6"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 117
+        },
+        {
+          "asset": {
+            "bytes": 29787,
+            "file": "game/art/catalog/pz-lota-ui125.png",
+            "sha256": "2121c3dcaf70442ebe799c41e225fcff9b4e6a16db6564b1193374ef5d88469b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 146
+        }
+      ],
+      "source_height": 1230,
+      "source_width": 1278
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-lota",
+  "visible": true
+}

@@ -43,6 +43,28 @@
       "kat2/information.json",
       "kat2/summary.json"
     ],
+    "catalog.split-a": [
+      "kat2/import-copies.json",
+      "kat2/kk.json",
+      "kat2/pages.json",
+      "kat2/summary.json"
+    ],
+    "catalog.split-b": [
+      "kat2/adapter.json",
+      "kat2/at-fixture.json",
+      "kat2/at.json",
+      "kat2/empty.json",
+      "kat2/import-copies.json",
+      "kat2/information.json",
+      "kat2/invalid.json",
+      "kat2/kb.json",
+      "kat2/ke.json",
+      "kat2/regular.json",
+      "kat2/restart.json",
+      "kat2/summary.json",
+      "kat2/at-catalog-1280.png",
+      "kat2/at-hover-1280.png"
+    ],
     "completion": [
       "ea/at-fixture.json",
       "ea/native.json",

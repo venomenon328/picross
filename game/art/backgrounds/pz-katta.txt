@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag durch Codex
+changes: Native vollständige zeichnerische Korrektur vor der Wahl; Original-PNG unverändert gespeichert; fertige Ableitung nach HG31.
+source: Eigenständige native KI-Bildgenerierung aus dem beauftragten Kontextbriefing für Katta, ohne fremde Bildvorlagen.
+usage_basis: Auftragsgenerierung für das Picross-Projekt; Nutzung und Veröffentlichung im Projekt durch den Auftrag gedeckt.

@@ -1,0 +1,4 @@
+author: ChatGPT / OpenAI ImageGen, beauftragt durch den Projekteigentümer
+changes: Native PNG-Originalbytes unverändert übernommen.
+source: Native Bildgenerierung für pz-siamkatze aus dem textlichen Briefing, ohne Fremdbildvorlage.
+usage_basis: Auftragsbezogen generierter Output zur Nutzung im Picross-Projekt gemäß OpenAI Europe Terms of Use (Ownership of content): https://openai.com/policies/eu-terms-of-use/

@@ -3,10 +3,11 @@ import json
 import re
 
 if __package__:
-    from . import i18n_sources as sources, i18n_model as model
+    from . import i18n_sources as sources, i18n_model as model, i18n_preview
 else:
     import i18n_sources as sources
     import i18n_model as model
+    import i18n_preview
 
 
 def start_language(script):
@@ -14,7 +15,7 @@ def start_language(script):
     if len(match) != 1:
         raise ValueError("Expected one literal LanguagePreference.RELEASED")
     released = json.loads(match[0])
-    return "en" if "de" in released and "en" in released else "de"
+    return "en-GB" if "de" in released and "en-GB" in released else "de"
 
 
 def messages(root):
@@ -22,16 +23,20 @@ def messages(root):
     words = sources._dictionary(sources._read(root, sources.SETTINGS), sources.SETTINGS, "DE")
     rows = list(sources._ui(words, sources.SETTINGS, "ui.options.", sources.SETTINGS_METADATA,
                             sources.SETTINGS_SELECTORS))
-    policy = dict(locale="en", forms=["one", "other"])
-    target = model.decode((root / "content/i18n/en.json").read_bytes(), **policy)
-    states, _ = model.evaluate(rows, target, **policy)
-    expected = {r["key"].removeprefix("ui.options."): r["text"] for r in target
-                if r["key"] in states and states[r["key"]]["text_ready"]}
-    data = model._bytes(dict(format="picross-settings-preview/v1", locale="en", overrides=expected)) + b"\n"
-    if (root / "game/data/i18n-settings-en.json").read_bytes() != data:
-        raise ValueError("Regenerate the reviewed settings projection before web export")
+    translations = {"de": words}
+    for bundle in (*i18n_preview.INSTALLED, *i18n_preview.extra_languages(root)):
+        locale = "en-GB" if bundle == "en" else bundle
+        policy = dict(locale=bundle, forms=["one", "other"])
+        target = model.decode((root / f"content/i18n/{bundle}.json").read_bytes(), **policy)
+        states, _ = model.evaluate(rows, target, **policy)
+        expected = {r["key"].removeprefix("ui.options."): r["text"] for r in target
+                    if r["key"] in states and states[r["key"]]["text_ready"]}
+        data = model._bytes(dict(format="picross-settings-preview/v1", locale=bundle, overrides=expected)) + b"\n"
+        if (root / f"game/data/i18n-settings-{bundle}.json").read_bytes() != data:
+            raise ValueError("Regenerate the reviewed settings projection before web export")
+        translations[locale] = expected
     return {locale: {key[4:]: value for key, value in source.items() if key.startswith("web.")}
-            for locale, source in (("de", words), ("en", expected))}
+            for locale, source in translations.items()}
 
 
 def embed(html, root):

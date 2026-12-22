@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, nativ generiert im beauftragten ChatGPT-Codex-Dialog
+changes: Unveränderte native PNG-Originaldatei.
+source: Eigenständige native Bildgenerierung auf Grundlage des textlichen Motivbriefings.
+usage_basis: Für Picross im Auftrag des Nutzers generierte Ausgabe gemäß OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).

@@ -20,13 +20,13 @@
   },
   "category_id": "gerichte-herzhaftes",
   "definition": {
-    "bytes": 11042,
+    "bytes": 9365,
     "file": "game/data/content/chicken_adobo.json",
-    "sha256": "086c6f920897ac76d7c496f12ec5cb74fa555d34ec120083573e40af556bb204"
+    "sha256": "78fc980569d25bff2989be1308992398805ef736ac2ea188d30f7e8c5eb6726d"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "9c1ee026ffb08d376abb2c4fb7f579a033ecbe03cf38e26768828995eabe0454",
+      "analysis_hash": "18ac2707a3a9384c1d7e3e57f80d96c0eb1c68643cb9ae63acc0fefcfe3900ed",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -35,75 +35,74 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          104,
-          459
+          1257,
+          27200
         ],
-        "spans": 366,
+        "spans": 309,
         "strong_waves": 0,
-        "wave_count": 16
+        "wave_count": 10
       },
       "reason": null,
-      "result_hash": "5fd2664a4938db9eb0b47b17271c34863c60c2f8dffd649719de1c3f57bcacfd",
+      "result_hash": "d8a986ea0e9ccbae354647a0e44e597ed658596df296c885f56b7c3e873876c3",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 336,
+        "adjacent_color_changes": 262,
         "cells": 725,
         "clue_length_histogram": {
-          "1": 149,
-          "10": 1,
-          "11": 1,
-          "12": 1,
-          "14": 1,
+          "1": 50,
+          "10": 4,
+          "13": 1,
+          "15": 2,
           "17": 1,
-          "18": 1,
-          "2": 82,
-          "20": 1,
-          "3": 64,
-          "4": 26,
-          "5": 25,
-          "6": 22,
-          "7": 7,
+          "19": 1,
+          "2": 106,
+          "21": 1,
+          "3": 53,
+          "4": 23,
+          "5": 17,
+          "6": 35,
+          "7": 10,
           "8": 4,
-          "9": 3
+          "9": 8
         },
         "colors": 5,
-        "geometric_slack": 374,
+        "geometric_slack": 328,
         "height": 25,
         "mandatory_gaps": 0,
-        "short_blocks": 231,
-        "total_clue_length": 1076,
-        "total_clues": 389,
+        "short_blocks": 156,
+        "total_clue_length": 1122,
+        "total_clues": 316,
         "width": 29
       },
-      "trace_hash": "7cd278251cf791f351f788afbb9158c29b7341cda00fac05b42d1514affdfb17"
+      "trace_hash": "746ae09c33e5571300d8f633da876728acf475e6dcc34e1a052a4f2e81c6e9ce"
     },
     "logic_binding": {
-      "matrix_hash": "755dc79336fae64dc5d2afce1215fd397b06243569f5688feedbb438e09b071b"
+      "matrix_hash": "46cfd1a66a3f3040abe12d17c15e6b0b7a57075d91e8e0e84de72cc066029b6d"
     },
     "rating": {
-      "analysis_result_hash": "5fd2664a4938db9eb0b47b17271c34863c60c2f8dffd649719de1c3f57bcacfd",
+      "analysis_result_hash": "d8a986ea0e9ccbae354647a0e44e597ed658596df296c885f56b7c3e873876c3",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "288f601255405a64f9206f9c6034490097071660cc38e1de0741008b28f9a644",
+      "rating_hash": "ac5509e08df3acdd1e70c4a9dfb9edc558cbbf757f18da0976cca7912fadcf21",
       "result": {
         "boundary_margin": [
-          35084677,
-          83250360
+          584821337,
+          2666361600
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            3839,
-            5490
+            759,
+            1190
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            1011,
-            8920
+            42,
+            389
           ],
           "geometry_workload": [
             5,
@@ -114,12 +113,12 @@
             1
           ],
           "search": [
-            26,
-            153
+            3771,
+            108800
           ],
           "search_peak": [
-            26,
-            153
+            3771,
+            108800
           ],
           "search_recurrence": [
             0,
@@ -130,11 +129,11 @@
             4
           ],
           "workload": [
-            4659577,
-            4897080
+            7371433,
+            8332380
           ]
         },
-        "display_score": "1.371436",
+        "display_score": "1.169333",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 2,
@@ -145,73 +144,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            104,
-            459
+            1257,
+            27200
           ],
-          "spans": 366,
+          "spans": 309,
           "strong_waves": 0,
-          "wave_count": 16
+          "wave_count": 10
         },
         "near_boundary": false,
         "score": [
-          114172519,
-          83250360
+          3117864857,
+          2666361600
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "1.371436",
+            "display_score": "1.169333",
             "level": 2,
             "score": [
-              114172519,
-              83250360
+              3117864857,
+              2666361600
             ]
           },
           "demand_minus20": {
-            "display_score": "1.321436",
+            "display_score": "1.119333",
             "level": 2,
             "score": [
-              110010001,
-              83250360
+              2984546777,
+              2666361600
             ]
           },
           "demand_plus20": {
-            "display_score": "1.421436",
+            "display_score": "1.219333",
             "level": 2,
             "score": [
-              118335037,
-              83250360
+              3251182937,
+              2666361600
             ]
           },
           "search_minus20": {
-            "display_score": "1.337449",
+            "display_score": "1.162401",
             "level": 2,
             "score": [
-              2474291,
-              1850008
+              3874227097,
+              3332952000
             ]
           },
           "search_plus20": {
-            "display_score": "1.405423",
+            "display_score": "1.176265",
             "level": 2,
             "score": [
-              117001943,
-              83250360
+              7840870091,
+              6665904000
             ]
           },
           "workload_minus20": {
-            "display_score": "1.181136",
+            "display_score": "0.992398",
             "level": 2,
             "score": [
-              27313877,
-              23125100
+              529218629,
+              533272320
             ]
           },
           "workload_plus20": {
-            "display_score": "1.561736",
+            "display_score": "1.346268",
             "level": 2,
             "score": [
-              162518851,
-              104062950
+              1196545523,
+              888787200
             ]
           }
         },
@@ -220,47 +219,46 @@
           2
         ],
         "structure": {
-          "adjacent_color_changes": 336,
+          "adjacent_color_changes": 262,
           "cells": 725,
           "clue_length_histogram": {
-            "1": 149,
-            "10": 1,
-            "11": 1,
-            "12": 1,
-            "14": 1,
+            "1": 50,
+            "10": 4,
+            "13": 1,
+            "15": 2,
             "17": 1,
-            "18": 1,
-            "2": 82,
-            "20": 1,
-            "3": 64,
-            "4": 26,
-            "5": 25,
-            "6": 22,
-            "7": 7,
+            "19": 1,
+            "2": 106,
+            "21": 1,
+            "3": 53,
+            "4": 23,
+            "5": 17,
+            "6": 35,
+            "7": 10,
             "8": 4,
-            "9": 3
+            "9": 8
           },
           "colors": 5,
-          "geometric_slack": 374,
+          "geometric_slack": 328,
           "height": 25,
           "mandatory_gaps": 0,
-          "short_blocks": 231,
-          "total_clue_length": 1076,
-          "total_clues": 389,
+          "short_blocks": 156,
+          "total_clue_length": 1122,
+          "total_clues": 316,
           "width": 29
         }
       },
       "source": {
-        "bytes": 11042,
+        "bytes": 9365,
         "definition_id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
-        "engine_logic_hash": "9c1ee026ffb08d376abb2c4fb7f579a033ecbe03cf38e26768828995eabe0454",
+        "engine_logic_hash": "18ac2707a3a9384c1d7e3e57f80d96c0eb1c68643cb9ae63acc0fefcfe3900ed",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "086c6f920897ac76d7c496f12ec5cb74fa555d34ec120083573e40af556bb204"
+        "runtime_revision": 2,
+        "sha256": "78fc980569d25bff2989be1308992398805ef736ac2ea188d30f7e8c5eb6726d"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
@@ -271,17 +269,17 @@
         "category_id": "gerichte-herzhaftes",
         "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
         "image": {
-          "bytes": 2535758,
+          "bytes": 2692741,
           "file": "game/art/content/chicken_adobo.png",
-          "sha256": "d321cb52a6bcda782bba0829d2a7fa5eaeb91f7672807fd12ff6fec92d5113ce"
+          "sha256": "4d8306b7538ddec53c1eed2a4e65b5d1ae90eb15d5706325b9b15e3cf4c89e58"
         },
         "name": "Chicken Adobo",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
       "kind": "fact",
-      "revision": "facd67a4fa343619b916b06b13b3cb8fe8991d11bf076b2dbbd855004c461cc2",
+      "revision": "cf3018f7690bdf7211974389bfc800643d5cef36e371799a59366acbe3ca6815",
       "sources": [
         {
           "claim": "Philippinisches Hähnchengericht und Abfolge von Marinieren, Schmoren und Essigzugabe bei Vanjo Merano",
@@ -293,7 +291,7 @@
     },
     "player": {
       "id": "pz-dbcf38395b9f4dda86c8b3d6cdae1f2c",
-      "revision": "facd67a4fa343619b916b06b13b3cb8fe8991d11bf076b2dbbd855004c461cc2",
+      "revision": "cf3018f7690bdf7211974389bfc800643d5cef36e371799a59366acbe3ca6815",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -312,38 +310,38 @@
   "name": "Chicken Adobo",
   "reveal": {
     "asset": {
-      "bytes": 2535758,
+      "bytes": 2692741,
       "file": "game/art/content/chicken_adobo.png",
-      "sha256": "d321cb52a6bcda782bba0829d2a7fa5eaeb91f7672807fd12ff6fec92d5113ce"
+      "sha256": "4d8306b7538ddec53c1eed2a4e65b5d1ae90eb15d5706325b9b15e3cf4c89e58"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 28771,
+            "bytes": 32224,
             "file": "game/art/catalog/pz-dbcf38395b9f4dda86c8b3d6cdae1f2c-ui100.png",
-            "sha256": "f674736aeb924b4aafed686d7a2f7c1ac9d770b382459456a08047ea7410156b"
+            "sha256": "1f7efbefff182d0182d85fa8e0ce23ee56c0c6f7f74de18eccfa8b9c97de338b"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 123
+          "width": 131
         },
         {
           "asset": {
-            "bytes": 43611,
+            "bytes": 47872,
             "file": "game/art/catalog/pz-dbcf38395b9f4dda86c8b3d6cdae1f2c-ui125.png",
-            "sha256": "595053b8e7b67f734c4bb265a83a4fca3fa97b151739d5147f225660912fb916"
+            "sha256": "5637a2b3799edb93a7fd0d11b3c74010478fcb978aafa3b679933d49d7d8affd"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 154
+          "width": 163
         }
       ],
-      "source_height": 1199,
-      "source_width": 1312
+      "source_height": 1163,
+      "source_width": 1352
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "chicken_adobo",
   "visible": true

@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1115",
+  "package": "PE-Pflege 20261218-222259",
+  "modules": [],
+  "purpose": "Pflege aus dem PE: Balut: Raster; Chocolate Hills: Raster; Koboldmaki: Raster; José Rizal: Raster; Stirnlappenbasilisk: Raster; Carrom: Raster; Chicken Adobo: Abschlussbild; Marie Curie: Raster; Chicken Adobo: Raster; Duduk: Raster; Poi: Abschlussbild",
+  "omitted": "Inhaltspflege aus dem PE-Bestand. Writer, Logik- und Bildprüfungen liefen im PE; jede Änderung wurde auf diesem main-Stand erneut angewendet und bytegleich bestätigt.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

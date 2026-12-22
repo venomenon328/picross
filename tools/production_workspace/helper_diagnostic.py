@@ -39,6 +39,12 @@ class SyntheticChannel:
                 'url': self.base + '/releases/assets/' + str(i),
                 'browser_download_url': self.download + tag + '/' + name})
         self.calls = []
+        self.rows = [self.row]
+        if self.distribution and value['version'] == app.build_version(1):
+            # Catalog metadata for the installed predecessor. Only the real
+            # candidate supplies downloadable assets and a signed manifest.
+            self.rows.append({'id': 2, 'tag_name': app.prefix + app.build_version(),
+                              'draft': False, 'prerelease': False})
 
     def read(self, url, limit, cancel, deadline):
         self.calls.append(url); client.checkpoint(cancel, deadline)
@@ -48,7 +54,7 @@ class SyntheticChannel:
         elif url == self.base + '/git/ref/tags/' + self.row['tag_name'] and self.ref:
             raw = canonical(self.ref)
         elif url.startswith(self.base + '/releases?'):
-            raw = canonical([self.row])
+            raw = canonical(self.rows)
         else:
             require(url.startswith(self.download + self.row['tag_name'] + '/'), 'Foreign diagnostic download')
             raw = self.files[url.rsplit('/', 1)[1]]
@@ -65,6 +71,15 @@ class SyntheticChannel:
                 received(size)
 
 
+def discover_patch(raw, signature, files, trust, cancel, *, app):
+    transport = SyntheticChannel(raw, signature, files, app=app)
+    require(strict_json(raw)["version"] == app.build_version(1), "Expected first automatic patch")
+    metadata, assets = client._discover(app.build_version(), cancel, transport,
+        lambda raw, sig: verifier._verify_metadata(raw, sig, trust, app=app), app=app)
+    require(len(transport.calls) == (5 if app.distribution else 3) and not any(u.endswith('.msi') for u in transport.calls), 'Downloaded before signature decision')
+    return transport, metadata, assets
+
+
 def run(build, output, *, app=PW):
     require(os.name == 'nt' and not output.exists(), 'New Windows diagnosis output required')
     output.mkdir(parents=True)
@@ -73,11 +88,8 @@ def run(build, output, *, app=PW):
     trust, secret = test_identity(app=app)
     raw, signature = verifier._sign(product, files, secret, trust, app=app)
     del secret
-    transport = SyntheticChannel(raw, signature, files, app=app)
     cancel = threading.Event()
-    metadata, assets = client._discover(app.anchor, cancel, transport,
-        lambda raw, sig: verifier._verify_metadata(raw, sig, trust, app=app), app=app)
-    require(len(transport.calls) == (5 if app.distribution else 3) and not any(u.endswith('.msi') for u in transport.calls), 'Downloaded before signature decision')
+    transport, metadata, assets = discover_patch(raw, signature, files, trust, cancel, app=app)
     with tempfile.TemporaryDirectory(prefix='b2-', dir=output) as temp:
         root = Path(temp)
         stage = Stage(root / ('.launcher' if app == PW else '.updates'))

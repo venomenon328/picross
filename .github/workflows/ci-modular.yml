@@ -152,20 +152,18 @@ jobs:
     if: ${{ always() && !inputs.review_attachment }}
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # Re-read the same event: the matrix must be exactly the bound selection's parts.
       - name: ${{ needs.docs.outputs.plan_identity || 'Require the core and every requested source-bound execution part' }}
         env:
           DOCS_RESULT: ${{ needs.docs.result }}
           PARTS_RESULT: ${{ needs.verify.result }}
           EXPECTED_PARTS: ${{ needs.docs.outputs.parts }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          assert os.environ['DOCS_RESULT'] == 'success', 'Core did not succeed'
-          parts = json.loads(os.environ['EXPECTED_PARTS'])
-          assert isinstance(parts, list) and parts and len(parts) == len(set(parts)), 'Missing/duplicate execution parts'
-          assert os.environ['PARTS_RESULT'] == 'success', 'Requested execution parts failed, were cancelled or skipped'
-          print('All requested execution parts succeeded: ' + ', '.join(parts))
-          PY
+          CI_PLAN_BINDING: ${{ needs.docs.outputs.binding }}
+        run: python3 tools/ci_modular.py gate --binding "$CI_PLAN_BINDING"
 
 
   review-attachment:

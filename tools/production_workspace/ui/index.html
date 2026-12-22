@@ -34,6 +34,7 @@
     <div class="workspace">
       <aside aria-label="Produktionsnavigation">
         <h2>Deine Produktionen</h2>
+        <button id="privateLibrary">Private Texte</button>
         <button id="newJob"><span aria-hidden="true">+</span> Neues Motiv</button>
         <div id="navigation">
           <label class="jobPicker">Offene Produktionen<select id="jobs"><option>Wird geladen …</option></select></label>
@@ -63,11 +64,13 @@
           <a id="finalPR" hidden></a>
           <button id="copyFinal">Protokoll kopieren</button>
           <button id="resumeFinal" hidden>Fortsetzen</button>
+          <button id="replaceFinal" hidden>Schlussauftrag neu erteilen</button>
         </details>
       </section>
     </div>
   </main>
   <dialog id="large" aria-labelledby="largeTitle"><div class="dialogbar"><h2 id="largeTitle">Originalbild</h2><label>Zoom<select id="zoom"><option value="fit">Einpassen</option><option value="1">100 %</option><option value="2">200 %</option><option value="4">400 %</option></select></label><button id="close">Schließen</button></div><p class="hint">Neutraler Prüfgrund zur Transparenzsichtung</p><div class="largeCanvas"><img id="largeImage" alt=""></div></dialog>
   <dialog id="removal" aria-label="Produktionsbranch entfernen"><div id="removalBody"></div><button id="removalClose">Schließen / Abbrechen</button></dialog>
+  <dialog id="textDialog" aria-label="Deutsch und Englisch"></dialog>
 </body>
 </html>

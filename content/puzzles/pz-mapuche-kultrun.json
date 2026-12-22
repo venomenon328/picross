@@ -1,0 +1,359 @@
+{
+  "added": {
+    "added_at": "2026-12-20T23:52:17Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T23:52:17Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 932103,
+      "file": "game/art/backgrounds/pz-mapuche-kultrun.png",
+      "sha256": "61cf4025c0b6ca2d757d74503b9ad483207ece7476e14604d5115a9a449f52a2"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 7321,
+    "file": "game/data/content/pz-mapuche-kultrun.json",
+    "sha256": "28f63baf45833b02c3f357cb652801f54bd43650db466e3e3414268336c1328f"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "0e221df74779dbd34dd1143bfe966d4ee9e5275903f90cd70e85655d120049d5",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          2911,
+          75168
+        ],
+        "spans": 270,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "39a5db172e4d5ee6fb51c782df27b97290e3d1fea53748ee6529895e3d063bf9",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 181,
+        "cells": 552,
+        "clue_length_histogram": {
+          "1": 34,
+          "12": 2,
+          "15": 1,
+          "17": 1,
+          "18": 1,
+          "2": 94,
+          "3": 45,
+          "4": 34,
+          "5": 19,
+          "6": 9,
+          "7": 2,
+          "8": 2,
+          "9": 2
+        },
+        "colors": 4,
+        "geometric_slack": 322,
+        "height": 23,
+        "mandatory_gaps": 18,
+        "short_blocks": 128,
+        "total_clue_length": 764,
+        "total_clues": 246,
+        "width": 24
+      },
+      "trace_hash": "4221ee648445fb683d97c9c72d9a416b247e12a77711a0048da67c6d6ce5ca45"
+    },
+    "logic_binding": {
+      "matrix_hash": "f46f5cc4f83f31be30308fe0f85204c5a01521a0c521f2fb3f266650d6d53a75"
+    },
+    "rating": {
+      "analysis_result_hash": "39a5db172e4d5ee6fb51c782df27b97290e3d1fea53748ee6529895e3d063bf9",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "7ee76f340ba2101af1334193c0f0c0b3ea0382c748e8fc80e749c7822066fe2b",
+      "result": {
+        "boundary_margin": [
+          165928213,
+          1490832000
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1133,
+            2030
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            369,
+            3500
+          ],
+          "geometry_workload": [
+            113,
+            952
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            2911,
+            100224
+          ],
+          "search_peak": [
+            2911,
+            100224
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            2699559,
+            3451000
+          ]
+        },
+        "display_score": "1.061299",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            2911,
+            75168
+          ],
+          "spans": 270,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": false,
+        "score": [
+          1582218613,
+          1490832000
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.061299",
+            "level": 2,
+            "score": [
+              1582218613,
+              1490832000
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.011299",
+            "level": 2,
+            "score": [
+              1507677013,
+              1490832000
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.111299",
+            "level": 2,
+            "score": [
+              1656760213,
+              1490832000
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.055490",
+            "level": 2,
+            "score": [
+              393389597,
+              372708000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.067108",
+            "level": 2,
+            "score": [
+              265146473,
+              248472000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.904848",
+            "level": 1,
+            "score": [
+              6744883577,
+              7454160000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.217750",
+            "level": 2,
+            "score": [
+              9077302553,
+              7454160000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 181,
+          "cells": 552,
+          "clue_length_histogram": {
+            "1": 34,
+            "12": 2,
+            "15": 1,
+            "17": 1,
+            "18": 1,
+            "2": 94,
+            "3": 45,
+            "4": 34,
+            "5": 19,
+            "6": 9,
+            "7": 2,
+            "8": 2,
+            "9": 2
+          },
+          "colors": 4,
+          "geometric_slack": 322,
+          "height": 23,
+          "mandatory_gaps": 18,
+          "short_blocks": 128,
+          "total_clue_length": 764,
+          "total_clues": 246,
+          "width": 24
+        }
+      },
+      "source": {
+        "bytes": 7321,
+        "definition_id": "pz-mapuche-kultrun",
+        "engine_logic_hash": "0e221df74779dbd34dd1143bfe966d4ee9e5275903f90cd70e85655d120049d5",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "28f63baf45833b02c3f357cb652801f54bd43650db466e3e3414268336c1328f"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-mapuche-kultrun",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-mapuche-kultrun",
+        "image": {
+          "bytes": 2472429,
+          "file": "game/art/content/pz-mapuche-kultrun.png",
+          "sha256": "d3f5694f9621673fc14d64676a501f222a0eaa6ca5c4e02f7060fc676dc20be5"
+        },
+        "name": "Mapuche-Kultrún",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mapuche-kultrun",
+      "kind": "fact",
+      "revision": "724b25594113331deed1828e0377afd26034cc7b4f2efa65e2313cf6378ff9dd",
+      "sources": [
+        {
+          "claim": "Halbkugelige ausgehöhlte Holzschale, gespannte Tierhaut, Nutzung vor allem durch Machi, Holzschlägel mit Wollumwicklung.",
+          "locator": "https://www.memoriachilena.gob.cl/602/w3-article-95867.html",
+          "title": "Identidad cultural – Memoria Chilena, Biblioteca Nacional de Chile"
+        },
+        {
+          "claim": "Spirituelle und heilkundliche Rolle der Machi, Einsatz der Kultrún bei Heilritualen.",
+          "locator": "https://www.memoriachilena.gob.cl/602/w3-article-96476.html",
+          "title": "Machis – Memoria Chilena, Biblioteca Nacional de Chile"
+        },
+        {
+          "claim": "Zwei sich kreuzende Linien auf dem Fell gliedern die vier Himmelsrichtungen; Figuren in den Vierteln verweisen auf den Kosmos.",
+          "locator": "https://museo.precolombino.cl/noticias/el-dia-de-la-chakana-y-la-busqueda-del-equilibrio-perdido/",
+          "title": "El día de la chakana y la búsqueda del equilibrio perdido – Museo Chileno de Arte Precolombino"
+        },
+        {
+          "claim": "Rituelle Mapuche-Trommel und traditionelle Vorstellung, dass die Machi bei der Herstellung ihre Stimme in das Instrument einbringt.",
+          "locator": "https://museo.precolombino.cl/aprende/educacion/lenguaje-de-los-objetos/el-kultrun-mapuche/",
+          "title": "El kultrún mapuche – Museo Chileno de Arte Precolombino"
+        }
+      ],
+      "version": "8e1f1175c2c7ae3fb552455d5a6c96f388b5e4416b87c19df68f11c0db68f482"
+    },
+    "player": {
+      "id": "pz-mapuche-kultrun",
+      "revision": "724b25594113331deed1828e0377afd26034cc7b4f2efa65e2313cf6378ff9dd",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mapuche-kultrun.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Auf dem Fell einer Kultrún findet gewissermaßen die Welt Platz. Diese rituelle Trommel der Mapuche besteht aus einer ausgehöhlten Holzschale mit gespannter Tierhaut. Vor allem die Machi, spirituelle Heilkundige, spielen sie mit einem wollumwickelten Schlägel. Oft teilt ein aufgemaltes Kreuz das Fell in vier Felder für die Himmelsrichtungen mit Zeichen des Kosmos. Nach traditioneller Vorstellung bewahrt der Trommelkörper sogar die Stimme der Machi, die sie bei der Herstellung hineinlegt.",
+        "variables": []
+      },
+      "version": "8e1f1175c2c7ae3fb552455d5a6c96f388b5e4416b87c19df68f11c0db68f482"
+    }
+  },
+  "mode": "color",
+  "name": "Mapuche-Kultrún",
+  "reveal": {
+    "asset": {
+      "bytes": 2472429,
+      "file": "game/art/content/pz-mapuche-kultrun.png",
+      "sha256": "d3f5694f9621673fc14d64676a501f222a0eaa6ca5c4e02f7060fc676dc20be5"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28626,
+            "file": "game/art/catalog/pz-mapuche-kultrun-ui100.png",
+            "sha256": "483fee2ac43ab246569f1de315d8f22cae3cb0be8ebdbd37e2123cb4967a504e"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 42799,
+            "file": "game/art/catalog/pz-mapuche-kultrun-ui125.png",
+            "sha256": "4e2cb9ec0cd2799ff92f039b3a13d55c8af54832bc48d8e1288c83301c52635b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-mapuche-kultrun",
+  "visible": true
+}

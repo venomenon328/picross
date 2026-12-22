@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, im Auftrag durch Codex erzeugt
+changes: Unveränderte native PNG-Originaldatei.
+source: Native KI-Bildgenerierung eigens für Katta, ohne fremde Bildvorlage.
+usage_basis: Auftragsgenerierung für das Picross-Projekt; Nutzung und Veröffentlichung im Projekt durch den Auftrag gedeckt.

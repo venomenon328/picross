@@ -49,6 +49,10 @@ def summary(request, after):
         rows = [c for c in after if c["kind"] == "category"]
         name = next(((c["after"] or c["before"])["name"] for c in rows), operation.get("name", ""))
         return labels[operation["op"]] + ": " + name
+    if request.get("format") == editor_change.PALETTE_REQUEST:
+        colors = ", ".join(f"{i} {rgb}" for i, rgb in enumerate(request["colors"], 1))
+        effect = "Neustart" if after["save"] == "restart" else "Fortschritt bleibt"
+        return f"{request['id']} · Palette {colors} · {len(after['affected_cells'])} Zellen · {effect}"
     parts = []
     metadata = request["metadata"] or {}
     for key, label in (("name", "Name"), ("category_id", "Kategorie")):
@@ -86,15 +90,17 @@ class Service:
         self.settings = Settings(state)
         require(not self.settings.directory.is_relative_to(self.root), "Programmeinstellungen müssen außerhalb des Checkouts liegen.")
         require(self.root.is_dir() and io.safe(self.root, ".git").exists(), "Vorhandenes Picross-Gitcheckout wählen.")
-        # Validate only the cheap current indexes. Recovery is allowed even with partial data.
+        # A confirmed integrated checkout can also be interrupted between files.
+        # Keep the service reachable for explicit completion of that journal.
         pending_state = pending(self.root)
-        if not pending_state: catalog(self.root)
+        integrated_pending = self.integrated_pending()
+        if not pending_state and not integrated_pending: catalog(self.root)
         temp_base = io.external(temporary if temporary is not None else tempfile.gettempdir())
         require(not temp_base.is_relative_to(self.root),
                 "Editor-Tempablage muss außerhalb des Checkouts liegen.")
         self.instance = Instance(self.root)
         try:
-            if stock and not pending_state:
+            if stock and not pending_state and not integrated_pending:
                 from . import info_queue
                 info_queue.reconcile(stock)
             self.directory = tempfile.TemporaryDirectory(prefix="picross-pe-", dir=temp_base)
@@ -142,8 +148,16 @@ class Service:
         op = publication.load(self.stock)
         return {"base": state["base"], "applied": state["applied"],
                 "entries": [{"name": r["name"], "id": r["id"], "summary": r["summary"]} for r in rows],
-                "publication": None if op is None else {k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
+                "publication": None if op is None else {**{k: op.get(k) for k in ("step", "branch", "pr", "summaries")},
+                                                        "integrated": "integrated" in op},
                 "last": publication.last(self.stock), "auth": self.settings.read()["auth"]}
+
+    def integrated_pending(self):
+        if self.stock is None:
+            return False
+        from . import publication
+        op = publication.load(self.stock)
+        return op is not None and "integrated" in op
 
     def idle(self):
         require(not self.stopping, "Editor wird beendet.")
@@ -299,7 +313,8 @@ class Service:
             elif bg["status"] in ("legacy", "standard") and row["category_id"] in PILOTS:
                 pictures["background"] = self.standard(row["category_id"])["assets"]
             pictures["paper"] = self.asset("game/book/paper.png", root=CODE)
-            self.details = {body["id"]: {"snapshot": result["snapshot"], "definition_sha256": result["definition_sha256"]}}
+            keys = ("snapshot", "definition_sha256", "record_sha256")
+            self.details = {body["id"]: {key: result[key] for key in keys}}
             result["pictures"] = pictures
             return result
         return self.start("detail", body, complete=complete)
@@ -333,7 +348,13 @@ class Service:
             require(self.stock.state()["applied"] == len(self.stock.entries()),
                     "Eine Änderung passt nicht zum aktuellen main-Stand. Zuerst verwerfen.")
             require(publication.load(self.stock) is None, "Veröffentlichung läuft. Zuerst abschließen.")
-        exact_keys(body, {"snapshot", "id", "metadata", "text", "profile", "reveal", "background"})
+        require(isinstance(body, dict), "Änderungsauftrag erwartet.")
+        palette = "colors" in body
+        fields = {"record_sha256", "definition_sha256", "colors", "matrix"} if palette else {
+            "metadata", "text", "reveal", "background"}
+        exact_keys(body, fields | {"snapshot", "id", "profile"})
+        if palette:
+            require(body["id"] is not None and body["matrix"] is not None, "Rätsel und vollständiges Raster fehlen.")
         identifier = body["id"]
         if identifier is None:
             require(all(body[k] is None for k in ("text", "profile", "reveal", "background")), "Kategorien separat speichern.")
@@ -342,10 +363,14 @@ class Service:
         else:
             require(isinstance(identifier, str) and identifier in self.details and self.details[identifier]["snapshot"] == body["snapshot"], "Detailbindung fehlt/veraltet.")
         request = dict(body); request.pop("snapshot")
+        if palette:
+            require(all(body[k] == v for k, v in self.details[identifier].items()),
+                    "Palette oder Quelle veraltet. Entwurf sichern und neu laden.")
+            request.update(format=editor_change.PALETTE_REQUEST, mapping=None, cells=None)
         uploads = {}
         selected = []
         for kind in ("reveal", "background"):
-            part = body[kind]
+            part = body.get(kind)
             if part is None: continue
             exact_keys(part, {"upload"} | ({"status"} if kind == "background" else set()))
             key = part["upload"]
@@ -396,16 +421,40 @@ class Service:
     def prompt(self, body):
         """PE-PFLEGE-D: a lean ChatGPT/Codex prompt for the shown puzzle; nothing is written."""
         from . import prompts
-        exact_keys(body, {"id", "snapshot", "target", "wish", "puzzle"})
+        self.idle()
+        self.purge()
+        require(isinstance(body, dict), "KI-Auftrag erwartet.")
+        fields = {"id", "snapshot", "target", "wish", "puzzle"}
+        exact_keys(body, fields | ({"plan"} if "plan" in body else set()))
         identifier = body["id"]
         require(isinstance(identifier, str) and identifier in self.details and
                 self.details[identifier]["snapshot"] == body["snapshot"], "Detailbindung fehlt/veraltet.")
         commit = self.stock.state()["base"] if self.stock is not None else None
         local = self.stock is not None and any(row["id"] == identifier for row in self.stock.entries())
         puzzle = prompts.shown(identifier, body["puzzle"])
+        binding = ""
+        if body["target"] == "raster" or "plan" in body:
+            source = editor_change.detail(self.root, identifier, body["snapshot"], include_record_hash=True)
+            require(all(source[k] == v for k, v in self.details[identifier].items()),
+                    "Ausgangsdaten geändert. Entwurf sichern und neu laden.")
+            if "plan" not in body:
+                expected = [(c["id"], c["color"].lower()) for c in source["raster"]["palette"]]
+                require(expected == [(c["id"], c["color"].lower()) for c in puzzle["palette"]],
+                        "Geänderte Palette zuerst prüfen.")
+        if "plan" in body:
+            require(isinstance(body["plan"], str), "Plan-ID fehlt.")
+            row = self.plans.get(body["plan"])
+            require(row and row["id"] == identifier and row["kind"] in ("palette", "palette-raster"),
+                    "Palettenplan fehlt oder ist abgelaufen. Erneut prüfen.")
+            request = row["request"]
+            require(all(source[k] == request[k] for k in ("record_sha256", "definition_sha256")) and
+                    puzzle["palette"] == [{"id": i, "color": rgb[1:]} for i, rgb in enumerate(request["colors"], 1)] and
+                    puzzle["raster"] == "\n".join(" ".join(map(str, r)) for r in request["matrix"]),
+                    "Entwurf oder Quelle weicht vom geprüften Palettenplan ab.")
+            binding = f"\n\nLokaler Palettenplan {row['plan_hash']} · Ausgangsdefinition {request['definition_sha256']}"
         return {"format": "picross-pe-prompt-v1", "commit": commit, "local": local,
                 "text": prompts.build(body["target"], puzzle, commit, body["wish"],
-                                      codex_work_root=self.settings.read()["codex_work_root"])}
+                                      codex_work_root=self.settings.read()["codex_work_root"]) + binding}
 
     def apply(self, body):
         self.idle(); self.purge()
@@ -415,6 +464,12 @@ class Service:
         require(row["id"] == body["id"], "Ziel-ID stimmt nicht mit dem Plan überein.")
         work = io.external(row["work"])
         def complete(result, ignored):
+            # Consume immediately, defer filesystem cleanup to the normal purge.
+            row["expires"] = 0
+            if result["status"] == "conflict":
+                return result
+            if result["status"] == "updated":
+                self.translations.reset()
             if self.stock is not None and result["status"] == "updated":
                 self.record(row)
             for identifier, previous in self.details.items():
@@ -443,7 +498,10 @@ class Service:
             result, error = None, None
             try:
                 result = function(report)
-                result = {**(result or {}), "catalog": catalog(self.root)}
+                # The resume preview is usable even with a mixed checkout.
+                # After completion the normal catalog readback is mandatory again.
+                if not self.integrated_pending():
+                    result = {**(result or {}), "catalog": catalog(self.root)}
             except Exception as exc:
                 error = str(exc)[:2048]
             finally:
@@ -481,6 +539,8 @@ class Service:
 
     def update_stock(self):
         from . import publication
+        op = publication.load(self.stock)
+        require(not op or "integrated" not in op, "Lokaler Abschluss bestätigt. Zuerst „Lokalen Abschluss fortsetzen“.")
         return self.task("Bestand aktualisieren", lambda report: {"main": publication.update(self.stock, self.replay_entry, report)})
 
     def publish(self, body):
@@ -489,6 +549,18 @@ class Service:
         self.settings.update(auth=body["auth"])
         from . import publication
         return self.task("Veröffentlichen", lambda report: publication.publish(self.stock, self.replay_entry, report, body["auth"]))
+
+    def integrated(self, body, confirm):
+        """PE-LOKALABSCHLUSS-A: read-only proof, or the completion bound to its preview (#1300)."""
+        exact_keys(body, {"auth", "selection"} if confirm else {"auth"})
+        require(body["auth"] in ("gh", "env"), "Unbekannte Anmeldung.")
+        from . import integrated, publication
+        def run(report):
+            with publication.publisher_auth(body["auth"]):
+                if confirm:
+                    return integrated.complete(self.stock, self.secret, body["selection"], report)
+                return {"preview": integrated.check(self.stock, self.secret, report)}
+        return self.task("Veröffentlichung lokal abschließen" if confirm else "Übernahme auf main prüfen", run)
 
     def drop_selection(self, name):
         from . import publication
@@ -655,6 +727,8 @@ class Handler(BaseHTTPRequestHandler):
                 if route == "stock/update": return self.reply(202, s.update_stock())
                 if route == "stock/publish": return self.reply(202, s.publish(body))
                 if route == "stock/drop/preview": return self.reply(200, s.preview_drop(body))
+                if route == "stock/integrated/check": return self.reply(202, s.integrated(body, False))
+                if route == "stock/integrated/complete": return self.reply(202, s.integrated(body, True))
                 if route == "stock/drop": return self.reply(202, s.drop(body))
                 if route == "prompt": return self.reply(200, s.prompt(body))
                 if route == "stop":
@@ -680,6 +754,7 @@ class Handler(BaseHTTPRequestHandler):
                     exact_keys(body, {"confirmed"}); require(body["confirmed"] is True, "Bestätigung fehlt.")
                     s.invalidate()
                     def recovered(value, work):
+                        s.translations.reset()
                         if s.stock:
                             from . import info_queue
                             info_queue.reconcile(s.stock)

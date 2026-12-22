@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Picross-Projekts
+changes: Unverändertes Original; deterministische HP-W2-Ableitung der ganzen Leinwand auf 2304 × 768
+source: Native Einzelgenerierung in ChatGPT/Codex für diesen Kontext
+usage_basis: Auftragsbezogen neu generierter Output; Nutzungsgrundlage gemäß OpenAI-Nutzungsbedingungen (Output), soweit rechtlich zulässig: https://openai.com/policies/eu-terms-of-use/. Keine Fremdbildvorlage.

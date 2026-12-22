@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1115",
+  "package": "PE-Pflege 20261219-085331",
+  "modules": [],
+  "purpose": "Pflege aus dem PE: Warnemünde: Hintergrund; Fūrin: Raster; Fūrin: Hintergrund; Warnemünde: Raster; Banane: ausgeblendet; Drachenfrucht: Abschlussbild; Schachspringer: ausgeblendet; Schlüssel: ausgeblendet; Brandenburger Tor: Abschlussbild; Pfirsich: Abschlussbild; Rialtobrücke: Raster; Brandenburger Tor: Raster; Brandenburger Tor: Hintergrund; Pfirsich: Raster; Jurte: Raster; Nikola Tesla: Raster; Pentagramm: Abschlussbild; Pak Choi: Hintergrund; Petronas Towers: Abschlussbild, Hintergrund; Pentagramm: Raster; Quipu: Raster",
+  "omitted": "Inhaltspflege aus dem PE-Bestand. Writer, Logik- und Bildprüfungen liefen im PE; jede Änderung wurde auf diesem main-Stand erneut angewendet und bytegleich bestätigt.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag des Picross-Projekts
+changes: Original unverändert; abgeleitete PNG proportional nach HG31 skaliert.
+source: Native transparente 3:1 Einzelgenerierung aus dem Québec-Kontextbriefing.
+usage_basis: Auftragsbezogen generierte eigene Kontextzeichnung für das Spiel, mit Veröffentlichung und technischer Ableitung beauftragt.

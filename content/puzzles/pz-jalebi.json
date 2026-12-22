@@ -1,0 +1,337 @@
+{
+  "added": {
+    "added_at": "2026-12-19T17:56:58Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T17:56:58Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 863686,
+      "file": "game/art/backgrounds/pz-jalebi.png",
+      "sha256": "76769c243f6e1ab77d9a4f85a06796be7233cbee09434c6aaad3deaea232c2c8"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 5011,
+    "file": "game/data/content/pz-jalebi.json",
+    "sha256": "6f09e31a84e073c741dc660fdf89edc18be1744caca8603198bd615284c53793"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "daced47ff6a462b67617dccbfd162e8fea3c9beb85afd7eea280a1ad9d6f3198",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          6923,
+          38704
+        ],
+        "spans": 122,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "f76d25770d9dd435747d19e2e508ac9834b53d1340caa9629115c83191c2e68c",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 148,
+        "cells": 225,
+        "clue_length_histogram": {
+          "1": 88,
+          "2": 48,
+          "3": 22,
+          "4": 2,
+          "5": 16,
+          "7": 1,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 96,
+        "height": 15,
+        "mandatory_gaps": 0,
+        "short_blocks": 136,
+        "total_clue_length": 354,
+        "total_clues": 178,
+        "width": 15
+      },
+      "trace_hash": "58f59bbe2afd77409a5700f7343ea7874482134182e052c5947f5d00a74b1fb5"
+    },
+    "logic_binding": {
+      "matrix_hash": "3988a4a42fd65fd3980e03fafaf087f8288fa3f24cac1dc002abfd95ffb20e8b"
+    },
+    "rating": {
+      "analysis_result_hash": "f76d25770d9dd435747d19e2e508ac9834b53d1340caa9629115c83191c2e68c",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "6015db15c78d185bba3f7b149d590cdc2fc80c1f6831dd792fd75614d7bcefeb",
+      "result": {
+        "boundary_margin": [
+          168075337,
+          13212771520
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            759,
+            1690
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            321,
+            4040
+          ],
+          "geometry_workload": [
+            1,
+            20
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            20769,
+            154816
+          ],
+          "search_peak": [
+            20769,
+            154816
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            395023,
+            682760
+          ]
+        },
+        "display_score": "0.962721",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            6923,
+            38704
+          ],
+          "spans": 122,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": true,
+        "score": [
+          12720208281,
+          13212771520
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.962721",
+            "level": 2,
+            "score": [
+              12720208281,
+              13212771520
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.912721",
+            "level": 1,
+            "score": [
+              2411913941,
+              2642554304
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.012721",
+            "level": 2,
+            "score": [
+              13380846857,
+              13212771520
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.935890",
+            "level": 1,
+            "score": [
+              618285111,
+              660638576
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.989551",
+            "level": 2,
+            "score": [
+              6537357171,
+              6606385760
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.847007",
+            "level": 1,
+            "score": [
+              55956556309,
+              66063857600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.078434",
+            "level": 2,
+            "score": [
+              71245526501,
+              66063857600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 148,
+          "cells": 225,
+          "clue_length_histogram": {
+            "1": 88,
+            "2": 48,
+            "3": 22,
+            "4": 2,
+            "5": 16,
+            "7": 1,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 96,
+          "height": 15,
+          "mandatory_gaps": 0,
+          "short_blocks": 136,
+          "total_clue_length": 354,
+          "total_clues": 178,
+          "width": 15
+        }
+      },
+      "source": {
+        "bytes": 5011,
+        "definition_id": "pz-jalebi",
+        "engine_logic_hash": "daced47ff6a462b67617dccbfd162e8fea3c9beb85afd7eea280a1ad9d6f3198",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "6f09e31a84e073c741dc660fdf89edc18be1744caca8603198bd615284c53793"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-jalebi",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-jalebi",
+        "image": {
+          "bytes": 2660125,
+          "file": "game/art/content/pz-jalebi.png",
+          "sha256": "703b0caf8ccf9c41aa038c8a60ca2f16e21a4854d855740a5954581bf5a724ea"
+        },
+        "name": "Jalebi",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-jalebi",
+      "kind": "fact",
+      "revision": "fde45e8e6eb9a15d2cdeff856b69452dcb4659cead920d4da7ea0f06b7e7e3c0",
+      "sources": [
+        {
+          "claim": "Südasiatisches Straßenessen; leicht fermentierter Teig wird spiralförmig in heißes Öl gespritzt und nach dem Frittieren in warmem Zuckersirup getränkt; außen knusprig, innen zäh und siruphaltig.",
+          "locator": "https://www.kingarthurbaking.com/blog/2021/09/13/homemade-jalebi-south-asian-fried-sweet",
+          "title": "Pooja Makhijani: Jalebi: A South Asian sweet worth breaking out the fryer for (King Arthur Baking, 13.09.2021)"
+        },
+        {
+          "claim": "Bedhai und Jalebi sind ein typisches Straßenfrühstück in Agra; das frittierte Brot Bedhai wird mit würzigem Gemüsegericht (Sabzi) serviert, Jalebi sind die süße Ergänzung.",
+          "locator": "https://www.tajmahal.gov.in/about-agra.aspx",
+          "title": "Uttar Pradesh Tourism: About Agra – Food to Eat in Agra, Bedhai & Jalebi"
+        }
+      ],
+      "version": "e90b27fac54c3a8b0201b15cc586107f379c1c70e444aa3fe8869c49f9ec50e5"
+    },
+    "player": {
+      "id": "pz-jalebi",
+      "revision": "fde45e8e6eb9a15d2cdeff856b69452dcb4659cead920d4da7ea0f06b7e7e3c0",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-jalebi.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Jalebi gehören in Südasien zu den beliebten Süßspeisen vom Straßenstand. Traditionell spritzt man leicht vergorenen Teig direkt in heißes Öl und zieht dabei verschlungene Spiralen. Anschließend baden die noch warmen Kringel in Zuckersirup. Beim Hineinbeißen knackt die Kruste und im Inneren wartet klebriger Sirup. In der indischen Stadt Agra gehören Jalebi sogar zum Frühstück, zusammen mit frittiertem Bedhai und würzigem Gemüse.",
+        "variables": []
+      },
+      "version": "e90b27fac54c3a8b0201b15cc586107f379c1c70e444aa3fe8869c49f9ec50e5"
+    }
+  },
+  "mode": "color",
+  "name": "Jalebi",
+  "reveal": {
+    "asset": {
+      "bytes": 2660125,
+      "file": "game/art/content/pz-jalebi.png",
+      "sha256": "703b0caf8ccf9c41aa038c8a60ca2f16e21a4854d855740a5954581bf5a724ea"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28338,
+            "file": "game/art/catalog/pz-jalebi-ui100.png",
+            "sha256": "1fa9a9834405813bf6dc18d70ff1d570fadee9e8a0c932c7fb64ab61f8696534"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 42076,
+            "file": "game/art/catalog/pz-jalebi-ui125.png",
+            "sha256": "8151849b8358651d6b9f10d083ecfb7fd9ba98a61093f1b8af5bdb93277eb979"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-jalebi",
+  "visible": true
+}

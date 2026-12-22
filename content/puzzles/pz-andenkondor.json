@@ -269,17 +269,17 @@
         "category_id": "voegel",
         "id": "pz-andenkondor",
         "image": {
-          "bytes": 1862429,
+          "bytes": 1831191,
           "file": "game/art/content/pz-andenkondor.png",
-          "sha256": "0e30cf994a1cd0c94e348a89247e4492f2f205f76136338d9b769b0537143dff"
+          "sha256": "04f7b74a5557d01d3d385295560839afd3ed6b86d8c9e8499a21f47a7f4d7b59"
         },
         "name": "Andenkondor",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-andenkondor",
       "kind": "fact",
-      "revision": "3f91e5be0e517c658150dbadebb9f15266d368e3b8e295ab2a06efb20ea5de3a",
+      "revision": "52c62932160e4849d4f44b8f78399c2d0bd8e231f8d7705ac98c3884f684e685",
       "sources": [
         {
           "claim": "Segelflug über den Anden, Aas und Funktion des kahlen Kopfes",
@@ -291,7 +291,7 @@
     },
     "player": {
       "id": "pz-andenkondor",
-      "revision": "3f91e5be0e517c658150dbadebb9f15266d368e3b8e295ab2a06efb20ea5de3a",
+      "revision": "52c62932160e4849d4f44b8f78399c2d0bd8e231f8d7705ac98c3884f684e685",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -310,38 +310,38 @@
   "name": "Andenkondor",
   "reveal": {
     "asset": {
-      "bytes": 1862429,
+      "bytes": 1831191,
       "file": "game/art/content/pz-andenkondor.png",
-      "sha256": "0e30cf994a1cd0c94e348a89247e4492f2f205f76136338d9b769b0537143dff"
+      "sha256": "04f7b74a5557d01d3d385295560839afd3ed6b86d8c9e8499a21f47a7f4d7b59"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 18756,
+            "bytes": 41752,
             "file": "game/art/catalog/pz-andenkondor-ui100.png",
-            "sha256": "3f3c01d59e745228db4ab0a45e69a133c264ece33fa86afde83d9c430b8034b7"
+            "sha256": "299ed264cacb4187b6f5eb848a2d705e4e9fa0e855b3bf0727c0c8f93106c8da"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 168
+          "width": 252
         },
         {
           "asset": {
-            "bytes": 27661,
+            "bytes": 61661,
             "file": "game/art/catalog/pz-andenkondor-ui125.png",
-            "sha256": "36cc29fd81f15c73dde312a75f860341ec89308d41d3c81737ecf84ef7c11633"
+            "sha256": "9e7a642a6543ad88fab1bdab3557021a89759dfadf36957b067d806a53044b8a"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 210
+          "width": 315
         }
       ],
-      "source_height": 1024,
-      "source_width": 1536
+      "source_height": 836,
+      "source_width": 1881
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-andenkondor",
   "visible": true

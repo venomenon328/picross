@@ -284,17 +284,17 @@
         "category_id": "mythen-fantasie",
         "id": "pz-3e97c042f0bf474e8608a84ea034c246",
         "image": {
-          "bytes": 2210166,
+          "bytes": 2539745,
           "file": "game/art/content/yin_yang_001.png",
-          "sha256": "a3c192f26e416d4ce4fadf273239d181dda581cfc415bcd869ec1a65518b61fe"
+          "sha256": "c9b1cfeb89efd57ba931524a7df433966eaa4e03e8f3c5ccb482b6cb29c1d406"
         },
         "name": "Yin-Yang",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-3e97c042f0bf474e8608a84ea034c246",
       "kind": "fact",
-      "revision": "f75ed060394078d31bc9a16403a3d2137b09ffde6cad3e602263c7924a58b389",
+      "revision": "00c93bfe2a4c9a7f9d27a231968843a3a9beb38aef6b81b6b61574d5dd306bb9",
       "sources": [
         {
           "claim": "Chinesische Philosophie, Sonnen- und Schattenseite eines Hügels und dynamisches Gleichgewicht",
@@ -306,7 +306,7 @@
     },
     "player": {
       "id": "pz-3e97c042f0bf474e8608a84ea034c246",
-      "revision": "f75ed060394078d31bc9a16403a3d2137b09ffde6cad3e602263c7924a58b389",
+      "revision": "00c93bfe2a4c9a7f9d27a231968843a3a9beb38aef6b81b6b61574d5dd306bb9",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -325,18 +325,18 @@
   "name": "Yin-Yang",
   "reveal": {
     "asset": {
-      "bytes": 2210166,
+      "bytes": 2539745,
       "file": "game/art/content/yin_yang_001.png",
-      "sha256": "a3c192f26e416d4ce4fadf273239d181dda581cfc415bcd869ec1a65518b61fe"
+      "sha256": "c9b1cfeb89efd57ba931524a7df433966eaa4e03e8f3c5ccb482b6cb29c1d406"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 24289,
+            "bytes": 26236,
             "file": "game/art/catalog/pz-3e97c042f0bf474e8608a84ea034c246-ui100.png",
-            "sha256": "3b5715e69cd34c22024b55eae143013c1dfdf4e21b2a4f103017cae5634edcc4"
+            "sha256": "5a18276a7b41eada56ddc8e887935a31ea25709207f4262956abdcdef0816ee9"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -344,9 +344,9 @@
         },
         {
           "asset": {
-            "bytes": 36147,
+            "bytes": 38961,
             "file": "game/art/catalog/pz-3e97c042f0bf474e8608a84ea034c246-ui125.png",
-            "sha256": "e1edff54d90627aad81c8531e4c8bce8d6ab76da9753b15bb81f475f503eb527"
+            "sha256": "c0c6010d5b62a709c18403ad0a5a0a15bdc95e047d6882383d430fbf2d66a036"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -356,7 +356,7 @@
       "source_height": 1254,
       "source_width": 1254
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "yin_yang_001",
   "visible": true

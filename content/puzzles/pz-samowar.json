@@ -20,117 +20,115 @@
   },
   "category_id": "haushalt-alltag",
   "definition": {
-    "bytes": 6365,
+    "bytes": 6254,
     "file": "game/data/content/pz-samowar.json",
-    "sha256": "e3d671cb5a20e24f2bc6f544103be0f609e4f9554bf3e09018f3d80b9d3ebb03"
+    "sha256": "74e2ab822e21d1a77a0a47be2aef1bbc554e410023f4a372cf3ea66aee35df46"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "d26346ce98dad647fa5f74bd735f06b282519d1a2ff0b8d40fa8ec869b59bb97",
+      "analysis_hash": "15c79ad7d71d6d221ff9716f9b51eca7116bda1cbbb8a90993e3f71cd0b25da8",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 2,
+        "narrow_waves": 3,
         "pair_waves": 0,
         "peak_strain": [
-          3068,
-          5075
+          1029,
+          1972
         ],
-        "spans": 257,
+        "spans": 276,
         "strong_waves": 1,
-        "wave_count": 18
+        "wave_count": 20
       },
       "reason": null,
-      "result_hash": "8c5060131c18b364b584a78009405139f13333c93b2c1c1189ceea6072105857",
+      "result_hash": "507784c072cf41e1e93a359715f84155106ed25abae143ad8f21161d2988ac03",
       "status": "solved",
       "structure": {
-        "adjacent_color_changes": 167,
-        "cells": 460,
+        "adjacent_color_changes": 155,
+        "cells": 529,
         "clue_length_histogram": {
-          "1": 125,
-          "12": 1,
-          "14": 1,
-          "16": 1,
-          "2": 40,
-          "3": 17,
-          "4": 8,
-          "5": 7,
-          "6": 2,
-          "7": 5,
-          "8": 7,
-          "9": 2
+          "1": 116,
+          "17": 1,
+          "2": 27,
+          "3": 19,
+          "4": 9,
+          "5": 6,
+          "6": 7,
+          "7": 9,
+          "8": 10,
+          "9": 1
         },
         "colors": 3,
-        "geometric_slack": 428,
+        "geometric_slack": 550,
         "height": 23,
-        "mandatory_gaps": 6,
-        "short_blocks": 165,
-        "total_clue_length": 486,
-        "total_clues": 216,
-        "width": 20
+        "mandatory_gaps": 4,
+        "short_blocks": 143,
+        "total_clue_length": 504,
+        "total_clues": 205,
+        "width": 23
       },
-      "trace_hash": "753e57befe7e9352e2306e660cb9a18e94031b8d00b54cfcfe3ac7981f6977dc"
+      "trace_hash": "aeb4f8dd624437306c231a0bab9a900b14a1d257565d94fa3ebdfcdd4a0b6a9d"
     },
     "logic_binding": {
-      "matrix_hash": "3116479824939e1fc3a669cbbf8d6d272678c7f54a1b24b949d0da5602378972"
+      "matrix_hash": "bd837d71809647b9ea20bfbfa72c0bcdc486d5980a098dcaf80adc367616605b"
     },
     "rating": {
-      "analysis_result_hash": "8c5060131c18b364b584a78009405139f13333c93b2c1c1189ceea6072105857",
+      "analysis_result_hash": "507784c072cf41e1e93a359715f84155106ed25abae143ad8f21161d2988ac03",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "5d0dc6d1d8a28702b1d9f440f61e1d9202b9cc448e70f9be9804345105f52121",
+      "rating_hash": "38452a3e8606e6924acb41d098de02dbb6c1cdef411dacbd770cf1009c647491",
       "result": {
         "boundary_margin": [
-          3970616677,
-          13825863100
+          40389446149,
+          119024260360
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            121,
-            235
+            363,
+            730
           ],
           "demand": [
             3,
             2
           ],
           "fragmentation_workload": [
-            351,
-            3370
+            759,
+            7120
           ],
           "geometry_workload": [
-            9,
-            86
+            429,
+            3716
           ],
           "repetition": [
             0,
             1
           ],
           "search": [
-            9929,
-            20300
+            17407,
+            39440
           ],
           "search_peak": [
-            2301,
-            5075
+            3087,
+            7888
           ],
           "search_recurrence": [
             1,
-            28
+            20
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            2464474,
-            3405385
+            347322987,
+            482857040
           ]
         },
-        "display_score": "2.712812",
+        "display_score": "2.660662",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 3,
@@ -138,121 +136,119 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 2,
+          "narrow_waves": 3,
           "pair_waves": 0,
           "peak_strain": [
-            3068,
-            5075
+            1029,
+            1972
           ],
-          "spans": 257,
+          "spans": 276,
           "strong_waves": 1,
-          "wave_count": 18
+          "wave_count": 20
         },
         "near_boundary": false,
         "score": [
-          37506972623,
-          13825863100
+          316683334931,
+          119024260360
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.712812",
+            "display_score": "2.660662",
             "level": 3,
             "score": [
-              37506972623,
-              13825863100
+              316683334931,
+              119024260360
             ]
           },
           "demand_minus20": {
-            "display_score": "2.412812",
+            "display_score": "2.360662",
             "level": 3,
             "score": [
-              33359213693,
-              13825863100
+              280976056823,
+              119024260360
             ]
           },
           "demand_plus20": {
-            "display_score": "3.012812",
-            "level": 4,
+            "display_score": "2.960662",
+            "level": 3,
             "score": [
-              41654731553,
-              13825863100
+              352390613039,
+              119024260360
             ]
           },
           "search_minus20": {
-            "display_score": "2.614990",
+            "display_score": "2.572391",
             "level": 3,
             "score": [
-              90386224791,
-              34564657750
+              3061769693119,
+              1190242603600
             ]
           },
           "search_plus20": {
-            "display_score": "2.810635",
+            "display_score": "2.748933",
             "level": 3,
             "score": [
-              48574319162,
-              17282328875
+              3271897005501,
+              1190242603600
             ]
           },
           "workload_minus20": {
-            "display_score": "2.568073",
+            "display_score": "2.516800",
             "level": 3,
             "score": [
-              7101163947,
-              2765172620
+              2995603116719,
+              1190242603600
             ]
           },
           "workload_plus20": {
-            "display_score": "2.857552",
+            "display_score": "2.804524",
             "level": 3,
             "score": [
-              39508125511,
-              13825863100
+              3338063581901,
+              1190242603600
             ]
           }
         },
         "sensitivity_levels": [
           3,
-          4
+          3
         ],
         "structure": {
-          "adjacent_color_changes": 167,
-          "cells": 460,
+          "adjacent_color_changes": 155,
+          "cells": 529,
           "clue_length_histogram": {
-            "1": 125,
-            "12": 1,
-            "14": 1,
-            "16": 1,
-            "2": 40,
-            "3": 17,
-            "4": 8,
-            "5": 7,
-            "6": 2,
-            "7": 5,
-            "8": 7,
-            "9": 2
+            "1": 116,
+            "17": 1,
+            "2": 27,
+            "3": 19,
+            "4": 9,
+            "5": 6,
+            "6": 7,
+            "7": 9,
+            "8": 10,
+            "9": 1
           },
           "colors": 3,
-          "geometric_slack": 428,
+          "geometric_slack": 550,
           "height": 23,
-          "mandatory_gaps": 6,
-          "short_blocks": 165,
-          "total_clue_length": 486,
-          "total_clues": 216,
-          "width": 20
+          "mandatory_gaps": 4,
+          "short_blocks": 143,
+          "total_clue_length": 504,
+          "total_clues": 205,
+          "width": 23
         }
       },
       "source": {
-        "bytes": 6365,
+        "bytes": 6254,
         "definition_id": "pz-samowar",
-        "engine_logic_hash": "d26346ce98dad647fa5f74bd735f06b282519d1a2ff0b8d40fa8ec869b59bb97",
+        "engine_logic_hash": "15c79ad7d71d6d221ff9716f9b51eca7116bda1cbbb8a90993e3f71cd0b25da8",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "e3d671cb5a20e24f2bc6f544103be0f609e4f9554bf3e09018f3d80b9d3ebb03"
+        "runtime_revision": 2,
+        "sha256": "74e2ab822e21d1a77a0a47be2aef1bbc554e410023f4a372cf3ea66aee35df46"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-samowar",
@@ -304,18 +300,18 @@
   "name": "Samowar",
   "reveal": {
     "asset": {
-      "bytes": 1621652,
+      "bytes": 2058190,
       "file": "game/art/content/pz-samowar.png",
-      "sha256": "cc7b53c8d417ec327cf098a2889a2c20781c5ea3fa88a3d74629fb72a99bda53"
+      "sha256": "18a2e00b361a59bcdfbf874975b629c4fc5247e36e0e81e649c928c18efefcb5"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 17772,
+            "bytes": 18623,
             "file": "game/art/catalog/pz-samowar-ui100.png",
-            "sha256": "fa05941a28049999ab2de928386124f1bef159ee6f063fa614afe2daa4ba31a4"
+            "sha256": "d595db85c12f61a86cc3bf498f3b644b5ff5e57ed50e2d538c1046b58af5e3a7"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -323,9 +319,9 @@
         },
         {
           "asset": {
-            "bytes": 25473,
+            "bytes": 26935,
             "file": "game/art/catalog/pz-samowar-ui125.png",
-            "sha256": "7041da3e38b91483ae0372246383286568e5189f48aa36d57bd4d757e1def186"
+            "sha256": "f5230706082846d19681e2077e41575a4c7c762ffafadcddb74f099de50cfc35"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -335,7 +331,7 @@
       "source_height": 1312,
       "source_width": 1199
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-samowar",
   "visible": true

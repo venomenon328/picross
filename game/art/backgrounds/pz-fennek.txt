@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag des Picross-Eigentümers
+changes: Native Originalbytes unverändert; fertige Ableitung mit dem bestehenden HG31-Profil als proportionale Ganzbildskalierung.
+source: Native Originalgenerierung aus dem Wüsten-Kontextbriefing ohne Fremdbildvorlage.
+usage_basis: Für dieses Picross-Rätsel neu generierte Auftragszeichnung; Output-Nutzung gemäß OpenAI-Nutzungsbedingungen.

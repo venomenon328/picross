@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung, KI-generiert im Auftrag für Picross
+changes: Unveränderte native PNG-Originalbytes.
+source: Native Einzelbildgenerierung in ChatGPT/Codex nach Motivbriefing Lali; keine fremden Bilddateien verwendet.
+usage_basis: Auftragsbezogen generierter Output; Nutzungsgrundlage gemäß OpenAI-Nutzungsbedingungen, Abschnitt Content / Ownership of content: https://openai.com/policies/eu-terms-of-use/

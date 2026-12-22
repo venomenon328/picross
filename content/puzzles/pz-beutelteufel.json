@@ -1,0 +1,355 @@
+{
+  "added": {
+    "added_at": "2026-12-20T18:42:50Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T18:42:50Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1509996,
+      "file": "game/art/backgrounds/pz-beutelteufel.png",
+      "sha256": "937518dfd0ffdbb7a10f65eff9bca2f5f9bd153ab5f6d77471c6a36c101ce35d"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 2616,
+    "file": "game/data/content/pz-beutelteufel.json",
+    "sha256": "597cc18e0fab79698ed19f87f00a8f9d9ea764c136ff8047e8c85f7db7319f56"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "6a691a922be01185464f9827581dc908b0183d7e7af224731ff7e3a696fb4b97",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          6225,
+          22792
+        ],
+        "spans": 160,
+        "strong_waves": 0,
+        "wave_count": 12
+      },
+      "reason": null,
+      "result_hash": "86f73d141a27126676adaa6632e2b576c63e986882cbbdfa001e3ec230526f13",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 336,
+        "clue_length_histogram": {
+          "1": 5,
+          "10": 4,
+          "11": 3,
+          "12": 1,
+          "13": 1,
+          "15": 1,
+          "16": 2,
+          "19": 1,
+          "2": 12,
+          "3": 13,
+          "4": 9,
+          "5": 2,
+          "6": 5,
+          "7": 4,
+          "8": 2,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 272,
+        "height": 16,
+        "mandatory_gaps": 30,
+        "short_blocks": 17,
+        "total_clue_length": 370,
+        "total_clues": 67,
+        "width": 21
+      },
+      "trace_hash": "651789217ce59e5ac81489b1cb63ffde6f3cd49237247336a4b835f0f00e2b52"
+    },
+    "logic_binding": {
+      "matrix_hash": "013f0740c8eab232ae23fbb91b852095fce6c9695d98978fbcbb1d3365c62c37"
+    },
+    "rating": {
+      "analysis_result_hash": "86f73d141a27126676adaa6632e2b576c63e986882cbbdfa001e3ec230526f13",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "2719f9052fab560a4c3ab24e385af09e9b5bf4eddf6abbd8ee5210d8f4517166",
+      "result": {
+        "boundary_margin": [
+          4695226409,
+          23799406400
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            297,
+            2270
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            139,
+            1600
+          ],
+          "geometry_workload": [
+            59,
+            736
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            18675,
+            91168
+          ],
+          "search_peak": [
+            18675,
+            91168
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            2488329,
+            8353600
+          ]
+        },
+        "display_score": "0.752717",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            6225,
+            22792
+          ],
+          "spans": 160,
+          "strong_waves": 0,
+          "wave_count": 12
+        },
+        "near_boundary": false,
+        "score": [
+          17914209671,
+          23799406400
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.752717",
+            "level": 1,
+            "score": [
+              17914209671,
+              23799406400
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.702717",
+            "level": 1,
+            "score": [
+              16724239351,
+              23799406400
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.802717",
+            "level": 1,
+            "score": [
+              19104179991,
+              23799406400
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.711748",
+            "level": 1,
+            "score": [
+              16939187921,
+              23799406400
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.793685",
+            "level": 1,
+            "score": [
+              18889231421,
+              23799406400
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.693142",
+            "level": 1,
+            "score": [
+              41240899517,
+              59498516000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.812292",
+            "level": 1,
+            "score": [
+              24165074419,
+              29749258000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 336,
+          "clue_length_histogram": {
+            "1": 5,
+            "10": 4,
+            "11": 3,
+            "12": 1,
+            "13": 1,
+            "15": 1,
+            "16": 2,
+            "19": 1,
+            "2": 12,
+            "3": 13,
+            "4": 9,
+            "5": 2,
+            "6": 5,
+            "7": 4,
+            "8": 2,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 272,
+          "height": 16,
+          "mandatory_gaps": 30,
+          "short_blocks": 17,
+          "total_clue_length": 370,
+          "total_clues": 67,
+          "width": 21
+        }
+      },
+      "source": {
+        "bytes": 2616,
+        "definition_id": "pz-beutelteufel",
+        "engine_logic_hash": "6a691a922be01185464f9827581dc908b0183d7e7af224731ff7e3a696fb4b97",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "597cc18e0fab79698ed19f87f00a8f9d9ea764c136ff8047e8c85f7db7319f56"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-beutelteufel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-beutelteufel",
+        "image": {
+          "bytes": 1994187,
+          "file": "game/art/content/pz-beutelteufel.png",
+          "sha256": "47c4da6550d023f00086d663abfc4784c6734237eb5648597f9da9b0a925544d"
+        },
+        "name": "Beutelteufel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-beutelteufel",
+      "kind": "fact",
+      "revision": "1c6a3768d15110d4d9c6066a79c77ff19583c1812982d46ed6f9fd061ddc5a15",
+      "sources": [
+        {
+          "claim": "Artname, Beuteltier auf Tasmanien, fleischfressend; weit aufgerissenes Maul/Gähnen tritt häufig aus Furcht oder Unsicherheit auf.",
+          "locator": "https://nre.tas.gov.au/wildlife-management/fauna-of-tasmania/mammals/carnivorous-marsupials-and-bandicoots/tasmanian-devil",
+          "title": "Tasmanian Devil – Department of Natural Resources and Environment Tasmania"
+        },
+        {
+          "claim": "Nächtliche Nahrungssuche, überwiegend Aas, kräftige Kiefer und Zähne erlauben die vollständige Verwertung einschließlich Knochen und Fell.",
+          "locator": "https://australian.museum/learn/animals/mammals/tasmanian-devil/",
+          "title": "Tasmanian Devil – Australian Museum"
+        }
+      ],
+      "version": "01dbe19c9b3f519c65c9dcd9f7182c54e9e8eabbd58cdba3f07bf1f08913daee"
+    },
+    "player": {
+      "id": "pz-beutelteufel",
+      "revision": "1c6a3768d15110d4d9c6066a79c77ff19583c1812982d46ed6f9fd061ddc5a15",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-beutelteufel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Beutelteufel (Sarcophilus harrisii) ist ein fleischfressendes Beuteltier der australischen Insel Tasmanien. Wenn er sein Maul weit aufreißt, wirkt er äußerst bedrohlich. Häufig verrät dieses Gähnen Angst oder Unsicherheit. Auf seinen nächtlichen Streifzügen sucht das Tier vor allem nach Aas. Mit kräftigen Kiefern und Zähnen kann es sogar Knochen und Fell verschlingen.",
+        "variables": []
+      },
+      "version": "01dbe19c9b3f519c65c9dcd9f7182c54e9e8eabbd58cdba3f07bf1f08913daee"
+    }
+  },
+  "mode": "mono",
+  "name": "Beutelteufel",
+  "reveal": {
+    "asset": {
+      "bytes": 1994187,
+      "file": "game/art/content/pz-beutelteufel.png",
+      "sha256": "47c4da6550d023f00086d663abfc4784c6734237eb5648597f9da9b0a925544d"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25981,
+            "file": "game/art/catalog/pz-beutelteufel-ui100.png",
+            "sha256": "17c0dd2e1bccb9459652e73121f0b374f148625aaeeefebe2c404cacb4b46488"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 38992,
+            "file": "game/art/catalog/pz-beutelteufel-ui125.png",
+            "sha256": "4fd42476312746e4f39b72f6422262529f998e8e0643279851eef820c62eafdb"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-beutelteufel",
+  "visible": true
+}

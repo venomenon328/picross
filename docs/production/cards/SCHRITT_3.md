@@ -8,6 +8,14 @@ Zertifizierte Raster aus der freigegebenen Motivvorlage zur Wahl im PW veröffen
 
 **Harte Regel:** Angeboten wird nur ein Raster mit vollständigem, unabhängig geprüftem Deduktionsproof (`certified`). Gestaute, abgebrochene oder unsichere Raster werden nie angeboten, auch nicht als Alternative.
 
+## Aktivierter Ablauf 6+2
+
+Nur mit `raster_flow`.
+
+1. Sweep `count` 6 plus `direct`: zwei Zellmatrizen nur aus Reveal, Korridor, Farben, Schutzmerkmalen.
+2. Vor jedem Angebot aktuelle Raster per `screening-sheet` grob mit dem Reveal vergleichen, je Revision `screening` `Geeignet`, `Korrekturbedarf` oder `Verwerfen`.
+3. Wahl nur bei aktuellem `Geeignet`. Budget, Runden: [PW_REMOTE](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate).
+
 ## Ablauf
 
 0. **Freigabe binden:** Fehlt die Motiv- und Korridorfreigabe im Record, zuerst `step3.input.choice`.
@@ -20,7 +28,9 @@ Zertifizierte Raster aus der freigegebenen Motivvorlage zur Wahl im PW veröffen
 3. **Wahl im PW:** Das PW zeigt die veröffentlichten Angebote, zertifizierte mit „Urteile folgen nach der Wahl“. Im Chat nur IDs und kurze Empfehlung.
 4. **Nach der Wahl, nur für das gewählte Raster:** `preview` und `cells-clues` öffnen, Q-R01–Q-H03 per `assessment` veröffentlichen (`ready: true`), dann `select` mit eventuellen Befundannahmen. Ist ein Urteil `nicht erfüllt`, den Befund melden statt zu wählen. Codex: Zell-/Hinweisansicht per Remote-`inspect` `cells-clues`; fehlt sie, Q-H01/Q-H02 `nicht geprüft`.
 5. **Ohne zertifizierten Kandidaten:** `stalled` bei tragfähigem, bestätigtem Linienfixpunkt: `profile_check` mit `paired`; belegtes `multiple`: direkt nach §4.4; danach gezielt `diagnosis`, `fixed` oder `repair`. Vorher [Schritt 3 §4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen) und [FIXED_RASTER](../FIXED_RASTER.md) bzw. [RP-5](../../../tools/puzzle_production/README.md#rp-5-motif-protected-repair) lesen, bei Paarlogik [PAIRED_LINES](../PAIRED_LINES.md). Erfolglos: Nichtfund, Ursache und nächsten Schritt melden; Entwürfe höchstens als Diagnose nach [Qualität §5](../PUZZLE_QUALITY.md#5-diagnostische-sichtung), nie als Angebot.
-6. **Weitere Runden:** Ein weiterer Sweep braucht ein benanntes unerfülltes Kriterium und eine neue Hypothese, z. B. eine andere Palette. Ein anderer Größenbereich braucht eine neue Freigabe (`parameters`); mehr Budget braucht `budget`. Höchstens acht aufgenommene Kandidaten je Runde; `raster_candidates` zählt kumulativ (Standard neuer Aufträge 16).
+6. **Weitere Runden:** Ein weiterer Sweep braucht ein benanntes unerfülltes Kriterium und eine neue Hypothese, z. B. eine andere Palette. Ein anderer Größenbereich braucht eine neue Freigabe (`parameters`); mehr Budget braucht `budget`. Höchstens acht aufgenommene Kandidaten je Runde; `raster_candidates` zählt kumulativ (neu: 20).
+
+**Palette ändern** (auch mit `raster_flow`): registrierte ID über PE, sonst [PW-B](../../tools/PW_B_CONTRACT.md#palette-corrections). [Lokal](../../../tools/puzzle_production/README.md#pw-palette-correction) oder remote `palette`: erst Vorschau, nur beauftragt übernehmen, auch vom gewählten Raster. Nachfolger neu sichten und wählen.
 
 ## Harte Kriterien (Werkzeug prüft, Akteur bestätigt)
 
@@ -44,4 +54,4 @@ Zertifizierte Raster aus der freigegebenen Motivvorlage zur Wahl im PW veröffen
 
 ## Übergabe
 
-Vor der Wahl `raster_review` mit veröffentlichten Angeboten, danach Urteile, `select`, `raster_ready`. Vor dem Angebot den Record frisch mit dem Reader prüfen (Remote-Ergebnis ist so gebaut, Codex per Builder). Schritt 4 beginnt erst mit der tatsächlichen Rasterwahl.
+Vor dem Angebot den Record frisch mit dem Reader prüfen (Remote-Ergebnis ist so gebaut, Codex per Builder). Schritt 4 beginnt erst mit der tatsächlichen Rasterwahl.

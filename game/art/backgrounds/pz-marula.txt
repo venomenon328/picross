@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-Kontextzeichnung im Auftrag)
+changes: Aktuelles natives PNG-Original unverändert; separate deterministische Ableitung über das HG31-Profil.
+source: Native, motivbezogene ImageGen-Kontextzeichnung nach dem gebundenen Marula-Kontextbriefing; keine externe Bildvorlage.
+usage_basis: Für diesen Picross-Produktionsauftrag neu erzeugt und zur Projektnutzung bereitgestellt.

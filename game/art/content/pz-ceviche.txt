@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt im Auftrag durch Codex
+changes: Unveränderte native PNG-Originalbytes; keine nachträgliche Retusche.
+source: Native Bildgenerierung in ChatGPT/Codex für pz-ceviche, 20.12.2026.
+usage_basis: Auftragsbezogen neu generierter Output ohne Fremdbildvorlage; Nutzung des Outputs gemäß OpenAI-Nutzungsbedingungen, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).

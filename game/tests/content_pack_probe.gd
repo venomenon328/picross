@@ -184,7 +184,11 @@ func run() -> void:
 	check(translations.size() == 3, "PCK reviewed title mapping")
 	for name: String in ["NOTICE.txt", "provenance.json"]:
 		check(FileAccess.file_exists(titles.DIRECTORY + name), "PCK title provenance " + name)
-	for locale: String in ["de", "en"]:
+	for locale: String in ["de", "en", "en-US", "it-IT", "pt-BR"]:
+		if locale != "de":
+			translations = local.read_preview(local.bundled("titles",locale),"picross-titles-preview/v1",locale)
+		if locale == "en-US":
+			check(translations.get("catalog", {}).get("text") == "Puzzle Catalog", "US title in PCK")
 		var art: Dictionary = titles.inventory(locale)
 		check(art.size() == 3, "PCK bound title manifest " + locale)
 		for role: String in titles.TITLES:
@@ -197,7 +201,7 @@ func run() -> void:
 			heading.free()
 	var catalog = load("res://ui/catalog_text.gd").new()
 	catalog.replace("en", local.bundled("catalog", "en"), local.bundled("categories", "en"))
-	check(catalog._overrides.size() == catalog.DE.size() and catalog.sheet(3) == "Sheet 03"
+	check(catalog._overrides.size() == catalog.DE.size() and catalog.sheet(3) == "Puzzle 03"
 		and catalog.resolve("best", {"count":2}) == "Best: 2 stars out of 3", "PCK English catalog")
 	var names: Dictionary = local.read_preview(local.bundled("categories", "en"), "picross-categories-preview/v1", "en")
 	check(names.get("voegel") == "Birds", "PCK English category resource")
@@ -223,18 +227,82 @@ func run() -> void:
 	var messages: Dictionary = local.read_preview(local.bundled("account","en"),"picross-account-preview/v1","en")
 	check(local.overrides(messages,account.DE).size() == account.DE.size()
 		and messages.get("login") == "Sign in", "PCK complete English account and sync")
+	var preferences = load("res://model/language_preference.gd")
+	check("sv-SE" in preferences.additional() and selector.LANGUAGES.get("sv-SE", {}).get("name") == "Svenska"
+		and selector.LANGUAGES.get("sv-SE", {}).get("flag") == "flag-se", "PCK selectable Swedish endonym and flag")
+	catalog.replace("sv-SE", local.bundled("catalog", "sv-SE"), local.bundled("categories", "sv-SE"))
+	check(catalog.sheet(3) == "Blad 03" and catalog.resolve("best", {"count":2}) == "Bästa resultat: 2 stjärnor av 3", "PCK reviewed Swedish catalog and plural")
+	words = selector.resolve("sv-SE", local.bundled("language", "sv-SE"))
+	check(words["language.label"] == "Språk", "PCK Swedish language label")
+	help_text.replace("sv-SE", local.bundled("help", "sv-SE"))
+	check(help_text.resolve("basics.tab") == help_text.DE["basics.tab"], "PCK missing Swedish help falls back to German")
+	check("fil-PH" in preferences.additional() and selector.LANGUAGES.get("fil-PH", {}).get("name") == "Filipino"
+		and selector.LANGUAGES.get("fil-PH", {}).get("flag") == "flag-ph", "PCK selectable Filipino endonym and flag")
+	catalog.replace("fil-PH", local.bundled("catalog", "fil-PH"), local.bundled("categories", "fil-PH"),
+		local.bundled("names", "fil-PH"))
+	check(catalog.sheet(3) == "Puzzle 03" and catalog.resolve("best", {"count":2}) == "Pinakamataas na marka: 2 sa 3 bituin", "PCK reviewed Filipino catalog and plural")
+	# The revised Filipino copy must resolve through the exported runtime, including
+	# both plural forms, source-bound earned names and the other updated scopes.
+	check(catalog.resolve("filter.open") == "Hindi pa nalulutas"
+		and catalog.resolve("mode.mono") == "Isang kulay"
+		and catalog.resolve("mode.color") == "Maraming kulay", "PCK Filipino catalog terminology")
+	check(catalog.resolve("filter.matches", {"count":1}) == "Tugma: 1"
+		and catalog.resolve("filter.matches", {"count":2}) == "Mga tugma: 2", "PCK Filipino revised plural forms")
+	check(catalog.category_name({"id":"voegel", "name":"Vögel"}) == "Mga ibon", "PCK Filipino category")
+	check(catalog.earned_name("pz-heiltrank", "Heiltrank") == "Healing potion"
+		and catalog.earned_name("pz-gottesanbeterin", "Gottesanbeterin") == "Sambasamba"
+		and catalog.earned_name("pz-schnecke", "Schnecke") == "Susô"
+		and catalog.earned_name("pz-schnecke", "Andere Schnecke") == "Andere Schnecke",
+		"PCK Filipino edited names and stale binding fallback")
+	play.replace("fil-PH", local.bundled("play", "fil-PH"))
+	check(play.resolve("replay.start") == "Replay"
+		and play.resolve("help.reveal_left", {"count":2}) == "Punan ang isang cell · Natitira: 2"
+		and play.colour(Color.RED, 1) == "Piliin ang pula (key 1) · lilipat sa Punan",
+		"PCK Filipino play and hint substitution")
+	settings.replace("fil-PH", local.bundled("settings", "fil-PH"))
+	check(settings.resolve("mode.borderless") == "Borderless window"
+		and settings.resolve("clues.preview") == "Preview ng mga clue", "PCK Filipino settings")
+	messages = local.read_preview(local.bundled("account","fil-PH"),"picross-account-preview/v1","fil-PH")
+	check(local.overrides(messages, account.DE).get("reconcile") == "Suriin ang protektadong data",
+		"PCK Filipino account terminology")
+	words = selector.resolve("fil-PH", local.bundled("language", "fil-PH"))
+	check(words["language.label"] == "Wika", "PCK Filipino language label")
+	help_text.replace("fil-PH", local.bundled("help", "fil-PH"))
+	check(help_text.resolve("basics.tab") == help_text.DE["basics.tab"], "PCK missing Filipino help falls back to German")
+	check("da-DK" in preferences.additional() and selector.LANGUAGES.get("da-DK", {}).get("name") == "Dansk"
+		and selector.LANGUAGES.get("da-DK", {}).get("flag") == "flag-dk", "PCK selectable Danish endonym and flag")
+	catalog.replace("da-DK", local.bundled("catalog", "da-DK"), local.bundled("categories", "da-DK"))
+	check(catalog.sheet(3) == "Ark 03" and catalog.resolve("best", {"count":1}) == "Bedste resultat: 1 stjerne af 3"
+		and catalog.resolve("best", {"count":2}) == "Bedste resultat: 2 stjerner af 3", "PCK reviewed Danish catalog and plural")
+	words = selector.resolve("da-DK", local.bundled("language", "da-DK"))
+	check(words["language.label"] == "Sprog", "PCK Danish language label")
+	help_text.replace("da-DK", local.bundled("help", "da-DK"))
+	check(help_text.resolve("basics.tab") == "Sådan spiller du", "PCK complete Danish help")
+	for locale: String in ["it-IT", "pt-BR"]:
+		var italian := locale == "it-IT"
+		var choice: Dictionary = selector.LANGUAGES.get(locale, {})
+		check(locale in preferences.additional() and choice.get("name") == ("Italiano" if italian else "Português (Brasil)")
+			and choice.get("flag") == ("flag-it" if italian else "flag-br"), "PCK language choice " + locale)
+		catalog.replace(locale, local.bundled("catalog", locale), local.bundled("categories", locale), local.bundled("names", locale))
+		check(catalog.resolve("filter.matches", {"count":0}) == ("0 risultati" if italian else "0 resultado")
+			and catalog.resolve("filter.matches", {"count":1}) == ("1 risultato" if italian else "1 resultado")
+			and catalog.resolve("filter.matches", {"count":2}) == ("2 risultati" if italian else "2 resultados"), "PCK plurals " + locale)
+		help_text.replace(locale, local.bundled("help", locale))
+		check(help_text.resolve("basics.tab") == ("Come si gioca" if italian else "Como jogar"), "PCK help " + locale)
+		play.replace(locale, local.bundled("play", locale))
+		check(play.colour(Color.RED, 1).contains("Rosso" if italian else "Vermelho"), "PCK colour " + locale)
 	var examples = load("res://ui/help_examples.gd")
 	check(examples.all().size() == 16,"PCK complete passive teaching diagrams")
 	var ids: Array[String] = Registry.catalog_ids()
 	# Fixed shared KB resources, independent of the growing puzzle catalog.
 	var book_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/manifest.json"))
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/book/icons.json"))
-	check(icons.size() == 32 and icons.has_all(["flag-de","flag-gb"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
+	check(icons.size() == 39 and icons.has_all(["flag-de","flag-gb","flag-us","flag-es","flag-se","flag-ph","flag-dk","flag-it","flag-br"]) and icons.has("quit") and icons.has("checkbox-checked") and icons.has("reset")
 		and icons.has("help-check") and icons.has("help-reveal"), "PCK active HZ-B/SBR and campaign help icon inventory")
 	check(book_manifest.has("hz_icon_source") and FileAccess.file_exists("res://art/book/HZ-B-284-NOTICE.txt"), "PCK HZ-B provenance")
 	for name: String in icons:
 		var texture: Texture2D = load("res://art/book/"+name+".svg")
-		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
+		check(texture != null and texture.get_size() == {"flag-de":Vector2(108,66),"flag-gb":Vector2(108,56),"flag-us":Vector2(108,58),"flag-es":Vector2(108,74),"flag-se":Vector2(108,68),"flag-ph":Vector2(108,56),"flag-dk":Vector2(108,82),"flag-it":Vector2(108,74),"flag-br":Vector2(108,78)}.get(name,Vector2(26,26)), "PCK imported KB icon available "+name)
 		var bound: bool = false
 		for entry: Dictionary in book_manifest.files:
 			if entry.file == name+".svg": bound = true

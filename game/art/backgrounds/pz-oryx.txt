@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, nativ generiert im beauftragten ChatGPT-Codex-Dialog
+changes: Unveränderte native PNG-Originaldatei; qualifizierte Originale mit HP-W2 aus der vollständigen Leinwand auf 2304 × 768 abgeleitet.
+source: Eigenständige native Kontextzeichnung auf Grundlage des Oryx-Briefings und des gewählten 23 × 20-Rasters.
+usage_basis: Für Picross im Auftrag des Nutzers generierte Ausgabe gemäß OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).

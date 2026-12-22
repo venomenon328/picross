@@ -14,6 +14,7 @@ FIELDS = {
     'diagnosis': {'source', 'uniqueness', 'max_nodes'},
     'profile_check': {'source', 'profile', 'rationale'},
     'fixed': DERIVE | {'edits', 'crop', 'max_changes'},
+    'palette': DERIVE | {'expected_palette', 'target', 'plan_sha256'},
     'repair': DERIVE | {'config', 'extra_changes_reason'},
     'select': {'source', 'declaration', 'finding_decisions'},
     'findings': {'source', 'finding_decisions'},
@@ -36,11 +37,15 @@ def validate(data):
     op, = data
     require(op in FIELDS, 'Unknown raster operation')
     value = data[op]
-    extra = {'feature_cells'} & value.keys() if isinstance(value, dict) and op in ('fixed', 'repair') else set()
+    extra = {'feature_cells'} & value.keys() if isinstance(value, dict) and op in ('fixed', 'repair', 'palette') else set()
+    if isinstance(value, dict) and op == 'parameters' and 'source' in value:
+        extra.add('source')
     if isinstance(value, dict) and op == 'fixed' and 'protection' in value:
         extra.add('protection')
     if isinstance(value, dict) and op == 'repair' and 'region' in value:
         extra.add('region')
+    if isinstance(value, dict) and op == 'repair':
+        extra |= {'hypothesis', 'reserve'} & value.keys()  # PW-RASTER-B round rules
     change = exact_keys(value, FIELDS[op] | extra)
     if 'source' in change:
         source = exact_keys(change['source'], SOURCE)
@@ -62,7 +67,11 @@ def validate(data):
     if 'profile' in change:
         require(change['profile'] in ('line', 'paired'), 'Invalid raster profile')
         current.text(change['rationale'], 'operation rationale')
-    if op in ('repair', 'fixed'):
+    if op == 'palette':
+        exact_keys(change['target'], {'colors', 'mapping', 'cells', 'matrix'})
+        if change['plan_sha256'] is not None:
+            sha(change['plan_sha256'])
+    if op in ('repair', 'fixed', 'palette'):
         current.identifier(change['output'])
         current.text(change['label'], 'raster label', 512)
         correction_label(change)
@@ -106,6 +115,10 @@ def validate(data):
             require(len(set(map(tuple, points))) == len(points), 'Duplicate repair coordinate')
         if change['extra_changes_reason'] is not None:
             current.text(change['extra_changes_reason'], 'additional changes rationale')
+        if 'hypothesis' in change:
+            current.text(change['hypothesis'], 'repair hypothesis', 1024)
+        if 'reserve' in change:
+            require(change['reserve'] is True, 'Reserve round must be explicit')
     if op == 'diagnosis':
         require(type(change['uniqueness']) is bool, 'Explicit uniqueness request required')
         integer(change['max_nodes'], 0, 100000, 'diagnosis nodes')
@@ -148,14 +161,15 @@ def source_binding(job, row, definition):
 
 
 def check_published(options, job, read_definition, *, preflight=False):
-    """Bind the operation before loading originals. Only fixed may revisit a choice."""
+    """Bind the operation before loading originals. Only fixed corrections may revisit a choice."""
     op, = options
     change = options[op]
     selected = job['selected']['raster']
+    returning = op == 'parameters' and 'source' in change and 'approved' in change
     if selected is None:
-        allowed = job['state'] in ('motif_approved', 'raster_review', 'raster_ready')
+        allowed = not returning and job['state'] in ('motif_approved', 'raster_review', 'raster_ready')
     else:
-        allowed = (op == 'fixed' and change['source']['candidate'] == selected and
+        allowed = ((op in ('fixed', 'palette') or returning) and change['source']['candidate'] == selected and
                    job['state'] in ('background_review', 'content_ready', 'editorially_approved'))
     require(job['operation'] == 'production' and allowed, 'Expected an open raster decision or a selected fixed correction')
     assets = current.findings.subjects(job)
@@ -167,13 +181,22 @@ def check_published(options, job, read_definition, *, preflight=False):
                 (row['proof'] and row['proof']['sha256']) == source['proof_sha256'] and
                 source['motif_sha256'] == motif and source['parameters_sha256'] == digest(job['parameters']['approved']),
                 'Stale raster operation source')
-        if op in ('fixed', 'repair'):
+        if op == 'palette' or returning:
+            require(job['format'] in current.findings.FORMATS and
+                    ('origin' not in row or current.raster_inputs.active(job)),
+                    'Expected a regular structured PW raster, no migration or internal draft')
+        if 'correction_basis' in row:
+            require(op in ('palette', 'diagnosis'), 'Historical raster basis requires a palette correction')
+        if op in ('fixed', 'repair', 'palette'):
             require(change['output'] not in assets, 'Output candidate ID occupied')
             require(len(job['rasters']) < 20, 'Cannot add a correction: limit of 20 active rasters reached')
-        if op == 'fixed' or not preflight:
+        if op in ('fixed', 'palette') or returning or not preflight:
             raw = read_definition(row['definition'])
             definition = io.json_bytes(raw, 2 * current.LIMIT)
             require(source == source_binding(job, row, definition), 'Stale raster operation source')
+            if op == 'palette':
+                require(definition['id'] == job['puzzle_id'] and
+                        digest(change['expected_palette']) == digest(definition['palette']), 'Stale palette or puzzle ID')
             return raw, definition
     elif 'approved' in change:
         require(change['motif_sha256'] == motif and change['previous'] == digest(job['parameters']['approved']),
@@ -245,6 +268,14 @@ def revise_parameters(job, change, root):
             before = io.json_bytes(bound_bytes(root, crop['before']), 2 * current.LIMIT)
             allowed = [digest(p) for p in new if compatible_crop(p, crop, before, declaration.get('crop_protection', {}))]
             if not allowed:
+                data = row.get('origin')
+                if current.raster_inputs.active(job) and data and data['option'] < len(new):
+                    prior = row.get('correction_basis') or old[data['option']]
+                    comparable = deepcopy(new[data['option']])
+                    comparable['mode'] = prior['mode']
+                    comparable['constraints']['foreground_colors'] = prior['constraints']['foreground_colors']
+                    if comparable != new[data['option']] and compatible_crop(prior, crop, before, declaration.get('crop_protection', {})):
+                        continue
                 retired.append(row['id'])
             elif crop['parameters_sha256'] not in allowed:
                 crop['parameters_sha256'] = allowed[0]
@@ -257,6 +288,13 @@ def revise_parameters(job, change, root):
             job['instructions'].pop(candidate, None)
     job['parameters']['approved'] = deepcopy(new)
     replace_decision(job, 'motif', declaration)
+    # PW-RASTER-B: re-seal activated origins to the new context; stale screenings need a new look.
+    used = job['budgets']['used']
+    used['raster_candidates'] = max(used['raster_candidates'], len(job['rasters']))
+    for candidate in current.raster_inputs.rebind(job, lambda ref: io.json_bytes(bound_bytes(root, ref), 2 * current.LIMIT), previous=old):
+        retired.append(candidate)
+        job['findings'] = [r for r in job['findings'] if r['target'] != candidate]
+        job['instructions'].pop(candidate, None)
     job['state'] = 'raster_review' if job['rasters'] else 'motif_approved'
     return retired
 
@@ -288,6 +326,22 @@ def bind_fixed_protection(draft, change, root):
             'Combined fixed would change earlier crop approvals')
 
 
+def palette_basis(root, job):
+    """Check current main independently of an older production branch."""
+    from .production_workspace.sources import GitSource
+    from .puzzle_production import puzzle_record
+
+    source = GitSource(root)
+    main = source.resolve('refs/remotes/origin/main')
+    key = job['puzzle_id']
+    limit = current.content.RUNTIME_LIMIT
+    registry = io.json_bytes(source.read(main, current.content.RUNTIME, limit), limit)
+    require(source.blob(main, puzzle_record.path(key), missing=True) is None and
+            all(entry['id'] != key for entry in registry['entries']), 'Registered puzzle: use PE')
+    require(io.read(root, current.path(key), current.LIMIT) == current.encoded(job), 'Stale PW predecessor')
+    return main
+
+
 def execute(options, job, root, scratch):
     validate(options)
     op, = options
@@ -297,7 +351,15 @@ def execute(options, job, root, scratch):
     files = []
     result = {}
     if op == 'parameters':
+        if 'source' in change:
+            from .production_remote_derivation import reopen_raster
+            palette_basis(root, job)
+            require(change['approved'] != job['parameters']['approved'], 'Expected a new corridor decision')
+            reopen_raster(draft)
         result['retired_crops'] = revise_parameters(draft, change, root)
+        require('source' not in change or (any(r['id'] == change['source']['candidate'] for r in draft['rasters'])
+                 if current.raster_inputs.active(job) else not result['retired_crops']),
+                'Cannot retire the selected correction source')
     elif op == 'budget':
         require(change['previous'] == digest(job['budgets']['limits']), 'Stale budget decision')
         draft['budgets']['limits'] = deepcopy(change['limits'])
@@ -312,6 +374,9 @@ def execute(options, job, root, scratch):
                 if job['format'] in current.findings.FORMATS:
                     key = current.qualification.raster_key(job, row)
                     require(key in job.get('qualification', {}).get('facts', {}), 'Assess the published raster before selection')
+                if current.raster_inputs.active(job):
+                    state = current.raster_inputs.screening_state(job, row)
+                    require(state == 'Geeignet', 'Selection requires a current suitable screening, not: ' + state)
                 draft['selected']['raster'] = candidate
                 replace_decision(draft, 'raster', change['declaration'])
                 draft['state'] = 'background_review'

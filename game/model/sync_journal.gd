@@ -51,8 +51,8 @@ static func normalize_integers(value: Variant) -> Variant:
 		return int(value)
 	return value
 
-func _payload(state: Dictionary) -> String:
-	if not timed: return JSON.stringify(state, "", true, true)
+func _payload(state: Dictionary, as_timed: bool = timed) -> String:
+	if not as_timed: return JSON.stringify(state, "", true, true)
 	return JSON.stringify(normalize_integers(state.duplicate(true)), "", true, true)
 
 func read_image() -> Dictionary:
@@ -84,13 +84,22 @@ func read_image() -> Dictionary:
 	return state
 
 func publish(state: Dictionary) -> bool:
+	return _publish_image(state, _format(), timed)
+
+# Keep the writer lock and the v5 digest as the exchange precondition.
+func _publish_migration(state: Dictionary, expected: String) -> bool:
+	if timed or space != Protocol.PRECAMPAIGN or expected == "" or digest != expected: return false
+	if FileAccess.file_exists(path + ".tmp"): return false
+	return _publish_image(state, TIMED_FORMAT, true)
+
+func _publish_image(state: Dictionary, format: String, as_timed: bool) -> bool:
 	if not locked or not Recent.safe_file(path) or not Recent.safe_file(path + ".tmp"):
 		return false
 	var exists := FileAccess.file_exists(path)
 	if exists != (digest != "") or (exists and FileAccess.get_sha256(path) != digest):
 		return false
-	var payload := _payload(state)
-	var raw := JSON.stringify({"format":_format(), "payload":payload, "sha256":payload.sha256_text()}) + "\n"
+	var payload := _payload(state, as_timed)
+	var raw := JSON.stringify({"format":format, "payload":payload, "sha256":payload.sha256_text()}) + "\n"
 	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:

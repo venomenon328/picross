@@ -129,7 +129,7 @@ def collect(req, ctx, record, release, result):
     return files
 
 
-def sweep_sheet(motif, members, read):
+def sweep_sheet(motif, members, read, *, title='Motivvorlage'):
     """#1105: the motif and each bound sweep raster in one PNG for a visual choice."""
     from io import BytesIO
     from .puzzle_production import images, raster_sweep
@@ -143,7 +143,7 @@ def sweep_sheet(motif, members, read):
         definition = io.json_bytes(raw, 2 * current.LIMIT)
         entries.append((definition, raster_sweep.caption(member['candidate'], definition, member['label'])))
     stream = BytesIO()
-    raster_sweep.render_sheet(normal, entries).save(stream, format='PNG')
+    raster_sweep.render_sheet(normal, entries, title=title).save(stream, format='PNG')
     return stream.getvalue()
 
 
@@ -198,8 +198,10 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
                     original.write_bytes(data)
                     current.prepare_background(original, prepared, profile_id=spec['profile'])
                     data = prepared.read_bytes()
-            elif spec['derive'] == 'sweep-sheet':
-                data = sweep_sheet(data, spec['members'], read)
+            elif spec['derive'] in ('sweep-sheet', 'screening-sheet'):
+                # The screening sheet starts with the original reveal instead of the motif template.
+                data = sweep_sheet(data, spec['members'], read, title='Motivvorlage' if spec['derive'] == 'sweep-sheet'
+                                   else 'Abschlussbild (Original)')
             elif spec['derive'] == 'motif-raster':
                 data = motif_raster(data, spec['corridor'])
             elif spec['derive'] == 'cells-clues':

@@ -1,0 +1,368 @@
+{
+  "added": {
+    "added_at": "2026-12-20T22:05:39Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T22:05:39Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 997687,
+      "file": "game/art/backgrounds/pz-david-lynch.png",
+      "sha256": "a9ef754d6c216769425a6e0a953d71b8741f8a02944633a998286e4348c765cb"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 5856,
+    "file": "game/data/content/pz-david-lynch.json",
+    "sha256": "ed06ac290ee8c9425dd7abf6e5328c2037819d5c666de0e9b418262df8d3145c"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "7441fa053464f0599cdcc42ba952c7e6383d5ef72f9b2248adf8153485a2326f",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1950,
+          5893
+        ],
+        "spans": 381,
+        "strong_waves": 0,
+        "wave_count": 18
+      },
+      "reason": null,
+      "result_hash": "73c6719ae8d8e8549ef6a362fc0c772e54561d2e27f7a3d7d8c44d27d4825de6",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 800,
+        "clue_length_histogram": {
+          "1": 9,
+          "10": 7,
+          "11": 4,
+          "12": 4,
+          "13": 2,
+          "14": 2,
+          "16": 2,
+          "18": 1,
+          "19": 1,
+          "2": 31,
+          "20": 1,
+          "23": 1,
+          "27": 1,
+          "3": 31,
+          "4": 23,
+          "5": 15,
+          "6": 11,
+          "7": 4,
+          "8": 6,
+          "9": 8
+        },
+        "colors": 1,
+        "geometric_slack": 593,
+        "height": 32,
+        "mandatory_gaps": 107,
+        "short_blocks": 40,
+        "total_clue_length": 900,
+        "total_clues": 164,
+        "width": 25
+      },
+      "trace_hash": "96ee0a052a3241c9d0820bff72b70cc44516d3b12a9a040dff922f0ccbe3267a"
+    },
+    "logic_binding": {
+      "matrix_hash": "00336b1c9be60d9324256ac456d77f832c78615bf8301baa99aa1a5b72381a1f"
+    },
+    "rating": {
+      "analysis_result_hash": "73c6719ae8d8e8549ef6a362fc0c772e54561d2e27f7a3d7d8c44d27d4825de6",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "1df5aaaa1f8134cf76fbde673308ff81d259ebcdef083521de0b548069c42ef0",
+      "result": {
+        "boundary_margin": [
+          804695761,
+          3520808208
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            341,
+            810
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            1047,
+            9220
+          ],
+          "geometry_workload": [
+            7,
+            48
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            2925,
+            11786
+          ],
+          "search_peak": [
+            2925,
+            11786
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            2032481,
+            2987280
+          ]
+        },
+        "display_score": "1.178554",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1950,
+            5893
+          ],
+          "spans": 381,
+          "strong_waves": 0,
+          "wave_count": 18
+        },
+        "near_boundary": false,
+        "score": [
+          20747317793,
+          17604041040
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.178554",
+            "level": 2,
+            "score": [
+              20747317793,
+              17604041040
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.128554",
+            "level": 2,
+            "score": [
+              19867115741,
+              17604041040
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.228554",
+            "level": 2,
+            "score": [
+              4325503969,
+              3520808208
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.128919",
+            "level": 2,
+            "score": [
+              19873538393,
+              17604041040
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.228189",
+            "level": 2,
+            "score": [
+              21621097193,
+              17604041040
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.042479",
+            "level": 2,
+            "score": [
+              5734948652,
+              5501262825
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.314630",
+            "level": 2,
+            "score": [
+              19285666583,
+              14670034200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 800,
+          "clue_length_histogram": {
+            "1": 9,
+            "10": 7,
+            "11": 4,
+            "12": 4,
+            "13": 2,
+            "14": 2,
+            "16": 2,
+            "18": 1,
+            "19": 1,
+            "2": 31,
+            "20": 1,
+            "23": 1,
+            "27": 1,
+            "3": 31,
+            "4": 23,
+            "5": 15,
+            "6": 11,
+            "7": 4,
+            "8": 6,
+            "9": 8
+          },
+          "colors": 1,
+          "geometric_slack": 593,
+          "height": 32,
+          "mandatory_gaps": 107,
+          "short_blocks": 40,
+          "total_clue_length": 900,
+          "total_clues": 164,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 5856,
+        "definition_id": "pz-david-lynch",
+        "engine_logic_hash": "7441fa053464f0599cdcc42ba952c7e6383d5ef72f9b2248adf8153485a2326f",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "ed06ac290ee8c9425dd7abf6e5328c2037819d5c666de0e9b418262df8d3145c"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-david-lynch",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-david-lynch",
+        "image": {
+          "bytes": 2466169,
+          "file": "game/art/content/pz-david-lynch.png",
+          "sha256": "18d667a9b7173a2c68b5a7211a2ad84ff62940694919e7bf3985c14485715c64"
+        },
+        "name": "David Lynch",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-david-lynch",
+      "kind": "fact",
+      "revision": "fb42080bea1cd23c56285805bef13a64612076437302ba57d5f8bd084a963eb8",
+      "sources": [
+        {
+          "claim": "Geboren 1946 in Missoula, Montana; Filmemacher, Musiker und Künstler; Eraserhead als erster Langfilm, später Blue Velvet und Mulholland Drive.",
+          "locator": "https://www.oscars.org/governors-awards/2019/david-lynch",
+          "title": "David Lynch | Academy of Motion Picture Arts and Sciences"
+        },
+        {
+          "claim": "Lynchs Wunsch, seine Malerei zu animieren, führte ihn zum Film. Am American Film Institute arbeitete er mit wenigen Freunden etwa fünf Jahre in ehemaligen Stallräumen an Eraserhead.",
+          "locator": "https://www.bfi.org.uk/interviews/david-lynch-art-life",
+          "title": "5 things we learned about David Lynch from The Art Life | British Film Institute, 13.07.2017"
+        },
+        {
+          "claim": "David Lynch erhielt 2019 einen Ehrenoscar.",
+          "locator": "https://www.oscars.org/governors/honorary",
+          "title": "The Honorary Award | Academy of Motion Picture Arts and Sciences"
+        }
+      ],
+      "version": "b16540bb1655c91d9e3217cd6e6bb8bab296dc9692123de888e9af2be6db4b7f"
+    },
+    "player": {
+      "id": "pz-david-lynch",
+      "revision": "fb42080bea1cd23c56285805bef13a64612076437302ba57d5f8bd084a963eb8",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-david-lynch.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "David Lynch, 1946 im US-Bundesstaat Montana geboren, war Filmemacher, Maler und Musiker. Sein Weg zum Kino begann mit dem Wunsch, seine Gemälde in Bewegung zu versetzen. Für seinen ersten Spielfilm Eraserhead arbeitete er mit wenigen Freunden rund fünf Jahre lang in ehemaligen Stallgebäuden des American Film Institute. Es folgten Filme wie Blue Velvet und Mulholland Drive. 2019 erhielt Lynch einen Ehrenoscar.",
+        "variables": []
+      },
+      "version": "b16540bb1655c91d9e3217cd6e6bb8bab296dc9692123de888e9af2be6db4b7f"
+    }
+  },
+  "mode": "mono",
+  "name": "David Lynch",
+  "reveal": {
+    "asset": {
+      "bytes": 2466169,
+      "file": "game/art/content/pz-david-lynch.png",
+      "sha256": "18d667a9b7173a2c68b5a7211a2ad84ff62940694919e7bf3985c14485715c64"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20106,
+            "file": "game/art/catalog/pz-david-lynch-ui100.png",
+            "sha256": "4267ad510f886db335087dbbfec0b9ca240dbb1c86c2f67082093bd13b84c3ba"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 94
+        },
+        {
+          "asset": {
+            "bytes": 29462,
+            "file": "game/art/catalog/pz-david-lynch-ui125.png",
+            "sha256": "ebc4a058dec1174ecaaa64e6b9c8ebd6a24f5659b366612033ded5052cbd5c96"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 117
+        }
+      ],
+      "source_height": 1374,
+      "source_width": 1145
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-david-lynch",
+  "visible": true
+}

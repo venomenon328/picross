@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1343",
+  "package": "I18N-ES-18C",
+  "modules": [],
+  "purpose": "Core and Windows build plus one-off Spanish name coverage, review bindings, projection and web checks.",
+  "omitted": "No extra modules or permanent tests for wording only. No UI layout, input, server or save logic changes. Visual fit is not tested.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Unveränderte generierte PNG-Originaldatei mit Alphakanal.
+source: Native ChatGPT-Bildgenerierung für diesen Auftrag; keine fremden Bildvorlagen verwendet.
+usage_basis: Eigenes generiertes Output aus dem Motivbriefing; Nutzungsgrundlage nach OpenAI Terms of Use, Ownership of content (https://openai.com/policies/eu-terms-of-use/).

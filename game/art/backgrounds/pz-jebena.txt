@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unveränderte Original-PNG; zusätzliche proportionale deterministische HG31-Ableitung.
+source: Native KI-Bildgenerierung aus dem beauftragten Kaffee-Kontext; eigene generierte Illustrationsgrundlage, ohne übernommene Fremdassets.
+usage_basis: Eigene für den beauftragten Picross-Kontext erzeugte KI-Zeichnung, zur Nutzung im Projekt.

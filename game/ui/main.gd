@@ -18,6 +18,35 @@ var recent: RecentPuzzle
 var pending_edits: Dictionary = {}
 var web_lifecycle_callback: JavaScriptObject
 var web_leaving: bool = false
+const AttemptTimeEvents = preload("res://ui/attempt_time_events.gd")
+const TimeBlock = AttemptTimeEvents.Block
+const TimeAction = AttemptTimeEvents.AttemptTime.Action
+var time_events := AttemptTimeEvents.new()
+# Page facts for the attempt clock that no visible control records.
+var window_minimized := false
+var _observed_minimized := false
+var web_hidden := false
+var time_closing := false
+# Book save coordination for an isolated v6 profile (P1 "Book save
+# coordination"). One live writer per active profile, none for v5.
+const TimeSaving = preload("res://model/time_saving.gd")
+const TimeStatus = TimeSaving.Status
+var time_clock: AttemptTimeEvents.AttemptTime.Clock = AttemptTimeEvents.AttemptTime.Clock.new()
+var time_writer: TimeSaving
+# Writers of a replaced profile that still own an outstanding publication.
+var time_retiring: Array[TimeSaving] = []
+# TRANSITION while a navigation flushes, before the page shows its target.
+var time_handover := false
+# A navigation refused while its own publication waits for its confirmation
+# (on the web the IDBFS callback) keeps that TRANSITION until the next sheet
+# input or a failure, so the repeated navigation finds no change.
+var time_hold := false
+# Writer state of the last navigation boundary, -1 when none was reached, and
+# whether that boundary published the time itself.
+var time_boundary := -1
+var time_boundary_wrote := false
+# Sheet history mark taken when the hold began; any edit since releases it.
+var time_hold_mark: Array = []
 const BookButton = preload("res://ui/book_button.gd")
 const BookChoice = preload("res://ui/book_choice.gd")
 const BookControls = preload("res://ui/book_controls.gd")
@@ -115,6 +144,8 @@ var work: Control
 var ending: Control
 var completion_reset: BookButton
 var completion_switch: Button
+const ReplayBar = preload("res://ui/replay_bar.gd")
+var replay_bar: ReplayBar
 var title: Label
 var album_button: Button
 var undo_button: Button
@@ -166,6 +197,10 @@ func puzzle_definitions() -> Array[Dictionary]:
 func validate_definition(data: Dictionary) -> String:
 	return Definition.validate(data)
 
+# PE and PW keep the original British source and its review bindings under en.
+func _select_language(id: String) -> void:
+	_apply_language("en" if id == "en-GB" else id)
+
 func _apply_language(locale: String) -> void:
 	_motif_texts = LocalText.motif_texts(locale, info_sources)
 	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources),
@@ -180,7 +215,7 @@ func _apply_language(locale: String) -> void:
 			catalog_text.resolve("save.retry"), settings_text.resolve("clues.failed"),
 			settings_text.resolve("clues.browser"), language_text["language.error"],
 			play_text.resolve("save.failed"), play_text.resolve("save.browser"),
-			play_text.resolve("recent.browser"), play_text.resolve("save.exit"), locale,
+			play_text.resolve("recent.browser"), play_text.resolve("save.exit"), language.active,
 			settings_text.resolve("motion.failed"), settings_text.resolve("motion.browser"))
 	if help_panel != null: help_panel.refresh_text()
 	if album != null: album.refresh_text()
@@ -202,8 +237,8 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window").picrossLifecycle = web_lifecycle_callback
 	if language == null: language = LanguagePreference.new()
 	book_motion = BookMotion.new()
-	_apply_language(language.active)
-	language.language_changed.connect(_apply_language)
+	_select_language(language.active)
+	language.language_changed.connect(_select_language)
 	clue_font_preference.load_selection()
 	ClueTypography.active_face = clue_font_preference.selection
 	ClueTypography.active_contour = clue_font_preference.contour
@@ -229,6 +264,9 @@ func _ready() -> void:
 		# Focus, modal windows and release barriers can change without a
 		# board edit or pointer motion, even while the book suspends input.
 		get_tree().process_frame.connect(_update_zoom)
+	# Events below update the clock at once. The frame hook catches a clock the
+	# model replaced and states that change without an event (minimizing).
+	get_tree().process_frame.connect(sync_attempt_time)
 	if DisplaySettings.supported(self):
 		display_controller = DisplaySettings.Controller.new()
 		add_child(display_controller)
@@ -283,9 +321,13 @@ func _load_profile_slots() -> void:
 		var result: Dictionary = account_profile.load_slot(data) if account_profile else store.load_slot(data)
 		if result.get("revision_reset",false): revision_reset_ids.append(str(data.id))
 		if account_profile != null and not account_profile._space.is_empty():
-			var bound := account_profile.new_session(data,result)
+			var bound := account_profile.new_session(data,result,time_clock)
 			if bound == null: result.status = "error"
-			else: item = bound
+			else:
+				item = bound
+				# A fresh v6 sheet gets its clock once. Loaded clocks come with the slot.
+				if account_profile._timed and result.status == "fresh" and bound.timing == null:
+					bound.bind_time(account_profile.time_profile(), AttemptTimeEvents.AttemptTime.Origin.FRESH, time_clock)
 		elif result.status in ["loaded", "recovered", "backup_invalid"]:
 			SaveStore.apply(result.data, item)
 		session_indices[str(data.id)] = sessions.size()
@@ -299,7 +341,10 @@ func _load_profile_slots() -> void:
 
 func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> void:
 	var prior_id := str(session.definition.id) if session != null and not profile_changed else ""
+	# Old sessions keep their PROFILE pause; the new ones get only page reasons.
+	time_events.leave(TimeBlock.PROFILE)
 	_cancel_interaction()
+	_time_retire_writer()
 	save_timer.stop()
 	reset_dialog.hide()
 	repair_dialog.hide()
@@ -315,9 +360,18 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	if session != null: _bind_session(int(session_indices.get(prior_id,0)))
 	else: board.session = null
 	if not information.visible: present_album()
+	sync_attempt_time()
 
 func _write_profile_slot(item: Session, view: Dictionary) -> String:
 	if not account_profile: return store.write_slot(item,view)
+	var writer := _time_bind(item) if item == session else null
+	if writer != null:
+		# The same writer serves edits, views, undo and completion. A rejected
+		# write is retried only on such an explicit request, never per frame.
+		var result := writer.retry() if writer.status() == TimeStatus.FAILED else writer.save()
+		if result in [TimeStatus.CONFIRMED, TimeStatus.IDLE, TimeStatus.PENDING]: return ""
+		if result == TimeStatus.FAILED and account_profile.local_failed(): return ""
+		return _profile_error()
 	if account_profile.save(item,view) > 0: return ""
 	return _profile_error()
 
@@ -491,6 +545,9 @@ func _build() -> void:
 	completion_switch = preload("res://ui/completion_switch.gd").new()
 	ending.add_child(completion_switch)
 	completion_switch.toggled.connect(_select_completion)
+	replay_bar = ReplayBar.new()
+	ending.add_child(replay_bar)
+	replay_bar.setup(self)
 
 	minimum_message = label(_minimum_text(), 20)
 	minimum_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -513,7 +570,7 @@ func _check_minimum() -> void:
 	surface.work_visible = work.visible and not small
 	surface.queue_redraw()
 	if small:
-		_cancel_interaction()
+		_cancel_interaction(true)
 
 func set_clue_completion(enabled: bool) -> void:
 	mark_completed_clues = enabled
@@ -522,7 +579,7 @@ func set_clue_completion(enabled: bool) -> void:
 	board.queue_redraw()
 
 func set_ui_scale(value: float) -> void:
-	_cancel_interaction()
+	_cancel_interaction(true)
 	ui_scale = value
 	theme.default_font_size = roundi(14 * value)
 	BookControls.styles(theme,"Button","dialog-button",value)
@@ -562,6 +619,7 @@ func set_tool(tool: String) -> void:
 
 func select_color(id: int) -> void:
 	if actions.has("color-%d" % id):
+		_time_action(TimeAction.COLOR)
 		board.active_color = id
 		set_tool("fill")
 
@@ -617,7 +675,7 @@ func _update_palette() -> void:
 	_layout_book()
 
 func _colour_text(item: BookButton, number: int) -> void:
-	_navigation_text(item, play_text.resolve("colour", {"number":number,"key":number}))
+	_navigation_text(item, play_text.colour(item.swatch, number))
 
 func _refresh_play_text() -> void:
 	_refresh_completion_title()
@@ -656,6 +714,7 @@ func _activate_session(index: int) -> bool:
 	return true
 
 func _bind_session(index: int) -> void:
+	replay_bar.discard()
 	# Presentation can restore a previously validated binding without a second
 	# flush. The caller owns the fallible transition before entering this method.
 	reveal_view.clear()
@@ -680,6 +739,7 @@ func show_album() -> void:
 	present_album()
 
 func present_album() -> void:
+	replay_bar.discard()
 	# Redisplay is deliberately separate from the fallible navigation boundary.
 	board.clear_clue_hover()
 	information.hide()
@@ -749,6 +809,8 @@ func _refresh_completion_title() -> void:
 
 func _layout_completion() -> void:
 	if reveal_view == null or session == null: return
+	if replay_bar.snapshot != null and not replay_bar.snapshot.matches_context(session, account_profile):
+		replay_bar.discard()
 	_refresh_completion_title()
 	var paper: Rect2 = surface.material_rect()
 	var u := ui_scale
@@ -776,6 +838,12 @@ func _layout_completion() -> void:
 	_place(completion_reset, Rect2(Vector2(paper.get_center().x-22*u,bottom-44*u),Vector2.ONE*44*u))
 	_place(completion_title, Rect2(Vector2(left,bottom-56*u-caption_height),Vector2(width,caption_height)))
 	var switch_top := _layout_completion_ratings(paper.get_center().x) - 56*u
+	# A wrapped name can otherwise leave less than two pixels per cell.
+	# Keep the entire lower caption area for the grid and transport while playing.
+	if replay_bar.playing:
+		completion_ratings.hide()
+		switch_top = bottom - 100*u
+	if not reveal_view.active: completion_title.visible = not replay_bar.playing
 	_place(completion_switch, Rect2(Vector2(paper.get_center().x-112*u,switch_top),Vector2(224,44)*u))
 	completion_switch.ui_scale = u
 	var bounds := Rect2(Vector2(left,top),Vector2(width,maxf(1,switch_top-16*u-top)))
@@ -784,6 +852,7 @@ func _layout_completion() -> void:
 		for y: int in range(session.player.height):
 			matrix.append(session.player.cells.slice(y*session.player.width,(y+1)*session.player.width))
 	reveal_view.configure(session.reveal(),matrix,session.definition.palette,bounds,str(session.definition.id),int(session.definition.revision))
+	replay_bar.arrange(paper.get_center().x, switch_top, width, u)
 	_update_completion_switch()
 
 func _layout_completion_ratings(center_x: float) -> float:
@@ -815,11 +884,12 @@ func _layout_completion_ratings(center_x: float) -> float:
 	return top
 
 func _select_completion(grid: bool) -> void:
+	if replay_bar.playing: return
 	reveal_view.select_grid(grid)
 	_update_completion_switch()
 
 func _update_completion_switch() -> void:
-	completion_switch.visible = not reveal_view.active and session != null and session.completed
+	completion_switch.visible = not replay_bar.playing and not reveal_view.active and session != null and session.completed
 	completion_switch.disabled = reveal_view.active
 	completion_switch.set_pressed_no_signal(reveal_view.grid_selected)
 	completion_switch.refresh_text(play_text)
@@ -832,8 +902,8 @@ func _completion_progress(work_alpha: float, caption_alpha: float) -> void:
 	if work_alpha <= 0: work.hide()
 	surface.work_alpha = work_alpha
 	surface.queue_redraw()
-	completion_title.visible = caption_alpha > 0
-	completion_reset.visible = caption_alpha > 0
+	completion_title.visible = caption_alpha > 0 and not replay_bar.playing
+	completion_reset.visible = caption_alpha > 0 and not replay_bar.playing
 	completion_title.modulate.a = caption_alpha
 	completion_ratings.modulate.a = caption_alpha
 	completion_reset.modulate.a = caption_alpha
@@ -852,9 +922,12 @@ func _completion_finished() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: application_focused = false
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN: application_focused = true
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN]: sync_attempt_time()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and board != null:
 		board.invalidate_reveal_context()
-		_cancel_interaction()
+		_cancel_interaction(true)
+		# The clock already stopped; publish the paused state at once.
+		_time_service()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and board != null:
 		leave_app()
 
@@ -936,7 +1009,7 @@ func _save_current() -> bool:
 	if save_error.is_empty():
 		slot_status[sessions.find(session)] = "loaded"
 		var id: String = str(session.definition.id)
-		if pending_edits.has(id):
+		if pending_edits.has(id) and _time_marker_ready():
 			pending_edits.erase(id)
 			recent.edited(session)
 	else:
@@ -946,11 +1019,35 @@ func _save_current() -> bool:
 	_update_status()
 	return save_error.is_empty()
 
-func _flush_current() -> bool:
+## Secure the active sheet before a navigation. With leaving, a bound v6
+## clock first stops (TRANSITION) and must reach CONFIRMED or an untouched
+## IDLE; a refusal lets it count again once the sheet is usable. Only a
+## navigation (hold) keeps the stop past its own PENDING publication; a page
+## lifecycle flush never does, since no input follows the tab's return.
+func _flush_current(leaving: bool = true, hold: bool = true) -> bool:
 	if help_pending(): return false
+	var handover := leaving and _time_eligible(session)
+	var held := time_hold
+	time_boundary = -1
+	time_boundary_wrote = false
+	if handover:
+		time_hold = false
+		time_handover = true
+		_apply_time_events()
+	var ok := true
 	if (save_timer != null and not save_timer.is_stopped()) or (board != null and session != null and ((_puzzle_view_active() and board.capture_view() != session.view_state) or not slot_errors[sessions.find(session)].is_empty())):
-		return _save_current()
-	return true
+		ok = _save_current()
+	if ok and handover: ok = _time_settled()
+	if handover:
+		if ok: _end_time_handover.call_deferred()
+		# Releasing the stop here would let the clock run on, so every repeated
+		# attempt would publish again and wait again. Nothing is queued: the
+		# player repeats the navigation, which then finds no change.
+		elif hold and time_boundary == TimeStatus.PENDING and (time_boundary_wrote or held):
+			time_hold = true
+			time_hold_mark = [session.player.history.size(), session.player.cursor]
+		else: _end_time_handover()
+	return ok
 
 func _update_status() -> void:
 	if status_label == null or session == null:
@@ -1005,6 +1102,8 @@ func _reset_selected() -> void:
 	var index: int = int(session_indices[id])
 	var target: Session = sessions[index]
 	if target != session and not _flush_current(): return
+	# A v6 switch needs the current attempt confirmed first (P1).
+	if target == session and _time_eligible(session) and not _flush_current(): return
 	if target == session and save_timer != null: save_timer.stop()
 	var error := ""
 	if account_profile != null and account_profile._space == AccountProfile.Protocol.PRECAMPAIGN and slot_status[index] == "error":
@@ -1013,6 +1112,8 @@ func _reset_selected() -> void:
 		if fresh == null: error = _profile_error()
 		else: sessions[index] = fresh
 	elif account_profile:
+		# Another card's attempt change needs the one writer on that sheet.
+		if _time_eligible(target): _time_bind(target)
 		var version := account_profile.new_attempt(target) if not account_profile._space.is_empty() else account_profile.reset(id)
 		if version <= 0: error = _profile_error()
 	else: error = store.reset_slot(store.key_for_definition(id))
@@ -1117,8 +1218,12 @@ func leave_app() -> void:
 					if not notice.visible: notice.queue_free())
 				add_child(notice)
 				notice.popup_centered()
+				set_time_closing(false)
 				return
-		if not language.pending.is_empty(): return
+		if not language.pending.is_empty():
+			set_time_closing(false)
+			return
+	set_time_closing(true)
 	_cancel_interaction()
 	if _flush_current():
 		if recent != null: recent.retry()
@@ -1151,14 +1256,21 @@ func leave_app() -> void:
 			if status != "ready":
 				get_tree().paused = false
 				web_leaving = false
+				set_time_closing(false)
 				return
 		get_tree().quit()
+	else:
+		set_time_closing(false)
 
 func _web_lifecycle(_arguments: Array) -> void:
+	# The shell reports hiding but not the return; the frame hook clears it.
+	web_hidden = _document_hidden()
+	sync_attempt_time()
 	if web_leaving: return
 	board.invalidate_reveal_context()
-	_cancel_interaction()
-	_flush_current()
+	_cancel_interaction(true)
+	# Not a navigation: the stop ends at once, HIDDEN alone pauses the clock.
+	_flush_current(true, false)
 	if recent != null: recent.retry()
 	language.retry()
 	_retry_motion()
@@ -1266,6 +1378,7 @@ func _build_work() -> void:
 	board.committed.connect(_on_commit)
 	board.pick_allowed = work_input_available
 	board.color_picked.connect(select_color)
+	board.time_action.connect(_time_action)
 	board.view_changed.connect(_schedule_view_save)
 	board.viewport_layout_requested.connect(_layout_book)
 	board.pointed.connect(func(cell: Vector2i) -> void: coordinate.text = play_text.coordinates(cell))
@@ -1329,8 +1442,12 @@ func _request_help(kind: String) -> void:
 	if help_pending() or session == null or session.gesture.active or not has_campaign_help(): return
 	if kind == "reveal" and (not work_input_available() or not board.layout_valid or board.input_route_owned()): return
 	if not account_profile._current_session(session) or session.remaining_help(kind) == 0: return
-	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(): return
+	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(false): return
 	if not account_profile.flush_confirmed(): return
+	# The help ticket covers elapsed time. It never overtakes queued writer work.
+	if time_writer != null and _time_eligible(session) and not time_writer.allows_action(session):
+		time_writer.poll()
+		return
 	var index := -1
 	var errors: Array[int] = []
 	if kind == "reveal":
@@ -1593,7 +1710,20 @@ func _text_button(caption: String, action: Callable) -> BookButton:
 	item.pressed.connect(action)
 	return item
 
-func _cancel_interaction() -> void:
+func replay_available() -> bool:
+	if session == null or not session.completed or board.session != session or not ending.is_visible_in_tree():
+		return false
+	if account_profile == null or not account_profile.flush_confirmed(): return false
+	var modal := get_viewport().get_last_exclusive_window()
+	return not (reveal_view.active or work.visible or help_pending() or session.gesture.active
+		or board.input_route_owned() or _time_transition() or time_closing
+		or reset_dialog.visible or repair_dialog.visible or (is_instance_valid(revision_notice) and revision_notice.visible)
+		or (modal != null and modal != get_window()))
+
+func _cancel_interaction(keep_replay: bool = false) -> void:
+	if replay_bar != null:
+		if keep_replay: replay_bar.pause()
+		else: replay_bar.discard()
 	BookButton.dismiss_all(get_tree())
 	BookChoice.dismiss_all(get_tree())
 	if board == null: return
@@ -1906,3 +2036,167 @@ func _layout_book(prepare_board: bool = false) -> void:
 	_update_status()
 	_update_actions()
 	laying_out = false
+
+func _document_hidden() -> bool:
+	# The bridge returns a JavaScript boolean as int or bool depending on the
+	# engine path; a string compares the same way on every path.
+	return OS.has_feature("web") and str(JavaScriptBridge.eval("document.hidden ? 'hidden' : 'visible'", true)) == "hidden"
+
+## A quit attempt pauses the clock; a refused or failed quit releases it again.
+func set_time_closing(value: bool) -> void:
+	time_closing = value
+	sync_attempt_time()
+
+## Fully usable worksheet (Z2). The book adds its transition state.
+func _time_playable() -> bool:
+	return session != null and not session.completed and board.session == session \
+		and work.is_visible_in_tree() and board.is_visible_in_tree()
+
+func _time_transition() -> bool:
+	return time_handover
+
+func _time_reasons() -> Dictionary:
+	var info := information.visible
+	return {TimeBlock.CATALOG: album.visible,
+		TimeBlock.PLAYER_HELP: info and information_section == "help",
+		TimeBlock.SETTINGS: info and information_section != "help",
+		TimeBlock.TRANSITION: _time_transition(),
+		TimeBlock.FOCUS: not application_focused,
+		TimeBlock.MINIMIZED: window_minimized,
+		TimeBlock.HIDDEN: web_hidden,
+		TimeBlock.CLOSED: time_closing}
+
+## Map the current page onto the active session's bound clock (P1 "Attempt
+## time events"). A no-op for sessions without a clock.
+func sync_attempt_time() -> void:
+	if album == null or board == null or information == null or work == null:
+		return
+	if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+		# Follow changes of the window mode; the platform sends no event for it.
+		# The headless server reports no real window and stays unpaused.
+		var minimized := get_window().mode == Window.MODE_MINIMIZED
+		if minimized != _observed_minimized:
+			_observed_minimized = minimized
+			window_minimized = minimized
+	if web_hidden and OS.has_feature("web"): web_hidden = _document_hidden()
+	_apply_time_events()
+	_time_service()
+
+func _apply_time_events() -> void:
+	if album == null or board == null or information == null or work == null:
+		return
+	time_events.apply(session, _time_playable(), _time_reasons())
+
+func _time_action(action: int) -> void:
+	# A player action on the sheet ends a held navigation stop.
+	_release_time_hold()
+	sync_attempt_time()
+	time_events.activity(session, action)
+
+## A v6 session that may own the profile's writer: a fresh or loaded slot with
+## a bound clock. Recovery, errors, foreign sessions and v5 get none.
+func _time_eligible(item: Session) -> bool:
+	if account_profile == null or not account_profile._timed or item == null or item.timing == null:
+		return false
+	var index := sessions.find(item)
+	return index >= 0 and slot_status[index] in ["fresh", "loaded"] and account_profile._owns_session(item)
+
+## The profile's one writer, bound to item. The previous binding is given up
+## only once its own publication is confirmed (detach() refuses otherwise).
+func _time_bind(item: Session) -> TimeSaving:
+	if not _time_eligible(item):
+		return null
+	if time_writer != null and time_writer._session == item and time_writer._bound():
+		return time_writer
+	if time_writer != null:
+		if not time_writer.detach():
+			return null
+		time_writer = null
+	var writer := TimeSaving.new()
+	if not writer.bind(account_profile, item):
+		return null
+	time_writer = writer
+	return writer
+
+## Poll on every frame and page event, also without input. Without due work
+## this stays in memory: no file, archive or catalog work per frame.
+func _time_service() -> void:
+	for old: TimeSaving in time_retiring.duplicate():
+		# A replaced profile's writer keeps serving its outstanding ticket.
+		if old.flush() == TimeStatus.PENDING:
+			continue
+		old.detach()
+		time_retiring.erase(old)
+	if time_hold and (time_writer == null or time_writer._session != session or session.gesture.active
+			or time_hold_mark != [session.player.history.size(), session.player.cursor]
+			or time_writer.status() in [TimeStatus.FAILED, TimeStatus.BLOCKED, TimeStatus.STALE]):
+		_release_time_hold()
+		return
+	var writer := _time_bind(session)
+	if writer == null:
+		if time_writer != null:
+			# Another card's attempt change or an old binding still waits.
+			if _time_eligible(time_writer._session): time_writer.poll()
+			elif time_writer.detach(): time_writer = null
+		return
+	var paused := not session.timing.running()
+	if writer.due(paused): _time_capture_view()
+	_time_feedback(writer.flush() if paused else writer.poll())
+
+## The final view goes into the publication; a deferred view save it covers
+## is dropped. Previews never reach the slot: the writer waits for gestures.
+func _time_capture_view() -> void:
+	if board != null and board.session == session and _puzzle_view_active():
+		session.view_state = board.capture_view()
+		if save_timer != null: save_timer.stop()
+
+## Navigation boundary: the clock is already blocked. CONFIRMED or an
+## untouched IDLE completes it; PENDING and FAILED refuse without waiting.
+## BLOCKED and STALE publish nothing and confirm nothing.
+func _time_settled() -> bool:
+	var writer := _time_bind(session)
+	if writer == null:
+		return not account_profile._blocked.is_empty() or account_profile.flush_confirmed()
+	if session.gesture.active: board.cancel_gesture()
+	time_boundary_wrote = writer.due(true)
+	if time_boundary_wrote: _time_capture_view()
+	var state: int = writer.flush()
+	time_boundary = state
+	_time_feedback(state)
+	return state in [TimeStatus.CONFIRMED, TimeStatus.IDLE, TimeStatus.BLOCKED, TimeStatus.STALE]
+
+## Only a real edit moves the resume marker, once, after its confirmed save.
+## A rejected write uses the existing error and retry path.
+func _time_feedback(state: int) -> void:
+	var index := sessions.find(session)
+	var id := str(session.definition.id)
+	if state == TimeStatus.CONFIRMED and pending_edits.has(id) and slot_errors[index].is_empty():
+		pending_edits.erase(id)
+		recent.edited(session)
+	elif state == TimeStatus.FAILED and not account_profile.local_failed() and slot_errors[index].is_empty():
+		save_error = _profile_error()
+		slot_errors[index] = save_error
+		_update_status()
+
+func _time_marker_ready() -> bool:
+	return time_writer == null or time_writer._session != session or time_writer.status() == TimeStatus.CONFIRMED
+
+func _release_time_hold() -> void:
+	if time_hold:
+		time_hold = false
+		_end_time_handover()
+
+func _end_time_handover() -> void:
+	if time_handover:
+		time_handover = false
+		sync_attempt_time()
+
+## A profile change pauses with PROFILE first. A writer that cannot detach yet
+## keeps serving its outstanding publication until confirmed.
+func _time_retire_writer() -> void:
+	if time_writer == null:
+		return
+	if time_writer._session == session: _time_capture_view()
+	time_writer.flush()
+	if not time_writer.detach(): time_retiring.append(time_writer)
+	time_writer = null

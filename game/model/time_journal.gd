@@ -2,6 +2,67 @@ extends "res://model/time_archive_store.gd"
 ## Short-lived view of one locked AccountProfile transaction.
 const Store = preload("res://model/account_save_store.gd")
 const Definition = preload("res://model/definition.gd")
+const TimeArchive = preload("res://model/time_archive.gd")
+
+# Wire time (v4) of the verified target and of its predecessor, set by matches_target.
+var target_time := {}
+var prior_time := {}
+
+## The v4 projection of a verified session: confirmed absolute time, never a delta.
+static func wire_time(session: Session) -> Dictionary:
+	var result := {"attempt_id": session.attempt_id, "status": "open", "started": false, "incomplete": false,
+		"start_unix": null, "active_ms": 0, "end_unix": null}
+	var state := session.timing.checkpoint() if session.timing != null else {}
+	if not state.is_empty():
+		for key: String in ["started", "incomplete", "start_unix", "active_ms"]: result[key] = state[key]
+		return result
+	var record: Dictionary = session._records.get(session.attempt_id, {})
+	if record.is_empty():
+		result.merge({"status": "unknown", "active_ms": null}, true)
+		return result
+	for key: String in ["incomplete", "start_unix", "active_ms", "end_unix"]: result[key] = record[key]
+	result.status = "measured"
+	result.started = true
+	return result
+
+## Archive bytes for a received server state. Local records are kept and the
+## service's completions are its final attribution. The open clock resumes paused.
+static func received_archive(adopted: Session, profile: String, record: Dictionary, local: Session) -> PackedByteArray:
+	var binding := adopted._time_binding(profile)
+	if binding.is_empty(): return PackedByteArray()
+	var records: Dictionary[String, Dictionary] = {}
+	for id: String in local._records:
+		records[id] = local._records[id].duplicate(true)
+	for item: Dictionary in record.completions:
+		if int(item.definition_revision) != binding.revision: continue
+		var known := binding.duplicate()
+		known.attempt = item.attempt_id
+		records[item.attempt_id] = {"binding": known, "first_solution": item.first_solution,
+			"incomplete": item.incomplete, "start_unix": null if item.start_unix == null else int(item.start_unix),
+			"active_ms": int(item.active_ms), "end_unix": int(item.end_unix), "checks": int(item.checks),
+			"reveals": int(item.reveals), "stars": int(item.stars)}
+	var time: Variant = record.time
+	var state := {}
+	if not adopted._time_solved():
+		# A local result for this attempt cannot be reopened by an older server state.
+		if records.has(adopted.attempt_id) or (time != null and time.status != "open"): return PackedByteArray()
+		state = {"binding": binding, "started": false, "start_unix": null, "incomplete": false, "active_ms": 0}
+		if time != null:
+			state.merge({"started": time.started, "incomplete": time.incomplete, "active_ms": int(time.active_ms),
+				"start_unix": null if time.start_unix == null else int(time.start_unix)}, true)
+		if not state.started and adopted._has_work():
+			# Work without a known start (a v3 writer): only the remainder can be measured.
+			state.merge({"started": true, "incomplete": true, "start_unix": null}, true)
+	elif records.has(adopted.attempt_id):
+		# Counts follow the adopted frozen basis. The service already assigned them from it.
+		var uses: Array = adopted.completion_uses.values()
+		var own: Dictionary = records[adopted.attempt_id]
+		own.checks = uses.count("check")
+		own.reveals = uses.count("reveal")
+		own.stars = Protocol.stars_for(uses.size())
+	elif time != null and time.status == "measured":
+		return PackedByteArray()
+	return TimeArchive.encode(TimeArchive.document(binding, state, records))
 
 # The single outstanding v6 publication owns at most one displaced file.
 # Restart has no such proof, even when it finishes an interrupted intent.
@@ -108,12 +169,15 @@ func valid_image(state: Dictionary) -> bool:
 			generations[ref.generation] = ref.binding
 		latest = maxi(latest, int(slot.local))
 	if latest != state.local or state.highs.size() != state.slots.size(): return false
-	if not _valid_queue(state, generations): return false
-	if state.sequence != 0 or not state.receipt.is_empty() or not state.abandon.is_empty() \
-			or not state.revisions.is_empty() or not state.archive.is_empty(): return false
+	if not state.abandon.is_empty() or not state.archive.is_empty(): return false
+	if _synced(state):
+		if _profile._guest or not _valid_receipt(state.receipt): return false
+		if not _valid_synced_queue(state, generations): return false
+	elif not _valid_queue(state, generations): return false
 	var intent: Dictionary = state.intent
 	if intent.is_empty(): return true
-	if intent.operation != "snapshot" or intent.has("received_revision"): return false
+	if intent.operation != "snapshot" or (intent.has("received_revision") and (_profile._guest or intent.has("previous_attempt"))):
+		return false
 	var key := _profile._store.key_for_definition(intent.id)
 	normalize_snapshot(intent.value, Definition.load_fixture(key))
 	if (JSON.stringify(intent.value, "", true, true) + "\n").sha256_text() != intent.primary_sha256: return false
@@ -124,14 +188,68 @@ func valid_image(state: Dictionary) -> bool:
 			or target.binding.attempt != intent.value.attempt.id or intent.value.definition_id != intent.id \
 			or not _valid_basis(state, intent):
 		return false
+	if intent.has("received_revision"): return true
 	if not intent.has("previous_attempt"):
 		return prior.is_empty() or prior.primary.binding == target.binding
 	return _fresh_snapshot(key, prior, intent)
 
-# v6 has no receipt path. Every saved attempt still has its last pending
+# An account image that holds a receipt or a server revision follows the
+# synchronized queue rules below. Before that the strict local rules apply.
+static func _synced(state: Dictionary) -> bool:
+	return state.sequence != 0 or not state.receipt.is_empty() or not state.revisions.is_empty()
+
+func _valid_receipt(receipt: Dictionary) -> bool:
+	if receipt.is_empty(): return true
+	return receipt.size() == 3 and receipt.get("request") is Dictionary and receipt.get("reply") is Dictionary \
+		and Protocol.count(receipt.get("status")) and int(receipt.status) in [200, 409] \
+		and Protocol.valid_reply(receipt.request, int(receipt.status), receipt.reply, Protocol.PRECAMPAIGN)
+
+# Terminal entries keep their offered state until reconciliation. Pending entries
+# of one sheet follow their edit line: parent is zero, the prepared request or a
+# terminal predecessor. A request is always the first pending entry of its sheet.
+func _valid_synced_queue(state: Dictionary, generations: Dictionary) -> bool:
+	var request: Dictionary = state.request
+	for key: String in state.entries:
+		var entry: Dictionary = state.entries[key]
+		if entry.operation in ["discard", "resolve", "restore"]:
+			# A conflict decision names a server version. It carries no local time.
+			if entry.has("attempt_time") or _profile._store.key_for_definition(entry.id).is_empty(): return false
+			continue
+		var slot: Dictionary = state.slots.get(entry.id, {})
+		if entry.operation != "snapshot" or slot.is_empty() or entry.local > slot.local: return false
+		var attempt: Dictionary = entry.value.attempt
+		var known: Dictionary = state.highs[entry.id].typed.get(attempt.id, {})
+		var binding: Dictionary = slot.primary.binding.duplicate()
+		binding.attempt = attempt.id
+		if known.is_empty() or not Protocol.includes_uses(known.uses, attempt.uses) \
+				or entry.value.definition_revision != binding.revision \
+				or generations.get(entry.local, binding) != binding:
+			return false
+		if not _valid_wire(entry): return false
+		if entry.status != "pending": continue
+		if not request.is_empty() and entry.local < request.local and state.entries[str(request.local)].id == entry.id:
+			return false
+		if entry.parent_local != 0:
+			var parent: Dictionary = state.entries.get(str(entry.parent_local), {})
+			if parent.get("id") != entry.id or (parent.local != request.get("local") and parent.status == "pending"):
+				return false
+		if entry.local == slot.local and attempt.id == slot.primary.binding.attempt \
+				and JSON.stringify(entry.value, "", true, true).sha256_text() != slot.digest:
+			return false
+	return true
+
+# Queued account snapshots carry the v4 time of their own generation.
+static func _valid_wire(entry: Dictionary) -> bool:
+	if not entry.has("attempt_time"): return true
+	return Protocol.valid_time(entry.attempt_time, entry.value.attempt.id) \
+		and (entry.attempt_time.status == "open") == (entry.value.attempt.completion_uses == null)
+
+# Before any receipt every saved attempt still has its last pending
 # projection. A prepared request may also pin an earlier one.
 func _valid_basis(state: Dictionary, entry: Dictionary) -> bool:
 	var request: Dictionary = state.request
+	if _synced(state):
+		return Protocol.count(entry.base_server_revision) and Protocol.count(entry.parent_local) and entry.parent_local < entry.local
 	var parent := 0
 	if not request.is_empty() and state.entries[str(request.local)].id == entry.id:
 		if entry.local < request.local: return false
@@ -153,7 +271,7 @@ func _valid_queue(state: Dictionary, generations: Dictionary) -> bool:
 		var binding: Dictionary = slot.primary.binding.duplicate()
 		binding.attempt = attempt.id
 		if known.is_empty() or entry.value.definition_revision != binding.revision \
-				or generations.get(entry.local, binding) != binding:
+				or generations.get(entry.local, binding) != binding or not _valid_wire(entry):
 			return false
 		if entry.local == state.request.get("local"):
 			if not Protocol.includes_uses(known.uses, attempt.uses) \
@@ -273,6 +391,11 @@ func _valid_transition(key: String, prior: Dictionary, entry: Dictionary, old: D
 	var progress := Protocol.progress(old.data, Protocol.PRECAMPAIGN)
 	if JSON.stringify(progress, "", true, true).sha256_text() != prior.digest: return false
 	var previous: Session = old.session
+	if entry.has("received_revision"):
+		if entry.has("previous_attempt") or _profile._guest: return false
+		for id: String in previous._records:
+			if not target._records.has(id): return false
+		return true
 	if entry.has("previous_attempt"):
 		var checkpoint := target.timing.checkpoint()
 		return _fresh_snapshot(key, prior, entry) and not checkpoint.is_empty() and not checkpoint.started \
@@ -296,6 +419,8 @@ func matches_target(key: String, prior: Dictionary, entry: Dictionary) -> bool:
 	if not _valid_transition(key, prior, entry, old, pairs.primary.session): return false
 	# Sample the restored, paused target. The live clock may already be ahead.
 	_profile._time_bases[entry.id] = pairs.primary.session.timing.checkpoint()
+	target_time = wire_time(pairs.primary.session)
+	prior_time = wire_time(old.session) if old.has("session") else {}
 	return true
 
 # Keep the durable intent until its verified temp is gone. An interruption
@@ -316,6 +441,56 @@ func discard_unpublished_candidate() -> bool:
 	if digest == null: return true
 	if digest != entry.primary_sha256: return false
 	return DirAccess.remove_absolute(path) == OK and Store.SaveRevision.hash_file(path) == null
+
+# Restart inside the slot writer's rotation. Only two states between its
+# renames are resumable: the old Backup already removed, or the predecessor
+# already moved to Backup. Each step first proves the committed predecessor
+# and the exact prepared target again, then rereads the actual files. Any
+# contradiction stops without touching a file. Absence means a true absence.
+func resume_rotation() -> bool:
+	var entry: Dictionary = _profile._state.intent
+	if not _profile._journal.locked or entry.get("operation") != "snapshot": return false
+	var prior: Dictionary = _profile._state.slots.get(entry.id, {})
+	if prior.is_empty() or not rotates(prior, entry): return false
+	var key := _profile._store.key_for_definition(entry.id)
+	for _step: int in 2:
+		var found := _rotation_state(key, prior, entry)
+		if found.is_empty(): return false
+		var store := _profile._store
+		if found == "installed": return true
+		var source := store.path_for(key, ".json" if found == "dropped" else ".tmp")
+		var target := store.path_for(key, ".bak" if found == "dropped" else ".json")
+		if DirAccess.rename_absolute(store._absolute(source), store._absolute(target)) != OK: return false
+		if found == "dropped" and store.fail_step == "resume_rotation": return false
+	return _rotation_state(key, prior, entry) == "installed"
+
+func _rotation_state(key: String, prior: Dictionary, entry: Dictionary) -> String:
+	var journal := _profile._journal
+	var store := _profile._store
+	if not journal.locked or FileAccess.get_sha256(journal.path) != journal.digest \
+			or _profile._state.intent != entry or not _profile._safe_slot(key) \
+			or Store.SaveRevision.pending(store, key):
+		return ""
+	var old: String = prior.primary.primary_sha256
+	var primary: Variant = Store.SaveRevision.hash_file(store.path_for(key))
+	var backup: Variant = Store.SaveRevision.hash_file(store.path_for(key, ".bak"))
+	var temporary: Variant = Store.SaveRevision.hash_file(store.path_for(key, ".tmp"))
+	if temporary == null and primary == entry.primary_sha256 and backup == old: return "installed"
+	var found := ""
+	if primary == old and backup == null and prior.backup != null: found = "dropped"
+	elif primary == null and backup == old: found = "moved"
+	if found.is_empty() or temporary != entry.primary_sha256: return ""
+	var definition := Definition.load_fixture(key)
+	var file := _read(store.path_for(key, ".tmp"))
+	var exact := (JSON.stringify(entry.value, "", true, true) + "\n").to_utf8_buffer()
+	if file.error != OK or file.bytes != exact: return ""
+	var target := _restore_bytes(exact, definition, entry.time, Timing.Clock.new())
+	var path := store.path_for(key, ".json" if found == "dropped" else ".bak")
+	var before := _read_session(path, definition, prior.primary, Timing.Clock.new())
+	if not target.has("session") or not before.has("session") \
+			or not _valid_transition(key, prior, entry, before, target.session):
+		return ""
+	return found
 
 func stage(key: String, session: Session, entry: Dictionary, bytes: PackedByteArray) -> bool:
 	var prior: Dictionary = _profile._state.slots.get(entry.id, {})

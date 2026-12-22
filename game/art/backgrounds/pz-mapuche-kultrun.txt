@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (auftragsbezogene KI-Generierung)
+changes: Originalbytefolge unverändert; fertige Ableitung ausschließlich mit HG31-Profil.
+source: Native Bildgenerierung aus dem aktuellen Kultur-/Landschaftsbriefing.
+usage_basis: Auftragsbezogen neu generiertes Original für das Picross-Projekt ohne übernommene Fremdbilddatei.

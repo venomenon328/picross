@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Projekteigentümers)
+changes: Unveränderte native PNG-Originalbytes; keine nachträgliche Bearbeitung.
+source: Native Einzelbildgenerierung in ChatGPT/Codex für pz-kryokapsel.
+usage_basis: Eigens für die beauftragte Picross-Produktion generiertes Bild zur Projektnutzung.

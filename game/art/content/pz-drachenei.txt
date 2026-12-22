@@ -1,0 +1,4 @@
+author: OpenAI ImageGen (KI-generiert im Auftrag des Betreibers)
+changes: Unveränderte native PNG-Ausgabe einschließlich Alphakanal.
+source: Originäre Text-zu-Bild-Generierung ohne externe Bildvorlage; https://openai.com/policies/eu-terms-of-use/
+usage_basis: Auftragsbezogen erzeugte Ausgabe zur Projektnutzung; Rechte an der Ausgabe nach den OpenAI-Europe-Nutzungsbedingungen, soweit gesetzlich zulässig.

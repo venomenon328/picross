@@ -1,0 +1,352 @@
+{
+  "added": {
+    "added_at": "2026-12-19T18:06:07Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-19T18:06:07Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 915932,
+      "file": "game/art/backgrounds/pz-chatschapuri.png",
+      "sha256": "f04643e3ac0d0b0a0c007b1899ddb4480763c1003a9c3107732d8d2f5d3d94f3"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gerichte-herzhaftes",
+  "definition": {
+    "bytes": 3860,
+    "file": "game/data/content/pz-chatschapuri.json",
+    "sha256": "4ee8fbd530967c777f827434b52a52423821c00bae97638a38bfc79885653517"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "5b46d1a2d5070b6ba8b6f465377c0fa5c793293530d06e1f558e2207a163fc42",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          31217,
+          164808
+        ],
+        "spans": 164,
+        "strong_waves": 0,
+        "wave_count": 13
+      },
+      "reason": null,
+      "result_hash": "6c6f3cebc890759965af960dbb59d3eca9200f666eff471e824ee3250e1cde03",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 75,
+        "cells": 351,
+        "clue_length_histogram": {
+          "1": 7,
+          "10": 2,
+          "12": 2,
+          "13": 1,
+          "16": 1,
+          "2": 28,
+          "3": 37,
+          "4": 15,
+          "5": 11,
+          "6": 4,
+          "7": 4,
+          "8": 3
+        },
+        "colors": 4,
+        "geometric_slack": 264,
+        "height": 13,
+        "mandatory_gaps": 0,
+        "short_blocks": 35,
+        "total_clue_length": 438,
+        "total_clues": 115,
+        "width": 27
+      },
+      "trace_hash": "aa34ca4bab0149a3035ee942ee127828f21c8c874c795c492730df107f8addab"
+    },
+    "logic_binding": {
+      "matrix_hash": "353d8b060a1637aa868eb33a00606a36f04af1bb82059481738b6d69d6972935"
+    },
+    "rating": {
+      "analysis_result_hash": "6c6f3cebc890759965af960dbb59d3eca9200f666eff471e824ee3250e1cde03",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "2c8c4200d32f5c26d1040a0c6fc85ac12f4c5e3c7c2483858ca27aa420dc9cc7",
+      "result": {
+        "boundary_margin": [
+          262373563,
+          3150030240
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            3,
+            10
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            411,
+            4880
+          ],
+          "geometry_workload": [
+            17,
+            188
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            31217,
+            219744
+          ],
+          "search_peak": [
+            31217,
+            219744
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            21773,
+            45872
+          ]
+        },
+        "display_score": "0.866708",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            31217,
+            164808
+          ],
+          "spans": 164,
+          "strong_waves": 0,
+          "wave_count": 13
+        },
+        "near_boundary": true,
+        "score": [
+          546031033,
+          630006048
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.866708",
+            "level": 1,
+            "score": [
+              546031033,
+              630006048
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.816708",
+            "level": 1,
+            "score": [
+              2572653653,
+              3150030240
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.916708",
+            "level": 1,
+            "score": [
+              2887656677,
+              3150030240
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.838295",
+            "level": 1,
+            "score": [
+              1320328013,
+              1575015120
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.895120",
+            "level": 1,
+            "score": [
+              29371399,
+              32812815
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.771778",
+            "level": 1,
+            "score": [
+              2431124783,
+              3150030240
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.961637",
+            "level": 2,
+            "score": [
+              3029185547,
+              3150030240
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 75,
+          "cells": 351,
+          "clue_length_histogram": {
+            "1": 7,
+            "10": 2,
+            "12": 2,
+            "13": 1,
+            "16": 1,
+            "2": 28,
+            "3": 37,
+            "4": 15,
+            "5": 11,
+            "6": 4,
+            "7": 4,
+            "8": 3
+          },
+          "colors": 4,
+          "geometric_slack": 264,
+          "height": 13,
+          "mandatory_gaps": 0,
+          "short_blocks": 35,
+          "total_clue_length": 438,
+          "total_clues": 115,
+          "width": 27
+        }
+      },
+      "source": {
+        "bytes": 3860,
+        "definition_id": "pz-chatschapuri",
+        "engine_logic_hash": "5b46d1a2d5070b6ba8b6f465377c0fa5c793293530d06e1f558e2207a163fc42",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "4ee8fbd530967c777f827434b52a52423821c00bae97638a38bfc79885653517"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-chatschapuri",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gerichte & Herzhaftes",
+        "category_id": "gerichte-herzhaftes",
+        "id": "pz-chatschapuri",
+        "image": {
+          "bytes": 1904643,
+          "file": "game/art/content/pz-chatschapuri.png",
+          "sha256": "ac9638c1ee974f7b805fd28b23b8288a1e97a06ad06e7066d36ed37d5469fc96"
+        },
+        "name": "Chatschapuri",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-chatschapuri",
+      "kind": "fact",
+      "revision": "c3a1f649e00bf64cf0cf365d98968c8d34893e90001b7de63f9bddb028e90817",
+      "sources": [
+        {
+          "claim": "Georgisches Käsebrot, regionale Varianten, Herkunft der adscharischen Version an der Schwarzmeerküste.",
+          "locator": "https://georgia.travel/rediscovering-khachapuri-georgias-must-try-classic",
+          "title": "Georgia Travel – Rediscovering Khachapuri, Georgia’s must-try classic"
+        },
+        {
+          "claim": "Überlieferung zur Bootsform und zur Anspielung des Eis auf die untergehende Sonne auf dem Meer.",
+          "locator": "https://georgia.travel/get-a-taste-of-khachapuri",
+          "title": "Georgia Travel – Khachapuri: True Symbol of Georgian Cuisine"
+        },
+        {
+          "claim": "Butter, weiches Ei und geschmolzener Käse werden vermischt, Stücke der Kruste abgerissen und in die Füllung getaucht.",
+          "locator": "https://www.ice.edu/blog/georgia-khachapuri-cheese-bread",
+          "title": "Institute of Culinary Education – Georgia’s Khachapuri Combines Tradition, Egg and Cheese Bread (Rezept von Elmira Avetian)"
+        }
+      ],
+      "version": "d911e3f57afd44ca81062582cd965ecc7a4fb1a797afd2dc2fa565a14c8e1424"
+    },
+    "player": {
+      "id": "pz-chatschapuri",
+      "revision": "c3a1f649e00bf64cf0cf365d98968c8d34893e90001b7de63f9bddb028e90817",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-chatschapuri.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Chatschapuri ist ein georgisches Käsebrot mit vielen regionalen Varianten. Die bootförmige Version stammt aus Adscharien am Schwarzen Meer. Einer Überlieferung zufolge erinnert das Ei in der Mitte an die Sonne, die im Meer untergeht. Zum Essen verrührt man das weiche Eigelb mit dem geschmolzenen Käse und Butter, bricht Stücke vom Teigrand ab und taucht sie in die warme Füllung. So wird das Brot selbst zum Besteck.",
+        "variables": []
+      },
+      "version": "d911e3f57afd44ca81062582cd965ecc7a4fb1a797afd2dc2fa565a14c8e1424"
+    }
+  },
+  "mode": "color",
+  "name": "Chatschapuri",
+  "reveal": {
+    "asset": {
+      "bytes": 1904643,
+      "file": "game/art/content/pz-chatschapuri.png",
+      "sha256": "ac9638c1ee974f7b805fd28b23b8288a1e97a06ad06e7066d36ed37d5469fc96"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28566,
+            "file": "game/art/catalog/pz-chatschapuri-ui100.png",
+            "sha256": "fc10dcacf3d72f5de215261ccb619c73be4923e22b12f252f74b5fa176a3c3f2"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 187
+        },
+        {
+          "asset": {
+            "bytes": 42560,
+            "file": "game/art/catalog/pz-chatschapuri-ui125.png",
+            "sha256": "ae944aad2543cd8fbe7f02494399e9294b24dd32c1e584c4a69fc0c36da0addb"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 234
+        }
+      ],
+      "source_height": 971,
+      "source_width": 1619
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-chatschapuri",
+  "visible": true
+}

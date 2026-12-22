@@ -1,0 +1,340 @@
+{
+  "added": {
+    "added_at": "2026-12-20T13:35:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T13:35:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1039558,
+      "file": "game/art/backgrounds/pz-zauberhut.png",
+      "sha256": "0e4502567bc18dfce47fd8cee9cbdbbee099bd483a2ec94b6281fb6285ba41d4"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "mythen-fantasie",
+  "definition": {
+    "bytes": 2444,
+    "file": "game/data/content/pz-zauberhut.json",
+    "sha256": "0620e11c9a7ef056e9da6cfa6bf81ba4b1c829554baf9534cd41e1eb94756790"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "54765a6215e16b77782bda7a6540e42a43752e5376b154b431ee768fb5e4163b",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          3825,
+          11284
+        ],
+        "spans": 143,
+        "strong_waves": 0,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "2ccca57284961441e562e13ab88389ba1c9376f39f46002d50f9edb21306bffb",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 306,
+        "clue_length_histogram": {
+          "12": 2,
+          "14": 1,
+          "17": 2,
+          "2": 13,
+          "3": 13,
+          "4": 13,
+          "5": 8,
+          "6": 7,
+          "7": 1,
+          "8": 1,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 280,
+        "height": 18,
+        "mandatory_gaps": 28,
+        "short_blocks": 13,
+        "total_clue_length": 304,
+        "total_clues": 63,
+        "width": 17
+      },
+      "trace_hash": "27aad1f939a3daa98cc7aba00567cdaaf4a1f0ba63d9ceba7582f36110b10776"
+    },
+    "logic_binding": {
+      "matrix_hash": "21b26486a6ce798112018e33f785a4cb44e041d79a7758d0e27ad1f63eb03da5"
+    },
+    "rating": {
+      "analysis_result_hash": "2ccca57284961441e562e13ab88389ba1c9376f39f46002d50f9edb21306bffb",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "7966995d6cc7197defc7097113bd148a9faee9b7527894ca38b6d62fc24bfd5e",
+      "result": {
+        "boundary_margin": [
+          3114054127,
+          17765303920
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            253,
+            2230
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            75,
+            892
+          ],
+          "geometry_workload": [
+            103,
+            1412
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            11475,
+            45136
+          ],
+          "search_peak": [
+            11475,
+            45136
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            212919,
+            787190
+          ]
+        },
+        "display_score": "0.774711",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            3825,
+            11284
+          ],
+          "spans": 143,
+          "strong_waves": 0,
+          "wave_count": 14
+        },
+        "near_boundary": false,
+        "score": [
+          13762984597,
+          17765303920
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.774711",
+            "level": 1,
+            "score": [
+              13762984597,
+              17765303920
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.724711",
+            "level": 1,
+            "score": [
+              12874719401,
+              17765303920
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.824711",
+            "level": 1,
+            "score": [
+              14651249793,
+              17765303920
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.723865",
+            "level": 1,
+            "score": [
+              1607460509,
+              2220662990
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.825558",
+            "level": 1,
+            "score": [
+              7333142561,
+              8882651960
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.720616",
+            "level": 1,
+            "score": [
+              64009766993,
+              88826519600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.828807",
+            "level": 1,
+            "score": [
+              73620078977,
+              88826519600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 306,
+          "clue_length_histogram": {
+            "12": 2,
+            "14": 1,
+            "17": 2,
+            "2": 13,
+            "3": 13,
+            "4": 13,
+            "5": 8,
+            "6": 7,
+            "7": 1,
+            "8": 1,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 280,
+          "height": 18,
+          "mandatory_gaps": 28,
+          "short_blocks": 13,
+          "total_clue_length": 304,
+          "total_clues": 63,
+          "width": 17
+        }
+      },
+      "source": {
+        "bytes": 2444,
+        "definition_id": "pz-zauberhut",
+        "engine_logic_hash": "54765a6215e16b77782bda7a6540e42a43752e5376b154b431ee768fb5e4163b",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "0620e11c9a7ef056e9da6cfa6bf81ba4b1c829554baf9534cd41e1eb94756790"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-zauberhut",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Mythen & Fantasie",
+        "category_id": "mythen-fantasie",
+        "id": "pz-zauberhut",
+        "image": {
+          "bytes": 1735961,
+          "file": "game/art/content/pz-zauberhut.png",
+          "sha256": "76c5f45f5a0cf9b9c665b43c753b72e62511528c8ef860209522f849f006bbc3"
+        },
+        "name": "Zauberhut",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-zauberhut",
+      "kind": "fact",
+      "revision": "ba6490c15b1b8fc444af28c059866ea76bb29c2f56192a2c2b84f266dc9c4753",
+      "sources": [
+        {
+          "claim": "Die BnF beschreibt den Spitzhut, das lange Gewand und den Zauberstab als typische Attribute fiktionaler Zauberer und zeigt diese schon in einem französischen Stich von François Joullain nach Claude Gillot aus dem Jahr 1725, aus einem Katalog für Ballett-, Opern- und Komödienkostüme.",
+          "locator": "https://fantasy.bnf.fr/en/grand/fan_324bis.php",
+          "title": "Bibliothèque nationale de France – The Sorcerer's Regalia"
+        }
+      ],
+      "version": "e38a221e753e2f9f6b0d4240f41f99f75344920c6a9e624318ad5435017d8b2a"
+    },
+    "player": {
+      "id": "pz-zauberhut",
+      "revision": "ba6490c15b1b8fc444af28c059866ea76bb29c2f56192a2c2b84f266dc9c4753",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-zauberhut.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Ein Zauberhut gehört zur Garderobe vieler Magier in Märchen und Fantasy. Sein hoher Spitzkegel verrät die Rolle oft schon aus der Ferne. Wie alt dieses Kostümklischee ist, zeigt ein französischer Stich von 1725 aus einem Katalog für Ballette, Opern und Komödien. Darauf trägt der Zauberer bereits einen spitzen Hut, ein langes Gewand und einen Zauberstab, ganz wie viele heutige Fantasy-Magier.",
+        "variables": []
+      },
+      "version": "e38a221e753e2f9f6b0d4240f41f99f75344920c6a9e624318ad5435017d8b2a"
+    }
+  },
+  "mode": "mono",
+  "name": "Zauberhut",
+  "reveal": {
+    "asset": {
+      "bytes": 1735961,
+      "file": "game/art/content/pz-zauberhut.png",
+      "sha256": "76c5f45f5a0cf9b9c665b43c753b72e62511528c8ef860209522f849f006bbc3"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19547,
+            "file": "game/art/catalog/pz-zauberhut-ui100.png",
+            "sha256": "649cb5f3ab8c83ca343d3e4ce8b4feaef3c84bc92f44e56ea1703da30ab04228"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 28426,
+            "file": "game/art/catalog/pz-zauberhut-ui125.png",
+            "sha256": "fdd7b1143c4c83366344a3c8abc2c60c323b773a2396cc7f2a9bdcc60f0ff07d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-zauberhut",
+  "visible": true
+}

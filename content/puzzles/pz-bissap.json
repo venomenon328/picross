@@ -304,38 +304,38 @@
   "name": "Bissap",
   "reveal": {
     "asset": {
-      "bytes": 1482157,
+      "bytes": 2599108,
       "file": "game/art/content/pz-bissap.png",
-      "sha256": "5bc16eedc43083141b074cf8e466a02bb1132bb54aeb8b58395fca114152c665"
+      "sha256": "b7c6ae00a5e883f92cb7fc85f47f94cbe5f6da1324dd97f73f23db6a524a252a"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 12915,
+            "bytes": 13809,
             "file": "game/art/catalog/pz-bissap-ui100.png",
-            "sha256": "455d5012aeb3bd06df82068aa86c1c651813953277df8c0483199a957657e945"
+            "sha256": "0a9b15c6b51e8f43a07c96b4dee7344dbad683b1f4f444b5befa59b2ecbe2394"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 84
+          "width": 75
         },
         {
           "asset": {
-            "bytes": 18971,
+            "bytes": 20576,
             "file": "game/art/catalog/pz-bissap-ui125.png",
-            "sha256": "182a5d79a42933b4002671b0d43be600f232ae63164fb3ee45a8b5f98b93817a"
+            "sha256": "f822821af0d86d51ae3bcb0ec2eec13836c9eb33d8e8e1f6ee4e8378ef1efd8c"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 105
+          "width": 94
         }
       ],
-      "source_height": 1448,
-      "source_width": 1086
+      "source_height": 1536,
+      "source_width": 1024
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "pz-bissap",
   "visible": true

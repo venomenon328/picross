@@ -11,94 +11,94 @@
   },
   "background": {
     "asset": {
-      "bytes": 835194,
+      "bytes": 813600,
       "file": "game/art/backgrounds/pz-schnecke.png",
-      "sha256": "8ce722539c267815f3fcbbd212187a3d298ba3beeb9beca75ec8003c4a23db82"
+      "sha256": "026de5c697a2ad186e257b26bf4b6159f3c2d57c5e8f1644d99145908d6c8d0b"
     },
-    "image_revision": 2,
+    "image_revision": 3,
     "status": "selected"
   },
   "category_id": "insekten-kleine-tiere",
   "definition": {
-    "bytes": 2382,
+    "bytes": 2611,
     "file": "game/data/content/schnecke_001.json",
-    "sha256": "4dd31af626da130e466e2c1c8335a30e3279de7dedb062792ce1e6a2e1e940bf"
+    "sha256": "d756b5a0725fabe452f47b49e1f0ea16e266714099d871fab7e5b3bdd3281928"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "82c1c40061f4f003c34a65eacda46f187937606262635d4d6e5c039017c4b046",
+      "analysis_hash": "66df6e744eb3f2b0696b2b96daea1d4c30f9e29683293e25dc90b400808ce5e9",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
         "max_line_family": 2,
         "max_pair_cost": 0,
-        "narrow_waves": 1,
+        "narrow_waves": 3,
         "pair_waves": 0,
         "peak_strain": [
-          216,
-          473
+          243,
+          460
         ],
-        "spans": 129,
+        "spans": 149,
         "strong_waves": 1,
-        "wave_count": 19
+        "wave_count": 21
       },
       "reason": null,
-      "result_hash": "cc8970c46b3c7fa07ae0461ab7a8342f94bf2b863550787f882a63bd799522eb",
+      "result_hash": "d66f57d434bb8a166bdd52cd4f98b9f7f5a1dfc7d8a0511ca928749dacd9702a",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
         "cells": 240,
         "clue_length_histogram": {
-          "1": 18,
+          "1": 12,
           "10": 1,
-          "15": 2,
-          "2": 13,
-          "3": 5,
-          "4": 16,
-          "5": 4,
+          "14": 1,
+          "15": 1,
+          "2": 32,
+          "3": 9,
+          "4": 8,
+          "5": 5,
           "6": 2,
-          "7": 4,
-          "8": 1,
-          "9": 1
+          "7": 3,
+          "8": 3
         },
         "colors": 1,
-        "geometric_slack": 204,
+        "geometric_slack": 179,
         "height": 12,
-        "mandatory_gaps": 36,
-        "short_blocks": 31,
-        "total_clue_length": 240,
-        "total_clues": 67,
+        "mandatory_gaps": 45,
+        "short_blocks": 44,
+        "total_clue_length": 256,
+        "total_clues": 77,
         "width": 20
       },
-      "trace_hash": "92af6d3b8c1e94e14f055f3a30bd7e87eafd38b247c5cfb97aec3ff072fdd780"
+      "trace_hash": "8babf6485bde32e108387e66d534a6d06c80f514a3d9a448aa4928a13bd7bc74"
     },
     "logic_binding": {
-      "matrix_hash": "472872a8e8e543740e7150440edb7ca7477dfcde94aac3acbb791e8fa54d3eb7"
+      "matrix_hash": "7183be6053ab37c3487713a9b26d5371a64183daf108167a9ed9b5b72b13ca76"
     },
     "rating": {
-      "analysis_result_hash": "cc8970c46b3c7fa07ae0461ab7a8342f94bf2b863550787f882a63bd799522eb",
+      "analysis_result_hash": "d66f57d434bb8a166bdd52cd4f98b9f7f5a1dfc7d8a0511ca928749dacd9702a",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "4ad007c4c741f3a393e9322923b234d54638cbd70d4219ab905f1af025579f90",
+      "rating_hash": "1f8753e76baf55c538f9c7df2636468b768326e7fa74d063ea180939a4a7d953",
       "result": {
         "boundary_margin": [
-          707129617,
-          2121650960
+          11607083,
+          24965580
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
-            297,
-            2270
+            407,
+            2370
           ],
           "demand": [
             3,
             2
           ],
           "fragmentation_workload": [
-            327,
-            4180
+            387,
+            4580
           ],
           "geometry_workload": [
             1,
@@ -109,27 +109,27 @@
             1
           ],
           "search": [
-            8897,
-            24596
+            821,
+            1840
           ],
           "search_peak": [
-            162,
-            473
+            729,
+            1840
           ],
           "search_recurrence": [
             1,
-            52
+            20
           ],
           "technique": [
             3,
             2
           ],
           "workload": [
-            206143,
-            759088
+            276773,
+            868368
           ]
         },
-        "display_score": "2.133292",
+        "display_score": "2.264923",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 3,
@@ -137,76 +137,76 @@
         "metrics": {
           "max_line_family": 2,
           "max_pair_cost": 0,
-          "narrow_waves": 1,
+          "narrow_waves": 3,
           "pair_waves": 0,
           "peak_strain": [
-            216,
-            473
+            243,
+            460
           ],
-          "spans": 129,
+          "spans": 149,
           "strong_waves": 1,
-          "wave_count": 19
+          "wave_count": 21
         },
         "near_boundary": false,
         "score": [
-          905220269,
-          424330192
+          56545127,
+          24965580
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "2.133292",
+            "display_score": "2.264923",
             "level": 3,
             "score": [
-              905220269,
-              424330192
+              56545127,
+              24965580
             ]
           },
           "demand_minus20": {
-            "display_score": "1.833292",
+            "display_score": "1.964923",
             "level": 3,
             "score": [
-              3889606057,
-              2121650960
+              49055453,
+              24965580
             ]
           },
           "demand_plus20": {
-            "display_score": "2.433292",
+            "display_score": "2.564923",
             "level": 3,
             "score": [
-              5162596633,
-              2121650960
+              64034801,
+              24965580
             ]
           },
           "search_minus20": {
-            "display_score": "2.060947",
+            "display_score": "2.175684",
             "level": 3,
             "score": [
-              4372610301,
-              2121650960
+              1086344407,
+              499311600
             ]
           },
           "search_plus20": {
-            "display_score": "2.205637",
+            "display_score": "2.354163",
             "level": 3,
             "score": [
-              4679592389,
-              2121650960
+              1175460673,
+              499311600
             ]
           },
           "workload_minus20": {
-            "display_score": "2.078979",
+            "display_score": "2.201178",
             "level": 3,
             "score": [
-              275679213,
-              132603185
+              219814729,
+              99862320
             ]
           },
           "workload_plus20": {
-            "display_score": "2.187605",
+            "display_score": "2.328669",
             "level": 3,
             "score": [
-              2320667641,
-              1060825480
+              77515429,
+              33287440
             ]
           }
         },
@@ -218,39 +218,39 @@
           "adjacent_color_changes": 0,
           "cells": 240,
           "clue_length_histogram": {
-            "1": 18,
+            "1": 12,
             "10": 1,
-            "15": 2,
-            "2": 13,
-            "3": 5,
-            "4": 16,
-            "5": 4,
+            "14": 1,
+            "15": 1,
+            "2": 32,
+            "3": 9,
+            "4": 8,
+            "5": 5,
             "6": 2,
-            "7": 4,
-            "8": 1,
-            "9": 1
+            "7": 3,
+            "8": 3
           },
           "colors": 1,
-          "geometric_slack": 204,
+          "geometric_slack": 179,
           "height": 12,
-          "mandatory_gaps": 36,
-          "short_blocks": 31,
-          "total_clue_length": 240,
-          "total_clues": 67,
+          "mandatory_gaps": 45,
+          "short_blocks": 44,
+          "total_clue_length": 256,
+          "total_clues": 77,
           "width": 20
         }
       },
       "source": {
-        "bytes": 2382,
+        "bytes": 2611,
         "definition_id": "pz-schnecke",
-        "engine_logic_hash": "82c1c40061f4f003c34a65eacda46f187937606262635d4d6e5c039017c4b046",
+        "engine_logic_hash": "66df6e744eb3f2b0696b2b96daea1d4c30f9e29683293e25dc90b400808ce5e9",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "4dd31af626da130e466e2c1c8335a30e3279de7dedb062792ce1e6a2e1e940bf"
+        "runtime_revision": 2,
+        "sha256": "d756b5a0725fabe452f47b49e1f0ea16e266714099d871fab7e5b3bdd3281928"
       }
     },
-    "rating_revision": 2
+    "rating_revision": 3
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-schnecke",
@@ -261,17 +261,17 @@
         "category_id": "insekten-kleine-tiere",
         "id": "pz-schnecke",
         "image": {
-          "bytes": 1779203,
+          "bytes": 2241542,
           "file": "game/art/content/schnecke_001.png",
-          "sha256": "022a3b29113a1cd837fef05df12682154f8984d918f6a879ddf042765cb0373e"
+          "sha256": "cf02e23a239303fb5d592ea579925b1ae8bdce07a44910227e833d60c7401bf9"
         },
         "name": "Schnecke",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-schnecke",
       "kind": "fact",
-      "revision": "ed5598f5aaf599e4fee272f87daa75ba32a0f7fbc66c656c1cac8c6ad2e6baf8",
+      "revision": "93d0be30af8c2931ed3f3c2c36cdcd012795cad1064aeba1840488b162edb599",
       "sources": [
         {
           "claim": "Rückzug in das Gehäuse bei Hitze und Kälte",
@@ -288,7 +288,7 @@
     },
     "player": {
       "id": "pz-schnecke",
-      "revision": "ed5598f5aaf599e4fee272f87daa75ba32a0f7fbc66c656c1cac8c6ad2e6baf8",
+      "revision": "93d0be30af8c2931ed3f3c2c36cdcd012795cad1064aeba1840488b162edb599",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -307,39 +307,39 @@
   "name": "Schnecke",
   "reveal": {
     "asset": {
-      "bytes": 1779203,
+      "bytes": 2241542,
       "file": "game/art/content/schnecke_001.png",
-      "sha256": "022a3b29113a1cd837fef05df12682154f8984d918f6a879ddf042765cb0373e"
+      "sha256": "cf02e23a239303fb5d592ea579925b1ae8bdce07a44910227e833d60c7401bf9"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 25581,
+            "bytes": 36821,
             "file": "game/art/catalog/pz-schnecke-ui100.png",
-            "sha256": "3753fe315c47e1f17197cdc4eadfe485060d2bf20337d222e14971ab2349adf2"
+            "sha256": "446dde1d20cf922a9b46188e8f4769f486d08d508a5cd48d798b06c283521d13"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
-          "width": 161
+          "width": 187
         },
         {
           "asset": {
-            "bytes": 38321,
+            "bytes": 54647,
             "file": "game/art/catalog/pz-schnecke-ui125.png",
-            "sha256": "a9ea7be0f107de7844a6bfab59ad9464aa39c8160b67ad60e1611e803f2815b5"
+            "sha256": "c8cb12185e9c3b10bbaabc361a9b701ca78e3937bad3471c453498f44e134cc2"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
-          "width": 201
+          "width": 234
         }
       ],
-      "source_height": 1049,
-      "source_width": 1499
+      "source_height": 971,
+      "source_width": 1619
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "schnecke_001",
-  "visible": true
+  "visible": false
 }

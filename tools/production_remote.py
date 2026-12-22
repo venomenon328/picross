@@ -14,7 +14,7 @@ from time import monotonic
 from . import work_refs, production_remote_delivery as delivery
 from . import production_git_workspace as ws, production_remote_pr as prs, publish_git as git, work_publish as pw
 from .production_workspace.sources import check_commit
-from .puzzle_production import catalog_io as io, current_authoring as current, github_rest, writer_wait
+from .puzzle_production import categories, catalog_io as io, current_authoring as current, github_rest, writer_wait
 from .puzzle_production.authoring_package import require, sha
 from .puzzle_production.contract import digest, exact_keys, integer
 
@@ -80,6 +80,40 @@ def validate_sweep(sweep):
     require(isinstance(s['template'], dict) and set(s['template']) == SWEEP_TEMPLATE, 'Invalid sweep template')
 
 
+def validate_direct(data):
+    """PW-RASTER-B: closed direct-draft input; the worker binds reveal and context itself."""
+    d = exact_keys(data, {'reveal_sha256', 'option', 'palette', 'profile', 'drafts'})
+    sha(d['reveal_sha256'])
+    integer(d['option'], 0, 7, 'approved corridor')
+    require(d['profile'] in ('line', 'paired'), 'Unknown proof profile')
+    require(isinstance(d['palette'], list) and 1 <= len(d['palette']) <= 8, 'Invalid direct palette')
+    for entry in d['palette']:
+        exact_keys(entry, {'id', 'rgb'})
+    drafts = d['drafts']
+    require(isinstance(drafts, list) and 1 <= len(drafts) <= 2, 'Expected one or two direct drafts')
+    for draft in drafts:
+        exact_keys(draft, {'id', 'label', 'cells', 'protected'})
+        current.identifier(draft['id'])
+        current.text(draft['label'], 'raster label', 512)
+        require(isinstance(draft['cells'], list) and isinstance(draft['protected'], list) and len(draft['protected']) <= 64,
+                'Invalid direct draft')
+    require(len({x['id'] for x in drafts}) == len(drafts), 'Duplicate direct draft ID')
+
+
+def validate_screening(data):
+    s = exact_keys(data, {'verdicts', 'actor', 'timestamp_utc'})
+    current.text(s['actor'], 'screening actor', 128)
+    from .puzzle_production.authoring_package import timestamp
+    timestamp(s['timestamp_utc'])
+    require(isinstance(s['verdicts'], list) and 1 <= len(s['verdicts']) <= 20, 'Expected 1..20 screening outcomes')
+    for verdict in s['verdicts']:
+        exact_keys(verdict, {'candidate', 'definition_sha256', 'preview_sha256', 'outcome'})
+        current.identifier(verdict['candidate'])
+        sha(verdict['definition_sha256'])
+        sha(verdict['preview_sha256'])
+        require(verdict['outcome'] in current.raster_inputs.OUTCOMES, 'Unknown screening outcome')
+
+
 def request(value):
     common = {'format', 'repository', 'job', 'operation', 'expected', 'record_sha256', 'tools', 'main', 'input'}
     require(isinstance(value, dict), 'Expected PW remote request')
@@ -114,6 +148,11 @@ def request(value):
         validate_editorial(data)
     elif op == 'step3' and isinstance(data, dict) and set(data) == {'sweep'}:
         validate_sweep(data['sweep'])
+    elif op == 'step3' and isinstance(data, dict) and set(data) == {'direct'}:
+        validate_direct(data['direct'])
+    elif op == 'step3' and isinstance(data, dict) and set(data) == {'screening'}:
+        validate_screening(data['screening'])
+        require('delivery' not in value, 'A screening publishes no new original')
     elif op == 'step3' and isinstance(data, dict) and len(data) == 1:
         from .production_remote_raster import validate
         validate(data)
@@ -157,7 +196,10 @@ def request(value):
         if not v2 or value['issue'] is not None:
             integer(value['issue'], 1, 2**53-1, 'product issue')
         require(isinstance(data, dict), 'Expected finalization input')
-        optional = {'finding_decisions'} & data.keys()
+        optional = ({'finding_decisions', 'category_id'} if v2 else {'finding_decisions'}) & data.keys()
+        if 'category_id' in optional:
+            require(isinstance(data['category_id'], str) and categories.ID.fullmatch(data['category_id']),
+                    'Invalid explicit final category')
         exact_keys(data, {'background', 'decisions'} | optional)
         declarations = data.get('finding_decisions', [])
         require(isinstance(declarations, list) and len(declarations) <= 128, 'Invalid finding declarations')
@@ -235,7 +277,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     if execution:
         execution.preparation_basis(basis, observed_main)
     else:
-        require(observed_main == basis, 'Stale main or tool binding')
+        pw.require_basis(observed_main, basis, 'Stale main or tool binding')
     operation = 'retire' if op == 'retire' else 'resume' if op == 'status' else 'publish'
     def check_main(git_main, rest_main):
         execution.preparation_basis(basis, git_main)
@@ -247,7 +289,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     if execution:
         execution.preparation_basis(basis, observed['main'])
     else:
-        require(observed['main'] == basis, 'Stale main')
+        pw.require_basis(observed['main'], basis, 'Stale main')
     original = pw.remote_record(expected, job)
     require(sha256(original).hexdigest() == req['record_sha256'], 'Pinned record hash differs')
     record = pw.bound_record(original, job)
@@ -266,7 +308,10 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
         data = req['input'].get('sweep', req['input'])
         motif = next((a for a in record['assets'] if a['id'] == record['selected']['motif']), None)
         require(motif and motif['file']['sha256'] == data['motif_sha256'], 'Selected motif bytes changed')
-    if op == 'step3' and work == expected and not {'assessment', 'choice', 'design', 'sweep'}.intersection(req['input']):
+    if op == 'step3' and 'direct' in req['input']:
+        reveal = next((a for a in record['assets'] if a['id'] == record['selected']['reveal']), None)
+        require(reveal and reveal['file']['sha256'] == req['input']['direct']['reveal_sha256'], 'Selected reveal bytes changed')
+    if op == 'step3' and work == expected and not {'assessment', 'choice', 'design', 'sweep', 'direct', 'screening'}.intersection(req['input']):
         from .production_remote_raster import check_published
         def read_definition(ref):
             if 'asset' in ref:
@@ -274,8 +319,16 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
             from .production_remote_inspect import read_git
             return read_git(expected, ref)
 
+        if 'palette' in req['input'] or 'source' in req['input'].get('parameters', {}):
+            require(product is None, 'Product already staged: check registration before palette work')
         check_published(req['input'], record, read_definition, preflight=True)
     if op == 'step5':
+        if work == expected:
+            chosen_category = req['input'].get('category_id', record['category_id'])
+            require(chosen_category is not None, 'Category missing before finalization')
+            require(isinstance(chosen_category, str) and categories.ID.fullmatch(chosen_category), 'Invalid category')
+            if 'category_id' in req['input']:
+                require(record['category_id'] is None, 'Category already bound')
         if record['format'] in current.findings.FORMATS:
             qualification = record.get('qualification')
             require(qualification is not None and all(current.qualification.documented(row)
@@ -375,7 +428,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
     def check_source():
         check_invocation()
         if execution is None:
-            require(git.remote_head(root, 'refs/heads/main') == req['main'], 'Main changed during acquisition')
+            pw.require_basis(git.remote_head(root, 'refs/heads/main'), req['main'], 'Main changed during acquisition')
 
     with ExitStack() as locks, pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
@@ -627,6 +680,10 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             result['next'] = 'Read the approved motif and parameters for the raster design.'
         if op == 'step3' and 'assessment' in req['input']:
             result['next'] = 'Read the published assessments and present the current offers or inspection drafts.'
+        if op == 'step3' and {'sweep', 'direct'}.intersection(req['input']) and current.raster_inputs.active(pw.bound_record(published, job)):
+            result['next'] = 'Screen every new revision against the original reveal (screening-sheet) before any offer.'
+        if op == 'step3' and 'screening' in req['input']:
+            result['next'] = 'Present only eligible certified offers; the owner chooses in the PW.'
         if op == 'step3' and 'select' in req['input']:
             result['next'] = 'Continue with background offers in step 4.'
         if op == 'step4':
@@ -639,9 +696,10 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             if execution:
                 execution.check()
             parent = verified_parent(req, product, execution)
-            require((execution is not None or git.remote_head(root, 'refs/heads/main') == parent) and
-                    git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product and
+            require(git.remote_head(root, 'refs/heads/' + prs.product_branch(job)) == product and
                     owner(product, parent=parent) == req_id, 'Product publication not confirmed on bound basis')
+            if execution is None:
+                pw.require_basis(git.remote_head(root, 'refs/heads/main'), parent, 'Main changed after publication')
             if execution and replay_step5 and intent is None:
                 result.update(main=execution.basis, execution_binding=execution.record('publication-readback'))
             if execution and parent != execution.basis:
@@ -1083,7 +1141,7 @@ def main():
                     handoff = result.get('deliver', False)
                     if handoff:
                         cells = any(i['role'] == 'cells-clues' for i in req['delivery'])
-                        sheet = any(i['role'] in ('sweep-sheet', 'motif-raster') for i in req['delivery'])
+                        sheet = any(i['role'] in ('sweep-sheet', 'screening-sheet', 'motif-raster') for i in req['delivery'])
                         values = {'deliver': 'true', 'cells': str(cells).lower(), 'images': str(sheet).lower()}
                         if cells:
                             from .production_remote_view import cache_key

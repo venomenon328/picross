@@ -11,8 +11,42 @@ const PRECAMPAIGN = "precampaign-v1"
 const HELP_TYPES = ["check", "reveal"]
 const HELP_LIMIT = 3
 
-static func scoped_format(name: String, space: String) -> String:
-	return "picross-%s/v%d" % [name, 3 if space == PRECAMPAIGN else 2]
+static func scoped_format(name: String, space: String, timed: bool = false) -> String:
+	return "picross-%s/v%d" % [name, 4 if timed and space == PRECAMPAIGN else 3 if space == PRECAMPAIGN else 2]
+
+## The closed v4 attempt time: an absolute, confirmed duration, never a delta.
+static func valid_time(value: Variant, attempt_id: Variant = null) -> bool:
+	if not value is Dictionary or value.size() != 7 or not value.has_all(["attempt_id","status","started","incomplete","start_unix","active_ms","end_unix"]): return false
+	if not uuid(value.attempt_id) or (attempt_id != null and value.attempt_id != attempt_id): return false
+	if not value.started is bool or not value.incomplete is bool: return false
+	for key: String in ["start_unix","active_ms","end_unix"]:
+		if value[key] != null and not count(value[key]): return false
+	if value.status == "unknown":
+		return not value.started and not value.incomplete and value.start_unix == null and value.active_ms == null and value.end_unix == null
+	if value.active_ms == null or (value.start_unix == null) != (not value.started or value.incomplete): return false
+	if value.status == "open":
+		return value.end_unix == null and (value.started or (value.active_ms == 0 and not value.incomplete))
+	return value.status == "measured" and value.started and value.end_unix != null
+
+## A completion booked by the service, which assigns first solution, counts and stars.
+static func valid_completion(value: Variant) -> bool:
+	if not value is Dictionary or value.size() != 10 or not value.has_all(["attempt_id","definition_revision","first_solution","incomplete","start_unix","active_ms","end_unix","checks","reveals","stars"]): return false
+	if not uuid(value.attempt_id) or not count(value.definition_revision,1) or not value.first_solution is bool or not value.incomplete is bool: return false
+	if (value.start_unix == null) != value.incomplete or (value.start_unix != null and not count(value.start_unix)): return false
+	for key: String in ["active_ms","end_unix","checks","reveals"]:
+		if not count(value[key]): return false
+	return count(value.checks + value.reveals) and count(value.stars,1) and value.stars == stars_for(int(value.checks + value.reveals))
+
+## Godot reads JSON integers as floats. Wire integers are compared after this.
+static func integral(value: Variant) -> Variant:
+	if value is Dictionary:
+		var result := {}
+		for key: Variant in value: result[key] = integral(value[key])
+		return result
+	if value is Array:
+		return value.map(func(item: Variant) -> Variant: return integral(item))
+	if value is float and count(value, -1): return int(value)
+	return value
 
 static func uses_valid(uses: Variant) -> bool:
 	if not uses is Dictionary: return false
@@ -112,17 +146,24 @@ static func valid_progress(value: Variant, id: String, space: String = "") -> bo
 		if cell > 0: colors[int(cell)] = true
 	return colors.size() <= 8
 
-static func mutation(entry: Dictionary, sequence: int, base: int, space: String = "") -> Dictionary:
+## v4 (timed) carries a snapshot's absolute attempt time. Its decisions are
+## v4 too; the service takes the chosen version's own stored time.
+static func mutation(entry: Dictionary, sequence: int, base: int, space: String = "", v4: bool = false) -> Dictionary:
 	if not count(sequence, 1) or not count(base):
 		return {}
 	var body := {"format":FORMAT, "request_seq":sequence, "base_server_revision":base, "operation":entry.operation}
+	var timed: bool = entry.has("attempt_time") or (v4 and entry.operation in ["discard","resolve","restore"])
+	if timed and (space != PRECAMPAIGN or (entry.operation == "snapshot") != entry.has("attempt_time")): return {}
 	if not space.is_empty():
-		body.format = scoped_format("sync",space)
+		body.format = scoped_format("sync",space,timed)
 		body.progress_space = space
 	match entry.operation:
 		"snapshot":
 			if not valid_progress(entry.value,entry.id,space): return {}
 			body.save = entry.value
+			if timed:
+				if not valid_time(entry.attempt_time,entry.value.attempt.id) or (entry.attempt_time.status == "open") != (entry.value.attempt.completion_uses == null): return {}
+				body.time = entry.attempt_time
 		"reset":
 			if not count(entry.value, 1): return {}
 			body.definition_revision = entry.value
@@ -150,19 +191,21 @@ static func valid_saved_state(row: Dictionary, id: String) -> bool:
 	if row.kind == "reset": return row.save == null and row.validation == null
 	return row.kind == "snapshot" and row.validation == "progress_structure_checked" and valid_progress(row.save,id) and row.save.definition_revision == row.definition_revision
 
-static func valid_checkpoint(value: Dictionary, account: String, device: String, space: String = "") -> bool:
+static func valid_checkpoint(value: Dictionary, account: String, device: String, space: String = "", timed: bool = false) -> bool:
 	if value.size() != (7 if space.is_empty() else 8) or not value.has_all(["format","account_id","device_id","last_request_seq","last_request_hash","response_status","response_body"]): return false
-	if value.get("progress_space","") != space or value.format != ("picross-device-checkpoint/v1" if space.is_empty() else scoped_format("device-checkpoint",space)) or value.account_id != account or value.device_id != device or not count(value.last_request_seq): return false
+	if value.get("progress_space","") != space or value.format != ("picross-device-checkpoint/v1" if space.is_empty() else scoped_format("device-checkpoint",space,timed)) or value.account_id != account or value.device_id != device or not count(value.last_request_seq): return false
 	if value.last_request_seq == 0: return value.last_request_hash == null and value.response_status == null and value.response_body == null
 	return matches(value.last_request_hash,"\\A[0-9a-f]{64}\\z") and count(value.response_status) and int(value.response_status) in [200,409] and value.response_body is String
 
 static func valid_reply(request: Dictionary, status: int, reply: Dictionary, space: String = "") -> bool:
 	var body: Dictionary = JSON.parse_string(request.body)
 	var has_achievement := not space.is_empty() and reply.has("achievement")
+	var timed: bool = space == PRECAMPAIGN and body.get("format") == scoped_format("sync",space,true)
 	if reply.size() != (7 if space.is_empty() else 8) + int(has_achievement) or not reply.has_all(["format","request_seq","outcome","server_revision","candidate_id","code","sequence_consumed"]):
 		return false
-	if reply.get("progress_space","") != space or reply.format != (FORMAT if space.is_empty() else scoped_format("sync",space)) or not count(reply.request_seq, 1) or reply.request_seq != body.request_seq or not count(reply.server_revision) or not reply.sequence_consumed is bool:
+	if reply.get("progress_space","") != space or reply.format != (FORMAT if space.is_empty() else scoped_format("sync",space,timed)) or not count(reply.request_seq, 1) or reply.request_seq != body.request_seq or not count(reply.server_revision) or not reply.sequence_consumed is bool:
 		return false
+	if reply.code == "completion_conflict" and not timed: return false
 	if (status != 200 if reply.code == "ok" else status != 409):
 		return false
 	if reply.sequence_consumed == (reply.code in SEQUENCE_ERRORS):
@@ -174,6 +217,14 @@ static func valid_reply(request: Dictionary, status: int, reply: Dictionary, spa
 		if not score is Dictionary or not performance(score.get("performance")): return false
 		var effective: Dictionary = score.duplicate()
 		effective.erase("performance")
+		if timed:
+			# The service returns the attempt's effective time and its booked completion.
+			if not effective.has("time") or not effective.has("completion"): return false
+			if effective.time != null and not valid_time(effective.time,body.save.attempt.id): return false
+			if effective.completion != null and (not valid_completion(effective.completion) or effective.completion.attempt_id != body.save.attempt.id): return false
+			if body.time.status == "measured" and effective.completion == null: return false
+			effective.erase("time")
+			effective.erase("completion")
 		if not typed_attempt(effective) or effective.id != body.save.attempt.id or not includes_uses(effective.uses,body.save.attempt.uses): return false
 		if body.save.attempt.completion_uses != null and effective.completion_uses == null: return false
 		if effective.completion_uses != null and score.performance.best_stars < stars_for(effective.completion_uses.size()): return false
@@ -193,6 +244,6 @@ static func valid_reply(request: Dictionary, status: int, reply: Dictionary, spa
 				and reply.server_revision == body.base_server_revision + (0 if discard else 1))
 		"conflict_saved":
 			return body.operation in ["snapshot","reset"] and reply.outcome == "conflict" and uuid(reply.candidate_id)
-		"request_abandoned", "candidate_missing", "history_missing", "revision_conflict", "storage_limit", "conflict_limit", "sequence_reused", "sequence_stale", "sequence_gap":
+		"request_abandoned", "candidate_missing", "history_missing", "revision_conflict", "storage_limit", "conflict_limit", "completion_conflict", "sequence_reused", "sequence_stale", "sequence_gap":
 			return reply.outcome == "rejected" and reply.candidate_id == null
 	return false

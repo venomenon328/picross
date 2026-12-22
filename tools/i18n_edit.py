@@ -42,7 +42,7 @@ class Stock:
 
     def groups(self, *, area=None, key=None, size=10, include_reviewed=False, **filters):
         """Intersect independent status filters. Group in stable key order."""
-        m._require(type(size) is int and 1 <= size <= 100, "size", "expected 1..100")
+        m._require(type(size) is int and 1 <= size <= 150, "size", "expected 1..150")
         m._require(type(include_reviewed) is bool and
                    filters.keys() <= {"missing", "stale", "unchecked"} and
                    all(type(v) is bool for v in filters.values()), "filters", "invalid filter")
@@ -63,6 +63,41 @@ class Stock:
                 selected.append(row)
         return [Job(uuid4().hex, self.locale, self.forms, m._bytes(selected[i:i + size]))
                 for i in range(0, len(selected), size)]
+
+
+def exact_groups(stock, rows, keys, size, include_reviewed, glossary, fits):
+    """Pack a confirmed set from one validated inventory, measuring whole exchanges."""
+    m._require(type(keys) is list and keys and all(type(k) is str for k in keys)
+               and len(keys) == len(set(keys)), "keys", "empty or duplicate selection")
+    m._require(type(size) is int and 1 <= size <= 150, "size", "expected 1..150")
+    m._require(type(include_reviewed) is bool, "include_reviewed", "expected boolean")
+    if glossary is not None:
+        m._string(glossary, "glossary")
+    for k in keys:
+        m._require(k in rows and not rows[k]["status"]["missing_source"], k, "missing source")
+        m._require(include_reviewed or not rows[k]["target"] or rows[k]["status"]["unchecked"], k, "reviewed")
+    ordered = sorted(keys)
+    start = 0
+    while start < len(ordered):
+        # Try the count limit first. Serialized lengths grow monotonically.
+        low, high = 0, min(size, len(ordered) - start)
+        count = high
+        while low < high:
+            part = ordered[start:start + count]
+            job = Job(uuid4().hex, stock.locale, stock.forms, m._bytes([rows[k] for k in part]))
+            try:
+                prompt = job.prompt(glossary)
+            except ValueError:
+                prompt = None
+            if prompt and fits(job):
+                best = (job, part)
+                low = count
+            else:
+                high = count - 1
+            count = (low + high + 1) // 2
+        m._require(low, ordered[start], "Einzeltext überschreitet die Bytegrenze.")
+        yield best
+        start += low
 
 
 @dataclass(frozen=True)
@@ -114,7 +149,7 @@ class Job:
         for field, expected in (("format", "i18n-reply/v1"), ("job", self.id), ("locale", self.locale)):
             m._require(doc[field] == expected, field, "unexpected value")
         entries = doc["entries"]
-        m._require(type(entries) is list and len(entries) <= 100, "entries", "expected array <=100")
+        m._require(type(entries) is list and len(entries) <= 150, "entries", "expected array <=150")
         expected = {r["de"]["key"]: r for r in json.loads(self._snapshot)}
         texts = {}
         for i, entry in enumerate(entries):
@@ -130,12 +165,15 @@ class Job:
         return expected, texts
 
     def preview(self, stock, raw, *, origin="ai", edits=None):
+        return self.preview_rows(stock, stock.inventory()[0], raw, origin=origin, edits=edits)
+
+    def preview_rows(self, stock, rows, raw, *, origin="ai", edits=None):
+        """Reuse the caller's fresh inventory across all groups of the same stock."""
         m._require(origin in ("manual", "ai"), "origin", "expected manual or ai")
         m._require((stock.locale, stock.forms) == (self.locale, self.forms), "policy", "changed")
         expected, texts = self._read(raw)
         edits = {} if edits is None else edits
         m._require(type(edits) is dict and edits.keys() <= texts.keys(), "edits", "unknown selection")
-        rows, _ = stock.inventory()
         changes = {}
         for key, snapshot in expected.items():
             current = rows.get(key)
@@ -150,21 +188,26 @@ class Job:
         changes = self.preview(stock, raw, origin=origin, edits=edits)
         m._require(type(decisions) is dict and decisions.keys() <= changes.keys(),
                    "decisions", "unknown selection")
-        saved = {r["key"]: r for r in m.decode(stock.target, **stock.policy)}
-        for key, choice in decisions.items():
-            change = changes[key]
-            m._fields(choice, "accept confirm review", key)
-            for field in ("accept", "confirm", "review"):
-                if field == "review" and choice[field] is None:
-                    continue
-                m._require(choice[field] == change[field], key + "." + field, "decision mismatch")
-            row = change["after"]
-            if choice["review"] is not None:
-                row["review"] = m._review(self.locale, row)
-            saved[key] = row
-        result = list(saved.values())
-        m.evaluate(m.decode(stock.german, locale="de"), result, **stock.policy)
-        return m.encode(result, **stock.policy)
+        return merge_changes(stock, changes, decisions)
+
+
+def merge_changes(stock, changes, decisions):
+    """Validate all decisions, then encode one result, including retired rows."""
+    saved = {r["key"]: r for r in m.decode(stock.target, **stock.policy)}
+    for key, choice in decisions.items():
+        change = changes[key]
+        m._fields(choice, "accept confirm review", key)
+        for field in ("accept", "confirm", "review"):
+            if field == "review" and choice[field] is None:
+                continue
+            m._require(choice[field] == change[field], key + "." + field, "decision mismatch")
+        row = change["after"]
+        if choice["review"] is not None:
+            row["review"] = m._review(stock.locale, row)
+        saved[key] = row
+    result = list(saved.values())
+    m.evaluate(m.decode(stock.german, locale="de"), result, **stock.policy)
+    return m.encode(result, **stock.policy)
 
 
 def _forms(text):

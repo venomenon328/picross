@@ -1,6 +1,6 @@
 # Schritt 2: Motivvorlage
 
-**Version 0.8.0 · Dokumentrevision 17 · 17.12.2026 · MOTIVINFO-PW-A**
+**Version 0.8.0 · Dokumentrevision 18 · 21.12.2026 · PW-RASTER-B**
 
 Einstieg: [Arbeitskarte 2](../cards/SCHRITT_2.md). Dieses Dokument ist die
 normative Referenz der Phase; es wird an den Auslösern der Karte gelesen.
@@ -80,7 +80,7 @@ Independent review (PMO-A01) is required before merge. Existing orders stay boun
    size/mode/crop variants. Only that template enters step 3; do not run sweeps
    per offered template. Reveal approval or silence is not motif/parameter approval.
 
-Handover: `motif_review`; actual choice is required before raster work.
+Handover: `motif_review`; actual choice is required before raster work. In an [activated order](../cards/SCHRITT_3.md#aktivierter-ablauf-62) the chosen reveal and the approved corridor also feed the two direct drafts of step 3; the template approval still binds their context.
 
 ### PW-FIND · Annahme und Motivfreigabe
 

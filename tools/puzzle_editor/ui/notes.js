@@ -81,7 +81,7 @@ if (typeof document !== 'undefined') (() => {
     if (data) await open(data.context.id);
   });
   function canLeave() {
-    return !noteDirty || confirm('Ungespeicherte Eingaben und Antwort verwerfen?');
+    return !noteDirty || confirm('Ungespeicherten deutschen Text, Belege und Antwort verwerfen?');
   }
   function clearDetail() {
     if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -93,6 +93,51 @@ if (typeof document !== 'undefined') (() => {
     n('copy').hidden = n('prompt').hidden = true;
     n('ai').open = false;
   }
+  const dialog = $('pair');
+  const positions = new Map();
+  function leavePair() {
+    if (busy || !canLeave()) return false;
+    if (!window.detachEnglish()) return false;
+    const field = document.activeElement;
+    if (data && field?.id && field.selectionStart != null)
+      positions.set(data.context.id,[field.id,field.selectionStart,field.selectionEnd,field.scrollTop]);
+    clearDetail();
+    panel.hidden = true;
+    dialog.after(panel);
+    dialog.close();
+    $('english').hidden = $('pairedName').hidden = $('pair-back').hidden = true;
+    $('english').replaceChildren();
+    $('texts').focus();
+    return true;
+  }
+  dialog.oncancel = event => { event.preventDefault(); leavePair(); };
+  $('pair-back').onclick = leavePair;
+  $('de-name').oninput = () => {
+    $('name').value = $('de-name').value;
+    mark();
+  };
+  $('name-plan').onclick = () => { if (leavePair()) $('form').requestSubmit(); };
+  dialog.addEventListener('focusout', event => {
+    const target = event.target;
+    if (data && target.id && target.selectionStart != null)
+      positions.set(data.context.id,[target.id,target.selectionStart,target.selectionEnd,target.scrollTop]);
+  });
+  $('texts').onclick = run(async () => {
+    if (plan && !await leave()) return;
+    if (!current || !canLeave()) return;
+    const id = current.detail.id;
+    dialog.append(panel);
+    panel.hidden = $('english').hidden = $('pairedName').hidden = $('pair-back').hidden = false;
+    $('de-name').value = $('name').value;
+    dialog.showModal();
+    await open(id);
+    await window.attachEnglish(id);
+    const [target,start,end,scroll] = positions.get(id) || ['n-text',0,0,0];
+    const field = $(target) || n('text');
+    if (field.selectionStart != null) field.setSelectionRange(start,end);
+    field.scrollTop=scroll;
+    focusAfter=field;
+  });
   window.closeNotes = () => {
     if (!canLeave()) return false;
     focusAfter = $('notes-toggle');
@@ -109,7 +154,7 @@ if (typeof document !== 'undefined') (() => {
     if (plan && !await leave()) return;
     focusAfter = $('notes-toggle');
     $('translations').hidden = true;
-    $('workspace').textContent = 'Übersetzungen';
+    $('workspace').textContent = 'Lokalisierung';
     $('workspace').setAttribute('aria-expanded','false');
     $('maintenance').hidden = $('reload').hidden = true;
     panel.hidden = false;
@@ -197,6 +242,7 @@ if (typeof document !== 'undefined') (() => {
     n('name').textContent = c.name;
     n('context').textContent = c.id + ' · ' + c.category + ' (' + c.category_id + ') · Bild ' + c.revision;
     n('ref').textContent = c.image.file + ' · ' + c.image.bytes + ' Bytes · SHA-256 ' + c.image.sha256;
+    n('originals').open = proposal || state === 'conflict' || !dialog.open;
     n('compare').replaceChildren();
     card(n('compare'), 'Im Bestand', old);
     if (proposal) {
@@ -235,7 +281,7 @@ if (typeof document !== 'undefined') (() => {
   async function change(action, extra) {
     const result = await call(action, extra);
     show(result);
-    await refresh();
+    if (!dialog.open) await refresh();
     report('Lokal gespeichert. Die Übernahme in den Bestand erfolgt separat.');
   }
   n('save').onclick = run(() => change(data.current?.status === 'proposed' ? 'accept' : 'edit', {draft:draft()}));
@@ -285,11 +331,14 @@ if (typeof document !== 'undefined') (() => {
       return;
     }
     if (noteDirty) throw new Error('Offene Eingaben zuerst sichern oder zurücksetzen.');
+    if (dialog.open && !window.mayCloseEnglish()) return report('Übernahme abgebrochen. Eingaben erhalten.');
     await call('apply', {plan, previous, revision});
     const id = data.context.id;
     clearDetail();
     renderStock((await api('status')).stock);
-    await refresh(); await open(id);
+    if (!dialog.open) await refresh();
+    await open(id);
+    if (dialog.open) await window.attachEnglish(id);
     report('Übernommen und neu gelesen. Übersetzungen bei Bedarf neu öffnen.');
   });
 })();

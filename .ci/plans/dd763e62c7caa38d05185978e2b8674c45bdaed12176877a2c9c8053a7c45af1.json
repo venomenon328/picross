@@ -1,0 +1,34 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-GASTMIGRATION-A",
+  "modules": [
+    "native.core",
+    "native.history"
+  ],
+  "purpose": "Verify guest migration, immutable role bindings and failure recovery in native.core and actual restart in native.history. Regular Windows x64 build. One-off candidate tamper result in PR for review.",
+  "omitted": "Unchanged UI, renderer, catalog, export probes, browser, server and transport. No player activation, account conversion or power-loss claims.",
+  "test_changes": [
+    {
+      "path": "game/tests/guest_time_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Catch partial switches, mistaken completion provenance, and double counting with small isolated guest profiles."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Use the existing logic process for model and file failure coverage."
+    },
+    {
+      "path": "game/tests/p14_integration.gd",
+      "disposition": "change-scoped",
+      "reason": "Verify guest UUID, redo, backup and resumed timing in the existing writer and reader processes."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

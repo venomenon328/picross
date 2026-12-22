@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, Auftragsgenerierung durch Codex
+changes: Native PNG-Ausgabe unverändert; die separate fertige PNG entsteht durch die fest gebundene HG31-Profilableitung.
+source: Eigenständige native Bildgenerierung auf Grundlage des Kontextbriefings zur freigegebenen Produktion pz-lofoten-stockfisch.
+usage_basis: Neu erzeugte Auftragsillustration zur Verwendung als Kontextzeichnung im Picross-Spiel gemäß Produktionsauftrag.

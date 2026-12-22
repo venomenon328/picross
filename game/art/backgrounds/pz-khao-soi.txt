@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, KI-generierte Kontextzeichnung im Auftrag des Nutzers
+changes: Unveränderte native PNG-Originaldatei. Proportionale HP-W2-Ableitung des ganzen Bildes mit dem gebundenen HG31-Profil.
+source: Native Bildgenerierung in ChatGPT auf Basis des Kontextbriefings zum gewählten Raster sw1-4 und dem gewählten Reveal.
+usage_basis: Für dieses Projekt erzeugter Output gemäß OpenAI Europe Terms of Use, Abschnitt Content / Ownership of content (https://openai.com/policies/eu-terms-of-use/).

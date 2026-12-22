@@ -452,18 +452,25 @@ class PullRequestBinding(unittest.TestCase):
 
     def test_required_gate_rejects_unsuccessful_or_missing_work(self):
         workflow = (ci.ROOT / '.github/workflows/ci-modular.yml').read_text(encoding='utf-8')
-        self.assertEqual(workflow.count('--binding "$CI_PLAN_BINDING"'), 2)
+        # Both verify steps and the gate re-read the same core selection digest.
+        self.assertEqual(workflow.count('--binding "$CI_PLAN_BINDING"'), 3)
         self.assertIn('part: ${{ fromJSON(needs.docs.outputs.parts) }}', workflow)
-        gate = workflow.split('  ci-required:', 1)[1].split("python3 - <<'PY'\n", 1)[1].split('\n          PY', 1)[0]
-        env = dict(os.environ, DOCS_RESULT='success', PARTS_RESULT='success', EXPECTED_PARTS='["player","tools.ci"]')
+        self.assertIn('python3 tools/ci_modular.py gate', workflow.split('  ci-required:', 1)[1])
+        plan = {'event': 'pull_request', 'modules': ['tools.ci'], 'player': {'required': True},
+                'package': {'evidence': {'mode': 'none'}}}
+        binding = sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+        values = dict(docs_result='success', parts_result='success', parts='["player","tools.ci"]')
 
         def succeeds(**updates):
-            return subprocess.run([sys.executable, '-c', textwrap.dedent(gate)], env=env | updates,
-                                  capture_output=True).returncode == 0
+            try:
+                ci.gate(plan, binding, **{**values, **updates})
+            except ValueError:
+                return False
+            return True
 
         self.assertTrue(succeeds())
-        for status in ('failure', 'cancelled', 'skipped', ''):
-            self.assertFalse(succeeds(DOCS_RESULT=status))
-            self.assertFalse(succeeds(PARTS_RESULT=status))
-        for parts in ('', '[]', '["player","player"]'):
-            self.assertFalse(succeeds(EXPECTED_PARTS=parts))
+        for status in ('failure', 'cancelled', 'skipped', '', None):
+            self.assertFalse(succeeds(docs_result=status))
+            self.assertFalse(succeeds(parts_result=status))
+        for parts in ('', '[]', '["player","player"]', None):
+            self.assertFalse(succeeds(parts=parts))

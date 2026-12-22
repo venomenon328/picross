@@ -71,7 +71,9 @@ class Stock:
         clean.update(env or {})
         target = str(cwd or self.db)
         try:
-            result = processes.run(["git", "-C", target, *args], timeout=timeout, env=clean, input=data,
+            # Readers such as status must never refresh the live index: an
+            # interrupted reader could leave a lock outside the PE journal.
+            result = processes.run(["git", "--no-optional-locks", "-C", target, *args], timeout=timeout, env=clean, input=data,
                                    capture_output=True)
         except FileNotFoundError:
             raise ValueError("Git ist nicht installiert oder nicht im Suchpfad.") from None

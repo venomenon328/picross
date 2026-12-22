@@ -15,20 +15,22 @@ var fail_step: String = "" # Deterministic filesystem interruption hook for isol
 func _init(path: String = "user://p1/saves") -> void:
 	root = path.trim_suffix("/")
 
+## Membership of a registered key: an index lookup, no list or row copy.
+func registered(id: String) -> bool:
+	return not id.is_empty() and Registry.has_key(id)
+
+## For callers that need every key in catalog order; a fresh list each call.
 func registered_ids() -> Array[String]:
-	var result: Array[String] = []
-	for entry: Dictionary in Registry.entries():
-		result.append(entry.key)
-	return result
+	return Registry.keys()
 
 func key_for_definition(id: String) -> String:
 	return Registry.key_for_id(id)
 
 func slot_for_key(id: String) -> String:
-	return str(Registry.by_key(id).get("save_slot", ""))
+	return Registry.slot_of(id)
 
 func path_for(id: String, suffix: String = ".json") -> String:
-	if not id in registered_ids() or not suffix in [".json", ".bak", ".tmp"]:
+	if not suffix in [".json", ".bak", ".tmp"] or not registered(id):
 		return ""
 	return root.path_join(slot_for_key(id) + suffix)
 
@@ -226,7 +228,7 @@ func _parse_bytes(bytes: PackedByteArray, definition: Dictionary, report_revisio
 
 func load_slot(definition: Dictionary, allow_reset: bool = true) -> Dictionary:
 	var id: String = key_for_definition(str(definition.id))
-	if not id in registered_ids():
+	if not registered(id):
 		return {"status": "error", "error": "Unbekanntes Fixture."}
 	if SaveRevision.pending(self,id):
 		if not allow_reset: return {"status":"error","error":"Offener Revisionsreset."}
@@ -267,7 +269,7 @@ func _write_slot(session: Session, view: Dictionary, verified: Dictionary = {}) 
 
 func _write_snapshot(candidate: Dictionary, definition: Dictionary, verified: Dictionary = {}) -> String:
 	var id: String = key_for_definition(str(definition.id))
-	if not id in registered_ids():
+	if not registered(id):
 		return "Unbekanntes Fixture."
 	if SaveRevision.pending(self,id): return "Offener Revisionsreset; zuerst erneut laden."
 	var error: String = validate_slot(candidate, definition)
@@ -369,7 +371,7 @@ func reset_slot(id: String) -> String:
 	return error
 
 func _reset_slot(id: String) -> String:
-	if not id in registered_ids():
+	if not registered(id):
 		return "Unbekanntes Fixture."
 	if SaveRevision.pending(self,id): return "Offener Revisionsreset; zuerst erneut laden."
 	if fail_step == "reset":
@@ -387,7 +389,7 @@ func repair_from_backup(definition: Dictionary) -> String:
 
 func _repair_from_backup(definition: Dictionary) -> String:
 	var id: String = key_for_definition(str(definition.id))
-	if not id in registered_ids():
+	if not registered(id):
 		return "Unbekanntes Fixture."
 	if SaveRevision.pending(self,id): return "Offener Revisionsreset; zuerst erneut laden."
 	var backup: Dictionary = _parse(path_for(id, ".bak"), definition)
@@ -420,7 +422,7 @@ func discard_invalid_backup(definition: Dictionary) -> String:
 
 func _discard_invalid_backup(definition: Dictionary) -> String:
 	var id: String = key_for_definition(str(definition.id))
-	if not id in registered_ids():
+	if not registered(id):
 		return "Unbekanntes Fixture."
 	if SaveRevision.pending(self,id): return "Offener Revisionsreset; zuerst erneut laden."
 	if _parse(path_for(id), definition).status != "valid":

@@ -1,0 +1,343 @@
+{
+  "added": {
+    "added_at": "2026-12-20T22:06:53Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-20T22:06:53Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1155445,
+      "file": "game/art/backgrounds/pz-lali.png",
+      "sha256": "91f25c14c1ef6f33ec0181e683bdc948bc64b34f888117b9a6fe7ed7906646f3"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 2642,
+    "file": "game/data/content/pz-lali.json",
+    "sha256": "8f1a9618d8135494c009f19b38a024896cb4752d14ca616185edf44bced86c45"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "eaa06817be9b49524d62eb34e806ff078b82c7cfbf9bbfa9275859132cc45f73",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 10,
+        "pair_waves": 0,
+        "peak_strain": [
+          97121,
+          118965
+        ],
+        "spans": 166,
+        "strong_waves": 1,
+        "wave_count": 28
+      },
+      "reason": null,
+      "result_hash": "406de74df33dab5ea38e376cdeeda9a6a913e5a5e6d8d510621f002ca7b7bc42",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 304,
+        "clue_length_histogram": {
+          "1": 2,
+          "11": 1,
+          "2": 19,
+          "3": 28,
+          "4": 6,
+          "5": 7,
+          "6": 5,
+          "7": 3,
+          "8": 1,
+          "9": 1
+        },
+        "colors": 1,
+        "geometric_slack": 308,
+        "height": 16,
+        "mandatory_gaps": 38,
+        "short_blocks": 21,
+        "total_clue_length": 262,
+        "total_clues": 73,
+        "width": 19
+      },
+      "trace_hash": "62e152b7e9bed86110f9b63cbd82c4dbe5db49daf9465f8d0423c437607f43b4"
+    },
+    "logic_binding": {
+      "matrix_hash": "08e6e2c60ffd0462fd78344b6e3ac7b73bff0daea2d72cb1ca65fd24f5806205"
+    },
+    "rating": {
+      "analysis_result_hash": "406de74df33dab5ea38e376cdeeda9a6a913e5a5e6d8d510621f002ca7b7bc42",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "6b60c7f2dbfd005d8f270c08870b3225195a678bc9bad192a602787fe4d75b56",
+      "result": {
+        "boundary_margin": [
+          11060578233,
+          24244749760
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            363,
+            2330
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            147,
+            1640
+          ],
+          "geometry_workload": [
+            51,
+            704
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            57573,
+            79310
+          ],
+          "search_peak": [
+            97121,
+            158620
+          ],
+          "search_recurrence": [
+            5,
+            44
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            10688919,
+            33626560
+          ]
+        },
+        "display_score": "2.543795",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 10,
+          "pair_waves": 0,
+          "peak_strain": [
+            97121,
+            118965
+          ],
+          "spans": 166,
+          "strong_waves": 1,
+          "wave_count": 28
+        },
+        "near_boundary": false,
+        "score": [
+          61673671047,
+          24244749760
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.543795",
+            "level": 3,
+            "score": [
+              61673671047,
+              24244749760
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.243795",
+            "level": 3,
+            "score": [
+              54400246119,
+              24244749760
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.843795",
+            "level": 3,
+            "score": [
+              13789419195,
+              4848949952
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.398610",
+            "level": 3,
+            "score": [
+              290768519427,
+              121223748800
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.688980",
+            "level": 3,
+            "score": [
+              29633471913,
+              11020340800
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.480221",
+            "level": 3,
+            "score": [
+              75165411159,
+              30305937200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.607369",
+            "level": 3,
+            "score": [
+              14367048447,
+              5510170400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 304,
+          "clue_length_histogram": {
+            "1": 2,
+            "11": 1,
+            "2": 19,
+            "3": 28,
+            "4": 6,
+            "5": 7,
+            "6": 5,
+            "7": 3,
+            "8": 1,
+            "9": 1
+          },
+          "colors": 1,
+          "geometric_slack": 308,
+          "height": 16,
+          "mandatory_gaps": 38,
+          "short_blocks": 21,
+          "total_clue_length": 262,
+          "total_clues": 73,
+          "width": 19
+        }
+      },
+      "source": {
+        "bytes": 2642,
+        "definition_id": "pz-lali",
+        "engine_logic_hash": "eaa06817be9b49524d62eb34e806ff078b82c7cfbf9bbfa9275859132cc45f73",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "8f1a9618d8135494c009f19b38a024896cb4752d14ca616185edf44bced86c45"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-lali",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-lali",
+        "image": {
+          "bytes": 2529648,
+          "file": "game/art/content/pz-lali.png",
+          "sha256": "00cd44748f250b8cd01e502cb4ec9fcedfef2fa31cf5de72f67e6f6a94046608"
+        },
+        "name": "Lali",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-lali",
+      "kind": "fact",
+      "revision": "6079b41911ad5b649a3540149c5d0b127bb570ddb1b7469e61dd714da1b317c9",
+      "sources": [
+        {
+          "claim": "Beschreibt Ausarbeitung der Lali aus einem Stamm, zwei weichere Holzschlägel zum Schutz der angeschlagenen Lippe, lange Lebensdauer der Trommel, erkennbare Signalrhythmen, Rufe zu Gottesdiensten und Versammlungen sowie kleinere Lali ni meke zur Tanzbegleitung.",
+          "locator": "https://www.justpacific.com/fiji/fijianart/lali.pdf",
+          "title": "Rod Ewins: The acoustic properties of the Fijian ‘slit-gongs’ (1999), Kapitel 17"
+        },
+        {
+          "claim": "Belegt Fidschi als Herkunft, Holz als Material und Klassifikation als geschlagene Schlitztrommel.",
+          "locator": "https://www.metmuseum.org/art/collection/search/502434",
+          "title": "The Metropolitan Museum of Art: Lali, Objekt 89.4.1835"
+        }
+      ],
+      "version": "029d002f3fc431ecf246c6a1f0906f9149c560e53713cac2abe4bae17150365c"
+    },
+    "player": {
+      "id": "pz-lali",
+      "revision": "6079b41911ad5b649a3540149c5d0b127bb570ddb1b7469e61dd714da1b317c9",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-lali.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Lali aus Fidschi ist eine Schlitztrommel, die aus einem einzigen Baumstamm gehöhlt wird. Die Schlägel bestehen aus weicherem Holz als die Trommel, damit der Rand beim Schlagen geschont wird. So kann eine Lali viele Schlägel überdauern. Früher übermittelten die Dorfbewohner mit unterschiedlichen Rhythmen Nachrichten. Große Instrumente dienten auch als Ruf zu Gottesdiensten und Dorfversammlungen, während kleinere Lali die traditionellen Tänze namens Meke begleiteten.",
+        "variables": []
+      },
+      "version": "029d002f3fc431ecf246c6a1f0906f9149c560e53713cac2abe4bae17150365c"
+    }
+  },
+  "mode": "mono",
+  "name": "Lali",
+  "reveal": {
+    "asset": {
+      "bytes": 2529648,
+      "file": "game/art/content/pz-lali.png",
+      "sha256": "00cd44748f250b8cd01e502cb4ec9fcedfef2fa31cf5de72f67e6f6a94046608"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28622,
+            "file": "game/art/catalog/pz-lali-ui100.png",
+            "sha256": "e2fe6f4187739eea2d5e8461aee54eb89653c850e370c92818824e4f4fee5d96"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 41828,
+            "file": "game/art/catalog/pz-lali-ui125.png",
+            "sha256": "711aaeec606d6602c96071f94813e6fdf7cdea31d248a619c7b29100babe6a1b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-lali",
+  "visible": true
+}

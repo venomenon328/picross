@@ -23,13 +23,13 @@
   },
   "category_id": "blumen-pflanzen",
   "definition": {
-    "bytes": 2296,
+    "bytes": 2365,
     "file": "game/data/content/kaktus_001.json",
-    "sha256": "705a3cee777b1ab7a00e41b7d7fee5118906c1916bc4f3d55c97a1401e110938"
+    "sha256": "ae0979edfa7ca67571ea92d3e96a0828719fc6a6382843b9d1d6d0955c567b25"
   },
   "difficulty": {
     "compact_analysis": {
-      "analysis_hash": "3979e8503577250a66796171b663f5f8b2064245c5b928d326e8f4e413b68f6f",
+      "analysis_hash": "08a5d7e1cf726f3516a294423a5495ed45af226e157cc7036c82f3f5798f470c",
       "deduction_complete": true,
       "line_analysis_complete": true,
       "metrics": {
@@ -38,15 +38,15 @@
         "narrow_waves": 0,
         "pair_waves": 0,
         "peak_strain": [
-          803,
-          2460
+          49455,
+          186124
         ],
-        "spans": 117,
+        "spans": 84,
         "strong_waves": 0,
-        "wave_count": 12
+        "wave_count": 11
       },
       "reason": null,
-      "result_hash": "a7c166a60ef7212b3cbdcb6a4ad488734519e0006605380fc336fe0b00974058",
+      "result_hash": "fe0e19718356a80b0784bc3b287534196728ef1f6ed7b822abec1c39c91061bb",
       "status": "solved",
       "structure": {
         "adjacent_color_changes": 0,
@@ -54,56 +54,56 @@
         "clue_length_histogram": {
           "10": 1,
           "11": 2,
-          "13": 1,
-          "16": 1,
-          "2": 4,
-          "20": 1,
-          "21": 2,
-          "3": 18,
-          "4": 6,
-          "5": 10,
-          "7": 1,
-          "8": 3,
+          "12": 1,
+          "19": 2,
+          "2": 2,
+          "22": 3,
+          "3": 20,
+          "4": 1,
+          "5": 16,
+          "6": 1,
+          "7": 2,
+          "8": 2,
           "9": 2
         },
         "colors": 1,
-        "geometric_slack": 336,
+        "geometric_slack": 292,
         "height": 22,
-        "mandatory_gaps": 16,
-        "short_blocks": 4,
-        "total_clue_length": 308,
-        "total_clues": 52,
+        "mandatory_gaps": 18,
+        "short_blocks": 2,
+        "total_clue_length": 350,
+        "total_clues": 55,
         "width": 15
       },
-      "trace_hash": "87d600737539ee08264ad1eb9f898b4ccbf6c21829d0dd3e294956be120153e0"
+      "trace_hash": "de331f84aa95bfba4f98627d57677601d2349aec702509c4fc15df24d3439055"
     },
     "logic_binding": {
-      "matrix_hash": "09dda2245f1b87e8cd706417136aa2f5cc621efe6923e5791a743bc20e76b134"
+      "matrix_hash": "42bf03a73c35dbce3582987379bf6d3be7f5b33bef430885af013d9065f7bb49"
     },
     "rating": {
-      "analysis_result_hash": "a7c166a60ef7212b3cbdcb6a4ad488734519e0006605380fc336fe0b00974058",
+      "analysis_result_hash": "fe0e19718356a80b0784bc3b287534196728ef1f6ed7b822abec1c39c91061bb",
       "format": "picross-catalog-orientation-rating-v1",
       "method": "picross-difficulty-orientation-v3",
       "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
-      "rating_hash": "b9e39e362e5e63d8dd125a961e2708db6b5f1a77ebb566b9955f23d20dec8d9d",
+      "rating_hash": "293643f239c6f12d5a25ef8271a6ff8c3b22920621e217b1e5fd44e18c0452b0",
       "result": {
         "boundary_margin": [
-          120907977,
-          499998608
+          138213898223,
+          479079453520
         ],
         "calibration": "uncalibrated_orientation",
         "components": {
           "clue_workload": [
             33,
-            530
+            430
           ],
           "demand": [
             1,
             4
           ],
           "fragmentation_workload": [
-            57,
-            788
+            93,
+            1640
           ],
           "geometry_workload": [
             23,
@@ -114,12 +114,12 @@
             1
           ],
           "search": [
-            803,
-            3280
+            148365,
+            744496
           ],
           "search_peak": [
-            803,
-            3280
+            148365,
+            744496
           ],
           "search_recurrence": [
             0,
@@ -130,11 +130,11 @@
             4
           ],
           "workload": [
-            1626263,
-            7621930
+            1092493,
+            5147960
           ]
         },
-        "display_score": "0.708183",
+        "display_score": "0.661501",
         "estimated_minutes": null,
         "format": "picross-orientation-rating-summary-v1",
         "level": 1,
@@ -145,73 +145,73 @@
           "narrow_waves": 0,
           "pair_waves": 0,
           "peak_strain": [
-            803,
-            2460
+            49455,
+            186124
           ],
-          "spans": 117,
+          "spans": 84,
           "strong_waves": 0,
-          "wave_count": 12
+          "wave_count": 11
         },
         "near_boundary": false,
         "score": [
-          1770453503,
-          2499993040
+          316911582621,
+          479079453520
         ],
         "sensitivity": {
           "baseline": {
-            "display_score": "0.708183",
+            "display_score": "0.661501",
             "level": 1,
             "score": [
-              1770453503,
-              2499993040
+              316911582621,
+              479079453520
             ]
           },
           "demand_minus20": {
-            "display_score": "0.658183",
+            "display_score": "0.611501",
             "level": 1,
             "score": [
-              1645453851,
-              2499993040
+              58591521989,
+              95815890704
             ]
           },
           "demand_plus20": {
-            "display_score": "0.758183",
+            "display_score": "0.711501",
             "level": 1,
             "score": [
-              379090631,
-              499998608
+              340865555297,
+              479079453520
             ]
           },
           "search_minus20": {
-            "display_score": "0.659220",
+            "display_score": "0.621645",
             "level": 1,
             "score": [
-              1030028317,
-              1562495650
+              148908577743,
+              239539726760
             ]
           },
           "search_plus20": {
-            "display_score": "0.757147",
+            "display_score": "0.701358",
             "level": 1,
             "score": [
-              4732154247,
-              6249982600
+              84001502439,
+              119769863380
             ]
           },
           "workload_minus20": {
-            "display_score": "0.665510",
+            "display_score": "0.619057",
             "level": 1,
             "score": [
-              8318853251,
-              12499965200
+              1482888329539,
+              2395397267600
             ]
           },
           "workload_plus20": {
-            "display_score": "0.750857",
+            "display_score": "0.703945",
             "level": 1,
             "score": [
-              9385681779,
-              12499965200
+              1686227496671,
+              2395397267600
             ]
           }
         },
@@ -225,39 +225,39 @@
           "clue_length_histogram": {
             "10": 1,
             "11": 2,
-            "13": 1,
-            "16": 1,
-            "2": 4,
-            "20": 1,
-            "21": 2,
-            "3": 18,
-            "4": 6,
-            "5": 10,
-            "7": 1,
-            "8": 3,
+            "12": 1,
+            "19": 2,
+            "2": 2,
+            "22": 3,
+            "3": 20,
+            "4": 1,
+            "5": 16,
+            "6": 1,
+            "7": 2,
+            "8": 2,
             "9": 2
           },
           "colors": 1,
-          "geometric_slack": 336,
+          "geometric_slack": 292,
           "height": 22,
-          "mandatory_gaps": 16,
-          "short_blocks": 4,
-          "total_clue_length": 308,
-          "total_clues": 52,
+          "mandatory_gaps": 18,
+          "short_blocks": 2,
+          "total_clue_length": 350,
+          "total_clues": 55,
           "width": 15
         }
       },
       "source": {
-        "bytes": 2296,
+        "bytes": 2365,
         "definition_id": "pz-a358a1bf1b994efcbebeb55abf825789",
-        "engine_logic_hash": "3979e8503577250a66796171b663f5f8b2064245c5b928d326e8f4e413b68f6f",
+        "engine_logic_hash": "08a5d7e1cf726f3516a294423a5495ed45af226e157cc7036c82f3f5798f470c",
         "kind": "runtime",
         "production_mode": "unknown",
-        "runtime_revision": 1,
-        "sha256": "705a3cee777b1ab7a00e41b7d7fee5118906c1916bc4f3d55c97a1401e110938"
+        "runtime_revision": 2,
+        "sha256": "ae0979edfa7ca67571ea92d3e96a0828719fc6a6382843b9d1d6d0955c567b25"
       }
     },
-    "rating_revision": 3
+    "rating_revision": 4
   },
   "format": "picross-puzzle-record-v2",
   "id": "pz-a358a1bf1b994efcbebeb55abf825789",
@@ -268,17 +268,17 @@
         "category_id": "blumen-pflanzen",
         "id": "pz-a358a1bf1b994efcbebeb55abf825789",
         "image": {
-          "bytes": 1529362,
+          "bytes": 1876928,
           "file": "game/art/content/kaktus_001.png",
-          "sha256": "21a88817c31f01fd2b62d2001faa07abeefb291737e72050937449b4f0bad139"
+          "sha256": "90dac8bdc51f9320858c4c087ce1f1f8019c20020cc8ef8f22aa7fcf30da8b15"
         },
         "name": "Kaktus",
-        "revision": 1
+        "revision": 2
       },
       "exception": null,
       "id": "pz-a358a1bf1b994efcbebeb55abf825789",
       "kind": "fact",
-      "revision": "61b17d1be9dec92cf4ef5a7fd42dc3d572a9370897c3a070f2b63a64ce7c9c13",
+      "revision": "cd1894a34103a91cfa6ccca7ad32c8839c042aaf6cc552ca54f89a700ddf7c1a",
       "sources": [
         {
           "claim": "Wasserspeicher im Spross, umgebildete Blätter und Fraßschutz",
@@ -290,7 +290,7 @@
     },
     "player": {
       "id": "pz-a358a1bf1b994efcbebeb55abf825789",
-      "revision": "61b17d1be9dec92cf4ef5a7fd42dc3d572a9370897c3a070f2b63a64ce7c9c13",
+      "revision": "cd1894a34103a91cfa6ccca7ad32c8839c042aaf6cc552ca54f89a700ddf7c1a",
       "row": {
         "context": "Earned motif description",
         "hint": null,
@@ -309,18 +309,18 @@
   "name": "Kaktus",
   "reveal": {
     "asset": {
-      "bytes": 1529362,
+      "bytes": 1876928,
       "file": "game/art/content/kaktus_001.png",
-      "sha256": "21a88817c31f01fd2b62d2001faa07abeefb291737e72050937449b4f0bad139"
+      "sha256": "90dac8bdc51f9320858c4c087ce1f1f8019c20020cc8ef8f22aa7fcf30da8b15"
     },
     "catalog": {
       "generator": "picross-catalog-reveal-1",
       "profiles": [
         {
           "asset": {
-            "bytes": 15742,
+            "bytes": 16396,
             "file": "game/art/catalog/pz-a358a1bf1b994efcbebeb55abf825789-ui100.png",
-            "sha256": "dc8e76d1a602bd4f90fc44180a29db3d2daa9535f91fa9a0c1583a42593ffa9a"
+            "sha256": "6fac53ca30e20decd18422fdce4ff8c263f527fea44aa264fa714c6dfcc4ea28"
           },
           "height": 112,
           "profile": "catalog-ui100-v1",
@@ -328,9 +328,9 @@
         },
         {
           "asset": {
-            "bytes": 23316,
+            "bytes": 24197,
             "file": "game/art/catalog/pz-a358a1bf1b994efcbebeb55abf825789-ui125.png",
-            "sha256": "99164ce59d9230a0134b62c9610b75cfa5c11928fe579d2728fcf3886ae0c56f"
+            "sha256": "6abb2cf3c1fcfb599fe7b3ac578904f875303fdca61bf69a63ebaf3da49c8907"
           },
           "height": 140,
           "profile": "catalog-ui125-v1",
@@ -340,7 +340,7 @@
       "source_height": 1448,
       "source_width": 1086
     },
-    "image_revision": 1
+    "image_revision": 2
   },
   "save_slot": "kaktus_001",
   "visible": true

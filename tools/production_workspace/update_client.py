@@ -1,6 +1,7 @@
 """Bounded reads from the public GitHub update channel."""
 from io import BytesIO
-from tools.app_products import PW
+from tools import app_products
+from tools.app_products import PG, PW
 import hashlib
 import re
 import threading
@@ -84,8 +85,11 @@ class Transport:
 
     def transfer(self, url, output, limit, cancel, deadline, *, expected=None, received=None):
         repo = repository_url(self.app)
-        api = (url.startswith(repo + '/releases?') or self.app.distribution is not None
-               and (url == repo or url.startswith(repo + '/git/ref/tags/' + self.app.prefix)))
+        tag_prefix = repo + '/git/ref/tags/' + self.app.prefix
+        api = (url.startswith(repo + '/releases?') or
+               (self.app.distribution is not None and (url == repo or url.startswith(tag_prefix))))
+        if self.app == PG and url.startswith(tag_prefix):
+            api = PG.supports_line(version_tuple(url[len(tag_prefix):]))
         require(api or url.startswith(download_prefix(self.app)), 'Foreign channel')
         allowed_url(url, initial=url)
         checkpoint(cancel, deadline)
@@ -140,13 +144,11 @@ def latest_release(transport, cancel, deadline, *, app=PW):
                     type(row.get('draft')) is bool and type(row.get('prerelease')) is bool, 'Invalid release row')
             if row['draft'] or not row['tag_name'].startswith(app.key + '-'):
                 continue
-            if app.distribution:
-                require(not row['prerelease'] and row['tag_name'].startswith(app.prefix + '.'.join(map(str, app.line)) + '.'),
-                        'Unexpected application release in distribution')
-            elif row['prerelease'] or not row['tag_name'].startswith(app.prefix + '.'.join(map(str, app.line)) + '.'):
-                continue
+            require(not row['prerelease'] and row['tag_name'].startswith(app.prefix),
+                    'Unexpected application release in distribution')
             version = row['tag_name'].removeprefix(app.prefix)
             key = version_tuple(version)
+            require(app.supports_line(key), 'Unexpected application release in distribution')
             require(key not in candidates and type(row.get('id')) is int and row['id'] > 0 and
                     row['id'] not in ids, 'Ambiguous release authority')
             candidates[key] = row; ids.add(row['id'])
@@ -155,6 +157,15 @@ def latest_release(transport, cancel, deadline, *, app=PW):
     else:
         raise ValueError('Release catalog limit reached; freshness is unknown')
     require(candidates, 'No published application release available')
+    patches = {v[2] for v in candidates if v[:2] == app.build_line}
+    require(not patches or len(patches) == max(patches) - app.first_patch + 1, 'Incomplete build line')
+    if app == PG:
+        old = {v[2] for v in candidates if v[:2] == PG.line}
+        require(not old.intersection(app_products.PG_RESERVED_PATCHES), 'Published PG reservation')
+        if patches:
+            require(old == set(range(1, PG.first_patch + 1)) - app_products.PG_RESERVED_PATCHES,
+                    'Incomplete PG history')
+            app_products.check_pg_predecessor(candidates[version_tuple(app_products.PG_LAST)])
     return candidates[max(candidates)]
 
 
@@ -195,12 +206,13 @@ def _discover(local_version, cancel, transport, authenticate, *, installation=No
                 'Foreign distribution repository')
     row = latest_release(transport, cancel, deadline, app=app)
     assets = release_assets(row, app=app)
-    if distribution:
+    if distribution or app == PG:
         tag = 'refs/tags/' + row['tag_name']
         ref = strict_json(transport.read(base + '/git/ref/tags/' + row['tag_name'], PAGE_BYTES, cancel, deadline))
-        require(type(ref) is dict and ref.get('ref') == tag and row.get('target_commitish') == distribution.anchor and
-                ref.get('object', {}).get('type') == 'commit' and
-                ref['object'].get('sha') == distribution.anchor, 'Foreign distribution release tag')
+        target = distribution.anchor if distribution else row.get('target_commitish')
+        require(type(ref) is dict and ref.get('ref') == tag and row.get('target_commitish') == target and
+                isinstance(ref.get('object'), dict) and ref['object'].get('type') == 'commit' and
+                ref['object'].get('sha') == target, 'Foreign distribution release tag')
     for name, limit in (('manifest.json', verifier.MANIFEST_LIMIT), (verifier.SIGNATURE, verifier.SIGNATURE_LIMIT)):
         require(name in assets and assets[name]['size'] <= limit, 'Signed release metadata missing/too large')
     raw = transport.read(assets['manifest.json']['browser_download_url'], verifier.MANIFEST_LIMIT, cancel, deadline)
@@ -209,6 +221,7 @@ def _discover(local_version, cancel, transport, authenticate, *, installation=No
     manifest = strict_json(metadata.manifest_bytes)
     require(manifest['format'] == (app.distribution_signed if distribution else app.signed) and
             row['tag_name'] == manifest['tag'] and
+            (app != PG or row['target_commitish'] == manifest['source_commit']) and
             set(assets) == set(manifest['assets']) | {'manifest.json', verifier.SIGNATURE} and
             len(raw) == assets['manifest.json']['size'] and len(signature) == assets[verifier.SIGNATURE]['size'],
             'Release/manifest identity changed')

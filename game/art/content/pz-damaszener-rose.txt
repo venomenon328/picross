@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Projekteigentümers
+changes: Originaldatei unverändert übernommen
+source: Native ImageGen-Einzelbildgenerierung aus dem Motivbriefing
+usage_basis: Auftragsbezogene Neugenerierung für Picross; Nutzung der eigenen generierten Ausgabe im beauftragten Spielprojekt

@@ -55,6 +55,8 @@ class Service:
         self.removal_result = None
         self.inbox = None
         self.final = None
+        from .private_texts import Drafts
+        self.texts = Drafts(self)
 
     def begin_stop(self):
         with self.lock:
@@ -443,14 +445,15 @@ class Handler(BaseHTTPRequestHandler):
             final_action = path.path.removeprefix('/api/final/') if path.path.startswith('/api/final/') else None
             final_write = method == 'POST' and final_action in ('start', 'resume')
             body = None
-            if removal or inbox_write or final_write:
+            private = method == 'POST' and self.path == '/api/private-texts'
+            if removal or inbox_write or final_write or private:
                 ap.require(origin == self.server.origin, 'Entfernung benötigt den eigenen Browserursprung.')
                 ap.require(self.headers.get_all('Content-Type') == ['application/json'] and
                            len(self.headers.get_all('Content-Length', [])) == 1,
                            'Genau ein JSON-Content-Type und Content-Length erforderlich.')
                 length = self.headers.get('Content-Length', '')
                 maximum = 32 * 1024 if inbox_write or final_write else 2048
-                if inbox_write and inbox_action == 'edit':
+                if private or inbox_write and inbox_action == 'edit':
                     maximum = 512 * 1024
                 if inbox_write and inbox_action == 'start':
                     maximum = 96 * 1024  # UTF-8 creative brief, grid changes and bound findings.
@@ -468,10 +471,10 @@ class Handler(BaseHTTPRequestHandler):
                     body = json.loads(raw.decode('utf-8'), object_pairs_hook=unique)
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                     raise InvalidInput('Gültiges UTF-8-JSON erforderlich.') from exc
-                ap.require(isinstance(body, dict) and all(
+                ap.require(isinstance(body, dict) and (private or all(
                     isinstance(value, dict) if inbox_write and (inbox_action, key) in (('start', 'inputs'), ('edit', 'draft'))
                     else isinstance(value, str) and (len(value) <= 16384 if final_write else len(value) <= 4096 if inbox_write else 0 < len(value) <= 160)
-                    for key, value in body.items()),
+                    for key, value in body.items())),
                            'Nur kurze Textkennungen sind erlaubt.')
             else:
                 ap.require(self.headers.get('Content-Length', '0') == '0', 'Anfrageinhalt ist nicht erlaubt.')
@@ -491,6 +494,13 @@ class Handler(BaseHTTPRequestHandler):
             elif method == 'POST' and self.path == '/api/refresh':
                 service.start_refresh()
                 value = service.status()
+            elif private:
+                try:
+                    value = service.texts.action(body)
+                except InvalidInput:
+                    raise
+                except (ValueError, KeyError, TypeError, RecursionError):
+                    raise InvalidInput('Text, Quellbindung oder Rückgabe ungültig. Eingabe prüfen.') from None
             elif service.final and final_write:
                 value = service.final.action(final_action, body)
             elif method == 'GET' and final_action == 'status':

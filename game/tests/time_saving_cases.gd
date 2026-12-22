@@ -39,7 +39,7 @@ static func periodic(t: SceneTree) -> void:
 	clock.ticks += 7000
 	Help.reply(adapter.deliveries.back(), true)
 	t.check(writer.status() == Status.CONFIRMED and p.status().entries.keys() == ["1"], "first projection")
-	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":Journal.SPACE,
+	var checkpoint := {"format":"picross-device-checkpoint/v4","progress_space":Journal.SPACE,
 		"account_id":Sync.ACCOUNT,"device_id":Sync.DEVICE,"last_request_seq":0,"last_request_hash":null,
 		"response_status":null,"response_body":null}
 	t.check(p.bind_checkpoint(checkpoint, Sync.EPOCH), "device checkpoint")
@@ -57,8 +57,11 @@ static func periodic(t: SceneTree) -> void:
 	var primary := Journal.expected_empty(s, false, 24)
 	t.check(Journal.inventory(p, [Journal.expected_file(s, false, 3, primary, 185678)])
 		and FileAccess.get_file_as_bytes(p._store.path_for("t01")) == primary
-		and not request.is_empty() and p.resume_request() == request and p.status().entries == queue
-		and p.recent_record().is_empty(), "time alone preserves game, queue, prepared request and marker")
+		and not request.is_empty() and p.resume_request() == request and p.recent_record().is_empty()
+		# ZEIT-SYNC-B: time alone queues one upload of the newest time beside the prepared request.
+		and p.status().entries.keys() == ["1", "3"] and p.status().entries["1"] == queue["1"]
+		and p.status().entries["3"].value == queue["1"].value and int(p.status().entries["3"].attempt_time.active_ms) == 185678,
+		"time alone preserves game, prepared request and marker")
 	clock.ticks += 29999
 	s.view_state.zoom = 36
 	t.check(writer.save() == Status.CONFIRMED and s.slot_generation == 4, "regular save before threshold")

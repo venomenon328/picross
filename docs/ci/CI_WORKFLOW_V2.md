@@ -11,6 +11,8 @@ Picross Package CI. Authority and procedure follow [WORKFLOW](../dev-rules/WORKF
   - Each module runs as its own `verify` matrix part on a separate runner. Each part reads the same original plan and freshly checks its membership plus head, base and test merge; parts never take over each other's results. The Windows build is its own part unless `native.export` already delivers it.
   - Originals of the selected modules are verified independently inside the producing job.
   - Missing, skipped, aborted or failed parts are no success. Without modules and without a build obligation, an explicit `source` part checks the binding.
+  - `ci-required` re-reads the event and plan digest and requires exactly the selection's parts; an aggregate matrix `success` alone is not enough.
+  - A PR plan with `native.catalog` and `evidence.mode=none` runs it as two internal [halves](CI_C_NATIVE_GROUPS.md#catalog-halves-ci-kat-a); never a plan value.
 - Windows download: EXE, console helper, PCK, guide and licenses in one flat ZIP; no technical tree. A Linux export is never a claimed Windows start.
 - `main` runs only this core. It inherits no modules from the package just merged. Build exceptions apply on `main` too.
 
@@ -52,7 +54,7 @@ The expected path must be absent at B and added as a regular `100644` blob in B 
 
 | Module | Scope |
 | --- | --- |
-| `sync.server` | Account/snapshot service: real image, isolated Compose/PostgreSQL, HTTP boundary with synthetic accounts (auth and tenant separation, invite/recovery, progress structure, concurrent writers, lost responses and sequence repeats, reset, conflicts, quotas, restart, real backup/restore into a second empty DB). SQLite or internal calls do not replace it. |
+| `sync.server` | Account/snapshot service: real image, isolated Compose/PostgreSQL, HTTP boundary with synthetic accounts (auth and tenant separation, invite/recovery, progress structure, concurrent writers, lost responses and sequence repeats, reset, conflicts, quotas, restart, real backup/restore into a second empty DB). Three real Godot v6 clients (pinned toolchain, separate profile roots and devices) sync attempt time over v4. SQLite or internal calls do not replace it. |
 | `tools` | Full Python tool diagnosis with optional product-head preview. Rejected together with a group it already contains; allowed with `tools.plan_web.data`. |
 | `tools.plan_web.data` | Full bound PLAN-WEB report from the real sources of `tested_checkout` (`kind=preview`, expected commit and kind checked), checked by the existing manifest/output readers, plus static resolution orders and small synthetic regressions. Bad or missing files, invalid data or references, and reader errors fail. A bare exit code, `basis`, mock data or old results do not count. No fixed real motif or puzzle counts. No operational data writes. Python and Git only. |
 | `tools.plan_web.generator` | Report generator and rendering (Python, Node, POSIX) |
