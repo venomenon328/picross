@@ -351,7 +351,8 @@ class StockTests(unittest.TestCase):
         self.assertTrue(status()["missing"])
         private = self.stock.base.parent/"catalog-translations"/translations.filename("en")
         private.parent.mkdir()
-        private.write_bytes(stocks.dump(dict(format=translations.DRAFT, forms=policy["forms"],
+        # An older v1 draft: unknown history stays unresolved and shows the private row.
+        private.write_bytes(stocks.dump(dict(format="picross-pe-catalog-titles-v1", forms=policy["forms"],
                                              target=json.loads(model.encode([target], **policy)))))
         public.unlink()
         self.assertTrue(status()["text_ready"])

@@ -58,17 +58,18 @@ def intake(service, directory, body, apply):
         change = changes[key]
         decisions[key] = dict(accept=change["accept"], confirm=change["confirm"], review=None)
     require(decisions and body["preview"] == preview, "Aktuelle Auswahl und Vorschau erforderlich.")
-    candidate = edit.Stock(stock.german, edit.merge_changes(stock, changes, decisions), **stock.policy)
-    after = io.checksum(service.envelope(candidate))
-    if stock.private and model.decode(candidate.target, **stock.policy) == model.decode(stock.target, **stock.policy):
-        after = stock.private_digest
+    target = edit.merge_changes(stock, changes, decisions)
+    # The same composer as every other writer: the bytes are deterministic for this
+    # bound state, so the intent can name the exact private result in advance.
+    raw = service.compose(stock, target)
+    after = stock.private_digest if raw is None else io.checksum(raw)
     record = exchange.seal(dict(format="pe-intake/v1", transfer=packet["transfer"], packet=packet["digest"],
                                 basis=basis, before=stock.private_digest, after=after, done=False))
     require(not intent or record == intent, "Nur die unveränderte Entscheidung wiederholen.")
     if not intent:
         write_atomic(directory, name, model._bytes(record))
     require(io.read(directory, name, 2048) == model._bytes(record), "Eingangsbeleg nicht bestätigt.")
-    service.save(directory, candidate, token, materialize=True)
+    service.save(directory, stock, target, token)
     require(service.open(directory, "en").private_digest == after, "Speicherung unklar. Übergabe neu öffnen.")
     finish(directory, name, record)
     return dict(received=packet["digest"], current=True)

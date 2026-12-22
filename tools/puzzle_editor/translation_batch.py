@@ -43,6 +43,11 @@ def decisions(changes, choices):
     return result
 
 
+def reviewed(choices):
+    """Keys whose saved decision explicitly includes a review of this exact version."""
+    return frozenset(key for key, choice in choices.items() if choice is not None and choice["review"] is True)
+
+
 def pack(stock, rows, keys, size, reviewed, glossary):
     def fits(job):
         return response_size(job, rows) <= POST

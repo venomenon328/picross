@@ -18,8 +18,20 @@ def summary(stock, installed):
     counts = {flag: sum(s[flag] for s in states)
               for flag in ("missing_source", "missing", "stale", "unchecked", "text_ready")}
     translated = sum(not (s["missing_source"] or s["missing"] or s["stale"]) for s in states)
+    changes = {name: sum(r.status == name for r in stock.results.values())
+               for name in ("local", "conflict", "unresolved")}
     return dict(locale=stock.locale, private=stock.private, installed=installed, total=len(rows),
-                translated=translated, retired=len(retired), **counts)
+                translated=translated, retired=len(retired), own=len(own_changes(stock)),
+                legacy=stock.legacy, **changes, **counts)
+
+
+def own_changes(stock):
+    """PE-I18N-B safety boundary until C: only proven own, resolved, current reviewed rows.
+
+    Public or untouched, unresolved, conflicting, stale, unchecked, missing and retired
+    keys never overlay main. Artwork and registration guards stay with the caller.
+    """
+    return {key: result.effective for key, result in stock.results.items() if result.eligible}
 
 
 def candidate(root, stock):
@@ -35,15 +47,17 @@ def candidate(root, stock):
     old = model.decode(public, **stock.policy) if public else []
     merged = {row["key"]: row for row in old}
     changes = {}
-    for key, row in stock.inventory()[0].items():
-        if row["status"]["text_ready"] and row["target"] != merged.get(key):
+    for key, row in sorted(own_changes(stock).items()):
+        if row != merged.get(key):
             before = merged.get(key)
-            changes[key] = dict(before=before["text"] if before else None, after=row["target"]["text"])
-            merged[key] = row["target"]
+            changes[key] = dict(before=before["text"] if before else None, after=row["text"])
+            merged[key] = row
+    # An empty own set never produces a translation PR, whatever else differs.
+    require(changes, "Keine eigene geklärte und geprüfte Änderung. Ungeklärte oder "
+                     "öffentliche Texte werden nicht veröffentlicht.")
     target = list(merged.values())
     states, _ = model.evaluate(current, target, **stock.policy)
     ready = sum(s["text_ready"] for s in states.values())
-    require(ready > 0, "Zuerst mindestens einen aktuellen Text prüfen und speichern.")
     files = {}
     if changes:
         files[path] = (language_release.preserve_layout(public, old, target, stock.policy)

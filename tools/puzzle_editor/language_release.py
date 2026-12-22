@@ -65,6 +65,10 @@ def candidate(root, stock, keys):
                 and key in rows and rows[key]["de"] == fresh[key], "Deutsch fehlt oder weicht von main ab · " + key)
         row = rows[key]
         require(row["status"]["text_ready"], "Aktuelle EN-Prüfung fehlt · " + key)
+        # Only own, resolved intent; never public, unresolved or conflicting rows.
+        result = stock.results.get(key)
+        require(result is not None and result.eligible and result.effective == row["target"],
+                "Keine eigene geklärte Änderung · " + key)
         changes[key] = dict(de=fresh[key], before=merged.get(key), after=row["target"])
         merged[key] = row["target"]
     target = list(merged.values())

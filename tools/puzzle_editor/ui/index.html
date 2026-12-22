@@ -103,6 +103,7 @@
   </details>
   <p id="tr-message" role="status" aria-live="polite"></p>
   <div id="tr-content" hidden>
+    <details id="tr-sync" hidden><summary id="tr-sync-title">Abgleich</summary><div id="tr-sync-body"></div></details>
     <details id="tr-archive" hidden><summary>Frühere Eingaben vergleichen</summary><div></div></details>
     <div id="tr-work" hidden>
       <h3 id="tr-heading"></h3>
@@ -120,7 +121,7 @@
       <label class="check"><input type="checkbox" id="tr-missing">Fehlend</label>
       <label class="check"><input type="checkbox" id="tr-stale">Veraltet</label>
       <label class="check"><input type="checkbox" id="tr-unchecked">Ungeprüft</label>
-      <label>Weitere Filter<select id="tr-state"><option value="">Alle</option><option value="text_ready">Geprüft</option><option value="missing_source">Deutsch fehlt</option><option value="art">Bildprüfung offen</option><option value="selected">Markierte</option></select></label>
+      <label>Weitere Filter<select id="tr-state"><option value="">Alle</option><option value="text_ready">Geprüft</option><option value="missing_source">Deutsch fehlt</option><option value="art">Bildprüfung offen</option><option value="conflict">Abgleich offen</option><option value="own">Eigene Änderungen</option><option value="selected">Markierte</option></select></label>
     </div>
     <div class="tr-line tr-bulk">
       <button id="tr-all">Treffer zur Prompt-Liste hinzufügen</button><button id="tr-none">Treffer entfernen</button>

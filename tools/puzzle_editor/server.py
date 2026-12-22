@@ -541,7 +541,11 @@ class Service:
         from . import publication
         op = publication.load(self.stock)
         require(not op or "integrated" not in op, "Lokaler Abschluss bestätigt. Zuerst „Lokalen Abschluss fortsetzen“.")
-        return self.task("Bestand aktualisieren", lambda report: {"main": publication.update(self.stock, self.replay_entry, report)})
+        def run(report):
+            main = publication.update(self.stock, self.replay_entry, report)
+            # Confirmed refresh: persist remaining translation intent per locale (PE-I18N-B).
+            return {"main": main, "translations": self.translations.settle_all()}
+        return self.task("Bestand aktualisieren", run)
 
     def publish(self, body):
         exact_keys(body, {"auth"})

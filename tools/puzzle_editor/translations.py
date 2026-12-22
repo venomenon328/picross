@@ -1,6 +1,6 @@
 """Session-local translation jobs over PE-owned, partial language drafts."""
+from copy import deepcopy
 from dataclasses import dataclass
-import json
 import re
 import secrets
 
@@ -8,7 +8,8 @@ from tools import i18n_edit as edit, i18n_model as model, i18n_sources as source
 from tools.puzzle_production import catalog_io as io, categories
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import Aborted, exact_keys
-from . import translation_batch as batch
+from . import translation_batch as batch, translation_draft as drafts
+from .translation_reconciliation import LocalEdit, reconcile, resolve
 from .stock import write_atomic
 
 ENGLISH = "content/i18n/en.json"
@@ -19,9 +20,10 @@ def public_paths(root):
     return {**PUBLIC, **{code: f"content/i18n/{code}.json" for code in preview.extra_languages(root)}}
 
 
-DRAFT = "picross-pe-catalog-titles-v1"
-LIMIT = model.LIMIT + 1024
+DRAFT = drafts.V2
+LIMIT = drafts.LIMIT
 CONFLICT = "Bestand oder Entwurf geändert. Zum Vergleich neu öffnen und erneut auswählen."
+UNCLEAR = "Speicherstand unklar. Sprache neu öffnen."
 
 
 def read_source(root, path):
@@ -43,6 +45,12 @@ def filename(locale):
     return f"draft-{locale}.json"
 
 
+def backup_name(locale):
+    """Original v1 bytes kept until the converted v2 draft has been read back."""
+    model._policy(locale, ["other"])
+    return f"v1-backup-{locale}.json"
+
+
 def check_titles(root, locale, rows):
     titles = [row for row in rows.values() if row["de"]["kind"] == "title"]
     if not titles:
@@ -56,22 +64,70 @@ def check_titles(root, locale, rows):
                 row[field] = sources.title_status(row[field], row["de"], text, german, drawings)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Language(edit.Stock):
+    """Effective target: the public snapshot reconciled with saved private intent."""
     private: bool
     published: bytes | None
     private_digest: str | None
+    draft: drafts.Draft | None = None
+    results: dict | None = None
+
+    @property
+    def public_rows(self):
+        return model.decode(self.published, locale=self.locale, forms=["one", "other"]) if self.published else []
+
+    @property
+    def legacy(self):
+        return self.draft is not None and self.draft.legacy
+
+    def remaining(self):
+        return drafts.remaining(self.results)
+
+    def settled(self):
+        """True when the stored file already equals the reconciled remaining intent."""
+        if not self.private:
+            return True
+        return (not self.legacy and
+                io.checksum(drafts.encode(self.locale, self.forms, self.remaining())) == self.private_digest)
+
+
+def language(german, published, draft, locale, private_digest=None):
+    """Build the effective view from validated German source bytes, public bytes and a draft."""
+    public = model.decode(published, locale=locale, forms=["one", "other"]) if published is not None else []
+    results, rows = drafts.effective(model.decode(german, locale="de"), public, draft, locale=locale)
+    forms = draft.forms if draft is not None else ("one", "other")
+    target = model.encode(rows, locale=locale, forms=forms)
+    return Language(german, target, locale, forms, private_digest is not None, published,
+                    private_digest, draft, results)
+
+
+def reconciliation(stock):
+    """Per-key decision data for every key with saved intent, including retired keys."""
+    entries = {}
+    for key, result in stock.results.items():
+        if result.status == "public":
+            continue
+        original = result.original
+        entries[key] = dict(status=result.status, local=original.local,
+                            baseline="unknown" if original.baseline is drafts.UNKNOWN else original.baseline,
+                            public=result.public, eligible=result.eligible,
+                            review=original.review_intent, exact=original.exact_intent,
+                            source=result.source is not None)
+    return entries
 
 
 def inventory(root, stock, revision):
     rows, retired = stock.inventory()
     check_titles(root, stock.locale, rows)
     saved = {t["key"]: t for t in model.decode(stock.target, **stock.policy)} if retired else {}
-    public = {}
-    if stock.published is not None:
-        public = {t["key"]: t for t in model.decode(stock.published, locale=stock.locale, forms=["one", "other"])}
+    public = {t["key"]: t for t in stock.public_rows}
+    changes = reconciliation(stock)
+    counts = {name: sum(entry["status"] == name for entry in changes.values())
+              for name in ("local", "conflict", "unresolved")}
     return dict(**stock.policy, revision=revision, rows=rows, public=public, private=stock.private,
-                retired=[saved[key] for key in retired])
+                retired=[saved[key] for key in retired], reconcile=changes, counts=counts,
+                legacy=stock.legacy, settle=not stock.settled())
 
 
 def public_changes(root, locale, changes):
@@ -132,63 +188,132 @@ class Translations:
         return self.with_target(directory, locale, None, create)
 
     def with_target(self, directory, locale, german, create=None):
-        def language(target, forms):
-            source = german if german is not None else model.encode(
-                sources.extract(self.root, read=read_source), locale="de")
-            return Language(source, target, locale, forms, raw is not None, published,
-                            io.checksum(raw) if raw is not None else None)
-
+        """Read-only effective view. Opening never writes, not even for a v1 draft."""
         name = filename(locale)
         raw = io.read(directory, name, LIMIT, missing=True)
-        # Existing local drafts always win, including partial work from older versions.
         path = public_paths(self.root).get(locale)
         published = io.read(self.root, path, model.LIMIT, missing=True) if path else None
-        if published is not None:
-            model.decode(published, locale=locale, forms=["one", "other"])
-            if raw is None:
-                forms = ["one", "other"]
-                if create is not None:
-                    model._policy(locale, create["forms"])
-                    require(set(create["forms"]) == set(forms), "Diese Sprache benötigt one und other.")
-                    # Creation persists a compact private copy. Return the revision
-                    # of those exact bytes so the first edit works without reopening.
-                    policy = dict(locale=locale, forms=forms)
-                    published = model.encode(model.decode(published, **policy), **policy)
-                return language(published, forms)
         if create is not None:
             require(raw is None, "Sprache bereits vorhanden. Bitte öffnen.")
-            forms = create["forms"]
-            target = model.encode([], locale=locale, forms=forms)
+            model._policy(locale, create["forms"])
+            if published is not None:
+                require(set(create["forms"]) == {"one", "other"}, "Diese Sprache benötigt one und other.")
+            draft = drafts.Draft(drafts.V2, tuple(create["forms"]), {})
+        elif raw is None:
+            require(published is not None, "Entwurf fehlt. Sprache neu auswählen.")
+            draft = None
         else:
-            require(raw is not None, "Entwurf fehlt. Sprache neu auswählen.")
-            doc = io.json_bytes(raw, LIMIT)
-            exact_keys(doc, {"format", "forms", "target"})
-            require(doc["format"] == DRAFT, "Kein PE-Teilentwurf.")
-            forms = doc["forms"]
-            target = model._bytes(doc["target"]) + b"\n"
-        return language(target, forms)
+            draft = drafts.decode(raw, locale)
+        source = german if german is not None else model.encode(
+            sources.extract(self.root, read=read_source), locale="de")
+        return language(source, published, draft, locale, io.checksum(raw) if raw is not None else None)
 
-    @staticmethod
-    def envelope(stock):
-        require(len(stock.target) <= model.LIMIT, "Zieldatei zu groß.")
-        raw = model._bytes(dict(format=DRAFT, forms=stock.forms, target=json.loads(stock.target))) + b"\n"
-        require(len(raw) <= LIMIT, "Teilentwurf zu groß.")
+    def compose(self, stock, target, *, review=frozenset(), decisions=None, settle=False):
+        """Bytes of the next private draft, or None when nothing durable changes.
+
+        The first saved change of a key records the public row (or proven absence)
+        of this bound snapshot as its baseline. Later saves keep that baseline.
+        Unresolved and conflicting intent stays unresolved unless decided here.
+        """
+        before = {row["key"]: row for row in model.decode(stock.target, **stock.policy)}
+        after = {row["key"]: row for row in model.decode(target, **stock.policy)}
+        require(before.keys() <= after.keys(), "Keine implizite Löschung von Übersetzungen.")
+        public = {row["key"]: row for row in stock.public_rows}
+        edits = stock.remaining()
+        for key, row in sorted(after.items()):
+            if before.get(key) == row:
+                continue
+            prior = edits.get(key)
+            baseline = prior.baseline if prior else deepcopy(public.get(key))
+            edits[key] = LocalEdit(stock.locale, deepcopy(row), baseline,
+                                   (prior.review_intent if prior else False) or key in review,
+                                   prior.exact_intent if prior else False)
+        for key, choice in (decisions or {}).items():
+            result = stock.results.get(key)
+            require(result is not None and result.status in ("conflict", "unresolved"),
+                    "Für diesen Schlüssel ist keine Entscheidung offen.")
+            decided = resolve(result, choice)
+            if decided is None:
+                edits.pop(key, None)
+            else:
+                edits[key] = decided
+        sources_de = model.decode(stock.german, locale="de")
+        results = reconcile(sources_de, stock.public_rows, edits, locale=stock.locale, forms=list(stock.forms))
+        raw = drafts.encode(stock.locale, stock.forms, drafts.remaining(results))
+        if stock.private and not stock.legacy and io.checksum(raw) == stock.private_digest:
+            return None
+        if stock.legacy and not settle and not decisions and after == before:
+            return None  # A no-op never converts an older draft.
+        if not stock.private and not drafts.remaining(results):
+            return None  # Nothing of our own to keep; public stays the effective source.
         return raw
 
-    def save(self, directory, stock, previous=None, *, materialize=False):
-        raw = self.envelope(stock)
-        if previous is not None:
-            fresh = self.open(directory, stock.locale)
-            require(self.revision(fresh) == previous, CONFLICT)
-            if (fresh.private or not materialize) and json.loads(fresh.target) == json.loads(stock.target):
-                return inventory(self.root, fresh, previous)
-        else:
-            require(io.read(directory, filename(stock.locale), LIMIT, missing=True) is None, CONFLICT)
-        write_atomic(directory, filename(stock.locale), raw)
+    def write(self, directory, stock, raw):
+        """Atomic replacement with byte readback. v1 bytes stay backed up until then."""
+        name, backup = filename(stock.locale), backup_name(stock.locale)
+        current = io.read(directory, name, LIMIT, missing=True)
+        require((io.checksum(current) if current is not None else None) == stock.private_digest, CONFLICT)
+        if stock.legacy:
+            existing = io.read(directory, backup, drafts.V1_LIMIT, missing=True)
+            require(existing is None or existing == current,
+                    "Andere v1-Sicherung vorgefunden. Dateien vergleichen, bevor weiter gespeichert wird.")
+            if existing is None:
+                write_atomic(directory, backup, current)
+            require(io.read(directory, backup, drafts.V1_LIMIT) == current, "v1-Sicherung nicht bestätigt.")
+        write_atomic(directory, name, raw)
+        require(io.read(directory, name, LIMIT, missing=True) == raw, UNCLEAR)
+        io.safe(directory, backup).unlink(missing_ok=True)
+
+    def save(self, directory, stock, target, previous, *, review=frozenset(), decisions=None, settle=False):
+        """The only writer for all edit paths. Rechecks the bound revision first."""
+        fresh = self.open(directory, stock.locale)
+        require(self.revision(fresh) == previous, CONFLICT)
+        raw = self.compose(fresh, target, review=review, decisions=decisions, settle=settle)
+        if raw is None:
+            return inventory(self.root, fresh, previous)
+        self.write(directory, fresh, raw)
         saved = self.open(directory, stock.locale)
-        require(saved.private_digest == io.checksum(raw), "Speicherstand unklar. Sprache neu öffnen.")
+        require(saved.private_digest == io.checksum(raw), UNCLEAR)
         self.expire(saved.locale, self.revision(saved))
         return inventory(self.root, saved, self.revision(saved))
+
+    def create(self, directory, body):
+        exact_keys(body, {"locale", "forms"})
+        stock = self.open(directory, body["locale"], body)
+        raw = drafts.encode(stock.locale, stock.forms, {})
+        require(io.read(directory, filename(stock.locale), LIMIT, missing=True) is None, CONFLICT)
+        write_atomic(directory, filename(stock.locale), raw)
+        require(io.read(directory, filename(stock.locale), LIMIT) == raw, UNCLEAR)
+        saved = self.open(directory, stock.locale)
+        self.expire(saved.locale, self.revision(saved))
+        return inventory(self.root, saved, self.revision(saved))
+
+    def settle_all(self):
+        """After a confirmed stock refresh persist remaining v2 intent per locale.
+
+        Satisfied changes leave the draft so later public edits win. v1 drafts stay
+        untouched until an explicit save. One failing locale never affects another.
+        """
+        report = {}
+        with self.settings.locked():
+            directory = io.safe(self.settings.directory, "catalog-translations")
+            if not directory.exists():
+                return report
+            for path in sorted(directory.glob("draft-*.json")):
+                locale = path.name[6:-5]
+                try:
+                    require(filename(locale) == path.name, "Unbekannte Entwurfsdatei.")
+                    stock = self.open(directory, locale)
+                    if stock.legacy:
+                        report[locale] = "legacy"
+                        continue
+                    raw = self.compose(stock, stock.target, settle=True)
+                    if raw is not None:
+                        self.write(directory, stock, raw)
+                    report[locale] = "unchanged" if raw is None else "settled"
+                except (ValueError, OSError, Aborted) as error:
+                    report[locale] = "error: " + str(error)[:256]
+        return report
 
     def expire(self, locale, revision):
         for token, session in list(self.batches.items()):
@@ -236,8 +361,19 @@ class Translations:
                     locales.append(locale)
             return dict(locales=sorted(locales))
         if action == "create":
-            exact_keys(body, {"locale", "forms"})
-            return self.save(directory, self.open(directory, body["locale"], body))
+            return self.create(directory, body)
+        if action in ("decide", "settle"):
+            # Explicit, revision-bound classification or confirmed reconciliation write.
+            exact_keys(body, {"locale", "revision"} | ({"key", "choice"} if action == "decide" else set()))
+            stock = self.open(directory, body["locale"])
+            require(self.revision(stock) == body["revision"], CONFLICT)
+            decisions = None
+            if action == "decide":
+                require(type(body["key"]) is str and body["choice"] in ("public", "local"),
+                        "Öffentlich übernehmen oder lokal behalten wählen.")
+                decisions = {body["key"]: body["choice"]}
+            return self.save(directory, stock, stock.target, body["revision"],
+                             decisions=decisions, settle=action == "settle")
         if action == "open":
             exact_keys(body, {"locale"})
             stock = self.open(directory, body["locale"])
@@ -273,9 +409,7 @@ class Translations:
             changes = selection.job.preview(stock, selection.raw, origin=selection.origin, edits=edits)
             return selection.show(self.root, selection.raw, edits, changes)
         target = selection.apply(stock, body["choices"])
-        accepted = any(choice is not None for choice in body["choices"].values())
-        result = self.save(directory, edit.Stock(stock.german, target, **stock.policy), selection.revision,
-                           materialize=accepted and stock.published is not None)
+        result = self.save(directory, stock, target, selection.revision, review=batch.reviewed(body["choices"]))
         self.selections.pop(selection.job.id, None)
         return result
 
@@ -385,7 +519,8 @@ class Translations:
             session.update(groups=groups, confirmed=model._hash(dict.fromkeys(body["keys"])))
         if action == "finish":
             target = batch.finish(session, stock, rows, body["answers"])
-            result = self.save(directory, edit.Stock(stock.german, target, **stock.policy), session["revision"])
+            review = frozenset().union(*(batch.reviewed(answer["choices"]) for answer in body["answers"].values()))
+            result = self.save(directory, stock, target, session["revision"], review=review)
             self.drop(token)
             return result
         candidate = {**self.batches, token: session}
