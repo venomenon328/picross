@@ -1,5 +1,6 @@
 """Excluded Windows diagnosis of the actual PG candidate, launcher and helper."""
 import argparse
+import base64
 from io import BytesIO
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import sys
 import tempfile
 import threading
 import time
+import tracemalloc
 import urllib.request
 from urllib.response import addinfourl
 import xml.etree.ElementTree as ET
@@ -19,7 +21,8 @@ from tools import p1_preflight as toolchain
 from tools.game_app.gate_diagnostic import probe as gate_probe
 from tools import app_products
 from tools.app_products import PE, PG
-from tools.production_workspace import update_client as client, update_verifier as verifier
+from tools.production_workspace import app_updates, update_client as client, update_verifier as verifier
+from tools.production_workspace import update_windows as windows
 from tools.production_workspace.helper_diagnostic import SyntheticChannel
 from tools.production_workspace.payload import canonical
 from tools.production_workspace.release import release
@@ -45,11 +48,31 @@ def frozen_module(archive, module):
     return copy
 
 
+def resized(raw, secret, sizes):
+    """Test-signed metadata claiming other asset sizes. No matching payload exists."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    manifest = strict_json(raw)
+    for name, size in sizes.items():
+        manifest['assets'][name]['bytes'] = size
+        if name.endswith('.msi'):
+            manifest['inspection']['msi_bytes'] = size
+    body = canonical(manifest)
+    key = Ed25519PrivateKey.from_private_bytes(base64.b64decode(secret))
+    signature = key.sign(manifest['format'].encode('ascii') + b'\0' + body)
+    return body, canonical({'format': PG.signature, 'algorithm': 'Ed25519', 'key_id': manifest['signing_key_id'],
+                            'signature': base64.b64encode(signature).decode('ascii')})
+
+
 class GameChannel(SyntheticChannel):
     """Model the paginated public history. Only the candidate has downloadable bytes."""
 
     def __init__(self, raw, signature, files):
         super().__init__(raw, signature, files, app=PG)
+        # The catalog publishes the signed sizes, also for metadata without a payload.
+        signed = strict_json(raw)['assets']
+        for asset in self.row['assets']:
+            if asset['name'] in signed:
+                asset['size'] = signed[asset['name']]['bytes']
         self.ref = {'ref': 'refs/tags/' + self.row['tag_name'],
                     'object': {'type': 'commit', 'sha': self.row['target_commitish']}}
         if self.row['tag_name'].startswith('pg-v0.1.'):
@@ -97,19 +120,73 @@ def client_probe(build, work, output, introduction):
     update_client = frozen_module(archive, client)
     update_verifier = frozen_module(archive, verifier)
     update_client.verifier = update_verifier
-    return verify_client_bytes(build, work, output, update_client, update_verifier, introduction)
+    return verify_client_bytes(build, work, output, update_client, update_verifier,
+                               frozen_module(archive, windows), introduction)
 
 
-def verify_client_bytes(build, work, output, client, verifier, introduction):
+def search_status(work, client, authenticate, installed, raw, signature, files):
+    """Status and offer of one real search worker against a signed synthetic channel."""
+    transport = GameChannel(raw, signature, files)
+    http = transport.metadata_transport(client)
+    state = work / PG.state_directory
+    directory = state / '.updates'
+    Preferences(directory).write(True)
+    runtime = SimpleNamespace(lock=SimpleNamespace(state=state, directory=directory), stop_requested=threading.Event())
+
+    def discover(version, cancel, *, installation, app):
+        return client._discover(version, cancel, http, authenticate, installation=installation, app=app)
+
+    adapted = SimpleNamespace(**{**vars(app_updates.client), 'discover': discover,
+                                 'UpdateTooLarge': client.UpdateTooLarge,
+                                 'InstallationMismatch': client.InstallationMismatch})
+    with patch.object(app_updates.windows, 'installation', return_value=installed), \
+            patch.object(app_updates, 'client', adapted):
+        updates = app_updates.Updates(runtime, app=PG)
+        require(updates.start(), 'PG search did not start')
+        updates.thread.join(30)
+        require(not updates.thread.is_alive(), 'PG search did not end')
+    require(updates.stage is None and not any('.msi' in url for url in transport.calls), 'Search touched the payload')
+    return {'status': updates.status, 'offered': updates.offer is not None}
+
+
+def status_probe(work, client, authenticate, installed, metadata, oversized, files):
+    """Current, newer, oversized and rejected releases must stay distinguishable."""
+    current = SimpleNamespace(**{**vars(installed), 'executable': work / 'program' / 'Picross-Game.exe'})
+    older = SimpleNamespace(**{**vars(current), 'version': PG.build_version()})
+    foreign = SimpleNamespace(**{**vars(current), 'commit': '0' * 40})
+    raw, signature = metadata
+    cases = {'current': (current, raw, signature, 'Keine neuere Appversion veröffentlicht.', False),
+             'current_oversized': (current, *oversized, 'Keine neuere Appversion veröffentlicht.', False),
+             'foreign_identity': (foreign, raw, signature, 'Installationsidentität', False),
+             'bad_signature': (older, raw, signature.replace(b'Ed25519', b'Ed25518'), 'Signatur, Kanal', False)}
+    if current.version != older.version:
+        cases['newer'] = (older, raw, signature, 'ist verfügbar', True)
+        cases['newer_oversized'] = (older, *oversized, 'zu groß für die automatische Installation', False)
+    results = {}
+    for name, (identity, body, sig, expected, offered) in cases.items():
+        result = results[name] = search_status(work / ('status-' + name), client, authenticate, identity, body, sig, files)
+        require(expected in result['status'] and result['offered'] is offered, 'Wrong PG status: ' + name)
+    return results
+
+
+def verify_client_bytes(build, work, output, client, verifier, windows, introduction):
     provenance = strict_json((build / 'manifest.json').read_bytes())
     files = {name: (build / name).read_bytes() for name in provenance['assets']}
     trust, secret = test_identity(app=PG)
     try:
         raw, signature = verifier._sign(provenance, files, secret, trust, app=PG)
+        msi = release(version=provenance['version'], app=PG)['filename']
+        oversized = resized(raw, secret, {msi: PG.update_bytes + 1})
     finally:
         del secret
     authenticate = lambda body, sig: verifier._verify_metadata(body, sig, trust, app=PG)
     verify = lambda body, sig, assets: verifier._verify(body, sig, assets, trust, app=PG)
+
+    def verify_staged(body, sig, open_asset, *, app, checkpoint):
+        return verifier._verify_staged(body, sig, open_asset, trust, app=app, checkpoint=checkpoint)
+
+    def verify_download(body, sig, open_asset, checkpoint):
+        return verify_staged(body, sig, open_asset, app=PG, checkpoint=checkpoint)[0]
     transport = GameChannel(raw, signature, files)
     http = transport.metadata_transport(client)
     cancel = threading.Event()
@@ -129,8 +206,38 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
         metadata, assets = client._discover(local_version, cancel, http, authenticate, app=PG)
         require(len(transport.calls) == reads, 'Downloaded payload before metadata authorization')
     stage = Stage(work / '.updates')
+    progress = []
+
+    def recheck():
+        return windows.recheck_staged(whole, stage, lambda: None, app=PG, verify=verify_staged)
+
     try:
-        whole = client._download(metadata, assets, stage, cancel, transport, verify)
+        tracemalloc.start()
+        try:
+            whole = client._download(metadata, assets, stage, cancel, transport, verify_download, app=PG,
+                                     progress=lambda *row: progress.append(row))
+            recheck()
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        total = sum(row['bytes'] for row in provenance['assets'].values())
+        require(progress[0] == ('download', 0, total) and progress[-1] == ('verify', total, total), 'Wrong progress')
+        require(peak < 64 * app_products.MIB, 'Unbounded client memory')
+        staged = stage.path / msi
+        with staged.open('r+b') as stream:
+            stream.seek(-1, os.SEEK_END)
+            last = stream.read(1)
+            stream.seek(-1, os.SEEK_END)
+            stream.write(bytes([last[0] ^ 1]))
+        rejected(recheck, 'staged MSI replaced before handoff')
+        with staged.open('r+b') as stream:
+            stream.seek(-1, os.SEEK_END)
+            stream.write(last + b'x')
+        rejected(recheck, 'staged MSI extended before handoff')
+        os.truncate(staged, whole.msi_bytes)
+        recheck()
+        os.truncate(staged, whole.msi_bytes - 1)
+        rejected(recheck, 'staged MSI shortened before handoff')
     finally:
         stage.cleanup()
     require(whole.binding == metadata.binding and not stage.path.exists(), 'Incomplete PG stage cleanup')
@@ -140,20 +247,20 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
     transport.calls.clear()
     client._discover(local.version, cancel, http, authenticate, installation=local, app=PG)
     require(len(transport.calls) == reads, 'Equal PG version downloaded payload bytes')
+    statuses = status_probe(work, client, authenticate, local, (raw, signature), oversized, files)
     local.commit = '0' * 40
     rejected(lambda: client._discover(local.version, cancel, http, authenticate, installation=local, app=PG),
              'mismatched same-version installation')
     rejected(lambda: client._discover('0.6.65535', cancel, http, authenticate, app=PG), 'older PG release')
     rejected(lambda: verifier.verify_metadata(raw, signature, app=PG), 'test root in production')
     rejected(lambda: verifier._verify_metadata(raw, signature, {**trust, 'format': PE.trust}, app=PE), 'PG in PE')
-    msi = release(version=whole.version, app=PG)['filename']
     rejected(lambda: verify(raw, signature, {**files, msi: files[msi][:-1] + bytes([files[msi][-1] ^ 1])}),
              'tampered real MSI')
     for name, body in {'client-manifest.json': raw, 'client-signature.json': signature,
                        'client-public-test-trust.json': canonical(trust)}.items():
         (output / name).write_bytes(body)
     def download_offer(meta, links, stage, cancelled, *, progress, app):
-        return client._download(meta, links, stage, cancelled, transport, verify, progress=progress)
+        return client._download(meta, links, stage, cancelled, transport, verify_download, app=app, progress=progress)
 
     gate = {'manual_msi': True}
     if local_version != whole.version:
@@ -161,10 +268,11 @@ def verify_client_bytes(build, work, output, client, verifier, introduction):
                           installed=local_version)
     (output / 'native-gate.json').write_bytes(canonical(gate))
     return {'commit': whole.source_commit, 'version': whole.version, 'manual_from': None if legacy else app_products.PG_LAST,
-            'candidate_bytes': sum(map(len, files.values())),
+            'candidate_bytes': total, 'automatic_update_limit': PG.update_bytes, 'peak_python_bytes': peak,
+            'over_512_mib': total > 512 * app_products.MIB, 'statuses': statuses,
             'msi_bytes': whole.msi_bytes, 'msi_sha256': whole.msi_sha256, 'manifest_sha256': whole.binding,
             'positive': 'embedded PYZ client and verifier verified and staged real candidate bytes', 'same_version': 'metadata only',
-            'rejected': ['foreign product', 'synthetic key in production', 'tampered MSI', 'local identity mismatch', 'older release']}
+            'rejected': ['foreign product', 'synthetic key in production', 'tampered MSI', 'replaced, extended or shortened staged MSI', 'local identity mismatch', 'older release']}
 
 
 def helper_probe(build, work):
@@ -180,7 +288,7 @@ def helper_probe(build, work):
                     '/out:' + str(driver), str(Path(__file__).with_name('GameUpdateDiagnostic.cs'))], check=True)
     probe = subprocess.run([str(driver), str(helper), str(build / product['filename']), product['version'],
                             product['product_code'], product['upgrade_code']], check=True, capture_output=True,
-                           encoding='utf-8', timeout=45)
+                           encoding='utf-8', timeout=180)
     return {'sha256': sha, 'bytes': helper.stat().st_size, 'process_and_msi': probe.stdout.splitlines()}, driver
 
 

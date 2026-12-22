@@ -1347,6 +1347,67 @@ class AppReleaseTests(unittest.TestCase):
                     self.assertEqual(len(api.writes), 9)
                     self.assertFalse(api.entries[0]['draft'])
 
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_size_policy_stops_before_any_mutation(self, _history):
+        from unittest.mock import PropertyMock
+        from tools.app_products import PG, Product
+        from tools.production_workspace.release_manifest import SizeLimit
+        self.trust, self.secret = test_identity(app=PG)
+        plan, manifest = self.candidate(app=PG)
+        sizes = {name: row['bytes'] for name, row in manifest['assets'].items()}
+        sidecar = max(size for name, size in sizes.items() if not name.endswith('.msi'))
+
+        def limited(**limits):
+            return patch.multiple(Product, **{name: PropertyMock(return_value=value) for name, value in limits.items()})
+
+        api = MemoryGitHub(app=PG)
+        too_small = ({'update_bytes': sum(sizes.values()) - 1}, {'sidecar_bytes': sidecar - 1})
+        with patch.object(update_verifier, 'production_trust', return_value=self.trust):
+            def operate(operation, **options):
+                return operation(api, self.root, plan, enabled=True, signing_enabled=True, app=PG, **options)
+
+            def publish():
+                return operate(channel.publish, secret=self.secret)
+
+            for limits in too_small:
+                (self.root / channel.MANIFEST).unlink()
+                with self.subTest(limits=limits), limited(**limits):
+                    with self.assertRaises(SizeLimit):
+                        channel.seal(self.root, self.root / 'inspection.json', plan, app=PG)
+                    self.assertFalse((self.root / channel.MANIFEST).exists())
+                channel.seal(self.root, self.root / 'inspection.json', plan, app=PG)
+                with self.subTest(limits=limits), limited(**limits), patch.object(api, 'request') as request:
+                    for operation in (lambda: operate(channel.authorize), publish):
+                        with self.assertRaises(SizeLimit):
+                            operation()
+                    request.assert_not_called()
+
+            original = api.request
+
+            def interrupt(path, **options):
+                if path.endswith('/assets?name=START.txt'):
+                    raise OSError('interrupted before upload')
+                return original(path, **options)
+
+            with patch.object(api, 'request', side_effect=interrupt), patch.object(
+                    channel.time, 'sleep'), self.assertRaises(ValueError):
+                publish()
+            self.assertTrue(api.entries[0]['draft'])
+            writes = list(api.writes)
+            with limited(**too_small[0]), self.assertRaises(SizeLimit):
+                publish()
+            self.assertEqual(api.writes, writes)
+            self.assertIsNone(api.catalog_owner)
+
+            # Exactly at both limits the same draft resumes.
+            with limited(update_bytes=sum(sizes.values()), sidecar_bytes=sidecar):
+                publish()
+            self.assertFalse(api.entries[0]['draft'])
+            # A later policy never disqualifies published version authority.
+            with limited(**too_small[0]):
+                record = channel.release_files(api, api.entries[0], app=PG, authority_record=True)
+            self.assertEqual(record['manifest']['version'], plan['version'])
+
     def pg_run(self, api, *, failure=None):
         """One PG publisher run on the current synthetic main; returns its plan."""
         from tools.app_products import PG

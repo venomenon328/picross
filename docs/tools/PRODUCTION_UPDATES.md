@@ -7,7 +7,7 @@
 - **Vertrauenswurzel:** [APP-ROOT1](https://github.com/venomenon328/picross/issues/612#issuecomment-6851636493) und [öffentlicher Root mit Eigentümerfreigabe](https://github.com/venomenon328/picross/issues/612#issuecomment-6852316923); feste technische Bindung in Abschnitt 6.
 - **PE-Mitnutzung:** derselbe technische Kern mit festen getrennten Produktidentitäten; [PE-Vertrag](PUZZLE_EDITOR.md#15-pe-app-b--startgate-und-sicherer-wiederanlauf). PW-Betrieb aktiviert keinen PE-Betrieb.
 - **Freigegebenes Distributionsziel:** [PW-ISOLATION](PRODUCTION_ISOLATION.md) trennt künftig Produktionsassets und PW-/PE-Veröffentlichungen. Die derzeitige Publikation und installierten Clients folgen bis zur jeweils nachgewiesenen Umstellung weiterhin diesem Vertrag.
-- **PG:** feste dritte Produzenten-, Client- und Helferidentität mit eigenem [Windows-Spielvertrag](../operations/WINDOWS_GAME_APP.md), Runtime-Fingerprint und zustimmungsgebundenem Startgate. PG verwendet die gemeinsamen Netz-, Byte- und Zeitgrenzen aus diesem Vertrag. [GAME-APP-E](https://github.com/venomenon328/picross/issues/733) bindet die automatische Metadatensuche an sichtbare Launcheröffnung und Opt-in. Erst der ausdrückliche Installationsklick lädt den angebotenen Kandidaten. PG verwendet die passive MSI-Anzeige und kehrt zum authentisierten sichtbaren Launcher zurück. Bestehende Helfer behalten ihren privaten Spielwiederanlauf.
+- **PG:** feste dritte Produzenten-, Client- und Helferidentität mit eigenem [Windows-Spielvertrag](../operations/WINDOWS_GAME_APP.md), Runtime-Fingerprint und zustimmungsgebundenem Startgate. PG verwendet die gemeinsamen Netzgrenzen und eine eigene [Größen- und Zeitpolitik](#pg-update-size-a). [GAME-APP-E](https://github.com/venomenon328/picross/issues/733) bindet die automatische Metadatensuche an sichtbare Launcheröffnung und Opt-in. Erst der ausdrückliche Installationsklick lädt den angebotenen Kandidaten. PG verwendet die passive MSI-Anzeige und kehrt zum authentisierten sichtbaren Launcher zurück. Bestehende Helfer behalten ihren privaten Spielwiederanlauf.
 - **Lieferhistorie und Abnahmen:** zuständige Issues, Pull Requests und Releases. Dieser Vertrag ersetzt keine historischen [P4-Liefernachweise](https://github.com/venomenon328/picross/issues/588).
 
 ## PW-ISOLATION-D · PW-/PE-Distributionsbindung
@@ -78,6 +78,27 @@ Die Clients erkennen den gemischten Katalog und prüfen die höchste Version. Au
 - Close 0.1.x at [0.1.131](https://github.com/venomenon328/picross/releases/tag/pg-v0.1.131). Bind its release ID, source, tag target and both signed metadata digests to [the pinned values](../../tools/app_products.py). Check the complete history including the three [unpublished reservations](#pg-rec-129). Reject any other gap, duplicate or line.
 - For changed payload only, plan 0.6.131 directly and then increment by one. The normal main CI, signing, claim, exact draft recovery and readback rules apply. The earlier recovery approvals do not apply to this switch. Coordinate PG, PW and PE before integration because shared files affect all three fingerprints.
 - Install the first MSI manually over the old installation. Old clients may ignore the new line. The new client verifies the mixed catalog and the highest signed candidate. Automatic updates stay within the installed line. See [Windows installation](../operations/WINDOWS_GAME_APP.md#installation-und-start).
+
+### PG-UPDATE-SIZE-A
+
+[Package decision](https://github.com/venomenon328/picross/issues/1427). Build 0.6.135 exceeded the 512 MiB limit of the client it shipped, so every search failed before the version comparison.
+
+| Limit (inclusive) | PG | PW and PE |
+| --- | --- | --- |
+| Five signed payload assets together | 2,147,483,648 bytes | 536,870,912 bytes |
+| Each sidecar | 8 MiB | 8 MiB |
+| Download including verification | 1800 s | 300 s |
+| Second verification before the handoff | 1800 s | existing byte check |
+| Helper READY, after it hashed every file | 300 s | 20 s |
+
+- **One source:** [`app_products.py`](../../tools/app_products.py) holds the values. Client, PG `seal` and PG publisher use the same `check_sizes`. The separately compiled helper adds 1 MiB for the signed metadata. A test compares both.
+- **Current before installable:** After signature, channel, tag, inventory and published sizes are confirmed, an identical installed build is current at any payload size. Only a higher version must fit. An oversized one gets its own status with the fixed release link, no download and no older fallback.
+- **Streamed files:** PG hashes the MSI in 1 MiB chunks after the download and again right before the handoff. Sidecars stay bounded in memory. `verify_staged` and `verify_candidate` share signature, manifest and cross-binding checks. Both compute every length and hash from the actual bytes. The helper still locks and rehashes all files.
+- **Publisher:** `seal` checks the inspected files before it reads or binds them. `authorize` and `publish`, including a resumed draft, check them again before the first request. A refused candidate creates no claim, draft, upload, tag or visibility. Published releases keep their version authority under any later policy.
+- **Changing the policy:** Check whether the installed predecessor accepts the candidate. If not, document and approve a manual bridge. Never announce it as an automatic update.
+- **Current bridge:** Clients without this package, including 0.6.135, refuse more than 512 MiB. If the first corrected build is larger, install its official MSI once over the existing installation. Do not uninstall. Saves and settings stay. That build then handles later updates within the PG limit.
+
+Gate: The shared files are fingerprint inputs of PG, PW and PE. Coordinate the merge with running publishers and #1295. The owner's Windows 11 installation and first real follow-up update are recorded in #1427.
 
 ### Regular distribution reservations
 
@@ -459,7 +480,8 @@ v2 hat genau sieben Releaseassets, historisches v1 weiterhin sechs.
 
 `verify_candidate(manifest_bytes, signature_bytes, files)` verwendet immer den
 festen Programmtrust und liefert erst nach Signatur- und vollständiger Assetprüfung
-einen unveränderlichen `VerifiedCandidate`. Er bindet Originalmanifest/-signatur,
+einen unveränderlichen `VerifiedCandidate`. PG prüft große abgelegte Dateien
+mit `verify_staged` unter [denselben Regeln](#pg-update-size-a). `VerifiedCandidate` bindet Originalmanifest/-signatur,
 Version, Source, Fingerprint, Schlüssel und MSI-Hash/-Bytes. `binding` ist SHA-256
 der kanonischen Manifestbytes. `assess_update(candidate, local_version,
 local_binding=None)` liefert nur für höhere Version `update`, bei gleicher Version
@@ -631,11 +653,12 @@ weiterer Versuch in derselben Instanz.
 
 Die fünf gebundenen Nutzassets werden streamend in eine neue private flache
 Stagingablage unter `.launcher/update-staging/<zufällige Kennung>` geladen.
-Maximal 512 MiB zusammen, Sidecars jeweils 8 MiB, 300 Sekunden Downloadbudget;
-das sind lokale Ressourcenschutzgrenzen, keine CI-Erfolgsgates. Keine Extraktion.
+Für PW und PE gelten maximal 512 MiB zusammen, Sidecars jeweils 8 MiB und
+300 Sekunden Downloadbudget. PG folgt [PG-UPDATE-SIZE-A](#pg-update-size-a).
+Das sind lokale Ressourcenschutzgrenzen, keine CI-Erfolgsgates. Keine Extraktion.
 Links/Reparsepfade, unvollständige Längen und Hashabweichungen werden abgewiesen.
-Alle tatsächlichen Bytes durchlaufen danach den unveränderten vollständigen
-B1-Vertrag `verify_candidate`, erneut unmittelbar vor Übergabe. PG zeigt den
+Alle tatsächlichen Bytes durchlaufen danach den vollständigen B1-Vertrag,
+erneut unmittelbar vor Übergabe (PW/PE `verify_candidate`, PG `verify_staged`). PG zeigt den
 Downloadfortschritt nur für die fünf signiert gebundenen Nutzassets an. Der
 Metadatenabruf und die anschließende Verifikation sind eigene Statusphasen.
 

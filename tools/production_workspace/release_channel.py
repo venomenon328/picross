@@ -19,7 +19,7 @@ import urllib.request
 
 from .payload import canonical, fingerprint, git
 from .release import release, version_tuple
-from .release_manifest import (FORMAT, SIGNED_FORMAT, REPOSITORY, require, digest, strict_json,
+from .release_manifest import (FORMAT, SIGNED_FORMAT, REPOSITORY, check_sizes, require, digest, strict_json,
                                validate_manifest, verify_files)
 from . import release_catalog, update_verifier
 
@@ -705,10 +705,19 @@ def plan(api, root, source, run_id=None, *, app=PW, target=None):
             'diagnostic': run_id is None, 'trust_sha256': digest(canonical(update_verifier.production_trust(app=app)))}
 
 
+def check_candidate_sizes(build, names, *, app):
+    """Stop a PG candidate its own client would refuse, before reading or writing it."""
+    if app == PG:
+        sizes = {name: (build / name).stat().st_size for name in names}
+        check_sizes(sizes, app=app)
+        return sum(sizes.values())
+
+
 def seal(build, inspection, planned, *, app=PW):
     require(planned['version'] is not None, 'No changed payload to seal')
     product = release(version=planned['version'], app=app)
     names = (product['filename'], product['filename'] + '.sha256', 'delivery.json', 'START.txt', 'inputs.json')
+    size = check_candidate_sizes(build, names, app=app)
     files = {name: (build / name).read_bytes() for name in names}
     binding = distribution_binding(app) if 'distribution' in planned else {}
     validate_plan(planned, app=app, target=app.distribution if binding else None)
@@ -723,8 +732,9 @@ def seal(build, inspection, planned, *, app=PW):
     manifest_raw = canonical(manifest)
     (build / MANIFEST).write_bytes(manifest_raw)
     if app == PG:
-        total = len(manifest_raw) + sum(len(raw) for raw in files.values())
-        print(f'PG diagnostic/publisher candidate assets: {total} bytes including build manifest')
+        print(f'PG candidate assets: {size} of {app.update_bytes} bytes allowed for automatic updates')
+        if size > 512 * app_products.MIB:
+            print('PG clients without PG-UPDATE-SIZE-A (including 0.6.135) need a manual MSI installation')
     return manifest
 
 
@@ -751,6 +761,7 @@ def _candidate(build, planned, *, app=PW, target=None):
     expected = app.distribution_provenance if target is not None else app.provenance
     require(manifest['format'] == expected and manifest_raw == canonical(manifest), 'Noncanonical build provenance')
     require(all(manifest[k] == planned[k] for k in ('source_commit', 'version', 'payload_fingerprint')), 'Candidate differs from plan')
+    check_candidate_sizes(build, manifest['assets'], app=app)
     files = {name: (build / name).read_bytes() for name in manifest['assets']}
     verify_files(manifest, files, app=app)
     return manifest, files

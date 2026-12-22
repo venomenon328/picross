@@ -1,11 +1,48 @@
 """One opt-in startup operation, owned by the native GUI and its stop lifecycle."""
 from tools.app_products import PG, PW
+import errno
+from http.client import HTTPException
+import ssl
 import threading
 import subprocess
+import urllib.error
 
 from . import update_client as client, update_windows as windows
 from .update_storage import Preferences, Stage, recover, recover_result
 from .update_verifier import production_trust
+
+
+NETWORK = (urllib.error.URLError, HTTPException, ConnectionError, TimeoutError, ssl.SSLError)
+INSTALLATION = ('App-Update nicht bestätigt: Installationsidentität passt nicht zum signierten Release. '
+                'Vorhandene App bleibt verfügbar; Installation prüfen.')
+FAILURE = ('App-Update nicht möglich: Kanal, Signatur, Version, Download oder Übergabe nicht bestätigt. '
+           'Vorhandene App bleibt verfügbar; beim nächsten Start erneut prüfen oder manuell installieren.')
+
+
+def game_failure(exc, phase):
+    """PG status by cause. Never includes the exception text."""
+    playable = ' Die installierte Fassung bleibt spielbar.'
+    if isinstance(exc, client.UpdateTooLarge):
+        return (f'Update zu groß für die automatische Installation: Version {exc.version}.' + playable +
+                ' MSI herunterladen und über die vorhandene Installation installieren: ' +
+                client.repository_page(PG) + '/releases/tag/' + PG.prefix + exc.version)
+    if isinstance(exc, OSError) and (exc.errno in (errno.ENOSPC, errno.EDQUOT) or
+                                     getattr(exc, 'winerror', None) in (39, 112)):
+        return ('App-Update nicht möglich: Zu wenig Speicherplatz.' + playable +
+                ' Platz schaffen und Picross neu öffnen.')
+    if (phase == 'channel' and isinstance(exc, OSError)) or (
+            phase in ('channel', 'download') and isinstance(exc, NETWORK)):
+        return ('App-Update nicht möglich: Netzwerkfehler oder Zeitlimit erreicht.' + playable +
+                ' Verbindung prüfen und Picross neu öffnen.')
+    return {
+        'channel': 'App-Update nicht bestätigt: Signatur, Kanal oder Version des Releases passt nicht.' + playable +
+                   ' Später erneut prüfen.',
+        'identity': INSTALLATION,
+        'download': 'App-Update nicht möglich: Download unvollständig, verändert oder nicht speicherbar.' + playable +
+                    ' Picross neu öffnen und erneut versuchen.',
+        'handoff': 'App-Update nicht möglich: Übergabe an die Installation nicht bestätigt.' + playable +
+                   ' Picross neu öffnen und erneut versuchen.',
+    }.get(phase, FAILURE)
 
 
 class Updates:
@@ -113,18 +150,22 @@ class Updates:
         self.progress = (phase, received, total)
 
     def _run(self, offer=None):
+        phase = None  # Which step failed; only PG reports it.
         try:
             if offer is None:
                 if self.app == PG and self.preferences.read() is not True:
                     raise client.Cancelled()
                 self.status = 'Signierten App-Updatekanal prüfen …'
+                phase = 'channel'
                 metadata, assets = client.discover(self.identity.version, self.cancelled,
                                                   installation=self.identity, **self.app_args)
                 if self.cancelled.is_set():
                     raise client.Cancelled()
                 if self.app == PG or metadata.version == self.identity.version:
+                    phase = 'identity'
                     if windows.installation(**self.app_args) != self.identity:
                         raise client.InstallationMismatch('Installed application changed during check')
+                    phase = None
                     with self.transition:
                         if (self.cancelled.is_set() or self.preferences.read() is not True or
                                 self.runtime.stop_requested.is_set()):
@@ -139,8 +180,10 @@ class Updates:
                 metadata, assets = offer
                 if self.preferences.read() is not True or self.cancelled.is_set():
                     raise client.Cancelled()
+                phase = 'identity'
                 if windows.installation(**self.app_args) != self.identity:
                     raise client.InstallationMismatch('Installed application changed before download')
+            phase = 'download'
             self.stage = Stage(self.runtime.lock.directory)
             self.status = 'Geprüfte neuere Appversion herunterladen …'
             progress = {'progress': self.report_progress} if self.app == PG else {}
@@ -148,6 +191,7 @@ class Updates:
             if self.cancelled.is_set() or self.preferences.read() is not True or self.runtime.stop_requested.is_set():
                 raise client.Cancelled()
             self.status = 'Vollständigen Kandidaten und unabhängigen Updatehelfer prüfen …'
+            phase = 'handoff'
             handoff = windows.prepare(candidate, self.stage, self.identity, self.runtime,
                                       cancelled=self.cancelled, transition=self.transition, **self.app_args)
             with self.transition:
@@ -162,12 +206,10 @@ class Updates:
             self.status = 'App-Update abgebrochen; vorhandene App bleibt verfügbar.'
         except client.InstallationMismatch:
             self.cancel()
-            self.status = ('App-Update nicht bestätigt: Installationsidentität passt nicht zum signierten Release. '
-                           'Vorhandene App bleibt verfügbar; Installation prüfen.')
+            self.status = INSTALLATION
         except Exception as exc:
             self.cancel()
-            self.status = ('App-Update nicht möglich: Kanal, Signatur, Version, Download oder Übergabe nicht bestätigt. '
-                           'Vorhandene App bleibt verfügbar; beim nächsten Start erneut prüfen oder manuell installieren.')
+            self.status = game_failure(exc, phase) if self.app == PG else FAILURE
             if self.app == PW:
                 from tools.puzzle_production import github_rest
 

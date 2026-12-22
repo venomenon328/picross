@@ -10,14 +10,15 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 
 from .payload import canonical
 from .processes import external_environment, system_dlls
 from .release import release, version_tuple
 from .release_manifest import require, strict_json, hex_string
 from .update_storage import no_links, read_small, atomic_json, recover
-from .update_verifier import VerifiedCandidate, assess_update, verify_candidate
-from .update_client import Cancelled
+from .update_verifier import VerifiedCandidate, assess_update, verify_candidate, verify_staged
+from .update_client import Cancelled, checkpoint
 
 PACKAGE = Path(__file__).parent
 
@@ -118,10 +119,19 @@ class Handoff:
 
 
 def staged_bytes(stage, name, limit):
-    with no_links(stage.path / name).open('rb') as stream:
+    with stage.open(name) as stream:
         raw = stream.read(limit + 1)
     require(len(raw) <= limit, 'Staged file exceeds its verified size limit')
     return raw
+
+
+def recheck_staged(candidate, stage, check, *, app, verify=verify_staged):
+    """Authenticate the actual staged bytes again, independent of the download result."""
+    raw = staged_bytes(stage, 'manifest.json', len(candidate.manifest_bytes))
+    signature = staged_bytes(stage, 'manifest.sig.json', len(candidate.signature_bytes))
+    verified, sidecars = verify(raw, signature, stage.open, app=app, checkpoint=check)
+    require(verified == candidate, 'Candidate changed')
+    return raw, signature, verified, sidecars
 
 
 def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=None, app=PW):
@@ -129,15 +139,16 @@ def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=N
     # Revalidate bytes, packaged roots and actual installed identity at the final boundary.
     require((installation() if app == PW else installation(app=app)) == identity, 'Installed application changed')
     manifest = strict_json(candidate.manifest_bytes)
+    cancelled = threading.Event() if cancelled is None else cancelled
     if app == PG:
-        files = {name: staged_bytes(stage, name, row['bytes']) for name, row in manifest['assets'].items()}
-        raw = staged_bytes(stage, 'manifest.json', len(candidate.manifest_bytes))
-        signature = staged_bytes(stage, 'manifest.sig.json', len(candidate.signature_bytes))
+        deadline = time.monotonic() + app.download_seconds
+        raw, signature, verified, files = recheck_staged(
+            candidate, stage, lambda: checkpoint(cancelled, deadline), app=app)
     else:
         files = {name: no_links(stage.path / name).read_bytes() for name in manifest['assets']}
         raw = no_links(stage.path / 'manifest.json').read_bytes()
         signature = no_links(stage.path / 'manifest.sig.json').read_bytes()
-    verified = verify_candidate(raw, signature, files, app=app)
+        verified = verify_candidate(raw, signature, files, app=app)
     require(verified == candidate and assess_update(verified, identity.version, app=app) == 'update', 'Candidate changed')
     report = strict_json(files['delivery.json'])
     require(hex_string(report.get('exe_sha256'), 64) and type(report.get('exe_bytes')) is int and report['exe_bytes'] > 0,
@@ -187,7 +198,7 @@ def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=N
         value['parent_handle'] = handle
         startup = subprocess.STARTUPINFO(lpAttributeList={'handle_list': [handle]})
         with transition if transition is not None else threading.Lock():
-            if (cancelled is not None and cancelled.is_set()) or runtime.stop_requested.is_set():
+            if cancelled.is_set() or runtime.stop_requested.is_set():
                 raise Cancelled()
             with system_dlls():
                 process = subprocess.Popen([str(stage.path / 'UpdateHelper.exe')], cwd=stage.path,
@@ -203,7 +214,14 @@ def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=N
                 replies.put(b'')
         reader = threading.Thread(target=read_reply, name=app.key.upper()+'-update-handshake', daemon=True)
         reader.start()
-        require(replies.get(timeout=20) == ('READY ' + nonce + '\n').encode(), 'Helper handshake failed')
+        deadline = time.monotonic() + app.handshake_seconds
+        while True:
+            try:
+                reply = replies.get(timeout=0.2)
+                break
+            except queue.Empty:
+                checkpoint(cancelled, deadline)
+        require(reply == ('READY ' + nonce + '\n').encode(), 'Helper handshake failed')
         reader.join()
         return Handoff(process, nonce, value.get('selection'))
     except BaseException:

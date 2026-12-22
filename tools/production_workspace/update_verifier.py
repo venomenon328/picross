@@ -11,7 +11,7 @@ from pathlib import Path
 from .payload import canonical
 from .release import release, version_tuple
 from .release_manifest import (SIGNED_FORMAT, digest, hex_string, require, shape,
-                               strict_json, validate_manifest, verify_files)
+                               strict_json, validate_manifest, verify_files, verify_streams)
 
 from tools.app_products import PW
 
@@ -123,6 +123,18 @@ def _verify(manifest_raw, signature_raw, files, trust, *, app=PW):
 def verify_candidate(manifest_raw, signature_raw, files, *, app=PW):
     """Authenticate the signed manifest and five exact asset bytes against packaged roots."""
     return _verify(manifest_raw, signature_raw, files, production_trust(app=app), app=app)
+
+
+def _verify_staged(manifest_raw, signature_raw, open_asset, trust, *, app, checkpoint):
+    metadata = _verify_metadata(manifest_raw, signature_raw, trust, app=app)
+    sidecars = verify_streams(strict_json(metadata.manifest_bytes), open_asset, app=app, checkpoint=checkpoint)
+    return VerifiedCandidate(**vars(metadata)), sidecars
+
+
+def verify_staged(manifest_raw, signature_raw, open_asset, *, app, checkpoint):
+    """verify_candidate for large files on disk, plus the verified sidecar bytes."""
+    return _verify_staged(manifest_raw, signature_raw, open_asset, production_trust(app=app),
+                          app=app, checkpoint=checkpoint)
 
 
 def assess_update(candidate, local_version, local_binding=None, *, app=PW):
