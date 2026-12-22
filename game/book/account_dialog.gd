@@ -13,6 +13,11 @@ const MODES := {
 var client: Node
 var profile_status := Label.new()
 var sync_status := Label.new()
+var cases := VBoxContainer.new()
+var case_lines := VBoxContainer.new()
+var case_rows: Array[String] = []
+var ids_button: Button
+var ids_visible := false
 var auth_form := VBoxContainer.new()
 var actions := VBoxContainer.new()
 var action_buttons: Dictionary[String, Button] = {}
@@ -45,10 +50,14 @@ var copy_callbacks: Array[JavaScriptObject] = []
 func configure(owner: Node) -> void:
 	client = owner
 	client.app.info_scroll.follow_focus = true
-	for control: Control in [profile_status,sync_status,message,actions,auth_form]:
+	for control: Control in [profile_status,sync_status,cases,message,actions,auth_form]:
 		add_child(control)
 	for label: Label in [profile_status,sync_status,message,copy_status]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cases.add_child(case_lines)
+	ids_button = settings_button(cases,"sync.ids.show",toggle_ids)
+	ids_button.name = "sync-ids"
+	cases.hide()
 	for id: String in MODES:
 		var button := settings_button(actions,MODES[id][0],set_mode.bind(id))
 		button.name = "account-"+id
@@ -88,7 +97,7 @@ func configure(owner: Node) -> void:
 func layout(value: float) -> void:
 	if is_equal_approx(layout_scale,value): return
 	layout_scale = value
-	for container: VBoxContainer in [self,actions,auth_form,choices,notice]:
+	for container: VBoxContainer in [self,cases,case_lines,actions,auth_form,choices,notice]:
 		container.add_theme_constant_override("separation",roundi(8*value))
 	password_row.add_theme_constant_override("separation",roundi(10*value))
 	password_help.layout(value)
@@ -116,6 +125,33 @@ func settings_button(parent: Control, key: String, callback: Callable, values: D
 func set_caption(button: Button, value: String) -> void:
 	button.text = value
 	button.accessibility_name = value
+
+func hide_ids() -> void:
+	ids_visible = false
+
+func toggle_ids() -> void:
+	ids_visible = not ids_visible
+	client.refresh_status()
+
+func show_cases(rows: Array[String]) -> void:
+	set_caption(ids_button,client.words("sync.ids.hide" if ids_visible else "sync.ids.show"))
+	if rows == case_rows: return
+	case_rows = rows
+	while case_lines.get_child_count() > rows.size():
+		var line := case_lines.get_child(-1)
+		case_lines.remove_child(line)
+		line.queue_free()
+	while case_lines.get_child_count() < rows.size():
+		var line := Label.new()
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		case_lines.add_child(line)
+	for index: int in rows.size():
+		var line: Label = case_lines.get_child(index)
+		line.text = rows[index]
+	var focused := ids_button.has_focus()
+	cases.visible = not rows.is_empty()
+	if focused and rows.is_empty(): focus_actions()
+	client.app._layout_book()
 
 func refresh_text() -> void:
 	var group = client.app.settings_panel.get_node("account-settings")

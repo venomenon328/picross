@@ -545,6 +545,17 @@ Der spätere Bestandsabgleich entscheidet ausdrücklich über die weitere Verwen
 
 The profile keeps the blocking reason as a key in memory. Existing save callers still receive the German diagnostic through `last_error()`. Recovery keeps the original German effect in the archive and supplies its key separately to the book. Language changes have no effect on persistence, request bytes, session binding or epoch checks. Resolve delayed results in the current language.
 
+<a id="unresolved-inventory"></a>
+
+### Unresolved inventory (SYNC-DIAG-A)
+
+[Package decision](https://github.com/venomenon328/picross/issues/1426#issuecomment-7953292311). The client lists every inventory item it cannot apply, by puzzle ID. Each case holds the reason (`unknown` definition or incompatible grid `revision`), the local grid revision and the `definition_revision` of the server version. Both revisions of an unknown puzzle stay unknown, and the client sends no extra request for them. The general sync reason covers only transient and account-wide states.
+
+- **Lifetime:** add or update a case as soon as it is found. Remove it only after a complete successful inventory pass of the same profile binding in which it no longer occurs. Uploads, offline phases and aborted passes remove nothing. A new binding (profile change, sign-out) starts empty. The list stays in memory and the next startup pass rebuilds it. It changes no save, journal, queue or sync occasion.
+- **Catalog:** a short warning with the number of cases stands beside any other state or conflict, and alone where “Synchronisiert” would otherwise apply. Never report success while a case exists. A conflict still appears exactly once.
+- **Details:** “Spielerkonto” shows one line per case below the sync status, with label, cause and, for a grid mismatch, both revisions. The lines stay visible during transient states. Known puzzles come first by sheet number, then unknown ones by ID.
+- **Spoilers:** use the localized motif name only under the earned rule of the [catalog card](CATALOG_PRESENTATION.md), otherwise the sheet label, and a neutral label for an unknown definition. IDs can reveal the motif, so they appear only in these lines and only after the player shows them. That choice is not stored and ends with the profile binding. Accessible texts keep the same limit.
+
 In „Spielerkonto“ stehen abgemeldet die direkten Aktionen Anmelden,
 Registrieren und Passwort wiederherstellen bereit. Die Auswahl öffnet nur das
 jeweilige Formular. Bei gültiger Sitzung stehen Abmelden und Neuerzeugung eines
@@ -636,7 +647,8 @@ Ein ungelöster Konflikt schützt das betroffene Rätsel und bleibt als Status
 sichtbar. Der Startabgleich übernimmt unabhängige konfliktfreie Rätsel auch dann.
 Eine lokal abgelehnte Serverfassung, etwa bei einer älteren Rasterrevision,
 bleibt für die Profil-/Sitzungsbindung im Sammler sichtbar, bis sie übernommen
-oder beim erneuten Bestandsabgleich geklärt werden kann. Nach dem Startabgleich
+oder beim erneuten Bestandsabgleich geklärt werden kann. Die Anzeige regelt
+[Unresolved inventory](#unresolved-inventory). Nach dem Startabgleich
 bearbeitet der gebundene Sender bei Sammelanlässen nur ausstehende Arbeit.
 Ein unveränderter Zwischenabgleich erzeugt keinen HTTP-Aufruf.
 Die bestehende D04-Uhr bündelt Anlässe und berücksichtigt Backoff und Retry-After.

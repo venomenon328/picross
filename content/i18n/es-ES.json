@@ -3175,6 +3175,96 @@
     },
     {
       "image": null,
+      "key": "ui.account.sync.unresolved",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d21e2218848e51827185cc9994ff66115a15e1da82427ba2a7ad4b90dc33979e",
+      "source": "42a6c3a0e2ece5f87d91311a50a0db17c42e4426284c024f224cb5443d16138a",
+      "text": "Puzles pendientes de revisión: {count}",
+      "variables": [
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.account.sync.case",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "13614fb753c4efbd207e78b055be05c56c12b8eb6d7fafb5fb0af0e93da2ad04",
+      "source": "6a3c3b874aeaac978af5e7b7876d9aac71432b0765a5bf6892479141409c1050",
+      "text": "{puzzle}: {cause}",
+      "variables": [
+        "puzzle",
+        "cause"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.account.sync.case.revision",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "093b6e1882b90ae52f70be7b70aa7b2997d657d0140669fdf952616f6f141716",
+      "source": "b3d56a71915f609cf462296d405a5faed6f2981fd5878670df1a7a74174c0a3d",
+      "text": "{puzzle}: {cause} Local: revisión {local} · Servidor: revisión {server}",
+      "variables": [
+        "puzzle",
+        "cause",
+        "local",
+        "server"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.account.sync.case.unknown",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4a3db825af9c74e517229656a4c9c16871943ea77d301732356eaecd2e7d1214",
+      "source": "a7d2cacdc65a3ff7b7c4560ca47be1ecb0dc38cf3bc67fd1085f0a3e69887e9b",
+      "text": "Puzle desconocido",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.account.sync.case.id",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ea23f0c620a482b9e9294967d87ab413f9e96b2f92acaa9d5bfaacc54b7b0a8e",
+      "source": "9d5211bab5e61900ab22b4bd6edc83fb37a9abe88065fbc1bce5a466aa7df6ab",
+      "text": "{detail} · ID: {id}",
+      "variables": [
+        "detail",
+        "id"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.account.sync.ids.show",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e3c8a096319d02109261701420dec58b96c6d0bd8734db623a62ab8baeefc26e",
+      "source": "346c87cece86ab717103ecaf8863c470bea0c007ab6525c8d704a589257565f7",
+      "text": "Mostrar los ID de los puzles",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.account.sync.ids.hide",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "6daa5311aa946eea4a9f580acd15066d107b77e22f1bff7957c54fdecd38e900",
+      "source": "ff8482bc0c2fcd47f70ec121181754abc63be96dec1a57d43a6b3ea89b000cbe",
+      "text": "Ocultar los ID de los puzles",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.account.sync.revision",
       "kind": "ui",
       "origin": "ai",

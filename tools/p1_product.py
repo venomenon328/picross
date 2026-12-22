@@ -96,8 +96,8 @@ def run_phase(name: str, command: list[str], environment: dict, timeout: int, lo
         import resource
         usage_before = resource.getrusage(resource.RUSAGE_CHILDREN)
     path = logs / f"{name}.log"
-    # P3-A-F02 / HP-I2: measured KK/pages retain the same 300s warning and 600s guard.
-    extended_guard = name in ("kat2-kk", "kat2-pages")
+    # P3-A-F02 / HP-I2 / SYNC-DIAG-A: measured KK/pages/information share the 300s warning and 600s guard.
+    extended_guard = name in ("kat2-kk", "kat2-pages", "kat2-information")
     warning_seconds = 300 if extended_guard else None
     timeout = 600 if extended_guard else timeout
     warning_emitted = False

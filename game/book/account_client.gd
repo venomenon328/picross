@@ -27,7 +27,9 @@ var recovery_session := {}
 var recovery_device := false
 var epoch := 0
 var status_key := []
-var unresolved_inventory := false
+## Unresolved inventory by puzzle ID: reason ("unknown" or "revision") and both
+## grid revisions (0 when unknown). Kept in memory for this profile binding.
+var unresolved := {}
 var device_schedules := {}
 ## ZEIT-SYNC-B: only the explicit time test mode syncs v6 accounts over v4.
 var timed := Profile.TimeTest.active()
@@ -95,7 +97,8 @@ func bind(target: Profile, data: Dictionary) -> void:
 	dialog.reset_form()
 	profile = target
 	inventory = {}
-	unresolved_inventory = false
+	unresolved = {}
+	dialog.hide_ids()
 	inventory_ready = false
 	if profile:
 		var key := "%s/%s/%s" % [data.server,data.account_id,data.device_id]
@@ -425,17 +428,22 @@ func reconcile() -> bool:
 		if problem.is_empty(): problem = "sync.checkpoint"
 		return false
 	inventory = listing
-	unresolved_inventory = false
+	var found := {}
 	for id: String in inventory:
 		if not app.session_indices.has(id):
-			unresolved_inventory = true
-			problem = "sync.unknown"
+			report_unresolved(id,"unknown",0,0,found)
 			continue
-		if not await pull(id): return false
+		if not await pull(id,found): return false
 	if not await wait_for_disk(profile): return false
 	inventory_ready = true
-	problem = "" if not unresolved_inventory else problem
+	# Only this complete pass proves that an earlier case is settled.
+	unresolved = found
+	problem = ""
 	return true
+
+func report_unresolved(id: String, reason: String, local: int, server: int, found: Dictionary) -> void:
+	found[id] = {"reason":reason,"local":local,"server":server}
+	unresolved[id] = found[id]
 
 func wait_for_disk(owner: Profile) -> bool:
 	if owner == null: return false
@@ -444,7 +452,7 @@ func wait_for_disk(owner: Profile) -> bool:
 		await get_tree().process_frame
 	return owner == profile
 
-func pull(id: String) -> bool:
+func pull(id: String, found: Dictionary) -> bool:
 	if not await wait_for_disk(profile): return false
 	var result := await read(space_api()+"/puzzles/"+id)
 	if result.get("status") == 404 and inventory[id].server_revision == 0: return true
@@ -454,8 +462,7 @@ func pull(id: String) -> bool:
 	var slot: Session = app.sessions[index]
 	if not profile.valid_space_record(record,id): return false
 	if record.get("definition_revision") != slot.definition.revision:
-		unresolved_inventory = true
-		problem = "sync.revision"
+		report_unresolved(id,"revision",slot.definition.revision,int(record.definition_revision),found)
 		return true
 	if record.get("kind") == "snapshot" and profile._store.received(record.get("save"),slot).is_empty(): return false
 	var state := profile.status()
@@ -559,7 +566,7 @@ func refresh_status() -> void:
 	var authenticated := signed_in()
 	var server_conflict := inventory.values().any(func(row: Dictionary) -> bool: return row.conflict_count > 0)
 	var guest_issue: String = app.guest_problem()
-	var key := [app.account_revision,guest_issue,feedback_key,profile._blocked if profile else "",epoch,changing,recovery_session.is_empty(),access.server,problem,inventory_ready,unresolved_inventory,transport_busy,authenticated,server_conflict,
+	var key := [app.account_revision,guest_issue,feedback_key,profile._blocked if profile else "",epoch,changing,recovery_session.is_empty(),access.server,problem,inventory_ready,unresolved.hash(),unresolved.keys().filter(app._earned),dialog.ids_visible,transport_busy,authenticated,server_conflict,
 		profile._journal.digest if profile else "",profile.flush_confirmed() if profile else true,profile.local_failed() if profile else false]
 	if key == status_key: return
 	status_key = key
@@ -579,6 +586,9 @@ func refresh_status() -> void:
 		detail = words(reason)
 		if conflict and reason != "sync.conflict":
 			detail = words("sync.combined", {"detail":detail, "conflict":words("sync.conflict")})
+		if not unresolved.is_empty():
+			var warning := words("sync.unresolved", {"count":unresolved.size()})
+			detail = warning if reason == "sync.success" else words("sync.combined", {"detail":detail, "conflict":warning})
 		value = words("catalog.profile", {"name":identity.username, "detail":detail})
 	elif not guest_issue.is_empty() or not problem.is_empty():
 		detail = words(guest_issue if not guest_issue.is_empty() else problem)
@@ -586,12 +596,37 @@ func refresh_status() -> void:
 	if access.server.is_empty(): detail = words("sync.disabled")
 	dialog.profile_status.text = mode
 	dialog.sync_status.text = words("sync.status", {"detail":detail})
+	dialog.show_cases(unresolved_rows())
 	dialog.message.text = words(feedback_key)
 	dialog.refresh_choices()
 	dialog.update_interaction()
 	if app.account_status.text != value:
 		app.account_status.text = value
 		app._layout_book()
+
+## Known puzzles by sheet number, then unknown ones by ID. The motif name
+## follows the catalog card and IDs stay out until the player shows them.
+func unresolved_rows() -> Array[String]:
+	var known := []
+	var unknown := []
+	for id: String in unresolved:
+		if unresolved[id].reason == "unknown": unknown.append(id)
+		else: known.append(id)
+	known.sort_custom(func(a: String, b: String) -> bool: return app.Registry.ordinal(a) < app.Registry.ordinal(b))
+	unknown.sort()
+	var rows: Array[String] = []
+	for id: String in known+unknown:
+		var row: Dictionary = unresolved[id]
+		var text := ""
+		if row.reason == "unknown":
+			text = words("sync.case", {"puzzle":words("sync.case.unknown"), "cause":words("sync.unknown")})
+		else:
+			var title: String = app.catalog_text.sheet(app.Registry.ordinal(id))
+			if app._earned(id): title = app.catalog_text.earned_name(id,app.sessions[app.session_indices[id]].album_title())
+			text = words("sync.case.revision", {"puzzle":title, "cause":words("sync.revision"), "local":row.local, "server":row.server})
+		if dialog.ids_visible: text = words("sync.case.id", {"detail":text, "id":id})
+		rows.append(text)
+	return rows
 
 func sync_reason(state: Dictionary, entries: Dictionary, authenticated: bool, conflict: bool) -> String:
 	if profile.local_failed(): return "sync.failed"
@@ -603,5 +638,4 @@ func sync_reason(state: Dictionary, entries: Dictionary, authenticated: bool, co
 	if conflict: return "sync.conflict"
 	if entries.values().any(func(entry: Dictionary) -> bool: return entry.status != "pending"): return "sync.unconfirmed"
 	if not entries.is_empty(): return "sync.upload"
-	if unresolved_inventory: return "sync.review"
 	return "sync.success" if inventory_ready else "sync.pending"
