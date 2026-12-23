@@ -284,6 +284,16 @@ einen lokalen Fehler mit Wiederholung oder ein gesperrtes Profil getrennt an.
 Ein erfolgreicher Engine- oder Präferenzauftrag gibt keine Gaststände frei.
 Nur eine bewusste Wiederholung startet fehlgeschlagene Gasttickets erneut.
 
+## Time test mode
+
+[ZS-O2](../game/SAVE_SYNC.md#release-lock-zs-o2): the regular export ignores
+`?picross-time-test=` and `?picross-time-test-journal=`. Only the `--test`
+build sets the custom feature `picross_time_test` on its single web preset;
+it fails if that preset already has custom features. A v5 test profile
+migrates to v6 over the serialized IDBFS path and confirms only after the
+real storage callback. A full browser quota shows the existing save error
+with retry; no data is lost.
+
 ## Browser save feedback
 
 The book supplies localized labels to [storage.js](../../game/web/storage.js).

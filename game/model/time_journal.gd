@@ -3,6 +3,8 @@ extends "res://model/time_archive_store.gd"
 const Store = preload("res://model/account_save_store.gd")
 const Definition = preload("res://model/definition.gd")
 const TimeArchive = preload("res://model/time_archive.gd")
+## Archive or slot errors that prove damage. Any other read error proves nothing.
+const DAMAGE: Array[Error] = [ERR_FILE_NOT_FOUND, ERR_FILE_CORRUPT, ERR_INVALID_DATA]
 
 # Wire time (v4) of the verified target and of its predecessor, set by matches_target.
 var target_time := {}
@@ -168,8 +170,12 @@ func valid_image(state: Dictionary) -> bool:
 			if generations.has(ref.generation): return false
 			generations[ref.generation] = ref.binding
 		latest = maxi(latest, int(slot.local))
-	if latest != state.local or state.highs.size() != state.slots.size(): return false
-	if not state.abandon.is_empty() or not state.archive.is_empty(): return false
+	# A conflict decision of an account uses a local number without a slot,
+	# so the counter can exceed the newest slot generation.
+	if latest > state.local or state.highs.size() != state.slots.size(): return false
+	# The abandon order is checked with the request. The archive keeps
+	# receipts of abandoned requests and other preserved bytes, as in v5.
+	if _profile._guest and (not state.abandon.is_empty() or not state.archive.is_empty()): return false
 	if _synced(state):
 		if _profile._guest or not _valid_receipt(state.receipt): return false
 		if not _valid_synced_queue(state, generations): return false
@@ -263,8 +269,9 @@ func _valid_queue(state: Dictionary, generations: Dictionary) -> bool:
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.local < b.local)
 	for entry: Dictionary in entries:
 		var slot: Dictionary = state.slots.get(entry.id, {})
-		if entry.operation != "snapshot" or entry.status != "pending" or slot.is_empty() \
-				or entry.local > slot.local or not _valid_basis(state, entry):
+		# A device recovery offers the local state as a choice, before any receipt.
+		if entry.operation != "snapshot" or entry.status not in ["pending", "recovery_choice"] or slot.is_empty() \
+				or entry.local > slot.local or (entry.status == "pending" and not _valid_basis(state, entry)):
 			return false
 		var attempt: Dictionary = entry.value.attempt
 		var known: Dictionary = state.highs[entry.id].typed.get(attempt.id, {})
@@ -292,7 +299,10 @@ func _valid_queue(state: Dictionary, generations: Dictionary) -> bool:
 				return false
 		if slot.backup != null and slot.backup.binding.attempt != slot.primary.binding.attempt:
 			var previous: Dictionary = sheet[slot.backup.binding.attempt]
-			if previous.local > slot.backup.generation or current.local <= slot.backup.generation: return false
+			if current.local < slot.backup.generation:
+				# A migrated account numbers both roles above its carried v5 queue.
+				if previous.local >= current.local: return false
+			elif previous.local > slot.backup.generation or current.local <= slot.backup.generation: return false
 	return true
 
 func _fresh_snapshot(key: String, prior: Dictionary, entry: Dictionary) -> bool:
@@ -521,5 +531,93 @@ func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dict
 		_profile._time_bases[definition.id] = result.session.timing.checkpoint()
 	result.status = chosen.status
 	result.error = chosen.get("error", "")
+	# Every save needs the whole Backup pair, not only a readable slot file.
+	# Name an unusable one here, so that the card offers its renewal.
+	if result.status == "loaded" and _profile._state.intent.is_empty() \
+			and backup_state(key, definition, slot) not in ["none", "valid"]:
+		result.status = "backup_invalid"
+		result.error = "Primärstand geladen; Backup unbrauchbar und Speichern bis zur bewussten Erneuerung gesperrt."
 	result.data.performance = {"best_stars": result.session.best_stars, "ever_solved": result.session.best_stars > 0}
 	return result
+
+## The Backup side of a sheet as every save requires it: "none", "valid",
+## "unusable" (proven: slot file or archive missing or damaged, or a file the
+## journal does not name) or "unproven" for any other read error.
+func backup_state(key: String, definition: Dictionary, slot: Dictionary) -> String:
+	var path := _profile._store.path_for(key, ".bak")
+	if slot.backup == null: return "none" if Store.SaveRevision.hash_file(path) == null else "unusable"
+	var file := _read(path)
+	if file.error != OK: return "unusable" if file.error in DAMAGE else "unproven"
+	var pair := _restore_bytes(file.bytes, definition, slot.backup, Timing.Clock.new())
+	if pair.has("session"): return "valid"
+	return "unusable" if pair.get("time_error", ERR_INVALID_DATA) in DAMAGE else "unproven"
+
+## ZEIT-HÄRTUNG-B: remove proven orphan archives at fixed points only: the
+## first confirmed open after a migration and every confirmed open. Under
+## the writer lock, with no open intent and no outstanding retirement. A file
+## is proven when no slot names it, it belongs to this profile and a current
+## sheet, and every result it holds is still in that sheet's pair. Anything
+## else stays, with its reason in the report. Recovery never calls this.
+func sweep_orphans() -> Dictionary:
+	var report := {"removed": [], "kept": {}}
+	var state: Dictionary = _profile._state
+	var journal := _profile._journal
+	if not journal.locked or not _profile._timed or not state.intent.is_empty() or _profile._retirement != null \
+			or _root != _profile._root or FileAccess.get_sha256(journal.path) != journal.digest:
+		report.kept["*"] = "busy"
+		return report
+	var directory := _root.path_join("time-archives")
+	if not DirAccess.dir_exists_absolute(directory): return report
+	var referenced := {}
+	for id: String in state.slots:
+		for ref: Variant in [state.slots[id].primary, state.slots[id].backup]:
+			if ref != null: referenced[_path(ref).get_file()] = true
+	var sheets := {}
+	for name: String in DirAccess.get_files_at(directory):
+		if referenced.has(name): continue
+		var path := directory.path_join(name)
+		var checked := _orphan(path, name, state, sheets)
+		if checked.reason == "":
+			checked.reason = _remove_exact(path, checked.sha256)
+		if checked.reason == "": report.removed.append(name)
+		else: report.kept[name] = checked.reason
+	return report
+
+func _orphan(path: String, name: String, state: Dictionary, sheets: Dictionary) -> Dictionary:
+	var temporary := Protocol.matches(name, "\\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.tmp\\z")
+	if not temporary and not Protocol.matches(name, "\\A[0-9a-f]{64}\\.json\\z"): return {"reason": "unknown"}
+	var file := _read(path)
+	if file.error != OK: return {"reason": "unreadable"}
+	var sha := _digest(file.bytes)
+	# A temporary file only lives inside one locked publication.
+	if temporary: return {"reason": "", "sha256": sha}
+	var archive := TimeArchive.decode(file.bytes)
+	var binding: Variant = archive.get("binding")
+	if not binding is Dictionary: return {"reason": "invalid"}
+	if binding.get("profile") != _profile.time_profile() or binding.get("space") != Protocol.PRECAMPAIGN:
+		return {"reason": "foreign"}
+	var slot: Dictionary = state.slots.get(binding.get("puzzle"), {})
+	if slot.is_empty(): return {"reason": "no_slot"}
+	if binding.get("revision") != slot.primary.binding.revision: return {"reason": "revision"}
+	if not sheets.has(binding.puzzle):
+		var key := _profile._store.key_for_definition(binding.puzzle)
+		sheets[binding.puzzle] = {} if key.is_empty() else _pairs(key, slot.primary, slot.backup)
+	var pairs: Dictionary = sheets[binding.puzzle]
+	if pairs.is_empty(): return {"reason": "pair"}
+	for record: Dictionary in archive.records:
+		var attempt: String = record.binding.attempt
+		var kept := false
+		for role: String in ["primary", "backup"]:
+			var pair: Dictionary = pairs[role]
+			if not pair.is_empty() and pair.session._records.get(attempt) == record: kept = true
+		if not kept: return {"reason": "results"}
+	return {"reason": "", "sha256": sha}
+
+func _remove_exact(path: String, sha256: String) -> String:
+	if not Recent.safe_file(path) or _profile._store.fail_step == "time_sweep": return "remove_failed"
+	if OS.get_name() == "Windows":
+		var publisher := Recent.windows_publisher()
+		if publisher == null or not publisher.clear(path, sha256): return "remove_failed"
+	elif FileAccess.get_sha256(path) != sha256 or DirAccess.remove_absolute(path) != OK:
+		return "remove_failed"
+	return "" if Store.SaveRevision.hash_file(path) == null else "remove_failed"

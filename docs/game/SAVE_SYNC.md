@@ -789,8 +789,9 @@ including after a lost reply. Never roll back by writing the old image.
 
 Never break an abandoned lock or remove orphaned candidates during migration.
 The boundary covers process restart with a released lock. It gives no OS
-durability or power-loss guarantee. Account migration, web confirmation,
-remote sync and player activation remain separate.
+durability or power-loss guarantee. [Account migration and the web
+path](#zeit-härtung-b--hardening-the-time-test-profile) follow the same rules;
+player activation remains separate.
 
 ### Attempt changes
 
@@ -1038,7 +1039,8 @@ The test mode is off by default. A native launch argument
 `--picross-time-test=<name>` or a web URL parameter `picross-time-test=<name>`
 opens an isolated profile root `user://time-test-<name>` with its own access
 files. Only accounts whose username starts with `timetest` sign in there.
-Guests use the same root. Device recovery is not offered in this mode.
+Guests use the same root. Device recovery follows
+[the hardening rules](#zeit-härtung-b--hardening-the-time-test-profile).
 
 - A local account snapshot queues its `attempt_time`, computed from the
   verified target of the same generation. A save that changes neither progress
@@ -1068,4 +1070,125 @@ Visibility and `leave_app` reach the clock through the existing event
 binding and page coordinator.
 
 Not included: automatic migration of real profiles, player activation,
-visible time, orphan cleanup, repair and releases.
+visible time and releases.
+
+## ZEIT-HÄRTUNG-B · Hardening the time test profile
+
+[ZEIT-HÄRTUNG-B](https://github.com/venomenon328/picross/issues/1178#issuecomment-7874469447)
+closes the gaps of the v6 test profile before any player sees it. Everything
+here applies only in the time test mode. Players stay on v5, the wire stays
+v3/v4 unchanged.
+
+### Account and web migration
+
+[TimeMigration](../../game/model/time_migration.gd) migrates a v5 guest or
+account profile of the isolated test root to v6. `TimeMigration.upgrade(old,
+root, open_v5)` runs before the v6 open of that root, on native and web: the
+book's guest start and account activation call it when `TimeTest.timed()`.
+`--picross-time-test-journal=v5` (web: `picross-time-test-journal=v5`) next to
+the test name opens the isolated root on v5 over v3 instead, as a fixture.
+
+- The [guest rules](#isolated-guest-migration) apply unchanged: one lock,
+  exchange against the v5 digest, readback, statuses.
+- Account queues migrate as they are: pending snapshots, conflict decisions,
+  a prepared request with its exact v3 bytes and path, receipts, server
+  revisions, conflicts and edit lines. A queued snapshot keeps its v3 value and
+  gets no `attempt_time`; the next local save queues the v4 time. The
+  confirmed-local counter follows the new Primary generations.
+- v5 work without time becomes the `LEGACY_STARTED` or `LEGACY_SOLVED` origin
+  of [the preview](#read-only-v5-time-preview): a paused, `incomplete` measured
+  remainder with unknown start, never a 0 result. Booked completions stay.
+- Mixed devices: a v5 device of the same account still writes v3; the service
+  keeps the stored time. A v6 device adopts that time once; nothing is booked
+  twice.
+- Web: the v5 source was just read from the IndexedDB mirror and wrote nothing
+  in this page; its reopen barrier counts as confirmed. The exchange and the v6
+  open use the serialized IDBFS path; v6 reports confirmed state only after the
+  real storage callback. A reload shows exactly the confirmed journal.
+
+Known boundary: a migrated account, or one with a rebuilt or unknown time,
+uploads its local lower bound as an absolute v4 time. If another device stored
+a larger time for the same open attempt, that upload replaces it. The service
+contract is not changed in this package; the case stays visible as
+`incomplete`.
+
+### Orphaned time files
+
+Only two fixed points remove files in `time-archives`: the first confirmed
+v6 open after a migration, and every confirmed v6 open (`open` arms the sweep;
+it runs once the journal is locally confirmed). Both run under the writer lock
+and with an empty intent. A file is removed only if the confirmed image no
+longer references it, its exact SHA-256 is read before removal, and its
+records are contained in the sheet's current pair. `<uuid>.tmp` leftovers of
+this profile are removed the same way.
+
+Every other file stays and is reported by reason in
+`AccountProfile.time_sweep_report()`: `busy`, `unknown`, `unreadable`,
+`invalid`, `foreign`, `no_slot`, `revision`, `pair`, `results` and
+`remove_failed`. Recovery and migration remove nothing.
+
+### Storage limits
+
+Each completed attempt adds one record to the sheet's ledger. Measured with
+`time_hardening_cases.gd`: 492 bytes for the first archive, then 548 bytes per
+completion (test budget 640). `TimeArchiveStore.SHEET_LIMIT` is 65 536 bytes
+for Primary and Backup archive of one sheet, which leaves room for more than
+100 further completions. A full disk or storage quota fails before the first
+new byte: the save returns 0, the existing error and retry path shows the
+message, and journal, slot and archives keep their bytes.
+
+### Repair limits
+
+`repair_from_backup`, `discard_invalid_backup`, `restart_error_slot`, device
+recovery and request discarding work for v6. None invents time or loses a
+completion; booked service completions stay final.
+
+| Case | Result |
+| --- | --- |
+| Primary archive missing or damaged, slot valid | The card reset (`restart_error_slot`) first keeps the progress: a new archive for the same slot bytes takes the lower bound of a valid Backup archive of the same attempt, else an unknown start, always `incomplete`. The card shows the fixed notice. An unusable Backup leaves in the same step. |
+| Slot damaged, Backup slot as the journal names it, only its archive missing or damaged | The card reset keeps the Backup's attempt and board, merged as in the next row. A known completion keeps its exact record. An open attempt takes the lower bound of the Primary's archive if that is exactly the referenced file of the same attempt, else an unknown start, always `incomplete` with the notice. The adopted sheet has no Backup until the next save. |
+| Slot damaged, Backup pair valid | `repair_from_backup` adopts the Backup pair as a new generation, merged with what the ledger and the sheet's readable archives know: typed help, a completion of the same attempt with its exact record, and all other records. A completed attempt keeps the Backup board but no open clock. Help booked after an untouched Backup makes the start unknown, `incomplete`. |
+| Primary pair valid, Backup unusable: slot file or archive missing or damaged, or a file the journal does not name | Loading reports `backup_invalid`, because every save needs the whole Backup pair. The card offers the renewal: `discard_invalid_backup` drops the Backup reference, then the file. Primary, its time and every completion record stay. |
+| No slot file that is readable and named by the journal | `restart_error_slot` starts a fresh attempt that keeps every readable completion record and the best stars. |
+| Device recovery | Rebuilds the v6 image from verified slots and archives, Backup reference first; an open attempt keeps its largest own lower bound, `incomplete`. It removes nothing: a slot temp file stops it with the file in place. Queue entries come back as `recovery_choice`. |
+| Request discard | `prepare_abandon` keeps the original route version: v3 stays v3, v4 stays v4. |
+
+A repair the player chose replaces slot files only after an exact copy of each
+is in `recovery/<sha256>.<ext>`.
+
+An adopted completion of an account is queued over v4 with its recorded time,
+because the queued upload it replaces may be the only one. The service books
+equal offers once. Open adopted progress goes over v3 as before. A held request
+keeps its bytes.
+
+**Interruption.** The new Primary is staged, verified and exchanged while the
+Backup file stays. The Backup file goes only afterwards, and only if its bytes
+equal the new Primary; merged bytes keep the Backup pair. A Backup without a
+usable archive never stays referenced: the new journal image drops it, then the
+file goes. A file left behind shows `backup_invalid`. A failure or process
+end before any single write, removal or rename leaves files from which the
+action offered next reaches the same result.
+
+**Order.** The card reset tries the time rebuild, the Backup adoption and the
+fresh card in this order. The next one runs only if the milder one provably does
+not apply. A failed write or an unproven read error ends the action with a
+visible error and keeps the valid files. A valid Primary is never restarted.
+
+Loading never repairs: a missing or damaged Primary archive shows the error
+card, an unusable Backup the renewal. Nothing is written until the player
+chooses the repair.
+
+### Writer switch (BS-O3)
+
+A profile switch forced past `safe_switch` keeps the outgoing writer and its
+recent-marker update as one entry. The marker is written only after that
+writer's confirmation. A writer that ends in `FAILED` or `BLOCKED` keeps its
+ticket: reopening the same root retries once and is refused visibly
+(`action.flush`) until the ticket is confirmed. A `BLOCKED` ticket ends the
+entry and reopens through the normal blocked-profile path.
+
+### Release lock (ZS-O2)
+
+Only the editor binary and test exports with the custom feature
+`picross_time_test` read `--picross-time-test=` and `?picross-time-test=`.
+Release exports for Windows and the web ignore both.

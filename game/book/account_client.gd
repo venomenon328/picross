@@ -5,6 +5,7 @@ const Protocol = preload("res://model/sync_protocol.gd")
 const SPACE = Protocol.PRECAMPAIGN
 const SPACE_API = "/v3/spaces/" + SPACE
 const Recovery = preload("res://model/account_recovery.gd")
+const Migration = preload("res://model/time_migration.gd")
 const Transport = preload("res://model/sync_transport.gd")
 const Schedule = preload("res://model/sync_schedule.gd")
 const Dialog = preload("res://book/account_dialog.gd")
@@ -32,7 +33,10 @@ var status_key := []
 var unresolved := {}
 var device_schedules := {}
 ## ZEIT-SYNC-B: only the explicit time test mode syncs v6 accounts over v4.
-var timed := Profile.TimeTest.active()
+## Its legacy journal switch keeps a synthetic account on v5 over v3.
+var timed := Profile.TimeTest.timed()
+## ZEIT-HÄRTUNG-B: the last test-mode migration status of an activated account.
+var time_migration := ""
 
 func space_api() -> String:
 	return "/v4/spaces/" + SPACE if timed else SPACE_API
@@ -72,11 +76,17 @@ func safe_switch() -> bool:
 	return true
 
 func activate(data: Dictionary, _fresh: bool) -> bool:
-	if timed and not Profile.TimeTest.synthetic(str(data.get("username",""))):
+	if Profile.TimeTest.active() and not Profile.TimeTest.synthetic(str(data.get("username",""))):
 		problem = "sync.error"
 		return false
 	var target := Profile.new()
 	var root := access.directory.path_join(data.account_id).path_join("spaces/v3").path_join(SPACE)
+	# BS-O3: an outgoing writer of this root with an open ticket refuses the reopen.
+	if app.time_reopen_blocked(root):
+		problem = "action.flush"
+		return false
+	time_migration = Migration.upgrade(Profile.new(), root, func(old: Profile, adapter: RefCounted) -> bool:
+		return old.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,false,adapter,false))
 	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root),null,timed):
 		# A fresh open can only fail with a profile block, never a slot write.
 		problem = target._blocked if not target._blocked.is_empty() else "sync.error"
@@ -139,7 +149,7 @@ func can_authenticate(action: String) -> bool:
 
 func authenticate(action: String, username: String, password: String, code: String, replace_lost: bool = false) -> void:
 	if changing or dialog.has_code() or not can_authenticate(action): return
-	if timed and not Profile.TimeTest.synthetic(username):
+	if Profile.TimeTest.active() and not Profile.TimeTest.synthetic(username):
 		# The time test mode never signs in a real account.
 		show_feedback("action.open_failed")
 		return
@@ -302,13 +312,10 @@ func recovery_checkpoint(data: Dictionary) -> Dictionary:
 
 func inspect_recovery() -> void:
 	if changing or recovery_session.is_empty(): return
-	if timed:
-		# Device recovery rebuilds a v5 journal. The v6 test mode does not offer it.
-		show_feedback("action.mismatch")
-		return
 	start_action("action.inspect")
 	var data := recovery_session.duplicate()
-	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation,SPACE)
+	# ZEIT-HÄRTUNG-B: the time test mode rebuilds a journal v6.
+	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation,SPACE,timed)
 	var pages := await recover_inventory(data)
 	var cp := await recovery_checkpoint(data)
 	if not pages.is_empty() and reader.inspect(cp,recovery_device):

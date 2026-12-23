@@ -13,6 +13,9 @@ signal exit_requested
 signal scale_changing
 const AccountClient = preload("res://book/account_client.gd")
 var guest_profile: AccountProfile
+const TimeMigration = preload("res://model/time_migration.gd")
+## ZEIT-HÄRTUNG-B: the status of the test-mode guest migration at start.
+var time_migration := ""
 const AccountMessages = preload("res://model/account_messages.gd")
 var title_sources: Dictionary[String, PackedByteArray] = {}
 var title_words := {}
@@ -42,9 +45,15 @@ func create_store() -> SaveStore:
 	guest_profile = AccountProfile.new()
 	var space := AccountProfile.Protocol.PRECAMPAIGN
 	# Only the explicit time test mode opens the v6 guest, in its own profile root.
-	var timed := AccountProfile.TimeTest.active()
+	# There an existing v5 guest migrates first (ZEIT-HÄRTUNG-B).
+	var timed := AccountProfile.TimeTest.timed()
 	var root := guest_profile._profile_base().path_join("guest-spaces/v3").path_join(space)
 	account_profile = guest_profile
+	# BS-O3: an outgoing guest writer with an open ticket refuses the reopen.
+	if time_reopen_blocked(root):
+		return null
+	time_migration = TimeMigration.upgrade(AccountProfile.new(), root,
+		func(old: AccountProfile, adapter: RefCounted) -> bool: return old.open_guest(space,false,adapter,false))
 	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed):
 		return null
 	return guest_profile._store
