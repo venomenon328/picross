@@ -86,11 +86,12 @@ func _apply_language(locale: String) -> void:
 	if save_retry != null:
 		_layout_book()
 
-func configure_catalog(_catalog: Control) -> void: pass
+func create_catalog() -> CatalogView:
+	return CatalogSpread.new()
 
 func _build() -> void:
-	# Configure the replacement catalog before its first _ready(). Only the
-	# study subclass installs an in-memory preference through this hook.
+	# Build outside the tree: every _ready() then sees the finished book page,
+	# and the replaced base surface never enters the tree.
 	var parent: Node = get_parent()
 	parent.remove_child(self)
 	laying_out = true
@@ -115,19 +116,9 @@ func _build() -> void:
 		var button: BookButton = actions[id]
 		button.top_navigation = true
 		button.reparent(page)
-	var old_album: Control = album
-	page.remove_child(old_album)
-	old_album.free()
-	album = CatalogSpread.new()
-	album.labels = catalog_text
-	page.add_child(album)
-	album.opened.connect(select_by_id)
-	album.reset_requested.connect(_ask_reset_id)
-	album.repair_requested.connect(_ask_repair_id)
-	album.information_requested.connect(show_information.bind("settings"))
+	# The spread draws and takes focus after the title and the work actions.
+	page.move_child(album,-1)
 	album.help_requested.connect(show_information.bind("help"))
-	album.quit_requested.connect(leave_app)
-	configure_catalog(album)
 	var previous: Control = surface
 	remove_child(previous)
 	previous.free()
@@ -163,9 +154,10 @@ func _build() -> void:
 	page.move_child(puzzle_background,1)
 	puzzle_background.hide()
 	account_status = label(account_text("catalog.guest"),18)
-	account_status.add_theme_font_override("font",album.summary.get_theme_font("font"))
 	account_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(account_status)
+	album.place_header(page)
+	account_status.add_theme_font_override("font",album.summary.get_theme_font("font"))
 	accounts = AccountClient.new()
 	add_child(accounts)
 	account_retry = _text_button("catalog.retry",func() -> void:
@@ -174,6 +166,9 @@ func _build() -> void:
 	album.notices.add_child(account_retry)
 	account_retry.hide()
 	accounts.configure(self)
+	# Wrapped messages know their height only after the first container pass.
+	# Without this second layout an empty stock pushes the footer off the paper.
+	_layout_book.call_deferred()
 
 func _background_binding() -> Dictionary:
 	if session == null: return {}

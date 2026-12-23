@@ -16,14 +16,46 @@ var right_pager: BoxContainer
 var notice_area: ScrollContainer
 var notices: VBoxContainer
 var navigation: HBoxContainer
-var settings_button: BookButton
 var help_button: BookButton
-var quit_button: BookButton
+## The shared actions under their names in the book header.
+var settings_button: BookButton:
+	get: return info_action
+var quit_button: BookButton:
+	get: return quit_action
 
 func _ready() -> void:
 	super._ready()
-	var top: HBoxContainer = category_choice.get_parent()
-	var old_children: Array[Node] = get_children()
+	right_scroll.resized.connect(_layout_cards)
+	visibility_changed.connect(func() -> void:
+		notice_area.visible = is_visible_in_tree()
+		navigation.visible = is_visible_in_tree())
+	_layout_cards()
+
+func _create_controls() -> void:
+	super._create_controls()
+	info_action.name = "catalog-settings"
+	info_action.image = preload("res://art/book/menu.svg")
+	quit_action.name = "catalog-quit"
+	quit_action.image = preload("res://art/book/quit.svg")
+	help_button = _button("",func() -> void: help_requested.emit(),"catalog-help")
+	help_button.name = "catalog-help"
+	help_button.image = preload("res://art/book/help.svg")
+	for button: BookButton in [info_action,help_button,quit_action]: button.top_navigation = true
+	# These live outside this node, so _finish_spread() never reaches them.
+	for button: BookButton in [info_action,help_button,quit_action,sort_retry]: button.paper_transparent = true
+	preference_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preference_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_scroll = ScrollContainer.new()
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_grid = CatalogGrid.new()
+	right_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.add_child(right_grid)
+	for half: ScrollContainer in [scroll,right_scroll]: half.mouse_force_pass_scroll_events = false
+
+func _place_controls() -> void:
+	add_theme_constant_override("separation", 10)
+	add_child(filter_panel)
 	spread = HBoxContainer.new()
 	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(spread)
@@ -34,73 +66,36 @@ func _ready() -> void:
 		spread.add_child(half)
 	var category_row := HBoxContainer.new()
 	left_page.add_child(category_row)
-	for item: Node in [top.get_child(0), category_choice]: item.reparent(category_row)
+	for item: Control in [category_label, category_choice]: category_row.add_child(item)
+	left_page.add_child(scroll)
+	var left_pager := HBoxContainer.new()
+	left_page.add_child(left_pager)
+	for item: Control in [previous_button, page_label]: left_pager.add_child(item)
 	var sorting := HBoxContainer.new()
 	right_page.add_child(sorting)
-	for item: Node in [sort_label, sort_choice, direction_button, filter_button]: item.reparent(sorting)
+	for item: Control in [sort_label, sort_choice, direction_button, filter_button]: sorting.add_child(item)
+	right_page.add_child(empty_message)
+	right_page.add_child(right_scroll)
+	right_pager = BoxContainer.new()
+	right_pager.alignment = BoxContainer.ALIGNMENT_END
+	right_page.add_child(right_pager)
+	right_pager.add_child(next_button)
+	next_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	# Header groups for the page above the spread, see place_header().
 	navigation = HBoxContainer.new()
-	add_child(navigation)
-	settings_button = top.get_child(0)
-	quit_button = top.get_child(1)
-	quit_button.text = ""
-	quit_button.action_id = "catalog-quit"
-	quit_button.name = "catalog-quit"
-	quit_button.image = preload("res://art/book/quit.svg")
-	settings_button.reparent(navigation)
-	settings_button.text = ""
-	settings_button.action_id = "catalog-settings"
-	settings_button.name = "catalog-settings"
-	settings_button.image = preload("res://art/book/menu.svg")
-	help_button = _button("",func() -> void: help_requested.emit())
-	help_button.action_id = "catalog-help"
-	help_button.name = "catalog-help"
-	help_button.image = preload("res://art/book/help.svg")
-	navigation.add_child(help_button)
-	quit_button.reparent(navigation)
-	for button: BookButton in [settings_button,help_button,quit_button]:
-		button.top_navigation = true
-	summary.reparent(right_page)
+	for item: Control in [info_action, help_button, quit_action]: navigation.add_child(item)
 	notice_area = ScrollContainer.new()
 	notice_area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	notice_area.mouse_force_pass_scroll_events = false
 	notices = VBoxContainer.new()
 	notices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notice_area.add_child(notices)
-	right_page.add_child(notice_area)
-	preference_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preference_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	preference_feedback.get_parent().reparent(notices)
-	feedback.reparent(notices)
-	empty_message.reparent(right_page)
-	visibility_changed.connect(func() -> void:
-		notice_area.visible = is_visible_in_tree()
-		navigation.visible = is_visible_in_tree())
-	_detach_summary.call_deferred()
-	scroll.reparent(left_page)
-	right_scroll = ScrollContainer.new()
-	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_page.add_child(right_scroll)
-	right_grid = CatalogGrid.new()
-	right_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_scroll.add_child(right_grid)
-	right_scroll.resized.connect(_layout_cards)
-	for half: ScrollContainer in [scroll,right_scroll]:
-		half.mouse_force_pass_scroll_events = false
-	var left_pager := HBoxContainer.new()
-	left_page.add_child(left_pager)
-	previous_button.reparent(left_pager)
-	page_label.reparent(left_pager)
-	right_pager = BoxContainer.new()
-	right_pager.alignment = BoxContainer.ALIGNMENT_END
-	right_page.add_child(right_pager)
-	next_button.reparent(right_pager)
-	next_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	for node: Node in old_children:
-		if node.get_parent() == self and node != filter_panel:
-			remove_child(node)
-			node.free()
-	_layout_cards()
+	for item: Control in [preference_row, feedback]: notices.add_child(item)
+
+## Count, notices and navigation belong to the book page, not to the spread
+## column. The content calls this once, as soon as the page accepts children.
+func place_header(page: Control) -> void:
+	for item: Control in [summary, notice_area, navigation]: page.add_child(item)
 
 func _navigation_text() -> void:
 	_icon_label(settings_button, "nav.settings")
@@ -120,13 +115,6 @@ func _clear_cards() -> void:
 			right_grid.remove_child(child)
 			child.free()
 	super._clear_cards()
-
-func _detach_summary() -> void:
-	# Parent is still in _ready while this catalog is constructed.
-	summary.reparent(get_parent())
-	notice_area.reparent(get_parent())
-	navigation.reparent(get_parent())
-	get_parent().get_parent()._layout_book()
 
 func positions() -> Vector2i:
 	return Vector2i(scroll.scroll_vertical,right_scroll.scroll_vertical)

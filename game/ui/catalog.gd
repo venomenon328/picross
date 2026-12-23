@@ -33,6 +33,7 @@ var page_index: int = 0
 var selected_id: String = ""
 var ui_scale: float = 1.0
 var category_keys: Dictionary[String, String] = {}
+var header: HBoxContainer
 var category_label: Label
 var info_action: BookButton
 var quit_action: BookButton
@@ -43,6 +44,7 @@ var category_tooltip_layout := Vector2.ZERO
 var preference: Preference = Preference.new()
 var sort_choice: OptionButton
 var direction_button: BookButton
+var preference_row: HBoxContainer
 var preference_feedback: Label
 var summary: Label
 var feedback: Label
@@ -76,85 +78,81 @@ var scroll_vertical: int:
 
 func _ready() -> void:
 	preference.load_selection()
-	add_theme_constant_override("separation", 10)
-	var top: HBoxContainer = HBoxContainer.new()
-	add_child(top)
+	_create_controls()
+	_place_controls()
+	resized.connect(_layout_cards)
+	scroll.resized.connect(_layout_cards)
+
+## Creates and binds every shared control exactly once, without a layout parent.
+## Variants address them only by these references, never by child position.
+func _create_controls() -> void:
 	category_label = _label("", 16)
-	top.add_child(category_label)
 	category_choice = BookChoice.new()
 	category_choice.name = "catalog-category"
 	category_choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	category_choice.fit_to_longest_item = false
 	category_choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	category_choice.item_selected.connect(func(index: int) -> void: choose_category(str(category_choice.get_item_metadata(index))))
-	top.add_child(category_choice)
 	filter_button = _button("", open_filters)
 	filter_button.action_id = "catalog-filters"
-	top.add_child(filter_button)
 	filter_panel = FilterPanel.new()
 	filter_panel.labels = labels
-	add_child(filter_panel)
 	filter_panel.submitted.connect(apply_filters)
 	filter_panel.reset_requested.connect(reset_filters)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree(): filter_panel.hide())
 	sort_label = _label("", 16)
 	sort_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	top.add_child(sort_label)
 	sort_choice = BookChoice.new()
 	sort_choice.name = "catalog-sort"
 	for key: String in Preference.CRITERIA: sort_choice.add_item(labels.resolve(key))
 	sort_choice.item_selected.connect(func(index: int) -> void: choose_sort(Preference.CRITERIA[index]))
-	top.add_child(sort_choice)
 	direction_button = _button("", reverse_sort)
 	direction_button.name = "catalog-direction"
 	direction_button.action_id = "catalog-direction"
-	top.add_child(direction_button)
 	info_action = _button("", func() -> void: information_requested.emit(), "catalog-settings")
 	quit_action = _button("", func() -> void: quit_requested.emit(), "catalog-quit")
-	top.add_child(info_action)
-	top.add_child(quit_action)
-	var preference_row: HBoxContainer = HBoxContainer.new()
-	add_child(preference_row)
+	preference_row = HBoxContainer.new()
 	preference_feedback = _label("", 15)
 	preference_row.add_child(preference_feedback)
 	sort_retry = _button("", _save_preference, "catalog-sort-retry")
 	preference_row.add_child(sort_retry)
 	summary = _label("", 18)
-	add_child(summary)
 	feedback = _label("", 15)
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	feedback.hide()
-	add_child(feedback)
 	empty_message = _label("", 22)
 	empty_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(empty_message)
 	scroll = ScrollContainer.new()
 	# Child widths are recomputed on resize; old grid minima must not force the
 	# entire page beyond the client before that container sort can run.
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(scroll)
 	grid = CatalogGrid.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 14)
 	scroll.add_child(grid)
-	var pager: HBoxContainer = HBoxContainer.new()
-	pager.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(pager)
 	previous_button = _button("", turn_page.bind(-1))
 	previous_button.action_id = "catalog-previous"
 	previous_button.image = preload("res://art/book/arrow-left.svg")
-	pager.add_child(previous_button)
 	page_label = _label("", 16)
-	pager.add_child(page_label)
 	next_button = _button("", turn_page.bind(1))
 	next_button.action_id = "catalog-next"
 	next_button.image = preload("res://art/book/arrow-right.svg")
-	pager.add_child(next_button)
-	resized.connect(_layout_cards)
-	scroll.resized.connect(_layout_cards)
+
+## Single-page variant. The book spread overrides only this placement.
+func _place_controls() -> void:
+	add_theme_constant_override("separation", 10)
+	header = HBoxContainer.new()
+	add_child(header)
+	for item: Control in [category_label, category_choice, filter_button, sort_label,
+			sort_choice, direction_button, info_action, quit_action]:
+		header.add_child(item)
+	add_child(filter_panel)
+	for item: Control in [preference_row, summary, feedback, empty_message, scroll]: add_child(item)
+	var pager := HBoxContainer.new()
+	pager.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(pager)
+	for item: Control in [previous_button, page_label, next_button]: pager.add_child(item)
 
 func present(sessions: Array[Session], slot_status: Array[String], slot_errors: Array[String], error: String, selection: String) -> void:
 	feedback.hide()
@@ -299,7 +297,7 @@ func _preference_status() -> void:
 	if message.is_empty() and OS.has_feature("web"):
 		message = str(JavaScriptBridge.eval("window.picrossStorage.preferenceError || ''", true))
 	preference_feedback.text = "" if message.is_empty() else labels.resolve("sort.error")
-	preference_feedback.get_parent().visible = not message.is_empty()
+	preference_row.visible = not message.is_empty()
 
 func _primary(id: String) -> Variant:
 	var entry: Dictionary = metadata.get(id, {})
