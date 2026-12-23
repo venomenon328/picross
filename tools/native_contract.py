@@ -15,8 +15,6 @@ CATALOG_SPLITS = {'catalog.split-a': ('layout', 'pages', 'kk'),
                   'catalog.split-b': ('regular', 'restart', 'empty', 'invalid', 'adapter',
                                       'information', 'kb', 'ke', 'at')}
 CATALOG_GROUPS = {'catalog': CATALOG_MODES, **CATALOG_PARTS, **CATALOG_SPLITS}
-# Groups whose imported base equals the full catalog base (KE reveal fixture included).
-CATALOG_FULL_BASE = ('catalog', *CATALOG_SPLITS)
 PACKAGE_GROUPS = (*GROUPS, *CATALOG_PARTS)
 SCOPES.update({group: ('catalog',) for group in (*CATALOG_PARTS, *CATALOG_SPLITS)})
 _split_modes = [m for modes in CATALOG_SPLITS.values() for m in modes]

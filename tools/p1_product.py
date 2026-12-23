@@ -32,7 +32,7 @@ import vs2_delivery
 import perf_b_resources
 import za1_product
 import kat2_product
-from native_contract import PACKAGE_GROUPS, CATALOG_GROUPS, CATALOG_FULL_BASE, CATALOG_SPLITS, catalog_phases
+from native_contract import PACKAGE_GROUPS, CATALOG_GROUPS, CATALOG_SPLITS, catalog_phases
 import ea_product
 from p1_evidence import Evidence, bound_log, native_failure_sources, source_identity
 
@@ -508,8 +508,6 @@ def main(argv: list[str] | None = None) -> int:
             evidence.report['setup_seconds'] = round(time.monotonic()-setup_started,6)
             run("version", [engine, "--version"], toolchain.EXPECTED_VERSION)
             base = [engine, "--headless", "--path", str(project)]
-            if group in CATALOG_FULL_BASE:
-                shutil.copyfile(root/"game/art/content/yin_yang_001.png", project/"tests/fixtures/ke-reveal.png")
             run("import", base + ["--import"])
             # Bind/copy before any test can mutate the base's generated caches.
             za1_prepared = za1_product.prepare_imports(project, workspace) if args.pilots else None
