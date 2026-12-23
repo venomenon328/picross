@@ -373,15 +373,15 @@ func _read_session(path: String, definition: Dictionary, ref: Dictionary, clock:
 	if file.error != OK: return {"status": "error", "error": "Spielstand nicht lesbar."}
 	return _restore_bytes(file.bytes, definition, ref, clock)
 
-func _restore_bytes(bytes: PackedByteArray, definition: Dictionary, ref: Dictionary, clock: Timing.Clock) -> Dictionary:
-	var parsed := _profile._store._parse_bytes(bytes, definition)
+func _restore_bytes(bytes: PackedByteArray, definition: Dictionary, ref: Dictionary, clock: Timing.Clock, parsed: Dictionary = {}) -> Dictionary:
+	if parsed.is_empty(): parsed = _profile._store._parse_bytes(bytes, definition)
 	if parsed.status != "valid": return {"status": "error", "error": "Spielstand ungültig."}
 	var session := Session.new(definition)
 	Store.apply(parsed.data, session)
 	session._profile_binding = _profile._session_binding
 	session._time_profile = _profile.time_profile()
 	session.slot_generation = int(ref.generation)
-	var error := restore(session, session.slot_generation, bytes, ref, clock)
+	var error := restore(session, session.slot_generation, bytes, ref, clock, parsed)
 	if error != OK:
 		return {"status": "time_error", "time_error": error, "error": "Zeitarchiv fehlt oder passt nicht zum Spielstand."}
 	# A later completion can improve the profile best. Never graft its
@@ -579,18 +579,31 @@ func stage(key: String, session: Session, entry: Dictionary, bytes: PackedByteAr
 	entry.time = result.reference
 	return true
 
+## One side of a slot, read and validated once for the whole load, with its
+## bytes and the read error. The status words are those of the store.
+func _look(path: String, definition: Dictionary) -> Dictionary:
+	var file := _read(path)
+	if file.error != OK:
+		return {"status": "missing" if file.error == ERR_FILE_NOT_FOUND else "invalid", "read": file.error, "error": "Datei nicht lesbar."}
+	var parsed := _profile._store._parse_bytes(file.bytes, definition)
+	parsed.read = OK
+	parsed.bytes = file.bytes
+	return parsed
+
 func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dictionary:
 	var store := _profile._store
 	var slot: Dictionary = _profile._state.slots.get(definition.id, {})
-	var chosen := store.load_slot(definition, false)
+	var files := {"primary": _look(store.path_for(key), definition), "backup": _look(store.path_for(key, ".bak"), definition)}
+	var chosen := store.load_slot(definition, false, files)
 	if chosen.status == "fresh" and slot.is_empty(): return chosen
 	if chosen.status == "error": return chosen
 	var recovered: bool = chosen.status == "recovered"
 	var ref: Variant = slot.get("backup" if recovered else "primary")
 	if ref == null:
 		return {"status": "error", "error": "Spielstand und Journal widersprechen sich."}
-	var path := store.path_for(key, ".bak" if recovered else ".json")
-	var result := _read_session(path, definition, ref, clock)
+	var file: Dictionary = files.backup if recovered else files.primary
+	if file.read != OK: return {"status": "error", "error": "Spielstand nicht lesbar."}
+	var result := _restore_bytes(file.bytes, definition, ref, clock, file)
 	if not result.has("session"): return result
 	if not recovered:
 		var progress := Protocol.progress(result.data, Protocol.PRECAMPAIGN)
@@ -603,7 +616,7 @@ func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dict
 	# Every save needs the whole Backup pair, not only a readable slot file.
 	# Name an unusable one here, so that the card offers its renewal.
 	if result.status == "loaded" and _profile._state.intent.is_empty() \
-			and backup_state(key, definition, slot) not in ["none", "valid"]:
+			and backup_state(key, definition, slot, files.backup) not in ["none", "valid"]:
 		result.status = "backup_invalid"
 		result.error = "Primärstand geladen; Backup unbrauchbar und Speichern bis zur bewussten Erneuerung gesperrt."
 	# The page shows the raster change once, like the v5 reset.
@@ -616,12 +629,11 @@ func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dict
 ## The Backup side of a sheet as every save requires it: "none", "valid",
 ## "unusable" (proven: slot file or archive missing or damaged, or a file the
 ## journal does not name) or "unproven" for any other read error.
-func backup_state(key: String, definition: Dictionary, slot: Dictionary) -> String:
-	var path := _profile._store.path_for(key, ".bak")
-	if slot.backup == null: return "none" if Store.SaveRevision.hash_file(path) == null else "unusable"
-	var file := _read(path)
-	if file.error != OK: return "unusable" if file.error in DAMAGE else "unproven"
-	var pair := _restore_bytes(file.bytes, definition, slot.backup, Timing.Clock.new())
+func backup_state(key: String, definition: Dictionary, slot: Dictionary, file: Dictionary = {}) -> String:
+	if file.is_empty(): file = _look(_profile._store.path_for(key, ".bak"), definition)
+	if slot.backup == null: return "none" if file.status == "missing" else "unusable"
+	if file.read != OK: return "unusable" if file.read in DAMAGE else "unproven"
+	var pair := _restore_bytes(file.bytes, definition, slot.backup, Timing.Clock.new(), file)
 	if pair.has("session"): return "valid"
 	return "unusable" if pair.get("time_error", ERR_INVALID_DATA) in DAMAGE else "unproven"
 
@@ -684,9 +696,16 @@ func _orphan(path: String, name: String, state: Dictionary, sheets: Dictionary) 
 		var kept := false
 		for role: String in ["primary", "backup"]:
 			var pair: Dictionary = pairs[role]
-			if not pair.is_empty() and pair.session._records.get(attempt) == record: kept = true
+			if not pair.is_empty() and _superseded(record, pair.session._records.get(attempt)): kept = true
 		if not kept: return {"reason": "results"}
 	return {"reason": "", "sha256": sha}
+
+## The same result, or the same completion after the service's time was counted
+## in (time_rebase.gd): incomplete and never smaller.
+static func _superseded(record: Dictionary, current: Variant) -> bool:
+	if current == record: return true
+	return current is Dictionary and current.binding == record.binding and current.end_unix == record.end_unix \
+		and current.incomplete and current.active_ms >= record.active_ms
 
 func _remove_exact(path: String, sha256: String) -> String:
 	if not Recent.safe_file(path) or _profile._store.fail_step == "time_sweep": return "remove_failed"

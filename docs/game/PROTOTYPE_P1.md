@@ -834,6 +834,10 @@ sheet call `new_session(definition)`, then bind a fresh clock with
 existing slot, `new_session(definition, {}, clock)` restores the clock with
 the game. The clock parameter defaults to the system clock. In this mode
 the profile always reads under lock, even if passed a cached projection.
+The page load is the one exception: `load_slot(definition)` reads and validates
+each slot file once, and `bound_session(definition, result, clock)` takes the
+session of exactly that result in the same step without a second read. The
+statuses, the `backup_invalid` finding and all checks are the same on both ways.
 
 - `save(session, view)` takes the final view for the v3 snapshot and archive
   check. It requires the owning profile instance, current sheet generation,
@@ -1076,6 +1080,11 @@ and leaves the player on v5.
   replaces the local result for that attempt.
 - `confirm_equal(session, record)` drops a pending upload only for equal
   progress and equal time.
+- After a migration, a time repair or device recovery the device's own time
+  does not start from the service's state. `held_times()` lists the entries
+  that wait for it and `settle_time(id, record, session)` settles one sheet
+  with the service's v4 record, in the open session too. Rules:
+  [time basis before the first upload](SAVE_SYNC.md#time-basis-before-the-first-upload).
 - Conflicts show the affected version as before; each version carries its
   own time. An older service without v4 keeps the work locally pending.
 - [ZEIT-HÄRTUNG-B](SAVE_SYNC.md#zeit-härtung-b--hardening-the-time-test-profile)

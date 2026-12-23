@@ -130,6 +130,10 @@ func _track(item: Dictionary, slot: Dictionary, primary: Dictionary, backup: Dic
 		var prepared := _files._prepare_reference(session, _files._expected(session, local, file.bytes, true))
 		if prepared.error != OK: return false
 		tracked[role] = prepared.reference
+		if not _p._guest:
+			# Without time of its own the attempt continues like a migrated one.
+			var own := int(session.timing.checkpoint().get("active_ms", 0)) if not session._time_solved() else -1
+			Profile.TimeBasis.mark(_next, item.id, session.attempt_id, "add" if own == 0 else "max")
 	if Timed.base(tracked) == null: return true
 	if tracked.primary == null: local += 1
 	else: slot.digest = JSON.stringify(Protocol.progress(primary.data, _p._space), "", true, true).sha256_text()
@@ -167,6 +171,7 @@ func _reset(item: Dictionary, slot: Dictionary) -> bool:
 	_next.carried = true
 	_next.slots[item.id] = {"local": local, "primary": prepared.reference, "backup": null,
 		"digest": JSON.stringify(Protocol.progress(data, _p._space), "", true, true).sha256_text()}
+	Profile.TimeBasis.prune(_next, item.id)
 	resets[item.id] = true
 	return true
 
