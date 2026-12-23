@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-SPEC",
+  "modules": [],
+  "purpose": "Specify the campaign route network, miles, data form, map view, route statistics and working title. Documentation only; the core docs check covers links, anchors and form.",
+  "omitted": "No product code, campaign data, planning data or test changes, so no runtime, tool or service module applies. KAMP-C replaces this selection with its own when it continues on this branch.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
