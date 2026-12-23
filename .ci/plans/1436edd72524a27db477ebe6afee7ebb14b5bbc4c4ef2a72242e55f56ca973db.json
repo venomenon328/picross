@@ -1,0 +1,24 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1451",
+  "package": "WERKZEUG-1600",
+  "modules": [
+    "native.core",
+    "native.graphics"
+  ],
+  "purpose": "Core sweeps window sizes and UI scales and checks that the tool bar needs no scroll bar. Graphics checks the bar's layout, clipping and pointer targets.",
+  "omitted": "No catalog, completion, history, adapter or export check: only the position of the tool bar changes, by less than one pixel. No separate Windows start in CI.",
+  "core_change": null,
+  "test_changes": [
+    {
+      "path": "game/tests/z2_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "One assertion in the existing size sweep finds a scroll bar over fitting tools."
+    }
+  ],
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
