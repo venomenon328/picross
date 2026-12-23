@@ -227,6 +227,28 @@ Script have no Cyrillic and draw it with the bundled handwritten Pangolin, while
 their Latin punctuation gaps stay on Plex Sans. Until title artwork is
 delivered, the Ukrainian titles show as handwritten text labels. Use `python -m tools.i18n_audit --locale uk-UA --forms one other`.
 
+### European Portuguese editorial conventions (pt-PT)
+
+[European Portuguese](../../content/i18n/pt-PT.json) is a registered addition
+with `one` and `other` and covers all current German texts including motif
+notes. It is an independent edition with its own reviews, adapted from the
+Brazilian edition and checked against the German source; the two editions
+never fall back to each other. Write the norm used in Portugal under the 1990
+orthographic agreement (ação, ativo, atual, but facto, receção, contacto) with
+European accentuation (ténis, António, económico). Address the player as tu,
+use the infinitive on buttons and *a* + infinitive for progress (A guardar…),
+with European clitic placement. Use nonograma for one puzzle and the genre,
+folha for the puzzle sheet, página for book pages, pistas for the number clues
+and ajudas for optional assistance. Use célula and grelha, guardar for saving,
+cópia de segurança, ficheiro, ecrã and ecrã inteiro, separador, estado, repor,
+iniciar sessão and utilizador. Use Definições and Ajuda in the game. Use the
+names established in Portugal for places, species and dishes (Moscovo, Irão,
+ananás, gelado), sentence case, «aspas angulares», metric units, decimal commas
+and a no-break space before units. In the integer counts used by the player,
+European Portuguese uses one only for 1. Until title artwork is delivered, the
+European Portuguese titles show as text labels. Use
+`python -m tools.i18n_audit --locale pt-PT --forms one other`.
+
 ### Other installed languages
 
 [Spanish](../../content/i18n/es-ES.json) (`es-ES`) is a further installed target
