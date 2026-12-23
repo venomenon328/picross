@@ -1,5 +1,15 @@
 # Rules package changes
 
+## 0.3.5 — 2026-12-18
+
+Picross #1178: the owner decides to cut larger development packages. WORKFLOW
+§4 sizes a package as large as one reviewable end state allows; the
+preparation status `investigate / cut smaller` becomes `investigate / recut`.
+MODEL_SELECTION's order of decisions bundles the steps of one feature and
+names the concrete reasons for a split. WORKFLOW §4 drops its duplicate of the
+§7 rule that only a complete scope closes an issue. Authority, review, handoff
+format and CI selection are unchanged.
+
 ## 0.3.4 — 2026-12-13
 
 Picross #1155: update the catalog for GPT-6.3 Astra and make each pending

@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "PAKETGROESSE-0.3.5",
+  "modules": [],
+  "purpose": "Record the owner decision for larger development packages in WORKFLOW §4 and MODEL_SELECTION, rules version 0.3.5 with changelog. Verify links, anchors and the rules version.",
+  "omitted": "Documentation only. No game, tool, CI, server or production change; no native, browser or tool suites required.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
