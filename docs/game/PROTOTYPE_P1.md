@@ -531,6 +531,40 @@ Primarybytes mit der vollständig validierten Fassung. Ein fehlgeschlagener
 Vergleich bleibt ein Savefehler. Der Merker meldet seinen Fehler separat und
 behält seinen Retry.
 
+## Campaign foundation (KAMP-C)
+
+Package: [#935](https://github.com/venomenon328/picross/issues/935#issuecomment-7996090047).
+Rules: [CAMPAIGN](CAMPAIGN.md). This foundation is dormant. The regular player
+loads no campaign data, offers no campaign and creates no choice file.
+
+| Part | Responsibility |
+| --- | --- |
+| [`campaign.json`](../../game/data/campaign.json) | Only source, currently without chapters |
+| [`campaign_data.gd`](../../game/model/campaign_data.gd) | Closed reader. Rejects an invalid file as a whole and names chapter, puzzle and rule |
+| [`campaign_access.gd`](../../game/model/campaign_access.gd) | Pure access model without file or network access |
+| [`campaign_choices.gd`](../../game/model/campaign_choices.gd) | Local record of the first arm per junction and the first bonus chapter |
+| [`campaign_data.py`](../../tools/campaign_data.py) | Same form and rules, plus planning IDs, derived miles of drafts and released chapters |
+
+Before changing the file, run
+`python tools/campaign_data.py check --base <commit>`. The base is the state
+players already have. Without `--base` the promise for released chapters is not
+checked. Deviations from the start configuration are printed as notes.
+
+`AccountProfile.open_campaign_choices` is the only entry to the record. Until a
+campaign caller binds it, the profile neither reads nor writes choices. Then
+`campaign-choices.json` lies beside the recent marker of the active space:
+
+- A choice follows only from a locally confirmed version. If several entries of
+  a junction are solved and none is recorded, the choice stays unknown.
+- The write uses the marker's publication path under the profile lock and its
+  own confirmation ticket, on the web its own IDBFS transaction.
+- A failure keeps the choice in memory. It is tried again with the next
+  confirmed version or the next binding and never blocks saving or playing.
+- An unreadable file counts as absent. Its first copy stays as
+  `campaign-choices.invalid`. A file that cannot be inspected is not replaced.
+
+The record never enters slots, journal, marker or synchronization.
+
 ## 7. Technikbindung und Prüfweg
 
 ### 7.1 P1-Technik

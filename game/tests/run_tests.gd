@@ -47,6 +47,8 @@ func run() -> void:
 	preload("res://tests/time_sync_cases.gd").run(self)
 	preload("res://tests/time_hardening_cases.gd").run(self)
 	preload("res://tests/native_png_cases.gd").run(self)
+	print("PHASE campaign")
+	preload("res://tests/campaign_cases.gd").run(self)
 	print("PHASE kat1")
 	preload("res://tests/kat1_cases.gd").run(self)
 	preload("res://tests/kat2_cases.gd").run(self)

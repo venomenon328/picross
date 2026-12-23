@@ -385,5 +385,8 @@ func run() -> void:
 		if key.begins_with("pz-"):
 			check(FileAccess.file_exists("res://"+str(entry.reveal).get_basename()+".txt"),"PCK usage notice missing")
 	check(ids.size() == int(OS.get_environment("ZA1_PACK_COUNT")),"PCK selection count")
+	# The dormant campaign file ships and matches the packed registry.
+	var campaign: Dictionary = load("res://model/campaign_data.gd").load_file()
+	check(campaign.error.is_empty(), "PCK campaign data " + campaign.error)
 	if failures == 0: print("CONTENT_PACK_OK count=",ids.size())
 	quit(0 if failures == 0 else 4)
