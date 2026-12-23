@@ -6,7 +6,6 @@ Use this worksheet to write and review the [branch plan](CI_WORKFLOW_V2.md#packa
 
 1. List changed guarantees from the actual diff. Trace callers, generated outputs, shared fixtures and readers. Include removal of a guard even if no replacement file exists. For each guarantee name the cheapest check that can fail on the suspected defect.
 2. Take the union of the rows below. Keep the whole group for any unique required assertion. Collapse duplicates, including the Player supplied by export. Record the reason in `purpose`, deliberate gaps, consequences and separate evidence in `omitted`. Record test lifecycle and core changes independently. A declaration does not execute a test.
-   Never select or add a check to prove that the current languages, translations, catalog or chapters are complete or correct ([no stock tests](CI_WORKFLOW_V2.md#test-lifecycle)).
 3. Derive the build separately. Inspect both old and new paths and modes, including deletions and moves across boundaries. Apply [build-free changes](CI_WORKFLOW_V2.md#build-free-changes) to the entire diff. Recheck the actual parts and their results against the event. An unresolved dependency stays visible and covered conservatively until resolved.
 
 | Route and source | Smallest execution and enforced constraints | What remains to decide |
@@ -17,6 +16,14 @@ Use this worksheet to write and review the [branch plan](CI_WORKFLOW_V2.md#packa
 | Manual [diagnosis](CI_A_SELECTION.md) | Dispatch diff plus explicit scope, use auto for the path baseline. Selected native and production groups use their respective inputs below. Inspect expanded selection including exports. | No Package gate. For a specific nonbrowser group prefer explicit Package selection. |
 | [Chromium](CI_B_BROWSER_GROUPS.md) | Only explicit browser scope. Regular start needs regular web, catalog/input/completion/persistence add a synthetic test export for the affected interaction. Short/all combine those cases. Export compatibility adds a second revision to regular and test builds in its own profile. | Omit for offline logic. Node cannot prove IndexedDB restart or a real close. No automatic Windows request from browser scope alone. |
 | [Book lifecycle](../../tools/book_lifecycle.py) | Explicit local diagnosis for real-time navigation, capture or save races with isolated fixtures and its own reader. | Omit for component assertions. Timing and actual desktop input need separate evidence where relevant. |
+
+## No stock tests
+
+Owner decision of 2026-12-23, [#1432 LIEFERSTAND](https://github.com/venomenon328/picross/issues/1432#lieferstand). No automated test requires or checks that the current languages, translations, catalog or chapters are complete or correct.
+
+- Adding, renaming or removing a language, text, puzzle, category, idea or chapter must not turn a test red. Test loaders, fallbacks, plural rules, filters and access rules with small synthetic data.
+- Building the real product and validating a single delivery when it is published are not tests and stay. They add no comparison across the whole stock.
+- LIEFERSTAND removes the existing checks that break this rule. Until then the tables below describe what still runs. Do not extend those checks or add new ones.
 
 ## Minimum parts
 
