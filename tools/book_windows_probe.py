@@ -48,8 +48,6 @@ def build(cache: Path, output: Path) -> dict:
         project = work/'game'
         copy_regression_game(ROOT, project)
         env = tc.isolated_environment(work,'Windows')
-        registry = json.loads((project/'data/registry.json').read_text(encoding='utf-8'))
-        env['ZA1_PACK_COUNT'] = str(sum(e['visible'] for e in registry['entries']))
         target = output/'windows/picross-p1.exe'
         target.parent.mkdir()
         base = ['--headless','--path',str(project)]

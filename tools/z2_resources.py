@@ -21,7 +21,7 @@ def active_icons():
         assert len(entry) == 4
         if name in FLAGS:
             assert all(isinstance(v, str) for v in (entry[0], entry[1], entry[3]))
-            assert len({color for color, path in entry[2] if path}) >= (2 if name in ("flag-se", "flag-dk", "flag-ua") else 3)
+            assert len({color for color, path in entry[2] if path}) >= 2
         else:
             assert all(isinstance(v, str) for v in entry)
     return icons

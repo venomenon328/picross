@@ -4,12 +4,12 @@ from datetime import date, timedelta
 from io import StringIO
 import os
 from pathlib import Path
-import shutil
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
+from zipfile import ZipFile
 
 import ci_modular as ci
 from tools import test_plan_web as publication_tests
@@ -82,28 +82,35 @@ class PlanWebData(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(value if isinstance(value, bytes) else publication.encode(value))
 
-    def run_data(self, name, *, tested=None, review=False, rows=None):
+    def run_data(self, name, *, tested=None, review=False, rows=None, source=None):
+        source = source or self.source
         evidence = {'mode': 'none', 'expires': None, 'purpose': None}
         if review:
             evidence = {'mode': 'review', 'expires': (date.today() + timedelta(days=1)).isoformat(),
                         'files': {ci.PLAN_WEB_DATA: [ci.PLAN_WEB_REVIEW_FILE]}, 'purpose': 'Fixture review'}
-        plan = {'tested_checkout': tested or self.source, 'source_head': self.source,
+        plan = {'tested_checkout': tested or source, 'source_head': source,
                 'event': 'pull_request', 'base_commit': self.source,
                 'package': {'evidence': evidence}}
         target = self.work / name
         ci.run_plan_web_data(plan, target, [] if rows is None else rows, root=self.root)
         return target
 
-    def test_build_and_read_real_report_without_evidence(self):
-        target = self.run_data('without-upload')
-        report = publication.decode((target / 'plan-web-data/report.json').read_bytes())
+    def test_requested_preview_is_built_and_readable(self):
+        target = self.run_data('preview', review=True)
+        report = publication.decode((target / 'plan-web-review/report.json').read_bytes())
         self.assertEqual(report['snapshot']['commit'], self.source)
-        image = target / 'plan-web-data/chapter-images/test.png'
+        image = target / 'plan-web-review/chapter-images/test.png'
         self.assertEqual(image.read_bytes(), publication_tests.chapter_png())
         self.assertEqual({row['id']: row['assessment']['status'] for row in report['candidates']},
                          {'idee-neu': 'unreviewed', 'idee-alt': 'stale',
                           'idee-offen': 'unresolved', 'idee-ohne': 'no_fit'})
-        self.assertFalse((target / ci.PLAN_WEB_REVIEW_FILE).exists())
+
+    def test_delivered_ideas_and_chapters_are_no_test_input(self):
+        # Without a requested preview even an unbuildable inventory stays unread.
+        self.write('tools/plan_web/candidates.json', b'broken')
+        rows = []
+        target = self.run_data('without-preview', tested=self.commit('unfinished inventory'), rows=rows)
+        self.assertEqual((rows, list(target.iterdir())), ([], []))
 
     def test_illustration_comes_from_the_bound_commit(self):
         chapter_basis = model.chapter_data(model.read_plan(self.root))
@@ -116,10 +123,10 @@ class PlanWebData(unittest.TestCase):
         self.assertEqual(model.chapter_data(model.read_plan(self.root)), chapter_basis)
         for label, checkout, expected in (('old', self.source, publication_tests.chapter_png()),
                                           ('new', updated, changed)):
-            image = self.run_data(label, tested=checkout) / 'plan-web-data/chapter-images/test.png'
+            image = self.run_data(label, source=checkout, review=True) / 'plan-web-review/chapter-images/test.png'
             self.assertEqual(image.read_bytes(), expected)
-        with redirect_stdout(StringIO()) as output, self.assertRaisesRegex(ValueError, 'plan-web-data failed'):
-            self.run_data('without-illustration', tested=missing)
+        with redirect_stdout(StringIO()) as output, self.assertRaisesRegex(ValueError, 'plan-web-review failed'):
+            self.run_data('without-illustration', source=missing, review=True)
         self.assertIn('Kapitelbild', output.getvalue())
 
     def test_report_backgrounds_use_only_the_bound_record_and_commit(self):
@@ -160,7 +167,7 @@ class PlanWebData(unittest.TestCase):
             _, puzzles, _, _ = model.inputs(self.root)
             original_basis = original_basis or puzzles[identifier]
             self.assertEqual(puzzles[identifier], original_basis)
-            target = self.run_data(status) / 'plan-web-data'
+            target = self.run_data(status, review=True) / 'plan-web-review'
             _, report, _ = publication.validate(target, with_report=True)
             file = f'backgrounds/{identifier}.png'
             self.assertEqual(report['puzzles'][0]['background'], dict(
@@ -185,53 +192,56 @@ class PlanWebData(unittest.TestCase):
             ('missing', missing, 'Missing catalog file'),
         ):
             with self.subTest(label=label), redirect_stdout(StringIO()) as output:
-                with self.assertRaisesRegex(ValueError, 'plan-web-data failed'):
-                    self.run_data(label, tested=checkout)
+                with self.assertRaisesRegex(ValueError, 'plan-web-review failed'):
+                    self.run_data(label, source=checkout, review=True)
                 self.assertIn(cause, output.getvalue())
 
-    def test_review_binds_the_product_head_and_reuses_identical_checkouts(self):
+    def test_review_binds_the_product_head(self):
         self.chapters['chapters'][0]['scope'] = 'Erweitertes Testgebiet'
         self.write(model.PLAN, self.chapters)
         tested = self.commit('different test checkout')
-        for checkout, commands in ((tested, ['plan-web-data', 'plan-web-review']),
-                                   (self.source, ['plan-web-data'])):
+        for checkout in (tested, self.source):
             with self.subTest(checkout=checkout):
                 rows = []
                 target = self.run_data('review-' + checkout, tested=checkout, review=True, rows=rows)
-                snapshot = publication.validate(target / 'plan-web-data')
-                self.assertEqual((snapshot['commit'], snapshot['kind']), (checkout, 'preview'))
                 original = publication.extract(target / ci.PLAN_WEB_REVIEW_FILE, target / 'extracted')
                 self.assertEqual((original['commit'], original['kind']), (self.source, 'preview'))
-                self.assertEqual([row['module'] for row in rows], commands)
+                self.assertEqual([row['module'] for row in rows], ['plan-web-review'])
 
     def test_rejects_failed_or_incorrect_preview_outputs(self):
         command = ci.command
 
         def manipulate(args, *pos, **kwargs):
             command(args, *pos, **kwargs)
-            bundle = Path(args[-1])
+            archive = Path(args[-1])
             if fault == 'missing':
-                shutil.rmtree(bundle)
+                archive.unlink()
                 return
+            bundle = archive.with_suffix('')
+            publication.extract(archive, bundle)
             report_path = bundle / 'report.json'
             if fault == 'tampered':
                 report_path.write_bytes(report_path.read_bytes() + b' ')
-                return
-            report = publication.decode(report_path.read_bytes())
-            report['snapshot'][fault] = {'commit': 'f' * 40, 'kind': 'main'}[fault]
-            report_path.write_bytes(publication.encode(report))
-            manifest = bundle / publication.MANIFEST
-            manifest.unlink()
-            manifest.write_bytes(publication.encode(publication.manifest_for(bundle, report['snapshot'])))
+            else:
+                report = publication.decode(report_path.read_bytes())
+                report['snapshot'][fault] = {'commit': 'f' * 40, 'kind': 'main'}[fault]
+                report_path.write_bytes(publication.encode(report))
+                manifest = bundle / publication.MANIFEST
+                manifest.unlink()
+                manifest.write_bytes(publication.encode(publication.manifest_for(bundle, report['snapshot'])))
+            with ZipFile(archive, 'w') as target:
+                for path in sorted(bundle.rglob('*')):
+                    if path.is_file():
+                        target.write(path, path.relative_to(bundle).as_posix())
 
         for fault, error in (('missing', FileNotFoundError), ('tampered', ValueError),
                              ('commit', ValueError), ('kind', ValueError)):
             with self.subTest(fault=fault), patch.object(ci, 'command', side_effect=manipulate):
                 with self.assertRaisesRegex(error, {
-                    'missing': 'manifest.json', 'tampered': 'Dateibindung',
+                    'missing': 'plan-web-preview.zip', 'tampered': 'Dateibindung',
                     'commit': 'Wrong PLAN-WEB preview', 'kind': 'Wrong PLAN-WEB preview',
                 }[fault]):
-                    self.run_data(fault)
+                    self.run_data(fault, review=True)
 
     def test_rejects_invalid_reference_and_missing_required_data(self):
         self.assessments['idee-fremd'] = self.assessments['idee-offen']
@@ -244,8 +254,8 @@ class PlanWebData(unittest.TestCase):
             ('missing-input', missing, 'Missing catalog file: tools/plan_web/candidates.json'),
         ):
             with self.subTest(name=name), redirect_stdout(StringIO()) as output:
-                with self.assertRaisesRegex(ValueError, 'plan-web-data failed'):
-                    self.run_data(name, tested=checkout)
+                with self.assertRaisesRegex(ValueError, 'plan-web-review failed'):
+                    self.run_data(name, source=checkout, review=True)
                 self.assertIn(cause, output.getvalue())
 
     def batch_file(self, *decisions):
@@ -271,8 +281,7 @@ class PlanWebData(unittest.TestCase):
         squash = self.commit('Squash integration')
         _, second = self.batch_file(self.decision())
         pushed = self.commit('Decision-only integration')
-        report = self.run_data('with-resolutions', tested=pushed)
-        self.assertEqual(publication.validate(report / 'plan-web-data')['commit'], pushed)
+        self.run_data('with-resolutions', tested=pushed)
         self.write('unrelated.txt', b'other change\n')
         later = self.commit('A later main advance')
         source = GitSource(self.root, later)

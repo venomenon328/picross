@@ -40,6 +40,12 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+          # Nothing here reads the delivered pictures, 85 % of the checkout; their blobs are not transferred.
+          sparse-checkout: |
+            /*
+            !/game/art/content/
+            !/game/art/backgrounds/
+          sparse-checkout-cone-mode: false
       - name: Validate this package and its test lifecycle
         id: selection
         run: python3 tools/ci_modular.py plan
@@ -79,6 +85,11 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+          # Pure Python parts omit the same pictures. A requested planning preview needs the full checkout.
+          sparse-checkout: >-
+            ${{ (matrix.part == 'source' || startsWith(matrix.part, 'tools.')) && matrix.part != 'tools.plan_web.data'
+            && format('/*{0}!/game/art/content/{0}!/game/art/backgrounds/', fromJSON('"\n"')) || '' }}
+          sparse-checkout-cone-mode: false
       - name: Resolve the same source-bound module selection
         id: plan
         run: python3 tools/ci_modular.py plan --part '${{ matrix.part }}' --binding "$CI_PLAN_BINDING"
@@ -152,10 +163,15 @@ jobs:
     if: ${{ always() && !inputs.review_attachment }}
     runs-on: ubuntu-24.04
     steps:
+      # The gate needs its tools, the plans and the commits and trees of base, head and test merge.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 2
           persist-credentials: false
+          sparse-checkout: |
+            tools
+            .ci
+            .github
       # Re-read the same event: the matrix must be exactly the bound selection's parts.
       - name: ${{ needs.docs.outputs.plan_identity || 'Require the core and every requested source-bound execution part' }}
         env:

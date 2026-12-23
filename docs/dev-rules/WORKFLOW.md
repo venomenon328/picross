@@ -115,8 +115,9 @@ Before reporting done, re-open the published issue section and the PR reference.
   - If there are findings, document them and hand over for rework, unless correction was explicitly ordered too. Required independent acceptances stay independent.
 - **After merging.**
   - The merge method and deployment effect come from the profile. Releases, tags and manual deployments need their own order.
-  - Read the merge state back; queued auto-merge is not a merge.
-  - Close an issue only when its scope is complete, and keep remaining gates and cleanup leftovers visible.
+  - Read the merge state back; queued is not merged.
+  - Close an issue only when its scope is complete; keep open gates and leftovers visible.
+  - On package completion, add a dated status line to the parent issue and update affected references.
 
 ## 8. Handover
 

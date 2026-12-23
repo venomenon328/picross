@@ -1,4 +1,5 @@
 """Bounded native KAT-2 evidence in disposable projects/profiles; all fixtures test_only."""
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -6,6 +7,8 @@ import shutil
 
 import p1_preflight as toolchain
 from product_fixtures import install_runtime_fixtures
+
+LONG_MODES = ("layout", "pages", "information")
 
 
 def write_json(path, value):
@@ -22,7 +25,7 @@ def fixture(project: Path, saves: Path, mode: str) -> dict:
         registry["categories"] = []
     elif mode == "invalid":
         registry["entries"][0]["category_id"] = "missing-test-only-category"
-    elif mode == "pages":
+    elif mode in ("layout", "pages"):
         registry['format'] = 'picross-runtime-registry-v4'
         source = json.loads((project / "data/fixtures/t01.json").read_text(encoding="utf-8"))
         old_save = json.loads((project / "tests/fixtures/runtime/t01.json").read_text(encoding="utf-8"))
@@ -57,7 +60,6 @@ def fixture(project: Path, saves: Path, mode: str) -> dict:
 def run(root, workspace, output, engine, environment, run_phase, python_phase, host, imported_base, group):
     directory = output / "kat2"
     directory.mkdir()
-    reports = []
     import time
     from native_contract import CATALOG_GROUPS, CATALOG_SPLITS
     from native_results import bind_files
@@ -65,6 +67,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     base_inventory = bind_files(imported_base)
     import hashlib
     base_hash = hashlib.sha256(json.dumps(base_inventory,sort_keys=True).encode()).hexdigest()
+    modes = CATALOG_GROUPS[group]
     copies = []
     def copy_base(project):
         start = time.monotonic()
@@ -73,7 +76,9 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
             raise toolchain.PreflightError("Imported base copy differs")
         copies.append(dict(project=str(project), base_sha256=base_hash, seconds=time.monotonic()-start,
                            files=len(base_inventory), bytes=sum(r['bytes'] for r in base_inventory)))
-    for mode in CATALOG_GROUPS[group]:
+    def run_mode(mode):
+        # Separate search ranges: two starts at once must not pick one display.
+        display = str(100 + 20 * modes.index(mode))
         project = workspace / ("kat2-" + mode) / "game"
         copy_base(project)
         saves = workspace / ("kat2-" + ("regular" if mode == "restart" else mode) + "-saves")
@@ -110,14 +115,17 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
             adapt(project)
             binding = install(project)
             write_json(directory/'at-fixture.json',binding)
-        env = environment.copy()
+        # Each mode has its own project, saves and user directory; only restart
+        # deliberately continues the state of regular.
+        env = toolchain.isolated_environment(workspace / ("kat2-" + ("regular" if mode == "restart" else mode) + "-user"), host)
+        env.update({key: value for key, value in environment.items() if key not in env})
         env.update(P1_TEST_SAVE_ROOT=str(saves), KAT2_OUTPUT=str(directory), KAT2_MODE=mode)
-        if mode in ("pages", "adapter", "at"):
+        if mode in ("layout", "pages", "adapter", "at"):
             run_phase("kat2-" + mode + "-import", [engine, "--headless", "--path", str(project), "--import"], phase_env=env)
         if host == "Linux":
             env["LIBGL_ALWAYS_SOFTWARE"] = "1"
         # Keep the executable probe reader explicit for the lifecycle binding.
-        run_phase("kat2-" + mode, (["xvfb-run", "-a"] if host == "Linux" else []) +
+        run_phase("kat2-" + mode, (["xvfb-run", "-n", display, "-a"] if host == "Linux" else []) +
                   [engine, "--path", str(project), "--rendering-driver", "opengl3", "--audio-driver", "Dummy",
                    "--script", "res://tests/kat2_probe.gd", "--", "--p1-capture"],
                   "KAT2_PROBE_OK", phase_env=env)
@@ -133,7 +141,24 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
             report["after_quit_slot_hashes"] = after_quit
             report["regular_quit"] = "success; process exit 0 and all slot bytes unchanged"
             write_json(directory / (mode + ".json"), report)
-        reports.append(report)
+        return report
+    def run_track(track):
+        return {mode: run_mode(mode) for mode in track}
+    # Godot probes are bound to one main thread each. Two at a time use a runner's
+    # four CPUs; the longest tracks start first.
+    tracks = [("regular", "restart")] + [(mode,) for mode in modes if mode not in ("regular", "restart")]
+    tracks = sorted((track for track in tracks if track[0] in modes), key=lambda track: track[0] not in LONG_MODES)
+    done = {}
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        futures = [workers.submit(run_track, track) for track in tracks]
+        try:
+            for future in as_completed(futures):
+                done.update(future.result())
+        except BaseException:
+            workers.shutdown(cancel_futures=True)
+            raise
+    reports = [done[mode] for mode in modes]
+    copies.sort(key=lambda row: modes.index(Path(row["project"]).parent.name.removeprefix("kat2-")))
     def verified_copies():
         if bind_files(imported_base) != base_inventory:
             raise toolchain.PreflightError("Immutable imported base changed")

@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -120,6 +121,7 @@ class Evidence:
         self.logs = self.technical / "logs"
         self.logs.mkdir(parents=True, exist_ok=True)
         self.began = time.monotonic()
+        self.lock = threading.RLock()  # two graphics halves report into one worker
         self.report = dict(schema=2, status="running", started_at=now(), host=host,
                            engine_version=toolchain.EXPECTED_VERSION, checks=[], scope={})
         for name, enabled in scope.items():
@@ -142,26 +144,39 @@ class Evidence:
 
     def start(self, name: str) -> dict:
         record = dict(name=name, status="running", started_at=now())
-        self.report["checks"].append(record)
-        self.report["active_phase"] = name
-        self.flush()
+        with self.lock:
+            self.report["checks"].append(record)
+            self.report["active_phase"] = name
+            self.flush()
         return record
 
     def complete(self, record: dict, result: dict, error: Exception | None = None) -> None:
-        record.update({key: value for key, value in result.items() if key != "output"})
-        record.update(status="failure" if error else "success", finished_at=now())
-        if error:
-            record["error"] = str(error)
-        self.report.pop("active_phase", None)
-        self.flush()
+        with self.lock:
+            record.update({key: value for key, value in result.items() if key != "output"})
+            record.update(status="failure" if error else "success", finished_at=now())
+            if error:
+                record["error"] = str(error)
+            self.report.pop("active_phase", None)
+            running = [row["name"] for row in self.report["checks"] if row["status"] == "running"]
+            if running:
+                self.report["active_phase"] = running[-1]
+            self.flush()
+
+    def order_checks(self, names: list[str]) -> None:
+        """List concurrently completed phases in their contract order behind the others."""
+        with self.lock:
+            self.report["checks"].sort(key=lambda row: names.index(row["name"]) if row["name"] in names else -1)
+            self.flush()
 
     def scope_done(self, name: str) -> None:
-        self.report["scope"][name]["status"] = "success"
-        self.flush()
+        with self.lock:
+            self.report["scope"][name]["status"] = "success"
+            self.flush()
 
     def scope_start(self, name: str) -> None:
-        self.report["scope"][name]["status"] = "running"
-        self.flush()
+        with self.lock:
+            self.report["scope"][name]["status"] = "running"
+            self.flush()
 
     def finish(self, error: Exception | None = None) -> None:
         incomplete = [name for name, item in self.report["scope"].items()

@@ -1,5 +1,11 @@
 # Rules package changes
 
+## 0.3.5 — 2026-12-23
+
+Picross #1432 LIEFERSTAND: WORKFLOW §7 asks for a short dated status line in
+the parent issue and reconciled project references at package completion. No
+other rule changes.
+
 ## 0.3.4 — 2026-12-13
 
 Picross #1155: update the catalog for GPT-6.3 Astra and make each pending

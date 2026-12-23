@@ -421,23 +421,39 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), model.encode([target], **policy))
         self.assertEqual(self.translation("open", locale="en")["rows"][key]["target"]["text"], "Local")
 
-    def copy_english(self):
-        from tools import i18n_sources as src
+    def example_english(self):
+        """A complete reviewed example translation. Delivered wording, categories and drawings stay unread."""
+        from hashlib import sha256
+        from unittest.mock import patch
+        from tools import i18n_model as model, i18n_sources as src
 
-        root = Path(__file__).resolve().parents[1]
+        self.translation_sources()
+        folder, manifests = Path(src.MANIFEST).parent, {}
+        for locale, suffix in (("de", ""), ("en", "-en")):
+            assets = []
+            for role in src.ART:
+                name, raw = f"{role}{suffix}.png", f"synthetic {role} {locale}".encode()
+                (self.root/folder/name).write_bytes(raw)
+                assets.append(dict(role=role, file=name, title=role if locale == "de" else "EN " + role,
+                                   sha256=sha256(raw).hexdigest(), bytes=len(raw)))
+            name = (folder/f"manifest{suffix}.json").as_posix()
+            write_json(self.root/name, dict(format="picross-view-title-art-v1", locale=locale, assets=assets))
+            manifests[locale] = (name, sha256((self.root/name).read_bytes()).hexdigest())
+        self.enterContext(patch.object(src, "TITLE_MANIFESTS", manifests))
+        policy = dict(locale="en", forms=["one", "other"])
+        rows = []
+        for row in src.extract(self.root):
+            text = row["text"]
+            text = {form: "EN " + value for form, value in text.items()} if isinstance(text, dict) else "EN " + text
+            rows.append(model.translation(row, text, "manual", reviewed=True,
+                                          illustrated=row["kind"] == "title", **policy))
         public = "content/i18n/en.json"
-        for name in (src.CATALOG, src.LANGUAGE, src.HELP, src.SETTINGS, src.ACCOUNT, src.PLAY, src.TITLES, src.MANIFEST, "content/categories.json", public):
-            (self.root/name).parent.mkdir(parents=True, exist_ok=True)
-            (self.root/name).write_bytes((root/name).read_bytes())
-        write_json(self.root/"game/data/registry.json", dict(format="picross-runtime-registry-v9",
-                   entries=[], categories=json.loads((self.root/"content/categories.json").read_bytes())["categories"]))
-        folder = Path(src.MANIFEST).parent
-        for path in [root/folder/"manifest-en.json", *(root/folder).glob("*.png")]:
-            (self.root/folder/path.name).write_bytes(path.read_bytes())
+        (self.root/public).parent.mkdir(parents=True, exist_ok=True)
+        (self.root/public).write_bytes(model.encode(rows, **policy))
         return public
 
     def test_private_creation_uses_saved_revision_for_first_web_edit(self):
-        public = self.root/self.copy_english()
+        public = self.root/self.example_english()
         baseline = public.read_bytes()
         opened = self.translation("create", locale="en", forms=["one", "other"])
         self.assertEqual(opened["revision"], self.translation("open", locale="en")["revision"])
@@ -446,7 +462,7 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(public.read_bytes(), baseline)
 
     def test_title_file_and_private_manual_and_ai_edits(self):
-        public = self.root/self.copy_english()
+        public = self.root/self.example_english()
         baseline = public.read_bytes()
         opened = self.translation("open", locale="en")
         key = "ui.title.help"
@@ -483,8 +499,8 @@ class EditorHTTPTests(unittest.TestCase):
             self.assertEqual(row["status"]["image"], "stale")
         self.assertEqual(public.read_bytes(), baseline)
 
-    def test_real_english_baseline_and_private_help_only_draft(self):
-        public = self.copy_english()
+    def test_example_baseline_and_private_help_only_draft(self):
+        public = self.example_english()
         baseline = (self.root/public).read_bytes()
         draft = self.home/"settings/catalog-translations/draft-en.json"
         opened = self.translation("open", locale="en")["rows"]

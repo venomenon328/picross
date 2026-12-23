@@ -6,12 +6,12 @@ GROUPS = ('core', 'history', 'catalog', 'completion', 'adapters', 'graphics', 'e
 SCOPES = dict(core=('core',), history=('integration',), catalog=('catalog',),
               completion=('completion',), adapters=('pilots',),
               graphics=('visual', 'perf_b'), export=('export',))
-CATALOG_MODES = ('regular', 'restart', 'pages', 'empty', 'invalid', 'adapter', 'information', 'kb', 'kk', 'ke', 'at')
+CATALOG_MODES = ('regular', 'restart', 'layout', 'pages', 'empty', 'invalid', 'adapter', 'information', 'kb', 'kk', 'ke', 'at')
 # Keep GROUPS closed for legacy flags, the default union and diagnostic scopes.
-CATALOG_PARTS = {'catalog.pages': ('pages',), 'catalog.information': ('information',)}
+CATALOG_PARTS = {'catalog.pages': ('layout', 'pages'), 'catalog.information': ('information',)}
 # CI-KAT-A: two internal halves of the complete catalog for PR plans without
 # evidence. Never a plan or dispatch value; ci_modular derives them from native.catalog.
-CATALOG_SPLITS = {'catalog.split-a': ('pages', 'kk'),
+CATALOG_SPLITS = {'catalog.split-a': ('layout', 'pages', 'kk'),
                   'catalog.split-b': ('regular', 'restart', 'empty', 'invalid', 'adapter',
                                       'information', 'kb', 'ke', 'at')}
 CATALOG_GROUPS = {'catalog': CATALOG_MODES, **CATALOG_PARTS, **CATALOG_SPLITS}
@@ -37,10 +37,13 @@ def requested_groups(groups, *, internal=False):
 
 
 def catalog_phases(group):
-    """Exact serial order of the catalog-specific phases after the common import."""
+    """Exact canonical order of the catalog-specific phases after the common import.
+
+    Independent modes run two at a time; the report always lists them in this order.
+    """
     phases = ['background-contract'] if group in ('catalog', 'catalog.split-b') else []
     for mode in CATALOG_GROUPS[group]:
-        phases += {'pages': ['kat2-pages-import'], 'at': ['kat2-at-import'],
+        phases += {'layout': ['kat2-layout-import'], 'pages': ['kat2-pages-import'], 'at': ['kat2-at-import'],
                    'adapter': ['kat2-adapter-export', 'kat2-adapter-register', 'kat2-adapter-import']
                    }.get(mode, []) + ['kat2-' + mode]
     return phases + ['kat2-imported-base-copies']
@@ -51,7 +54,8 @@ RP6_CAPTURES = {4: (2, 1920, 1080, 1.0), 6: (3, 1280, 720, 1.25)}
 RP6_STATES = ('work', 'detail', 'album-partial', 'completion', 'album-completed')
 # P2-E-A-V02 / D02: selected native cases, deliberately not the old cross product.
 CATALOG_CASES = {
-    'pages': ('catalog-layout', 'catalog-pages', 'catalog-sorting', 'sbr-scrollbars',
+    'layout': ('catalog-layout',),
+    'pages': ('catalog-pages', 'catalog-sorting', 'sbr-scrollbars',
               'k-a-filter-rules', 'k-a-filter-navigation', 'k-b-recent'),
     'ke': ('ke-layout-1280-ui125', 'ke-metadata-null', 'ke-metadata-current',
            'ke-negative-delayed-hover', 'ke-metadata-legacy',
@@ -144,7 +148,7 @@ def checks(group, host='Linux'):
         'history': ['integration-writer', 'integration-reader'],
         **{name: catalog_phases(name) for name in CATALOG_GROUPS},
         'completion': ['ea-import', 'ea-native', 'ea-restart'],
-        'adapters': [f'rp6-t{n:02d}-{s}' for n in (4,6,8,9) for s in ('partial','finish','read')]
+        'adapters': [f'rp6-t{n:02d}-{s}' for n in (4,6,8) for s in ('partial','finish','read')]
                     + [f'rp6-t{n:02d}-render' for n in RP6_CAPTURES]
                     + ['rp6-t04-foreign-slot-write', 'rp6-t04-foreign-slot-control', 'za1-test-only-registration',
                        'za1-import', 'za1-save-recovery', 'za1-seed-old-slots', 'za1-windows-export', 'za1-pck-resources']

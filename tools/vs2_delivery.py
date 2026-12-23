@@ -123,11 +123,9 @@ def read_geometry_report(path: Path) -> dict:
     return json.loads(gzip.decompress(data) if source.suffix == ".gz" else data)
 
 
-def capture_current(project, workspace, output, engine, render_command, environment, run_phase):
+def capture_layout(project, workspace, output, engine, render_command, environment, run_phase):
+    """First half of the current VS2 coverage, without historical reference replay."""
     import hf149_verify
-    import hs186_verify
-    import hkb_verify
-    """Current functional VS2 coverage without historical reference replay."""
     environment["VS2_PROBE_OUTPUT"] = str(output)
     environment["P1_TEST_SAVE_ROOT"] = str(workspace / "vs2-current-saves")
     try:
@@ -179,6 +177,22 @@ def capture_current(project, workspace, output, engine, render_command, environm
         raise toolchain.PreflightError('Current layout oracle accepted changed row pitch')
     selected = [renders / "vs2-matrix.json", output / "vs2-write.json", output / "vs2-read.json"]
     selected += list(hf_dir.glob("*.json"))
+    # Keep full matrix telemetry without displacing mandatory native pictures
+    # or increasing the shared player/evidence budget.
+    packed = {p: compress_geometry_report(p) for p in
+              (renders / "vs2-matrix.json",)}
+    selected = [packed.get(p, p) for p in selected]
+    return dict(records=len(report["records"]), failures=report["failures"],
+                rendered=len(report["pictures"]), hf149=hf,
+                historical_comparison="not run; CI policy #63",
+                legacy_reader="separate downloaded Windows old-writer/new-reader probe"), selected
+
+
+def capture_interaction(project, output, render_command, environment, run_phase):
+    """Second, independent half: V2 save round trip, number crosses and native input."""
+    import hs186_verify
+    import hkb_verify
+    selected = []
     v2_dir = output / "v2-renders"
     v2_dir.mkdir()
     environment["VS2_V2_CAPTURE_DIR"] = str(v2_dir)
@@ -234,15 +248,7 @@ def capture_current(project, workspace, output, engine, render_command, environm
             or {r["file"] for r in pixel_records} != {p.name for p in hn_dir.glob("*.png")}):
         raise toolchain.PreflightError("Missing/failed HN native routes and original pixels")
     selected += list(hn_dir.glob("*.json")) + list(hn_dir.glob("*.png"))
-    # Keep full matrix telemetry without displacing mandatory native pictures
-    # or increasing the shared player/evidence budget.
-    packed = {p: compress_geometry_report(p) for p in
-              (renders / "vs2-matrix.json",)}
-    selected = [packed.get(p, p) for p in selected]
-    return dict(records=len(report["records"]), failures=report["failures"],
-                rendered=len(report["pictures"]), v2=v2, hf149=hf, hs186=hs, hn192=hn,
-                historical_comparison="not run; CI policy #63",
-                legacy_reader="separate downloaded Windows old-writer/new-reader probe"), selected
+    return dict(v2=v2, hs186=hs, hn192=hn), selected
 
 
 def verify_v3(directory: Path) -> dict:

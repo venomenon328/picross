@@ -71,8 +71,8 @@ werden getrennt im jeweiligen Ergebnis geführt. HTML zeigt die Buildkennung. `-
 kennzeichnet veränderte Arbeitsbäume ausdrücklich als nicht deploybar; `--test`
 erstellt einen separaten technischen Spieler mit festen Fixtures und Beobachtung.
 Diese Prüfkopie gehört nicht auf den Spielserver. Import-/Exportfehler sind fatal.
-Der reguläre exportierte PCK wird mit der bestehenden externen Paketprüfung auf
-Runtime-Katalog und unerlaubte technische Beigaben geprüft.
+Die externe Paketprüfung untersucht am regulären exportierten PCK Struktur, ladbare
+Ressourcen und unerlaubte technische Beigaben, nicht den Bestand an Rätseln oder Texten.
 Der Windows-main-Build bleibt separat unverändert benutzbar.
 
 Für die getrennte persönliche lokale Probe, ohne SSH oder Veröffentlichung:

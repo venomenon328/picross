@@ -163,7 +163,9 @@ func test_language_preference() -> void:
 	const Language = preload("res://model/language_preference.gd")
 	var path := SaveStore.test_root_override.path_join("language-preference.txt")
 	var initial := Language.new(Language.RELEASED, path)
-	check(initial.available() == ["de", "en-GB", "en-US", "es-ES"] + Language.additional() and initial.active == "en-GB" and initial.confirmed.is_empty(),
+	# The copied project lists one example language. Real language lists are stock.
+	var extra := Language.additional()
+	check(initial.available() == Language.RELEASED + extra and extra == ["fr-FR"] and initial.active == "en-GB" and initial.confirmed.is_empty(),
 		"British English is implicit")
 	check(not FileAccess.file_exists(path) and initial.choose("en-GB") and initial.confirmed == "en-GB",
 		"only explicit reselection saves the default")
@@ -174,10 +176,11 @@ func test_language_preference() -> void:
 	old.close()
 	var restored := Language.new(Language.RELEASED, path)
 	check(restored.confirmed == "en-GB" and FileAccess.get_file_as_string(path) == "picross-language-v1\nen\n", "old English restored without rewriting")
-	check(restored.choose("en-US") and Language.new(Language.RELEASED, path).active == "en-US", "US English persists")
-	for code: String in Language.additional():
-		check(restored.choose(code) and Language.new(Language.RELEASED, path).active == code, "additional locale persists")
-	check(restored.choose("es-ES") and Language.new(Language.RELEASED, path).active == "es-ES", "Spanish persists")
+	check(restored.choose("fr-FR") and Language.new(Language.RELEASED, path).active == "fr-FR", "additional locale persists")
+	var fixed: Array[String] = ["de", "en-GB", "nl-NL"]
+	var other_release := Language.new(fixed, path)
+	check(other_release.available() == fixed and other_release.choose("nl-NL")
+		and Language.new(fixed, path).active == "nl-NL", "another released locale persists")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path + ".bak")
 	var legacy := Language.new(["de"], path)

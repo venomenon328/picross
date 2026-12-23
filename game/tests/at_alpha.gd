@@ -10,12 +10,11 @@ static func sample(probe: SceneTree, view: Control, name: String, opacity: float
 	probe.check(image.get_pixel(76,76).is_equal_approx(Color.WHITE), "AT opaque white motif remains white")
 	probe.check(image.get_pixel(154,154).a == 0 and image.get_pixel(4,4).a == 0, "AT real hole and outside remain transparent")
 	probe.check(absf(image.get_pixel(16,128).a-80.0/255.0) < 0.001, "AT soft alpha survives import")
-	await RenderingServer.frame_post_draw
-	var visible: Image = probe.surface.get_texture().get_image()
+	const Fixture = preload("res://tests/book_fixture.gd")
+	var visible: Image = await Fixture.picture(probe.surface)
 	var art: Control = view.art if view.get("art") != null else view
 	art.hide()
-	await RenderingServer.frame_post_draw
-	var background: Image = probe.surface.get_texture().get_image()
+	var background: Image = await Fixture.picture(probe.surface)
 	art.show()
 	await RenderingServer.frame_post_draw
 	var rect: Rect2 = view.artwork_rect()

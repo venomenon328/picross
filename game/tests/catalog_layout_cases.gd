@@ -455,8 +455,7 @@ static func press_pointer(probe, point: Vector2, down: bool) -> void:
 
 static func card_pixels(probe, bounds: Rect2i) -> Image:
 	await probe.frames()
-	await RenderingServer.frame_post_draw
-	return probe.surface.get_texture().get_image().get_region(bounds)
+	return (await probe.picture()).get_region(bounds)
 
 static func ink_strength(image: Image, region: Rect2i) -> float:
 	var strength: float = 0.0

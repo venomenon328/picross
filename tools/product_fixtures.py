@@ -120,6 +120,37 @@ def install_runtime_fixtures(root: Path, project: Path, *, append: bool = False)
     write_json(project / "data/registry.json", catalog)
 
 
+def install_text_fixtures(root: Path, project: Path) -> None:
+    """Install small fixed translations, languages and an empty campaign.
+
+    Real wording, languages and chapters are stock. No regression check may
+    depend on them, so a test project never receives the delivered files.
+    """
+    fixture = json.loads((root / "tests/puzzle_production/fixtures/catalog/texts.json").read_text(encoding="utf-8"))
+    data = project / "data"
+    data.mkdir(parents=True, exist_ok=True)
+
+    def write(name, value):
+        (data / name).write_text(json.dumps(value, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+    write("extra-languages.json", fixture["extra_languages"])
+    write("campaign.json", dict(format="picross-campaign-v1", chapters=[]))
+    for locale, scopes in fixture["texts"].items():
+        for scope, overrides in scopes.items():
+            write(f"i18n-{scope}-{locale}.json", dict(format=f"picross-{scope}-preview/v1",
+                                                      locale=locale, overrides=overrides))
+    # The images stay bound by the game itself. Follow that binding instead of repeating titles.
+    manifest = project / "art/drawing/view_titles/manifest-en.json"
+    if manifest.exists():
+        assets = json.loads(manifest.read_text(encoding="utf-8"))["assets"]
+        write("i18n-titles-en.json", dict(format="picross-titles-preview/v1", locale="en", overrides={
+            row["role"]: dict(text=row["title"], sha256=row["sha256"]) for row in assets}))
+
+
+def _stock_text(name: str) -> bool:
+    return name in ("extra-languages.json", "campaign.json") or name.startswith("i18n-")
+
+
 def copy_regression_game(root: Path, project: Path) -> None:
     """Never copy the growing authoring/runtime content corpus into test projects."""
     ordinary = shutil.ignore_patterns(".godot", "build", "content")
@@ -129,9 +160,11 @@ def copy_regression_game(root: Path, project: Path) -> None:
             result.update(("backgrounds", "catalog"))
         if Path(directory) == root / "game/data":
             result.add("registry.json")
+            result.update(name for name in names if _stock_text(name))
         return result
     shutil.copytree(root / "game", project, ignore=ignored)
     install_runtime_fixtures(root, project)
+    install_text_fixtures(root, project)
 
 
 def restore_player_catalog(root: Path, project: Path, *, background_inventory: dict | None = None) -> bool:
@@ -150,6 +183,13 @@ def restore_player_catalog(root: Path, project: Path, *, background_inventory: d
             shutil.rmtree(path)
             changed = True
     shutil.copyfile(source, target)
+    # The player gets the delivered texts, languages and campaign, never the examples.
+    for path in list((project / "data").iterdir()):
+        if _stock_text(path.name):
+            path.unlink()
+    for path in (root / "game/data").iterdir():
+        if _stock_text(path.name):
+            shutil.copyfile(path, project / "data" / path.name)
     had_backgrounds = (project / "art/backgrounds").exists()
     background_inventory = restore_sources(root, project, background_inventory)
     changed = changed or had_backgrounds or bool(background_inventory["assets"])

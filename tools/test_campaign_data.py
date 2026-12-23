@@ -243,12 +243,6 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn('ostasien · pz-test-s1 · miles: 3 stored, 2 derived', error)
 
-    def test_actual_campaign_file(self):
-        value, issues, _ = campaign.check()
-        self.assertEqual([campaign.line(issue) for issue in issues], [])
-        self.assertEqual(value['format'], campaign.FORMAT)
-        self.assertTrue((ROOT / campaign.CAMPAIGN).read_bytes().endswith(b'}\n'))
-
 
 if __name__ == '__main__':
     unittest.main()

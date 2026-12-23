@@ -245,12 +245,11 @@ Gast- und Kontospielstände bleiben getrennt. Ungelöste Konflikte werden angeze
 ihre Fassungen bleiben ohne Auswahl im Spielclient erhalten.
 Der eigenständige [Konto-/Speicherdienst](../../server/save_sync/README.md) und
 die Clientanbindung sind implementiert.
-Der derzeitige SYNC-P04-Vertrag synchronisiert noch keine Wertung oder dauerhafte
-„jemals gelöst“-Statistik. Die für die Kampagne erforderliche Erweiterung folgt
-dem [Kampagnenvertrag](../game/CAMPAIGN.md) und dem jeweiligen Umsetzungspaket;
-sie ist durch diese Produktdefinition nicht bereits implementiert. Ranglisten
-bleiben ein separates Vorhaben. Lieferstatus der bisherigen Kontosynchronisierung
-in [#821](https://github.com/venomenon328/picross/issues/821).
+Seit [KAMP-A](../game/SAVE_SYNC.md#kamp-a--raumgebundene-fortschrittssynchronisierung)
+und [KAMP-B](../game/SAVE_SYNC.md#kamp-b--typisierte-hilfeverwendung) überträgt der
+Abgleich auch verwendete Hilfen, Sterne und das beste Ergebnis. Das
+Logbuch und Ranglisten gehören nicht dazu. Weitere Kampagnenschritte folgen dem
+[Kampagnenvertrag](../game/CAMPAIGN.md) und ihrem Umsetzungspaket.
 
 Ein plausibles Prüf- und Übertragungsmodell ist zu spezifizieren. Es wird kein manipulationssicherer Wettkampf und keine nachweisbare Verhinderung externer Lösungshilfen versprochen. Online-Ranglisten ergänzen das Spiel, bestimmen aber nicht seinen Hauptzweck.
 

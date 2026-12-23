@@ -395,8 +395,8 @@ class PullRequestBinding(unittest.TestCase):
                 for event, selected in [('pull_request', modules), ('push', [])]:
                     result = repo.resolve(b, h, m, event=event)
                     self.assertEqual(result['modules'], selected)
-                    self.assertEqual(ci.execution_parts(result), (['player'] if build else []) + selected or ['source'])
-                    if not build:
+                    self.assertEqual(ci.execution_parts(result), (['player'] if build and event != 'push' else []) + selected or ['source'])
+                    if not build or event == 'push':
                         for part in ci.execution_parts(result):
                             flags = ci.setup_flags(ci.execution_plan(result, part))
                             self.assertFalse(flags['player'] or flags['toolchain'])
@@ -436,7 +436,7 @@ class PullRequestBinding(unittest.TestCase):
             self.assertEqual(result['modules'], modules)
             self.assertIsNone(result['plan_path'])
             self.assertEqual(result['package']['evidence']['mode'], 'none')
-            self.assertTrue(result['player']['required'])
+            self.assertEqual(result['player']['required'], event == 'workflow_dispatch')
 
     def test_gate_exposes_selected_original_for_pe(self):
         from unittest.mock import patch
