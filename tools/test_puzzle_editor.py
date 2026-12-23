@@ -154,10 +154,14 @@ class EditorHTTPTests(unittest.TestCase):
                                     choices={key: dict(confirm=False, review=review)})
         row, = self.translation("overview")["languages"]
         self.assertEqual((row["translated"], row["text_ready"], row["unchecked"]), (2, 1, 1))
-        self.translation("implementation", 409, locale="fr-FR", revision=data["revision"])
+        reviewed = ["ui.settings.language.label"]
+        self.translation("implementation", 409, locale="fr-FR", revision=data["revision"], keys=reviewed)
         svc = self.service.translations
         draft = svc.open(svc.settings.directory/"catalog-translations", "fr-FR")
-        report, files = management.candidate(self.root, draft)
+        with self.assertRaisesRegex(ValueError, "nicht geprüft"):
+            management.selection(draft, ["ui.settings.language.retry"])
+        rows = management.selection(draft, reviewed)
+        report, files = management.candidate(self.root, draft, rows)
         self.assertEqual(report["ready"], 1)
         self.assertEqual(json.loads(files["game/data/extra-languages.json"]), ["fr-FR"])
         self.assertEqual(json.loads(files["game/data/i18n-language-fr-FR.json"])["overrides"],
@@ -166,7 +170,7 @@ class EditorHTTPTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), original)
         path.write_bytes(files["content/i18n/fr-FR.json"])
         with self.assertRaises(ValueError):
-            management.candidate(self.root, draft)
+            management.candidate(self.root, draft, rows)
 
     def test_selection_only_release_and_source_versions(self):
         from unittest.mock import patch
@@ -1252,8 +1256,11 @@ class PrivateDraftTests(unittest.TestCase):
             self.assertFalse(fresh["settle"])
         self.assertEqual(self.draft(), before)
         stock = self.stock()
-        result, _ = management.candidate(self.root, stock)
+        result, _ = management.candidate(self.root, stock, management.selection(stock, [name]))
         self.assertEqual(set(result["changes"]), {name})
+        for keys, reason in (([], "auswählen"), ([name, name], "auswählen"), ([name, cat], "Keine eigene Änderung · " + cat)):
+            with self.assertRaisesRegex(ValueError, reason):
+                management.selection(stock, keys)
         (self.root/release.NAMES).parent.mkdir(parents=True, exist_ok=True)
         (self.root/release.NAMES).write_bytes(i18n_preview._project(self.sources, [beasts, sky, luna], "en",
                                                                     ["one", "other"], "names", root=self.root)[0])
@@ -1278,10 +1285,12 @@ class PrivateDraftTests(unittest.TestCase):
         self.publish("en", [beasts, self.row(self.name, "Cloud whale"), luna])
         self.assertTrue(self.translation("open", locale="en")["settle"])
         spanish_bytes = self.draft("es-ES")
-        self.assertEqual(self.service.translations.settle_all(), {"en": "settled", "es-ES": "unchanged"})
+        report = self.service.translations.settle_all()
+        self.assertEqual({k: v["status"] for k, v in report.items()}, {"en": "settled", "es-ES": "unchanged"})
+        self.assertEqual((report["en"]["cleared"], report["en"]["local"], report["es-ES"]["local"]), (1, 0, 1))
         self.assertEqual(json.loads(self.draft())["edits"], {})
         self.assertEqual(self.draft("es-ES"), spanish_bytes)
-        self.assertEqual(self.service.translations.settle_all()["en"], "unchanged")
+        self.assertEqual(self.service.translations.settle_all()["en"]["status"], "unchanged")
         later = self.row(self.name, "Whale of clouds")
         self.publish("en", [beasts, later, luna])
         final = self.translation("open", locale="en")
@@ -1309,8 +1318,9 @@ class PrivateDraftTests(unittest.TestCase):
         self.assertFalse(opened["reconcile"][retired["key"]]["source"])
         self.assertEqual(opened["rows"][name]["target"], cloud)
         self.assertEqual(legacy.read_bytes(), original)
-        with self.assertRaisesRegex(ValueError, "Keine eigene"):
-            management.candidate(self.root, self.stock())
+        for key, reason in ((name, "Herkunft ungeklärt"), (retired["key"], "Herkunft ungeklärt"), (cat, "Keine eigene")):
+            with self.assertRaisesRegex(ValueError, reason):
+                management.selection(self.stock(), [key])
         self.translation("decide", 409, locale="en", revision="0"*64, key=name, choice="local")
         self.translation("decide", 409, locale="en", revision=opened["revision"], key=cat, choice="local")
         self.assertEqual(legacy.read_bytes(), original)
@@ -1334,7 +1344,8 @@ class PrivateDraftTests(unittest.TestCase):
         final = self.translation("decide", locale="en", revision=decided["revision"], key=retired["key"], choice="public")
         self.assertEqual(set(final["reconcile"]), {name})
         self.assertEqual(final["retired"], [])
-        self.assertEqual(set(management.candidate(self.root, self.stock())[0]["changes"]), {name})
+        stock = self.stock()
+        self.assertEqual(set(management.candidate(self.root, stock, management.selection(stock, [name]))[0]["changes"]), {name})
 
     def test_invalid_private_envelopes_fail_closed_without_writes(self):
         from unittest.mock import patch

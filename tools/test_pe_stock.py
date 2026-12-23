@@ -795,6 +795,284 @@ class StockTests(unittest.TestCase):
             service.close()
 
 
+class LanguagePublicationTests(unittest.TestCase):
+    """PE-I18N-C: selected keys, bound preview, private proof and reconciliation after the merge.
+
+    Real loopback service on the synthetic managed stock, fake GitHub, no network.
+    """
+
+    setUpClass = classmethod(StockTests.setUpClass.__func__)
+    tearDownClass = classmethod(StockTests.tearDownClass.__func__)
+    advance_main = StockTests.advance_main
+    PLURAL = "ui.play.check.marked"
+
+    def setUp(self):
+        from tools import i18n_model as model, i18n_sources as sources
+        self.model = model
+        StockTests.setUp(self)
+        repository = Path(__file__).resolve().parents[1]
+        paths = (sources.CATALOG, sources.HELP, sources.PLAY, sources.ACCOUNT, sources.SETTINGS,
+                 sources.LANGUAGE, sources.TITLES, sources.MANIFEST)
+        for path in paths:
+            (self.source/path).parent.mkdir(parents=True, exist_ok=True)
+            (self.source/path).write_bytes((repository/path).read_bytes().replace(b"\r\n", b"\n"))
+        self.german = {row["key"]: row for row in sources.extract(self.source)}
+        self.name = f"puzzle.{self.pid}.name"
+        self.category = next(key for key, row in self.german.items() if row["kind"] == "category")
+        self.public = {"en": [self.row(self.category, "Animals"), self.row(self.name, "Sky whale")],
+                       "fr-FR": [self.row(self.category, "Animaux", "fr-FR"), self.row(self.name, "Baleine", "fr-FR")]}
+        (self.source/"content/i18n").mkdir(parents=True)
+        for locale, rows in self.public.items():
+            (self.source/f"content/i18n/{locale}.json").write_bytes(self.encode(locale, rows))
+        self.advance_main("game/data/extra-languages.json", '["fr-FR"]\n')
+        publication.update(self.stock, None, lambda _: None)
+        self.fake = FakeGitHub(self.stock, self.origin)
+        self.creates, self.lose = [], None
+        self.private = self.stock.base.parent/"catalog-translations"
+        for target in (patch.object(publication, "api", side_effect=self.api),
+                       patch.object(publication, "publisher_auth", side_effect=lambda auth: _null())):
+            target.start()
+            self.addCleanup(target.stop)
+        self.start()
+
+    def tearDown(self):
+        self.service.close()
+        self.temp.cleanup()
+
+    def start(self):
+        from tools.puzzle_editor.server import Service
+        self.service = Service(self.stock.data, temporary=self.work.parent, state=self.stock.base.parent, stock=self.stock)
+        self.service.bind()
+
+    def restart(self):
+        self.service.close()
+        self.start()
+
+    def api(self, path, method="GET", value=None):
+        from tools.puzzle_production import github_rest
+        if (path, method) == self.lose == ("git/refs", "POST"):
+            raise github_rest.Failure("network", "offline")
+        result = self.fake.api(path, method, value)
+        if (path, method) == ("pulls", "POST"):
+            self.creates.append(value)
+        if (path, method) == self.lose:
+            raise github_rest.Failure("network", "lost answer")
+        return result
+
+    def encode(self, locale, rows):
+        return self.model.encode(rows, locale=locale, forms=["one", "other"])
+
+    def row(self, key, text, locale="en", reviewed=True):
+        return self.model.translation(self.german[key], text, "manual", reviewed=reviewed,
+                                      locale=locale, forms=["one", "other"])
+
+    def http(self, route, body=None):
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", self.service.http.server_port, timeout=60)
+        headers = {"X-PE-Session": self.service.secret}
+        if body is not None:
+            headers.update({"Origin": self.service.origin, "Content-Type": "application/json"})
+        conn.request("GET" if body is None else "POST", "/api/pe/v1/" + route,
+                     None if body is None else json.dumps(body).encode(), headers)
+        response = conn.getresponse()
+        value = json.loads(response.read())
+        conn.close()
+        return response.status, value
+
+    def call(self, action, status=200, **body):
+        code, value = self.http("translations/" + action, body)
+        self.assertEqual(code, status, value)
+        return value
+
+    def save(self, key, text, locale="en", review=True):
+        data = self.call("open", locale=locale)
+        view = self.call("direct", locale=locale, revision=data["revision"], key=key, text=text)
+        choice = dict(confirm=view["changes"][key]["protected"], review=review)
+        return self.call("apply", job=view["job"], preview=view["preview"], choices={key: choice})
+
+    def select(self, *keys, locale="en"):
+        packet = dict(locale=locale, revision=self.call("open", locale=locale)["revision"], keys=list(keys))
+        return packet, self.call("implementation", **packet)
+
+    def publish(self, *keys, locale="en"):
+        packet, view = self.select(*keys, locale=locale)
+        return self.call("implement", **packet, preview=view["preview"], auth="gh")
+
+    def refresh(self):
+        import time
+        code, start = self.http("stock/update", {})
+        self.assertEqual(code, 202, start)
+        for _ in range(1200):
+            job = self.http("status")[1]["job"]
+            if job["state"] != "running":
+                self.assertEqual((job["id"], job["state"]), (start["job"], "done"), job["error"])
+                return job["result"]["translations"]
+            time.sleep(.05)
+        self.fail("refresh timeout")
+
+    def files(self):
+        return {path.name: path.read_bytes() for path in sorted(self.private.iterdir())}
+
+    def proof(self, locale="en"):
+        return json.loads((self.private/f"published-{locale}.json").read_bytes())["receipts"]
+
+    def edits(self, locale="en"):
+        return json.loads((self.private/f"draft-{locale}.json").read_bytes())["edits"]
+
+    def test_selected_name_survives_lost_answer_merge_and_newer_edit(self):
+        cat, name, plural = self.category, self.name, self.PLURAL
+        forms = {form: text + " {count}" for form, text in (("one", "Mark"), ("other", "Marks"))}
+        self.save(name, "Cloud whale")
+        self.save(plural, forms)
+        # A French v1 draft diverges from public and is decided explicitly.
+        self.private.joinpath("draft-fr-FR.json").write_bytes(stocks.dump(dict(
+            format="picross-pe-catalog-titles-v1", forms=["one", "other"],
+            target=json.loads(self.encode("fr-FR", [self.row(cat, "Betes", "fr-FR")])))))
+        french = self.call("open", locale="fr-FR")
+        self.assertEqual(french["reconcile"][cat]["blocked"], "unresolved")
+        self.call("implementation", 409, locale="fr-FR", revision=french["revision"], keys=[cat])
+        self.call("decide", locale="fr-FR", revision=french["revision"], key=cat, choice="local")
+        self.restart()
+
+        packet, view = self.select(name)
+        self.assertEqual(view["changes"], {name: dict(before="Sky whale", after="Cloud whale")})
+        for keys in ([], [name, name], [name, cat]):
+            self.call("implementation", 409, **dict(packet, keys=keys))
+        bad = dict(packet, preview=view["preview"], auth="gh")
+        self.call("implement", 409, **dict(bad, keys=[name, plural]))  # Another selection needs its own preview.
+        self.save(plural, dict(forms, other="Many {count}"))
+        self.call("implement", 409, **bad)  # So does any later edit.
+        self.assertFalse(self.fake.refs or self.creates)
+        # A failure before the PR and a lost answer after it both leave the private state as it was.
+        before = self.files()
+        packet, view = self.select(name)
+        for self.lose in (("git/refs", "POST"), ("pulls", "POST")):
+            self.call("implement", 409, **packet, preview=view["preview"], auth="gh")
+            self.assertEqual(self.files(), before)
+        self.lose = None
+        self.restart()
+        packet, again = self.select(name)
+        self.assertEqual(again["preview"], view["preview"])
+        answer = self.call("implement", **packet, preview=again["preview"], auth="gh")
+        self.assertEqual(self.call("implement", **packet, preview=again["preview"], auth="gh"), answer)
+        self.assertEqual((answer["pr"], len(self.creates), len(self.fake.refs)), (1, 1, 1))
+        self.assertTrue(self.creates[0]["draft"])
+        receipt, = self.proof()
+        self.assertEqual(receipt, dict(pr=1, branch=answer["branch"], head=answer["head"], base=view["main"],
+                                       rows={name: self.row(name, "Cloud whale")}))
+        self.assertEqual({k: v for k, v in self.files().items() if k != "published-en.json"}, before)
+        # Exactly one public row differs in the PR.
+        published = self.stock.git("show", answer["head"] + ":content/i18n/en.json")
+        self.assertEqual(published, self.encode("en", [self.public["en"][0], self.row(name, "Cloud whale")]))
+        shown = self.call("open", locale="en")["reconcile"]
+        self.assertEqual((shown[name]["blocked"], shown[name]["pr"], shown[plural]["blocked"]), ("published", 1, None))
+        self.call("implementation", 409, **packet)
+        # An open PR clears nothing.
+        report = self.refresh()
+        self.assertEqual((report["en"]["status"], report["en"]["open"], report["en"]["local"]), ("unchanged", [1], 2))
+
+        newer = self.save(name, "Whale of clouds")
+        self.assertIsNone(newer["reconcile"][name]["blocked"])
+        untouched, french = self.edits()[plural], self.files()["draft-fr-FR.json"]
+        merged = [self.row(cat, "Beasts"), self.row(name, "Cloud whale")]
+        self.advance_main("content/i18n/en.json", self.encode("en", merged).decode())
+        self.fake.pulls[1].update(state="closed", merged=True)
+        report = self.refresh()
+        self.assertEqual({k: report["en"][k] for k in ("status", "integrated", "local", "conflict", "open")},
+                         dict(status="settled", integrated=1, local=2, conflict=0, open=[]))
+        self.assertEqual(report["fr-FR"]["status"], "unchanged")
+        data = self.call("open", locale="en")
+        self.assertEqual(data["rows"][cat]["target"]["text"], "Beasts")
+        entry = data["reconcile"][name]
+        self.assertEqual((entry["status"], entry["baseline"], entry["local"]["text"], entry["blocked"]),
+                         ("local", merged[1], "Whale of clouds", None))
+        self.assertEqual((set(data["reconcile"]), data["settle"]), ({name, plural}, False))
+        self.assertEqual((self.edits()[plural], self.proof()), (untouched, []))
+        final = self.files()
+        self.assertEqual(final["draft-fr-FR.json"], french)
+        self.assertEqual(self.refresh()["en"]["status"], "unchanged")
+        self.restart()
+        self.refresh()
+        self.assertEqual(self.files(), final)
+        self.assertEqual(self.select(name)[1]["changes"], {name: dict(before="Cloud whale", after="Whale of clouds")})
+
+    def test_unmerged_unproven_and_offline_results_never_lose_work(self):
+        name = self.name
+        self.save(name, "Cloud whale")
+        self.publish(name)
+        draft = self.files()["draft-en.json"]
+        # Offline nothing is claimed about the closed PR; verified closure frees only the proof.
+        self.fake.pulls[1].update(state="closed")
+        with patch.object(publication, "publisher_auth", side_effect=ValueError("offline")):
+            self.assertEqual(self.refresh()["en"]["open"], [1])
+        self.fake.pulls[1]["head"]["ref"] = "foreign"
+        self.assertEqual(self.refresh()["en"]["open"], [1])
+        self.fake.pulls[1]["head"]["ref"] = self.proof()[0]["branch"]
+        report = self.refresh()["en"]
+        self.assertEqual((report["released"], report["local"], self.proof()), ([1], 1, []))
+        self.assertEqual(self.files()["draft-en.json"], draft)
+        # The identical state names the closed PR instead of opening another one.
+        packet, view = self.select(name)
+        error = self.call("implement", 409, **packet, preview=view["preview"], auth="gh")["error"]
+        self.assertIn("PR #1", error)
+        self.fake.pulls[1].update(state="open")
+        self.call("implement", **packet, preview=view["preview"], auth="gh")
+        self.assertEqual((len(self.creates), len(self.proof())), (1, 1))
+        # An open PR without its proof blocks a second one for the same language.
+        saved = self.files()["published-en.json"]
+        (self.private/"published-en.json").unlink()
+        self.save(self.PLURAL, dict(one="Mark {count}", other="Marks {count}"))
+        packet, view = self.select(self.PLURAL)
+        error = self.call("implement", 409, **packet, preview=view["preview"], auth="gh")["error"]
+        self.assertIn("ohne lokalen Nachweis", error)
+        (self.private/"published-en.json").write_bytes(saved)
+        # A merged PR whose row main does not hold proves nothing: normal conflict, nothing dropped.
+        self.advance_main("content/i18n/en.json", self.encode("en", [self.row(name, "Moon whale")]).decode())
+        self.fake.pulls[1].update(state="closed", merged=True)
+        report = self.refresh()["en"]
+        self.assertEqual((report["integrated"], report["conflict"], report["local"], report["released"]), (0, 1, 1, [1]))
+        self.assertEqual(self.edits()[name]["local"]["text"], "Cloud whale")
+        self.assertEqual(self.call("open", locale="en")["reconcile"][name]["blocked"], "conflict")
+
+    def test_interrupted_settlement_and_damaged_proof_stay_local(self):
+        from tools.puzzle_editor import translations
+        name = self.name
+        self.save(name, "Cloud whale")
+        self.publish(name)
+        self.save(name, "Whale of clouds")
+        self.save(name, "Nuage", "fr-FR")
+        self.publish(name, locale="fr-FR")
+        self.save(name, "Grand nuage", "fr-FR")
+        for locale, text in (("en", "Cloud whale"), ("fr-FR", "Nuage")):
+            rows = [self.public[locale][0], self.row(name, text, locale)]
+            self.advance_main(f"content/i18n/{locale}.json", self.encode(locale, rows).decode())
+        real = translations.write_atomic
+
+        def interrupted(directory, file, raw):
+            if file == "published-en.json":
+                raise OSError("lost write")
+            return real(directory, file, raw)
+
+        with patch.object(translations, "write_atomic", side_effect=interrupted):
+            report = self.refresh()
+        self.assertEqual((report["en"]["status"], report["fr-FR"]["status"]), ("error", "settled"))
+        self.assertEqual(self.edits()[name]["local"]["text"], "Whale of clouds")
+        self.assertTrue(self.call("open", locale="en")["settle"])
+        self.assertEqual(self.refresh()["en"]["integrated"], 1)
+        self.assertEqual(self.edits()[name]["baseline"]["text"], "Cloud whale")
+        # A damaged or foreign proof stops only its own language and is never rewritten.
+        path = self.private/"published-en.json"
+        good = json.loads(path.read_bytes())
+        for bad in (dict(good, extra=1), dict(good, locale="fr-FR"), dict(good, format="v0"),
+                    dict(good, receipts=[dict(pr=1, branch="main", head="a"*40, base="b"*40, rows={})])):
+            path.write_bytes(stocks.dump(bad))
+            before = self.files()
+            report = self.refresh()
+            self.assertEqual((report["en"]["status"], report["fr-FR"]["status"]), ("error", "unchanged"))
+            self.call("open", 409, locale="en")
+            self.assertEqual(self.files(), before)
+
+
 class IntegratedTests(unittest.TestCase):
     """PE-LOKALABSCHLUSS-A (#1300): own PR closed unmerged, the same changes reached main another way."""
 

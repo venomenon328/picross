@@ -1009,7 +1009,7 @@ Open **Lokalisierung** without selecting a puzzle. Translation inputs stay in th
 
 ### Translation reconciliation
 
-Contract for [#1393](https://github.com/venomenon328/picross/issues/1393), connected to the running editor by PE-I18N-B. These rules supersede whole-draft precedence, including the paired English column, and the automatic overlay of every reviewed difference. Free per-key publication selection, the final bound preview and post-merge reconciliation of PR results follow in PE-I18N-C; until then the [interim publication boundary](#interim-publication-boundary-until-pe-i18n-c) applies.
+Contract for [#1393](https://github.com/venomenon328/picross/issues/1393), connected to the running editor by PE-I18N-B and to publication by PE-I18N-C. These rules supersede whole-draft precedence, including the paired English column, and the automatic overlay of every reviewed difference. Publication follows the [boundary](#publication-boundary) and the [private proof](#publication-proof).
 
 **Identity and refresh.** Use the exact target locale and stable text key across all languages, areas and entry points. Compare complete model values, including all plural forms, independent of JSON layout. On the first saved local change retain the original public target row or proven absence from the bound editing snapshot. A German source digest alone cannot establish that baseline. Keep the baseline across further edits and refreshes until resolved. Opening remains read-only. Derive the effective view on open and stock refresh from the latest verified public snapshot available there. Offline work never proves a new main state.
 
@@ -1038,7 +1038,7 @@ A PR opening, failed attempt or closed unmerged PR does not clear work. Reconcil
 
 **One writer.** Direct edits, AI groups and corrected suggestions, exact batches (`finish`), the paired column and PW intake/receive all end in the same service save. It rebuilds the bound view, rejects a changed revision, derives the keys actually changed by the accepted decisions and records the public row or absence of that same bound snapshot as baseline on the first saved change; later saves keep it. Only a decision with `review` sets review intent. Reject, mark, preview, discard and no-op save nothing new. Editing an unresolved or conflicting key keeps it unresolved. After reconciliation only remaining intent is written: a value equal to public, or reverted to its baseline, leaves the draft for good, so a later public change wins. A v1 draft converts only on a confirmed save, decision or `settle`: its original bytes are first copied to `v1-backup-<locale>.json` and read back, then the v2 bytes are atomically replaced and read back, then the backup is removed. A failed, oversized or unclear write keeps the original and asks to reopen; it is never replayed blindly. An existing different backup stops the write. PW intake still binds packet, basis, before/after private digests and done; the after digest is the exact composed v2 result, so a lost answer recovers and sealed receipts stay idempotent.
 
-**Refresh.** A successful **Bestand aktualisieren** reconciles every v2 draft against the new base and persists remaining intent per locale (`settled`, `unchanged`, `legacy` untouched, or a per-locale error that keeps the private state). In developer mode or for a v1 draft use **Abgleich speichern** (`settle`).
+**Refresh.** A successful **Bestand aktualisieren** reconciles every v2 draft and [publication proof](#publication-proof) against the new base and persists the remaining state per locale. The task result maps each locale under `translations` to `status` (`settled`, `unchanged`, or `legacy` with the draft untouched), the counts `cleared` (satisfied own changes), `integrated` (proven published rows), `local`, `conflict` and `unresolved`, and the PR numbers `open` and `released`. A failing locale returns `status` = `error` with `error`, keeps its private state and never affects another. The PE shows one line per locale. In developer mode or for a v1 draft use **Abgleich speichern** (`settle`), which applies the same rules to the bound checkout without asking GitHub.
 
 **Decisions.** The tab lists every key with saved intent, including retired and missing-source keys, with locale, German source state, original (unknown for v1, proven absence), local and current public variant. The filter **Abgleich offen** and the counter show conflicts and unknown history; **Eigene Änderungen** shows resolved own work. **Öffentlich übernehmen** clears the change (for a key absent from main this drops the private row). **Lokal behalten** binds the displayed current public row as new baseline with explicit full-row intent; **Lokal behalten und bearbeiten** then opens the normal edit. Only the selected key changes. A stale revision, another save, a refresh or a language switch rejects old decisions and jobs; after any failed or lost decision the tab locks editing until the language is reopened.
 
@@ -1077,7 +1077,7 @@ Use §11 transport, including the 256 KiB request limit. POST under `/api/pe/v1/
 | `decide` | `locale,revision,key,choice` with choice `public` or `local` for one key with status `conflict` or `unresolved`. Variants come from the server's bound view only. | Saved inventory |
 | `settle` | `locale,revision`. Persist remaining intent; converts a v1 draft. No write when nothing changes. | Inventory |
 
-Inventory returns `locale,forms,revision,rows,retired,private,public,reconcile,counts,legacy,settle`. Revision is a session-bound SHA-256 over generation, base, policy, source, effective target, public bytes and private envelope digest or absence. Rows are the Stock inventory of the effective target. Retired is the effective retired array. Private says whether a draft file exists. Public maps keys to published rows, empty without a baseline. Reconcile maps every key with non-public status to `status` (`local`, `conflict`, `unresolved`), `local`, `baseline` (row, null or `unknown`), `public`, `eligible`, `review`, `exact` and `source` (boolean). Counts sums the three statuses. Legacy marks an unconverted v1 draft; settle says a confirmed `settle` would change the stored file. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes expose the Job preview with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
+Inventory returns `locale,forms,revision,rows,retired,private,public,reconcile,counts,legacy,settle`. Revision is a session-bound SHA-256 over generation, base, policy, source, effective target, public bytes and private envelope digest or absence. Rows are the Stock inventory of the effective target. Retired is the effective retired array. Private says whether a draft file exists. Public maps keys to published rows, empty without a baseline. Reconcile maps every key with non-public status to `status` (`local`, `conflict`, `unresolved`), `local`, `baseline` (row, null or `unknown`), `public`, `eligible`, `review`, `exact`, `source` (boolean), `blocked` (null if selectable for a language PR, otherwise `conflict`, `unresolved`, `retired`, `missing_source`, `stale`, `unchecked` or `published`) and `pr` (number of the proven open PR holding exactly the local row, or null). Counts sums the three statuses. Legacy marks an unconverted v1 draft; settle says a confirmed `settle` would change the stored file. Preview returns `job,preview,changes`. Both IDs are 32 lowercase hex digits. Changes expose the Job preview with `accept,confirm,review` replaced by `protected` (boolean). No client-supplied origin, decision token, path or source snapshot.
 
 ### Language management
 
@@ -1089,35 +1089,71 @@ translations and reviewed texts separately. Exclude retired keys from totals.
 
 | POST route | Closed request | Result |
 | --- | --- | --- |
-| overview | Empty | managed and languages with locale, private, installed, total, translated, text_ready, missing_source, missing, stale, unchecked, retired, own, local, conflict, unresolved, legacy or locale and error |
-| implementation | locale, revision | main, preview digest, changed keys with before and after text, ready, total and file hashes |
-| implement | Same plus preview and auth (gh or env) | Open draft PR number and head after explicit confirmation |
+| overview | Empty | managed and languages with locale, private, installed, total, translated, text_ready, missing_source, missing, stale, unchecked, retired, own (selectable changes), published (waiting in a proven open PR), local, conflict, unresolved, legacy or locale and error |
+| implementation | locale, revision, keys (nonempty array of unique exact keys, each selectable) | main, preview digest, exactly these changes with before and after text, ready, total and file hashes |
+| implement | Same keys plus preview and auth (gh or env) | Open draft PR with pr, head, branch and base after explicit confirmation |
 
 Only the managed stock can publish. Rebuild the preview against fresh main
 objects and check the local revision again. Require matching German and public
-targets. Overlay only the [interim safe set](#interim-publication-boundary-until-pe-i18n-c),
-preserving other public rows. An empty set opens no PR. Show replacements before upload. For additional
+targets. Overlay only the selected keys within the [boundary](#publication-boundary),
+preserving other public rows byte for byte. The tab lists every saved change with its
+complete main and local forms, lets the user pick keys one by one or all or none of the
+selectable ones, and shows the others with their reason. Nothing is preselected and an
+empty selection sends no request. The digest binds locale, sorted keys with exact rows,
+German sources, public bytes, main, the saved draft and the file hashes. Any later selection,
+edit, decision, refresh, main or language change needs a new preview and confirmation.
+Show replacements before upload. For additional
 languages use the [release list](I18N_MODEL.md#bundled-text). A private draft
 never enters the Git index. Stage only the target, changed projections,
 registration if needed and a branch plan in a separate temporary index.
 Use the [verified PE publisher](GIT_PUBLICATION.md) with one parent and a
-deterministic branch. On retry verify the same tree, parent, message and head.
-Never merge or write the maintenance journal. Refresh the stock after merge.
+deterministic branch from the digest. On retry verify the same tree, parent, message and head.
+Then record the [publication proof](#publication-proof). Never merge or write the maintenance
+journal. Refresh the stock after merge.
 The paired motif selection remains preview-only.
 
-#### Interim publication boundary until PE-I18N-C
+#### Publication boundary
 
-Both existing outputs consume only `eligible` reconciliation results: proven own,
-resolved (`local`) changes with current reviewed text. Public or untouched,
-unresolved, conflicting, stale, unchecked, missing-source and retired keys never
-overlay main, and a fresh divergent German or public state stops the output.
-`implementation`/`implement` keeps its explicit whole preview over exactly that set
-(issue [#1326](https://github.com/venomenon328/picross/issues/1326) flow, one
-locale per PR). `release`/`candidate` stays preview-only: each selected EN name or
-info key must be eligible, otherwise the request fails with the key. No consumer
-falls back to a v1 whole copy. The offline [preview](I18N_MODEL.md#offline-previews)
-is a read path only. C adds per-key selection, the final bound preview and the
-post-merge reconciliation; B adds no publication function.
+- Every output consumes only `eligible` reconciliation results: proven own, resolved
+  (`local`) changes with current reviewed text. Public or untouched, unresolved,
+  conflicting, stale, unchecked, missing-source and retired keys never overlay main,
+  and a fresh divergent German or public state stops the output.
+- `implementation`/`implement` publish exactly the listed keys. There is no implicit
+  whole set, and one unsuitable key rejects the request with its name. One locale per PR
+  ([#1326](https://github.com/venomenon328/picross/issues/1326)).
+- `release`/`candidate` and the paired DE/EN output stay preview-only: each selected EN
+  name or info key must be eligible, otherwise the request fails with the key.
+- No consumer falls back to a v1 whole copy. The offline
+  [preview](I18N_MODEL.md#offline-previews) is a read path only.
+
+#### Publication proof
+
+[translation_receipts.py](../../tools/puzzle_editor/translation_receipts.py) is the pure
+codec. The proof is a separate private file `catalog-translations/published-<locale>.json`,
+so the draft envelope, its digest and PW intake keep meaning saved intent only. It holds
+exactly `format` = `picross-pe-translation-publication-v1`, `locale` and `receipts`. Each
+receipt holds exactly `pr`, `branch`, `head`, `base` (main) and `rows`, the complete
+published row per exact key. Limits: 100 receipts, 50,000 rows and the byte limit of the v2
+draft. Unknown fields, formats, branches or rows fail closed for that locale only and leave
+the file untouched. Writes use the settings lock, a comparison with the state read before,
+atomic replacement and byte readback.
+
+| Event | Effect |
+| --- | --- |
+| Draft PR read back (number, branch, head, main) | Record the published rows. The draft bytes do not change. |
+| Failed attempt | Nothing is written. |
+| Lost response or restart | Compare the same selection again. The unchanged saved state on the same main gives the same digest and branch, so the existing commit and PR continue and the proof is written then. If main or the draft changed meanwhile, an open PR of this locale without a proof blocks a further PR until it is merged or closed. |
+| Own value equals a row in a proven open PR | Shown as **im PR #n**, not selectable. A newer value of the same key is selectable again. |
+| Public row equals the proven row | This version is integrated and leaves the proof. An equal draft change is done. A newer one stays an own change with the integrated row as baseline, not a conflict. |
+| Public row equals neither proof nor baseline | Nothing is proven. Normal conflict or unknown-history rules apply. |
+| PR verified online as closed without merge, or as merged without main holding the row | Only the proof is released. The change stays and can be selected again. |
+| PR open, offline or not verifiable | Proof and changes stay, with no statement about main. |
+
+A change reverted to its baseline while its PR is open is no saved change any more: it
+follows main, including the PR result. Close the PR to withdraw it. PR results are read with the
+chosen sign-in before main is fetched, read-only and only if a proof exists. Settlement writes
+the draft first and the proof last, so an interruption repeats the same result. A second run
+writes nothing. If a PR for exactly this state was closed, reopen it on GitHub to continue it.
 
 ### Exact selection and joint review
 
@@ -1137,7 +1173,7 @@ Before sending a plan the tab generates a fresh random 32-character lowercase he
 
 A wave returns `batch,order,groups,prompts`. Order lists all job IDs. Groups maps each to its keys and prompts maps only active IDs to copyable strings. Retain the ordered union digest, group bindings, original accepted replies, corrections and preview bindings until completion, cancellation or invalidation. Inactive planned slots and staged previews require no live Job. Count single jobs and active prompts together. Never evict another tab's work to make room.
 
-For oversized plan, finish, correct, direct or revise bodies, call `begin` with `action,batch,bytes,sha256` for the whole UTF-8 JSON. Use the same batch as the payload for plan, correct and finish, otherwise null (also null for a plan without a handle). Use the returned `upload` to send consecutive `chunk` objects with `upload,index,text` starting at zero. Each returns cumulative `received` bytes. End with `complete` or `forget`, each taking only `upload`. Complete consumes the upload, verifies length and digest and dispatches the same closed action. Forget returns `cancelled=true`. No chunk can authorize copying or writing on its own. Every POST including escaping stays within 256 KiB. Never segment a returned AI answer to bypass this limit.
+For oversized plan, finish, correct, direct, revise, implementation or implement bodies, call `begin` with `action,batch,bytes,sha256` for the whole UTF-8 JSON. Use the same batch as the payload for plan, correct and finish, otherwise null (also null for a plan without a handle). Use the returned `upload` to send consecutive `chunk` objects with `upload,index,text` starting at zero. Each returns cumulative `received` bytes. End with `complete` or `forget`, each taking only `upload`. Complete consumes the upload, verifies length and digest and dispatches the same closed action. Forget returns `cancelled=true`. No chunk can authorize copying or writing on its own. Every POST including escaping stays within 256 KiB. Never segment a returned AI answer to bypass this limit.
 
 The shared pool charges actual compact UTF-8 JSON for batches and pending transfers. Reserve the estimated escaped return per missing answer and correction, preview overhead and a decision allowance per job and key. Check 64 MiB before issuing prompts and before retaining each addition. On excess leave accepted siblings intact. The bound concerns serialized data only. At finish rebuild every preview and check every decision against fresh inputs before encoding once. Compare again before a changed draft's single atomic replacement and verify the private bytes on readback. No-op decisions keep the previous binding.
 

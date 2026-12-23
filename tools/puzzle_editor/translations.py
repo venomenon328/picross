@@ -1,6 +1,6 @@
 """Session-local translation jobs over PE-owned, partial language drafts."""
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 import secrets
 
@@ -8,7 +8,7 @@ from tools import i18n_edit as edit, i18n_model as model, i18n_sources as source
 from tools.puzzle_production import catalog_io as io, categories
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import Aborted, exact_keys
-from . import translation_batch as batch, translation_draft as drafts
+from . import translation_batch as batch, translation_draft as drafts, translation_receipts as receipts
 from .translation_reconciliation import LocalEdit, reconcile, resolve
 from .stock import write_atomic
 
@@ -51,6 +51,12 @@ def backup_name(locale):
     return f"v1-backup-{locale}.json"
 
 
+def receipt_name(locale):
+    """Private proof of rows published in draft PRs; separate from saved intent."""
+    model._policy(locale, ["other"])
+    return f"published-{locale}.json"
+
+
 def check_titles(root, locale, rows):
     titles = [row for row in rows.values() if row["de"]["kind"] == "title"]
     if not titles:
@@ -72,6 +78,7 @@ class Language(edit.Stock):
     private_digest: str | None
     draft: drafts.Draft | None = None
     results: dict | None = None
+    receipts: tuple = ()
 
     @property
     def public_rows(self):
@@ -84,22 +91,48 @@ class Language(edit.Stock):
     def remaining(self):
         return drafts.remaining(self.results)
 
+    def settle_receipts(self, states=None):
+        return receipts.settle(self.receipts, {row["key"]: row for row in self.public_rows}, states)
+
+    def open_receipts(self):
+        return self.settle_receipts()[0]
+
     def settled(self):
-        """True when the stored file already equals the reconciled remaining intent."""
+        """True when the stored files already equal the reconciled remaining state."""
+        if self.open_receipts() != self.receipts:
+            return False
         if not self.private:
             return True
         return (not self.legacy and
                 io.checksum(drafts.encode(self.locale, self.forms, self.remaining())) == self.private_digest)
 
 
-def language(german, published, draft, locale, private_digest=None):
+def language(german, published, draft, locale, private_digest=None, proofs=()):
     """Build the effective view from validated German source bytes, public bytes and a draft."""
     public = model.decode(published, locale=locale, forms=["one", "other"]) if published is not None else []
+    if draft is not None and proofs:
+        # A proven integrated row is the baseline of any newer local edit.
+        draft = replace(draft, edits=receipts.rebase(draft.edits, {row["key"]: row for row in public}, proofs))
     results, rows = drafts.effective(model.decode(german, locale="de"), public, draft, locale=locale)
     forms = draft.forms if draft is not None else ("one", "other")
     target = model.encode(rows, locale=locale, forms=forms)
     return Language(german, target, locale, forms, private_digest is not None, published,
-                    private_digest, draft, results)
+                    private_digest, draft, results, proofs)
+
+
+def blocked(stock, result):
+    """Why a key with saved intent cannot be selected for a language PR, or None."""
+    state = result.source_status
+    if result.status != "local":
+        return result.status
+    if state is None:
+        return "retired"
+    for flag in ("missing_source", "stale", "unchecked"):
+        if state[flag]:
+            return flag
+    if not result.eligible:
+        return "unchecked"
+    return "published" if receipts.pending(stock.receipts, result.effective) else None
 
 
 def reconciliation(stock):
@@ -113,7 +146,8 @@ def reconciliation(stock):
                             baseline="unknown" if original.baseline is drafts.UNKNOWN else original.baseline,
                             public=result.public, eligible=result.eligible,
                             review=original.review_intent, exact=original.exact_intent,
-                            source=result.source is not None)
+                            source=result.source is not None, blocked=blocked(stock, result),
+                            pr=receipts.pending(stock.receipts, original.local))
     return entries
 
 
@@ -206,7 +240,8 @@ class Translations:
             draft = drafts.decode(raw, locale)
         source = german if german is not None else model.encode(
             sources.extract(self.root, read=read_source), locale="de")
-        return language(source, published, draft, locale, io.checksum(raw) if raw is not None else None)
+        proofs = receipts.decode(io.read(directory, receipt_name(locale), receipts.LIMIT, missing=True), locale)
+        return language(source, published, draft, locale, io.checksum(raw) if raw is not None else None, proofs)
 
     def compose(self, stock, target, *, review=frozenset(), decisions=None, settle=False):
         """Bytes of the next private draft, or None when nothing durable changes.
@@ -264,16 +299,30 @@ class Translations:
         require(io.read(directory, name, LIMIT, missing=True) == raw, UNCLEAR)
         io.safe(directory, backup).unlink(missing_ok=True)
 
+    def write_receipts(self, directory, stock, updated):
+        """Atomic proof update with byte readback, only over the state this view was built from."""
+        name = receipt_name(stock.locale)
+        require(receipts.decode(io.read(directory, name, receipts.LIMIT, missing=True), stock.locale)
+                == stock.receipts, CONFLICT)
+        if updated == stock.receipts:
+            return
+        raw = receipts.encode(updated, stock.locale)
+        write_atomic(directory, name, raw)
+        require(io.read(directory, name, receipts.LIMIT, missing=True) == raw, UNCLEAR)
+
     def save(self, directory, stock, target, previous, *, review=frozenset(), decisions=None, settle=False):
         """The only writer for all edit paths. Rechecks the bound revision first."""
         fresh = self.open(directory, stock.locale)
         require(self.revision(fresh) == previous, CONFLICT)
         raw = self.compose(fresh, target, review=review, decisions=decisions, settle=settle)
-        if raw is None:
+        if raw is None and not settle:
             return inventory(self.root, fresh, previous)
-        self.write(directory, fresh, raw)
+        # Draft first: an interruption leaves the proof, so the next run repeats the same result.
+        if raw is not None:
+            self.write(directory, fresh, raw)
+        self.write_receipts(directory, fresh, fresh.open_receipts())
         saved = self.open(directory, stock.locale)
-        require(saved.private_digest == io.checksum(raw), UNCLEAR)
+        require(raw is None or saved.private_digest == io.checksum(raw), UNCLEAR)
         self.expire(saved.locale, self.revision(saved))
         return inventory(self.root, saved, self.revision(saved))
 
@@ -288,31 +337,73 @@ class Translations:
         self.expire(saved.locale, self.revision(saved))
         return inventory(self.root, saved, self.revision(saved))
 
-    def settle_all(self):
+    def locales(self, directory, *patterns):
+        found = set()
+        for prefix in patterns:
+            for path in directory.glob(prefix + "*.json"):
+                found.add(path.name[len(prefix):-5])
+        return sorted(found)
+
+    def publication_states(self):
+        """Read-only PR results for all proofs, taken before main is fetched.
+
+        Without a sign-in or connection nothing is claimed: those proofs stay.
+        """
+        from . import publication
+        proofs = {}
+        with self.settings.locked():
+            directory = io.safe(self.settings.directory, "catalog-translations")
+            if self.stock is None or not directory.exists():
+                return {}
+            for locale in self.locales(directory, "published-"):
+                try:
+                    raw = io.read(directory, receipt_name(locale), receipts.LIMIT, missing=True)
+                    proofs.update({r.pr: r for r in receipts.decode(raw, locale)})
+                except (ValueError, OSError, Aborted):
+                    continue  # settle_all reports the damaged proof for its locale.
+        states = {}
+        if not proofs:
+            return states
+        try:
+            with publication.publisher_auth(self.settings.read()["auth"]):
+                for number, proof in proofs.items():
+                    state = publication.pr_state(number, proof.branch)
+                    if state is not None:
+                        states[number] = state
+        except (ValueError, OSError):
+            pass
+        return states
+
+    def settle_all(self, states=None):
         """After a confirmed stock refresh persist remaining v2 intent per locale.
 
         Satisfied changes leave the draft so later public edits win. v1 drafts stay
         untouched until an explicit save. One failing locale never affects another.
+        Published rows that main now holds are retired; newer edits stay on top.
         """
         report = {}
         with self.settings.locked():
             directory = io.safe(self.settings.directory, "catalog-translations")
             if not directory.exists():
                 return report
-            for path in sorted(directory.glob("draft-*.json")):
-                locale = path.name[6:-5]
+            for locale in self.locales(directory, "draft-", "published-"):
                 try:
-                    require(filename(locale) == path.name, "Unbekannte Entwurfsdatei.")
+                    filename(locale)
                     stock = self.open(directory, locale)
-                    if stock.legacy:
-                        report[locale] = "legacy"
-                        continue
-                    raw = self.compose(stock, stock.target, settle=True)
+                    raw = None if stock.legacy else self.compose(stock, stock.target, settle=True)
                     if raw is not None:
                         self.write(directory, stock, raw)
-                    report[locale] = "unchanged" if raw is None else "settled"
+                    kept, integrated, released = stock.settle_receipts(states)
+                    self.write_receipts(directory, stock, kept)
+                    counts = {name: sum(r.status == name for r in stock.results.values())
+                              for name in ("local", "conflict", "unresolved")}
+                    changed = raw is not None or kept != stock.receipts
+                    report[locale] = dict(
+                        status="legacy" if stock.legacy else "settled" if changed else "unchanged",
+                        cleared=len(stock.draft.edits if stock.draft else ()) - sum(counts.values()),
+                        integrated=len(integrated), released=released, open=[r.pr for r in kept], **counts)
                 except (ValueError, OSError, Aborted) as error:
-                    report[locale] = "error: " + str(error)[:256]
+                    report[locale] = dict(status="error", error=str(error)[:256])
         return report
 
     def expire(self, locale, revision):
@@ -457,7 +548,7 @@ class Translations:
             elif target in ("correct", "finish"):
                 require(type(owner) is str and owner in self.batches, "Ungültiges Ziel.")
             else:
-                require(target in ("plan", "direct", "revise") and owner is None, "Ungültiges Ziel.")
+                require(target in ("plan", "direct", "revise", "implementation", "implement") and owner is None, "Ungültiges Ziel.")
             require(type(body["bytes"]) is int and 0 < body["bytes"] <= batch.POOL and
                     type(body["sha256"]) is str and len(body["sha256"]) == 64, "Bindung fehlt.")
             token = secrets.token_hex(16)

@@ -243,6 +243,19 @@ def find_pr(op):
     return rows[0] if rows else None
 
 
+def pr_state(number, branch):
+    """Read-only state of one own PR: open, merged, closed (unmerged) or None if unverified."""
+    try:
+        pr = api("pulls/" + str(number))
+        own = (pr["number"] == number and pr["head"]["ref"] == branch and pr["base"]["ref"] == "main"
+               and pr["base"]["repo"]["full_name"] == github_rest.REPOSITORY)
+        if not own or type(pr["merged"]) is not bool or pr["state"] not in ("open", "closed"):
+            return None
+        return "merged" if pr["merged"] else pr["state"]
+    except (ValueError, OSError, KeyError, TypeError):
+        return None
+
+
 def create_pr(stock, op):
     pr = find_pr(op)
     if pr is None:

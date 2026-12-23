@@ -376,6 +376,7 @@
             return;
           }
           pending.delete(key);
+          field('implementation').replaceChildren();
           if (manualHere()) { await release();resetWork(); }
           if (draft?.locale==='en' && !marks.size && field('work').hidden) showDraft(activePair);
           updateDirty();drawEnglish(id);
@@ -637,7 +638,8 @@
         total:states.length, translated:states.filter(s => !s.missing_source && !s.missing && !s.stale).length,
         stale:count('stale'), unchecked:count('unchecked'), text_ready:count('text_ready'),
         missing_source:count('missing_source'), missing:count('missing'), legacy:data.legacy,
-        own:Object.values(data.reconcile).filter(e => e.eligible).length, ...data.counts};
+        own:Object.values(data.reconcile).filter(e => !e.blocked).length,
+        published:Object.values(data.reconcile).filter(e => e.blocked === 'published').length, ...data.counts};
       if (current) overview.languages[overview.languages.indexOf(current)] = stats;
       else overview.languages.push(stats);
       renderManager();
@@ -684,48 +686,113 @@
           progress, node('span',row.translated + ' / ' + row.total + ' übersetzt · ' + row.text_ready + ' geprüft'),
           node('small',row.missing + ' fehlen · ' + row.stale + ' veraltet · ' + row.unchecked +
             ' ungeprüft · ' + row.missing_source + ' ohne Deutsch'),
-          node('small',(row.own || 0) + ' eigene geprüfte Änderungen · ' + ((row.conflict || 0) + (row.unresolved || 0)) +
+          node('small',(row.own || 0) + ' eigene geprüfte Änderungen' +
+            (row.published ? ' · ' + row.published + ' im PR' : '') + ' · ' + ((row.conflict || 0) + (row.unresolved || 0)) +
             ' Abgleich offen' + (row.legacy ? ' · älterer Entwurf' : '')));
         const install = button(row.installed ? 'Implementierung aktualisieren' : 'Implementieren', () => implement(code));
-        install.disabled = !overview.managed || !row.own;
+        install.disabled = !overview.managed || !['own','local','conflict','unresolved'].some(k => row[k]);
         card.append(install);
         if (install.disabled) card.append(node('small',overview.managed ?
-          'Mindestens eine eigene Änderung prüfen und speichern. Offene Abgleiche werden nie veröffentlicht.' :
+          'Noch keine eigene Änderung gespeichert.' :
           'Sprach-PR nur im eigenen PE-Bestand.'));
       }
       container.append(card);
     }
   }
 
+  // Why a saved change cannot enter a language PR. The service checks the same rule again.
+  const blockedNames = {conflict:'Konflikt mit main zuerst entscheiden', unresolved:'Herkunft unbekannt · zuerst entscheiden',
+    retired:'Text entfallen', missing_source:'Deutsch fehlt oder ist ausgesetzt', stale:'Übersetzung veraltet', unchecked:'Noch nicht geprüft'};
+  const blockedText = entry => entry.blocked === 'published' ? 'im PR #' + entry.pr : blockedNames[entry.blocked];
+  const prLink = number => {
+    const link = node('a','PR #' + number + ' auf GitHub prüfen');
+    link.href = 'https://github.com/venomenon328/picross/pull/' + number;
+    link.target = '_blank'; link.rel = 'noopener noreferrer';
+    return link;
+  };
+
   async function implement(locale) {
     if (!field('work').hidden || (locale === 'en' && pending.size))
       throw Error('Bitte die offene Bearbeitung zuerst abschließen.');
     const area = field('implementation');
     area.replaceChildren();
-    report('Vergleiche gespeicherte Texte mit main …');
     const data = await call('open',{locale});
-    const packet = {locale,revision:data.revision};
-    const result = await call('implementation',packet);
-    report('');
-    const details = node('details');
-    details.append(node('summary',Object.keys(result.changes).length + ' Textänderungen vergleichen'));
-    for (const [key,change] of Object.entries(result.changes))
-      details.append(node('p',key + '\n' + display(change.before) + ' → ' + display(change.after),'tr-text'));
-    const sendPR = button('Entwurfs-PR auf GitHub erstellen', async () => {
-      if (!confirm(locale + ' · Geprüfte Änderungen auf GitHub hochladen und einen Entwurfs-PR eröffnen?')) return;
-      report('Erstelle Sprach-PR …');
-      const {pr} = await call('implement',{...packet,preview:result.preview,auth:$('stock-auth').value});
-      area.replaceChildren(node('strong','PR #' + pr + ' erstellt · Integration offen'));
-      const link = node('a','Auf GitHub prüfen');
-      link.href = 'https://github.com/venomenon328/picross/pull/' + pr;
-      link.target = '_blank'; link.rel = 'noopener noreferrer';
-      area.append(link);
-      report('Nach dem Merge den PE-Bestand aktualisieren.');
-    });
-    area.append(node('h3',(names[locale] || locale) + ' · Vorschau auf main ' + result.main.slice(0,8)),
-      node('p',result.ready + ' von ' + result.total + ' Texten geprüft. Nur eigene, geklärte und geprüfte Änderungen ersetzen main. Offene Abgleiche, öffentliche und ungeprüfte Texte bleiben unverändert. Für übrige Texte gilt der deutsche Rückfall.'),
-      details,node('p',Object.keys(result.files).join(' · ')),sendPR,
-      button('Abbrechen',() => area.replaceChildren()));
+    const keys = Object.keys(data.reconcile).sort(), chosen = new Set();
+    const open = keys.filter(k => !data.reconcile[k].blocked);
+    const list = node('div'), pager = node('div',undefined,'tr-line'), total = node('strong'), result = node('div');
+    result.id = 'tr-publication';
+    let index = 0;
+    const compare = button('Auswahl mit main vergleichen', () => preview());
+    function changed() {
+      // Any other selection needs its own preview and confirmation.
+      result.replaceChildren();
+      total.textContent = chosen.size + ' von ' + open.length + ' ausgewählt';
+      compare.disabled = !chosen.size;
+    }
+    function draw() {
+      pages(pager,keys.length,index,n => { index = n; draw(); });
+      list.replaceChildren(...keys.slice(index*40,index*40+40).map(key => {
+        const entry = data.reconcile[key], card = node('article'), pick = checkbox(key);
+        pick.box.checked = chosen.has(key);
+        pick.box.disabled = !!entry.blocked;
+        pick.box.onchange = () => {
+          if (pick.box.checked) chosen.add(key); else chosen.delete(key);
+          changed();
+        };
+        card.append(pick.wrap);
+        if (entry.blocked) card.append(node('strong',blockedText(entry)));
+        card.append(node('p','Vorher in main · ' + variantText(entry.public,'Fehlt in main'),'tr-text'),
+          node('p','Nachher · ' + variantText(entry.local,'—'),'tr-text'));
+        return card;
+      }));
+    }
+    async function preview() {
+      result.replaceChildren();
+      const packet = {locale,revision:data.revision,keys:[...chosen].sort()};
+      if (!packet.keys.length) return;
+      report('Vergleiche Auswahl mit main …');
+      const view = await send('implementation',packet);
+      report('');
+      const details = node('details');
+      details.open = true;
+      details.append(node('summary',packet.keys.length + (packet.keys.length === 1 ? ' Textänderung' : ' Textänderungen') + ' veröffentlichen'));
+      for (const [key,change] of Object.entries(view.changes))
+        details.append(node('p',key + '\n' + display(change.before) + ' → ' + display(change.after),'tr-text'));
+      const sendPR = button('Entwurfs-PR auf GitHub erstellen', async () => {
+        if (!confirm(locale + ' · Genau ' + packet.keys.length + ' ausgewählte Änderungen auf GitHub hochladen und einen Entwurfs-PR eröffnen?')) return;
+        report('Erstelle Sprach-PR …');
+        let answer;
+        try { answer = await send('implement',{...packet,preview:view.preview,auth:$('stock-auth').value}); }
+        catch (error) {
+          result.replaceChildren();
+          const now = await call('open',{locale}).catch(() => null);
+          if (now && now.revision !== data.revision) {
+            await implement(locale);
+            throw Error('PR nicht bestätigt, der Stand hat sich seit der Vorschau geändert. Auswahl neu treffen und vergleichen.');
+          }
+          throw Error('PR nicht bestätigt. Dieselbe Auswahl erneut vergleichen, ein schon angelegter PR wird dann fortgesetzt. ' + error.message);
+        }
+        const fresh = await call('open',{locale});
+        if (draft?.locale === locale && !marks.size) showDraft(fresh);
+        else await languages();
+        area.replaceChildren(node('strong','PR #' + answer.pr + ' erstellt · Integration offen'),prLink(answer.pr));
+        field('manager').open = true;
+        report('Nach dem Merge den PE-Bestand aktualisieren. Deine Änderungen bleiben bis dahin im Entwurf.');
+      });
+      result.append(node('h3','Vorschau auf main ' + view.main.slice(0,8)),
+        node('p','Nur diese Auswahl ersetzt Texte in main, alle übrigen Zeilen bleiben unverändert. Danach sind ' +
+          view.ready + ' von ' + view.total + ' Texten geprüft. Für übrige Texte gilt der deutsche Rückfall.'),
+        details,node('p',Object.keys(view.files).join(' · ')),sendPR);
+      result.scrollIntoView({block:'nearest'});
+    }
+    const all = button('Alle auswählen', () => { open.forEach(k => chosen.add(k)); draw(); changed(); });
+    const none = button('Keine auswählen', () => { chosen.clear(); draw(); changed(); });
+    all.disabled = none.disabled = !open.length;
+    const line = node('div',undefined,'tr-line');
+    line.append(all,none,total,compare,button('Abbrechen',() => area.replaceChildren()));
+    area.append(node('h3',(names[locale] || locale) + ' · Änderungen für einen Sprach-PR auswählen'),
+      node('p','Nicht gewählte Änderungen bleiben unverändert in deinem Entwurf.'),line,pager,list,result);
+    draw(); changed();
     area.scrollIntoView({block:'nearest'});
   }
 

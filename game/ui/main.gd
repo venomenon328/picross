@@ -1059,6 +1059,8 @@ func _flush_current(leaving: bool = true, hold: bool = true) -> bool:
 func _update_status() -> void:
 	if status_label == null or session == null:
 		return
+	# Slot changes and new saves reach the help buttons at once.
+	_update_help_actions()
 	var previous_visibility: bool = status_label.visible
 	var previous_repair: bool = work_repair_button.visible if work_repair_button != null else false
 	var state: String = slot_status[sessions.find(session)]
@@ -1456,24 +1458,45 @@ func has_campaign_help() -> bool:
 func help_pending() -> bool:
 	return board != null and board.help_locked
 
+## Shared part of the help decision. Reads memory only, so the page can compare
+## it on every frame. Empty means neither help is blocked by the sheet's state.
+func _help_state() -> String:
+	if not has_campaign_help(): return "help.inactive"
+	# A queued writer job is a pending save too: no help overtakes it.
+	if help_pending() or not account_profile.flush_confirmed() or (time_writer != null
+			and _time_eligible(session) and not time_writer.allows_action(session)): return "help.pending"
+	# While a profile is rebound, the page may already hold a sheet the board lacks.
+	if board.session != session or not account_profile._current_session(session) or session.completed: return "help.inactive"
+	if board.input_route_owned(): return "help.stroke"
+	var index := sessions.find(session)
+	return "" if index >= 0 and slot_status[index] in ["fresh","loaded"] else "help.save"
+
+## The one decision for display and click: the reason blocking this help, or
+## empty. Without side effects: no save, no poll, no cancelled gesture.
+func _help_reason(kind: String) -> String:
+	var state := _help_state()
+	if state in ["help.pending","help.inactive"]: return state
+	if session.remaining_help(kind) == 0: return "help.empty"
+	if not state.is_empty(): return state
+	if kind == "check": return "help.blank" if session.player.cells.count(-1) == session.player.cells.size() else ""
+	return "" if board.layout_valid and session.has_reveal_candidate() else "help.none"
+
+## Page changes, dialogs, open menus and lost focus block only the click.
+func _help_allowed(kind: String) -> bool:
+	return work_input_available() and _help_reason(kind).is_empty()
+
 func _request_help(kind: String) -> void:
-	if help_pending() or session == null or session.gesture.active or not has_campaign_help(): return
-	if kind == "reveal" and (not work_input_available() or not board.layout_valid or board.input_route_owned()): return
-	if not account_profile._current_session(session) or session.remaining_help(kind) == 0: return
-	if slot_status[sessions.find(session)] not in ["fresh","loaded"] or not _flush_current(false): return
-	if not account_profile.flush_confirmed(): return
-	# The help ticket covers elapsed time. It never overtakes queued writer work.
-	if time_writer != null and _time_eligible(session) and not time_writer.allows_action(session):
-		time_writer.poll()
-		return
-	var index := -1
+	if not _help_allowed(kind): return
+	var owner := session
+	var attempt := session.attempt_id
+	var profile := account_profile
+	if not _flush_current(false): return
+	# A save that still waits, or any change of the sheet, ends this click.
+	# Nothing is queued: the player clicks again after the release.
+	if session != owner or session.attempt_id != attempt or account_profile != profile or not _help_allowed(kind): return
+	var index := session.random_reveal_index() if kind == "reveal" else -1
 	var errors: Array[int] = []
-	if kind == "reveal":
-		index = session.random_reveal_index()
-		if index < 0: return
-	else:
-		board.cancel_gesture()
-		errors = session.checked_errors()
+	if kind == "check": errors = session.checked_errors()
 	board.help_locked = true
 	help_request += 1
 	var confirmed := _help_confirmed.bind(session, kind, errors, index, board.reveal_context,
@@ -1834,7 +1857,7 @@ func set_puzzle_view(index: int) -> void:
 	view_choice.select(1 if board.mode == "V" else 0)
 	refresh()
 
-var waiting_for_help_flush: bool = false
+var shown_help_state := ""
 
 const ZoomLimit = FullViewBoard.ZoomLimit
 const ZOOM_REASONS := {
@@ -1875,29 +1898,7 @@ func _update_actions() -> void:
 	if board == null:
 		return
 	_update_zoom()
-	var campaign := has_campaign_help()
-	waiting_for_help_flush = campaign and not account_profile.flush_confirmed()
-	for kind: String in ["check","reveal"]:
-		if not actions.has("help-"+kind): continue
-		var item: BookButton = actions["help-"+kind]
-		item.visible = campaign
-		if campaign:
-			var bound := session != null and account_profile._current_session(session)
-			item.remaining = session.remaining_help(kind) if account_profile._owns_session(session) else 0
-			var reason := ""
-			if help_pending() or waiting_for_help_flush: reason = "help.pending"
-			elif not bound or session.completed: reason = "help.inactive"
-			elif item.remaining == 0: reason = "help.empty"
-			elif session.gesture.active: reason = "help.stroke"
-			elif kind == "check" and session.player.cells.count(-1) == session.player.cells.size(): reason = "help.blank"
-			elif kind == "reveal":
-				if slot_status[sessions.find(session)] not in ["fresh","loaded"]: reason = "help.save"
-				elif not board.layout_valid or not session.has_reveal_candidate(): reason = "help.none"
-			item.disabled = not reason.is_empty()
-			item.accessibility_description = "" if reason.is_empty() else play_text.resolve(reason)
-			item.accessibility_name = play_text.resolve("help."+kind+"_left", {"count":item.remaining})
-		item.tooltip_text = play_text.resolve("help."+kind)
-		if not campaign: item.accessibility_name = item.tooltip_text
+	_update_help_actions()
 	var selected_tool: String = "erase" if board.eraser else "fill"
 	for key: String in actions:
 		if not is_instance_valid(actions[key]):
@@ -1905,6 +1906,24 @@ func _update_actions() -> void:
 		var item: BookButton = actions[key]
 		item.selected = key == selected_tool or key == "color-%d" % board.active_color
 		item.ui_scale = ui_scale
+		item.queue_redraw()
+
+func _update_help_actions() -> void:
+	if board == null: return
+	var campaign := has_campaign_help()
+	shown_help_state = _help_state()
+	for kind: String in ["check","reveal"]:
+		if not actions.has("help-"+kind): continue
+		var item: BookButton = actions["help-"+kind]
+		item.visible = campaign
+		if campaign:
+			item.remaining = session.remaining_help(kind) if account_profile._owns_session(session) else 0
+			var reason := _help_reason(kind)
+			item.disabled = not reason.is_empty()
+			item.accessibility_description = "" if reason.is_empty() else play_text.resolve(reason)
+			item.accessibility_name = play_text.resolve("help."+kind+"_left", {"count":item.remaining})
+		item.tooltip_text = play_text.resolve("help."+kind)
+		if not campaign: item.accessibility_name = item.tooltip_text
 		item.queue_redraw()
 
 func _place(item: Control, box: Rect2) -> void:
