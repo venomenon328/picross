@@ -1,7 +1,6 @@
 extends RefCounted
 ## KATALOG-DIAGNOSE: from the header message to the affected card and back,
 ## with the 54 synthetic sheets of the pages process.
-const BookFixture = preload("res://tests/book_fixture.gd")
 const Build = preload("res://tests/catalog_build_cases.gd")
 const Main = preload("res://ui/main.gd")
 const Single = preload("res://ui/catalog.gd")
@@ -66,19 +65,27 @@ static func revealed(probe, target: String, half: ScrollContainer, label: String
 	probe.check(half.is_ancestor_of(card) and half.get_global_rect().grow(1).encloses(part.get_global_rect()), label + " scrolls its half to the card")
 	probe.check((card.repair if card.repair != null else card.reset).has_focus(), label + " focuses the card action")
 
+## Read the stock from disk again. A new application would show the same, but
+## its start dominates the time of the shared process.
+static func reload(probe) -> void:
+	probe.app.rebind_profile(null)
+	await probe.frames()
+
 static func run(probe) -> void:
-	var before: Array = [probe.surface.size, probe.app.ui_scale]
-	var files: Dictionary = probe.save_bytes()
-	for index: int in DAMAGED: damage(probe, index)
-	await probe.new_app()
 	var app = probe.app
 	var album = app.album
+	var before: Array = [probe.surface.size, app.ui_scale, app.language.active, album.filters.duplicate(), album.preference.criterion, album.preference.direction]
+	var files: Dictionary = probe.save_bytes()
+	# Layout, input and state only, no pixels: nothing here needs drawing.
+	var drawing: int = probe.surface.render_target_update_mode
+	probe.surface.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for index: int in DAMAGED: damage(probe, index)
 	probe.surface.size = Vector2i(1280, 720)
 	app.set_ui_scale(1.0)
 	app.language.choose("de")
 	album.reset_filters()
-	album.choose_sort("size")
-	if album.preference.direction != "asc": album.reverse_sort()
+	order(album, "size", "asc")
+	await reload(probe)
 	await settle(probe)
 	var preference: PackedByteArray = FileAccess.get_file_as_bytes(album.preference.path)
 	var bytes: Dictionary = probe.save_bytes()
@@ -86,25 +93,29 @@ static func run(probe) -> void:
 	var marker: Dictionary = app.recent.record.duplicate()
 	await several(probe)
 	await filtered(probe)
+	probe.check(FileAccess.get_file_as_bytes(album.preference.path) == preference, "KD jumps and returns keep the sort preference")
 	await endings(probe)
 	probe.check(app.session == held and app.recent.record == marker, "KD jumps and returns keep session and resume marker")
 	await routes(probe)
 	await stale(probe)
 	probe.check(probe.save_bytes() == bytes, "KD jumps and returns keep every slot byte")
-	album.reset_filters()
-	album.choose_sort("size")
-	if album.preference.direction != "asc": album.reverse_sort()
-	probe.check(FileAccess.get_file_as_bytes(album.preference.path) == preference, "KD jumps and returns keep the sort preference")
 	await card_actions(probe)
 	await base(probe)
 	for name: String in probe.save_bytes():
 		if not files.has(name): DirAccess.remove_absolute(probe.Store.test_root_override.path_join(name))
-	probe.surface.size = before[0]
-	await probe.new_app()
-	probe.app.set_ui_scale(before[1])
-	probe.app.language.choose("de")
-	await probe.frames()
 	probe.check(probe.save_bytes() == files, "KD cases leave the shared stock as found")
+	probe.surface.size = before[0]
+	probe.surface.render_target_update_mode = drawing
+	app.set_ui_scale(before[1])
+	app.language.choose(before[2])
+	album._apply_selection(before[3])
+	order(album, before[4], before[5])
+	await reload(probe)
+	probe.check(album.visit.is_empty() and album.problem_ids().is_empty(), "KD cases leave no visit or problem behind")
+
+static func order(album, criterion: String, direction: String) -> void:
+	album.choose_sort(criterion)
+	if album.preference.direction != direction: album.reverse_sort()
 
 static func several(probe) -> void:
 	var app = probe.app
@@ -215,8 +226,18 @@ static func endings(probe) -> void:
 		await settle(probe)
 		probe.check(album.visit.is_empty() and album.extra_ids.is_empty() and not album.return_button.visible
 			and album.page_index == 0 and album.positions() == Vector2i.ZERO, "KD a real filter or sort change ends the visit on page one")
-	album.choose_sort("size")
-	if album.preference.direction != "asc": album.reverse_sort()
+	order(album, "size", "asc")
+
+static func information(probe, section: String, shown: Array) -> void:
+	var app = probe.app
+	var album = app.album
+	app.show_information(section)
+	await probe.frames()
+	probe.check(not album.visible, "KD " + section + " covers the visit")
+	app.return_to_work()
+	await settle(probe)
+	probe.check([album.page_index, album.positions(), album.filtered_ids] == [shown[0], shown[1], shown[3]] and album.return_button.visible,
+		"KD " + section + " returns to the added card")
 
 static func routes(probe) -> void:
 	var app = probe.app
@@ -230,22 +251,7 @@ static func routes(probe) -> void:
 	album.problems_requested.emit()
 	await settle(probe)
 	var shown := state(album)
-	for section: String in ["settings", "help"]:
-		app.show_information(section)
-		await probe.frames()
-		probe.check(not album.visible, "KD " + section + " covers the visit")
-		app.return_to_work()
-		await settle(probe)
-		probe.check([album.page_index, album.positions(), album.filtered_ids] == [shown[0], shown[1], shown[3]] and album.return_button.visible,
-			"KD " + section + " returns to the added card")
-	var opened: String = album.visible_ids[0] if album.visible_ids[0] != id(29) else album.visible_ids[1]
-	app.book.request_open(opened)
-	await probe.frames()
-	probe.check(app.work.visible or app.ending.visible, "KD another sheet opens during the visit")
-	app.book.request_return()
-	await settle(probe)
-	probe.check(album.visible and [album.page_index, album.positions(), album.filtered_ids] == [shown[0], shown[1], shown[3]] and album.return_button.visible,
-		"KD opened sheet returns to the added card")
+	await information(probe, "settings", shown)
 	# Another category order moves origin and shown card alike.
 	var anchor: String = album.visit.anchor
 	app.category_sources.en = JSON.stringify({"format":"picross-categories-preview/v1", "locale":"en",
@@ -259,6 +265,22 @@ static func routes(probe) -> void:
 	await settle(probe)
 	probe.check(anchor in album.visible_ids and album.selected_id == anchor and album.filtered_ids.size() == origin[3].size(), "KD origin follows its sheet through a new category order")
 	app.language.choose("de")
+	# The same ways with three solved birds, so few cards are built again.
+	album.apply_filters("solved", "all", 0, 0, "", "", "voegel")
+	album.problems_requested.emit()
+	await settle(probe)
+	shown = state(album)
+	await information(probe, "help", shown)
+	var opened: String = album.visible_ids[0] if album.visible_ids[0] != id(29) else album.visible_ids[1]
+	app.book.request_open(opened)
+	await probe.frames()
+	probe.check(app.work.visible or app.ending.visible, "KD another sheet opens during the visit")
+	app.book.request_return()
+	await settle(probe)
+	probe.check(album.visible and [album.page_index, album.positions(), album.filtered_ids] == [shown[0], shown[1], shown[3]] and album.return_button.visible,
+		"KD opened sheet returns to the added card")
+	album.leave_visit()
+	await settle(probe)
 	# Locks: page motion, account and dialogs refuse both actions.
 	for closing: bool in [false, true]:
 		if closing:
@@ -287,7 +309,8 @@ static func routes(probe) -> void:
 static func stale(probe) -> void:
 	var app = probe.app
 	var album = app.album
-	album.reset_filters()
+	# Three solved birds: one card matters, not a full spread.
+	album.apply_filters("solved", "all", 0, 0, "", "", "voegel")
 	await probe.frames()
 	probe.check(album.problem_ids().size() == DAMAGED.size(), "KD reloaded stock reports every damaged sheet again")
 	album.problems_requested.emit()
@@ -301,7 +324,6 @@ static func stale(probe) -> void:
 	repair(app, 29)
 	repair(app, 41)
 	app.slot_errors[5] = "TEST ONLY write failed"
-	album.apply_filters("solved", "all", 0, 0, "", "")
 	album.problems_requested.emit()
 	await settle(probe)
 	probe.check(album.feedback.text == "Blatt 06 konnte nicht gespeichert werden." and album.visible_ids.has(id(5)), "KD failed save leads to its card")
@@ -314,12 +336,9 @@ static func stale(probe) -> void:
 	probe.check(not id(5) in album.visible_ids and not album.notice_row.visible, "KD return works after the problem is gone")
 
 static func card_actions(probe) -> void:
-	await probe.new_app()
 	var app = probe.app
 	var album = app.album
-	app.language.choose("de")
-	album.apply_filters("solved", "all", 0, 0, "", "")
-	await probe.frames()
+	await reload(probe)
 	var origin := state(album)
 	album.problems_requested.emit()
 	await pick(probe, 1)
@@ -341,7 +360,10 @@ static func card_actions(probe) -> void:
 ## The single page has no book, but the same actions.
 static func base(probe) -> void:
 	DirAccess.remove_absolute(Build.PREFERENCE)
-	BookFixture.dispose(probe.app)
+	var book_app = probe.app
+	var mode: int = book_app.book.process_mode
+	book_app.book.process_mode = Node.PROCESS_MODE_DISABLED
+	book_app.hide()
 	var app := PlainContent.new()
 	probe.app = app
 	probe.surface.add_child(app)
@@ -360,5 +382,7 @@ static func base(probe) -> void:
 	await click(probe, album.return_button)
 	probe.check(state(album) == origin, "KD base return restores the view")
 	app.free()
-	probe.app = null
+	book_app.show()
+	book_app.book.process_mode = mode
+	probe.app = book_app
 	DirAccess.remove_absolute(Build.PREFERENCE)
