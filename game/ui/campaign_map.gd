@@ -102,8 +102,10 @@ func render() -> void:
 	for item: Array in [[previous_button, "nav.previous"], [next_button, "nav.next"]]:
 		item[0].tooltip_text = labels.resolve(item[1])
 		item[0].accessibility_name = item[0].tooltip_text
-	chapter_title.text = chapter_name(campaign.chapter_id) if not row.is_empty() else ""
-	miles_label.text = labels.resolve("campaign.miles", {"earned":row.miles, "available":row.miles_available}) if not row.is_empty() else ""
+	# The bonus page offers both chapters, so neither names it.
+	var choice := not campaign.offers().is_empty()
+	chapter_title.text = "" if row.is_empty() else labels.resolve("campaign.bonus.title") if choice else chapter_name(campaign.chapter_id)
+	miles_label.text = "" if row.is_empty() or choice else labels.resolve("campaign.miles", {"earned":row.miles, "available":row.miles_available})
 	travel_label.text = labels.resolve("campaign.error") if not campaign.error.is_empty() else condition() if not row.is_empty() else ""
 	if row.is_empty(): return
 	var key: Variant = campaign.chapter().map
@@ -206,7 +208,7 @@ func focus_node(id: String) -> void:
 	_quiet = false
 
 ## Heading, node frame and pager. `left` and `right` are the free page areas.
-func place(left: Rect2, right: Rect2, heading_top: float, title_edge: float, scale_value: float) -> void:
+func place(left: Rect2, right: Rect2, heading_top: float, scale_value: float) -> void:
 	dismiss_tip()
 	ui_scale = scale_value
 	var u := ui_scale
@@ -219,7 +221,9 @@ func place(left: Rect2, right: Rect2, heading_top: float, title_edge: float, sca
 	_put(chapter_title, Rect2(left.position.x, heading_top, left.size.x, 44 * u))
 	chapter_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_put(miles_label, Rect2(left.position.x, heading_top + 46 * u, left.size.x, 24 * u))
-	_put(travel_label, Rect2(left.position.x, heading_top + 74 * u, title_edge - left.position.x, 24 * u))
+	# A page without nodes has room for two lines, such as the goal of the chapter before.
+	var room := 24 if campaign.row().get("open", false) else 46
+	_put(travel_label, Rect2(left.position.x, heading_top + 74 * u, left.size.x, room * u))
 	var top := heading_top + 108 * u
 	var bottom := left.end.y - 52 * u
 	previous_button.position = Vector2(left.position.x, left.end.y - 44 * u)

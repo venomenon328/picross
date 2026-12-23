@@ -447,7 +447,7 @@ func _layout_map(left_paper: Rect2, right_paper: Rect2, curve: float, inset: flo
 	var left := Rect2(left_paper.position.x+inset,left_paper.position.y,left_paper.size.x-curve-2*inset,left_paper.size.y-inset)
 	var right := Rect2(right_paper.position.x+curve+inset,right_paper.position.y,left.size.x,left.size.y)
 	_place(album.navigation,Rect2(Vector2(right.end.x-nav_width,top),Vector2(nav_width,44*ui_scale)))
-	album.map.place(left,right,top,left.end.x,ui_scale)
+	album.map.place(left,right,top,ui_scale)
 	album._style_controls(album.notice_area)
 	var notice := false
 	for item: Node in album.notices.get_children(): notice = notice or item.visible

@@ -54,12 +54,12 @@
     "expires": "2026-12-30",
     "files": {
       "native.catalog": [
-        "native/groups/catalog/kat2/campaign-2-1280.png",
-        "native/groups/catalog/kat2/campaign-tip-1280.png",
-        "native/groups/catalog/kat2/campaign-2-1920.png",
-        "native/groups/catalog/kat2/campaign-tip-1920.png",
-        "native/groups/catalog/kat2/campaign-2-2560.png",
-        "native/groups/catalog/kat2/campaign-tip-2560.png"
+        "native/groups/catalog/kat2-review/campaign-2-1280.png",
+        "native/groups/catalog/kat2-review/campaign-tip-1280.png",
+        "native/groups/catalog/kat2-review/campaign-2-1920.png",
+        "native/groups/catalog/kat2-review/campaign-tip-1920.png",
+        "native/groups/catalog/kat2-review/campaign-2-2560.png",
+        "native/groups/catalog/kat2-review/campaign-tip-2560.png"
       ],
       "tools.plan_web.data": [
         "plan-web-preview.zip"

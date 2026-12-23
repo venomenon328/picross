@@ -261,9 +261,13 @@ static func tips(r: SceneTree, value: Array) -> void:
 
 ## D-03 and D-04: both chapters at the three supported sizes, all states at once.
 static func layouts(r: SceneTree) -> void:
+	# Temporary review images, outside the closed file set of the catalog evidence.
+	var review := OS.get_environment("KAT2_REVIEW")
+	r.check(DirAccess.dir_exists_absolute(review), "KAMP-D review image folder exists")
 	var value := chapters()
 	for row: Array in SIZES:
 		await fit(r, row[0], row[1])
+		await headings(r, "%dx%d" % [row[0].x, row[0].y])
 		for index: int in value.size():
 			var app: Control = r.app
 			var map: Control = app.album.map
@@ -284,12 +288,30 @@ static func layouts(r: SceneTree) -> void:
 			_geometry(r, map, value[index], label)
 			if index != 1: continue
 			await RenderingServer.frame_post_draw
-			r.surface.get_texture().get_image().save_png(r.output.path_join("campaign-2-%d.png" % row[0].x))
+			r.surface.get_texture().get_image().save_png(review.path_join("campaign-2-%d.png" % row[0].x))
 			map.show_tip(map.nodes[7])
 			await r.frames()
 			await RenderingServer.frame_post_draw
-			r.surface.get_texture().get_image().save_png(r.output.path_join("campaign-tip-%d.png" % row[0].x))
+			r.surface.get_texture().get_image().save_png(review.path_join("campaign-tip-%d.png" % row[0].x))
 			map.dismiss_tip()
+
+## Every condition fits the heading in both released campaign languages. Over
+## open nodes it takes one line.
+static func headings(r: SceneTree, label: String) -> void:
+	var app: Control = r.app
+	var map: Control = app.album.map
+	for locale: String in ["de", "en-GB"]:
+		app.language.choose(locale)
+		await r.frames()
+		var texts := {"travel":map.labels.resolve("campaign.travel", {"required":90}), "travelled":map.labels.resolve("campaign.travelled"),
+			"prompt":map.labels.resolve("campaign.bonus.prompt", {"current":419, "required":420}), "error":map.labels.resolve("campaign.error"),
+			"goal":map.lock_text({"condition":"goal", "current":0, "required":1, "chapter":"example-coast"}),
+			"tour":map.lock_text({"condition":"tour", "current":10, "required":11, "chapter":""}), "stars":map.lock_text({"condition":"stars", "current":329, "required":330, "chapter":""})}
+		for id: String in texts:
+			map.travel_label.text = texts[id]
+			var room: float = (24 if id.begins_with("travel") else 46) * map.ui_scale
+			r.check(map.travel_label.get_minimum_size().y <= room + 1, "KAMP-D %s %s: condition fits the heading: %s %s of %s" % [label, locale, id, map.travel_label.get_minimum_size().y, room])
+	map.render()
 
 static func _geometry(r: SceneTree, map: Control, chapter: Dictionary, label: String) -> void:
 	var u: float = map.ui_scale
@@ -354,7 +376,7 @@ static func bonus(r: SceneTree) -> void:
 	map.render()
 	app._layout_book()
 	await r.frames()
-	r.check(app.campaign.pages() == [second.id, "fantasy"] and map.offers.map(func(item: Button) -> String: return item.text) == ["Fantasy", "Science Fiction & Alien Worlds"] and map.travel_label.text.contains("341") and map.travel_label.text.contains("420"), "KAMP-D the bonus page offers both chapters and names the second threshold")
+	r.check(app.campaign.pages() == [second.id, "fantasy"] and map.offers.map(func(item: Button) -> String: return item.text) == ["Fantasy", "Science Fiction & Alien Worlds"] and map.chapter_title.text == "Choose a bonus chapter" and map.miles_label.text.is_empty() and map.travel_label.text.contains("341") and map.travel_label.text.contains("420"), "KAMP-D the bonus page offers both chapters and names the second threshold")
 	for item: Control in map.offers: r.check(map.visible_area.encloses(item.get_global_rect()) and item.size.y >= 44 * app.ui_scale, "KAMP-D the offer fits its page")
 	r.check(map.travel_label.get_minimum_size().y <= map.travel_label.size.y + 1, "KAMP-D the bonus condition fits: %s %s" % [map.travel_label.get_minimum_size(), map.travel_label.size])
 	r.click(map.offers[1])
