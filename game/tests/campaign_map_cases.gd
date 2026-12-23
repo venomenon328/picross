@@ -24,6 +24,8 @@ static func run(r: SceneTree) -> void:
 	_remove("user://campaign-test-" + NAME)
 	var before := _files("user://p1")
 	Campaign.source = FILE
+	# The cases read state, not pixels: draw only for the review images.
+	r.surface.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	await refused(r)
 	await play(r, chapters())
 	await layouts(r)
@@ -35,6 +37,7 @@ static func run(r: SceneTree) -> void:
 	CampaignTest.configure("")
 	Store.test_root_override = saves
 	r.surface.size = size
+	r.surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	await r.new_app()
 	r.check(r.app.campaign == null and r.app.album.map == null and r.app.album.navigation.get_child_count() == 3 and r.app.album.view == "catalog"
 		and not DirAccess.dir_exists_absolute("user://campaign-test-" + NAME), "KAMP-D the regular start has no map, no view pair and no test profile")
@@ -211,15 +214,16 @@ static func play(r: SceneTree, value: Array) -> void:
 	map.show_tip(map.node_of(first))
 	r.check(map.node_of(first).state == "solved" and not map.node_of(junction).emphasized and map.tip.lines[0].text == again and map.tip.picture is Reveal, "KAMP-D a new attempt keeps the earned node, the emphasis is gone")
 	counted(r, false, "back from the catalog")
-	await uncounted_ways(r, "catalog opened before")
 	# D-08: only the next locked chapter is reachable by turning.
 	r.check(app.campaign.pages() == ["example-coast", "example-hills"] and map.previous_button.disabled and not map.next_button.disabled, "KAMP-D the next locked chapter is reachable")
 	r.click(map.next_button)
 	await r.frames()
 	r.check(app.campaign.chapter_id == "example-hills" and map.nodes.is_empty() and map.next_button.disabled and map.travel_label.text == "Locked: first solve a goal in “Example: Coastal Path” (0 of 1).", "KAMP-D a locked chapter shows its condition instead of nodes")
+	counted(r, false, "catalog opened before, turned forward")
 	r.check(app.book.context().chapter == "example-hills" and app.book.context().page == 1, "KAMP-D the visit keeps the chapter")
 	r.click(map.previous_button)
 	await r.frames()
+	counted(r, false, "catalog opened before, turned back")
 	# D-09: the first arm is recorded in play and read by the next start.
 	for index: int in [3, 6, 7]:
 		r.check(app.book.request_open(node.call(index)), "KAMP-D open on the route: %d" % index)
@@ -232,6 +236,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	await r.frames()
 	app.return_to_work()
 	await r.frames()
+	counted(r, false, "catalog opened before, back from settings")
 	r.check(app.album.map_shown() and map.nodes.size() == 13 and map.node_of(node.call(10)).emphasized, "KAMP-D settings return to the map and keep the emphasis")
 	r.check(app.book.request_open(node.call(10)), "KAMP-D the goal opens")
 	await r.frames()
@@ -286,6 +291,13 @@ static func tips(r: SceneTree, value: Array) -> void:
 		r.check(map.tip.picture is Ink, "KAMP-D an unsolved puzzle loads no picture")
 	map.dismiss_tip()
 
+static func picture(r: SceneTree, path: String) -> void:
+	r.surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await r.frames()
+	await RenderingServer.frame_post_draw
+	r.surface.get_texture().get_image().save_png(path)
+	r.surface.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
 ## D-03 and D-04: both chapters at the three supported sizes, all states at once.
 static func layouts(r: SceneTree) -> void:
 	# Temporary review images, outside the closed file set of the catalog evidence.
@@ -314,12 +326,9 @@ static func layouts(r: SceneTree) -> void:
 			var label := "%s %dx%d" % [value[index].id, row[0].x, row[0].y]
 			_geometry(r, map, value[index], label)
 			if index != 1: continue
-			await RenderingServer.frame_post_draw
-			r.surface.get_texture().get_image().save_png(review.path_join("campaign-2-%d.png" % row[0].x))
+			await picture(r, review.path_join("campaign-2-%d.png" % row[0].x))
 			map.show_tip(map.nodes[7])
-			await r.frames()
-			await RenderingServer.frame_post_draw
-			r.surface.get_texture().get_image().save_png(review.path_join("campaign-tip-%d.png" % row[0].x))
+			await picture(r, review.path_join("campaign-tip-%d.png" % row[0].x))
 			map.dismiss_tip()
 
 ## Every condition fits the heading in both released campaign languages. Over
