@@ -96,6 +96,10 @@ A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-
 - Use the [selection worksheet](CI_SELECTION_GUIDE.md) per package. Combine risks across the diff, choose the smallest sufficient groups and justify whole-stock reads. Never inherit a finished plan. Run selected modules fully and mark others as not requested.
 - Before adding a check, answer: which defect does it find, at which cheapest level, what already covers it, what are its permanent costs, and does it belong in the core, change-scoped, manual or one-off at introduction?
 - No test family, historical number, image duty or unique assertion is protected as such. A product guarantee (for example, safe saving) stays binding, but it requires no particular test chain forever. Document deliberate gaps, damage potential and alternatives briefly; a 1:1 replacement oracle of equal cost is not required.
+- **No stock tests** (owner decision of 2026-12-23, [#1432 LIEFERSTAND](https://github.com/venomenon328/picross/issues/1432#lieferstand)): no automated test requires or checks that the current languages, translations, catalog or chapters are complete or correct.
+  - Adding, renaming or removing a language, text, puzzle, category, idea or chapter must not turn a test red. Test loaders, fallbacks, plural rules, filters and access rules with small synthetic data.
+  - Building the real product and validating a single delivery when it is published are not tests and stay. They add no comparison across the whole stock.
+  - LIEFERSTAND removes the existing checks that break this rule. Until then the module table describes what still runs. Do not extend those checks or add new ones.
 - Temporary checks end at their named completion, review point or date: remove them, replace them more cheaply, offer them on demand, or keep them as a small permanent regression with a concrete reason. New heavy core load is justified in the package and confirmed in review.
 
 ## Runtime and artifacts

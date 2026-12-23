@@ -6,6 +6,7 @@ Use this worksheet to write and review the [branch plan](CI_WORKFLOW_V2.md#packa
 
 1. List changed guarantees from the actual diff. Trace callers, generated outputs, shared fixtures and readers. Include removal of a guard even if no replacement file exists. For each guarantee name the cheapest check that can fail on the suspected defect.
 2. Take the union of the rows below. Keep the whole group for any unique required assertion. Collapse duplicates, including the Player supplied by export. Record the reason in `purpose`, deliberate gaps, consequences and separate evidence in `omitted`. Record test lifecycle and core changes independently. A declaration does not execute a test.
+   Never select or add a check to prove that the current languages, translations, catalog or chapters are complete or correct ([no stock tests](CI_WORKFLOW_V2.md#test-lifecycle)).
 3. Derive the build separately. Inspect both old and new paths and modes, including deletions and moves across boundaries. Apply [build-free changes](CI_WORKFLOW_V2.md#build-free-changes) to the entire diff. Recheck the actual parts and their results against the event. An unresolved dependency stays visible and covered conservatively until resolved.
 
 | Route and source | Smallest execution and enforced constraints | What remains to decide |

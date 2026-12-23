@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1432",
+  "package": "LIEFERSTAND",
+  "modules": [],
+  "purpose": "Specification only: record the owner decision that no automated test requires or checks complete or correct current languages, translations, catalog or chapters. The lean core checks documents and plan.",
+  "omitted": "No module and no player: nothing executable changes. The existing stock checks still run until the implementation continues on this branch and replaces this plan with its own module selection.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
