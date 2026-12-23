@@ -11,6 +11,7 @@ const Timed = preload("res://model/time_journal.gd")
 const TimedHelp = preload("res://model/timed_help.gd")
 const Timing = preload("res://model/attempt_time.gd")
 const TimeTest = preload("res://model/time_test_mode.gd")
+const CampaignTest = preload("res://model/campaign_test_mode.gd")
 const Repair = preload("res://model/time_repair.gd")
 const TimeBasis = preload("res://model/time_basis.gd")
 const CampaignChoices = preload("res://model/campaign_choices.gd")
@@ -66,6 +67,7 @@ func open_guest(space: String, initialize: bool = false, adapter: RefCounted = n
 	return open_space(space,"https://guest.invalid",local_id,local_id,local_id,initialize,adapter,timed)
 
 func _profile_base() -> String:
+	if CampaignTest.active(): return CampaignTest.base()
 	return TimeTest.base() if TimeTest.active() else ROOT.get_base_dir()
 
 ## A timed account reads and writes v4: the v3 progress plus attempt time.

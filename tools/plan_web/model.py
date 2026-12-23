@@ -17,6 +17,10 @@ ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 SHA256 = re.compile(r"[a-f0-9]{64}")
 MODES = {"monochrom": "mono", "farbig": "color"}
 RATINGS = {"passend", "denkbar"}
+PLAN_FORMAT = "picross-plan-web-v2"
+# Before KAMP-P: chapter-star groups instead of roles and miles, assessments without familiarity.
+FORMER_PLAN_FORMAT = "picross-plan-web-v1"
+ROLES = ("start", "junction", "way", "goal", "master")
 
 
 def require(condition, message):
@@ -108,6 +112,8 @@ def read_inventory(root, category_ids, *, backgrounds=False):
         definition = catalog_io.json_bytes(read_ref(root, record["definition"], definition_path, 2 * 1024**2), 2 * 1024**2)
         require(definition["id"] == identifier and record["category_id"] in category_ids, f"Fremde Rätseldaten: {identifier}")
         require(type(record["visible"]) is bool and record["mode"] in MODES.values(), f"Sichtbarkeit oder Modus: {identifier}")
+        # The campaign derives miles from the palette, the report from the mode.
+        require((record["mode"] == "color") == (len(definition["palette"]) > 1), f"Modus und Palette widersprechen sich: {identifier}")
         profiles = [entry for entry in record["reveal"]["catalog"]["profiles"] if entry["profile"] == "catalog-ui100-v1"]
         require(len(profiles) == 1, f"Fehlendes oder mehrdeutiges Katalogprofil: {identifier}")
         preview_path = f"images/{identifier}.png"
@@ -172,23 +178,26 @@ def read_candidates(root, category_ids):
     return result
 
 
-def chapter_data(plan):
-    fields(plan, "format targets chapters produced", PLAN)
-    require(plan["format"] == "picross-plan-web-v1", f"Unbekannte Version: {PLAN}")
-    targets = fields(plan["targets"], "regular master groups", "Planungsziele")
+def check_targets(value):
+    targets = fields(value, "regular master roles miles", "Planungsziele")
     for group in ("regular", "master"):
         count(targets[group], 1000, group)
-    require(isinstance(targets["groups"], list) and targets["groups"], "Freischaltgruppen fehlen")
-    totals = {"regular": 0, "master": 0}
-    last_threshold = -1
-    for group in targets["groups"]:
-        fields(group, "kind count stars", "Freischaltgruppe")
-        require(group["kind"] in totals, "Ungültige Freischaltgruppe")
-        totals[group["kind"]] += count(group["count"], 1000, "Gruppengröße")
-        count(group["stars"], 3000, "Sternschwelle", minimum=0)
-        require(group["stars"] > last_threshold, "Sternschwellen müssen steigen")
-        last_threshold = group["stars"]
-    require(all(totals[k] == targets[k] for k in totals), "Gruppengrößen weichen von Zielen ab")
+    roles = fields(targets["roles"], " ".join(ROLES), "Wegrollen")
+    miles = fields(targets["miles"], "1 2 3", "Meilenziele")
+    for group in (roles, miles):
+        for key, number in group.items():
+            count(number, 1000, f"Planungsziel {key}")
+    require(roles["master"] == targets["master"] and sum(roles.values()) == targets["regular"] + targets["master"],
+            "Wegrollen weichen von Zielen ab")
+    require(sum(miles.values()) == sum(roles.values()), "Meilenziele weichen von Zielen ab")
+
+
+def chapter_data(plan, *, former=False):
+    """Chapter bindings. `former` reads a plan integrated before KAMP-P, whose retired targets no longer apply."""
+    fields(plan, "format targets chapters produced", PLAN)
+    require(plan["format"] == (FORMER_PLAN_FORMAT if former else PLAN_FORMAT), f"Unbekannte Version: {PLAN}")
+    if not former:
+        check_targets(plan["targets"])
     require(isinstance(plan["chapters"], list) and plan["chapters"], "Kapitel fehlen")
     chapters = {}
     for chapter in plan["chapters"]:
@@ -202,8 +211,11 @@ def chapter_data(plan):
     return chapters
 
 
-def assessment(value, identifier, motif_basis, chapters):
-    fields(value, "basis chapter_basis outcome note matches preferred", identifier)
+def assessment(value, identifier, motif_basis, chapters, *, former=False):
+    names = "basis chapter_basis outcome note matches preferred"
+    fields(value, names if former else names + " familiarity", identifier)
+    familiarity = value.get("familiarity")
+    require(familiarity in publication.FAMILIARITY, f"Bekanntheit: {identifier}")
     require(isinstance(value["basis"], str) and SHA256.fullmatch(value["basis"]), f"Motivbindung: {identifier}")
     require(value["outcome"] in ("assessed", "unresolved", "no_fit"), f"Redaktionsstatus: {identifier}")
     if value["outcome"] == "assessed":
@@ -227,7 +239,7 @@ def assessment(value, identifier, motif_basis, chapters):
             and all(isinstance(item, str) and SHA256.fullmatch(item) for item in bindings.values()),
             f"Kapitelbindung: {identifier}")
     status = value["outcome"] if value["basis"] == motif_basis and bindings == current else "stale"
-    return {key: value[key] for key in ("note", "matches")} | {"status": status}
+    return {key: value[key] for key in ("note", "matches")} | {"status": status, "familiarity": familiarity}
 
 
 def annotate(rows, assessments, chapters, kind):
@@ -236,7 +248,8 @@ def annotate(rows, assessments, chapters, kind):
     require(not extra, f"Unbekannte Kennungen in {kind}: {', '.join(sorted(extra))}")
     for identifier, row in rows.items():
         row["assessment"] = (assessment(assessments[identifier], identifier, row["basis"], chapters)
-                             if identifier in assessments else {"status": "unreviewed", "note": None, "matches": []})
+                             if identifier in assessments
+                             else {"status": "unreviewed", "note": None, "matches": [], "familiarity": None})
 
 
 def link_produced(puzzles, candidates, links):

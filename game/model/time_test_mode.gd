@@ -38,11 +38,18 @@ static func readable(features: PackedStringArray = PackedStringArray()) -> bool:
 	return OS.has_feature("editor") or OS.has_feature(FEATURE)
 
 static func _launch_value(argument: String, parameter: String) -> String:
-	if not readable(): return ""
+	return launch_value(argument, parameter) if readable() else ""
+
+## The bare switch, also in a build that ignores it.
+static func requested() -> bool:
+	return not launch_value(ARGUMENT, PARAMETER).is_empty()
+
+static func launch_value(argument: String, parameter: String) -> String:
 	if OS.has_feature("web"):
 		var query: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('%s') || ''" % parameter, true)
 		return str(query) if query != null else ""
-	for value: String in OS.get_cmdline_user_args():
+	# A switch before the "--" separator stays in the engine's own list.
+	for value: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if value.begins_with(argument): return value.trim_prefix(argument)
 	return ""
 

@@ -12,7 +12,7 @@ import zlib
 from zipfile import ZipFile, ZipInfo
 
 from tools.plan_web import model, publication, raster
-from tools.plan_web.__main__ import build
+from tools.plan_web.__main__ import build, campaign_rules
 
 
 def background_png(height, *, color=6, width=2304, transparent_edge=False):
@@ -76,7 +76,8 @@ class EditorialTest(unittest.TestCase):
         basis = model.digest("motiv")
         chapters = {"nord": model.digest("nord"), "sued": model.digest("sued")}
         review = dict(basis=basis, chapter_basis={"nord": chapters["nord"]}, outcome="assessed",
-                      note=None, matches=[dict(chapter="nord", strength="passend", reason="Begründung")], preferred="nord")
+                      note=None, matches=[dict(chapter="nord", strength="passend", reason="Begründung")], preferred="nord",
+                      familiarity=None)
         self.assertEqual(model.assessment(review, "p1", basis, chapters)["status"], "assessed")
         self.assertEqual(model.assessment(review, "p1", basis, chapters | {"sued": model.digest("neu")})["status"], "assessed")
         self.assertEqual(model.assessment(review, "p1", basis, chapters | {"nord": model.digest("neu")})["status"], "stale")
@@ -84,11 +85,44 @@ class EditorialTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unbekanntes oder doppeltes Kapitel"):
             model.assessment(review, "p1", basis, {"sued": chapters["sued"]})
         self.assertNotIn("preferred", model.assessment(review | {"preferred": "absent"}, "p1", basis, chapters))
+        for value in ("familiar", "rare", None):
+            self.assertEqual(model.assessment(review | {"familiarity": value}, "p1", basis, chapters)["familiarity"], value)
+        former = {key: value for key, value in review.items() if key != "familiarity"}
+        self.assertEqual(model.assessment(former, "p1", basis, chapters, former=True)["status"], "assessed")
+        for value, options in ((review | {"familiarity": "open"}, {}), (former, {}), (review, {"former": True})):
+            with self.assertRaisesRegex(ValueError, "p1"):
+                model.assessment(value, "p1", basis, chapters, **options)
         rows = {"p1": {"basis": basis}}
         model.annotate(rows, {}, chapters, "puzzles")
-        self.assertEqual(rows["p1"]["assessment"]["status"], "unreviewed")
+        self.assertEqual(rows["p1"]["assessment"],
+                         {"status": "unreviewed", "note": None, "matches": [], "familiarity": None})
         with self.assertRaisesRegex(ValueError, "Unbekannte Kennungen"):
             model.annotate(rows, {"foreign": review}, chapters, "puzzles")
+
+    def test_plan_targets_and_former_format(self):
+        chapter = dict(id="nord", name="Nord", kind="geographic", scope="Norden")
+        targets = dict(regular=26, master=4, roles=dict(start=4, junction=3, way=16, goal=3, master=4),
+                       miles={"1": 12, "2": 12, "3": 6})
+        plan = dict(format=model.PLAN_FORMAT, targets=targets, chapters=[chapter], produced={})
+        bindings = {"nord": model.digest(chapter)}
+        self.assertEqual(model.chapter_data(plan), bindings)
+        for change in ({"miles": {"1": 12, "2": 12, "3": 7}}, {"miles": {"1": 12, "2": 18}}, {"master": 5},
+                       {"miles": {"1": 12, "2": 12, "3": True}}, {"groups": []},
+                       {"roles": targets["roles"] | {"way": 17}}, {"roles": targets["roles"] | {"goal": 4, "master": 3}}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "[Zz]iel"):
+                model.chapter_data(plan | {"targets": targets | change})
+        former = plan | {"format": model.FORMER_PLAN_FORMAT, "targets": {"regular": 26, "master": 4, "groups": []}}
+        self.assertEqual(model.chapter_data(former, former=True), bindings)
+        for value, options in ((former, {}), (plan, {"former": True})):
+            with self.assertRaisesRegex(ValueError, "Unbekannte Version"):
+                model.chapter_data(value, **options)
+
+    def test_report_rules_follow_the_campaign(self):
+        rules = campaign_rules()
+        self.assertEqual(rules["miles"], {
+            "L1": {"mono": 1, "color": 1}, "L2": {"mono": 1, "color": 2}, "L3": {"mono": 2, "color": 2},
+            "L4": {"mono": 3, "color": 3}, "L5": {"mono": 3, "color": 3}})
+        self.assertEqual(rules["gates"], {"goal": [20, 20, 20], "master": [28, 28, 36, 36]})
 
     def test_explicit_link(self):
         basis = model.digest("a")
@@ -157,7 +191,9 @@ class PublicationTest(unittest.TestCase):
         images = {"images/pz-tasse.png": b"synthetic", "grids/pz-tasse.png": grid}
         data = {"candidates": [], "puzzles": [{"assessment": {"status": "unreviewed", "note": None, "matches": []}, "id": "pz-tasse", "preview": "images/pz-tasse.png",
                              "grid": "grids/pz-tasse.png", "difficulty": "L2", "width": 1, "height": 1}]}
-        if version in (publication.V4_REPORT_FORMAT, publication.REPORT_FORMAT):
+        if version == publication.REPORT_FORMAT:
+            data["puzzles"][0]["assessment"]["familiarity"] = None
+        if version in publication.BACKGROUND_REPORT_FORMATS:
             background = {"status": status, "file": None, "width": None, "height": None}
             if status == "selected":
                 path = "backgrounds/pz-tasse.png"
@@ -168,9 +204,11 @@ class PublicationTest(unittest.TestCase):
             del data["puzzles"][0]["grid"]
             del images["grids/pz-tasse.png"]
         source = self.work / f"report-{run}"
-        if version == publication.REPORT_FORMAT:
+        illustrations = {}
+        if version in publication.ILLUSTRATED_REPORT_FORMATS:
             data["chapters"] = [{"id": name, "name": name.title()} for name in ("nord", "sued")]
             illustrations = {name: chapter_png() for name in publication.chapter_image_names(data["chapters"])}
+        if version == publication.REPORT_FORMAT:
             with (patch("tools.plan_web.model.compile_data", return_value=(data, images)),
                   patch("tools.plan_web.__main__.chapter_images", return_value=illustrations)):
                 build(Path(__file__).resolve().parents[1], source, snapshot)
@@ -180,7 +218,7 @@ class PublicationTest(unittest.TestCase):
                 (source / name).write_bytes(b"synthetic")
             (source / "report.json").write_bytes(publication.encode(
                 data | {"format": version, "snapshot": snapshot}))
-            for name, raw in images.items():
+            for name, raw in (images | illustrations).items():
                 target = source / name
                 target.parent.mkdir(exist_ok=True)
                 target.write_bytes(raw)
@@ -223,13 +261,24 @@ class PublicationTest(unittest.TestCase):
     def test_historical_formats_and_closed_assessments(self):
         for run, version in enumerate((publication.LEGACY_REPORT_FORMAT, publication.V2_REPORT_FORMAT,
                                        publication.V3_REPORT_FORMAT, publication.V4_REPORT_FORMAT,
-                                       publication.REPORT_FORMAT), 1):
+                                       publication.V5_REPORT_FORMAT, publication.REPORT_FORMAT), 1):
             with self.subTest(version=version):
                 source = self.root / str(run)
                 publication.extract(self.fixture(run, version=version), source)
                 path = source / "report.json"
                 report = publication.decode(path.read_bytes())
-                report["puzzles"][0]["assessment"]["preferred"] = "nord"
+                review = report["puzzles"][0]["assessment"]
+                if version == publication.REPORT_FORMAT:
+                    self.assertEqual(report["campaign"], campaign_rules())
+                    for invalid in ({"familiarity": "open"}, None):
+                        report["puzzles"][0]["assessment"] = review | invalid if invalid else {
+                            key: review[key] for key in ("status", "note", "matches")}
+                        path.write_bytes(publication.encode(report))
+                        self.rebind(source, report)
+                        with self.assertRaisesRegex(ValueError, "Ungültige Beurteilung"):
+                            publication.validate(source)
+                    report["puzzles"][0]["assessment"] = review
+                review["preferred"] = "nord"
                 path.write_bytes(publication.encode(report))
                 self.rebind(source, report)
                 if version in publication.WRITABLE_REPORT_FORMATS:

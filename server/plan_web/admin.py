@@ -49,9 +49,12 @@ def verify_closure(provider, snapshot, identifier, status, result):
     if status == "accepted":
         key = result["candidate_id"]
         assessments = decode(provider.bytes(tree["tools/plan_web/candidates.json"]))
-        chapters = model.chapter_data(decode(provider.bytes(tree[model.PLAN])))
+        plan = decode(provider.bytes(tree[model.PLAN]))
+        # An integration from before KAMP-P keeps its former plan and assessment fields.
+        former = plan.get("format") == model.FORMER_PLAN_FORMAT
+        chapters = model.chapter_data(plan, former=former)
         check(key in candidates and key in assessments)
-        check(model.assessment(assessments[key], key, candidates[key]["basis"], chapters)["status"] != "stale")
+        check(model.assessment(assessments[key], key, candidates[key]["basis"], chapters, former=former)["status"] != "stale")
     else:
         check(result["id"] in candidates)
 

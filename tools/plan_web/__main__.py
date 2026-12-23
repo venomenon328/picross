@@ -13,6 +13,7 @@ import tempfile
 from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from tools import campaign_data
 from . import model, publication
 
 SOURCE_PATHS = (
@@ -70,6 +71,15 @@ def chapter_images(source, chapters):
     return images
 
 
+def campaign_rules():
+    """The campaign's own mile rule and gates. The browser applies them, no puzzle stores its miles."""
+    return {
+        "miles": {level: {mode: campaign_data.derive_miles(level, mode == "color") for mode in model.MODES.values()}
+                  for level in campaign_data.MILES},
+        "gates": campaign_data.START["gates"],
+    }
+
+
 def build(source, destination, snapshot):
     data, images = model.compile_data(source)
     images.update(chapter_images(source, data["chapters"]))
@@ -77,7 +87,7 @@ def build(source, destination, snapshot):
     for path in sorted(publication.STATIC - {"report.json"}):
         shutil.copyfile(source / "tools/plan_web/site" / path, destination / path)
     (destination / "report.json").write_bytes(publication.encode(
-        data | {"format": publication.REPORT_FORMAT, "snapshot": snapshot}))
+        data | {"format": publication.REPORT_FORMAT, "snapshot": snapshot, "campaign": campaign_rules()}))
     for name, raw in images.items():
         path = destination / name
         path.parent.mkdir(exist_ok=True)

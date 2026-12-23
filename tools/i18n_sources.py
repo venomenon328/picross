@@ -145,7 +145,35 @@ CONTEXT = {
     "summary": "Matching puzzles and solved fraction",
     "save.more": "Additional save failures",
     "best": "Best earned rating",
+    "nav.map": "Show the chapter map",
+    "nav.catalog": "Show the puzzle list instead of the chapter map",
+    "campaign.miles": "Miles earned and available in the shown chapter",
+    "campaign.value": "Difficulty and miles of one puzzle in its map tooltip",
+    "campaign.travel": "Condition for the next chapter, below the chapter name",
+    "campaign.travelled": "Next chapter is open, below the chapter name",
+    "campaign.lock.path": "Locked puzzle without a solved predecessor",
+    "campaign.lock.miles": "Locked puzzle below its miles gate",
+    "campaign.lock.goal": "Locked chapter",
+    "campaign.lock.tour": "Locked bonus chapter before the end of the world tour",
+    "campaign.lock.stars": "Locked bonus chapter below its star count",
+    "campaign.sign.familiar": "Sign at a fork: motifs most players know",
+    "campaign.sign.rare": "Sign at a fork: motifs that are rarely drawn",
+    "campaign.bonus.prompt": "Bonus page before the first choice",
+    "campaign.bonus.title": "Dialog title",
+    "campaign.bonus.body": "Dialog text before the first bonus choice",
+    "campaign.bonus.confirm": "Confirm the bonus choice",
+    "campaign.error": "Invalid campaign data",
+    "campaign.refused.time": "Refused start of a test profile",
+    "campaign.refused.name": "Refused start of a test profile",
 }
+# Campaign chapters: planned names (tools/plan_web/chapters.json) and two neutral examples.
+CHAPTERS = (
+    "nordeuropa", "west-mitteleuropa", "suedeuropa", "osteuropa", "nordafrika", "afrika-suedlich-sahara",
+    "west-zentralasien", "suedasien-himalaya", "suedostasien-festland", "suedostasien-inselwelten", "ostasien",
+    "ozeanien-pazifik", "nordamerika", "mittelamerika-karibik", "suedamerika", "fantasy",
+    "science-fiction-alienwelten", "example-coast", "example-hills",
+)
+CONTEXT.update({f"chapter.{chapter}": "Campaign chapter name, map heading" for chapter in CHAPTERS})
 FILTER_COUNTS = (
     "filter.matches", "filter.relax.category", "filter.relax.status", "filter.relax.mode",
     "filter.relax.difficulty", "filter.relax.width", "filter.relax.height",
@@ -163,8 +191,19 @@ VARIABLES = {
     "summary": ["count", "solved", "total"],
     "save.more": ["count"],
     "best": ["count"],
+    "campaign.miles": ["earned", "available"],
+    "campaign.value": ["level", "count"],
+    "campaign.travel": ["required"],
+    "campaign.lock.path": ["current", "required"],
+    "campaign.lock.miles": ["current", "required"],
+    "campaign.lock.goal": ["chapter", "current", "required"],
+    "campaign.lock.tour": ["current", "required"],
+    "campaign.lock.stars": ["current", "required"],
+    "campaign.bonus.prompt": ["current", "required"],
+    "campaign.bonus.body": ["chapter", "required"],
 }
-SELECTORS = {**dict.fromkeys(FILTER_COUNTS, "count"), "summary": "count", "save.more": "count", "best": "count"}
+SELECTORS = {**dict.fromkeys(FILTER_COUNTS, "count"), "summary": "count", "save.more": "count", "best": "count",
+             "campaign.value": "count"}
 
 
 PLAY_SELECTORS = {"help.check_left": "count", "help.reveal_left": "count", "check.marked": "count", "rating.value": "count"}
