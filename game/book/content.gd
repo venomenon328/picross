@@ -52,6 +52,9 @@ func _ready() -> void:
 
 ## A refused test start opens no profile, no save and no page.
 func _refuse_start(reason: String) -> void:
+	# The web shell keeps its storage overlay until attachment. Let it show
+	# the refusal label without opening a guest or an account.
+	if OS.has_feature("web") and not JavaScriptBridge.eval("window.picrossStorage.attach(FS, GodotFS, IDBFS)"): return
 	if language == null: language = LanguagePreference.new()
 	var locale: String = "en" if language.active == "en-GB" else language.active
 	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources))
