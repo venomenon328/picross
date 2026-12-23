@@ -7,7 +7,7 @@
     "tools.production"
   ],
   "purpose": "The catalog header leads to a card with a save problem and back. The whole native.catalog group is needed because pages, filters, card repair and reset, information visits and the opened sheet share the changed rendering and return state. tools.production checks extraction and projection of the two new and one changed catalog messages in all languages.",
-  "omitted": "No native.core or native.history: model and save format are unchanged. No native.graphics: no drawing code changes. No native.export: no new resource; a packing fault of the language files would only show in the next export run. No tools.ci: the cases stay inside an existing checkpoint. No server, web or delivery module. Layout in three sizes and all languages was measured once locally; a later purely visual shift in the notice area would go unnoticed.",
+  "omitted": "No native.core or native.history: model and save format are unchanged. No native.graphics: no drawing code changes. No native.export: no new resource; a packing fault of the language files would only show in the next export run. No tools.ci: the cases stay inside an existing checkpoint. No server, web or delivery module. Layout in the supported sizes and all languages was measured once locally; a later purely visual shift in the notice area would go unnoticed.",
   "test_changes": [
     {
       "path": "game/tests/catalog_problem_cases.gd",
