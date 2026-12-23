@@ -144,7 +144,7 @@ def select_groups(reasons):
 def checks(group, host='Linux'):
     common = ['current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources', 'version', 'import']
     cases = {
-        'core': ['tests', 'current-drawing-tests', 'expected-failure', 'roundtrip-write', 'roundtrip-read', 'controlled-start'],
+        'core': ['tests', 'time-tests', 'current-drawing-tests', 'expected-failure', 'roundtrip-write', 'roundtrip-read', 'controlled-start'],
         'history': ['integration-writer', 'integration-reader'],
         **{name: catalog_phases(name) for name in CATALOG_GROUPS},
         'completion': ['ea-import', 'ea-native', 'ea-restart'],

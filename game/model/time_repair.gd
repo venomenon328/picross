@@ -27,6 +27,8 @@ const DAMAGE := Timed.DAMAGE
 var _p: Profile
 var _files: Timed
 var _steps := 0
+var _tag := "repair"
+var _archives := {}
 ## One of the notices above after a fallback, else empty.
 var notice := ""
 
@@ -34,10 +36,22 @@ func _init(profile: Profile) -> void:
 	_p = profile
 	_files = Timed.new(profile._root, profile)
 
-## Before each write, removal or rename. Test hook: "repair:<n>" stops there.
+## Before each write, removal or rename. Test hook: "repair:<n>" refuses that
+## step, "repair+<n>" every step from there on, like the end of the process.
 func _step() -> bool:
 	_steps += 1
-	return _p._store.fail_step != "repair:%d" % _steps
+	var hook: String = _p._store.fail_step
+	return hook != "%s:%d" % [_tag, _steps] and not (hook.begins_with(_tag + "+") and _steps >= int(hook.trim_prefix(_tag + "+")))
+
+## One side of a sheet as the v5 load reads it, with the exact bytes: "missing",
+## "valid", "older" (an earlier raster), "invalid" (proven) or "unproven".
+func look(key: String, suffix: String, definition: Dictionary) -> Dictionary:
+	var file := Timed._read(_p._store.path_for(key, suffix))
+	if file.error == ERR_FILE_NOT_FOUND: return {"status": "missing"}
+	if file.error != OK: return {"status": "invalid" if file.error in DAMAGE else "unproven"}
+	var parsed := _p._store._parse_bytes(file.bytes, definition)
+	parsed.bytes = file.bytes
+	return parsed
 
 ## Copy the exact bytes of path beside the profile before any change.
 func set_aside(path: String) -> bool:
@@ -49,32 +63,65 @@ func set_aside(path: String) -> bool:
 	var target := _p._root.path_join("recovery").path_join(Timed._digest(file.bytes) + "." + path.get_extension())
 	return _files._publish(target, file.bytes) == OK
 
-## Records of all readable archives that name this sheet and revision. The
+## The readable archives of a sheet by file name, up to the current raster.
+## Read once: a settle run asks for many sheets.
+func sheet_archives(definition: Dictionary) -> Dictionary:
+	if _archives.is_empty():
+		_archives[""] = {}
+		var directory := _p._root.path_join("time-archives")
+		if DirAccess.dir_exists_absolute(directory):
+			for name: String in DirAccess.get_files_at(directory):
+				if not Protocol.matches(name, "\\A[0-9a-f]{64}\\.json\\z"): continue
+				var file := Timed._read(directory.path_join(name))
+				if file.error != OK: continue
+				var archive := TimeArchive.decode(file.bytes)
+				var binding: Variant = archive.get("binding")
+				if not binding is Dictionary or binding.get("profile") != _p.time_profile() or binding.get("space") != Protocol.PRECAMPAIGN \
+						or not binding.get("puzzle") is String or not binding.get("revision") is int:
+					continue
+				if not _archives.has(binding.puzzle): _archives[binding.puzzle] = {}
+				_archives[binding.puzzle][name] = archive
+	var found: Dictionary = _archives.get(definition.id, {}).duplicate()
+	for name: String in found.keys():
+		if found[name].binding.revision > int(definition.revision): found.erase(name)
+	return found
+
+## Records of all readable archives of this sheet, each with its own raster
+## revision (ZEIT-BESTAND-B), or only of the archives named in only. The
 ## archives the journal references win over unreferenced ones.
-func records(_key: String, definition: Dictionary) -> Dictionary:
+func records(_key: String, definition: Dictionary, only: Array = []) -> Dictionary:
 	var found := {}
-	var directory := _p._root.path_join("time-archives")
-	if not DirAccess.dir_exists_absolute(directory): return found
-	var names: Array[String] = []
+	var archives := sheet_archives(definition)
+	var names: Array = []
 	var slot: Dictionary = _p._state.get("slots", {}).get(definition.id, {})
 	for role: String in ["primary", "backup"]:
 		if slot.get(role) != null: names.append(_files._path(slot[role]).get_file())
-	for name: String in DirAccess.get_files_at(directory):
+	for name: String in archives:
 		if not names.has(name): names.append(name)
-	for name: String in names:
-		if not Protocol.matches(name, "\\A[0-9a-f]{64}\\.json\\z"): continue
-		var file := Timed._read(directory.path_join(name))
-		if file.error != OK: continue
-		var archive := TimeArchive.decode(file.bytes)
-		var binding: Variant = archive.get("binding")
-		if not binding is Dictionary or binding.get("profile") != _p.time_profile() or binding.get("space") != Protocol.PRECAMPAIGN \
-				or binding.get("puzzle") != definition.id or binding.get("revision") != definition.revision:
-			continue
+	for name: String in (names if only.is_empty() else only):
+		if not archives.has(name): continue
+		var archive: Dictionary = archives[name]
+		var binding: Dictionary = archive.binding
 		for record: Variant in archive.records:
 			if not TimeArchive._valid_record(record, binding): continue
 			var id: String = record.binding.attempt
 			# Two archives can only disagree after damage. Keep the first seen.
 			if not found.has(id): found[id] = record
+	return found
+
+## The attempt's own time in every readable archive, the largest first.
+func sources(definition: Dictionary, bytes: PackedByteArray) -> Array:
+	var found := []
+	var parsed := _p._store._parse_bytes(bytes, definition)
+	var archives := sheet_archives(definition)
+	for name: String in archives:
+		var archive: Dictionary = archives[name]
+		if archive.binding.get("attempt") != parsed.data.attempt.id: continue
+		var candidate := Session.new(definition)
+		Store.apply(parsed.data, candidate)
+		if candidate.import_time(_p.time_profile(), TimeArchive.encode(archive)) == OK: found.append(candidate)
+	found.sort_custom(func(a: Session, b: Session) -> bool:
+		return int(a.timing.checkpoint().get("active_ms", 0)) > int(b.timing.checkpoint().get("active_ms", 0)))
 	return found
 
 ## Counts and stars follow the attempt's frozen help, as in a live session
@@ -89,7 +136,8 @@ static func _settle(history: Dictionary, attempt: String, basis: Dictionary) -> 
 
 ## The session of bytes with the fixed fallback time. sources are restored
 ## sessions of the same attempt (its own valid archives), largest first.
-func fallback(definition: Dictionary, bytes: PackedByteArray, sources: Array, extra: Dictionary, clock: Timing.Clock) -> Session:
+## bound is a confirmed time of it whose own slot file is gone (ZH-O2).
+func fallback(definition: Dictionary, bytes: PackedByteArray, restored: Array, extra: Dictionary, clock: Timing.Clock, bound: Variant = null) -> Session:
 	var parsed := _p._store._parse_bytes(bytes, definition)
 	if parsed.status != "valid": return null
 	var session := Session.new(definition)
@@ -103,13 +151,16 @@ func fallback(definition: Dictionary, bytes: PackedByteArray, sources: Array, ex
 	var history := extra.duplicate(true)
 	var state := {}
 	notice = NOTICE_UNKNOWN
-	for source: Session in sources:
+	for source: Session in restored:
 		for attempt: String in source._records: history[attempt] = source._records[attempt].duplicate(true)
 		if not state.is_empty() or source.attempt_id != session.attempt_id or source.timing == null: continue
 		var point := source.timing.checkpoint()
 		if point.is_empty() or not point.started: continue
 		# The last confirmed lower bound. Its start no longer holds: incomplete.
 		state = {"binding": binding, "started": true, "start_unix": null, "incomplete": true, "active_ms": int(point.active_ms)}
+		notice = NOTICE_BACKUP
+	if state.is_empty() and bound != null:
+		state = {"binding": binding, "started": true, "start_unix": null, "incomplete": true, "active_ms": int(bound)}
 		notice = NOTICE_BACKUP
 	if session._time_solved(): _settle(history, session.attempt_id, session.completion_uses)
 	if not session._time_solved():
@@ -141,22 +192,29 @@ func rebuild_time(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 	var id: String = definition.id
 	var slot: Dictionary = _p._state.slots.get(id, {})
 	if not _p._state.intent.is_empty(): return {}
-	if slot.is_empty(): return SKIPPED
+	if slot.is_empty() or slot.primary == null: return SKIPPED
 	var file := _primary_bytes(key)
 	if file.error != OK: return SKIPPED if file.error in DAMAGE else {}
 	if Timed._digest(file.bytes) != slot.primary.primary_sha256: return SKIPPED
 	var stored := _files._restore_bytes(file.bytes, definition, slot.primary, clock)
 	if not stored.has("time_error"): return SKIPPED
 	if stored.time_error not in DAMAGE: return {}
-	var sources := []
+	var restored := []
+	var bound: Variant = null
 	var backup_path := _p._store.path_for(key, ".bak")
 	var backup := _files.backup_state(key, definition, slot)
 	if backup == "unproven": return {}
 	if backup == "valid":
 		var pair := _files._read_session(backup_path, definition, slot.backup, clock)
 		if not pair.has("session"): return {}
-		sources.append(pair.session)
-	var session := fallback(definition, file.bytes, sources, records(key, definition), clock)
+		restored.append(pair.session)
+	elif backup == "unusable" and slot.backup != null:
+		# ZH-O2: only the Backup's slot file is gone. The archive the journal
+		# names still proves the same attempt's lower bound.
+		var proven := _bound(slot.backup, slot.primary.binding)
+		if proven.error == OK: bound = proven.active_ms
+		elif proven.error not in DAMAGE: return {}
+	var session := fallback(definition, file.bytes, restored, records(key, definition), clock, bound)
 	if session == null: return {}
 	var generation := int(_p._state.local) + 1
 	if not _step(): return {}
@@ -193,6 +251,9 @@ func _commit(definition: Dictionary, session: Session, bytes: PackedByteArray, b
 	var next: Dictionary = _p._state.duplicate(true)
 	next.local = generation
 	Store.remember(next.highs, data, _p._guest)
+	# Entries of an earlier raster or of unproven files stay beside the slot.
+	var named: Variant = Timed.base(next.slots.get(id, {}))
+	if named == null or named.binding.revision != int(definition.revision): next.carried = true
 	var progress := Protocol.progress(data, _p._space)
 	next.slots[id] = {"local": generation, "primary": prepared.reference, "backup": backup,
 		"digest": JSON.stringify(progress, "", true, true).sha256_text()}
@@ -288,7 +349,7 @@ func _adopted(key: String, definition: Dictionary, raw: PackedByteArray, source:
 		if session._time_solved():
 			if not history.has(id): notice = NOTICE_UNKNOWN
 		else:
-			var bound := _primary_bound(definition, binding)
+			var bound := _bound(_p._state.slots[definition.id].primary, binding) if _p._state.slots.has(definition.id) else {"error": ERR_FILE_NOT_FOUND}
 			if bound.error != OK and bound.error not in DAMAGE: return {}
 			notice = NOTICE_PRIMARY if bound.error == OK else NOTICE_UNKNOWN
 			state = {"binding": binding, "started": true, "start_unix": null, "incomplete": true, "active_ms": bound.get("active_ms", 0)}
@@ -303,11 +364,10 @@ func _adopted(key: String, definition: Dictionary, raw: PackedByteArray, source:
 		return {}
 	return {"session": session, "bytes": bytes}
 
-## The confirmed active time of the attempt in the Primary's archive. Only the
+## The confirmed active time of the attempt in the archive of one role. Only the
 ## exact bytes the journal names count: another file could invent time.
-func _primary_bound(definition: Dictionary, binding: Dictionary) -> Dictionary:
-	var ref: Dictionary = _p._state.slots[definition.id].primary
-	if ref.binding != binding: return {"error": ERR_FILE_NOT_FOUND}
+func _bound(ref: Variant, binding: Dictionary) -> Dictionary:
+	if ref == null or ref.binding != binding: return {"error": ERR_FILE_NOT_FOUND}
 	var file := Timed._read(_files._path(ref))
 	if file.error != OK: return {"error": file.error}
 	if Timed._digest(file.bytes) != ref.archive_sha256: return {"error": ERR_FILE_CORRUPT}
@@ -345,11 +405,13 @@ func adopt_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 	var source := _files._restore_bytes(file.bytes, definition, slot.backup, clock)
 	if not _adoptable(file.bytes, source, slot.backup): return SKIPPED if source.get("time_error", ERR_INVALID_DATA) in DAMAGE else {}
 	var current := _primary_bytes(key)
-	if current.error == OK:
+	# Without a Primary reference its file was already unusable (migrated), or
+	# an interrupted adoption has installed the Backup bytes there.
+	if current.error == OK and slot.primary != null:
 		var newer := _files._restore_bytes(current.bytes, definition, slot.primary, clock)
 		if newer.has("session"): return SKIPPED
 		if newer.get("time_error", ERR_INVALID_DATA) not in DAMAGE: return {}
-	elif current.error not in DAMAGE: return {}
+	elif current.error not in DAMAGE + [OK]: return {}
 	var adopted := _adopted(key, definition, file.bytes, source.get("session"), clock)
 	if adopted.is_empty(): return {}
 	var session: Session = adopted.session
@@ -372,7 +434,7 @@ func adopt_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 func drop_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> bool:
 	var id: String = definition.id
 	var slot: Dictionary = _p._state.slots.get(id, {})
-	if slot.is_empty() or not _p._state.intent.is_empty(): return false
+	if slot.is_empty() or slot.primary == null or not _p._state.intent.is_empty(): return false
 	var path := _p._store.path_for(key, ".bak")
 	if not _files._read_session(_p._store.path_for(key), definition, slot.primary, clock).has("session"): return false
 	if _files.backup_state(key, definition, slot) != "unusable": return false
@@ -388,7 +450,17 @@ func drop_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> bo
 func restart(key: String, definition: Dictionary, clock: Timing.Clock) -> Session:
 	if not _p._state.intent.is_empty(): return null
 	var slot: Dictionary = _p._state.slots.get(definition.id, {})
-	if not slot.is_empty() and _files._read_session(_p._store.path_for(key), definition, slot.primary, clock).has("session"): return null
+	if slot.get("primary") != null:
+		if _files._read_session(_p._store.path_for(key), definition, slot.primary, clock).has("session"): return null
+	elif not slot.is_empty() and look(key, ".json", definition).status == "valid": return null
+	# A newer raster than this player knows is not damage (PE 9.3).
+	for suffix: String in [".json", ".bak"]:
+		var file := Timed._read(_p._store.path_for(key, suffix))
+		if file.error != OK or not Store.SaveRevision.Recent.valid_utf8(file.bytes): continue
+		var parser := JSON.new()
+		if parser.parse(file.bytes.get_string_from_utf8()) == OK and parser.data is Dictionary and parser.data.get("definition_id") == definition.id \
+				and Store.integer(parser.data.get("definition_revision")) and parser.data.definition_revision > definition.revision:
+			return null
 	var fresh := Session.new(definition)
 	fresh.start_attempt(_p._space)
 	fresh._profile_binding = _p._session_binding

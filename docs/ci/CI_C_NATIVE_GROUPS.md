@@ -31,7 +31,7 @@ Produktgarantien und paketbezogene Abnahmen bestehen unabhängig vom CI-Ausführ
 
 | Modul | Aktueller Umfang bei Auswahl |
 | --- | --- |
-| `native.core` | Logik-/Save-/Recoverytests, aktuelle ZS2-Stichprobe, echter Exit-23-Negativpfad, P1.3 write/read und kontrollierter Start |
+| `native.core` | Logik-/Save-/Recoverytests (`tests`), Zeitfälle in eigenem Prozess (`time-tests`, `run_tests.gd -- --suite=time`), aktuelle ZS2-Stichprobe, echter Exit-23-Negativpfad, P1.3 write/read und kontrollierter Start |
 | `native.history` | Kurze echte Schreib-/Neustartfolge mit unabhängigem Zell-/History-/Redo-Orakel |
 | `native.catalog` | Zwölf KAT-2-Modi regular/restart/layout/pages/empty/invalid/adapter/information/kb/kk/ke/at, repräsentative KE-/KK-Stichprobe und synthetische Registrierung |
 | `native.catalog.pages` | The layout and pages modes side by side, each with 54 synthetic entries, reimport and its ordered `CATALOG_CASES` checkpoints, seven in total |

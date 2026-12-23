@@ -24,6 +24,7 @@ func bind(profile: Profile, session: Session) -> bool:
 	if identity.is_empty() or not session.timing.matches_binding(identity): return false
 	if session.slot_generation > 0:
 		if not profile.locally_confirmed(session.slot_generation) \
+				or profile._state.slots[identity.puzzle].primary == null \
 				or profile._state.slots[identity.puzzle].primary.binding != identity \
 				or not profile._time_bases.has(identity.puzzle):
 			return false
