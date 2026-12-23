@@ -106,10 +106,14 @@ static func own(s: Session) -> Dictionary:
 static func whole(state: Variant, minutes: int) -> bool:
 	return state is Dictionary and state.get("active_ms") == minutes * MINUTE and state.incomplete and state.start_unix == null
 
+## The book probe has no `fixture` of its own.
+static func sheet() -> Dictionary:
+	return Profile.Definition.load_fixture("t01")
+
 ## Device A: twenty measured minutes at the service.
 static func first_device(t: SceneTree, area: String, service: Service, clock: Clock) -> Dictionary:
 	var a := TimeSync.device("transition-" + area, TimeSync.SECOND_DEVICE)
-	var s := a.new_session(t.fixture, {}, clock)
+	var s := a.new_session(sheet(), {}, clock)
 	s.bind_time(s._time_profile, Timing.Origin.FRESH, clock)
 	cell(s, 0)
 	measure(s, clock, 20)
@@ -122,7 +126,7 @@ static func first_device(t: SceneTree, area: String, service: Service, clock: Cl
 static func second_device(t: SceneTree, area: String, service: Service, waiting: bool) -> Profile:
 	var old := Hard.profile("transition-" + area)
 	t.check(J.open(old, false, true, null, false) and old.bind_checkpoint(Hard.v3_checkpoint(), Sync.EPOCH), area + ": v5 B")
-	var s := old.new_session(t.fixture)
+	var s := old.new_session(sheet())
 	t.check(old.accept_record(s, service.record(false)), area + ": B holds A's progress")
 	if waiting:
 		cell(s, 1)
@@ -554,7 +558,7 @@ static func book(t: SceneTree, app: Control) -> void:
 	var clock := Clock.new()
 	first_device(t, "book", service, clock)
 	var p := second_device(t, "book", service, true)
-	var id: String = t.fixture.id
+	var id: String = sheet().id
 	# Another sheet with a fresh attempt waits as well. It needs no read.
 	var other := p.new_session(Profile.Definition.load_fixture("t02"), {}, clock)
 	other.bind_time(other._time_profile, Timing.Origin.FRESH, clock)
@@ -580,7 +584,11 @@ static func book(t: SceneTree, app: Control) -> void:
 	await Hard.frames(t)
 	var s: Session = app.session
 	t.check(s.definition.id == id and s.timing.checkpoint().active_ms == 0, "book: migrated sheet open")
-	s.timing.set_playable(true)
+	# The page motion and an unfocused probe window rightly pause the clock.
+	await load("res://tests/time_event_cases.gd").settle(t)
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	await Hard.frames(t)
+	t.check(app._time_playable(), "book: sheet playable")
 	s.timing.activity(Timing.Action.CELL)
 	clock.ticks += 10 * MINUTE
 	Hard.play(s, 2, 0)
