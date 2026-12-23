@@ -189,6 +189,11 @@ func _page_ids() -> Array[String]:
 	var none: Array[String] = []
 	return none
 
+func _refresh_header(solved: int) -> void:
+	super._refresh_header(solved)
+	# Every render ends here, also a page turn or a return without a new layout.
+	if map_shown(): summary.hide()
+
 func _navigation_text() -> void:
 	if map != null:
 		_icon_label(map_button, "nav.map")

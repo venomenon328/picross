@@ -116,6 +116,25 @@ static func back(r: SceneTree) -> void:
 	r.app.book.request_return()
 	await r.frames()
 
+## The count belongs to the catalog. No layout call here: the ways themselves
+## must leave the map header free.
+static func counted(r: SceneTree, shown: bool, label: String) -> void:
+	r.check(r.app.album.map_shown() != shown and r.app.album.summary.is_visible_in_tree() == shown, "KAMP-D the match count is %s: %s" % ["shown" if shown else "hidden", label])
+
+static func uncounted_ways(r: SceneTree, label: String) -> void:
+	var map: Control = r.app.album.map
+	r.click(map.next_button)
+	await r.frames()
+	counted(r, false, label + ", turned forward")
+	r.click(map.previous_button)
+	await r.frames()
+	counted(r, false, label + ", turned back")
+	r.app.show_information("settings")
+	await r.frames()
+	r.app.return_to_work()
+	await r.frames()
+	counted(r, false, label + ", back from settings")
+
 ## One arm of the first chapter to its goal, over every way into a puzzle.
 static func play(r: SceneTree, value: Array) -> void:
 	await start(r, value)
@@ -130,6 +149,8 @@ static func play(r: SceneTree, value: Array) -> void:
 		and not app.accounts.can_authenticate("login") and not app.accounts.can_authenticate("register") and app.accounts.access.accounts().is_empty(), "KAMP-D the test profile is an isolated guest without sign-in")
 	r.check(app.album.map_shown() and map.visible and not app.album.spread.visible and map.nodes.size() == 13 and app.choices.is_empty() and app.campaign.chapter_id == "example-coast", "KAMP-D the map is the first view and opens the first chapter")
 	r.check(app.album.items.keys() == [first, node.call(1), node.call(2)], "KAMP-D the catalog holds only the open starts")
+	counted(r, false, "start")
+	await uncounted_ways(r, "catalog not opened yet")
 	# D-06: each route meets the same check, and nothing gets activated.
 	var bound: RefCounted = app.session
 	var locked := Vector2(map.node_of(junction).get_global_rect().get_center())
@@ -157,6 +178,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	app._on_commit()
 	await back(r)
 	r.check(app.album.map_shown() and map.node_of(first).state == "started" and map.node_of(first).pencil != null and map.focus_id() == first and map.tip == null, "KAMP-D returning keeps view and focus and shows the begun state")
+	counted(r, false, "catalog not opened yet, back from a puzzle")
 	map.show_tip(map.node_of(first))
 	r.check(map.tip.picture is Miniature and map.tip.lines[0].text == "In progress", "KAMP-D a begun puzzle previews the own marks")
 	r.click_at(map.node_of(first).get_global_rect().get_center())
@@ -171,11 +193,13 @@ static func play(r: SceneTree, value: Array) -> void:
 	r.click(app.album.catalog_button)
 	await r.frames()
 	r.check(not app.album.map_shown() and not map.visible and app.album.spread.visible and map.nodes.is_empty() and app.choices.size() == 4 and app.album.summary.text == "4 matches · 1 of 4 solved" and app.album.category_choice.get_item_text(0).contains("4"), "KAMP-D the catalog lists and counts only accessible puzzles")
+	counted(r, true, "catalog")
 	r.check(app.album.matching_states(app.album.Filter.DEFAULTS).size() == 4, "KAMP-D the filter preview counts only accessible puzzles")
 	r.click(app.choices[app.album.visible_ids.find(junction)])
 	await r.frames()
 	await back(r)
 	r.check(not app.album.map_shown() and app.album.visible_ids.size() == 4, "KAMP-D a puzzle opened from the catalog returns there")
+	counted(r, true, "catalog, back from a puzzle")
 	# A repeated attempt keeps name and picture.
 	app._ask_reset_id(first)
 	r.check(app.reset_dialog.visible, "KAMP-D an accessible puzzle offers a new attempt")
@@ -186,6 +210,8 @@ static func play(r: SceneTree, value: Array) -> void:
 	await r.frames()
 	map.show_tip(map.node_of(first))
 	r.check(map.node_of(first).state == "solved" and not map.node_of(junction).emphasized and map.tip.lines[0].text == again and map.tip.picture is Reveal, "KAMP-D a new attempt keeps the earned node, the emphasis is gone")
+	counted(r, false, "back from the catalog")
+	await uncounted_ways(r, "catalog opened before")
 	# D-08: only the next locked chapter is reachable by turning.
 	r.check(app.campaign.pages() == ["example-coast", "example-hills"] and map.previous_button.disabled and not map.next_button.disabled, "KAMP-D the next locked chapter is reachable")
 	r.click(map.next_button)
@@ -218,6 +244,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	app.session.player.commit([{"index":0, "before":-1, "after":0}])
 	app._on_commit()
 	await back(r)
+	counted(r, false, "catalog opened before, back from a puzzle")
 	var root: String = app.account_profile._root
 	await start(r, value)
 	app = r.app
