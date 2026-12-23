@@ -307,8 +307,8 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if pick_owned and event is InputEventMouse:
 		var mask: int = int(event.button_mask) & POINTER_BUTTONS
-		# A new left Down with no other button held can follow an undelivered Up.
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and mask == MOUSE_BUTTON_MASK_LEFT:
+		# A new Down with no other button held can follow an undelivered Up.
+		if event is InputEventMouseButton and event.pressed and mask != 0 and mask == 1 << (event.button_index - 1):
 			pick_owned = false
 		else:
 			pick_owned = mask != 0
@@ -419,6 +419,9 @@ func _gui_input(event: InputEvent) -> void:
 			if id > 0: color_picked.emit(id)
 		accept_event()
 		return
+	if event is InputEventMouseButton and pick_clue_color(event):
+		accept_event()
+		return
 	if event is InputEventMouseButton and start_ruler(event):
 		accept_event()
 		return
@@ -459,6 +462,22 @@ func _gui_input(event: InputEvent) -> void:
 
 func input_route_owned() -> bool:
 	return pick_owned or cell_buttons_blocked or ruler_release_barrier or ruler_button != MOUSE_BUTTON_NONE or clue_press_owned or pan_button != MOUSE_BUTTON_NONE or session.gesture.active
+
+## Plain right or middle Down on a visible clue number. Anything else, cells
+## included, keeps its existing route.
+func pick_clue_color(event: InputEventMouseButton) -> bool:
+	if not event.pressed or event.button_index not in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE] or event.get_modifiers_mask() != 0:
+		return false
+	if input_route_owned() or (int(event.button_mask) & POINTER_BUTTONS) != 1 << (event.button_index - 1) or clue_source(event.position).is_empty():
+		return false
+	if not pick_allowed.is_valid() or not pick_allowed.call():
+		return false
+	var id := pick_color_at(event.position)
+	if id <= 0:
+		return false
+	pick_owned = true
+	color_picked.emit(id)
+	return true
 
 func pick_color_at(point: Vector2) -> int:
 	var cell := view.hit(point)

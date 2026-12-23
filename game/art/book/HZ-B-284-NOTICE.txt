@@ -47,3 +47,10 @@ emblem is simplified for the 36 px selector. No third-party artwork.
 
 Original local vector drawing for the Ukrainian flag, 2026-12-22.
 The same source and generator bind flag-ua. No third-party artwork.
+
+Original local vector drawing for the Portuguese flag, 2026-12-22.
+The same source and generator bind flag-pt. The armillary sphere and
+shield are simplified for the 36 px selector. No third-party artwork.
+
+Original local vector drawing for the French flag, 2026-12-23.
+The same source and generator bind flag-fr. No third-party artwork.

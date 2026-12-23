@@ -1,0 +1,360 @@
+{
+  "added": {
+    "added_at": "2026-12-23T12:54:54Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-23T12:54:54Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 331813,
+      "file": "game/art/backgrounds/pz-kora.png",
+      "sha256": "8c536aef5eab1fe50e5f9028a9ac8503914f354f10801b3b2e15531380b3eb56"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 5669,
+    "file": "game/data/content/pz-kora.json",
+    "sha256": "3758455f5af992d7c3e5c9bfe8b0acad759b6c656b4fcd451b60e8649d671216"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "1a83e64be831d163d7c2d260b38f31f875453223db2b84549ef67708b6775690",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          39930,
+          449771
+        ],
+        "spans": 266,
+        "strong_waves": 0,
+        "wave_count": 11
+      },
+      "reason": null,
+      "result_hash": "87cc42ceb482c21e02fd09527e48fd707287a3722600a5b0f9fc3198d52e93b5",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 95,
+        "cells": 684,
+        "clue_length_histogram": {
+          "1": 27,
+          "10": 3,
+          "11": 1,
+          "12": 2,
+          "14": 4,
+          "15": 4,
+          "17": 1,
+          "2": 57,
+          "21": 2,
+          "3": 8,
+          "4": 16,
+          "5": 3,
+          "6": 7,
+          "7": 7,
+          "8": 13,
+          "9": 9
+        },
+        "colors": 3,
+        "geometric_slack": 594,
+        "height": 36,
+        "mandatory_gaps": 14,
+        "short_blocks": 84,
+        "total_clue_length": 760,
+        "total_clues": 164,
+        "width": 19
+      },
+      "trace_hash": "370b85828ab502ec68024517245241bdb7de9f7d2e1f1be7937f5ae40e7aa8c6"
+    },
+    "logic_binding": {
+      "matrix_hash": "7fffb9f41399b172ee77e18ebd6ff01a0c02bfc1307c91eabf4813631a89f662"
+    },
+    "rating": {
+      "analysis_result_hash": "87cc42ceb482c21e02fd09527e48fd707287a3722600a5b0f9fc3198d52e93b5",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "aab2d1d0e1b63c2851012eb56f3a7fd971c208c774e7429d9ade362cb8924864",
+      "result": {
+        "boundary_margin": [
+          750463424449,
+          34160314344660
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            341,
+            810
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            69,
+            692
+          ],
+          "geometry_workload": [
+            73,
+            542
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            59895,
+            899542
+          ],
+          "search_peak": [
+            59895,
+            899542
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            49776791,
+            75950460
+          ]
+        },
+        "display_score": "0.971969",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            39930,
+            449771
+          ],
+          "spans": 266,
+          "strong_waves": 0,
+          "wave_count": 11
+        },
+        "near_boundary": true,
+        "score": [
+          8300690512969,
+          8540078586165
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.971969",
+            "level": 2,
+            "score": [
+              8300690512969,
+              8540078586165
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.921969",
+            "level": 1,
+            "score": [
+              31494746334643,
+              34160314344660
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.021969",
+            "level": 2,
+            "score": [
+              34910777769109,
+              34160314344660
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.958652",
+            "level": 2,
+            "score": [
+              16373928385853,
+              17080157172330
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.985286",
+            "level": 2,
+            "score": [
+              16828833666023,
+              17080157172330
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.840892",
+            "level": 1,
+            "score": [
+              143625653194519,
+              170801571723300
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.103046",
+            "level": 2,
+            "score": [
+              62800655774747,
+              56933857241100
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 95,
+          "cells": 684,
+          "clue_length_histogram": {
+            "1": 27,
+            "10": 3,
+            "11": 1,
+            "12": 2,
+            "14": 4,
+            "15": 4,
+            "17": 1,
+            "2": 57,
+            "21": 2,
+            "3": 8,
+            "4": 16,
+            "5": 3,
+            "6": 7,
+            "7": 7,
+            "8": 13,
+            "9": 9
+          },
+          "colors": 3,
+          "geometric_slack": 594,
+          "height": 36,
+          "mandatory_gaps": 14,
+          "short_blocks": 84,
+          "total_clue_length": 760,
+          "total_clues": 164,
+          "width": 19
+        }
+      },
+      "source": {
+        "bytes": 5669,
+        "definition_id": "pz-kora",
+        "engine_logic_hash": "1a83e64be831d163d7c2d260b38f31f875453223db2b84549ef67708b6775690",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "3758455f5af992d7c3e5c9bfe8b0acad759b6c656b4fcd451b60e8649d671216"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-kora",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-kora",
+        "image": {
+          "bytes": 1975254,
+          "file": "game/art/content/pz-kora.png",
+          "sha256": "9a5c191374c25a748c33ba5e5be23b851cedd71037ff70aa5e25c02b53151359"
+        },
+        "name": "Kora",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kora",
+      "kind": "fact",
+      "revision": "a133a0359fffc3a9a2f6f72476f46742a6bca4836373c50edd0fc0aa208baad3",
+      "sources": [
+        {
+          "claim": "Mandé-Tradition in Westafrika (u. a. Mali, Senegal und Gambia), Kalebasse mit Tierhaut, 21 Saiten, Daumen und Zeigefinger für rhythmische und melodische Spielmuster.",
+          "locator": "https://www.metmuseum.org/art/collection/search/501115",
+          "title": "The Metropolitan Museum of Art – Kora (Mandinka), Objekt 89.4.498"
+        },
+        {
+          "claim": "21 Saiten; übrige Finger halten die beiden Griffe, während gezupft wird; rhythmische Begleitmuster und improvisierte Sololäufe können gleichzeitig erklingen.",
+          "locator": "https://filestore.aqa.org.uk/resources/music/AQA-7272-TG-AOS6-CTM.PDF#page=7",
+          "title": "AQA – Teaching guide: area of study 6, traditional contemporary music, Toumani Diabaté – kora (2021)"
+        },
+        {
+          "claim": "Westafrikanische Kalebassenharfe mit 21 Saiten; beide Hände können Melodie und Rhythmus gleichzeitig spielen.",
+          "locator": "https://www.bozar.be/en/watch-read-listen/kora-and-its-myths",
+          "title": "Bozar – Kora and its myths (5. April 2023)"
+        }
+      ],
+      "version": "1edcd38ae4d5c89ce161786856266c1f9d8126a788bc480c95e15dcc53d2df17"
+    },
+    "player": {
+      "id": "pz-kora",
+      "revision": "a133a0359fffc3a9a2f6f72476f46742a6bca4836373c50edd0fc0aa208baad3",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kora.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Kora gehört zur Musiktradition der Mandé in Westafrika, etwa in Mali, Senegal und Gambia. Ihr Resonanzkörper besteht aus einer Kalebassenhälfte, über die Tierhaut gespannt ist. Üblicherweise hat die Kora 21 Saiten. Zum Zupfen kommen nur vier Finger zum Einsatz: die Daumen und Zeigefinger beider Hände. Die übrigen Finger halten die Griffe. So entstehen gleichzeitig rhythmische Begleitmuster und kunstvolle Melodien.",
+        "variables": []
+      },
+      "version": "1edcd38ae4d5c89ce161786856266c1f9d8126a788bc480c95e15dcc53d2df17"
+    }
+  },
+  "mode": "color",
+  "name": "Kora",
+  "reveal": {
+    "asset": {
+      "bytes": 1975254,
+      "file": "game/art/content/pz-kora.png",
+      "sha256": "9a5c191374c25a748c33ba5e5be23b851cedd71037ff70aa5e25c02b53151359"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 10023,
+            "file": "game/art/catalog/pz-kora-ui100.png",
+            "sha256": "c25a0540310ffc6e70b2e1da02dcaf767df7f8d9e3d21d983dda305933befc53"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 75
+        },
+        {
+          "asset": {
+            "bytes": 14889,
+            "file": "game/art/catalog/pz-kora-ui125.png",
+            "sha256": "714bbbe0509c9dbb4ac9019114ee9fb43b31a3ece007582c47efbdd1b16a033d"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 94
+        }
+      ],
+      "source_height": 1536,
+      "source_width": 1024
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-kora",
+  "visible": true
+}
