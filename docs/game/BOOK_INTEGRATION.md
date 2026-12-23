@@ -442,6 +442,21 @@ Die vierte Reihe der rechten Toolbox zeigt Fehlerprüfung und Feldaufdeckung sam
 Restvorrat. Eine abgeschlossene Prüfung kennzeichnet die momentanen Fehler. Die
 nächste bestätigte Bearbeitung entfernt die Kennzeichnung.
 
+**Sperre und Freigabe** ([HILFE-STATUS, #1432](https://github.com/venomenon328/picross/issues/1432#hilfe-status)):
+
+- Anzeige und Klick nutzen je Hilfe dieselbe nebenwirkungsfreie Entscheidung. Der
+  Grund steht in der zugänglichen Beschreibung, der Tooltip bleibt Funktionstext.
+- Beide Hilfen verlangen den Slotzustand `fresh` oder `loaded`. Ein Wechsel, auch
+  durch verzögertes Speichern, erscheint sofort am Button.
+- Beide bleiben gesperrt, solange die lokale Bestätigung fehlt oder der
+  v6-Zeitschreiber noch Arbeit hat. Danach werden sie ohne Eingabe wieder frei.
+- Ein Klick, der erst sichern muss, wird nicht nachgeholt. Nur bei sofortiger
+  Bestätigung wirkt er direkt. Vor dem Auftrag wird am dann gültigen Stand neu
+  entschieden; ein Wechsel von Blatt, Versuch oder Profil beendet den Klick.
+- Strich, Lineal, Verschieben und Farbaufnahme sperren beide Hilfen. Seitenwechsel,
+  Dialog, offenes Menü und fehlenden Fokus prüft nur der Klick.
+- Keiner dieser Fälle verbraucht eine Hilfe.
+
 ## Completion ratings
 
 Approved target: [STERN-A / #1136](https://github.com/venomenon328/picross/issues/1136).

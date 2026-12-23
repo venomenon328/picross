@@ -1,6 +1,8 @@
 extends RefCounted
 ## Exercises the real settings controls, account controller and local publication.
 const Transport = preload("res://model/sync_transport.gd")
+const Book = preload("res://tests/time_book_cases.gd")
+const KINDS := ["check","reveal"]
 const ACCOUNT := "a8170001-0000-4000-8000-000000000001"
 const DEVICE := "a8170001-0000-4000-8000-000000000002"
 const GENERATION := "a8170001-0000-4000-8000-000000000003"
@@ -259,6 +261,295 @@ static func help_presentation(r: SceneTree) -> void:
 	transition["stable_reentry"] = app.ending.visible and not view.active
 	transition["best_stars"] = item.best_stars
 	r.help_transition = transition
+	app.show_album()
+
+## Confirms at once, but lets a case change the page during the save.
+class Intruder extends RefCounted:
+	var change: Callable
+	func confirm_local(ticket: Dictionary, callback: Callable) -> void:
+		if change.is_valid(): change.call()
+		callback.call(ticket,true)
+
+## HILFE-STATUS: the button shows exactly this reason (empty: usable).
+static func help_shows(app: Control, kind: String, reason: String) -> bool:
+	var button: Button = app.actions["help-"+kind]
+	return button.disabled == not reason.is_empty() \
+		and button.accessibility_description == ("" if reason.is_empty() else app.play_text.resolve(reason))
+
+## The action itself must refuse too, without a use, a cell or a request.
+static func help_refuses(app: Control, kind: String) -> bool:
+	var uses: Dictionary = app.session.help_uses.duplicate()
+	var cells: Variant = app.session.player.cells.duplicate()
+	app._request_help(kind)
+	return app.session.help_uses == uses and app.session.player.cells == cells and not app.help_pending()
+
+static func both_blocked(r: SceneTree, reason: String, message: String) -> void:
+	for kind: String in KINDS:
+		r.check(help_shows(r.app,kind,reason) and help_refuses(r.app,kind) and help_shows(r.app,kind,reason),
+			"HS "+message+": "+kind)
+
+## One real zoom step in a direction this window and UI scale still allow.
+static func zoom_once(r: SceneTree) -> void:
+	var app: Control = r.app
+	var before: float = app.board.view.cell_size
+	app._update_actions()
+	r.click(app.actions["plus" if app.actions["minus"].disabled else "minus"])
+	r.check(app.board.view.cell_size != before and not app.save_timer.is_stopped(),"HS zoom leaves a view to save")
+
+static func both_free(app: Control) -> bool:
+	return help_shows(app,"check","") and help_shows(app,"reveal","")
+
+static func edit(app: Control, index: int, after: int) -> void:
+	app.session.player.commit([{"index":index,"before":app.session.player.cells[index],"after":after}])
+	app._on_commit()
+	app.refresh()
+
+static func help_status(r: SceneTree) -> void:
+	await help_reasons(r)
+	await help_slots(r)
+	for kind: String in KINDS: await help_save(r,kind)
+	await help_intruders(r)
+	await help_writer(r)
+
+static func help_sheet(r: SceneTree, area: String, adapter: RefCounted = null) -> RefCounted:
+	var profile := Book.local("help-status/"+area)
+	r.check(profile.open_guest(Book.SPACE,true,adapter),"HS isolated guest: "+area)
+	r.app.rebind_profile(profile)
+	r.app.select_puzzle(0)
+	await r.frames()
+	return profile
+
+static func help_reasons(r: SceneTree) -> void:
+	var app: Control = r.app
+	await help_sheet(r,"reasons")
+	r.check(help_shows(app,"check","help.blank") and help_refuses(app,"check") and help_shows(app,"reveal",""),
+		"HS blank sheet blocks only the check")
+	var item = app.session
+	var empty: int = -1
+	for i: int in item.player.cells.size():
+		if item.reveal_value(i) == 0:
+			empty = i
+			break
+	edit(app,empty,0)
+	r.check(both_free(app),"HS a sheet with only X allows both helps")
+	# Real input: a stroke and a held ruler, each up to its release.
+	var point: Vector2 = app.board.global_position + app.board.view.cell_rect(Vector2i(4,4)).get_center()
+	r.pointer_button(point,MOUSE_BUTTON_LEFT,true,MOUSE_BUTTON_MASK_LEFT)
+	await r.frames()
+	r.check(item.gesture.active,"HS stroke runs")
+	both_blocked(r,"help.stroke","running stroke")
+	r.check(item.gesture.active,"HS refused click keeps the stroke")
+	app._cancel_interaction()
+	r.pointer_button(point,MOUSE_BUTTON_LEFT,false)
+	await r.frames()
+	r.check(both_free(app),"HS ended stroke releases both")
+	r.pointer_button(point,MOUSE_BUTTON_MIDDLE,true,MOUSE_BUTTON_MASK_MIDDLE)
+	await r.frames()
+	both_blocked(r,"help.stroke","held ruler")
+	r.check(app.board.ruler_button == MOUSE_BUTTON_MIDDLE,"HS refused click keeps the ruler")
+	r.pointer_button(point,MOUSE_BUTTON_MIDDLE,false)
+	await r.frames()
+	r.check(both_free(app),"HS released ruler releases both")
+	for owner: String in ["clue_press_owned","pick_owned"]:
+		app.board.set(owner,true)
+		await r.frames()
+		both_blocked(r,"help.stroke",owner)
+		app.board.set(owner,false)
+		await r.frames()
+		r.check(both_free(app),"HS released again: "+owner)
+	# Short blocks without a reason of their own stop only the click.
+	app.application_focused = false
+	for kind: String in KINDS:
+		r.check(help_shows(app,kind,"") and help_refuses(app,kind),"HS lost focus refuses the click: "+kind)
+	app.application_focused = true
+	for count: int in 3:
+		app._request_help("check")
+		r.check(item.remaining_help("check") == 2-count,"HS X-only check is one use")
+	r.check(help_shows(app,"check","help.empty") and help_refuses(app,"check") and help_shows(app,"reveal",""),
+		"HS exhausted check leaves the reveal usable")
+	# Every filled cell is marked, the last one wrongly: nothing left to reveal.
+	var fills := []
+	for i: int in item.player.cells.size():
+		var value: int = item.reveal_value(i)
+		if value > 0: fills.append({"index":i,"before":-1,"after":value})
+	fills.back().after = 0
+	item.player.commit(fills)
+	app._on_commit()
+	app.refresh()
+	r.check(not item.completed and help_shows(app,"reveal","help.none") and help_refuses(app,"reveal"),"HS no candidate blocks the reveal")
+	app.select_puzzle(1)
+	await Book.solve(r)
+	r.check(app.session.completed,"HS second sheet solved")
+	both_blocked(r,"help.inactive","solved sheet")
+	app.show_album()
+
+## Recovered and invalid Backup states, reached on loading and by a late save.
+static func help_slots(r: SceneTree) -> void:
+	var app: Control = r.app
+	var write: Callable = preload("res://tests/sync_cases.gd").write
+	var profile := await help_sheet(r,"slots")
+	var id: String = app.session.definition.id
+	var key: String = profile._store.key_for_definition(id)
+	edit(app,0,0)
+	edit(app,1,0)
+	r.check(both_free(app),"HS loaded slot allows both helps")
+	for state: String in ["recovered","backup_invalid"]:
+		app.show_album()
+		write.call(profile._store.path_for(key) if state == "recovered" else profile._store.path_for(key,".bak"),"damaged")
+		app.rebind_profile(profile)
+		app.select_puzzle(0)
+		await r.frames()
+		r.check(app.slot_status[0] == state,"HS slot state "+state)
+		both_blocked(r,"help.save",state)
+		app._ask_repair_id(id)
+		app.repair_dialog.hide()
+		app.repair_dialog.confirmed.emit()
+		app.select_puzzle(0)
+		await r.frames()
+		r.check(app.slot_status[0] == "loaded" and both_free(app),"HS repair releases both: "+state)
+	# A late save finds the damage, by itself or through the click. No frame
+	# passes before the display follows.
+	for trigger: String in ["timer","check","reveal"]:
+		var uses: Dictionary = app.session.help_uses.duplicate()
+		write.call(profile._store.path_for(key),"damaged")
+		zoom_once(r)
+		if trigger == "timer": app.save_timer.timeout.emit()
+		else: r.click(app.actions["help-"+trigger])
+		r.check(app.slot_status[0] == "recovered" and app.session.help_uses == uses,"HS late save reports the damaged slot: "+trigger)
+		both_blocked(r,"help.save","late slot change by "+trigger)
+		app._ask_repair_id(id)
+		app.repair_dialog.hide()
+		app.repair_dialog.confirmed.emit()
+		app.select_puzzle(0)
+		await r.frames()
+	app.show_album()
+
+## The click after a zoom only starts the save. Nothing is caught up later.
+static func help_save(r: SceneTree, kind: String) -> void:
+	var app: Control = r.app
+	var adapter := Book.Sync.Deferred.new()
+	var profile := await help_sheet(r,"save-"+kind)
+	edit(app,0,0)
+	r.check(app._flush_current(),"HS saved base")
+	await r.frames()
+	profile._adapter = adapter
+	var item = app.session
+	var cells: Variant = item.player.cells.duplicate()
+	var button: Button = app.actions["help-"+kind]
+	zoom_once(r)
+	r.check(adapter.deliveries.is_empty() and both_free(app),"HS zoom waits for its save")
+	r.click(button)
+	r.check(adapter.deliveries.size() == 1,"HS click starts the outstanding save")
+	both_blocked(r,"help.pending","unconfirmed save")
+	r.click(button)
+	await r.frames()
+	both_blocked(r,"help.pending","still unconfirmed")
+	Book.Help.reply(adapter.deliveries[0],false)
+	await r.frames()
+	both_blocked(r,"help.pending","rejected confirmation")
+	profile.retry_local()
+	await r.frames()
+	both_blocked(r,"help.pending","retried confirmation")
+	Book.Help.reply(adapter.deliveries[1],true)
+	await r.frames()
+	r.check(both_free(app) and item.help_uses.is_empty() and item.player.cells == cells and adapter.deliveries.size() == 2,
+		"HS confirmation releases both without a late help: "+kind)
+	# The same for a save the page starts by itself.
+	zoom_once(r)
+	app.save_timer.timeout.emit()
+	both_blocked(r,"help.pending","automatic save")
+	Book.Help.reply(adapter.deliveries[2],true)
+	await r.frames()
+	# A double click reserves one use; the sheet cannot be left before it.
+	r.click(button)
+	r.click(button)
+	app.show_album()
+	r.check(app.help_pending() and app.work.visible and app.session == item and adapter.deliveries.size() == 4
+		and item.help_uses.is_empty() and item.player.cells == cells and help_shows(app,"check","help.pending")
+		and help_shows(app,"reveal","help.pending"),"HS double click waits as one hidden help: "+kind)
+	Book.Help.reply(adapter.deliveries[3],true)
+	await r.frames()
+	r.check(item.help_uses.size() == 1 and item.remaining_help(kind) == 2 and adapter.deliveries.size() == 4,
+		"HS double click is one use: "+kind)
+	# A click that only saved never reaches the next sheet.
+	var uses: Dictionary = item.help_uses.duplicate()
+	zoom_once(r)
+	r.click(button)
+	app.show_album()
+	app.select_puzzle(1)
+	await r.frames()
+	for index: int in range(4,adapter.deliveries.size()): Book.Help.reply(adapter.deliveries[index],true)
+	await r.frames()
+	r.check(app.session != item and app.session.help_uses.is_empty() and item.help_uses == uses,
+		"HS sheet change drops the click: "+kind)
+	profile._adapter = profile._journal
+	app.show_album()
+
+## The decision repeats after the save, on the state that then holds.
+static func help_intruders(r: SceneTree) -> void:
+	var app: Control = r.app
+	var profile := await help_sheet(r,"intruder")
+	edit(app,0,0)
+	var item = app.session
+	var other = app.sessions[1]
+	var attempt: String = item.attempt_id
+	var adapter := Intruder.new()
+	var changes := {
+		"attempt":func() -> void: item.attempt_id = other.attempt_id,
+		"sheet":func() -> void: app.session = other}
+	for name: String in changes:
+		for kind: String in KINDS:
+			app._flush_current()
+			zoom_once(r)
+			adapter.change = changes[name]
+			profile._adapter = adapter
+			app._request_help(kind)
+			profile._adapter = profile._journal
+			var changed: bool = item.attempt_id != attempt or app.session == other
+			item.attempt_id = attempt
+			app.session = item
+			r.check(changed and not app.help_pending() and item.help_uses.is_empty() and other.help_uses.is_empty(),
+				"HS change during the save ends the click: %s %s" % [name,kind])
+	app.refresh()
+	app._flush_current()
+	zoom_once(r)
+	app._request_help("check")
+	r.check(item.help_uses.size() == 1,"HS an immediately confirmed save keeps the first click")
+	app.show_album()
+
+## v6: a second save queues in the one writer behind the open ticket.
+static func help_writer(r: SceneTree) -> void:
+	var app: Control = r.app
+	var adapter := Book.Sync.Deferred.new()
+	var profile := Book.local("help-status/writer")
+	r.check(Book.open(profile,true,true),"HS isolated v6 guest")
+	await Book.bind_app(r,profile,Book.Clock.new())
+	app.select_puzzle(0)
+	await r.frames()
+	await Book.cell(r,Vector2i.ZERO)
+	r.check(app.time_writer != null and app.time_writer._session == app.session and both_free(app),"HS bound writer allows both helps")
+	profile._adapter = adapter
+	zoom_once(r)
+	r.click(app.actions["help-reveal"])
+	r.check(adapter.deliveries.size() == 1,"HS v6 click starts the save")
+	both_blocked(r,"help.pending","v6 unconfirmed save")
+	zoom_once(r)
+	app.save_timer.timeout.emit()
+	Book.Help.reply(adapter.deliveries[0],true)
+	r.check(profile.flush_confirmed() and app._help_state() == "help.pending","HS queued writer job still blocks")
+	await r.frames()
+	r.check(adapter.deliveries.size() == 2,"HS writer publishes its queued view")
+	both_blocked(r,"help.pending","v6 queued save")
+	Book.Help.reply(adapter.deliveries[1],true)
+	await r.frames()
+	r.check(both_free(app) and app.session.help_uses.is_empty(),"HS v6 release without a late help")
+	r.click(app.actions["help-reveal"])
+	Book.Help.reply(adapter.deliveries[2],true)
+	for index: int in range(3,adapter.deliveries.size()+3):
+		if index < adapter.deliveries.size(): Book.Help.reply(adapter.deliveries[index],true)
+		await r.frames()
+	r.check(app.session.remaining_help("reveal") == 2 and app.session.help_uses.size() == 1,"HS v6 next click is one use")
+	profile._adapter = profile._journal
 	app.show_album()
 
 static func recovery(r: SceneTree, profile: RefCounted) -> void:
@@ -984,6 +1275,7 @@ static func run(r: SceneTree) -> void:
 	await help_presentation(r)
 	await recovery(r,guest)
 	await guest_binding(r,guest)
+	await help_status(r)
 	app.rebind_profile(null)
 	await diagnoses(r)
 	app.rebind_profile(null)

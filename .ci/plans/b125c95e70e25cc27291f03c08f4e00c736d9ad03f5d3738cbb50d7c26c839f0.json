@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1432",
+  "package": "HILFE-STATUS",
+  "modules": [
+    "native.catalog.information"
+  ],
+  "purpose": "Display and click of both worksheet helps now share one decision without side effects. The information process holds the account, help and time cases with the real page: slot states, running input, unconfirmed and rejected saves, repeated clicks, a change during the save and the bound v6 writer.",
+  "omitted": "No native.core and no native.history: model, help transaction and save format are unchanged. No native.graphics: nothing is drawn differently; a regression in the interplay with the reveal bands would only show in the next graphics run, so hn192_probe.gd was run once locally. No web, export, delivery, tool, production or server module: the web build was checked once locally with real browser storage, a later web-only regression would go unnoticed.",
+  "test_changes": [
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Permanent regression in the existing information process: reason, refused click without a use and release for both helps across slot states, input, saves, double click, sheet change and the v6 writer."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
