@@ -38,8 +38,7 @@ func shot(stage: String) -> void:
 		await process_frame
 		var scroller: ScrollContainer = app.album.right_scroll if app.album.right_grid.is_ancestor_of(observed) else app.album.scroll
 		check(scroller.get_global_rect().encloses(observed.get_global_rect()),"native observed album image entirely visible")
-	await RenderingServer.frame_post_draw
-	var image: Image = surface.get_texture().get_image()
+	var image: Image = await preload("res://tests/book_fixture.gd").picture(surface)
 	var ratio: float = float(app.session.player.width)/app.session.player.height
 	var mini: Rect2 = app.mini.image_rect()
 	check(is_equal_approx(mini.size.x/mini.size.y,ratio), "rectangular miniature has square cells")
@@ -100,7 +99,8 @@ func run() -> void:
 	surface = SubViewport.new()
 	surface.gui_embed_subwindows = true
 	surface.size = Vector2i(1920,1080)
-	surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# Only the pictures read in shot() are drawn.
+	surface.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	root.add_child(surface)
 	await setup(surface)
 	var others: Array = []

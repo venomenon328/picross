@@ -73,6 +73,11 @@
       "reason": "Title binding, fallback and layout on example titles instead of delivered titles."
     },
     {
+      "path": "game/tests/za1_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Draws only the pictures it reads. Inputs, saves and pixel assertions stay."
+    },
+    {
       "path": "tools/book_windows_probe.py",
       "disposition": "change-scoped",
       "reason": "Drops the fixed delivered text; the local Windows probe keeps its start and window checks."

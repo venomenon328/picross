@@ -514,6 +514,13 @@ def main(argv: list[str] | None = None) -> int:
             # Bind/copy before any test can mutate the base's generated caches.
             za1_prepared = za1_product.prepare_imports(project, workspace) if args.pilots else None
             if args.core:
+                # The attempt time cases share nothing with the other tests: own project and user directory.
+                time_project = workspace / "time-project"
+                shutil.copytree(project, time_project)
+                time_tests = executor.submit(
+                    run, "time-tests", [engine, "--headless", "--path", str(time_project), "--script",
+                                        "res://tests/run_tests.gd", "--", "--suite=time"], "P1_TESTS_OK",
+                    phase_env=toolchain.isolated_environment(workspace / "time-user", host))
                 profile_link = prepare_profile_link(environment, workspace, host)
                 try:
                     run("tests", base + ["--script", "res://tests/run_tests.gd"], "P1_TESTS_OK")
@@ -522,7 +529,8 @@ def main(argv: list[str] | None = None) -> int:
                         profile_link.rmdir()
                     else:
                         profile_link.unlink()
-                run("time-tests", base + ["--script", "res://tests/run_tests.gd", "--", "--suite=time"], "P1_TESTS_OK")
+                    wait([time_tests])
+                time_tests.result()
                 run("current-drawing-tests", base + ["--script", "res://tests/zs2_tests.gd", "--", "--p1-capture"], "ZS2_TESTS_OK")
                 run("expected-failure", base + ["--script", "res://tests/run_tests.gd", "--", "--force-failure"],
                       expected_failure=True)
@@ -605,11 +613,13 @@ def main(argv: list[str] | None = None) -> int:
                 # The registered fixtures and the pilots share no project, save or user directory.
                 # The export templates belong to the main user directory, so the pilots move out.
                 pilot_environment = toolchain.isolated_environment(workspace / "pilots-user", host)
+                def pilot_phase(*args, **options):
+                    return run(*args, phase_env=pilot_environment, **options)
                 za1_future = executor.submit(za1_product.run, root, workspace, output, engine, environment,
                                              run, python_phase, host, za1_prepared)
                 try:
-                    evidence.report["pilots"] = run_pilots(workspace, pilot_environment, base, run)
-                    selected += run_pilot_visual(output, workspace, project, engine, pilot_environment, run, host)
+                    evidence.report["pilots"] = run_pilots(workspace, pilot_environment, base, pilot_phase)
+                    selected += run_pilot_visual(output, workspace, project, engine, pilot_environment, pilot_phase, host)
                 finally:
                     wait([za1_future])
                 evidence.report["za1"], za1_files = za1_future.result()
