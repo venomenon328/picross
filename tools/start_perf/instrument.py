@@ -96,7 +96,7 @@ def instrument(game):
         "\tfiltered_ids.sort_custom(_before)\n\tif not selected_id in filtered_ids",
         '\tif Study.detail: Study.start("sort")\n\tfiltered_ids.sort_custom(_before)\n\tif Study.detail: Study.stop()\n\tif not selected_id in filtered_ids',
     )
-    span(cat, "cards", "for id: String in _page_ids(): _add_card(id, hits[id])")
+    span(cat, "cards", "for id: String in _page_ids(): _add_card(id, hits[id] if hits.has(id) else _state(id))")
     span("ui/reveal.gd", "image", "artwork = load(path) as Texture2D")
     span("book/main.gd", "layout", "add_child(app)")
     span(
