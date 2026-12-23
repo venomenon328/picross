@@ -137,25 +137,11 @@ static func invalid(t: SceneTree) -> void:
 	for key: String in ["t01", "t02"]:
 		var s := redo_only(p, Profile.Definition.load_fixture(key))
 		t.check(p.save(s, s.view_state) > 0, "save " + key)
-	var m := Migration.new()
-	var primary := p._store.path_for("t02")
-	var backup := p._store.path_for("t02", ".bak")
-	var original := FileAccess.get_file_as_string(primary)
-	J.Sync.write(primary, "broken")
-	t.check(m.migrate(p) == "invalid_primary", "broken second")
-	J.Sync.write(primary, original)
-	var foreign: Dictionary = JSON.parse_string(original)
-	foreign.attempt.id = Session.new_uuid()
-	J.Sync.write(backup, JSON.stringify(foreign) + "\n")
-	t.check(m.migrate(p) == "backup_mismatch", "unlisted attempt")
-	J.Sync.write(backup, original)
-	t.check(m.migrate(p) == "identical_slots", "identical roles")
-	t.check(DirAccess.remove_absolute(backup) == OK, "restore fixture")
 	var state := p.status()
 	state.local = Profile.Protocol.MAX_INTEGER - 1
 	t.check(p._begin() and p._publish(state), "near limit")
 	p._journal.release()
-	t.check(m.migrate(p) == "overflow" and not DirAccess.dir_exists_absolute(p._root.path_join("time-archives")),
+	t.check(Migration.new().migrate(p) == "overflow" and not DirAccess.dir_exists_absolute(p._root.path_join("time-archives")),
 		"reject before preparing any archive")
 
 static func interruption(t: SceneTree, stop: String) -> void:

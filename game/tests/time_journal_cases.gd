@@ -818,6 +818,11 @@ static func rotation_faults(t: SceneTree) -> void:
 		for _retry: int in 2:
 			var q := rotation(name, false)
 			opened.append(q != null)
+			if fault == "missing_intent":
+				# Without an intent the temp file is a leftover: its exact copy stays.
+				t.check(not FileAccess.file_exists(temp) and FileAccess.get_file_as_bytes(p._root.path_join("recovery").path_join(
+					Profile.Timed._digest(candidate) + ".tmp")) == candidate and FileAccess.get_file_as_bytes(backup) == old, "only the leftover temp goes")
+				continue
 			t.check(profile_files(p) == before, "no file change with " + fault)
 		t.check(opened == [false, false] or fault == "missing_intent", "stay blocked with " + fault)
 		restore_files(pristine)

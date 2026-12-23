@@ -750,11 +750,13 @@ defines clock binding, loading and error reporting.
 full precision and integral values encoded as integers, and `sha256` to the
 lowercase SHA-256 of its UTF-8 bytes. Reject duplicate keys in both layers,
 noncanonical payloads and invalid counts. Use the v5 payload with the
-following closed changes.
+following closed changes. The image rules never compare a slot with the
+registry: a changed raster or a removed puzzle does not invalidate a profile.
 
 | Object | Exact change |
 | --- | --- |
-| `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation and different slot bytes. Both bind the same profile, space, puzzle and revision. Each attempt UUID must belong to that sheet's typed ledger and match its own file pair. Generations are unique across slot roles. |
+| `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation. Both bind the same profile, space, puzzle and revision. Only a `carried` image may have a null `primary`: its file was unusable, or with a null `backup` nothing about the sheet is proven and its files decide at the next open. Each attempt UUID must belong to that sheet's typed ledger and match its own file pair. Generations are unique across slot roles. |
+| `carried` | Mandatory boolean, `false` for a new profile. `true` once a migration, a raster reset, a repair of such a sheet or device recovery took over a stock. Then the queue and ledger may hold attempts without a slot of their own and entries of an earlier raster, always with their own revision. It never returns to `false`. |
 | Nonempty `intent` | Only a pending local snapshot. Keep the final v3 `value` and `primary_sha256`. Add `time`, a v1 reference to that same snapshot and the next profile generation. The unchanged slot entry in the same image binds both prior files, with no entry meaning both were absent. Only an explicit attempt change adds `previous_attempt`, the canonical UUIDv4 of the confirmed Primary. |
 | Queue | Account snapshots, conflict decisions, prepared requests and receipts follow [attempt time over v4](#zeit-sync-b--attempt-time-over-v4). A local account snapshot carries `attempt_time`, the closed v4 time of its own generation. A request prepared before that keeps its exact v3 bytes and path. Guest queue stays empty. No time reference or archive enters progress, queue entries, requests or receipts. |
 
@@ -762,27 +764,34 @@ following closed changes.
 
 The [explicit model call](PROTOTYPE_P1.md#migrating-an-isolated-guest) returns
 a status string. Hold the existing writer lock from the fresh v5 checks through
-exchange and readback. Reuse the [preview checks](#read-only-v5-time-preview)
-without applying later results to either file. Require exactly the registered
-current Primary files and their optional Backups in the save directory.
-Validate each Backup against its own UUID, typed uses, completion basis and
-the sheet's retained best. An open Backup can predate a solved Primary.
-Keep all slot and recent marker bytes, the ledger and progress digests intact.
+exchange and readback. Every profile that v5 opens migrates. A sheet that v6
+cannot prove migrates without a reference and is
+[settled at the v6 open](#settling-sheets-at-the-open). Migration writes no slot
+file, no recent marker and no v5 archive entry.
+
+Each file is read like the v5 load reads it, against the current raster.
+A valid Primary and a valid Backup get a reference with their own UUID, typed
+uses and completion basis; the slot digest follows the actual Primary. An open
+Backup can predate a solved Primary, and both files can hold the same bytes.
+A file that is damaged, missing, unreadable or of another raster gets none.
+The ledger only gains what the v5 load would remember from the files.
 
 Keep an empty profile at zero. Otherwise sort by puzzle ID and assign consecutive
-generations above the v5 counter, Backup first if present, then Primary. Set
-each slot counter to its Primary and the profile counter to the maximum.
-Prepare immutable archives and validate the v6 image, all imported pairs and
-the directory again. Exchange only `journal.json` through SyncJournal against
-the original v5 digest. Read back the actual journal and pairs under lock,
-including after a lost reply. Never roll back by writing the old image.
+generations above the v5 counter, Backup first if present, then Primary. A sheet
+with only a Backup keeps one further number for its unusable Primary.
+Prepare immutable archives, validate the v6 image and restore every referenced
+pair. Copy a leftover `journal.json.tmp` to `recovery/`, then remove it.
+Exchange only `journal.json` through SyncJournal against the original v5 digest.
+Read back the actual journal and pairs under lock, including after a lost
+reply. Never roll back by writing the old image.
 
-| Status in addition to preview failures | Action |
+| Status | Action |
 | --- | --- |
-| `unsupported_profile`, `not_v5` | Check isolation, guest, space, adapter and mode. Never migrate v6 again. |
-| `unsupported_state`, `overflow` | Stop. Journal fields or the required generation range cannot be represented losslessly. |
-| `unreadable`, `missing_slot`, `backup_mismatch`, `identical_slots` | Resolve inventory or provenance separately. No automatic repair. |
-| `archive_error`, `invalid_target`, `pair_changed` | No exchange. Recheck v5 and the candidate files. Retry reuses only byte-identical verified candidates and never replaces a conflicting file. |
+| `unsupported_profile`, `not_v5`, `unsafe_path` | Check isolation, space, adapter, mode and links. Never migrate v6 again. |
+| `locked`, `stale`, `pending`, `context_mismatch`, `intent`, `blocked.*`, `invalid_journal` | This instance is not idle, or v5 does not open the profile either. Every byte stays. Reopen v5 first. |
+| `unsupported_state` | A guest journal with account data, which no v5 writer creates. |
+| `overflow` | The required numbers exceed 2^53 - 1. |
+| `archive_error`, `invalid_target`, `pair_changed` | No exchange. Retry reuses only byte-identical verified candidates and never replaces a conflicting file. |
 | `exchange_failed` | The old v5 digest remains. Discard the blocked instance and reopen v5 before retrying. |
 | `exchange_unknown` | Stop with the instance blocked. Resolve the writer and inspect the actual journal and pairs before reopening in the verified mode. |
 | `migrated` | Reopen v6 even if the exchange originally reported failure. |
@@ -791,7 +800,49 @@ Never break an abandoned lock or remove orphaned candidates during migration.
 The boundary covers process restart with a released lock. It gives no OS
 durability or power-loss guarantee. [Account migration and the web
 path](#zeit-härtung-b--hardening-the-time-test-profile) follow the same rules;
-player activation remains separate.
+player activation remains separate. The [stock table](#zeit-bestand-b--raster-changes-and-real-stocks)
+records every former refusal.
+
+### Settling sheets at the open
+
+Every v6 open brings its sheets to the current registry under the writer lock,
+after a pending intent and before it requests a confirmation
+([TimeSettle](../../game/model/time_settle.gd)). A sheet that cannot be settled
+keeps its files and shows its own card. All others open.
+
+- **Changed raster.** If the files are all older or missing, the sheet starts
+  anew with the `revision_reset` notice and the protection rules of
+  [PE §9.3](../tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart).
+  Best stars and the typed ledger stay as in v5. The new attempt has an
+  unstarted, complete clock. The old open attempt never becomes a completion.
+  An account queues nothing for the reset.
+- **Completions of earlier rasters** move into the archive of the new attempt.
+  Each record keeps its own `revision`, below the archive's own. So every later
+  save, attempt, repair, sweep and device recovery keeps them like any other.
+  Old archives also stay on disk (`revision` in the sweep report).
+- **Unproven sheet** (both references null). The files decide as in the v5
+  load: track them with the lower bound of readable archives of the same
+  attempt, reset an older raster, or keep the card.
+- **Removed puzzle.** Files, references, archives and queue entries stay
+  untouched. When it returns, the same rules apply again.
+- **Leftovers** of a registered sheet (`.tmp`, v5 reset markers, an older
+  `.bak` beside a valid Primary) go only after an exact copy. If that fails the
+  sheet stays readable, a save is refused visibly and the next open retries.
+- Damaged files and files of a newer raster are never replaced here.
+
+First publish what the ledger learns from old files. Then per sheet: copy the
+slot files to `recovery/<sha256>.<ext>`, prepare the archive, clear the own old
+recent marker, install Primary, remove Backup and leftovers. One journal image
+for all sheets comes last. Until then the old reference marks the sheet as due,
+so an interruption at any step ends in the same result at the next open. On the
+web that image is confirmed like any other: before the storage callback nothing
+loads, and a failed one is retried with the same generation.
+
+An open intent of a changed raster is completed from the journal if its
+archive has the exact hash: ledger, results and queue follow, then the sheet
+starts anew. Without that proof, or if the puzzle is gone, the intent is
+dropped and the files decide. Its exact snapshot is copied to `recovery/` first;
+if that copy fails, the open fails and changes nothing.
 
 ### Attempt changes
 
@@ -952,7 +1003,7 @@ clock, repeat help, roll back, break a lock or remove the orphaned archive
 of the earlier Backup. The failed live call confirms nothing.
 
 A temp without a matching intent blocks writes even if it matches the next
-save. Any other partial rotation, an intact pre-state the cancellation
+save, until an open [settles it](#settling-sheets-at-the-open). Any other partial rotation, an intact pre-state the cancellation
 cannot prove, an unsafe path, a mismatched temp or a damaged required pair
 blocks recovery and preserves the files.
 Never select by timestamp or maximum generation. Never steal an abandoned
@@ -1072,6 +1123,40 @@ binding and page coordinator.
 Not included: automatic migration of real profiles, player activation,
 visible time and releases.
 
+## ZEIT-BESTAND-B · Raster changes and real stocks
+
+[ZEIT-BESTAND-B](https://github.com/venomenon328/picross/issues/1178#issuecomment-7997082718)
+makes every `precampaign-v1` profile that a v5 player opens migratable, for
+guest and account, native and web. A problem of one sheet stays with it. It
+activates nothing: only the time test mode uses it, the v5 path and the wire
+stay unchanged.
+
+| Former refusal | Now |
+| --- | --- |
+| `definition` | Removed puzzle: migrates without references, files untouched, usable again after its return. |
+| `revision`, `backup_revision` | Changed raster: migrates and starts anew at the v6 open. An older Backup beside a valid Primary leaves after its copy. |
+| `reset` | An interrupted v5 reset ends at the v6 open. |
+| `unsupported_state` | Guest: the bytes v5 archived at a raster reset stay in `archive`. Account: ledger attempts and queue entries without a slot stay. |
+| `invalid_primary`, `missing_primary`, `recovery_required`, `invalid_backup` | Migrates. The sheet shows the v5 card case and its repair works there. |
+| `temporary` | Leftover slot or journal temp file: migrates, removed after its copy. |
+| `untracked`, `missing_slot`, `ambiguous_slot`, `digest_mismatch`, `attempt_mismatch`, `backup_mismatch` | v5 loads these files, so they migrate with new generations and their own digest. |
+| `identical_slots` | Migrates: v5 writes equal files. |
+| `unreadable` (foreign files in the save directory) | Migrates, foreign files stay. |
+| `binding`, `archive` | Not reachable for a file that v5 validates. A write failure is `archive_error` and leaves v5 intact. |
+| `intent`, `invalid_journal`, `context_mismatch`, `blocked.*`, other server generation | v5 does not open or use the profile either. Every byte stays. |
+| `overflow` | v5 refuses further saves at the same limit. Not reachable by play. |
+
+An entry or prepared request of the old raster leaves with its bytes, path,
+time and order. The service answers as for v5: the old raster is booked once,
+the first save of the new raster becomes a visible conflict beside it, and a
+service state of another raster stays the `revision` case.
+
+**Backup bound (ZH-O2).** If the Primary archive and the Backup slot file are
+both unusable, the time rebuild takes the lower bound of the Backup archive the
+journal names for the same attempt, `incomplete` with the notice.
+
+**Limit.** The records of all rasters share `TimeArchiveStore.SHEET_LIMIT`.
+
 ## ZEIT-HÄRTUNG-B · Hardening the time test profile
 
 [ZEIT-HÄRTUNG-B](https://github.com/venomenon328/picross/issues/1178#issuecomment-7874469447)
@@ -1088,7 +1173,7 @@ book's guest start and account activation call it when `TimeTest.timed()`.
 `--picross-time-test-journal=v5` (web: `picross-time-test-journal=v5`) next to
 the test name opens the isolated root on v5 over v3 instead, as a fixture.
 
-- The [guest rules](#isolated-guest-migration) apply unchanged: one lock,
+- The [guest rules](#isolated-guest-migration) apply: one lock,
   exchange against the v5 digest, readback, statuses.
 - Account queues migrate as they are: pending snapshots, conflict decisions,
   a prepared request with its exact v3 bytes and path, receipts, server
@@ -1125,7 +1210,7 @@ this profile are removed the same way.
 Every other file stays and is reported by reason in
 `AccountProfile.time_sweep_report()`: `busy`, `unknown`, `unreadable`,
 `invalid`, `foreign`, `no_slot`, `revision`, `pair`, `results` and
-`remove_failed`. Recovery and migration remove nothing.
+`remove_failed`. Recovery and migration remove no time file.
 
 ### Storage limits
 
@@ -1145,12 +1230,12 @@ completion; booked service completions stay final.
 
 | Case | Result |
 | --- | --- |
-| Primary archive missing or damaged, slot valid | The card reset (`restart_error_slot`) first keeps the progress: a new archive for the same slot bytes takes the lower bound of a valid Backup archive of the same attempt, else an unknown start, always `incomplete`. The card shows the fixed notice. An unusable Backup leaves in the same step. |
+| Primary archive missing or damaged, slot valid | The card reset (`restart_error_slot`) first keeps the progress: a new archive for the same slot bytes takes the lower bound of a valid Backup archive of the same attempt, else an unknown start, always `incomplete`. The card shows the fixed notice. An unusable Backup leaves in the same step; its archive still counts if only the slot file is gone. |
 | Slot damaged, Backup slot as the journal names it, only its archive missing or damaged | The card reset keeps the Backup's attempt and board, merged as in the next row. A known completion keeps its exact record. An open attempt takes the lower bound of the Primary's archive if that is exactly the referenced file of the same attempt, else an unknown start, always `incomplete` with the notice. The adopted sheet has no Backup until the next save. |
 | Slot damaged, Backup pair valid | `repair_from_backup` adopts the Backup pair as a new generation, merged with what the ledger and the sheet's readable archives know: typed help, a completion of the same attempt with its exact record, and all other records. A completed attempt keeps the Backup board but no open clock. Help booked after an untouched Backup makes the start unknown, `incomplete`. |
 | Primary pair valid, Backup unusable: slot file or archive missing or damaged, or a file the journal does not name | Loading reports `backup_invalid`, because every save needs the whole Backup pair. The card offers the renewal: `discard_invalid_backup` drops the Backup reference, then the file. Primary, its time and every completion record stay. |
 | No slot file that is readable and named by the journal | `restart_error_slot` starts a fresh attempt that keeps every readable completion record and the best stars. |
-| Device recovery | Rebuilds the v6 image from verified slots and archives, Backup reference first; an open attempt keeps its largest own lower bound, `incomplete`. It removes nothing: a slot temp file stops it with the file in place. Queue entries come back as `recovery_choice`. |
+| Device recovery | Rebuilds the v6 image from verified slots and archives, Backup reference first; an open attempt keeps its largest own lower bound, `incomplete`. A sheet with files of an earlier raster starts anew at the next open. It removes nothing: a slot temp file stops it with the file in place. Queue entries come back as `recovery_choice`. |
 | Request discard | `prepare_abandon` keeps the original route version: v3 stays v3, v4 stays v4. |
 
 A repair the player chose replaces slot files only after an exact copy of each

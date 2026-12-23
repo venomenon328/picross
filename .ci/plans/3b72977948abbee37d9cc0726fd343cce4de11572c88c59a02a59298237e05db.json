@@ -1,0 +1,61 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-BESTAND-B",
+  "modules": [
+    "sync.server",
+    "native.core",
+    "native.history",
+    "native.adapters"
+  ],
+  "purpose": "Verify raster changes and the migration of real v5 stocks on the v6 time test profile. native.core runs two processes, each expected below 240 s (ZH-O3): the regular one and the attempt time cases with time_stock_cases.gd. Those cover every stock row for guest and account with synthetic registry rows and rasters, compare the card case with the v5 load of the same files, then play, save and reopen; completions of three successive rasters stay readable after sweeps, repairs and further attempts; a stop before every write, removal and rename of reset and migration ends in the same result; web confirmation can be late or fail; ZH-O2. native.history re-checks the real process switch and recovery on the changed profile and journal. native.adapters re-checks the storage adapters on the changed journal. sync.server sends the held request of an old raster unchanged and once against the real service after the raster changed; the existing three-client run stays green. Regular Windows x64 player.",
+  "omitted": "As decided in the package: no delivery and no native.export (no web shell, build or export preset change), no graphics, catalog or production module. The book time cases of the catalog information probe ran once locally on this head, reported in the PR. tools.ci is not selected; test_ci_c.py, test_ci_modular.py and check_docs.py pass locally. No real accounts, live service, release or deployment, no browser evidence.",
+  "test_changes": [
+    {
+      "path": "game/tests/time_stock_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "New ZEIT-BESTAND-B cases with synthetic registry rows and rasters: every stock row for guest and account against the v5 load of the same files, successive raster changes, removed and returning puzzles, a stop before every step of reset, tidy and migration, interrupted saves, old account queue, ZH-O2, device recovery and deferred or failed web confirmation."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "ZH-O3: the attempt time cases and their book cases move unchanged into a second process of native.core (--suite=time). Together both processes run every former case."
+    },
+    {
+      "path": "game/tests/guest_time_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The former refusals of a damaged Primary, a foreign Backup attempt and identical files are now migrated stocks, covered with equal inputs in time_stock_cases.gd. The overflow refusal stays."
+    },
+    {
+      "path": "game/tests/time_archive_store_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Creates its isolated guest itself, because sync_cases.gd now runs in the other process."
+    },
+    {
+      "path": "game/tests/time_hardening_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The open now removes a leftover temp file, so the repair faults place it after the open and keep every former stop."
+    },
+    {
+      "path": "game/tests/time_journal_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "A temp file without an intent is a leftover: only it goes, after its exact copy."
+    },
+    {
+      "path": "server/save_sync/test_integration.py",
+      "disposition": "change-scoped",
+      "reason": "A v5 account with a held request whose raster changes before the v6 open, against the real service, after the unchanged three-client and migration runs."
+    },
+    {
+      "path": "tools/test_ci_c.py",
+      "disposition": "change-scoped",
+      "reason": "The synthetic core result contains the second process and its marker."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

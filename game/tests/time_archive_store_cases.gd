@@ -28,8 +28,8 @@ static func reload_sheet(profile: Profile, definition: Dictionary, bytes: Packed
 static func run(t: SceneTree) -> void:
 	var account := Profile.new()
 	var guest := Profile.new()
-	# The core process has already initialized the isolated v3 guest in Sync.typed_help.
-	if not guest.open_guest(Protocol.PRECAMPAIGN) or not account.open_space(
+	# Its own process creates the isolated v3 guest that Sync.typed_help makes elsewhere.
+	if not guest.open_guest(Protocol.PRECAMPAIGN, true) or not account.open_space(
 			Protocol.PRECAMPAIGN, SERVER, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true):
 		t.check(false, "open isolated archive contexts")
 		return

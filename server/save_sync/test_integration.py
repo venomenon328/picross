@@ -998,6 +998,7 @@ def time_clients(p, cache, work):
     assert first.http("GET", record).body == final
     offline_clients(p, godot, work)
     migrated_clients(p, godot, work)
+    raster_clients(p, godot, work)
 
 
 def offline_clients(p, godot, work):
@@ -1083,6 +1084,48 @@ def migrated_clients(p, godot, work):
     joined = time_client(godot, work, v6, "migrate-v6-device", minutes=0)
     assert joined["adopted_ms"] == 5 * MINUTE and joined["records"] == []
     assert m.http("GET", path).body["completions"] == []
+
+
+def raster_clients(p, godot, work):
+    """ZEIT-BESTAND-B: the raster changes while a v5 account still holds a v3 request.
+
+    The held request of the old raster leaves with its exact bytes and is
+    booked once. The sheet starts anew with its own measured clock; the service
+    keeps the new raster beside the old one, as it does for v5.
+    """
+    m = Client(p, "timetest-raster")
+    m.register()
+    path = "/v4/spaces/precampaign-v1/puzzles/T-01"
+    test = "sync-raster"
+    old = time_client(godot, work, m, "raster-old", test=test, journal="v5", hold=1)
+    held = json.loads(old["held"]["body"])["save"]
+    before = m.http("GET", "/v4/spaces/precampaign-v1/device/checkpoint").body["last_request_seq"]
+    fixture = godot[2] / "data/fixtures/t01.json"
+    original = fixture.read_bytes()
+    changed = json.loads(original)
+    changed["revision"] += 1
+    changed["solution"].reverse()
+    changed["rows"].reverse()
+    for column in changed["columns"]:
+        column.reverse()
+    fixture.write_text(json.dumps(changed), encoding="utf-8")
+    try:
+        new = time_client(godot, work, m, "raster-new", profile="raster-old", test=test, minutes=5, adopt=0)
+        assert new["migration"] == "migrated" and new["resumed"] == old["held"]
+        assert new["migrated_time"]["active_ms"] == 0 and new["migrated_time"]["incomplete"] is False
+        assert new["local_ms"] == 5 * MINUTE and new["records"] == []
+        assert [r["code"] for r in new["receipts"]] == ["ok", "conflict_saved"]
+        assert m.http("GET", "/v4/spaces/precampaign-v1/device/checkpoint").body["last_request_seq"] == before + 2
+        record = m.http("GET", path).body
+        assert record["definition_revision"] == held["definition_revision"] and record["save"]["cells"] == held["cells"]
+        conflicts = m.http("GET", path + "/conflicts").body["items"]
+        assert [c["definition_revision"] for c in conflicts] == [changed["revision"]]
+        # A second start resets, migrates and sends nothing again; the new clock goes on.
+        again = time_client(godot, work, m, "raster-again", profile="raster-old", test=test, minutes=0, adopt=0)
+        assert again["migration"] == "" and again["resumed"] == {} and again["receipts"] == []
+        assert again["local_ms"] == 5 * MINUTE and m.http("GET", path).body == record
+    finally:
+        fixture.write_bytes(original)
 
 
 def archive(a, b, restored, work, cache):

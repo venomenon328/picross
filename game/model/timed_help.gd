@@ -34,7 +34,7 @@ func reserve(profile: Profile, live: Session, kind: String, changes: Array, call
 			or profile._state.local >= Profile.Protocol.MAX_INTEGER:
 		return false
 	var slot: Dictionary = profile._state.slots.get(live.definition.id, {})
-	if not slot.is_empty() and (slot.primary.binding.attempt != live.attempt_id \
+	if not slot.is_empty() and (slot.primary == null or slot.primary.binding.attempt != live.attempt_id \
 			or not profile.locally_confirmed(live.slot_generation)):
 		return false
 	_before = profile._store.slot_snapshot(live, live.view_state).duplicate(true)

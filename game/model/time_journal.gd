@@ -12,13 +12,14 @@ var prior_time := {}
 
 ## The v4 projection of a verified session: confirmed absolute time, never a delta.
 static func wire_time(session: Session) -> Dictionary:
-	var result := {"attempt_id": session.attempt_id, "status": "open", "started": false, "incomplete": false,
-		"start_unix": null, "active_ms": 0, "end_unix": null}
+	var result := _open_time(session.attempt_id)
 	var state := session.timing.checkpoint() if session.timing != null else {}
+	return _wire(result, state, session._records.get(session.attempt_id, {}))
+
+static func _wire(result: Dictionary, state: Dictionary, record: Dictionary) -> Dictionary:
 	if not state.is_empty():
 		for key: String in ["started", "incomplete", "start_unix", "active_ms"]: result[key] = state[key]
 		return result
-	var record: Dictionary = session._records.get(session.attempt_id, {})
 	if record.is_empty():
 		result.merge({"status": "unknown", "active_ms": null}, true)
 		return result
@@ -26,6 +27,32 @@ static func wire_time(session: Session) -> Dictionary:
 	result.status = "measured"
 	result.started = true
 	return result
+
+static func _open_time(attempt: String) -> Dictionary:
+	return {"attempt_id": attempt, "status": "open", "started": false, "incomplete": false,
+		"start_unix": null, "active_ms": 0, "end_unix": null}
+
+## The same projection from the exact archive a reference names, without the
+## definition of its raster. Empty if that archive is missing or damaged.
+func stored_time(ref: Variant) -> Dictionary:
+	if ref == null: return {}
+	var file := _read(_path(ref))
+	if file.error != OK or _digest(file.bytes) != ref.archive_sha256: return {}
+	var archive := TimeArchive.decode(file.bytes)
+	if archive.get("binding") != ref.binding: return {}
+	var attempt: String = ref.binding.attempt
+	var own := {}
+	for record: Variant in archive.records:
+		if not TimeArchive._valid_record(record, ref.binding): return {}
+		if record.binding.attempt == attempt: own = record
+	var point: Variant = archive.get("checkpoint")
+	if point != null and not Timing.valid_checkpoint(point, ref.binding): return {}
+	return _wire(_open_time(attempt), point if point != null else {}, own)
+
+## The reference that names the sheet's raster revision, or null: neither side
+## of the sheet is proven (ZEIT-BESTAND-B) and its files decide at the open.
+static func base(slot: Dictionary) -> Variant:
+	return slot.get("primary") if slot.get("primary") != null else slot.get("backup")
 
 ## Archive bytes for a received server state. Local records are kept and the
 ## service's completions are its final attribution. The open clock resumes paused.
@@ -36,8 +63,9 @@ static func received_archive(adopted: Session, profile: String, record: Dictiona
 	for id: String in local._records:
 		records[id] = local._records[id].duplicate(true)
 	for item: Dictionary in record.completions:
-		if int(item.definition_revision) != binding.revision: continue
+		if int(item.definition_revision) > binding.revision: continue
 		var known := binding.duplicate()
+		known.revision = int(item.definition_revision)
 		known.attempt = item.attempt_id
 		records[item.attempt_id] = {"binding": known, "first_solution": item.first_solution,
 			"incomplete": item.incomplete, "start_unix": null if item.start_unix == null else int(item.start_unix),
@@ -149,60 +177,67 @@ static func normalize_snapshot(data: Dictionary, definition: Dictionary) -> void
 	data.view.center = [float(center[0]), float(center[1])]
 	data.definition_revision = definition.revision
 
+## The journal rules never name the current raster. A sheet whose raster has
+## changed since, or whose puzzle left the registry, keeps its references;
+## time_settle.gd brings it to the current raster after the open. "carried"
+## marks an image that a migration, a raster change or a recovery took over:
+## its queue and ledger can hold attempts without a slot of their own.
 func valid_image(state: Dictionary) -> bool:
+	if not state.get("carried") is bool: return false
 	var generations := {}
 	var latest := 0
 	for id: String in state.slots:
 		var slot: Dictionary = state.slots[id]
-		var key := _profile._store.key_for_definition(id)
-		if key.is_empty() or not slot.has_all(["primary", "backup"]): return false
-		var revision := int(Definition.load_fixture(key).get("revision", 0))
-		if not _valid_reference(slot.primary, id, revision) or slot.primary.generation != slot.local:
+		if not slot.has_all(["primary", "backup"]): return false
+		latest = maxi(latest, int(slot.local))
+		var named: Variant = base(slot)
+		if slot.primary == null and not state.carried: return false
+		if named == null: continue
+		if not named is Dictionary or not named.get("binding") is Dictionary or not Protocol.count(named.binding.get("revision"), 1):
 			return false
 		var typed: Dictionary = state.highs.get(id, {}).get("typed", {})
-		if not typed.has(slot.primary.binding.attempt): return false
-		if slot.backup != null:
-			if not _valid_reference(slot.backup, id, revision) or slot.backup.generation >= slot.local \
-					or not typed.has(slot.backup.binding.attempt) or slot.backup.primary_sha256 == slot.primary.primary_sha256:
-				return false
 		for ref: Variant in [slot.primary, slot.backup]:
 			if ref == null: continue
-			if generations.has(ref.generation): return false
+			if not _valid_reference(ref, id, int(named.binding.revision)) or not typed.has(ref.binding.attempt) \
+					or generations.has(ref.generation):
+				return false
 			generations[ref.generation] = ref.binding
-		latest = maxi(latest, int(slot.local))
+		if slot.primary != null and slot.primary.generation != slot.local: return false
+		if slot.backup != null and slot.backup.generation >= slot.local: return false
 	# A conflict decision of an account uses a local number without a slot,
 	# so the counter can exceed the newest slot generation.
-	if latest > state.local or state.highs.size() != state.slots.size(): return false
-	# The abandon order is checked with the request. The archive keeps
-	# receipts of abandoned requests and other preserved bytes, as in v5.
-	if _profile._guest and (not state.abandon.is_empty() or not state.archive.is_empty()): return false
-	if _synced(state):
-		if _profile._guest or not _valid_receipt(state.receipt): return false
-		if not _valid_synced_queue(state, generations): return false
+	if latest > state.local or (not state.carried and state.highs.size() != state.slots.size()): return false
+	if _profile._guest:
+		# A guest has no queue. It keeps the bytes that v5 archived.
+		if state.sequence != 0 or (not state.carried and not state.archive.is_empty()): return false
+		for field: String in ["entries", "request", "receipt", "abandon", "revisions"]:
+			if not state[field].is_empty(): return false
+	elif _synced(state):
+		if not _valid_receipt(state.receipt) or not _valid_synced_queue(state, generations): return false
 	elif not _valid_queue(state, generations): return false
 	var intent: Dictionary = state.intent
 	if intent.is_empty(): return true
 	if intent.operation != "snapshot" or (intent.has("received_revision") and (_profile._guest or intent.has("previous_attempt"))):
 		return false
 	var key := _profile._store.key_for_definition(intent.id)
-	normalize_snapshot(intent.value, Definition.load_fixture(key))
+	normalize_snapshot(intent.value, {"revision": float(intent.value.definition_revision)})
 	if (JSON.stringify(intent.value, "", true, true) + "\n").sha256_text() != intent.primary_sha256: return false
 	var target: Variant = intent.get("time")
 	var prior: Dictionary = state.slots.get(intent.id, {})
 	if not _valid_reference(target, intent.id, int(intent.value.definition_revision)) \
 			or target.generation != intent.local or target.primary_sha256 != intent.primary_sha256 \
 			or target.binding.attempt != intent.value.attempt.id or intent.value.definition_id != intent.id \
-			or not _valid_basis(state, intent):
+			or not _valid_basis(state, intent) or (not prior.is_empty() and prior.primary == null):
 		return false
 	if intent.has("received_revision"): return true
 	if not intent.has("previous_attempt"):
 		return prior.is_empty() or prior.primary.binding == target.binding
-	return _fresh_snapshot(key, prior, intent)
+	return _profile._changed_raster(intent) or _fresh_snapshot(key, prior, intent)
 
-# An account image that holds a receipt or a server revision follows the
+# A carried image or one that holds a receipt or a server revision follows the
 # synchronized queue rules below. Before that the strict local rules apply.
 static func _synced(state: Dictionary) -> bool:
-	return state.sequence != 0 or not state.receipt.is_empty() or not state.revisions.is_empty()
+	return state.carried or state.sequence != 0 or not state.receipt.is_empty() or not state.revisions.is_empty()
 
 func _valid_receipt(receipt: Dictionary) -> bool:
 	if receipt.is_empty(): return true
@@ -219,18 +254,22 @@ func _valid_synced_queue(state: Dictionary, generations: Dictionary) -> bool:
 		var entry: Dictionary = state.entries[key]
 		if entry.operation in ["discard", "resolve", "restore"]:
 			# A conflict decision names a server version. It carries no local time.
-			if entry.has("attempt_time") or _profile._store.key_for_definition(entry.id).is_empty(): return false
+			if entry.has("attempt_time"): return false
 			continue
+		if entry.operation != "snapshot": return false
 		var slot: Dictionary = state.slots.get(entry.id, {})
-		if entry.operation != "snapshot" or slot.is_empty() or entry.local > slot.local: return false
 		var attempt: Dictionary = entry.value.attempt
-		var known: Dictionary = state.highs[entry.id].typed.get(attempt.id, {})
-		var binding: Dictionary = slot.primary.binding.duplicate()
-		binding.attempt = attempt.id
-		if known.is_empty() or not Protocol.includes_uses(known.uses, attempt.uses) \
-				or entry.value.definition_revision != binding.revision \
-				or generations.get(entry.local, binding) != binding:
-			return false
+		var revision := int(entry.value.definition_revision)
+		var known: Dictionary = state.highs.get(entry.id, {}).get("typed", {}).get(attempt.id, {})
+		if known.is_empty() or not Protocol.includes_uses(known.uses, attempt.uses): return false
+		var own: Variant = generations.get(entry.local)
+		if own != null and (own.puzzle != entry.id or own.attempt != attempt.id or own.revision != revision): return false
+		if slot.is_empty():
+			if not state.carried: return false
+		elif entry.local > slot.local: return false
+		# An unsent entry of an earlier raster keeps its own revision.
+		var named: Variant = base(slot)
+		if named != null and revision != named.binding.revision and (not state.carried or revision > named.binding.revision): return false
 		if not _valid_wire(entry): return false
 		if entry.status != "pending": continue
 		if not request.is_empty() and entry.local < request.local and state.entries[str(request.local)].id == entry.id:
@@ -239,7 +278,7 @@ func _valid_synced_queue(state: Dictionary, generations: Dictionary) -> bool:
 			var parent: Dictionary = state.entries.get(str(entry.parent_local), {})
 			if parent.get("id") != entry.id or (parent.local != request.get("local") and parent.status == "pending"):
 				return false
-		if entry.local == slot.local and attempt.id == slot.primary.binding.attempt \
+		if slot.get("primary") != null and entry.local == slot.local and attempt.id == slot.primary.binding.attempt \
 				and JSON.stringify(entry.value, "", true, true).sha256_text() != slot.digest:
 			return false
 	return true
@@ -263,7 +302,6 @@ func _valid_basis(state: Dictionary, entry: Dictionary) -> bool:
 	return entry.base_server_revision == 0 and entry.parent_local == parent
 
 func _valid_queue(state: Dictionary, generations: Dictionary) -> bool:
-	if _profile._guest: return state.entries.is_empty()
 	var latest := {}
 	var entries: Array = state.entries.values()
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.local < b.local)
@@ -361,8 +399,13 @@ func successor(key: String, live: Session) -> Session:
 	var file := _read(_profile._store.path_for(key))
 	if file.error != OK or live.export_time().is_empty(): return null
 	var saved := _restore_bytes(file.bytes, definition, slot.primary, live.timing._clock)
-	if not saved.has("session") or _expected(live, slot.local, file.bytes, false).is_empty(): return null
+	if not saved.has("session") or live._time_profile != _profile.time_profile() or not _profile._owns_session(live): return null
 	var old: Session = saved.session
+	with_ledger(old, saved.data)
+	if JSON.parse_string(JSON.stringify(_profile._store.slot_snapshot(live, live.view_state), "", true, true)) \
+			!= JSON.parse_string(JSON.stringify(_profile._store.slot_snapshot(old, old.view_state), "", true, true)) \
+			or live.help_uses != old.help_uses or live.completion_uses != old.completion_uses:
+		return null
 	if live.best_stars != old.best_stars or live._records != old._records: return null
 	var before := old.timing.checkpoint()
 	var current := live.timing.checkpoint()
@@ -377,6 +420,20 @@ func successor(key: String, live: Session) -> Session:
 	fresh._records = old._records.duplicate(true)
 	if not fresh.bind_time(_profile.time_profile(), Timing.Origin.FRESH, live.timing._clock): return null
 	return fresh
+
+## The ledger can be ahead of the saved bytes: the service added help or a
+## completion of another device, or corrected a provisional score. Like v5, the
+## loaded Primary follows it. Its own measured time never changes. A completion
+## that this device did not measure closes the clock as unknown.
+func with_ledger(session: Session, data: Dictionary) -> void:
+	var known: Dictionary = Protocol.integral(_profile._store.with_highs(data.duplicate(true)))
+	if known.attempt != Protocol.integral(data.attempt):
+		session.help_uses = known.attempt.uses
+		session.help_count = known.attempt.help_count
+		session.completion_uses = known.attempt.completion_uses
+		session.completion_help_count = Protocol.completion_help(known)
+		session.refresh_time_result()
+	session.best_stars = known.performance.best_stars
 
 # Read each referenced pair once. Absence is also a precondition.
 func _pairs(key: String, primary: Variant, backup: Variant, allow_temp: bool = false) -> Dictionary:
@@ -408,13 +465,24 @@ func _valid_transition(key: String, prior: Dictionary, entry: Dictionary, old: D
 		return true
 	if entry.has("previous_attempt"):
 		var checkpoint := target.timing.checkpoint()
+		# The predecessor as the ledger completes it, see with_ledger.
+		var known: Dictionary = Protocol.integral(_profile._store.with_highs(old.data.duplicate(true)))
 		return _fresh_snapshot(key, prior, entry) and not checkpoint.is_empty() and not checkpoint.started \
-			and progress.attempt == _profile._state.highs[entry.id].typed[entry.previous_attempt] \
-			and entry.value.performance == progress.performance and previous._records == target._records
+			and known.attempt == Protocol.integral(_profile._state.highs[entry.id].typed[entry.previous_attempt]) \
+			and Protocol.integral(entry.value.performance) == known.performance and _same_results(previous, target)
 	if target.attempt_id != previous.attempt_id: return false
 	# A regular save may append a first completion for this UUID only.
+	return _same_results(previous, target)
+
+# Every result stays. The effective frozen help can correct the counts of the
+# predecessor's own result (refresh_time_result), never its time.
+static func _same_results(previous: Session, target: Session) -> bool:
 	var retained := target._records.duplicate()
-	if not previous._time_solved(): retained.erase(target.attempt_id)
+	var own: String = previous.attempt_id
+	if not previous._time_solved(): retained.erase(own)
+	elif retained.has(own) and previous._records.has(own):
+		retained[own] = retained[own].duplicate()
+		for field: String in ["checks", "reveals", "stars"]: retained[own][field] = previous._records[own][field]
 	return retained == previous._records
 
 func matches_target(key: String, prior: Dictionary, entry: Dictionary) -> bool:
@@ -529,6 +597,7 @@ func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dict
 		if JSON.stringify(progress, "", true, true).sha256_text() != slot.digest:
 			return {"status": "error", "error": "Fortschritt und Journal widersprechen sich."}
 		_profile._time_bases[definition.id] = result.session.timing.checkpoint()
+		with_ledger(result.session, result.data)
 	result.status = chosen.status
 	result.error = chosen.get("error", "")
 	# Every save needs the whole Backup pair, not only a readable slot file.
@@ -537,6 +606,10 @@ func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dict
 			and backup_state(key, definition, slot) not in ["none", "valid"]:
 		result.status = "backup_invalid"
 		result.error = "Primärstand geladen; Backup unbrauchbar und Speichern bis zur bewussten Erneuerung gesperrt."
+	# The page shows the raster change once, like the v5 reset.
+	if result.status == "loaded" and _profile._raster_resets.has(definition.id):
+		result.status = "fresh"
+		result.revision_reset = true
 	result.data.performance = {"best_stars": result.session.best_stars, "ever_solved": result.session.best_stars > 0}
 	return result
 
@@ -598,7 +671,9 @@ func _orphan(path: String, name: String, state: Dictionary, sheets: Dictionary) 
 		return {"reason": "foreign"}
 	var slot: Dictionary = state.slots.get(binding.get("puzzle"), {})
 	if slot.is_empty(): return {"reason": "no_slot"}
-	if binding.get("revision") != slot.primary.binding.revision: return {"reason": "revision"}
+	# Another raster: its results live on in the pair, its open time only here.
+	if base(slot) == null: return {"reason": "pair"}
+	if binding.get("revision") != base(slot).binding.revision: return {"reason": "revision"}
 	if not sheets.has(binding.puzzle):
 		var key := _profile._store.key_for_definition(binding.puzzle)
 		sheets[binding.puzzle] = {} if key.is_empty() else _pairs(key, slot.primary, slot.backup)
