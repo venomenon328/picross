@@ -536,11 +536,29 @@ class EditorHTTPTests(unittest.TestCase):
     def exercise_plural_area(self, area, key):
         opened = self.translation("open", locale="en")
         binding = dict(locale="en", revision=opened["revision"])
-        job = self.translation("group", **binding, filters=dict(area=area, size=100),
-                               index=0, glossary=None)
-        reply = json.loads(job["prompt"])["reply"]
-        self.assertEqual({row["key"] for row in reply["entries"]},
-                         {k for k in opened["rows"] if k.startswith(area + ".")})
+        filters = dict(area=area, size=100)
+        expected = {k for k in opened["rows"] if k.startswith(area + ".")}
+        groups = []
+        # Request every group up to the first rejection: an area may span several groups.
+        for index in range(len(expected) + 1):
+            code, raw, _ = self.call(API+"translations/group", dict(
+                **binding, filters=filters, index=index, glossary=None))
+            if code == 409:
+                self.assertIn("Keine passende Gruppe", json.loads(raw)["error"])
+                break
+            self.assertEqual(code, 200, raw)
+            job = json.loads(raw)
+            groups.append((job, json.loads(job["prompt"])["reply"]))
+        else:
+            self.fail("group requests never ended with a rejection")
+        seen = [[row["key"] for row in reply["entries"]] for _, reply in groups]
+        self.assertTrue(all(seen))
+        flat = [k for keys in seen for k in keys]
+        self.assertEqual(len(flat), len(set(flat)), "groups overlap or repeat a key")
+        self.assertEqual(set(flat), expected)
+        if area == "ui.play":
+            self.assertGreaterEqual(len(groups), 2)
+        job, reply = next(group for group, keys in zip(groups, seen) if key in keys)
         for row in reply["entries"]:
             row["text"] = opened["rows"][row["key"]]["de"]["text"]
         count = next(row for row in reply["entries"] if row["key"] == key)
