@@ -131,6 +131,8 @@ class EditorHTTPTests(unittest.TestCase):
             self.assertTrue(result["rows"][key]["status"]["unchecked"])
             self.assertEqual(result["rows"][key]["target"]["text"], "Cloud whale")
             self.assertEqual(result["public"][key], target)
+            self.assertEqual(result["reconcile"][key]["baseline"], target)
+            self.assertEqual(result["reconcile"][key]["status"], "local")
 
     def test_empty_french_overview_and_reviewed_subset(self):
         from tools import i18n_model as model
@@ -187,8 +189,13 @@ class EditorHTTPTests(unittest.TestCase):
         formatted = (json.dumps(json.loads(public.read_bytes()), ensure_ascii=False, sort_keys=True, indent=2)
                      + "\n").encode()
         public.write_bytes(formatted)
-        stock = translations.Language(model.encode(rows, locale="de"), model.encode(private, **POLICY),
-                                      "en", POLICY["forms"], True, public.read_bytes(), "revision")
+        from tools.puzzle_editor import translation_draft as drafts
+        from tools.puzzle_editor.translation_reconciliation import LocalEdit
+        # Own resolved edits against their public baselines (PE-I18N-B private v2 intent).
+        draft = drafts.Draft(drafts.V2, tuple(POLICY["forms"]),
+                             {row["key"]: LocalEdit("en", row, before)
+                              for row, before in zip(private, old)})
+        stock = translations.language(model.encode(rows, locale="de"), public.read_bytes(), draft, "en", "revision")
         (self.root/release.NAMES).write_bytes(i18n_preview._project(rows, old, scope="names", **POLICY)[0])
         with patch("tools.i18n_sources.extract", return_value=rows):
             _, files = release.candidate(self.root, stock, [name["key"]])
@@ -485,12 +492,14 @@ class EditorHTTPTests(unittest.TestCase):
         old["entries"] = [r for r in old["entries"] if r["key"].startswith("ui.help.")]
         write_json(draft, dict(format="picross-pe-catalog-titles-v1", forms=["one", "other"], target=old))
         original = draft.read_bytes()
-        reopened = self.translation("open", locale="en")["rows"]
+        inventory = self.translation("open", locale="en")
+        reopened = inventory["rows"]
+        # PE-I18N-B: a v1 draft has no history. Absent rows follow public, equal rows
+        # match public, nothing becomes own work and opening converts nothing.
         for key, row in reopened.items():
-            if key.startswith("ui.help."):
-                self.assertEqual(row["target"], opened[key]["target"])
-            else:
-                self.assertTrue(row["status"]["missing"], key)
+            self.assertEqual(row["target"], opened[key]["target"], key)
+        self.assertEqual(inventory["reconcile"], {})
+        self.assertTrue(inventory["legacy"] and inventory["settle"])
         self.assertEqual(draft.read_bytes(), original)
         self.assertEqual((self.root/public).read_bytes(), baseline)
 
@@ -1159,6 +1168,191 @@ class EditorHTTPTests(unittest.TestCase):
         window.closing, window.drained, window.stop_error = True, True, None
         window.poll()
         window.window.destroy.assert_called_once()
+
+
+class PrivateDraftTests(unittest.TestCase):
+    """PE-I18N-B: versioned private intent through the real loopback service (synthetic data)."""
+    call = EditorHTTPTests.call
+    translation = EditorHTTPTests.translation
+
+    def setUp(self):
+        from unittest.mock import patch
+        from tools import i18n_model as model
+        self.temp = tempfile.TemporaryDirectory(prefix="pe-i18n-b-")
+        self.home = Path(self.temp.name)
+        self.root = fixture(self.home/"checkout")
+        self.model = model
+        self.category = model.category("tiere", "Tiere")
+        self.name, self.info = model.puzzle("pz-wal", "Wolkenwal")
+        self.sources = [self.category, self.name, self.info]
+        extract = patch("tools.i18n_sources.extract", side_effect=lambda *a, **k: list(self.sources))
+        extract.start()
+        self.addCleanup(extract.stop)
+        self.drafts = self.home/"settings/catalog-translations"
+        self.start()
+
+    def start(self):
+        self.service = Service(self.root, temporary=self.home, state=self.home/"settings")
+        self.service.bind()
+
+    def tearDown(self):
+        self.service.close(); self.temp.cleanup()
+
+    def row(self, source, text, locale="en", reviewed=True):
+        return self.model.translation(source, text, "manual", reviewed=reviewed, locale=locale, forms=["one", "other"])
+
+    def publish(self, locale, rows):
+        path = self.root/f"content/i18n/{locale}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(self.model.encode(rows, locale=locale, forms=["one", "other"]))
+
+    def draft(self, locale="en"):
+        return (self.drafts/f"draft-{locale}.json").read_bytes()
+
+    def direct(self, locale, key, text, review=True):
+        opened = self.translation("open", locale=locale)
+        view = self.translation("direct", locale=locale, revision=opened["revision"], key=key, text=text)
+        choice = dict(confirm=view["changes"][key]["protected"], review=review)
+        return self.translation("apply", job=view["job"], preview=view["preview"], choices={key: choice})
+
+    def stock(self, locale="en"):
+        return self.service.translations.open(self.drafts, locale)
+
+    def test_category_rename_keeps_only_own_motif_name_across_restart_and_languages(self):
+        from tools.puzzle_editor import language_management as management, language_release as release
+        from tools import i18n_preview
+        cat, name = self.category["key"], self.name["key"]
+        moon = self.model.puzzle("pz-mond", "Mond")[0]
+        self.sources.append(moon)
+        animals, sky, luna = self.row(self.category, "Animals"), self.row(self.name, "Sky whale"), self.row(moon, "Moon")
+        self.publish("en", [animals, sky, luna])
+        opened = self.translation("open", locale="en")
+        self.assertFalse(opened["private"] or opened["reconcile"] or self.drafts.exists())
+        saved = self.direct("en", name, "Cloud whale")
+        entry = saved["reconcile"][name]
+        self.assertEqual((entry["status"], entry["baseline"], entry["review"], entry["eligible"]), ("local", sky, True, True))
+        self.assertEqual(set(saved["reconcile"]), {name})
+        stored = json.loads(self.draft())
+        self.assertEqual((stored["format"], set(stored["edits"])), ("picross-pe-translation-draft-v2", {name}))
+        before = self.draft()
+        # Preview and rejection write nothing; neither does reopening.
+        opened = self.translation("open", locale="en")
+        view = self.translation("direct", locale="en", revision=opened["revision"], key=cat, text="Creatures")
+        self.translation("apply", job=view["job"], preview=view["preview"], choices={cat: None})
+        self.assertEqual(self.draft(), before)
+        # Public category A → B. Refresh and restart: B plus the own name, nothing else.
+        beasts = self.row(self.category, "Beasts")
+        self.publish("en", [beasts, sky, luna])
+        self.service.close(); self.start()
+        for _ in range(2):
+            fresh = self.translation("open", locale="en")
+            self.assertEqual(fresh["rows"][cat]["target"], beasts)
+            self.assertEqual(fresh["rows"][name]["target"]["text"], "Cloud whale")
+            self.assertEqual(set(fresh["reconcile"]), {name})
+            self.assertFalse(fresh["settle"])
+        self.assertEqual(self.draft(), before)
+        stock = self.stock()
+        result, _ = management.candidate(self.root, stock)
+        self.assertEqual(set(result["changes"]), {name})
+        (self.root/release.NAMES).parent.mkdir(parents=True, exist_ok=True)
+        (self.root/release.NAMES).write_bytes(i18n_preview._project(self.sources, [beasts, sky, luna], "en",
+                                                                    ["one", "other"], "names", root=self.root)[0])
+        self.assertEqual(set(release.candidate(self.root, stock, [name])[0]["changes"]), {name})
+        with self.assertRaisesRegex(ValueError, "Keine eigene"):
+            release.candidate(self.root, stock, [moon["key"]])
+        # Same key in a second language stays isolated, including via an AI group.
+        self.publish("es-ES", [self.row(self.category, "Animales", "es-ES")])
+        opened = self.translation("open", locale="es-ES")
+        group = self.translation("group", locale="es-ES", revision=opened["revision"],
+                                 filters=dict(key=cat, include_reviewed=True), index=0, glossary=None)
+        reply = json.loads(group["prompt"])["reply"]
+        reply["entries"][0]["text"] = "Bestias"
+        view = self.translation("reply", job=group["job"], raw=json.dumps(reply))
+        spanish = self.translation("apply", job=view["job"], preview=view["preview"],
+                                   choices={cat: dict(confirm=view["changes"][cat]["protected"], review=False)})
+        self.assertEqual(set(spanish["reconcile"]), {cat})
+        self.assertFalse(spanish["reconcile"][cat]["review"] or spanish["reconcile"][cat]["eligible"])
+        self.assertEqual(self.draft(), before)
+        self.assertEqual(set(self.translation("open", locale="en")["reconcile"]), {name})
+        # Public reaches the own value: satisfied. The refresh hook removes it, a later public edit wins.
+        self.publish("en", [beasts, self.row(self.name, "Cloud whale"), luna])
+        self.assertTrue(self.translation("open", locale="en")["settle"])
+        spanish_bytes = self.draft("es-ES")
+        self.assertEqual(self.service.translations.settle_all(), {"en": "settled", "es-ES": "unchanged"})
+        self.assertEqual(json.loads(self.draft())["edits"], {})
+        self.assertEqual(self.draft("es-ES"), spanish_bytes)
+        self.assertEqual(self.service.translations.settle_all()["en"], "unchanged")
+        later = self.row(self.name, "Whale of clouds")
+        self.publish("en", [beasts, later, luna])
+        final = self.translation("open", locale="en")
+        self.assertEqual((final["rows"][name]["target"], final["reconcile"]), (later, {}))
+
+    def test_legacy_draft_conversion_decisions_and_stale_binding(self):
+        from unittest.mock import patch
+        from tools.puzzle_editor import language_management as management, translations
+        cat, name = self.category["key"], self.name["key"]
+        animals, sky = self.row(self.category, "Animals"), self.row(self.name, "Sky whale")
+        self.publish("en", [animals, sky])
+        retired = self.row(self.model.puzzle("pz-alt", "Alt")[0], "Old")
+        cloud = self.row(self.name, "Cloud whale")
+        self.drafts.mkdir(parents=True)
+        legacy = self.drafts/"draft-en.json"
+        write_json(legacy, dict(format="picross-pe-catalog-titles-v1", forms=["one", "other"],
+                                target=json.loads(self.model.encode([animals, cloud, retired], locale="en",
+                                                                    forms=["one", "other"]))))
+        original = legacy.read_bytes()
+        opened = self.translation("open", locale="en")
+        self.assertTrue(opened["legacy"] and opened["settle"])
+        self.assertEqual({k: v["status"] for k, v in opened["reconcile"].items()},
+                         {name: "unresolved", retired["key"]: "unresolved"})
+        self.assertEqual(opened["reconcile"][name]["baseline"], "unknown")
+        self.assertFalse(opened["reconcile"][retired["key"]]["source"])
+        self.assertEqual(opened["rows"][name]["target"], cloud)
+        self.assertEqual(legacy.read_bytes(), original)
+        with self.assertRaisesRegex(ValueError, "Keine eigene"):
+            management.candidate(self.root, self.stock())
+        self.translation("decide", 409, locale="en", revision="0"*64, key=name, choice="local")
+        self.translation("decide", 409, locale="en", revision=opened["revision"], key=cat, choice="local")
+        self.assertEqual(legacy.read_bytes(), original)
+        real = translations.write_atomic
+
+        def interrupted(directory, file, raw):
+            if file == "draft-en.json":
+                raise OSError("lost write")
+            return real(directory, file, raw)
+
+        with patch("tools.puzzle_editor.translations.write_atomic", side_effect=interrupted):
+            self.translation("decide", 409, locale="en", revision=opened["revision"], key=name, choice="local")
+        backup = self.drafts/"v1-backup-en.json"
+        self.assertEqual((legacy.read_bytes(), backup.read_bytes()), (original, original))
+        opened = self.translation("open", locale="en")
+        decided = self.translation("decide", locale="en", revision=opened["revision"], key=name, choice="local")
+        self.assertFalse(backup.exists() or decided["legacy"])
+        entry = decided["reconcile"][name]
+        self.assertEqual((entry["status"], entry["baseline"], entry["exact"], entry["eligible"]), ("local", sky, True, True))
+        self.translation("decide", 409, locale="en", revision=opened["revision"], key=retired["key"], choice="public")
+        final = self.translation("decide", locale="en", revision=decided["revision"], key=retired["key"], choice="public")
+        self.assertEqual(set(final["reconcile"]), {name})
+        self.assertEqual(final["retired"], [])
+        self.assertEqual(set(management.candidate(self.root, self.stock())[0]["changes"]), {name})
+
+    def test_invalid_private_envelopes_fail_closed_without_writes(self):
+        from unittest.mock import patch
+        self.publish("en", [self.row(self.category, "Animals")])
+        self.direct("en", self.category["key"], "Creatures")
+        good = self.draft()
+        doc = json.loads(good)
+        for bad in (dict(doc, extra=1), dict(doc, locale="es-ES"), dict(doc, format="picross-pe-translation-draft-v3"),
+                    dict(doc, edits={"category.other.name": doc["edits"][self.category["key"]]}),
+                    dict(doc, edits={self.category["key"]: dict(doc["edits"][self.category["key"]], review="yes")})):
+            write_json(self.drafts/"draft-en.json", bad)
+            raw = self.draft()
+            self.translation("open", 409, locale="en")
+            self.assertEqual(self.draft(), raw)
+        (self.drafts/"draft-en.json").write_bytes(good)
+        with patch("tools.puzzle_editor.translations.LIMIT", len(good) - 1):
+            self.translation("open", 409, locale="en")
+        self.assertEqual(self.translation("open", locale="en")["reconcile"][self.category["key"]]["status"], "local")
 
 
 class TranslationReconciliationTests(unittest.TestCase):

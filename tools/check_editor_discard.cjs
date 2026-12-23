@@ -97,11 +97,12 @@ async function fetch(url, options) {
       rows['puzzle.pz-1.info'] = rows['puzzle.pz-0.info'];
       rows['ui.options.back'] = {de:{kind:'ui',text:'Zurück',variables:[]},status:{missing:true}};
       if (savedText) rows[key].target = {text:savedText,origin:'manual'};
-      return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base'});
+      return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base',
+        reconcile:{},counts:{local:0,conflict:0,unresolved:0},legacy:false,settle:false});
     }
     case 'translations/overview': return ok({managed:true,languages:[
-      {locale:'fr-FR',installed:false,total:45,translated:0,text_ready:0,missing:45,stale:0,unchecked:0,missing_source:0},
-      {locale:'en',installed:true,total:45,translated:42,text_ready:42,missing:3,stale:0,unchecked:0,missing_source:0}
+      {locale:'fr-FR',installed:false,total:45,translated:0,text_ready:0,missing:45,stale:0,unchecked:0,missing_source:0,own:0},
+      {locale:'en',installed:true,total:45,translated:42,text_ready:42,missing:3,stale:0,unchecked:0,missing_source:0,own:2}
     ]});
     case 'translations/list': return ok({locales:['en']});
     case 'notes/list': return start({rows:entries});

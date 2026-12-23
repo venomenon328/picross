@@ -8,9 +8,7 @@ The [PE translation workspace](PUZZLE_EDITOR.md#translation-workspace) uses one 
 
 The approved [PE reconciliation contract](PUZZLE_EDITOR.md#translation-reconciliation) applies to direct edits, accepted group suggestions and paired edits alike. Only a saved decision changes local intent. Selection for translation, a preview and rejection alone do not. Publication selection is independent of prompt selection.
 
-Current snapshot behaviour before reconciliation integration follows.
-
-Without a private draft, the PE opens the public [British](../../content/i18n/en.json) or [American](../../content/i18n/en-US.json) English or the [Spanish](../../content/i18n/es-ES.json) target for the installed areas. [French](../../content/i18n/fr-FR.json) starts empty. Use [language management](PUZZLE_EDITOR.md#language-management) for a separate implementation PR. The first save creates a private copy. Reopening an older draft preserves its own rows and shows missing keys without merging public additions. Compare public and private versions in the preview. Publication and [resource generation](I18N_MODEL.md#bundled-text) are separate from editing. The info preview remains outside the game.
+The PE opens the public [British](../../content/i18n/en.json) or [American](../../content/i18n/en-US.json) English, the [Spanish](../../content/i18n/es-ES.json) or another fixed public target, reconciled with saved private intent ([effective view](PUZZLE_EDITOR.md#translation-reconciliation)). [French](../../content/i18n/fr-FR.json) starts empty. The first saved change stores only that key with its public baseline. New public keys and later public edits of untouched keys appear without merging a private copy. An older v1 draft keeps its divergent rows as unresolved until decided. Compare public, own and proposed versions in the preview. Use [language management](PUZZLE_EDITOR.md#language-management) for a separate implementation PR of own resolved changes only. Publication and [resource generation](I18N_MODEL.md#bundled-text) are separate from editing. The info preview remains outside the game.
 
 <a id="partial-german-export"></a>
 

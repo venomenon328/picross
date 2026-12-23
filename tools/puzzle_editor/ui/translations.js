@@ -122,6 +122,11 @@
       origin[row.target?.origin]].filter(Boolean).join(' · ');
   }
 
+  const syncNames = {local:'Eigene Änderung', conflict:'Konflikt mit main', unresolved:'Herkunft unbekannt'};
+  const change = (data, key) => data?.reconcile?.[key];
+  const syncLabel = (data, key) => syncNames[change(data,key)?.status] || '';
+  const openSync = entry => entry && (entry.status === 'conflict' || entry.status === 'unresolved');
+
   function describe(de) {
     return [de.context, de.location, de.hint,
       'Variablen · ' + (de.variables.map(v => '{' + v + '}').join(', ') || 'keine'),
@@ -163,7 +168,9 @@
         ['puzzle.name','puzzle.info'].includes(area) ? de.kind === area.slice(7) :
         !area || key.startsWith(area + '.');
       return scoped && flags.every(k => !field(k).checked || s[k]) &&
-        (!filter || (filter === 'selected' ? marks.has(key) : filter === 'art' ? s.image && !s.ready : s[filter])) &&
+        (!filter || (filter === 'selected' ? marks.has(key) : filter === 'art' ? s.image && !s.ready :
+          filter === 'conflict' ? openSync(change(draft,key)) : filter === 'own' ? change(draft,key)?.status === 'local' :
+          s[filter])) &&
         (!query || [key,display(de.text),display(target?.text)].some(v => v.toLowerCase().includes(query)));
     });
     page = Math.min(index, Math.max(Math.ceil(matches.length/40)-1,0));
@@ -192,7 +199,7 @@
       action.append(start);
       const open = draft.locale==='en' && pending.get(key);
       tr.append(cell,de,node('td',display(open ? open.text : row.target?.text),'tr-text'),
-        node('td',open ? 'Ungespeichert · '+status(row) : status(row)),
+        node('td',[open ? 'Ungespeichert · '+status(row) : status(row), syncLabel(draft,key)].filter(Boolean).join(' · ')),
         node('td',artwork(row.status)),action);
       rows.append(tr);
     }
@@ -268,7 +275,7 @@
     area.replaceChildren(node('h2','Englisch'),info,reopen);
     for (const key of keys) {
       const row = data.rows[key], kind = row.de.kind, name = kind === 'name' ? 'Name' : 'Information';
-      const box = node('section'), label = node('label',name+' · '+status(row));
+      const box = node('section'), label = node('label',[name,status(row),syncLabel(data,key)].filter(Boolean).join(' · '));
       const input = node('textarea'), state = node('strong'), tools = node('div',undefined,'tr-line');
       const detail = node('details'), reviewArea = node('div');
       input.id='en-'+kind; input.rows=kind==='name'?1:7; input.lang='en';
@@ -312,7 +319,9 @@
       detail.append(node('summary','Quelle und Fassungen'),node('p',key+' · '+data.revision.slice(0,10)),
         node('p','Deutsch im Bestand · '+display(row.de.text),'tr-text'),
         node('p','Öffentlich · '+display(data.public[key]?.text),'tr-text'),
-        node('p','Privat · '+(data.private ? display(old) : '—'),'tr-text'));
+        node('p','Eigene Änderung · '+(change(data,key) ? display(change(data,key).local.text) : '—'),'tr-text'));
+      if (openSync(change(data,key)))
+        tools.append(node('p','Abgleich offen · unter Lokalisierung entscheiden. Kein Sprach-PR für diesen Text.','tr-text'));
       box.append(label,state,tools,reviewArea,detail); area.append(box);
       if (row.status.missing_source) {
         tools.append('Gesperrt · Deutsch zuerst prüfen und übernehmen.');
@@ -405,7 +414,7 @@
         if (manualHere()) { await release();resetWork(); }
         updateDirty();drawEnglish(id);
       }));
-      if (row.status.text_ready && data.private) {
+      if (row.status.text_ready && change(data,key)?.eligible) {
         const pick=checkbox('Für Sprach-PR');
         pick.box.onchange=()=>{if(pick.box.checked)selected.add(key);else selected.delete(key);result.replaceChildren();};
         tools.append(pick.wrap);
@@ -433,7 +442,7 @@
           'DE damals · '+incoming.de,'DE heute · '+display(row.de.text)+(row.stale?' · geändert oder ausgesetzt':''),
           'EN damals · '+(old==='unknown'?'Unbekannt':old?origin[old.origin]+' · '+old.text:'Nachweislich leer'),
           'Öffentlich · '+(row.public?origin[row.public.origin]+' · '+row.public.text:'—'),
-          'Privat · '+(data.private&&row.target?origin[row.target.origin]+' · '+row.target.text:'—'),
+          'Wirksam · '+(row.target?origin[row.target.origin]+' · '+row.target.text:'—')+(syncLabel(data,key)?' · '+syncLabel(data,key):''),
           'Eingang · '+origin[incoming.origin]+' · ungeprüft · '+incoming.text].join('\n'),'tr-text'),
           accept,agree.wrap,replace.wrap);
         checks.push(()=>{
@@ -544,6 +553,78 @@
       if (confirm('Frühere Eingaben verwerfen?')) { archive = null; body.replaceChildren(); compare(); updateDirty(); }
     }));
   }
+  let syncPage = 0;
+  function variantText(row, absent) {
+    if (row === 'unknown') return 'Unbekannt · älterer Entwurf ohne Verlauf';
+    if (!row) return absent;
+    return origin[row.origin] + ' · ' + (row.review ? 'mit Prüfung' : 'ohne Prüfung') + '\n' + display(row.text);
+  }
+  function syncPanel() {
+    const area = field('sync'), body = field('sync-body');
+    const open = Object.keys(draft.reconcile).filter(k => openSync(draft.reconcile[k])).sort();
+    area.hidden = !open.length && !draft.settle && !draft.legacy && !draft.counts.local;
+    field('sync-title').textContent = 'Abgleich mit main · ' + open.length + ' offen · ' +
+      draft.counts.local + ' eigene Änderungen' + (draft.legacy ? ' · älterer Entwurf' : '');
+    body.replaceChildren();
+    if (draft.legacy) body.append(node('p','Älterer Entwurf ohne Änderungsverlauf. Gleiche und fehlende Zeilen folgen main. ' +
+      'Abweichende Zeilen bleiben ungeklärt, bis du sie einzeln entscheidest. Die Originaldatei bleibt bis zum bestätigten Speichern unverändert.'));
+    if (draft.settle) {
+      body.append(node('p','Erledigte Änderungen sind noch im privaten Stand vermerkt. „Abgleich speichern“ entfernt sie dauerhaft, damit spätere main-Änderungen gelten.'),
+        button('Abgleich speichern', settle));
+    }
+    syncPage = Math.min(syncPage, Math.max(Math.ceil(open.length/40)-1, 0));
+    const pager = node('div',undefined,'tr-line');
+    pages(pager, open.length, syncPage, n => { syncPage = n; syncPanel(); });
+    body.append(pager);
+    for (const key of open.slice(syncPage*40, syncPage*40+40)) {
+      const entry = draft.reconcile[key], row = draft.rows[key], card = node('article');
+      card.append(node('strong', key + ' · ' + draft.locale + ' · ' + syncNames[entry.status]),
+        node('p','Deutsch · ' + (row ? display(row.de.text) + (row.status.missing_source ? ' · ausgesetzt' : '') : 'entfallen'),'tr-text'),
+        node('p','Ausgang · ' + variantText(entry.baseline,'Nachweislich fehlend'),'tr-text'),
+        node('p','Lokal · ' + variantText(entry.local,'—'),'tr-text'),
+        node('p','Aktuell öffentlich · ' + variantText(entry.public,'Fehlt in main'),'tr-text'));
+      const keepLocal = button('Lokal behalten', () => decide(key,'local'));
+      keepLocal.setAttribute('aria-label','Lokal behalten · ' + key);
+      const takePublic = button(entry.public ? 'Öffentlich übernehmen' : 'Lokale Zeile verwerfen', () => decide(key,'public'));
+      takePublic.setAttribute('aria-label','Öffentlich übernehmen · ' + key);
+      const line = node('div',undefined,'tr-line');
+      line.append(takePublic, keepLocal);
+      if (row && !row.status.missing_source) line.append(button('Lokal behalten und bearbeiten', async () => {
+        if (await decide(key,'local')) await direct(key);
+      }));
+      card.append(line);
+      body.append(card);
+    }
+  }
+  async function confirmed(action, body, success) {
+    if (!field('work').hidden || marks.size) throw new Error('Offene Bearbeitung und Markierungen zuerst abschließen.');
+    let result;
+    try { result = await call(action, body); }
+    catch (error) {
+      // A lost or refused write is never replayed. Reopen and compare first.
+      uncertain = field('content').inert = true;
+      report('Nicht bestätigt. Zum Vergleich ' + draft.locale + ' neu öffnen. ' + error.message, true);
+      focusAfter = field('open');
+      return null;
+    }
+    showDraft(result);
+    report(success);
+    return result;
+  }
+  async function decide(key, choice) {
+    if (draft.locale === 'en' && pending.has(key)) throw new Error('Offene Eingabe zu ' + key + ' zuerst klären.');
+    const entry = draft.reconcile[key];
+    const question = choice === 'public' ? (entry.public ? 'Aktuelle öffentliche Fassung übernehmen und die lokale Änderung entfernen?' :
+      'Lokale Zeile verwerfen? In main fehlt dieser Text.') :
+      'Lokale Fassung behalten? Die angezeigte öffentliche Fassung wird ihre neue Basis.';
+    if (!confirm(key + ' · ' + draft.locale + '\n' + question)) return null;
+    return confirmed('decide', {...binding(), key, choice}, key + ' entschieden. Nur dieser Text wurde geändert.');
+  }
+  async function settle() {
+    if (!confirm(draft.locale + ' · Abgleich dauerhaft im privaten Stand speichern?')) return;
+    await confirmed('settle', binding(), 'Abgleich gespeichert.');
+  }
+
   function showDraft(data) {
     uncertain = field('content').inert = false;
     draft = data;
@@ -555,7 +636,8 @@
       const stats = {locale:data.locale, private:data.private, installed:current?.installed || false,
         total:states.length, translated:states.filter(s => !s.missing_source && !s.missing && !s.stale).length,
         stale:count('stale'), unchecked:count('unchecked'), text_ready:count('text_ready'),
-        missing_source:count('missing_source'), missing:count('missing')};
+        missing_source:count('missing_source'), missing:count('missing'), legacy:data.legacy,
+        own:Object.values(data.reconcile).filter(e => e.eligible).length, ...data.counts};
       if (current) overview.languages[overview.languages.indexOf(current)] = stats;
       else overview.languages.push(stats);
       renderManager();
@@ -574,6 +656,7 @@
     for (const row of data.retired) retired.append(node('p', row.key + ' · ' + origin[row.origin] +
       '\n' + display(row.text), 'tr-text'));
     compare();
+    syncPanel();
     render();
   }
 
@@ -600,12 +683,15 @@
         card.append(node('strong',state + (row.private && row.installed ? ' · lokaler Entwurf' : '')),
           progress, node('span',row.translated + ' / ' + row.total + ' übersetzt · ' + row.text_ready + ' geprüft'),
           node('small',row.missing + ' fehlen · ' + row.stale + ' veraltet · ' + row.unchecked +
-            ' ungeprüft · ' + row.missing_source + ' ohne Deutsch'));
+            ' ungeprüft · ' + row.missing_source + ' ohne Deutsch'),
+          node('small',(row.own || 0) + ' eigene geprüfte Änderungen · ' + ((row.conflict || 0) + (row.unresolved || 0)) +
+            ' Abgleich offen' + (row.legacy ? ' · älterer Entwurf' : '')));
         const install = button(row.installed ? 'Implementierung aktualisieren' : 'Implementieren', () => implement(code));
-        install.disabled = !overview.managed || !row.text_ready;
+        install.disabled = !overview.managed || !row.own;
         card.append(install);
         if (install.disabled) card.append(node('small',overview.managed ?
-          'Mindestens einen Text prüfen und speichern.' : 'Sprach-PR nur im eigenen PE-Bestand.'));
+          'Mindestens eine eigene Änderung prüfen und speichern. Offene Abgleiche werden nie veröffentlicht.' :
+          'Sprach-PR nur im eigenen PE-Bestand.'));
       }
       container.append(card);
     }
@@ -637,7 +723,7 @@
       report('Nach dem Merge den PE-Bestand aktualisieren.');
     });
     area.append(node('h3',(names[locale] || locale) + ' · Vorschau auf main ' + result.main.slice(0,8)),
-      node('p',result.ready + ' von ' + result.total + ' Texten geprüft. Für übrige Texte gilt der deutsche Rückfall. Bestehende geprüfte öffentliche Texte bleiben erhalten, soweit sie hier nicht ersetzt werden.'),
+      node('p',result.ready + ' von ' + result.total + ' Texten geprüft. Nur eigene, geklärte und geprüfte Änderungen ersetzen main. Offene Abgleiche, öffentliche und ungeprüfte Texte bleiben unverändert. Für übrige Texte gilt der deutsche Rückfall.'),
       details,node('p',Object.keys(result.files).join(' · ')),sendPR,
       button('Abbrechen',() => area.replaceChildren()));
     area.scrollIntoView({block:'nearest'});
@@ -973,9 +1059,9 @@
 
   function comparison(key,row) {
     const table = node('table'), header = node('tr');
-    for (const name of ['Form', 'Öffentlich', 'Privat gespeichert', 'Vorschlag · ' + origin[row.proposed_origin], 'Ergebnis']) header.append(node('th', name));
+    for (const name of ['Form', 'Öffentlich', 'Eigene Änderung', 'Vorschlag · ' + origin[row.proposed_origin], 'Ergebnis']) header.append(node('th', name));
     table.append(header);
-    const values = [draft.public[key]?.text, draft.private ? row.target?.text : undefined, row.suggestion, row.after.text].map(variants);
+    const values = [draft.public[key]?.text, change(draft,key)?.local.text, row.suggestion, row.after.text].map(variants);
     for (const form of new Set(values.flatMap(item => Object.keys(item)))) {
       const tr = node('tr');
       const changed = row.changed_forms.includes(form);

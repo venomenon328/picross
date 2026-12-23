@@ -195,7 +195,9 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 #tr-message:empty { display:none }
 #tr-message.error { background:var(--error); color:var(--error-text) }
 #tr-work { padding:18px; border:2px solid var(--accent); border-radius:8px; margin:16px 0; scroll-margin-top:70px }
-#tr-work article { margin:14px 0; padding:16px }
+#tr-work article, #tr-sync article { margin:14px 0; padding:16px }
+#tr-sync { padding:12px 18px; border:2px solid var(--accent); border-radius:8px; margin:12px 0 }
+#tr-sync button { width:auto }
 #tr-work button, #tr-work select { width:auto }
 #tr-work .tr-protect { color:var(--warning-text); background:var(--warning); padding:10px }
 .tr-scroll { overflow:auto }

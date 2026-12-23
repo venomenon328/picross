@@ -1,4 +1,4 @@
-"""Export reviewed text and illustrated title overrides from a copy of a partial PE draft."""
+"""Export reviewed text and illustrated title overrides from a copy of a PE draft (v1 or v2)."""
 import argparse
 from hashlib import sha256
 import json
@@ -49,13 +49,45 @@ SCOPES = {
 # SCOPES are source-tree resources. The info pair is generated at build time.
 PREVIEWS = {**SCOPES, "info": ("puzzle.", "puzzle.", ".info", "picross-info-preview/v1")}
 LIMIT = model.LIMIT + 1024
+DRAFT_V2 = "picross-pe-translation-draft-v2"
+# Two complete rows per key plus bounded per-entry overhead (see PE translation_draft).
+V2_LIMIT = 2 * model.LIMIT + 50000 * 256 + 1024
+
+
+def _effective(doc, locale, forms):
+    """Resolved effective rows of a v2 copy against this checkout's public target.
+
+    Unresolved or conflicting keys contribute only the public row: undecided
+    private wording never reaches an export. Nothing here publishes anything.
+    """
+    from tools.puzzle_editor import translation_draft as drafts
+
+    draft = drafts.parse(doc, locale)
+    model._policy(locale, forms)
+    if set(forms) != set(draft.forms):
+        raise ValueError("forms: draft differs from expected categories")
+    public_raw = sources.catalog_io.read(ROOT, f"content/i18n/{locale}.json", model.LIMIT, missing=True)
+    public = model.decode(public_raw, locale=locale, forms=["one", "other"]) if public_raw is not None else []
+    results, _ = drafts.effective(sources.extract(ROOT), public, draft, locale=locale)
+    rows = [result.public if result.status in ("conflict", "unresolved") else result.effective
+            for result in results.values()]
+    return model.encode([row for row in rows if row is not None], locale=locale, forms=draft.forms)
 
 
 def _decode(raw, locale, forms):
-    if len(raw) > LIMIT:
-        raise ValueError(f"PE draft exceeds {LIMIT} bytes")
+    if len(raw) > V2_LIMIT:
+        raise ValueError(f"PE draft exceeds {V2_LIMIT} bytes")
     try:
-        doc = json.loads(raw.decode("utf-8"), object_pairs_hook=sources._unique)
+        try:
+            doc = json.loads(raw.decode("utf-8"), object_pairs_hook=sources._unique)
+        except ValueError:
+            if len(raw) > LIMIT:
+                raise ValueError(f"PE draft exceeds {LIMIT} bytes") from None
+            raise
+        if isinstance(doc, dict) and doc.get("format") == DRAFT_V2:
+            return _effective(doc, locale, forms)
+        if len(raw) > LIMIT:
+            raise ValueError(f"PE draft exceeds {LIMIT} bytes")
         model._fields(doc, "format forms target", "PE draft")
         if doc["format"] != "picross-pe-catalog-titles-v1":
             raise ValueError("format: expected partial PE catalog draft")
@@ -138,7 +170,7 @@ def export(draft: Path | None, destination: Path, *, locale: str,
         if draft is None:
             raise ValueError("Expected a PE draft")
         with draft.open("rb") as stream:
-            target = _decode(stream.read(LIMIT + 1), locale, forms)
+            target = _decode(stream.read(V2_LIMIT + 1), locale, forms)
     elif draft is not None:
         raise ValueError("German info uses the current records only")
     data, report = project(target, locale=locale, forms=forms, scope=scope)

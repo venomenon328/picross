@@ -354,6 +354,35 @@ class Preview(unittest.TestCase):
         self.assertEqual(json.loads(self.out.read_bytes())["overrides"], {
             "pz-a": dict(text=literal, source=sha256("puzzle.pz-a.name\nKō {x}".encode()).hexdigest())})
 
+    def test_v2_copy_exports_only_resolved_effective_rows(self):
+        new, play, opened = self.current[1:4]
+        rows = {source["key"]: model.translation(source, text, "manual", reviewed=True, **EN)
+                for source, text in [(new, "New"), (play, "Play")]}
+        public = self.root / "content/i18n/en.json"
+        public.parent.mkdir(parents=True)
+        public.write_bytes(model.encode(list(rows.values()), **EN))
+
+        def local(source, text):
+            return model.translation(source, text, "manual", reviewed=True, **EN)
+
+        edits = {new["key"]: dict(local=local(new, "Fresh"), baseline=rows[new["key"]], review=False, exact=False),
+                 play["key"]: dict(local=local(play, "Go"), baseline="unknown", review=False, exact=False),
+                 opened["key"]: dict(local=local(opened, "Open"), baseline=None, review=False, exact=False)}
+        self.copy.write_bytes(json.dumps(dict(format="picross-pe-translation-draft-v2", locale="en",
+                                              forms=["one", "other"], edits=edits)).encode())
+        preview.export(self.copy, self.out, **EN)
+        overrides = json.loads(self.out.read_bytes())["overrides"]
+        # Own resolved changes and public rows; the unresolved key keeps the public wording.
+        self.assertEqual((overrides["status.new"], overrides["action.play"], overrides["filter.open"]),
+                         ("Fresh", "Play", "Open"))
+        self.out.unlink()
+        edits[play["key"]]["baseline"] = "maybe"
+        self.copy.write_bytes(json.dumps(dict(format="picross-pe-translation-draft-v2", locale="en",
+                                              forms=["one", "other"], edits=edits)).encode())
+        with self.assertRaisesRegex(ValueError, "baseline"):
+            preview.export(self.copy, self.out, **EN)
+        self.assertFalse(self.out.exists())
+
     def test_projection(self):
         rows = [model.translation(source, text, "manual", reviewed=True, **EN)
                 for source, text in zip(self.current, ["頁 {number} 🦉", "New", "Play", "Open",
