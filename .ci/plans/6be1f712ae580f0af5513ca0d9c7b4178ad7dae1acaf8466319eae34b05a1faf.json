@@ -1,0 +1,50 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-C",
+  "modules": [
+    "native.core",
+    "tools.production",
+    "native.export"
+  ],
+  "purpose": "Dormant campaign foundation. native.core checks the closed loader, the access model and the choice store including the real profile binding, failed writes and tickets, and unchanged slot, journal and marker bytes. tools.production checks the Python checker with the same table of bad forms, released chapters against a base commit and the actual file. native.export checks that the campaign file ships and matches the packed registry.",
+  "omitted": "No catalog, graphics or completion groups because no surface changes. No sync.server because no protocol or synchronized field changes. No browser run: the choice ticket is covered with a deferred adapter over the existing IDBFS bridge, a real browser run follows with KAMP-D. The added tool test file changes the module inventory only, which every selected tool part validates itself.",
+  "test_changes": [
+    {
+      "path": "tools/test_campaign_data.py",
+      "disposition": "change-scoped",
+      "reason": "Small synthetic chapters for form, miles, access minimums and released chapters, plus the actual campaign file."
+    },
+    {
+      "path": "game/tests/campaign_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Loader, access model, thresholds and recorded choices with synthetic chapters and isolated profiles."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Runs the campaign cases inside the existing core process."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Checks the campaign file in the exported pack."
+    },
+    {
+      "path": "game/tests/fixtures/campaign/example.json",
+      "disposition": "change-scoped",
+      "reason": "Synthetic start configuration with 30 puzzles, shared by both test suites."
+    },
+    {
+      "path": "game/tests/fixtures/campaign/forms.json",
+      "disposition": "change-scoped",
+      "reason": "One table of bad and valid forms, so the loader and the Python checker reject the same files."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

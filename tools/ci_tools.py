@@ -57,6 +57,7 @@ TOOL_GROUPS = {
         'test_pg_launcher_smoke.py',
     ), images=True, cryptography=True),
     'tools.production': ToolGroup((
+        'test_campaign_data.py',
         'test_catalog_difficulty.py',
         'test_categories.py',
         'test_i18n_model.py',
