@@ -542,9 +542,11 @@ class Service:
         op = publication.load(self.stock)
         require(not op or "integrated" not in op, "Lokaler Abschluss bestätigt. Zuerst „Lokalen Abschluss fortsetzen“.")
         def run(report):
+            # PR results first: a PR merged by now is contained in the main fetched afterwards.
+            states = self.translations.publication_states()
             main = publication.update(self.stock, self.replay_entry, report)
-            # Confirmed refresh: persist remaining translation intent per locale (PE-I18N-B).
-            return {"main": main, "translations": self.translations.settle_all()}
+            # Confirmed refresh: persist remaining translation intent and proofs per locale.
+            return {"main": main, "translations": self.translations.settle_all(states)}
         return self.task("Bestand aktualisieren", run)
 
     def publish(self, body):

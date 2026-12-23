@@ -6,8 +6,8 @@ from tools import ci_plan, i18n_model as model, i18n_preview as preview, i18n_so
 from tools.puzzle_production import catalog_io as io
 from tools.puzzle_production.authoring_package import require
 from tools.puzzle_production.contract import exact_keys
-from . import language_release, publication
-from .translations import CONFLICT, read_source
+from . import language_release, publication, translation_receipts as receipts
+from .translations import CONFLICT, blocked, read_source
 
 ISSUE = "https://github.com/venomenon328/picross/issues/1326"
 
@@ -20,21 +20,45 @@ def summary(stock, installed):
     translated = sum(not (s["missing_source"] or s["missing"] or s["stale"]) for s in states)
     changes = {name: sum(r.status == name for r in stock.results.values())
                for name in ("local", "conflict", "unresolved")}
+    reasons = [blocked(stock, r) for r in stock.results.values() if r.status != "public"]
     return dict(locale=stock.locale, private=stock.private, installed=installed, total=len(rows),
-                translated=translated, retired=len(retired), own=len(own_changes(stock)),
+                translated=translated, retired=len(retired),
+                own=sum(reason is None for reason in reasons), published=reasons.count("published"),
                 legacy=stock.legacy, **changes, **counts)
 
 
-def own_changes(stock):
-    """PE-I18N-B safety boundary until C: only proven own, resolved, current reviewed rows.
+REASONS = dict(unresolved="Herkunft ungeklärt", conflict="Konflikt mit main offen", retired="Text entfallen",
+               missing_source="Deutsch fehlt", stale="Übersetzung veraltet", unchecked="nicht geprüft")
 
-    Public or untouched, unresolved, conflicting, stale, unchecked, missing and retired
-    keys never overlay main. Artwork and registration guards stay with the caller.
+
+def selection(stock, keys):
+    """The rows of exactly the chosen keys. Only proven own, resolved, current reviewed changes.
+
+    Public or untouched, unresolved, conflicting, stale, unchecked, missing and retired keys
+    never overlay main. Artwork and registration guards stay with the caller.
     """
-    return {key: result.effective for key, result in stock.results.items() if result.eligible}
+    require(type(keys) is list and keys and all(type(key) is str for key in keys)
+            and len(set(keys)) == len(keys), "Mindestens eine Änderung einzeln auswählen.")
+    rows = {}
+    for key in sorted(keys):
+        result = stock.results.get(key)
+        require(result is not None and result.status != "public", "Keine eigene Änderung · " + key)
+        reason = blocked(stock, result)
+        require(reason in (None, "published") and result.eligible,
+                "Nicht auswählbar · " + REASONS.get(reason, "nicht geprüft") + " · " + key)
+        rows[key] = result.effective
+    return rows
 
 
-def candidate(root, stock):
+def refuse_published(stock, rows, branch=None):
+    """A value waiting in a proven PR is not offered twice. Only `branch` may repeat itself."""
+    others = tuple(r for r in stock.receipts if r.branch != branch)
+    for key, row in rows.items():
+        number = receipts.pending(others, row)
+        require(number is None, f"Bereits im PR #{number} · {key}")
+
+
+def candidate(root, stock, rows):
     code = stock.locale
     model._policy(code, stock.forms)
     require(set(stock.forms) == {"one", "other"} and code != "en-GB",
@@ -47,21 +71,18 @@ def candidate(root, stock):
     old = model.decode(public, **stock.policy) if public else []
     merged = {row["key"]: row for row in old}
     changes = {}
-    for key, row in sorted(own_changes(stock).items()):
-        if row != merged.get(key):
-            before = merged.get(key)
-            changes[key] = dict(before=before["text"] if before else None, after=row["text"])
-            merged[key] = row
-    # An empty own set never produces a translation PR, whatever else differs.
-    require(changes, "Keine eigene geklärte und geprüfte Änderung. Ungeklärte oder "
-                     "öffentliche Texte werden nicht veröffentlicht.")
+    for key, row in sorted(rows.items()):
+        before = merged.get(key)
+        require(row != before, "Bereits in main · " + key)
+        changes[key] = dict(before=before["text"] if before else None, after=row["text"])
+        merged[key] = row
+    # An empty selection never produces a translation PR, whatever else differs.
+    require(changes, "Mindestens eine Änderung einzeln auswählen.")
     target = list(merged.values())
     states, _ = model.evaluate(current, target, **stock.policy)
     ready = sum(s["text_ready"] for s in states.values())
-    files = {}
-    if changes:
-        files[path] = (language_release.preserve_layout(public, old, target, stock.policy)
-                       if public else model.encode(target, **stock.policy))
+    files = {path: language_release.preserve_layout(public, old, target, stock.policy)
+             if public else model.encode(target, **stock.policy)}
     extras = preview.extra_languages(root)
     if code not in (*preview.INSTALLED, *extras):
         files[preview.EXTRA] = model._bytes(sorted([*extras, code])) + b"\n"
@@ -72,7 +93,6 @@ def candidate(root, stock):
         require(len(data) <= model.LIMIT, "Sprachressource zu groß.")
         if data != io.read(root, name, model.LIMIT, missing=True):
             files[name] = data
-    require(files, "Der geprüfte Stand ist bereits implementiert.")
     return dict(changes=changes, ready=ready, total=len(states),
                 files={k: io.checksum(v) for k, v in files.items()}), files
 
@@ -102,13 +122,32 @@ def prepare_tree(repo, main, files, branch, code):
     return tree, changes
 
 
-def publish(repo, main, code, files, digest):
-    branch = "feat/1326-language-" + code + "-" + digest[:16]
+def digest_of(main, stock, rows, result):
+    """Durable binding of one confirmed selection.
+
+    Deliberately without the session epoch: the same saved state on the same main
+    names the same branch after a restart, so a lost response resumes its own PR.
+    """
+    return model._hash(dict(format="picross-pe-language-pr-v1", main=main, locale=stock.locale,
+                            rows=[rows[key] for key in sorted(rows)], german=io.checksum(stock.german),
+                            public=io.checksum(stock.published) if stock.published is not None else None,
+                            private=stock.private_digest, files=result["files"]))
+
+
+def publish(repo, main, code, files, digest, known=()):
+    branch = receipts.branch_name(code, digest)
     tree, changes = prepare_tree(repo, main, files, branch, code)
     title = "Sprachstand " + code + " integrieren"
     head = publication.ref_sha(branch)
     if head is None:
         require(publication.ref_sha("main") == main, CONFLICT)
+        # An own PR whose proof was lost must be settled first, never doubled.
+        listed = publication.api("pulls?state=open&base=main&per_page=100")
+        require(len(listed) < 100, "Zu viele offene PRs. Sprach-PRs zuerst auf GitHub prüfen.")
+        for row in listed:
+            ref = row["head"]["ref"]
+            require(row["state"] != "open" or not receipts.is_branch(code, ref) or ref in known,
+                    f"Offener Sprach-PR #{row['number']} für {code} ohne lokalen Nachweis. Zuerst mergen oder schließen.")
         head = publication.verified_commit(repo, main, tree, changes, title, lambda _: None)
         require(publication.ref_sha("main") == main and publication.ref_sha(branch) is None, CONFLICT)
         publication.api("git/refs", "POST", dict(ref="refs/heads/" + branch, sha=head))
@@ -123,9 +162,11 @@ def publish(repo, main, code, files, digest):
         publication.api("pulls", "POST", dict(title=title, head=branch, base="main", draft=True,
                         body="Geprüfte Texte aus dem PE (#1326). Fehlende Texte verwenden Deutsch. Basis " + main))
         pr = publication.find_pr(op)
-    require(pr and pr["head"]["sha"] == head and pr["state"] == "open"
-            and pr["head"]["repo"]["full_name"] == "venomenon328/picross", "Offenen Sprach-PR prüfen.")
-    return dict(pr=pr["number"], head=head)
+    require(pr and pr["head"]["sha"] == head and pr["head"]["repo"]["full_name"] == "venomenon328/picross",
+            "Offenen Sprach-PR prüfen.")
+    require(pr["state"] == "open", f"PR #{pr['number']} mit genau diesem Stand ist geschlossen. "
+                                   "Auf GitHub wieder öffnen und erneut prüfen.")
+    return dict(pr=pr["number"], head=head, branch=branch, base=main)
 
 
 def manage(service, directory, action, body):
@@ -143,11 +184,14 @@ def manage(service, directory, action, body):
                 rows.append(dict(locale=code, error="Bestand prüfen"))
         return dict(languages=rows, managed=repo is not None)
     write = action == "implement"
-    exact_keys(body, {"locale", "revision"} | ({"preview", "auth"} if write else set()))
+    exact_keys(body, {"locale", "revision", "keys"} | ({"preview", "auth"} if write else set()))
     require(repo is not None, "Für einen Sprach-PR den eigenen PE-Bestand öffnen.")
     code = body["locale"]
     stock = service.open(directory, code)
     require(service.revision(stock) == body["revision"], CONFLICT)
+    rows = selection(stock, body["keys"])
+    if not write:
+        refuse_published(stock, rows)
     main = repo.remote_main()
     require(repo.check_own()["base"] == main, "Bestand aktualisieren und erneut prüfen.")
     resources = [preview.EXTRA, "content/i18n"]
@@ -156,11 +200,20 @@ def manage(service, directory, action, body):
     with tempfile.TemporaryDirectory(dir=service.settings.directory) as tmp:
         root = Path(tmp)
         language_release.baseline(repo, main, root, resources=resources)
-        result, files = candidate(root, stock)
-    digest = model._hash([main, code, result])
+        result, files = candidate(root, stock, rows)
+    digest = digest_of(main, stock, rows, result)
+    branch = receipts.branch_name(code, digest)
     require(service.revision(service.open(directory, code)) == body["revision"] and repo.remote_main() == main, CONFLICT)
     if not write:
         return dict(main=main, preview=digest, **result)
     require(body["preview"] == digest, CONFLICT)
+    refuse_published(stock, rows, branch)
+    # The proof must fit before anything is uploaded.
+    receipts.encode(receipts.add(stock.receipts, receipts.Receipt(2**53, branch, main, main, rows)), code)
     with publication.publisher_auth(body["auth"]):
-        return publish(repo, main, code, files, digest)
+        result = publish(repo, main, code, files, digest, {r.branch for r in stock.receipts})
+    # Only the read-back PR is recorded. A failure above leaves the private state untouched;
+    # a failure here is repaired by repeating the same confirmed selection.
+    proof = receipts.Receipt(result["pr"], result["branch"], result["head"], result["base"], rows)
+    service.write_receipts(directory, stock, receipts.add(stock.receipts, proof))
+    return result

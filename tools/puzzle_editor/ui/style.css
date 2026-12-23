@@ -74,6 +74,9 @@ header { padding:10px var(--space); border-bottom:1px solid var(--line) }
 #stock-entries { max-height:36vh; overflow:auto; padding:4px }
 #stock-entries li { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:6px 10px }
 #stock-entries button { flex:none }
+#stock-translations { max-height:24vh; overflow:auto; margin:6px 0; font-size:13px }
+#stock-translations ul { margin:4px 0; padding-left:20px }
+#stock-translations .conflict { color:var(--warning-text) }
 #stock-publish:enabled { border-color:var(--muted) }
 dialog { width:min(510px,94vw); margin:auto; padding:22px; border:1px solid var(--border); border-radius:14px }
 dialog::backdrop { background:#0b212a99 }
@@ -299,5 +302,9 @@ aside { min-height:0; display:flex; flex-direction:column; background:var(--pane
 #tr-languages small { color:var(--muted) }
 #tr-languages button:nth-of-type(2) { margin-top:auto }
 #tr-implementation:not(:empty) { padding:14px; margin-top:12px; border-left:4px solid var(--accent) }
-#tr-implementation details { max-height:40vh; overflow:auto }
+#tr-implementation details, #tr-implementation article { overflow:auto }
+#tr-implementation details { max-height:40vh }
+#tr-implementation article { margin:8px 0; padding:10px 12px }
 #tr-implementation :is(button,a) { margin:8px }
+#tr-implementation button { width:auto }
+#tr-publication:not(:empty) { margin-top:12px; padding:12px; border:2px solid var(--accent); border-radius:8px }
