@@ -6062,9 +6062,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "81187b136640c3e66c7fcbc9bf0e7278da5fe4cc668c22e1f9f9e80abec5a179",
-      "source": "dabbb85f98b5d1b8dd52fe662a713bb679253dda9e130b90ff56f71d2b41e3ac",
-      "text": "{sheet}: datos de guardado no válidos. Si es necesario, restablece los filtros en la ventana de filtros.",
+      "review": "1d81a532e233b01f8024128b826d3c2fabd0eecf225fd53c4af3f6d1f04579ad",
+      "source": "79c1e3fe975d38ec0938b4192ad4154211c562373b9a86c7ddbacd9a663a3728",
+      "text": "{sheet}: datos de guardado no válidos.",
       "variables": [
         "sheet"
       ]
@@ -7415,6 +7415,28 @@
       "review": "1b2b97e9b4815c918bd01b3bdf1cad4f030d554f876f890b9ec6cf5499b73a96",
       "source": "4635361e7db1404cdde8e585bdc14cb01aeafc30141ff5075fd02466c843c949",
       "text": "Camaleón pantera",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.show",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d374abcf240bdccdd7831bc3e88742586eefa1425292ea503a717acdf53831df",
+      "source": "2371c76efddd3d0a197a35d23c75387878aeb76e32dd1e6ad4e6e1a15c20f758",
+      "text": "Mostrar la hoja afectada",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.return",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3fbf17693939424466cce3ed7abeda913c99fc582faeb786346a0b18b74c0444",
+      "source": "3d8101a400245ce4b1a8af63486d9ea492b6a075a6113a2fa7c134df1483046f",
+      "text": "Volver a la vista anterior",
       "variables": []
     }
   ],
