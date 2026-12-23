@@ -7394,6 +7394,28 @@
       "source": "379d06d1bf96a0f2d41a198c71a7e0a9b9bee3cbb012b64be98b9d6d235c1546",
       "text": "Pomerania",
       "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-kora.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "a2a721e952ea0e08da18e7e1e6f2f865a3e9f6214dc7976436aac24066e5f448",
+      "source": "8fecd5d6924fed122eac50d043bef3c0d2f9564864151ee94c3d5670ad67aca1",
+      "text": "Kora",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "puzzle.pz-pantherchamaeleon.name",
+      "kind": "name",
+      "origin": "ai",
+      "plural": null,
+      "review": "1b2b97e9b4815c918bd01b3bdf1cad4f030d554f876f890b9ec6cf5499b73a96",
+      "source": "4635361e7db1404cdde8e585bdc14cb01aeafc30141ff5075fd02466c843c949",
+      "text": "Camaleón pantera",
+      "variables": []
     }
   ],
   "format": "i18n-target/v1",
