@@ -879,7 +879,7 @@ perform(async () => {
   await load();
   // Without unpublished changes the own stock follows main automatically.
   if (stockState && !stockBlocked() && !stockState.entries.length) {
-    try { await job('stock/update', {}); await load(); message('Bestand auf dem aktuellen main-Stand.'); }
+    try { const result = await job('stock/update', {}); await load(); translationReport(result.translations); message('Bestand auf dem aktuellen main-Stand.'); }
     catch (error) { message('Aktualisieren nicht möglich: ' + error.message + ' Bearbeiten bleibt möglich.', true); }
   }
 });
@@ -999,6 +999,32 @@ function renderStock(stock) {
       ' · ' + (stock.last.finished || '').replace('T', ' ').slice(0, 16) + ' UTC'));
   } else $('stock-last').textContent = '';
 }
+/* One line per locale after a confirmed refresh: reconciled, integrated, kept, conflict or error. */
+function translationReport(report) {
+  const area = $('stock-translations'), rows = Object.entries(report || {});
+  area.hidden = !rows.length;
+  area.replaceChildren();
+  if (!rows.length) return;
+  const title = document.createElement('strong'), list = document.createElement('ul');
+  title.textContent = 'Übersetzungen abgeglichen';
+  list.append(...rows.map(([locale, row]) => {
+    const li = document.createElement('li');
+    const parts = row.status === 'error' ? ['Fehler · privater Stand unverändert erhalten · ' + row.error] : [
+      row.status === 'legacy' && 'älterer Entwurf, unter Lokalisierung abgleichen',
+      row.cleared && row.cleared + ' erledigt',
+      row.integrated && row.integrated + ' integriert',
+      row.local && row.local + ' lokal behalten',
+      row.conflict && row.conflict + ' im Konflikt',
+      row.unresolved && row.unresolved + ' ungeklärt',
+      row.open.length && 'wartet auf PR ' + row.open.map(n => '#' + n).join(', '),
+      row.released.length && 'PR ' + row.released.map(n => '#' + n).join(', ') + ' beendet, übrige Änderungen wieder wählbar'
+    ].filter(Boolean);
+    li.textContent = locale + ' · ' + (parts.join(' · ') || 'nichts offen');
+    li.classList.toggle('conflict', row.status === 'error' || !!row.conflict || !!row.unresolved);
+    return li;
+  }));
+  area.append(title, list);
+}
 async function stockTask(route, body, done) {
   if (!await leave()) return;
   const id = current?.detail.id;
@@ -1009,6 +1035,7 @@ async function stockTask(route, body, done) {
   clearDetail();
   if (!await readBack()) return;
   if (failure) throw failure;
+  if (route === 'stock/update') translationReport(result.translations);
   if (route === 'stock/publish' && (result?.status !== 'merged' || !result.merge ||
       !result.pr || stockState?.publication || stockState?.last?.pr !== result.pr ||
       stockState.last.merge !== result.merge || stockState.entries.length))

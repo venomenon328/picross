@@ -40,6 +40,7 @@ const document = {
 let plannedFiles = [], conflict = false, promptBody;
 let savedText, replaceDraft, planHandle, cancelled;
 let key = 'ui.options.back', finishOK = false;
+let reconcile = {}, published;
 let accept = false, prompts = 0, snapshot = 0, fail = '', job, resolvePrompt;
 const calls = [], requests = [];
 const entries = ['01','02'].map(id => ({id, name:'Segel '+id, category_id:'sea', visible:true}));
@@ -98,12 +99,18 @@ async function fetch(url, options) {
       rows['ui.options.back'] = {de:{kind:'ui',text:'Zurück',variables:[]},status:{missing:true}};
       if (savedText) rows[key].target = {text:savedText,origin:'manual'};
       return ok({locale:'en',forms:['one','other'],rows,retired:[],public:{},revision:savedText ? 'new' : 'base',
-        reconcile:{},counts:{local:0,conflict:0,unresolved:0},legacy:false,settle:false});
+        reconcile,counts:{local:0,conflict:0,unresolved:0},legacy:false,settle:false});
     }
     case 'translations/overview': return ok({managed:true,languages:[
       {locale:'fr-FR',installed:false,total:45,translated:0,text_ready:0,missing:45,stale:0,unchecked:0,missing_source:0,own:0},
       {locale:'en',installed:true,total:45,translated:42,text_ready:42,missing:3,stale:0,unchecked:0,missing_source:0,own:2}
     ]});
+    case 'translations/implementation':
+      return ok({main:'0123456789',preview:'digest',ready:1,total:2,files:{'content/i18n/en.json':'hash'},
+        changes:Object.fromEntries(body.keys.map(k => [k,{before:'Alt',after:'Neu'}]))});
+    case 'translations/implement':
+      published = body;
+      return ok({pr:7,head:'head'});
     case 'translations/list': return ok({locales:['en']});
     case 'notes/list': return start({rows:entries});
     case 'notes/preview': return start({plan:'checked',revision:'current'});
@@ -432,6 +439,43 @@ test('localization keeps exceptions and off-page marks when filters change', asy
   get('tr-filters').onchange({target:get('tr-area')});
   assert.equal(get('tr-total').textContent,'41 sichtbar · 0 verdeckt · 41 gesamt');
   assert.equal(get('tr-rows').children[0].children[0].children[0].checked,false);
+});
+
+test('only chosen changes reach the preview, and another choice discards it', async () => {
+  const entry = blocked => ({status:'local',public:null,baseline:null,blocked,pr:blocked && 7,
+    local:{origin:'manual',review:'r',text:{one:'Eins',other:'Viele'}}});
+  reconcile = {'ui.a':entry(null),'ui.b':entry(null),'ui.c':entry('published'),'ui.d':entry('stale')};
+  const area = get('tr-implementation'), find = name => findControl(area,name);
+  const boxes = () => area.children[4].children.map(card => card.children[0].children[0]);
+  const count = route => calls.filter(r => r === 'translations/'+route).length;
+  try {
+    await findControl(get('tr-languages'),'Implementierung aktualisieren').onclick();
+    assert.deepEqual(boxes().map(b => [!!b.checked,b.disabled]),[[false,false],[false,false],[false,true],[false,true]]);
+    assert.ok(find('im PR #7') && find('Übersetzung veraltet'));
+    assert.match(area.children[4].children[0].children[2].textContent,/one · Eins\nother · Viele/);
+    const compare = find('Auswahl mit main vergleichen'), before = count('implementation');
+    assert.equal(compare.disabled,true);
+    await compare.onclick();
+    assert.equal(count('implementation'),before);
+    await find('Alle auswählen').onclick();
+    assert.equal(boxes().filter(b => b.checked).length,2);
+    await compare.onclick();
+    assert.ok(find('Entwurfs-PR auf GitHub erstellen'));
+    boxes()[1].checked = false;
+    boxes()[1].onchange();
+    assert.equal(find('Entwurfs-PR auf GitHub erstellen'),undefined);
+    await compare.onclick();
+    accept = true;
+    await find('Entwurfs-PR auf GitHub erstellen').onclick();
+    assert.deepEqual([published.keys,published.preview],[['ui.a'],'digest']);
+    assert.ok(find('PR #7 erstellt · Integration offen'));
+  } finally { reconcile = {}; }
+  context.report = {en:{status:'settled',cleared:1,integrated:1,local:2,conflict:0,unresolved:0,open:[],released:[]},
+    'fr-FR':{status:'error',error:'gesperrt'}};
+  run('translationReport(report)');
+  const lines = get('stock-translations').children[1].children.map(li => li.textContent);
+  assert.equal(lines[0],'en · 1 erledigt · 1 integriert · 2 lokal behalten');
+  assert.match(lines[1],/^fr-FR · Fehler .*gesperrt$/);
 });
 
 function findControl(root, name) {
