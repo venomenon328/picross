@@ -14,6 +14,7 @@ const Filter = preload("res://model/catalog_filter.gd")
 const State = preload("res://model/catalog_state.gd")
 const CatalogText = preload("res://ui/catalog_text.gd")
 const FilterPanel = preload("res://ui/catalog_filters.gd")
+const BookControls = preload("res://ui/book_controls.gd")
 const PAGE_SIZE: int = 24
 const CARD_PAPER := Color("fff8e8")
 const CARD_STROKES := {"normal": 1.15, "hover": 2.1, "pressed": 3.0, "hover_pressed": 3.0, "disabled": 1.15}
@@ -22,6 +23,10 @@ signal reset_requested(id: String)
 signal repair_requested(id: String)
 signal information_requested
 signal quit_requested
+## KATALOG-DIAGNOSE: the page first checks its locks and the current slots.
+signal problems_requested
+signal problem_chosen(id: String)
+signal visit_return_requested
 var labels := CatalogText.new()
 var filters: Dictionary = Filter.DEFAULTS.duplicate()
 var category_id: String:
@@ -48,6 +53,21 @@ var preference_row: HBoxContainer
 var preference_feedback: Label
 var summary: Label
 var feedback: Label
+var notice_row: BoxContainer
+var problem_row: HBoxContainer
+var problem_button: BookButton
+var problem_menu: PopupMenu
+var return_button: BookButton
+## Where the visit of an affected card began; empty without a visit.
+var visit: Dictionary = {}
+## Every card shown by this visit stays until its end, whatever its new state.
+var shown_ids: Array[String] = []
+## Those of them the applied filter does not match. Never part of any count.
+var extra_ids: Array[String] = []
+## The card the next settled layout scrolls to and focuses.
+var reveal_id: String = ""
+var presented_status: Array[String] = []
+var presented_errors: Array[String] = []
 var empty_message: Label
 var scroll: ScrollContainer
 var grid: CatalogGrid
@@ -100,7 +120,9 @@ func _create_controls() -> void:
 	filter_panel.submitted.connect(apply_filters)
 	filter_panel.reset_requested.connect(reset_filters)
 	visibility_changed.connect(func() -> void:
-		if not is_visible_in_tree(): filter_panel.hide())
+		if not is_visible_in_tree():
+			filter_panel.hide()
+			problem_menu.hide())
 	sort_label = _label("", 16)
 	sort_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	sort_choice = BookChoice.new()
@@ -120,7 +142,26 @@ func _create_controls() -> void:
 	summary = _label("", 18)
 	feedback = _label("", 15)
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feedback.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	problem_button = _button("", func() -> void: problems_requested.emit(), "catalog-problem")
+	problem_menu = PopupMenu.new()
+	problem_menu.name = "catalog-problems"
+	problem_menu.index_pressed.connect(func(index: int) -> void: problem_chosen.emit(str(problem_menu.get_item_metadata(index))))
+	problem_button.add_child(problem_menu)
+	problem_row = HBoxContainer.new()
+	for item: Control in [feedback, problem_button]: problem_row.add_child(item)
+	return_button = _button("", func() -> void: visit_return_requested.emit(), "catalog-problem-return")
+	return_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	# A long message grows downwards; its actions stay at the top of the clip.
+	for button: BookButton in [problem_button, return_button]: button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	notice_row = BoxContainer.new()
+	for item: Control in [problem_row, return_button]: notice_row.add_child(item)
+	problem_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for item: Control in [feedback, return_button]: item.visibility_changed.connect(_notice_rows)
 	feedback.hide()
+	problem_button.hide()
+	return_button.hide()
 	empty_message = _label("", 22)
 	empty_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scroll = ScrollContainer.new()
@@ -148,7 +189,7 @@ func _place_controls() -> void:
 			sort_choice, direction_button, info_action, quit_action]:
 		header.add_child(item)
 	add_child(filter_panel)
-	for item: Control in [preference_row, summary, feedback, empty_message, scroll]: add_child(item)
+	for item: Control in [preference_row, summary, notice_row, empty_message, scroll]: add_child(item)
 	var pager := HBoxContainer.new()
 	pager.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(pager)
@@ -173,6 +214,7 @@ func present(sessions: Array[Session], slot_status: Array[String], slot_errors: 
 		items[id] = sessions[index]
 		statuses[id] = slot_status[index]
 		errors[id] = slot_errors[index]
+	_remember_slots(slot_status, slot_errors)
 	_refresh_menu()
 	_render(scroll_vertical)
 
@@ -203,6 +245,9 @@ func _refresh_menu() -> void:
 	for index: int in range(Preference.CRITERIA.size()):
 		sort_choice.set_item_text(index, labels.resolve(Preference.CRITERIA[index]))
 	sort_retry.text = labels.resolve("retry")
+	problem_button.text = labels.resolve("save.show")
+	return_button.text = labels.resolve("save.return")
+	for button: BookButton in [problem_button, return_button]: button.accessibility_name = button.text
 	_preference_status()
 	_icon_label(previous_button, "nav.previous")
 	_icon_label(next_button, "nav.next")
@@ -249,6 +294,7 @@ func reset_filters() -> void:
 func _apply_selection(selection: Dictionary) -> void:
 	if filters == selection: return
 	filters = selection
+	end_visit()
 	page_index = 0
 	_render(0)
 
@@ -274,12 +320,14 @@ func choose_sort(criterion: String) -> void:
 	if preference.criterion != criterion:
 		preference.criterion = criterion
 		preference.direction = "desc" if criterion == "added" else "asc"
+		end_visit()
 		page_index = 0
 		_render(0)
 	_save_preference()
 
 func reverse_sort() -> void:
 	preference.direction = "desc" if preference.direction == "asc" else "asc"
+	end_visit()
 	page_index = 0
 	_render(0)
 	_save_preference()
@@ -321,6 +369,7 @@ func _direction_description() -> String:
 	return labels.resolve("sort." + preference.criterion + "." + preference.direction)
 
 func turn_page(delta: int) -> void:
+	reveal_id = ""
 	page_index = clampi(page_index + delta, 0, maxi(0, ceili(filtered_ids.size() / float(PAGE_SIZE)) - 1))
 	_render(0)
 
@@ -338,18 +387,119 @@ func show_error(id: String, message: String) -> void:
 
 func _update_feedback() -> void:
 	# Filtering never conceals a failed save/flush or an invalid slot. The
-	# reset control neutralizes all axes to expose its original recovery card.
-	var messages: Array[String] = []
+	# action beside the message leads to the card, also outside the filter.
+	var affected := problem_ids()
+	feedback.text = "" if affected.is_empty() else problem_text(affected[0])
+	if affected.size() > 1:
+		feedback.text += " · " + labels.resolve("save.more", {"count":affected.size()-1})
+	feedback.visible = not affected.is_empty()
+	problem_button.visible = feedback.visible and load_error.is_empty()
+	return_button.visible = not visit.is_empty()
+	_layout_notice()
+
+## Affected sheets in registry order: the extent of the header message.
+func problem_ids() -> Array[String]:
+	var result: Array[String] = []
 	for id: String in items:
-		if statuses.get(id) == "error" or not str(errors.get(id,"")).is_empty():
-			var key := "save.invalid" if statuses.get(id) == "error" else "save.failed"
-			messages.append(labels.resolve(key, {"sheet":labels.sheet(items[id].sheet_ordinal())}))
-	feedback.text = "" if messages.is_empty() else messages[0]
-	if messages.size() > 1:
-		feedback.text += " · " + labels.resolve("save.more", {"count":messages.size()-1})
-	feedback.visible = not messages.is_empty()
+		if not _problem(id).is_empty(): result.append(id)
+	return result
+
+func _problem(id: String) -> String:
+	if not items.has(id): return ""
+	if statuses.get(id) == "error": return "save.invalid"
+	return "" if str(errors.get(id, "")).is_empty() else "save.failed"
+
+## Only the sheet number, never a motif name, even for solved sheets.
+func problem_text(id: String) -> String:
+	return labels.resolve(_problem(id), {"sheet":labels.sheet(items[id].sheet_ordinal())})
+
+func _remember_slots(slot_status: Array[String], slot_errors: Array[String]) -> void:
+	presented_status = slot_status.duplicate()
+	presented_errors = slot_errors.duplicate()
+
+## Take over slots that changed since they were presented. Unchanged entries
+## keep a message that only this view received through show_error().
+func sync_slots(slot_status: Array[String], slot_errors: Array[String]) -> void:
+	if slot_status == presented_status and slot_errors == presented_errors: return
+	var ids: Array = items.keys()
+	for index: int in mini(ids.size(), slot_status.size()):
+		if index < presented_status.size() and slot_status[index] == presented_status[index] and slot_errors[index] == presented_errors[index]: continue
+		statuses[ids[index]] = slot_status[index]
+		errors[ids[index]] = slot_errors[index]
+	_remember_slots(slot_status, slot_errors)
+	render_at(positions())
+
+## One affected sheet leads straight to its card, several open the choice.
+func choose_problem() -> void:
+	var affected := problem_ids()
+	if affected.size() == 1:
+		problem_chosen.emit(affected[0])
+		return
+	_update_feedback()
+	if affected.is_empty(): return
+	problem_menu.clear()
+	for id: String in affected:
+		problem_menu.add_item(problem_text(id))
+		problem_menu.set_item_metadata(problem_menu.item_count - 1, id)
+	problem_menu.theme = BookControls.popup_theme("catalog-problems", ui_scale, Card.UiText.small_font(Card.UiText.small_size(ui_scale)))
+	BookControls.scroll_steps(problem_menu, ui_scale)
+	problem_menu.prefer_native_menu = false
+	var area := get_viewport_rect()
+	var opener := problem_button.get_global_rect()
+	problem_menu.max_size = Vector2i(roundi(area.size.x), roundi(minf(480 * ui_scale, area.end.y - opener.end.y)))
+	problem_menu.reset_size()
+	var place := Vector2(maxf(0, minf(opener.position.x, opener.end.x - problem_menu.size.x)), opener.end.y)
+	problem_menu.position = Vector2i(place)
+	problem_menu.popup()
+	problem_menu.set_focused_item(0)
+
+## Show an affected card without touching filter, order or any save. A sheet
+## repaired in the meantime only refreshes the message.
+func visit_problem(id: String) -> bool:
+	if _problem(id).is_empty():
+		_update_feedback()
+		return false
+	if visit.is_empty():
+		visit = {"page":page_index, "positions":positions(), "selection":selected_id,
+			"anchor":selected_id if selected_id in visible_ids else ""}
+	if not id in shown_ids: shown_ids.append(id)
+	selected_id = id
+	reveal_id = id
+	render_at(positions())
+	return true
+
+## Back to page, selection and scroll positions from before the first jump,
+## clamped to the present stock.
+func leave_visit() -> void:
+	if visit.is_empty(): return
+	var origin := visit
+	var refocus := return_button.has_focus()
+	end_visit()
+	page_index = origin.page
+	selected_id = origin.selection
+	render_at(origin.positions)
+	if refocus and problem_button.visible: problem_button.grab_focus()
+
+## Forget the visit. The next rendering no longer adds its cards.
+func end_visit() -> void:
+	visit = {}
+	shown_ids.clear()
+	reveal_id = ""
+
+func positions() -> Vector2i:
+	return Vector2i(scroll_vertical, 0)
+
+func render_at(pair: Vector2i) -> void:
+	_render(pair.x)
+
+func _input(event: InputEvent) -> void:
+	# As in BookChoice: the press that closes the menu must not reach a control.
+	if problem_menu.visible and event is InputEventMouseButton:
+		if not Rect2(Vector2(problem_menu.position), Vector2(problem_menu.size)).has_point(event.position):
+			get_viewport().set_input_as_handled()
 
 func _render(position: int) -> void:
+	problem_menu.hide()
 	filter_panel.hide()
 	BookButton.dismiss_all(get_tree())
 	BookChoice.dismiss_all(get_tree())
@@ -360,12 +510,36 @@ func _render(position: int) -> void:
 	var solved := 0
 	for state: State in hits.values():
 		if state.earned: solved += 1
+	extra_ids.clear()
+	for id: String in shown_ids:
+		if items.has(id) and not hits.has(id): extra_ids.append(id)
+	filtered_ids.append_array(extra_ids)
 	filtered_ids.sort_custom(_before)
 	if not selected_id in filtered_ids: selected_id = ""
+	if reveal_id in filtered_ids:
+		var target: int = floori(filtered_ids.find(reveal_id) / float(PAGE_SIZE))
+		if target != page_index: position = 0
+		page_index = target
 	_refresh_header(solved)
-	for id: String in _page_ids(): _add_card(id, hits[id])
+	for id: String in _page_ids(): _add_card(id, hits[id] if hits.has(id) else _state(id))
 	_layout_cards()
 	_restore_scroll.call_deferred(position, generation)
+	if not reveal_id.is_empty(): _reveal.call_deferred(generation)
+
+## Scroll and focus follow only after the containers and the restored offsets
+## have settled. A newer rendering schedules its own pass.
+func _reveal(expected: int) -> void:
+	for frame: int in 2:
+		if not is_inside_tree(): return
+		await get_tree().process_frame
+		if generation != expected: return
+	var index := visible_ids.find(reveal_id)
+	reveal_id = ""
+	if index < 0 or not is_visible_in_tree(): return
+	var card: Card = choices[index]
+	ensure_control_visible(card)
+	var action: Control = card.repair if card.repair != null else card.reset
+	if action.visible: action.grab_focus()
 
 func _page_ids() -> Array[String]:
 	return filtered_ids.slice(page_index * PAGE_SIZE, (page_index + 1) * PAGE_SIZE)
@@ -399,7 +573,8 @@ func _refresh_header(solved: int) -> void:
 	direction_button.disabled = not load_error.is_empty()
 	var page_count: int = maxi(1, ceili(filtered_ids.size() / float(PAGE_SIZE)))
 	page_index = clampi(page_index, 0, page_count - 1)
-	summary.text = labels.resolve("summary", {"count":filtered_ids.size(), "solved":solved, "total":filtered_ids.size()})
+	var count: int = filtered_ids.size() - extra_ids.size()
+	summary.text = labels.resolve("summary", {"count":count, "solved":solved, "total":count})
 	summary.visible = visible and load_error.is_empty()
 	for index: int in range(category_choice.item_count):
 		if str(category_choice.get_item_metadata(index)) == category_id: category_choice.select(index)
@@ -418,6 +593,7 @@ func _restore_scroll(position: int, expected_generation: int) -> void:
 func refresh_text() -> void:
 	# Leave the draft and its input controls in place, even across a page change.
 	generation += 1
+	problem_menu.hide()
 	BookChoice.dismiss_all(get_tree())
 	BookButton.dismiss_all(get_tree())
 	var focus := get_viewport().gui_get_focus_owner()
@@ -435,9 +611,14 @@ func refresh_text() -> void:
 		filtered_ids.sort_custom(_before)
 		if anchor in filtered_ids:
 			page_index = floori(filtered_ids.find(anchor) / float(PAGE_SIZE))
+		if not visit.is_empty():
+			# The visit began without its added cards.
+			var own := filtered_ids.filter(func(id: String) -> bool: return not id in extra_ids)
+			var origin: int = own.find(visit.anchor)
+			if origin >= 0: visit.page = floori(origin / float(PAGE_SIZE))
 	var solved := 0
 	for id: String in filtered_ids:
-		if _state(id).earned: solved += 1
+		if not id in extra_ids and _state(id).earned: solved += 1
 	_refresh_header(solved)
 	var ids := _page_ids()
 	if ids != visible_ids:
@@ -456,6 +637,7 @@ func refresh_text() -> void:
 		target.grab_focus()
 		_restore_focus.call_deferred(weakref(target), generation)
 	_restore_scroll.call_deferred(offset, generation)
+	if not reveal_id.is_empty(): _reveal.call_deferred(generation)
 
 func _restore_focus(reference: WeakRef, expected: int) -> void:
 	if generation != expected or not is_inside_tree(): return
@@ -597,6 +779,7 @@ func _layout_cards() -> void:
 		card.custom_minimum_size.x = card_width
 		card.size.x = card_width
 		card.layout_content()
+	_layout_notice()
 	category_choice.custom_minimum_size.y = 44 * ui_scale
 	category_choice.ui_scale = ui_scale
 	sort_choice.ui_scale = ui_scale
@@ -620,6 +803,26 @@ func _layout_cards() -> void:
 			var full: String = Card.UiText.wrapped(text, int(tooltip_layout.x), tooltip_layout.y)
 			category_choice.get_popup().set_item_tooltip(index, full)
 	category_choice.tooltip_text = category_choice.get_popup().get_item_tooltip(category_choice.selected) if category_choice.selected >= 0 else ""
+
+func _notice_rows() -> void:
+	problem_row.visible = feedback.visible
+	notice_row.visible = feedback.visible or return_button.visible
+
+func _notice_width() -> float:
+	return size.x
+
+## Keep message and actions in one line while the message stays readable.
+func _layout_notice() -> void:
+	if notice_row == null: return
+	var gap: int = roundi(12 * ui_scale)
+	for row: BoxContainer in [notice_row, problem_row]: row.add_theme_constant_override("separation", gap)
+	var rest: float = _notice_width() - gap - return_button.get_combined_minimum_size().x
+	if problem_button.visible: rest -= gap + problem_button.get_combined_minimum_size().x
+	var pixels: int = roundi(float(feedback.get_meta("base_font")) * ui_scale)
+	var needed: float = 0
+	for word: String in feedback.text.split(" "): needed = maxf(needed, Card.UiText.label_width(feedback, word, pixels))
+	needed = maxf(needed, Card.UiText.label_width(feedback, feedback.text, pixels) / 1.7)
+	notice_row.vertical = feedback.visible and return_button.visible and rest < needed
 
 func _style_controls(parent: Node) -> void:
 	for node: Node in parent.find_children("*", "Label", true, false):
