@@ -42,6 +42,11 @@ offen. Die gemeinsame Buch- und Zeichensprache soll den Zusammenhang erhalten.
 Eine ausformulierte Geschichte oder eine begehbare Ausstellung wird daraus nicht
 abgeleitet.
 
+Each chapter opens as a regional map on one double page. Puzzles are stations on
+drawn routes, and a few landmark goals sit at their real place. Every chapter
+has its own arrangement and keeps room for decoration. The
+[map contract](../game/CAMPAIGN_MAP.md) owns the details.
+
 ## 4. Zuständige visuelle Fachverträge
 
 | Gegenstand | Normative Quelle |
@@ -52,6 +57,7 @@ abgeleitet.
 | Bildbasierte Hauptüberschriften | [VIEW_TITLE_ART](../game/VIEW_TITLE_ART.md) |
 | Zellstil, statische Vorschau, Animation und passive Pilotzeichnungen | [UI_DRAWING_STYLE](../game/UI_DRAWING_STYLE.md) |
 | Hinweisziffern und Zustandsdarstellung | [CLUE_TYPOGRAPHY](../game/CLUE_TYPOGRAPHY.md), [CLUE_STATUS](../game/CLUE_STATUS.md) |
+| Kapitelkarte, Stationen, Wege und Karten-Tooltip | [CAMPAIGN_MAP](../game/CAMPAIGN_MAP.md) |
 | Katalogkarten, Filter, Vorschau und Spoilergrenze | [CATALOG_PRESENTATION](../game/CATALOG_PRESENTATION.md) |
 | Vollsicht und Arbeitsfläche | [VS1_DECISION](../game/VS1_DECISION.md), [P1](../game/PROTOTYPE_P1.md) |
 | Abschlussübergang und Bild/Raster-Umschaltung | [P1 §5.4](../game/PROTOTYPE_P1.md#54-abschluss-und-detaillierteres-ergebnisbild) |
@@ -140,7 +146,7 @@ Abnahme gilt für ihren Gegenstand und Commit, nicht pauschal für spätere Änd
 
 | Thema | Noch zu entscheiden |
 | --- | --- |
-| Kapitelgestaltung | Konkrete Regionen, Motivzusammenhänge und gestalterische Einordnung der Bonuskapitel innerhalb der gewählten Reisealbumrichtung. |
+| Kapitelgestaltung | Kartenbilder je Region, konkrete Regionen, Motivzusammenhänge und gestalterische Einordnung der Bonuskapitel innerhalb der gewählten Reisealbumrichtung. |
 | Sammlungsdesign | Seitenorganisation, Darstellung der unterschiedlichen Abschlussziele und Bonusplätze. |
 | Spielhilfen und Notizen | Hilfen nach dem Kampagnenvertrag darstellen; die gesonderte Notizidee aus §5.2 nur bei eigenem Auftrag konkretisieren. |
 | Verbundraster | Geometrie, verständliche gemeinsame Bereiche und echte logische Abhängigkeiten in einem eigenen Auftrag untersuchen. |

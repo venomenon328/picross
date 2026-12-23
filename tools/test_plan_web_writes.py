@@ -2,7 +2,7 @@
 import base64
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 import hashlib
 from io import BytesIO
 from http.client import HTTPConnection
@@ -363,21 +363,22 @@ class WriteTest(unittest.TestCase):
         path = self.folder / "report.json"
         report = decode(path.read_bytes())
         report["chapters"] = [{"id": name, "name": name.title()} for name in ("nord", "sued")]
-        report["candidates"] = [dict(id="idee-tasse", assessment=dict(status="unreviewed", note=None, matches=[]))]
+        familiarity = {"familiarity": None} if report["format"] == publication.REPORT_FORMAT else {}
+        report["candidates"] = [dict(id="idee-tasse", assessment=dict(status="unreviewed", note=None, matches=[], **familiarity))]
         if remove:
             report["puzzles"] = []
             for name in ("images", "grids"):
                 (self.folder / name / "pz-tasse.png").unlink()
                 (self.folder / name).rmdir()
         else:
-            report["puzzles"][0].update(visible=not hidden, assessment=dict(note=None, status=status,
+            report["puzzles"][0].update(visible=not hidden, assessment=dict(familiarity, note=None, status=status,
                 matches=matches if matches is not None else [
                     {"chapter": "nord", "strength": "passend"}, {"chapter": "sued", "strength": "denkbar"}]))
         path.write_bytes(encode(report))
         (self.folder / "manifest.json").unlink()
         (self.folder / "manifest.json").write_bytes(encode(publication.manifest_for(self.folder, report["snapshot"])))
 
-    def test_active_v3_v4_and_v5_share_state_projections(self):
+    def test_active_v3_to_v6_share_state_projections(self):
         fixture = publication_tests.PublicationTest()
         fixture.work, fixture.root, fixture.marker = self.work, self.runtime.root, self.runtime.marker
         admin.upgrade_comments(self.service, apply=True, expected=self.github.head())
@@ -389,7 +390,8 @@ class WriteTest(unittest.TestCase):
                 comments.write(self.service, dict(operation_id=identifiers[index],
                     report_context=self.report, subject=dict(kind="puzzle", id="pz-tasse"), text="Probe"))
         version_projections = {}
-        for run, version in enumerate((publication.V3_REPORT_FORMAT, publication.V4_REPORT_FORMAT, publication.REPORT_FORMAT,
+        for run, version in enumerate((publication.V3_REPORT_FORMAT, publication.V4_REPORT_FORMAT,
+                                       publication.V5_REPORT_FORMAT, publication.REPORT_FORMAT,
                                        publication.V2_REPORT_FORMAT, publication.LEGACY_REPORT_FORMAT), 2):
             archive = fixture.fixture(run, version=version,
                                       status="selected" if version != publication.V3_REPORT_FORMAT else "none")
@@ -411,17 +413,17 @@ class WriteTest(unittest.TestCase):
                         self.assertEqual([(row["created_at"], row["comment_id"]) for row in payload["comments"]],
                                          [(earlier, identifiers[1]), (later, identifiers[0]), (later, identifiers[2])])
                     responses[projection] = payload
-                if version in (publication.V4_REPORT_FORMAT, publication.REPORT_FORMAT):
-                    image = self.folder / ("chapter-images/nord.png" if version == publication.REPORT_FORMAT
+                if version in publication.BACKGROUND_REPORT_FORMATS:
+                    image = self.folder / ("chapter-images/nord.png" if version in publication.ILLUSTRATED_REPORT_FORMATS
                                            else "backgrounds/pz-tasse.png")
                     self.assertTrue(image.is_file())
                     image.write_bytes(b"damaged")
                     status, payload, _ = self.request(port, "state", projection="expanded-v2")
                     self.assertEqual((status, payload["error"]["code"]), (503, "report_unavailable"))
             version_projections[version] = responses
-        self.assertEqual(version_projections[publication.V3_REPORT_FORMAT],
-                         version_projections[publication.V4_REPORT_FORMAT])
-        self.assertEqual(version_projections[publication.V4_REPORT_FORMAT], version_projections[publication.REPORT_FORMAT])
+        self.assertEqual(version_projections.keys(), publication.WRITABLE_REPORT_FORMATS)
+        for responses in version_projections.values():
+            self.assertEqual(responses, version_projections[publication.V3_REPORT_FORMAT])
 
     def request(self, port, path, body=None, *, method=None, cookie="", csrf="", origin=None, raw=None, projection=None):
         headers = {"Content-Type": "application/json", "X-Plan-Web-Request": "1", "Cookie": cookie,
@@ -464,7 +466,7 @@ class WriteTest(unittest.TestCase):
         before = self.github.read()
         chapters = {"nord": model.digest("nord")}
         assessment = dict(basis="d"*64, chapter_basis={"nord": chapters["nord"]}, outcome="assessed", note=None,
-                          matches=[dict(chapter="nord", strength="denkbar", reason="Form")], preferred=None)
+                          matches=[dict(chapter="nord", strength="denkbar", reason="Form")], preferred=None, familiarity=None)
         tree = {"tools/plan_web/candidates.json": encode({"idee-tasse": assessment}), model.PLAN: b"{}"}
         real_head = self.github.head
         self.github.lose = True
@@ -994,12 +996,25 @@ class WriteTest(unittest.TestCase):
         main.contains.return_value = True
         chapters = {"nord": model.digest("nord")}
         assessment = dict(basis="d"*64, chapter_basis={"nord": chapters["nord"]}, outcome="assessed", note=None,
-                          matches=[dict(chapter="nord", strength="denkbar", reason="Form")], preferred=None)
+                          matches=[dict(chapter="nord", strength="denkbar", reason="Form")], preferred=None, familiarity=None)
         main.tree.return_value = [], {"tools/plan_web/candidates.json": encode({"idee-tasse": assessment}), model.PLAN: b"{}"}
         main.bytes.side_effect = lambda value: value
         with patch.object(admin, "official", return_value={"idee-tasse": {"basis":"d"*64}}), patch.object(model, "chapter_data", return_value=chapters):
             self.github.lose = True
             self.assertEqual(self.service.resolve(req, verify)["status"], "accepted")
+        chapter = dict(id="nord", name="Nord", kind="geographic", scope="Norden")
+        plan = dict(format=model.FORMER_PLAN_FORMAT, targets={}, chapters=[chapter], produced={})
+        former = {key: value for key, value in assessment.items() if key != "familiarity"} | {
+            "chapter_basis": {"nord": model.digest(chapter)}}
+        with patch.object(admin, "official", return_value={"idee-tasse": {"basis": "d"*64}}):
+            for version, review, accepted in ((model.FORMER_PLAN_FORMAT, former, True),
+                                              (model.FORMER_PLAN_FORMAT, former | {"familiarity": None}, False),
+                                              ("unknown", former, False)):
+                main.tree.return_value = [], {"tools/plan_web/candidates.json": encode({"idee-tasse": review}),
+                                              model.PLAN: encode(plan | {"format": version})}
+                with self.subTest(version=version, accepted=accepted), (
+                        nullcontext() if accepted else self.assertRaises(ValueError)):
+                    verify(None, identifier, "accepted", result)
         main.contains.return_value = False
         self.assertEqual(self.service.resolve(req, verify)["revision"], 2)
         self.assertEqual(self.service.submit({"request_id":identifier, "name":"Tasse"})["entry"]["resolution"], result)

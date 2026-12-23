@@ -29,6 +29,35 @@ export const statusNames = {
 
 export const sizeNames = { small: "Bis 20", medium: "21–30", large: "Über 30" };
 export const modeNames = { mono: "Monochrom", color: "Farbig" };
+export const familiarityNames = { familiar: "Vertraut", rare: "Selten gezeichnet", open: "Offen" };
+export const roleNames = {
+  start: ["Startpunkt", "Startpunkte"], junction: ["Abzweigung", "Abzweigungen"], way: ["Wegrätsel", "Wegrätsel"],
+  goal: ["Ziel", "Ziele"], master: ["Meister", "Meister"],
+};
+
+// The report carries the campaign's mile rule. The value of a puzzle is never stored.
+export function milesOf(row, rules) {
+  return rules.miles[row.difficulty][row.mode];
+}
+
+export function milesLabel(value) {
+  return `${value} ${Number(value) === 1 ? "Meile" : "Meilen"}`;
+}
+
+export function familiarityOf(row) {
+  return row.assessment.familiarity ?? "open";
+}
+
+export function planSummary({ roles, miles }, { gates }) {
+  const named = (role, count) => `${count} ${roleNames[role][count === 1 ? 0 : 1]}`;
+  const thresholds = role => [...groupRows(gates[role], gate => gate)]
+    .map(([gate, rows]) => `${named(role, rows.length)} ab ${milesLabel(gate)}`);
+  return {
+    roles: Object.keys(roleNames).map(role => named(role, roles[role])).join(" · "),
+    miles: Object.entries(miles).map(([value, count]) => `${count} Rätsel mit ${milesLabel(value)}`).join(" · "),
+    gates: ["goal", "master"].flatMap(thresholds).join(" · "),
+  };
+}
 
 export function sizeClass({ width, height }) {
   const edge = Math.max(width, height);

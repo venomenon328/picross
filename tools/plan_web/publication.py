@@ -23,8 +23,11 @@ LEGACY_REPORT_FORMAT = "picross-plan-web-report-v1"
 V2_REPORT_FORMAT = "picross-plan-web-report-v2"
 V3_REPORT_FORMAT = "picross-plan-web-report-v3"
 V4_REPORT_FORMAT = "picross-plan-web-report-v4"
-REPORT_FORMAT = "picross-plan-web-report-v5"
-WRITABLE_REPORT_FORMATS = frozenset({V3_REPORT_FORMAT, V4_REPORT_FORMAT, REPORT_FORMAT})
+V5_REPORT_FORMAT = "picross-plan-web-report-v5"
+REPORT_FORMAT = "picross-plan-web-report-v6"
+ILLUSTRATED_REPORT_FORMATS = frozenset({V5_REPORT_FORMAT, REPORT_FORMAT})
+BACKGROUND_REPORT_FORMATS = ILLUSTRATED_REPORT_FORMATS | {V4_REPORT_FORMAT}
+WRITABLE_REPORT_FORMATS = BACKGROUND_REPORT_FORMATS | {V3_REPORT_FORMAT}
 REPORT_FORMATS = WRITABLE_REPORT_FORMATS | {LEGACY_REPORT_FORMAT, V2_REPORT_FORMAT}
 SHA = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -36,6 +39,7 @@ CHAPTER_ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 CHAPTER_IMAGE = re.compile(r"chapter-images/[a-z][a-z0-9-]{0,63}\.png")
 CHAPTER_IMAGE_LIMIT = 1024**2
 CHAPTER_IMAGE_SIZE = 256
+FAMILIARITY = ("familiar", "rare", None)
 MANIFEST = "manifest.json"
 GRID_CELL_PIXELS = 8
 BACKGROUND_LIMIT = 32 * 1024**2
@@ -163,7 +167,7 @@ def chapter_image_names(chapters):
 
 def chapter_resources(report, names):
     resources = {name for name in names if CHAPTER_IMAGE.fullmatch(name)}
-    if report["format"] != REPORT_FORMAT:
+    if report["format"] not in ILLUSTRATED_REPORT_FORMATS:
         require(not resources, "Kapitelbilder benötigen v5")
     else:
         require(resources == chapter_image_names(report.get("chapters")),
@@ -172,7 +176,7 @@ def chapter_resources(report, names):
 
 
 def background_resources(report, names):
-    if report["format"] not in (V4_REPORT_FORMAT, REPORT_FORMAT):
+    if report["format"] not in BACKGROUND_REPORT_FORMATS:
         require(not any(name.startswith("backgrounds/") for name in names), "Hintergründe benötigen v4")
         return {}
     require(all("background" not in row for row in report["candidates"]), "Ideen haben keine Hintergrundressource")
@@ -247,8 +251,10 @@ def validate(source, *, with_report=False):
     generated = datetime.fromisoformat(snapshot["generatedAt"])
     require(generated.utcoffset() is not None, "Erzeugungszeit ohne Zeitzone")
     if report["format"] in WRITABLE_REPORT_FORMATS:
+        keys = {"status", "note", "matches"} | ({"familiarity"} if report["format"] == REPORT_FORMAT else set())
         for row in [*report["puzzles"], *report["candidates"]]:
-            require(set(row["assessment"]) == {"status", "note", "matches"}, "Ungültige Beurteilung")
+            require(set(row["assessment"]) == keys and row["assessment"].get("familiarity") in FAMILIARITY,
+                    "Ungültige Beurteilung")
     previews = []
     for row in report["puzzles"]:
         if report["format"] == LEGACY_REPORT_FORMAT:

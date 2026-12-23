@@ -211,12 +211,17 @@ func present(sessions: Array[Session], slot_status: Array[String], slot_errors: 
 		metadata[entry.id] = entry
 	for index: int in range(sessions.size()):
 		var id: String = str(sessions[index].definition.id)
+		if not _listed(id): continue
 		items[id] = sessions[index]
 		statuses[id] = slot_status[index]
 		errors[id] = slot_errors[index]
 	_remember_slots(slot_status, slot_errors)
 	_refresh_menu()
 	_render(scroll_vertical)
+
+## Every list, count, filter and preview below works on the listed sessions.
+func _listed(_id: String) -> bool:
+	return true
 
 static func _alphabetical(name: String) -> String:
 	return name.to_lower().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")

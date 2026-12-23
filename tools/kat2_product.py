@@ -57,6 +57,9 @@ def fixture(project: Path, saves: Path, mode: str) -> dict:
 def run(root, workspace, output, engine, environment, run_phase, python_phase, host, imported_base, group):
     directory = output / "kat2"
     directory.mkdir()
+    # Images for a named reviewer. Not part of the mandatory catalog evidence.
+    review = output / "kat2-review"
+    review.mkdir()
     reports = []
     import time
     from native_contract import CATALOG_GROUPS, CATALOG_SPLITS
@@ -111,7 +114,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
             binding = install(project)
             write_json(directory/'at-fixture.json',binding)
         env = environment.copy()
-        env.update(P1_TEST_SAVE_ROOT=str(saves), KAT2_OUTPUT=str(directory), KAT2_MODE=mode)
+        env.update(P1_TEST_SAVE_ROOT=str(saves), KAT2_OUTPUT=str(directory), KAT2_REVIEW=str(review), KAT2_MODE=mode)
         if mode in ("pages", "adapter", "at"):
             run_phase("kat2-" + mode + "-import", [engine, "--headless", "--path", str(project), "--import"], phase_env=env)
         if host == "Linux":

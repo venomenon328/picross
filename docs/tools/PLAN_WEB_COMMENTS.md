@@ -77,7 +77,7 @@ HTML-`maxlength=1000` zählt UTF-16 und genügt dafür nicht.
 `Subject` hat exakt `kind,id`: `kind="puzzle"` mit `PuzzleID` oder
 `kind="idea"` mit offizieller stabiler `idee-…`-ID nach dem bestehenden ID-Typ.
 Die syntaktische Form allein autorisiert kein neues Ziel; dessen tatsächliche
-Existenz im aktiven manifestvalidierten v3- oder v4-Bericht wird zusätzlich geprüft.
+Existenz im aktiven manifestvalidierten Bericht (v3 bis v6) wird zusätzlich geprüft.
 
 Top-Level von `comments.json` ist exakt `format,entries,transfers`:
 
@@ -305,7 +305,7 @@ Der Betriebsauftrag und die tatsächlichen Belege bleiben getrennt vom Merge.
 
 Ein zusammenhängendes Umsetzungspaket umfasst Dienst-/Provider-/Adminpfad,
 Frontend, kleine gezielte Regressionen und aktualisierte Betriebsanleitung.
-Aktive v3- oder v4-Snapshotdaten liefern die stabilen IDs. Kein neues Spiel- oder
+Aktive Snapshotdaten von v3 bis v6 liefern die stabilen IDs. Kein neues Spiel- oder
 Produktionsdatenformat, keine automatische Berichtserstellung, keine
 Berechtigungsänderung bei Vormerkungen und keine Verwaltung roher Vorschläge.
 Echte Betriebsdaten, VPS und Liveveröffentlichung werden ausschließlich im

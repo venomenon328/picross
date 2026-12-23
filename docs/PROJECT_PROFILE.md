@@ -35,7 +35,7 @@ Then read only what the change touches. Read a listed document in full unless a 
 | Change touches | Also read |
 | --- | --- |
 | Product, rules, content, progression, UX/UI, input, platform, architecture | [PRODUCT_DEFINITION](project/PRODUCT_DEFINITION.md) |
-| Campaign, chapters, unlocks, hints, stars, best results | [CAMPAIGN](game/CAMPAIGN.md); with storage or sync also the save and account rows below |
+| Campaign, hints, stars | [CAMPAIGN](game/CAMPAIGN.md), [data](game/CAMPAIGN_DATA.md), [map](game/CAMPAIGN_MAP.md); for storage or sync also save and account rows |
 | Theme, album, motif reveal, UX/UI, input/scoring | [DESIGN_CONCEPT](project/DESIGN_CONCEPT.md) |
 | Game technology, P1 contracts, save/recovery | [P1](game/PROTOTYPE_P1.md), decisions in [#5](https://github.com/venomenon328/picross/issues/5), [TOOLCHAIN](ci/TOOLCHAIN.md), [game guide](../game/README.md) |
 | Accounts, snapshot service, sync, account profiles | [SYNC](game/SAVE_SYNC.md), [P1](game/PROTOTYPE_P1.md), [WEB_HOSTING](operations/WEB_HOSTING.md), package in [#821](https://github.com/venomenon328/picross/issues/821); client revision reset: [PE §9.3](tools/PUZZLE_EDITOR.md#93-sicherer-automatischer-save-neustart) |

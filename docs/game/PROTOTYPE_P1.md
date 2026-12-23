@@ -534,7 +534,7 @@ behält seinen Retry.
 ## Campaign foundation (KAMP-C)
 
 Package: [#935](https://github.com/venomenon328/picross/issues/935#issuecomment-7996090047).
-Rules: [CAMPAIGN](CAMPAIGN.md). This foundation is dormant. The regular player
+Rules: [CAMPAIGN](CAMPAIGN.md). The foundation stays dormant without the test mode. The regular player
 loads no campaign data, offers no campaign and creates no choice file.
 
 | Part | Responsibility |
@@ -544,6 +544,16 @@ loads no campaign data, offers no campaign and creates no choice file.
 | [`campaign_access.gd`](../../game/model/campaign_access.gd) | Pure access model without file or network access |
 | [`campaign_choices.gd`](../../game/model/campaign_choices.gd) | Local record of the first arm per junction and the first bonus chapter |
 | [`campaign_data.py`](../../tools/campaign_data.py) | Same form and rules, plus planning IDs, derived miles of drafts and released chapters |
+
+The [campaign test mode](CAMPAIGN_MAP.md#isolated-test-mode) (KAMP-D) is the
+only caller. It runs in its own guest profile:
+
+| Part | Responsibility |
+| --- | --- |
+| [`campaign_test_mode.gd`](../../game/model/campaign_test_mode.gd) | Launch parameter, refusal and profile root |
+| [`campaign.gd`](../../game/book/campaign.gd) | Current chapter, access, newly opened nodes and choices for the open book |
+| [`campaign_map.gd`](../../game/ui/campaign_map.gd), [`campaign_node.gd`](../../game/ui/campaign_node.gd), [`campaign_tip.gd`](../../game/ui/campaign_tip.gd) | Map page, node and tooltip |
+| [`campaign-example.json`](../../game/data/campaign-example.json) | Two example routes while the source has no chapters |
 
 Before changing the file, run
 `python tools/campaign_data.py check --base <commit>`. The base is the state

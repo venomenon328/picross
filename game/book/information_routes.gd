@@ -80,8 +80,7 @@ func present(endpoint: String) -> void:
 		book.settling = true
 		app.present_album()
 		var c: Dictionary = origin.catalog
-		app.album.selected_id = c.selection
-		app.album.commit_page(c.page,c.scroll,c.right_scroll)
+		app.album.restore(c)
 		book.catalog_materials(c.page)
 		book.settling = false
 	else:

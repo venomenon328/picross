@@ -18,6 +18,11 @@ class BundledContent extends BookFixture.ImmediateContent:
 	func _init() -> void:
 		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://bundled/language.txt")
 
+# Keep the campaign probe independent of earlier language switches.
+class CampaignContent extends BookFixture.ImmediateContent:
+	func _init() -> void:
+		language = PagesLanguage.new(Main.LanguagePreference.RELEASED, "user://campaign-probe/language.txt")
+
 # The preceding pages process ends in German in the shared user directory.
 # Exercise an independent first start without changing that saved choice.
 class BundledSettingsContent extends BookFixture.ImmediateContent:
@@ -292,6 +297,8 @@ func run() -> void:
 		await preload("res://tests/catalog_filter_cases.gd").navigation(self)
 		await preload("res://tests/catalog_problem_cases.gd").run(self)
 		await preload("res://tests/recent_cases.gd").run(self)
+		await preload("res://tests/campaign_map_cases.gd").run(self)
+		catalog_case("campaign-map")
 	elif mode == "information":
 		preload("res://tests/hz_cases.gd").run(self)
 		preload("res://tests/hz_c_cases.gd").run(self)
