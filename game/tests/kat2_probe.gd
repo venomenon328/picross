@@ -989,7 +989,7 @@ func palette_names() -> void:
 	app.select_puzzle(1)
 	await frames()
 	var swatch: Main.BookButton = app.actions["color-2"]
-	var caption := "Sandbeige wählen (Taste 2) · aktiviert Füllen"
+	var caption := "Sandbeige (2)"
 	check(swatch.tooltip_text == caption and swatch.accessibility_name == caption, "T-02 approximate swatch name")
 	click(app.actions.erase)
 	check(app.board.eraser, "Eraser active before palette selection")
@@ -1003,11 +1003,11 @@ func palette_names() -> void:
 	var original: String = first.color
 	first.color = "#eb2113"
 	app._update_palette()
-	check(app.actions["color-1"].tooltip_text == "Rot wählen (Taste 1) · aktiviert Füllen", "Same ID with changed RGB")
+	check(app.actions["color-1"].tooltip_text == "Rot (1)", "Same ID with changed RGB")
 	first.color = original
 	app.select_puzzle(0)
 	await frames()
-	check(not app.actions.has("color-2") and app.actions["color-1"].tooltip_text == "Anthrazit wählen (Taste 1) · aktiviert Füllen",
+	check(not app.actions.has("color-2") and app.actions["color-1"].tooltip_text == "Anthrazit (1)",
 		"T-01 replaces the previous palette")
 	app.show_album()
 
@@ -1040,7 +1040,7 @@ func play_language() -> void:
 	for locale: String in ["de","en-GB","de"]:
 		app.language.choose(locale)
 		var en := locale == "en-GB"
-		var caption := "Select charcoal (key 1) · activates Fill" if en else "Anthrazit wählen (Taste 1) · aktiviert Füllen"
+		var caption := "Charcoal (1)" if en else "Anthrazit (1)"
 		var swatch: Main.BookButton = app.actions["color-1"]
 		check(swatch.tooltip_text == caption and swatch.accessibility_name == caption, "Live palette language " + locale)
 		check(app.reset_dialog.visible and app.reset_id == id and app.title.text == words.sheet(app.session)

@@ -1,0 +1,46 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1432",
+  "package": "FARBE-MAUS",
+  "purpose": "Right and middle click on a visible clue number pick up its colour; short palette tooltip in every language. native.core: input ownership, gates and the single colour time action. native.catalog.information: help text, palette caption, live language change and return. tools.production: extraction and projection of the changed translations. native.export: bundled captions in the packed player.",
+  "omitted": "No native.graphics: no drawing or geometry change. The clue input probe of that group ran locally. No full catalog, history, completion, server or delivery run because cards, saves and hosting stay unchanged. Browser and native Windows clicks are one-off checks recorded in the PR. tools.editor is left out: exchange code is unchanged.",
+  "modules": [
+    "native.core",
+    "native.catalog.information",
+    "native.export",
+    "tools.production"
+  ],
+  "test_changes": [
+    {
+      "path": "game/tests/clue_pick_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Down, move and up events for both buttons and axes, statuses, zoom, overflow, misses, gates and lost releases."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Runs the new cases next to the existing shortcut cases."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Expects the short palette caption and its live language change."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Expects the short captions from the packed language bundles."
+    },
+    {
+      "path": "game/tests/navigation_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The work help must name the right and middle mouse buttons."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

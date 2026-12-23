@@ -7016,9 +7016,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "afc0369526ae8eff303609d6ba7cf8afc535ad21a872a31351e751b3e7652f2c",
-      "source": "43c6b860fedf3e4c0bf279c96e05fe6595bf8de285e65d9e6dea1e4f84a0b95d",
-      "text": "Click a swatch or press its number (1–8). Ctrl+left-click a visible clue number or one of your filled cells to pick up its color. Corner marks show the selected swatch. Hover over it to see its approximate color name and number key. Choosing a color activates Fill, even after erasing.",
+      "review": "1ffdab559ad6e7057f3ae45bb1b45220c77195468d00cab8e533e8510757e0c7",
+      "source": "3ae8f775057ca980c777ace0fd311d271e4da98b64f8615351084d82f016b84a",
+      "text": "Click a swatch or press its number (1–8). Right-click or middle-click a visible clue number to pick up its color. Ctrl+left-click does the same and also works on your own filled cells. Corner marks show the selected swatch. Hover over it to see its approximate color name and number key. Choosing a color activates Fill, even after erasing.",
       "variables": []
     },
     {
@@ -8385,9 +8385,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "e97d953e546ce71a98316d3d4be38c923b43c92ac116a46b4d75a9ef12d69680",
-      "source": "c4f18582360a0ab4a79635a3ae4c79525c940d511230b98eaae6c16b827d248c",
-      "text": "Select {name} (key {key}) · activates Fill",
+      "review": "923a06b9a421a6beb75e86ccbe1f0889093237ce418b05a305c8196cff17a263",
+      "source": "f351eb8c503a258ff663d19614e73bb9a7c3cd8f1707e4bb8ecc4a09fceacbfb",
+      "text": "{name} ({key})",
       "variables": [
         "name",
         "key"

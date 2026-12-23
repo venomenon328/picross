@@ -300,7 +300,8 @@ ergänzt auf der ungelösten Arbeitsseite die Farbwahl (vorhandene IDs 1–8), F
 Radieren (R), Undo (Strg+Z) und Redo (Strg+Y oder Strg+Umschalt+Z). Jeder frische
 Tastendruck wirkt einmal. Laufende Gesten, Hilfentransaktionen, Dialoge, Texteingaben,
 Menüs und Buchübergänge behalten den Eingabebesitz. Strg+Linksklick übernimmt die
-Farbe einer sichtbaren Hinweiszahl oder bestätigten eigenen Füllung und aktiviert Füllen. Tastatur-/Controllerbedienung
+Farbe einer sichtbaren Hinweiszahl oder bestätigten eigenen Füllung und aktiviert Füllen;
+auf einer Hinweiszahl genügt ein Rechts- oder Mittelklick ohne Zusatztaste. Tastatur-/Controllerbedienung
 und das historische M-05 sind kein P1-Gate; spätere alternative Produkteingaben
 bleiben davon unberührt. Escape bleibt der vereinbarte Abbruch einer Mausgeste.
 
