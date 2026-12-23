@@ -112,6 +112,8 @@ on demand from the existing catalog profiles and release them with the view.
 - One access check guards map, catalog, resume, repeat and any other route
   before a session is activated.
 - After a completion, newly opened nodes are emphasized until the map is left.
+- The [jump to a save problem](CATALOG_PRESENTATION.md#ke-d05--fehler-bedienung-und-tooltips)
+  opens the catalog at the affected card. Its return leads back to the map.
 
 ## Bonus choice
 

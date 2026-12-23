@@ -6172,9 +6172,9 @@
       "kind": "ui",
       "origin": "ai",
       "plural": null,
-      "review": "f638bbee6852130d760f9b77cfd0dea1df5724c8aa2e6551bf1e30517e46c447",
-      "source": "dabbb85f98b5d1b8dd52fe662a713bb679253dda9e130b90ff56f71d2b41e3ac",
-      "text": "Invalid save for {sheet}. Reset the filters if you can’t see it.",
+      "review": "8ccc27f4b27aca9e2a5b410e13a4ddaa18af277bc94f18b673acb80ea7cfeff1",
+      "source": "79c1e3fe975d38ec0938b4192ad4154211c562373b9a86c7ddbacd9a663a3728",
+      "text": "Invalid save for {sheet}.",
       "variables": [
         "sheet"
       ]
@@ -11045,6 +11045,28 @@
       "review": "ab30dcb63472d6b6104279e1de6234f3d34609d71880712929c4cf5efedab08d",
       "source": "379d06d1bf96a0f2d41a198c71a7e0a9b9bee3cbb012b64be98b9d6d235c1546",
       "text": "Pomeranian",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.show",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3500364b26ede8fb3e6e511d4abeb8f8fd167ef73a90c21bd6fd1a5f625efc92",
+      "source": "2371c76efddd3d0a197a35d23c75387878aeb76e32dd1e6ad4e6e1a15c20f758",
+      "text": "Show affected puzzle",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.save.return",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d23d86ed089fc91a67dcc4fbc11e13ae12d98adfde5becbf6a36f205c349cf6f",
+      "source": "3d8101a400245ce4b1a8af63486d9ea492b6a075a6113a2fa7c134df1483046f",
+      "text": "Back to previous view",
       "variables": []
     }
   ],

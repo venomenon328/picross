@@ -158,6 +158,17 @@ aktive Abschlusspräsentation nimmt noch keinen Rückkehrbefehl an.
 `show_album()` bleibt für Start, Reset, Information und interne Stabilisierung
 unmittelbar. Idle-Escape führt nicht zum Katalog.
 
+### Sprung zur betroffenen Karte (KATALOG-DIAGNOSE / #1432)
+
+Sprung und Rückkehr nach [KE-D05](CATALOG_PRESENTATION.md#ke-d05--fehler-bedienung-und-tooltips)
+zeigen die Zielseite ohne Blätteranimation und ohne Capture. Sie richten den Ausschnitt
+erst aus, wenn Container und wiederhergestellte Scrollstände derselben Kartengeneration
+feststehen. Blättern, ein geöffnetes Blatt, Hilfe, Einstellungen, Sprachwechsel und
+Größenänderung beenden den Besuch nicht. Auf beiden Rückwegen steht die ergänzte Karte
+schon vor dem Zielcapture. Der gemerkte Ausgangspunkt bleibt von beiden
+Rückkehrkontexten getrennt und folgt bei Sortierung nach Kategorie wie sie einem
+Sprachwechsel.
+
 ### Informationsbesuch
 
 Vor dem ersten Await wird genau ein Ursprung gebunden: Katalog oder tatsächlich

@@ -314,6 +314,10 @@ func _refresh_recent_panel() -> bool:
 	recent_panel.present(item, play_text)
 	return true
 
+func catalog_input_available() -> bool:
+	return not presentation_locked and not album.locked and book.state == book.State.CATALOG \
+		and not accounts.navigation_locked() and super.catalog_input_available()
+
 func resume_recent() -> void:
 	if presentation_locked or album.locked or not album.visible: return
 	super.resume_recent()

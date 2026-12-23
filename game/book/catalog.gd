@@ -54,7 +54,7 @@ func _create_controls() -> void:
 	help_button.image = preload("res://art/book/help.svg")
 	for button: BookButton in [info_action,help_button,quit_action]: button.top_navigation = true
 	# These live outside this node, so _finish_spread() never reaches them.
-	for button: BookButton in [info_action,help_button,quit_action,sort_retry]: button.paper_transparent = true
+	for button: BookButton in [info_action,help_button,quit_action,sort_retry,problem_button,return_button]: button.paper_transparent = true
 	preference_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preference_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_scroll = ScrollContainer.new()
@@ -99,10 +99,12 @@ func _place_controls() -> void:
 	notice_area = ScrollContainer.new()
 	notice_area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	notice_area.mouse_force_pass_scroll_events = false
+	# Keyboard focus brings a clipped notice action into the fixed area.
+	notice_area.follow_focus = true
 	notices = VBoxContainer.new()
 	notices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notice_area.add_child(notices)
-	for item: Control in [preference_row, feedback]: notices.add_child(item)
+	for item: Control in [preference_row, notice_row]: notices.add_child(item)
 
 ## Count, notices and navigation belong to the book page, not to the spread
 ## column. The content calls this once, as soon as the page accepts children.
@@ -138,6 +140,7 @@ func map_shown() -> bool:
 func choose_view(value: String) -> void:
 	if locked or view == value: return
 	campaign.leave()
+	end_visit()
 	_set_view(value)
 	_render(0)
 	view_changed.emit()
@@ -166,7 +169,7 @@ func page_button(step: int) -> BookButton:
 	if map_shown(): return map.next_button if step == 1 else map.previous_button
 	return next_button if step == 1 else previous_button
 
-func visit() -> Dictionary:
+func view_context() -> Dictionary:
 	return {} if map == null else {"view":view, "chapter":campaign.chapter_id, "focus":map.focus_id()}
 
 ## Show a remembered visit again: view, page or chapter, scroll and selection.
@@ -180,6 +183,20 @@ func restore(target: Dictionary) -> void:
 			map.focus_node(target.focus)
 			return
 	commit_page(int(target.get("page", page_index)), int(target.get("scroll", 0)), int(target.get("right_scroll", 0)))
+
+## The map has no cards. A save problem leads to the catalog, and the return
+## from there leads back to the map.
+func visit_problem(id: String) -> bool:
+	var from_map := map_shown()
+	if from_map and not _problem(id).is_empty(): choose_view("catalog")
+	var shown := super.visit_problem(id)
+	if from_map and shown: visit.view = "map"
+	return shown
+
+func leave_visit() -> void:
+	var target: String = visit.get("view", view)
+	super.leave_visit()
+	choose_view(target)
 
 func _listed(id: String) -> bool:
 	return campaign == null or campaign.accessible(id)
@@ -219,6 +236,10 @@ func _clear_cards() -> void:
 
 func positions() -> Vector2i:
 	return Vector2i(scroll.scroll_vertical,right_scroll.scroll_vertical)
+
+func render_at(pair: Vector2i) -> void:
+	next_right_position = pair.y
+	super.render_at(pair)
 
 func present(sessions: Array[Session], slot_status: Array[String], slot_errors: Array[String], error: String, selection: String) -> void:
 	# Base present passes only its legacy left property to _render. Preserve the
@@ -264,6 +285,7 @@ func turn_page(delta: int) -> void:
 	if target != spread_index: page_requested.emit(target)
 
 func commit_page(target: int, position: int = 0, right_position: int = 0) -> void:
+	reveal_id = ""
 	if map_shown(): campaign.turn(target)
 	else: page_index = target
 	next_right_position = right_position
@@ -309,6 +331,7 @@ func _layout_cards() -> void:
 	super._layout_cards()
 	if notice_area != null:
 		_style_controls(notice_area)
+		_layout_notice()
 		notices.add_theme_constant_override("separation",roundi(4*ui_scale))
 	if navigation != null:
 		_style_controls(navigation)
@@ -318,6 +341,9 @@ func _layout_cards() -> void:
 		right_grid.add_theme_constant_override("v_separation", roundi(12*ui_scale))
 		right_grid.arrange(grid.columns, _available_card_width(right_scroll))
 	arranging = false
+
+func _notice_width() -> float:
+	return notice_area.size.x - notice_area.get_v_scroll_bar().get_combined_minimum_size().x if notice_area != null else super._notice_width()
 
 func ensure_control_visible(control: Control) -> void:
 	if right_grid.is_ancestor_of(control): ensure_in_scroll(right_scroll,control)

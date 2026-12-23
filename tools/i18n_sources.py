@@ -132,6 +132,8 @@ CONTEXT = {
     "empty.matches": "Empty selection",
     "save.failed": "Save failure even outside filters",
     "save.invalid": "Invalid slot even outside filters",
+    "save.show": "Notice action, jump to the card with the save problem",
+    "save.return": "Notice action, leave the affected card for the earlier catalog view",
     "save.locked": "Blocked card",
     "save.adopt": "Recovery from valid backup",
     "save.renew": "Broken backup",

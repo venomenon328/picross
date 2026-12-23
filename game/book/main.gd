@@ -248,7 +248,7 @@ func context() -> Dictionary:
 		"page":app.album.spread_index,"scroll":app.album.scroll_vertical,"right_scroll":app.album.right_scroll.scroll_vertical,"category":app.album.category_id,
 		"criterion":app.album.preference.criterion,"direction":app.album.preference.direction,
 		"selection":app.album.selected_id,"session":str(app.session.definition.id) if app.session != null else ""}
-	result.merge(app.album.visit())
+	result.merge(app.album.view_context())
 	return result
 
 func _duration(kind: String) -> float:
