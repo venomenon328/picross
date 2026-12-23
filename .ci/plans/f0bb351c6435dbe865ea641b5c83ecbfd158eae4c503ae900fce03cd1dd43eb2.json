@@ -1,0 +1,18 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1326",
+  "package": "I18N-MOTIVNAMEN-NACHTRAG",
+  "modules": [
+    "tools.production",
+    "native.export"
+  ],
+  "purpose": "Reviewed motif names missing in the bundled languages: tools.production checks sources, reviews and byte-equal projections; native.export checks that the packed player reads the names resources.",
+  "omitted": "No native.core, catalog or editor run: only translation data changes, no code, UI strings, saves or tests. Motif notes and title artwork stay open.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
