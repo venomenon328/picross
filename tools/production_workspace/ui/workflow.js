@@ -124,18 +124,26 @@ const PW = (()=>{
   }
   return grid;
  }
- function gridChanges(value,intent){
+ function gridChanges(value,intent,included){
   const base=publishedGrid(value),next={...base,...intent.grid},removed=intent.removeGrid||{};
   const changes=[];
+  const remove=(key,label)=>{
+   changes.push(`${label}: bisherigen Wunsch ausdrücklich aufheben.`);
+   if(included)(included.removeGrid??={})[key]=true;
+  };
+  const record=keys=>{
+   if(included)for(const key of keys)if(intent.grid?.[key])(included.grid??={})[key]=intent.grid[key];
+  };
   for(const [axis,label] of [['width','Breite'],['height','Höhe']]){
-   if(removed[axis])changes.push(`${label}: bisherigen Wunsch ausdrücklich aufheben.`);
+   if(removed[axis])remove(axis,label);
    else if((next[axis]||'')!==(base[axis]||'')||(next[axis]&&next.sizeAccuracy!==base.sizeAccuracy)){
     if(!next[axis])throw Error(`${label} ausdrücklich aufheben oder einen Wert angeben.`);
     changes.push(axisRequest(axis,next[axis],next.sizeAccuracy));
+    record([axis,'sizeAccuracy']);
    }
   }
   for(const [group,label,keys] of [['mode','Rastermodus',['mode']],['colors','Farbzahl',['colors','colorAccuracy']]]){
-   if(removed[group]){changes.push(`${label}: bisherigen Wunsch ausdrücklich aufheben.`);continue;}
+   if(removed[group]){remove(group,label);continue;}
    if(!keys.some(k=>(next[k]||'')!==(base[k]||'')))continue;
    if(group==='mode'){
     if(!next.mode){if(base.mode)throw Error('Rastermodus ausdrücklich aufheben oder einen Modus wählen.');continue;}
@@ -145,6 +153,7 @@ const PW = (()=>{
     if(!next.colors){if(base.colors)throw Error('Farbzahl ausdrücklich aufheben oder eine Farbzahl angeben.');continue;}
     changes.push(colorRequest(next.colors,next.colorAccuracy,next.mode));
    }
+   record(keys);
   }
   return changes;
  }
@@ -231,14 +240,18 @@ const PW = (()=>{
   }
   return intent;
  }
- function inboxInputs(value,intent,action){
+ function inboxInputs(value,intent,action,included){
   intent=orderIntent(value,intent);
   if(action!=='correction'&&['rework','background_change'].includes(intent.action)&&intent.feedback?.trim())
    throw Error('Für den eingegebenen Änderungswunsch den Empfangsauftrag „Gewählte Variante korrigieren“ wählen.');
-  const grid=value?gridChanges(value,intent):gridRequest(intent.grid);
+  const grid=value?gridChanges(value,intent,included):gridRequest(intent.grid);
   correctionInputs(value,intent,grid);
   inboxFindings(value,intent);
   const reference=referenceInput(value,intent);
+  if(included){
+   for(const key of ['notes','parameters','context'])if(intent[key]?.trim())included[key]=intent[key];
+   if(action==='correction')included.feedback=intent.feedback;
+  }
   return {
    brief:value?'':(intent.brief||'').trim(), notes:(intent.notes||'').trim(),
    parameters:(intent.parameters||'').trim(), context:(intent.context||'').trim(),
@@ -289,7 +302,7 @@ const PW = (()=>{
   return complete&&card.findings.every(row=>
    row.eligible&&(intent.findings?.[row.binding]?.accepted??(row.decision?.action==='accept')));
  }
- function findingOrders(value,intent){
+ function findingOrders(value,intent,included){
   const lines=[],edits=inboxFindings(value,intent);
   for(const [target,card] of Object.entries(value?.facts.candidates||{})){
    for(const row of card.findings){
@@ -300,6 +313,7 @@ const PW = (()=>{
     if(edit.accepted===(stored?.action==='accept')&&(!edit.accepted||edit.treatment===stored?.treatment))continue;
     lines.push(JSON.stringify({Kandidat:target,Befund:row.id,Kriterium:row.criterion,Bindung:row.binding,
      Entscheidung:edit.accepted?'Annahme':'Widerruf',Behandlung:edit.treatment}));
+    if(included)(included.findings??={})[row.binding]=edit;
    }
   }
   return lines;
@@ -368,12 +382,14 @@ const PW = (()=>{
    'Die Ausnahme binden und den aktuellen Prüfstand mit Randbefund und Ausnahmebeleg veröffentlichen (Entscheidung im PW).'
   ];
  }
- function prompt(value,intent={},personal={}){
+ function prompt(value,intent={},personal={},included={}){
   intent=orderIntent(value,intent);
+  const record=(...keys)=>{for(const key of keys)included[key]=intent[key];};
   const action=intent.action||'continue',order=orderStep(value),opts=options(personal),route=orderTarget(value,intent);
   const n=route.step;
   if(route.error)throw Error(route.error);
-  const editedGrid=(n<=2||action==='rework')?(value?gridChanges(value,intent):gridRequest(intent.grid)):[];
+  const writesGrid=n<=2||n===3&&action==='rework';
+  const editedGrid=(n<=2||action==='rework')?(value?gridChanges(value,intent,writesGrid?included:null):gridRequest(intent.grid)):[];
   correctionInputs(value,intent,editedGrid);
   const reference=referenceInput(value,intent);
   if(value&&value.facts.authoring_version!=='0.8.0')throw Error('Dieser historische Stand gehört nicht zum neuen 0.8-Produktionsweg.');
@@ -395,7 +411,7 @@ const PW = (()=>{
   const names=(value?.assets||[]).filter(a=>targets.includes(a.id)&&a.caption).map(a=>[a.id,a.caption]);
   if(names.length)lines.push('Kandidaten (ID, Beschreibung): '+JSON.stringify(names));
   if(cards){
-   if(!['raster_diagnosis','resume'].includes(action))lines.push(...findingOrders(value,intent));
+   if(!['raster_diagnosis','resume'].includes(action))lines.push(...findingOrders(value,intent,included));
    if(action==='continue'){
     if(value.facts.blockers?.length)throw Error('Auftragsweite Voraussetzung offen: '+value.facts.blockers[0]);
     const required=new Set(selected?[selected.id]:[]);
@@ -409,23 +425,30 @@ const PW = (()=>{
   if(action==='raster_diagnosis'){
    if(!cards||value.facts.blockers?.length)throw Error('Auftragsweite Voraussetzung für den Rasterauftrag offen.');
    lines.push(...diagnosisOrder(value,intent));
+   record('diagnosis');
+   if(intent.diagnosis.kind==='frame')record('frameReason');
   }else if(action==='background_change'){
    if(value?.facts.state!=='registered')throw Error('Eine spätere Hintergrundrevision braucht einen tatsächlich registrierten Stand.');
    if(!intent.feedback?.trim())throw Error('Bitte die gewünschte Hintergrundänderung beschreiben.');
    lines.push(`Spätere Hintergrundrevision nach Authoring Schritt 5 §9: ${intent.feedback.trim()}\nDie neue Hintergrundfassung veröffentlichen (Entscheidung im PW).`);
+   record('feedback');
   }else if(action==='rework'){
    if(!intent.feedback?.trim())throw Error('Bitte die gewünschte Korrektur beschreiben.');
    lines.push(`Korrekturgrundlage: ${route.role}/${route.target}. Änderungswunsch:\n${intent.feedback.trim()}\nGenau einen neuen Kandidaten mit freier ID, neuen Dateien und Label „Korrektur von ${route.target} · <Beschreibung>“ veröffentlichen. Quelle und Alternativen erhalten (Wahl im PW).`);
+   record('selection','kind','feedback');
    if(cards){
     const base=route.target;
     for(const row of cards[base].findings){
      const edit=intent.findings?.[row.binding];
-     if(edit&&!edit.accepted&&edit.treatment.trim()&&row.decision?.action!=='accept')
+     if(edit&&!edit.accepted&&edit.treatment.trim()&&row.decision?.action!=='accept'){
       lines.push(JSON.stringify({Kandidat:base,Befund:row.id,Bindung:row.binding,Korrekturhinweis:edit.treatment}));
+      (included.findings??={})[row.binding]=edit;
+     }
     }
    }
   }else if(action==='assessment'){
    lines.push(`Ausschließlich das vorhandene unveränderte Angebot ${route.role}/${route.target} neu sichten und bewerten; die Bewertung am Arbeitsstand veröffentlichen.`);
+   record('selection','kind');
   }else if(action==='resume'){
    if(!value)lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
    else if(n===5)lines.push('Nur den offenen Git-/PR-/Abschlussrest der gebundenen Lieferung mit der tatsächlich erteilten Befugnis fortsetzen. Bei Mainfortschritt nach bestätigtem Doppelpush den vorgesehenen Recoverymechanismus zur technischen Neubindung verwenden. Bestehende fachliche Freigaben und Lieferbytes unverändert erhalten.');
@@ -436,6 +459,7 @@ const PW = (()=>{
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
    lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
+   record('selection','kind');
   }else if(value.facts.state==='motif_review'){
    if(cards){
     const proposed=parameterOptions(value.facts.published?.proposed);
@@ -443,6 +467,7 @@ const PW = (()=>{
     if(selected?.kind!=='motif')throw Error('Bitte die Motivvorlage wählen.');
     const choice=intent.parameter===undefined&&proposed.length===1?proposed[0]:proposed.find(({index})=>index===intent.parameter);
     if(!choice)throw Error('Bitte eine vollständige Parameteralternative wählen.');
+    record('selection','kind','parameter');
     const sweep=choice.option.format==='picross-raster-parameters-v2'?' per Raster-Sweep':'';
     if(flow(value))lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. ${firstRound(value)}`);
     else lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. Rasterkandidaten${sweep} erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`);
@@ -453,11 +478,13 @@ const PW = (()=>{
   }else if(order===4){
    if(!selected||selected.kind!=='raster')throw Error('Bitte ein zertifiziertes Rasterangebot wählen.');
    lines.push(`Schritt 4: Ich wähle Rasterangebot ${selected.id}. Fehlende Urteile zuerst per assessment veröffentlichen, dann select; bei einem nicht erfüllten Urteil stattdessen den Befund melden. Danach qualifizierte Hintergrundangebote als background_review veröffentlichen (Wahl im PW).`);
+   record('selection','kind');
   }else{
    const final=finalAssets(value,intent);
    if(value.facts.state==='background_review'){
     lines.push(final.choice==='none'?'Schritt 5: Ich entscheide mich ausdrücklich für keinen Hintergrund.':final.choice==='standard'?'Schritt 5: Ich wähle ausdrücklich den Standardhintergrund.':`Schritt 5: Ich wähle die unveränderte Kontextzeichnung aus Angebot ${final.choice}.`);
     lines.push('Ich erteile die Endabnahme dieser Hintergrundentscheidung mit dem gewählten Raster und Reveal und beauftrage deren Integration.');
+    record('selection','kind');
    }else if(value.facts.state==='registered')lines.push('Schritt 5: Git-/PR-Abschluss der bereits registrierten unveränderten Lieferung fortsetzen.');
    else if(value.facts.state==='editorially_approved')lines.push('Schritt 5: Die bereits endabgenommene unveränderte Lieferung integrieren.');
    else lines.push('Schritt 5: Ich erteile die Endabnahme der gebundenen unveränderten Raster-, Reveal- und Hintergrundfassung (gegebenenfalls none) und beauftrage deren Integration.');
@@ -469,13 +496,19 @@ const PW = (()=>{
    lines.push('Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei. Record SHA-256 '+value.record.sha256+'. Diese Erklärung in final übernehmen.');
   }
   const published=value?.facts.published;
-  if(n===1&&intent.notes?.trim())lines.push(`Neue/zusätzliche Motivhinweise:\n${intent.notes.trim()}`);
-  if(n<=2||(n===3&&action==='rework')){
+  if(n===1&&intent.notes?.trim()){
+   lines.push(`Neue/zusätzliche Motivhinweise:\n${intent.notes.trim()}`);record('notes');
+  }
+  if(writesGrid){
    const grid=editedGrid.join(' ');
    if(grid)lines.push(`${published?'Neue Absicht gegenüber den veröffentlichten Vorgaben':'Vorgaben für das spätere Lösungsraster'}: ${grid}`);
   }
-  if((n===2||(n===3&&action==='rework'))&&intent.parameters?.trim())lines.push(`Neue/zusätzliche Wünsche zur Motivvorlage: ${intent.parameters.trim()}`);
-  if(n===4&&intent.context?.trim())lines.push(`Kontextwunsch: ${intent.context.trim()}`);
+  if((n===2||(n===3&&action==='rework'))&&intent.parameters?.trim()){
+   lines.push(`Neue/zusätzliche Wünsche zur Motivvorlage: ${intent.parameters.trim()}`);record('parameters');
+  }
+  if(n===4&&intent.context?.trim()){
+   lines.push(`Kontextwunsch: ${intent.context.trim()}`);record('context');
+  }
   lines.push(...executionOrder(route,action,opts));
   const isClosing=closing(value,intent);
   if(isClosing&&opts.merge){

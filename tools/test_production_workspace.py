@@ -300,8 +300,8 @@ class MotifParameterTests(unittest.TestCase):
         service.listing()
         detail = service.detail
 
-        def synthetic_source(jid):
-            value = detail(jid)
+        def synthetic_source(jid, *, display=False):
+            value = detail(jid, display=display)
             # Exercise prompt binding locally without publishing fixture commits.
             return {**value, 'source_url': 'https://github.com/fixture/test/tree/' + value['commit']}
 
@@ -849,16 +849,20 @@ assert.match(PW.prompt(value,{...intent,parameter:2}),/parameters\.proposed, Ein
 assert.doesNotMatch(PW.prompt(value,{...intent,parameter:2}),/foreground_color_constraint/);
 value.facts.candidates['motif-a'].findings = [{id:'finding-a',binding:'a',criterion:'TEST',eligible:true}];
 const findings={a:{accepted:true,treatment:'Kontur {A} beibehalten'}};
-assert.match(PW.prompt(value,{...intent,parameter:2,findings}),/Kontur \{A\} beibehalten/);
+const included={};
+assert.match(PW.prompt(value,{...intent,parameter:2,findings},undefined,included),/Kontur \{A\} beibehalten/);
+assert.deepEqual(included,{...intent,parameter:2,findings});
 const correction=PW.prompt(value,{...intent,parameter:2,action:'rework',feedback:'Mehr Raum {oben}',
                                  parameters:'Kante [A]',findings},{workroot:'E:/Auftrag'});
 assert.match(correction,/Mehr Raum \{oben\}/);
 assert.match(correction,/Kante \[A\]/);
 assert.match(correction,/Lokale Codex-Arbeitswurzel: E:\/Auftrag/);
 assert.doesNotMatch(correction,/gebe Motivvorlage|parameters\.proposed/);
-const resume=PW.prompt(value,{...intent,parameter:2,action:'resume'});
+const resumedInputs={};
+const resume=PW.prompt(value,{...intent,parameter:2,action:'resume'},undefined,resumedInputs);
 assert.match(resume,/offene Arbeit in Schritt 2 am gebundenen Stand fortsetzen/);
 assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
+assert.deepEqual(resumedInputs,{});
 """
         result = subprocess.run(['node', '-e', script, str(module.resolve())], capture_output=True,
                                 text=True, encoding='utf-8', timeout=20)
@@ -1175,6 +1179,26 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
         self.assertEqual(service.picture(jid, 'reveal-A')[0], self.png)
         self.assertNotEqual(second, first)
         self.assertGreaterEqual(service.metrics['image_cache_hits'], 1)
+
+    def test_detail_display_reuses_only_success_for_the_same_job_handle(self):
+        self.publish()
+        configure(self.repo, self.root / 'state')
+        service = Service(Repository(self.root / 'state'))
+        jid = service.listing()['jobs'][0]['id']
+        with patch.object(p, 'inspect', wraps=p.inspect) as inspect:
+            inspect.side_effect = ValueError('temporarily unavailable')
+            with self.assertRaisesRegex(ValueError, 'temporarily unavailable'):
+                service.detail(jid, display=True)
+            inspect.side_effect = None
+            cold = service.detail(jid, display=True)
+            self.assertEqual(service.detail(jid, display=True), cold)
+            self.assertEqual(inspect.call_count, 2)
+            self.assertEqual(service.detail(jid), cold)
+            self.assertEqual(inspect.call_count, 3)
+            refreshed = service.listing(refresh=True)['jobs'][0]['id']
+            self.assertNotEqual(refreshed, jid)
+            self.assertEqual(service.detail(refreshed, display=True), cold)
+            self.assertEqual(inspect.call_count, 4)
 
     def test_remote_cache_offline_and_user_refs_index_sentinels(self):
         self.publish()
