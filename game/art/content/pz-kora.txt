@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ChatGPT ImageGen
+changes: Unverändertes PNG-Original mit nativem Alphakanal.
+source: Native Bildgenerierung aus der textlichen Motivvorgabe; keine übernommenen Fremdbilder.
+usage_basis: Auftragsbezogen neu generierter Output für Picross; OpenAI Europe Terms of Use, Ownership of content: https://openai.com/policies/eu-terms-of-use/
