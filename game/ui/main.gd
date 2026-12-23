@@ -1136,7 +1136,10 @@ func _reset_selected() -> void:
 	# Backup). Its fixed time fallback names itself in the slot message.
 	if account_profile != null and account_profile._timed and sessions[index]._has_work():
 		slot_status[index] = "loaded"
-	if account_profile != null and account_profile._timed: slot_errors[index] = account_profile.time_notice(id)
+	if account_profile != null and account_profile._timed:
+		slot_errors[index] = account_profile.time_notice(id)
+		# A Backup file the repair could not remove still needs its own action.
+		if account_profile.load_slot(target.definition, time_clock).status == "backup_invalid": slot_status[index] = "backup_invalid"
 	if target == session:
 		board.hover = Vector2i(-1, -1)
 		_clear_check_feedback()
@@ -1152,6 +1155,9 @@ func _reset_selected() -> void:
 		select_puzzle(index)
 	else:
 		show_album()
+		# The active sheet's flush above clears its slot message after a good save.
+		if account_profile != null and account_profile._timed and not account_profile.time_notice(id).is_empty():
+			album.show_error(id, account_profile.time_notice(id))
 
 func _ask_repair() -> void:
 	if session != null: _ask_repair_id(str(session.definition.id))

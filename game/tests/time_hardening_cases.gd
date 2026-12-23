@@ -59,7 +59,15 @@ static func run(t: SceneTree) -> void:
 	queued_completion(t)
 	help_after_backup(t)
 	unbooked_completion(t)
+	for guest: bool in [true, false]:
+		for damage: String in ["missing", "damaged", "slot"]: unusable_backup(t, guest, damage)
+		for damage: String in ["missing", "damaged"]: timeless_backup(t, guest, damage)
+		help_on_timeless_backup(t, guest)
 	for kind: String in ["open", "solved", "restart", "archive", "drop"]: repair_faults(t, kind)
+	# The retry in the same process once per repair path; a reopen for all.
+	for kind: String in ["backup-missing", "timeless-missing"]: repair_faults(t, kind)
+	for kind: String in ["backup-missing", "timeless-missing", "timeless-damaged"]: repair_faults(t, kind, false, [true])
+	for kind: String in ["timeless-damaged", "backup-slot", "timeless-both", "archives"]: repair_faults(t, kind, true, [true])
 	failed_step_stops(t)
 	abandon(t)
 	device_recovery(t)
@@ -314,9 +322,9 @@ static func quota(t: SceneTree) -> void:
 	t.check(r != null and r.player.cells[1] == 1 and int(r.timing.checkpoint().active_ms) == 2 * MINUTE, "quota: no time lost")
 
 ## A completed first attempt, then a second attempt with two saves.
-static func history(t: SceneTree, area: String, clock: Clock) -> Legacy.Local:
+static func history(t: SceneTree, area: String, clock: Clock, guest: bool = true) -> Legacy.Local:
 	var p := profile(area)
-	t.check(J.open(p, true, true), area + ": v6 guest")
+	t.check(J.open(p, guest, true) and (guest or p.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH)), area + ": v6 profile")
 	var s := p.new_session(t.fixture, {}, clock)
 	J.start(t, s, clock)
 	t.check(complete(p, s, clock) == 1 and p.new_attempt(s) == 2, area + ": first completion")
@@ -581,6 +589,94 @@ static func unbooked_completion(t: SceneTree) -> void:
 	var r := q.new_session(t.fixture, {}, clock)
 	t.check(r != null and not record.is_empty() and own_record(r) == record and r.best_stars == 3, "unbooked: completion kept")
 
+## Make one role's archive unusable.
+static func break_archive(p: Profile, t: SceneTree, role: String, damage: String) -> void:
+	var path := Profile.Timed.new(p._root, p)._path(p.status().slots[t.fixture.id][role])
+	if damage == "missing": DirAccess.remove_absolute(path)
+	else: write(path, "{\"records\":[]}".to_utf8_buffer())
+
+## ZH-B5: a valid Primary behind a Backup that only lacks its archive or slot
+## file. The card offers the renewal; then saving and a new attempt work.
+static func unusable_backup(t: SceneTree, guest: bool, damage: String) -> void:
+	var area := "unusable-%s-%s" % [guest, damage]
+	var clock := Clock.new()
+	var p := history(t, area, clock, guest)
+	var record := first_record(p, t)
+	var path := p._store.path_for("t01", ".bak")
+	var kept := FileAccess.get_file_as_bytes(path)
+	if damage == "slot": DirAccess.remove_absolute(path)
+	else: break_archive(p, t, "backup", damage)
+	var q := profile(area)
+	t.check(J.open(q, guest, false), area + ": opens")
+	var files := Legacy.inventory(q._root)
+	var s := q.new_session(t.fixture, {}, clock)
+	t.check(s != null and q.load_slot(t.fixture, clock).status == "backup_invalid" and Legacy.inventory(q._root) == files,
+		area + ": renewal offered, loading writes nothing")
+	if s == null: return
+	var point := s.timing.checkpoint()
+	t.check(int(point.active_ms) == 3 * MINUTE and not point.incomplete, area + ": Primary time")
+	play(s, 2, 1)
+	t.check(q.save(s, s.view_state) == 0 and offered(t, q, clock) and not FileAccess.file_exists(path), area + ": renewed")
+	t.check(damage == "slot" or FileAccess.get_file_as_bytes(q._root.path_join("recovery").path_join(Profile.Timed._digest(kept) + ".bak")) == kept,
+		area + ": exact copy kept")
+	t.check(q.save(s, s.view_state) == 5, area + ": live edit saved")
+	q = profile(area)
+	s = q.new_session(t.fixture, {}, clock) if J.open(q, guest, false) else null
+	if s == null:
+		t.check(false, area + ": reopens")
+		return
+	t.check(q.load_slot(t.fixture, clock).status == "loaded" and s.timing.checkpoint() == point and s.player.cells.slice(0, 3) == [1, 1, 1]
+		and s._records.values() == [record], area + ": progress, time and completion kept")
+	t.check(q.new_attempt(s) == 6 and s._records.values() == [record], area + ": new attempt")
+
+## ZH-B6: the Primary slot is damaged and the valid Backup slot only lacks its
+## archive. The card reset keeps the Backup's attempt and board.
+static func timeless_backup(t: SceneTree, guest: bool, damage: String) -> void:
+	for bound: bool in [true, false]:
+		var area := "timeless-%s-%s-%s" % [guest, damage, bound]
+		var clock := Clock.new()
+		var p := history(t, area, clock, guest)
+		var record := first_record(p, t)
+		var attempt: String = p.status().slots[t.fixture.id].backup.binding.attempt
+		write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+		break_archive(p, t, "backup", damage)
+		if not bound: break_archive(p, t, "primary", damage)
+		var q := profile(area)
+		t.check(J.open(q, guest, false) and q.new_session(t.fixture, {}, clock) == null, area + ": error card")
+		var s := q.restart_error_slot(t.fixture.id)
+		t.check(s != null and not q.time_notice(t.fixture.id).is_empty() and q.load_slot(t.fixture, clock).status == "loaded", area + ": repaired with notice")
+		q = profile(area)
+		s = q.new_session(t.fixture, {}, clock) if J.open(q, guest, false) else null
+		if s == null:
+			t.check(false, area + ": reopens")
+			continue
+		var point := s.timing.checkpoint()
+		t.check(s.attempt_id == attempt and s.player.cells[0] == 1 and s.player.cells[1] == -1, area + ": Backup attempt and board")
+		t.check(point.started and point.incomplete and point.start_unix == null and int(point.active_ms) == (3 * MINUTE if bound else 0),
+			area + ": confirmed lower bound or unknown")
+		# Both archives gone: the first completion was readable nowhere else.
+		t.check(s._records.values() == ([record] if bound else []), area + ": readable completions")
+		play(s, 2, 1)
+		t.check(q.save(s, s.view_state) > 0 and q.new_attempt(s) > 0, area + ": saves and starts anew")
+
+## Help booked after the Backup changes its bytes on adoption. The Backup
+## without an archive must then not stay referenced.
+static func help_on_timeless_backup(t: SceneTree, guest: bool) -> void:
+	var area := "timeless-help-%s" % guest
+	var clock := Clock.new()
+	var p := history(t, area, clock, guest)
+	var s := p.new_session(t.fixture, {}, clock)
+	s.timing.set_playable(true)
+	t.check(p.request_help(s, "reveal", 22, Callable()) > 0 and s.help_count == 1, area + ": help booked")
+	write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+	break_archive(p, t, "backup", "missing")
+	var q := profile(area)
+	t.check(J.open(q, guest, false) and q.restart_error_slot(t.fixture.id) != null, area + ": repaired")
+	q = profile(area)
+	s = q.new_session(t.fixture, {}, clock) if J.open(q, guest, false) else null
+	t.check(s != null and s.help_count == 1 and s.player.cells[0] == 1 and s._records.size() == 1 and s.timing.checkpoint().incomplete
+		and q.status().slots[t.fixture.id].backup == null and q.new_attempt(s) > 0, area + ": help and board kept, starts anew")
+
 ## The action the card offers for the current state of the sheet.
 static func offered(t: SceneTree, p: Profile, clock: Clock) -> bool:
 	match p.load_slot(t.fixture, clock).status:
@@ -591,13 +687,13 @@ static func offered(t: SceneTree, p: Profile, clock: Clock) -> bool:
 	return p.restart_error_slot(t.fixture.id) != null
 
 ## A sheet whose damage needs exactly the repair kind.
-static func damaged(t: SceneTree, kind: String, area: String, clock: Clock) -> Legacy.Local:
+static func damaged(t: SceneTree, kind: String, area: String, clock: Clock, guest: bool = true) -> Legacy.Local:
 	var p: Legacy.Local
 	if kind == "solved":
 		var made := solved_attempt(t, area, clock)
 		p = made.profile
 		complete(p, made.session, clock)
-	else: p = history(t, area, clock)
+	else: p = history(t, area, clock, guest)
 	var primary := p._store.path_for("t01")
 	var backup := p._store.path_for("t01", ".bak")
 	match kind:
@@ -608,23 +704,32 @@ static func damaged(t: SceneTree, kind: String, area: String, clock: Clock) -> L
 		"restart":
 			write(primary, "x".to_utf8_buffer())
 			write(backup, "y".to_utf8_buffer())
-	if kind != "drop": write(p._store.path_for("t01", ".tmp"), "partial".to_utf8_buffer())
+		"backup-missing": break_archive(p, t, "backup", "missing")
+		"backup-slot": DirAccess.remove_absolute(backup)
+		"timeless-missing", "timeless-damaged", "timeless-both":
+			write(primary, "broken".to_utf8_buffer())
+			break_archive(p, t, "backup", "damaged" if kind == "timeless-damaged" else "missing")
+			if kind == "timeless-both": break_archive(p, t, "primary", "damaged")
+		"archives":
+			break_archive(p, t, "primary", "missing")
+			break_archive(p, t, "backup", "damaged")
+	if kind != "drop" and not kind.begins_with("backup-"): write(p._store.path_for("t01", ".tmp"), "partial".to_utf8_buffer())
 	return p
 
 ## ZH-B3: stop before every single write, removal and rename of each repair.
 ## The next offered action reaches the full result, in the same process and
 ## after a reopen (a process end leaves the same files).
-static func repair_faults(t: SceneTree, kind: String) -> void:
-	for reopen: bool in [false, true]:
+static func repair_faults(t: SceneTree, kind: String, guest: bool = true, reopens: Array = [false, true]) -> void:
+	for reopen: bool in reopens:
 		var step := 0
 		var stopped := true
 		while stopped and step < 20:
 			step += 1
-			var area := "fault-%s-%s-%d" % [kind, reopen, step]
+			var area := "fault-%s-%s-%s-%d" % [kind, guest, reopen, step]
 			var clock := Clock.new()
-			var record := first_record(damaged(t, kind, area, clock), t)
+			var record := first_record(damaged(t, kind, area, clock, guest), t)
 			var p := profile(area)
-			t.check(J.open(p, true, false), area + ": opens")
+			t.check(J.open(p, guest, false), area + ": opens")
 			p._store.fail_step = "repair:%d" % step
 			var done := offered(t, p, clock)
 			stopped = not done
@@ -632,22 +737,26 @@ static func repair_faults(t: SceneTree, kind: String) -> void:
 			p._store.fail_step = ""
 			if reopen:
 				p = profile(area)
-				t.check(J.open(p, true, false), area + ": reopens")
+				t.check(J.open(p, guest, false), area + ": reopens")
 			t.check(offered(t, p, clock), area + ": finished")
 			var again := profile(area)
-			var r := again.new_session(t.fixture, {}, clock) if J.open(again, true, false) else null
+			var r := again.new_session(t.fixture, {}, clock) if J.open(again, guest, false) else null
 			if r == null:
 				t.check(false, area + ": readable")
 				return
 			var cells := [r.player.cells[0], r.player.cells[1]]
-			var expected := [-1, -1] if kind == "restart" else ([0, -1] if kind == "solved" else [1, -1] if kind == "open" else [1, 1])
+			var expected := [-1, -1] if kind == "restart" else ([0, -1] if kind == "solved" else [1, -1] if kind == "open" or kind.begins_with("timeless") else [1, 1])
 			t.check(cells == expected, area + ": progress %s" % [cells])
-			t.check(r._records.values().has(record) and r._records.size() == 1, area + ": completion")
+			# Without any readable archive no completion record is left to keep.
+			t.check(r._records.values() == ([] if record.is_empty() else [record]), area + ": completion")
+			if kind.begins_with("timeless") or kind == "archives":
+				t.check(r.timing.checkpoint().incomplete and int(r.timing.checkpoint().active_ms) == (0 if kind in ["timeless-both", "archives"] else 3 * MINUTE),
+					area + ": incomplete time")
 			play(r, 7, 1)
 			r.timing.set_playable(true)
 			r.timing.activity(Timing.Action.CELL)
 			t.check(again.save(r, r.view_state) > 0, area + ": saves")
-		t.check(not stopped and step > 2, "fault-%s: all %d steps covered" % [kind, step - 1])
+		t.check(not stopped and step > (1 if kind == "backup-slot" else 2), "fault-%s: all %d steps covered" % [kind, step - 1])
 
 ## ZH-B4: a failed repair ends the action. The valid files stay as they are;
 ## only a repair proven not to apply hands over to the next one.
@@ -739,10 +848,12 @@ static func device_recovery(t: SceneTree) -> void:
 		and again.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH), "recovery: choice and v4 watermark")
 	TimeTest.configure("")
 
-## BS-O3 on the real book root (native.core). Deferred confirmations.
+## BS-O3 on the real book root (native.core), with deferred confirmations, and
+## the card actions of ZH-B5 and ZH-B6.
 static func book(t: SceneTree) -> void:
 	await forced_marker(t)
 	await failed_retire(t)
+	await card_repairs(t)
 
 static func frames(t: SceneTree, count: int = 4) -> void:
 	for _i: int in count: await t.process_frame
@@ -824,6 +935,47 @@ static func failed_retire(t: SceneTree) -> void:
 		if J.open(reader, true, false) else null
 	t.check(s != null and s.player.cells[0] == 1 and reader.recent_record().get("id", "") == id, "BS-O3 edit and marker kept")
 	Fixture.dispose(app)
+
+## The page offers and runs both Backup repairs: the renewal beside a valid
+## Primary (ZH-B5) and the card reset that keeps the Backup board (ZH-B6).
+static func card_repairs(t: SceneTree) -> void:
+	for kind: String in ["backup-missing", "timeless-missing", "archives"]:
+		var area := "card-" + kind
+		var clock := Clock.new()
+		damaged(t, kind, area, clock)
+		var p := profile(area)
+		t.check(J.open(p, true, false), area + ": opens")
+		var app: Control = Fixture.attach(t.root)
+		await frames(t)
+		app.time_clock = clock
+		app.rebind_profile(p)
+		await frames(t)
+		var id := str(t.fixture.id)
+		var index: int = app.session_indices[id]
+		if kind == "backup-missing":
+			t.check(app.slot_status[index] == "backup_invalid", area + ": renewal offered")
+			app._ask_repair_id(id)
+			app._repair_selected()
+		else:
+			t.check(app.slot_status[index] == "error", area + ": card reset offered")
+			app.reset_id = id
+			app._reset_selected()
+			t.check(not p.time_notice(id).is_empty() and app.album.errors.get(id) == p.time_notice(id), area + ": notice shown")
+		await frames(t)
+		t.check(app.slot_status[index] == "loaded", area + ": usable")
+		app.select_puzzle(index)
+		await frames(t)
+		app.session.timing.set_playable(true)
+		app.session.timing.activity(Timing.Action.CELL)
+		play(app.session, 2, 1)
+		app._on_commit()
+		app._save_current()
+		await frames(t)
+		t.check(app.session.definition.id == id and app.slot_errors[index].is_empty(), area + ": saves without an error")
+		Fixture.dispose(app)
+		var again := profile(area)
+		var s := again.new_session(t.fixture, {}, clock) if J.open(again, true, false) else null
+		t.check(s != null and s.player.cells.slice(0, 3) == [1, -1 if kind == "timeless-missing" else 1, 1], area + ": edit kept after reopen")
 
 ## The web path of the test-mode upgrade: a v5 guest of this mode migrates
 ## before the v6 open; v6 confirms only after the (deferred) storage callback;

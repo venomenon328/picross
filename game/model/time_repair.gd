@@ -3,7 +3,7 @@ extends RefCounted
 ## bytes in `recovery/<sha256>.<suffix>` before it changes a slot file, never
 ## invents time and never drops a completion record that a readable archive of
 ## the sheet still holds. A missing or damaged archive gets the fixed fallback:
-## the valid Backup archive of the same attempt, marked incomplete, else an
+## the valid other archive of the same attempt, marked incomplete, else an
 ## unknown start, marked incomplete. Both set a visible notice.
 ## Every step leaves files from which the next repair reaches the same result:
 ## the valid Backup file goes only once the new Primary is in place. A repair
@@ -19,15 +19,15 @@ const Timing = Profile.Timing
 const TimeArchive = Timed.TimeArchive
 ## Shown through the slot's error message. Test mode only, so German only.
 const NOTICE_BACKUP := "Zeitarchiv beschädigt: Zeit aus der Sicherung übernommen und als unvollständig markiert."
+const NOTICE_PRIMARY := "Zeitarchiv der Sicherung fehlt oder ist beschädigt: Zeit aus dem letzten gültigen Archiv übernommen und als unvollständig markiert."
 const NOTICE_UNKNOWN := "Zeitarchiv fehlt oder ist beschädigt: Zeit dieses Versuchs unbekannt und als unvollständig markiert."
 const SKIPPED := {"skipped": true}
-## Archive or slot errors that prove damage. Any other read error proves nothing.
-const DAMAGE: Array[Error] = [ERR_FILE_NOT_FOUND, ERR_FILE_CORRUPT, ERR_INVALID_DATA]
+const DAMAGE := Timed.DAMAGE
 
 var _p: Profile
 var _files: Timed
 var _steps := 0
-## NOTICE_BACKUP or NOTICE_UNKNOWN after a fallback, else empty.
+## One of the notices above after a fallback, else empty.
 var notice := ""
 
 func _init(profile: Profile) -> void:
@@ -135,7 +135,8 @@ func _primary_bytes(key: String) -> Dictionary:
 	return Timed._read(_p._store.path_for(key))
 
 ## Primary bytes match the journal, only their archive is missing or broken:
-## a new reference for the same bytes. The queue is unchanged.
+## a new reference for the same bytes. The queue is unchanged. An unusable
+## Backup leaves with the same journal image: it would refuse every save.
 func rebuild_time(key: String, definition: Dictionary, clock: Timing.Clock) -> Dictionary:
 	var id: String = definition.id
 	var slot: Dictionary = _p._state.slots.get(id, {})
@@ -148,9 +149,13 @@ func rebuild_time(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 	if not stored.has("time_error"): return SKIPPED
 	if stored.time_error not in DAMAGE: return {}
 	var sources := []
-	if slot.backup != null:
-		var backup := _files._read_session(_p._store.path_for(key, ".bak"), definition, slot.backup, clock)
-		if backup.has("session"): sources.append(backup.session)
+	var backup_path := _p._store.path_for(key, ".bak")
+	var backup := _files.backup_state(key, definition, slot)
+	if backup == "unproven": return {}
+	if backup == "valid":
+		var pair := _files._read_session(backup_path, definition, slot.backup, clock)
+		if not pair.has("session"): return {}
+		sources.append(pair.session)
 	var session := fallback(definition, file.bytes, sources, records(key, definition), clock)
 	if session == null: return {}
 	var generation := int(_p._state.local) + 1
@@ -161,10 +166,15 @@ func rebuild_time(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 	next.local = generation
 	next.slots[id].primary = prepared.reference
 	next.slots[id].local = generation
+	if backup == "unusable":
+		next.slots[id].backup = null
+		if not set_aside(backup_path): return {}
 	# A leftover temp file would refuse every later save.
 	var temporary := _p._store.path_for(key, ".tmp")
 	if not _valid(next) or not set_aside(temporary) or not _remove(temporary): return {}
 	if not _step() or not _p._publish(next): return {}
+	# A file left behind shows the invalid Backup, whose action removes it.
+	if backup == "unusable": _remove(backup_path)
 	session.slot_generation = generation
 	session.best_stars = maxi(session.best_stars, Store.best(_p._store.highs.get(id, {}), _p._guest))
 	return {"session": session, "version": generation, "notice": notice}
@@ -240,14 +250,17 @@ func _install(key: String, bytes: PackedByteArray) -> bool:
 ## The Backup's progress with everything the ledger and the readable archives
 ## know about its attempt (v5: with_highs). A known completion closes the
 ## clock with its own record; without one its time is unknown, never invented.
+## source is null if the Backup's own archive is unusable: an open attempt then
+## takes the lower bound of the Primary's archive, else an unknown start.
 func _adopted(key: String, definition: Dictionary, raw: PackedByteArray, source: Session, clock: Timing.Clock) -> Dictionary:
 	var parsed := _p._store._parse_bytes(raw, definition)
 	if parsed.status != "valid": return {}
 	var data := _p._store.with_highs(parsed.data.duplicate(true))
 	var id: String = data.attempt.id
 	var history := records(key, definition)
-	for attempt: String in source._records:
-		if not history.has(attempt): history[attempt] = source._records[attempt].duplicate(true)
+	if source != null:
+		for attempt: String in source._records:
+			if not history.has(attempt): history[attempt] = source._records[attempt].duplicate(true)
 	var own: Dictionary = history.get(id, {})
 	if data.attempt.completion_uses != null: _settle(history, id, data.attempt.completion_uses)
 	elif not own.is_empty() and (own.checks != data.attempt.uses.values().count("check")
@@ -271,7 +284,15 @@ func _adopted(key: String, definition: Dictionary, raw: PackedByteArray, source:
 	session._time_profile = _p.time_profile()
 	var binding := session._time_binding(_p.time_profile())
 	var state := {}
-	if not session._time_solved():
+	if source == null:
+		if session._time_solved():
+			if not history.has(id): notice = NOTICE_UNKNOWN
+		else:
+			var bound := _primary_bound(definition, binding)
+			if bound.error != OK and bound.error not in DAMAGE: return {}
+			notice = NOTICE_PRIMARY if bound.error == OK else NOTICE_UNKNOWN
+			state = {"binding": binding, "started": true, "start_unix": null, "incomplete": true, "active_ms": bound.get("active_ms", 0)}
+	elif not session._time_solved():
 		state = source.timing.checkpoint()
 		if state.is_empty(): return {}
 		if not state.started and session._has_work():
@@ -282,7 +303,26 @@ func _adopted(key: String, definition: Dictionary, raw: PackedByteArray, source:
 		return {}
 	return {"session": session, "bytes": bytes}
 
-## The valid Backup pair replaces a damaged Primary. Also finishes an
+## The confirmed active time of the attempt in the Primary's archive. Only the
+## exact bytes the journal names count: another file could invent time.
+func _primary_bound(definition: Dictionary, binding: Dictionary) -> Dictionary:
+	var ref: Dictionary = _p._state.slots[definition.id].primary
+	if ref.binding != binding: return {"error": ERR_FILE_NOT_FOUND}
+	var file := Timed._read(_files._path(ref))
+	if file.error != OK: return {"error": file.error}
+	if Timed._digest(file.bytes) != ref.archive_sha256: return {"error": ERR_FILE_CORRUPT}
+	var data := TimeArchive.decode(file.bytes)
+	var point: Variant = data.get("checkpoint")
+	if data.get("binding") != binding or not Timing.valid_checkpoint(point, binding) or not point.started:
+		return {"error": ERR_INVALID_DATA}
+	return {"error": OK, "active_ms": int(point.active_ms)}
+
+## A Backup slot worth adopting: the whole pair, or exactly the bytes the
+## journal names with only their archive missing or damaged.
+static func _adoptable(bytes: PackedByteArray, pair: Dictionary, ref: Dictionary) -> bool:
+	return pair.has("session") or (pair.get("time_error", OK) in DAMAGE and Timed._digest(bytes) == ref.primary_sha256)
+
+## The valid Backup slot replaces a damaged Primary. Also finishes an
 ## interrupted adoption: Backup bytes already in place and no .bak left.
 func adopt_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> Dictionary:
 	var id: String = definition.id
@@ -297,32 +337,36 @@ func adopt_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 		var moved := _primary_bytes(key)
 		if moved.error != OK: return SKIPPED if moved.error in DAMAGE else {}
 		var pair := _files._restore_bytes(moved.bytes, definition, slot.backup, clock)
-		if not pair.has("session"): return SKIPPED if pair.get("time_error", ERR_INVALID_DATA) in DAMAGE else {}
+		if not _adoptable(moved.bytes, pair, slot.backup): return SKIPPED if pair.get("time_error", ERR_INVALID_DATA) in DAMAGE else {}
 		# Back to the plain recoverable state, then the one regular path.
 		if not _step() or DirAccess.rename_absolute(store._absolute(primary), store._absolute(path)) != OK: return {}
 		file = Timed._read(path)
 	if file.error != OK: return SKIPPED if file.error in DAMAGE else {}
 	var source := _files._restore_bytes(file.bytes, definition, slot.backup, clock)
-	if not source.has("session"): return SKIPPED if source.get("time_error", ERR_INVALID_DATA) in DAMAGE else {}
+	if not _adoptable(file.bytes, source, slot.backup): return SKIPPED if source.get("time_error", ERR_INVALID_DATA) in DAMAGE else {}
 	var current := _primary_bytes(key)
 	if current.error == OK:
 		var newer := _files._restore_bytes(current.bytes, definition, slot.primary, clock)
 		if newer.has("session"): return SKIPPED
 		if newer.get("time_error", ERR_INVALID_DATA) not in DAMAGE: return {}
 	elif current.error not in DAMAGE: return {}
-	var adopted := _adopted(key, definition, file.bytes, source.session, clock)
+	var adopted := _adopted(key, definition, file.bytes, source.get("session"), clock)
 	if adopted.is_empty(): return {}
 	var session: Session = adopted.session
-	# Merged bytes keep the Backup pair. Equal bytes replace it.
-	var same: bool = adopted.bytes == file.bytes
-	var change := _commit(definition, session, adopted.bytes, null if same else slot.backup)
+	# Merged bytes keep the Backup pair. Equal bytes replace it. Without its
+	# archive it is no pair: the reference goes first, then the file, so that a
+	# file left behind shows the invalid Backup, whose action removes it.
+	var paired := source.has("session")
+	var same: bool = paired and adopted.bytes == file.bytes
+	var change := _commit(definition, session, adopted.bytes, slot.backup if paired and not same else null)
 	if change.is_empty() or not _secure(key) or not _install(key, adopted.bytes): return {}
 	if same and not _remove(path): return {}
 	if not _step() or not _p._publish(change.next): return {}
+	if not paired: _remove(path)
 	session.slot_generation = change.version
 	return {"session": session, "version": change.version}
 
-## The damaged Backup goes after its copy. The Primary keeps every result.
+## The unusable Backup goes after its copy. The Primary keeps every result.
 ## The reference goes first: a file left behind still shows the invalid
 ## Backup, and the same action then only removes it.
 func drop_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> bool:
@@ -331,9 +375,7 @@ func drop_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> bo
 	if slot.is_empty() or not _p._state.intent.is_empty(): return false
 	var path := _p._store.path_for(key, ".bak")
 	if not _files._read_session(_p._store.path_for(key), definition, slot.primary, clock).has("session"): return false
-	if slot.backup == null:
-		if _p._store._parse(path, definition).status != "invalid": return false
-	elif _files._read_session(path, definition, slot.backup, clock).has("session"): return false
+	if _files.backup_state(key, definition, slot) != "unusable": return false
 	if not set_aside(path): return false
 	if slot.backup != null:
 		var next: Dictionary = _p._state.duplicate(true)
@@ -364,7 +406,7 @@ func restart(key: String, definition: Dictionary, clock: Timing.Clock) -> Sessio
 	return fresh
 
 ## The least destructive repair of a v6 sheet in error: rebuild only the
-## time, else adopt the Backup pair, else restart the card. A failed repair
+## time, else adopt the Backup slot, else restart the card. A failed repair
 ## ends here with every valid file still recoverable.
 func repair(key: String, definition: Dictionary, clock: Timing.Clock) -> Dictionary:
 	notice = ""

@@ -3,6 +3,8 @@ extends "res://model/time_archive_store.gd"
 const Store = preload("res://model/account_save_store.gd")
 const Definition = preload("res://model/definition.gd")
 const TimeArchive = preload("res://model/time_archive.gd")
+## Archive or slot errors that prove damage. Any other read error proves nothing.
+const DAMAGE: Array[Error] = [ERR_FILE_NOT_FOUND, ERR_FILE_CORRUPT, ERR_INVALID_DATA]
 
 # Wire time (v4) of the verified target and of its predecessor, set by matches_target.
 var target_time := {}
@@ -529,8 +531,26 @@ func load_slot(key: String, definition: Dictionary, clock: Timing.Clock) -> Dict
 		_profile._time_bases[definition.id] = result.session.timing.checkpoint()
 	result.status = chosen.status
 	result.error = chosen.get("error", "")
+	# Every save needs the whole Backup pair, not only a readable slot file.
+	# Name an unusable one here, so that the card offers its renewal.
+	if result.status == "loaded" and _profile._state.intent.is_empty() \
+			and backup_state(key, definition, slot) not in ["none", "valid"]:
+		result.status = "backup_invalid"
+		result.error = "Primärstand geladen; Backup unbrauchbar und Speichern bis zur bewussten Erneuerung gesperrt."
 	result.data.performance = {"best_stars": result.session.best_stars, "ever_solved": result.session.best_stars > 0}
 	return result
+
+## The Backup side of a sheet as every save requires it: "none", "valid",
+## "unusable" (proven: slot file or archive missing or damaged, or a file the
+## journal does not name) or "unproven" for any other read error.
+func backup_state(key: String, definition: Dictionary, slot: Dictionary) -> String:
+	var path := _profile._store.path_for(key, ".bak")
+	if slot.backup == null: return "none" if Store.SaveRevision.hash_file(path) == null else "unusable"
+	var file := _read(path)
+	if file.error != OK: return "unusable" if file.error in DAMAGE else "unproven"
+	var pair := _restore_bytes(file.bytes, definition, slot.backup, Timing.Clock.new())
+	if pair.has("session"): return "valid"
+	return "unusable" if pair.get("time_error", ERR_INVALID_DATA) in DAMAGE else "unproven"
 
 ## ZEIT-HÄRTUNG-B: remove proven orphan archives at fixed points only: the
 ## first confirmed open after a migration and every confirmed open. Under

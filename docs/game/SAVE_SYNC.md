@@ -1145,10 +1145,11 @@ completion; booked service completions stay final.
 
 | Case | Result |
 | --- | --- |
-| Primary archive missing or damaged, slot valid | The card reset (`restart_error_slot`) first keeps the progress: a new archive for the same slot bytes takes the lower bound of a valid Backup archive of the same attempt, else an unknown start, always `incomplete`. The card shows the fixed notice. |
-| Slot damaged, Backup valid | `repair_from_backup` adopts the Backup pair as a new generation, merged with what the ledger and the sheet's readable archives know: typed help, a completion of the same attempt with its exact record, and all other records. A completed attempt keeps the Backup board but no open clock. Help booked after an untouched Backup makes the start unknown, `incomplete`. |
-| Invalid Backup | `discard_invalid_backup` drops the Backup reference, then the file; Primary stays. |
-| Nothing readable | `restart_error_slot` starts a fresh attempt that keeps every readable completion record and the best stars. |
+| Primary archive missing or damaged, slot valid | The card reset (`restart_error_slot`) first keeps the progress: a new archive for the same slot bytes takes the lower bound of a valid Backup archive of the same attempt, else an unknown start, always `incomplete`. The card shows the fixed notice. An unusable Backup leaves in the same step. |
+| Slot damaged, Backup slot as the journal names it, only its archive missing or damaged | The card reset keeps the Backup's attempt and board, merged as in the next row. A known completion keeps its exact record. An open attempt takes the lower bound of the Primary's archive if that is exactly the referenced file of the same attempt, else an unknown start, always `incomplete` with the notice. The adopted sheet has no Backup until the next save. |
+| Slot damaged, Backup pair valid | `repair_from_backup` adopts the Backup pair as a new generation, merged with what the ledger and the sheet's readable archives know: typed help, a completion of the same attempt with its exact record, and all other records. A completed attempt keeps the Backup board but no open clock. Help booked after an untouched Backup makes the start unknown, `incomplete`. |
+| Primary pair valid, Backup unusable: slot file or archive missing or damaged, or a file the journal does not name | Loading reports `backup_invalid`, because every save needs the whole Backup pair. The card offers the renewal: `discard_invalid_backup` drops the Backup reference, then the file. Primary, its time and every completion record stay. |
+| No slot file that is readable and named by the journal | `restart_error_slot` starts a fresh attempt that keeps every readable completion record and the best stars. |
 | Device recovery | Rebuilds the v6 image from verified slots and archives, Backup reference first; an open attempt keeps its largest own lower bound, `incomplete`. It removes nothing: a slot temp file stops it with the file in place. Queue entries come back as `recovery_choice`. |
 | Request discard | `prepare_abandon` keeps the original route version: v3 stays v3, v4 stays v4. |
 
@@ -1162,7 +1163,9 @@ keeps its bytes.
 
 **Interruption.** The new Primary is staged, verified and exchanged while the
 Backup file stays. The Backup file goes only afterwards, and only if its bytes
-equal the new Primary; merged bytes keep the Backup pair. A failure or process
+equal the new Primary; merged bytes keep the Backup pair. A Backup without a
+usable archive never stays referenced: the new journal image drops it, then the
+file goes. A file left behind shows `backup_invalid`. A failure or process
 end before any single write, removal or rename leaves files from which the
 action offered next reaches the same result.
 
@@ -1171,8 +1174,9 @@ fresh card in this order. The next one runs only if the milder one provably does
 not apply. A failed write or an unproven read error ends the action with a
 visible error and keeps the valid files. A valid Primary is never restarted.
 
-Loading never repairs: a missing or damaged archive shows the error card and
-writes nothing until the player chooses the repair.
+Loading never repairs: a missing or damaged Primary archive shows the error
+card, an unusable Backup the renewal. Nothing is written until the player
+chooses the repair.
 
 ### Writer switch (BS-O3)
 
