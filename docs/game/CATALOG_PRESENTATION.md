@@ -476,6 +476,30 @@ Kartendiagnose sofort, auch wenn das Zielrätsel außerhalb des aktuellen Filter
 liegt. Angewendeter Filter, Seite und beide Scrollpositionen bleiben erhalten.
 Dies ist vom eigenen Retry für den Fortsetzen-Merker aus K-B getrennt.
 
+**KATALOG-DIAGNOSE: Sprung zur betroffenen Karte (#1432).** Meldet der Kopf einen
+ungültigen Slot oder ein fehlgeschlagenes Speichern, steht daneben „Betroffenes Blatt
+zeigen“. Bei einem Problem springt die Aktion direkt, bei mehreren öffnet sie eine
+Auswahl in Registryreihenfolge mit Blattnummer und Problem, nie mit Motivnamen. Die
+Auswahl folgt dem Stand beim Öffnen, der gewählte Eintrag wird beim Klick erneut
+geprüft. Ist er behoben, aktualisiert sich nur der Kopf.
+
+- **Ziel** ist die Rätsel-ID. Doppelseite und Buchhälfte folgen ihr nach
+  `ensure_in_scroll`. Der Fokus geht auf die Reparatur, sonst auf Zurücksetzen.
+- **Ergänzte Karte:** Eine ausgefilterte Karte steht vorübergehend an ihrer Stelle in
+  der aktuellen Sortierung. Filter und Sortierung bleiben. Treffer, Gelöst und
+  Filtervorschau zählen sie nicht, die Seitenzahl schon. „Keine Rätsel passen“ ist
+  währenddessen verborgen. Gezeigte Karten bleiben auch mit neuem Zustand bis zum Ende
+  des Besuchs sichtbar.
+- **Rückkehr:** „Zurück zur vorherigen Ansicht“ stellt Seite, Auswahl und beide
+  Scrollstände von vor dem ersten Sprung wieder her, begrenzt auf den gültigen Bestand.
+- **Ende:** Eine echte Änderung von Filter, Kategorie oder Sortierung beginnt wie sonst
+  auf Seite 1 und beendet den Besuch, ebenso ein Profilwechsel. Nichts wird gespeichert.
+- **Nur lesen:** Sprung und Rückkehr schreiben nichts und wechseln keine Session.
+  Reparatur und Reset laufen nur über die Kartenaktionen. Bei Seitenwechsel, Dialog oder
+  Kontosperre reagieren beide Aktionen nicht.
+- **Platz:** Eine einzelne Meldung und ihre Aktion passen ohne Scrollen in den
+  Meldungsclip aus K-B. Fehlt für die Rückkehr der Platz daneben, steht sie darunter.
+
 Kein Tooltip über der ganzen Karte und kein Tooltip über der Schwierigkeit,
 auch nicht als nativer Ersatz für abgeschnittene Metadaten. Der gezielte
 Modustooltip und der vorhandene Resettooltip bleiben. Bestehende zugängliche

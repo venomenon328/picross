@@ -356,6 +356,7 @@ func rebind_profile(profile: AccountProfile, profile_changed: bool = true) -> vo
 	repair_id = ""
 	save_error = ""
 	account_profile = profile
+	if profile_changed: album.end_visit()
 	board.help_locked = false
 	_clear_check_feedback()
 	store = profile._store if profile else create_store()
@@ -502,6 +503,9 @@ func _build() -> void:
 	album.repair_requested.connect(_ask_repair_id)
 	album.information_requested.connect(show_information.bind("settings"))
 	album.quit_requested.connect(leave_app)
+	album.problems_requested.connect(_show_problems)
+	album.problem_chosen.connect(_visit_problem)
+	album.visit_return_requested.connect(_leave_problem)
 	reset_dialog = ConfirmationDialog.new()
 	reset_dialog.dialog_autowrap = true
 	reset_dialog.confirmed.connect(func() -> void:
@@ -739,6 +743,25 @@ func _bind_session(index: int) -> void:
 
 func select_puzzle(index: int) -> void:
 	if _activate_session(index): open_puzzle()
+
+## KATALOG-DIAGNOSE: the notice actions only read. They wait for nothing and
+## stay without effect while another surface owns the input.
+func catalog_input_available() -> bool:
+	return album.visible and not help_pending() and not find_children("*", "AcceptDialog", true, false).any(
+		func(dialog: AcceptDialog) -> bool: return dialog.visible)
+
+func _show_problems() -> void:
+	if not catalog_input_available(): return
+	album.sync_slots(slot_status, slot_errors)
+	album.choose_problem()
+
+func _visit_problem(id: String) -> void:
+	if not catalog_input_available(): return
+	album.sync_slots(slot_status, slot_errors)
+	album.visit_problem(id)
+
+func _leave_problem() -> void:
+	if catalog_input_available(): album.leave_visit()
 
 func show_album() -> void:
 	_cancel_interaction()

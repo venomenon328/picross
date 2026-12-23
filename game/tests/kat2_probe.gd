@@ -290,6 +290,7 @@ func run() -> void:
 		await preload("res://tests/scrollbar_cases.gd").run(self)
 		await preload("res://tests/catalog_filter_cases.gd").rules(self)
 		await preload("res://tests/catalog_filter_cases.gd").navigation(self)
+		await preload("res://tests/catalog_problem_cases.gd").run(self)
 		await preload("res://tests/recent_cases.gd").run(self)
 	elif mode == "information":
 		preload("res://tests/hz_cases.gd").run(self)
