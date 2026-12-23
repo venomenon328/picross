@@ -227,7 +227,11 @@ func run() -> void:
 		await new_app(BundledContent)
 		play_language()
 		FilterCases.bundled(self)
+		await preload("res://tests/catalog_build_cases.gd").run(self)
 	await new_app()
+	if mode == "empty":
+		await preload("res://tests/catalog_build_cases.gd").empty(self)
+		await new_app()
 	if mode in ["empty", "invalid"]:
 		check(app.session == null and app.choices.is_empty(), "no fake session for absent catalog")
 		check(app.catalog_error.is_empty() == (mode == "empty"), "valid empty and invalid registry distinguished")

@@ -34,6 +34,14 @@ SaveStore, Sortierpräferenz, Recovery und Webstorage bleiben gemeinsam.
 und der gemeinsamen Kategorien nach [RI-ONE](../production/PUZZLE_INTEGRATION_SINGLE_PATH.md).
 Der Spieler enthält keine festen Studienrätsel.
 
+**Katalogaufbau (KATALOG-AUFBAU / #1432):** Jede Szene erzeugt über
+`create_catalog()` genau eine Katalogvariante, `ui/main.gd` den einseitigen
+Basiskatalog und `book/content.gd` die Doppelseite. `_create_controls()` legt
+gemeinsame Controls und Signale einmal an, `_place_controls()` ordnet sie direkt
+in die Container der Variante ein. Beide sprechen Controls nur über benannte
+Referenzen an, nie über die Kindposition. Trefferzahl, Meldungsbereich und
+Kopfnavigation gehören zur Buchseite. `place_header()` fügt sie dort einmal ein.
+
 `game/book/` enthält Buchkörper, Seiten, Informationsnavigation und die
 Materialbilder Papier/Leder/Tisch samt Import-/Herkunftsdaten. Die Belege liegen
 auch unter `licenses/Book-{paper,leather,table}.json` im Export. Das A-Original

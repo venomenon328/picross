@@ -778,6 +778,16 @@ AT-Fall vergleicht die Alphakomposition mit dem tatsächlich gerenderten
 Kartenpapier. Der unverlangsamte Windows-Buchlauf bleibt einmaliger
 paketgebundener Reviewnachweis.
 
+## Katalogaufbau · KATALOG-AUFBAU / #1432
+
+Im bestehenden `pages`-Prozess baut `catalog_build_cases.gd` vor dem ersten
+Checkpoint beide Katalogvarianten mit einem neutralen Zusatz-Control und
+umgekehrter Kopfreihenfolge. Echte Klicks lösen Einstellungen, Hilfe und Beenden
+je Besuch genau einmal aus. Wiederholte Besuche dürfen weder Controls noch
+verwaiste Knoten oder Signalbindungen hinzufügen. Hinzu kommen Sortierrichtung,
+Filteröffnung, Blättern, getrenntes Scrollen und gesperrte Bucheingaben. Der
+`empty`-Prozess prüft die Fußzeile nach einem Sprachwechsel direkt beim Start.
+
 ## Historische Quellen
 
 Der [vollständige Vorgänger](https://github.com/venomenon328/picross/blob/f3626f28899a48fa4d783716925f7425a3eb1784/docs/CI_C_NATIVE_GROUPS.md)

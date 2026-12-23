@@ -437,6 +437,9 @@ func _refresh_dialogs() -> void:
 			play_text.resolve(action+".body", {"name":_dialog_name(repair_id)}),
 			catalog_text.resolve("action."+action))
 
+## The one catalog variant of this scene. Subclasses choose theirs here.
+func create_catalog() -> CatalogView:
+	return CatalogView.new()
 
 func _build() -> void:
 	theme = Theme.new()
@@ -489,7 +492,7 @@ func _build() -> void:
 	page.add_child(status_label)
 	stress_label = label(play_text.resolve("layout.stress"), 14)
 	page.add_child(stress_label)
-	album = CatalogView.new()
+	album = create_catalog()
 	album.labels = catalog_text
 	page.add_child(album)
 	album.opened.connect(select_by_id)
