@@ -140,6 +140,14 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 		if original.seq > cp.last_request_seq or (original.seq == cp.last_request_seq and not verify_receipt(cp)): return false
 	var next := {"context":context.duplicate(),"generation":generation,"local":0,"sequence":cp.last_request_seq,
 		"slots":{},"entries":{},"request":{},"receipt":{},"intent":{},"revisions":{},"archive":{},"reconcile":"","abandon":{}}
+	if timed:
+		# The recovered queue starts anew. Sheets outside the registry keep
+		# their references; their files are not read.
+		next.carried = true
+		for id: String in image.get("slots",{}):
+			if store.key_for_definition(id).is_empty():
+				next.slots[id] = Journal.normalize_integers(image.slots[id].duplicate(true))
+				next.local = maxi(int(next.local),int(image.slots[id].local))
 	if not space.is_empty():
 		if space == Protocol.PRECAMPAIGN:
 			if not Store.valid_typed_highs(image.get("highs",{})): return false
@@ -154,17 +162,24 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 	next.archive["recovery"] = {"original_sha256":source_hash,"checkpoint":cp.duplicate(true),"effect":Messages.DE.get(effect_key,""),"prior_request":original.duplicate(true)}
 	for key: String in store.registered_ids():
 		var definition := Definition.load_fixture(key)
+		var older := false
 		for suffix: String in Store.SaveRevision.SUFFIXES:
 			var path := store.path_for(key,suffix)
 			if not archive(path): return false
 			if FileAccess.file_exists(path):
 				var existing := store._parse(path,definition)
-				if existing.status != "valid": return false
+				# v6: the next open starts a sheet of an earlier raster anew.
+				if timed and suffix != ".tmp" and existing.status == "older": older = true
+				elif existing.status != "valid": return false
 				if not space.is_empty() and suffix in [".json",".bak"]:
 					# v6 archives bind the frozen score of their bytes. Without a
 					# readable journal the device's own saved score is the floor;
 					# the service reconciles it on the next sync.
 					Store.remember(next.highs,existing.data,false,int(existing.data.performance.best_stars) if timed else -1)
+		if older:
+			next.local = int(next.local)+1
+			next.slots[definition.id] = {"local":next.local,"digest":"".sha256_text(),"primary":null,"backup":null}
+			continue
 		var primary := store._parse(store.path_for(key),definition)
 		if primary.status == "missing":
 			if FileAccess.file_exists(store.path_for(key,".bak")) or FileAccess.file_exists(store.path_for(key,".tmp")): return false

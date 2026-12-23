@@ -8,8 +8,8 @@ const Recent = preload("res://model/recent_puzzle.gd")
 const FORMAT := "picross-time-ref/v1"
 ## ZEIT-HÄRTUNG-B: contract limit for the archive bytes of one sheet, Primary
 ## and Backup archive together. The records list grows by one record per
-## completed attempt of the current definition revision; the measured growth
-## is in docs/game/SAVE_SYNC.md and guarded by time_hardening_cases.gd.
+## completed attempt of the sheet, over all raster revisions; the measured
+## growth is in docs/game/SAVE_SYNC.md and guarded by time_hardening_cases.gd.
 const SHEET_LIMIT := 65536
 
 var _root: String
@@ -79,9 +79,10 @@ func _expected(session: Session, generation: Variant, primary: PackedByteArray, 
 		# Compare the actual session's frozen basis below. Later ledger entries
 		# cannot change the attempt stored in an older backup.
 		snapshot.attempt = parsed.data.attempt
-	# Another attempt can raise the profile best after this Primary was written.
+	# Another attempt can raise the profile best after this Primary was written,
+	# and the service can lower a provisional one. The bytes keep their score.
 	# A loaded session may carry the original score or the reconciled one.
-	if restoring and snapshot.performance.best_stars > parsed.data.performance.best_stars:
+	if restoring and int(snapshot.performance.best_stars) != int(parsed.data.performance.best_stars):
 		if session.best_stars not in [int(parsed.data.performance.best_stars), int(snapshot.performance.best_stars)]:
 			return {}
 		snapshot.performance = parsed.data.performance

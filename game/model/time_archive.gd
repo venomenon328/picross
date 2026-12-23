@@ -85,6 +85,11 @@ static func _valid_record(item: Variant, expected: Dictionary) -> bool:
 		return false
 	var binding := expected.duplicate()
 	binding.attempt = item.binding.get("attempt")
+	# ZEIT-BESTAND-B: results of earlier raster revisions stay in the sheet's
+	# archive under their own revision, never the archive's own attempt.
+	var revision: Variant = item.binding.get("revision")
+	if revision is int and revision >= 1 and revision < int(expected.revision) and binding.attempt != expected.attempt:
+		binding.revision = revision
 	if not Protocol.uuid(binding.attempt) or item.binding != binding:
 		return false
 	if not item.get("first_solution") is bool or not item.get("incomplete") is bool or not item.has("start_unix"):

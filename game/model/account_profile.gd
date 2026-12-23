@@ -29,6 +29,9 @@ var _cleanup_failure := {}
 ## ZEIT-HÄRTUNG-B: one orphan sweep per open, once the open is confirmed.
 var _sweep_due := false
 var _sweep_report := {}
+## ZEIT-BESTAND-B: sheets this open started anew because of their raster, until
+## the page has read them once.
+var _raster_resets := {}
 ## ZEIT-HÄRTUNG-B: fallback notices per sheet ID until the next load.
 var _time_notices := {}
 var _pending_help := {}
@@ -121,6 +124,7 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 		_state = {"context":_context.duplicate(), "generation":generation, "local":0, "sequence":0,
 			"slots":{}, "entries":{}, "request":{}, "receipt":{}, "intent":{}, "revisions":{}, "archive":{}, "reconcile":"","abandon":{}}
 		if not _space.is_empty(): _state.highs = {}
+		if _timed: _state.carried = false
 		if not _journal.publish(_state):
 			return false
 	else:
@@ -156,6 +160,11 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 	if _timed and not _state.intent.is_empty():
 		for key: String in _state.entries: _durable[key] = true
 	if not _recover_intent({}, true): return false
+	if _timed and not initialize:
+		# Loaded late: it extends the repair, which itself preloads this script.
+		var settle: Variant = load("res://model/time_settle.gd").new(self)
+		if not settle.run(): return false
+		_raster_resets = settle.resets
 	for key: String in _state.entries:
 		_durable[key] = true
 	for slot: Dictionary in _state.slots.values():
@@ -169,7 +178,7 @@ func _valid_image() -> bool:
 	if _space == Protocol.PRECAMPAIGN:
 		if not Store.valid_typed_highs(_state.get("highs")): return false
 	elif not _space.is_empty() and not Store.valid_highs(_state.get("highs")): return false
-	if _state.size() != (0 if _space.is_empty() else 1) + (12 if _journal.previous_format else 13) or not _state.has_all(["context","generation","local","sequence","slots","entries","request","receipt","intent","revisions","archive","reconcile"]):
+	if _state.size() != int(_timed) + (0 if _space.is_empty() else 1) + (12 if _journal.previous_format else 13) or not _state.has_all(["context","generation","local","sequence","slots","entries","request","receipt","intent","revisions","archive","reconcile"]):
 		return false
 	for field: String in ["context","slots","entries","request","receipt","intent","revisions","archive"]:
 		if not _state[field] is Dictionary: return false
@@ -250,10 +259,25 @@ func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 		if entry.has("received_revision") and (not intent or not Protocol.count(entry.received_revision,1)): return false
 	if entry.operation == "snapshot":
 		if intent:
+			if _timed and _changed_raster(entry): return _valid_changed_raster(entry)
 			var key := _store.key_for_definition(entry.id)
 			return not key.is_empty() and entry.value is Dictionary and _store.validate_slot(entry.value,Definition.load_fixture(key)).is_empty()
 		return Protocol.valid_progress(entry.value,entry.id,_space)
 	return not Protocol.mutation(entry,1,0,_space).is_empty()
+
+## v6: an interrupted save whose raster changed, or whose puzzle left the
+## registry, before the next open. Its definition no longer exists.
+func _changed_raster(entry: Dictionary) -> bool:
+	if not entry.value is Dictionary: return false
+	var key := _store.key_for_definition(entry.id)
+	return key.is_empty() or Definition.load_fixture(key).get("revision") != entry.value.get("definition_revision")
+
+func _valid_changed_raster(entry: Dictionary) -> bool:
+	var data: Dictionary = entry.value
+	return _store.space_fields(data) and data.has_all(Protocol.PROGRESS_FIELDS) and data.cells is Array and data.get("view") is Dictionary \
+		and data.view.get("center") is Array and data.view.center.size() == 2 and Protocol.count(data.definition_revision, 1) \
+		and Protocol.count(data.width, 1) and Protocol.count(data.height, 1) \
+		and Protocol.valid_progress(Protocol.progress(data, _space), entry.id, _space)
 
 func reconciliation() -> Dictionary:
 	return {"reason":last_error() if not _blocked.is_empty() else "", "root":_root, "context":_context.duplicate(), "journal":_journal.path if _journal else "",
@@ -324,7 +348,7 @@ func preview_legacy_time(definition: Dictionary, clock: Timing.Clock = Timing.Cl
 	_journal.release()
 	return result
 
-func _legacy_source() -> Dictionary:
+func _legacy_source(with_temporary: bool = false) -> Dictionary:
 	var source := Journal.new(_root)
 	source.space = _space
 	var image := source.read_image()
@@ -335,7 +359,7 @@ func _legacy_source() -> Dictionary:
 	if not image.intent.is_empty(): return {"status":"intent"}
 	if not flush_confirmed() or not _pending_help.is_empty() or not _pending_attempt.is_empty():
 		return {"status":"pending"}
-	if FileAccess.file_exists(source.path + ".tmp"): return {"status":"temporary"}
+	if not with_temporary and FileAccess.file_exists(source.path + ".tmp"): return {"status":"temporary"}
 	return {"status":"ready", "image":image}
 
 func _legacy_slot(definition: Dictionary, image: Dictionary) -> Dictionary:
@@ -838,6 +862,7 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 	if _state.intent.is_empty(): return true
 	var entry: Dictionary = _state.intent
 	var prior: Dictionary = _state.slots.get(entry.id, {})
+	if _timed and _changed_raster(entry): return _recover_changed_raster(entry, prior)
 	var matched := _matches_primary(entry, verified)
 	var wire := {}
 	var wire_before := {}
@@ -859,6 +884,31 @@ func _recover_intent(verified: Dictionary = {}, reopening: bool = false) -> bool
 	if not matched:
 		_blocked = "blocked.intent"
 		return false
+	return _commit_intent(entry, prior, wire, wire_before)
+
+## The prepared bytes and their archive are complete, so a save to an earlier
+## raster still counts wherever its file exchange stopped: ledger, results and
+## queue follow, then the raster reset replaces the files. Without that proof,
+## or without a current definition, the save is dropped and the files decide.
+## Its exact bytes stay in recovery/ either way.
+func _recover_changed_raster(entry: Dictionary, prior: Dictionary) -> bool:
+	var files := Timed.new(_root, self)
+	var key := _store.key_for_definition(entry.id)
+	var current := 0 if key.is_empty() else int(Definition.load_fixture(key).get("revision", 0))
+	var wire := files.stored_time(entry.time)
+	var bytes := (JSON.stringify(entry.value, "", true, true) + "\n").to_utf8_buffer()
+	# A full disk decides nothing: the intent stays and the next open retries.
+	if files._publish(_root.path_join("recovery").path_join(entry.primary_sha256 + ".json"), bytes) != OK: return false
+	if current > int(entry.value.definition_revision) and not wire.is_empty():
+		return _commit_intent(entry, prior, wire, files.stored_time(prior.get("primary")))
+	var next := _state.duplicate(true)
+	next.intent = {}
+	next.carried = true
+	next.local = entry.local
+	next.slots[entry.id] = {"local": entry.local, "digest": prior.get("digest", "".sha256_text()), "primary": null, "backup": null}
+	return _publish(next)
+
+func _commit_intent(entry: Dictionary, prior: Dictionary, wire: Dictionary, wire_before: Dictionary) -> bool:
 	var next := _state.duplicate(true)
 	next.local = entry.local
 	next.intent = {}
@@ -1204,8 +1254,9 @@ func new_session(definition: Dictionary, loaded: Dictionary = {}, clock: Timing.
 	if _space.is_empty(): return null
 	# A caller's cached projection cannot prove the current bytes or generation.
 	var slot := load_slot(definition, clock) if _timed or loaded.is_empty() else loaded
-	if _timed and slot.status != "fresh":
+	if _timed and (slot.has("session") or slot.status != "fresh"):
 		_last_error = slot.get("error", "")
+		if slot.has("session"): _raster_resets.erase(definition.id)
 		return slot.get("session")
 	var session := Session.new(definition)
 	if slot.status == "fresh":

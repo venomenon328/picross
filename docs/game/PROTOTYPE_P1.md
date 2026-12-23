@@ -598,6 +598,7 @@ Konsolenprogramm. Isolierte Umgebung und Bedienung stehen in
 godot --version
 godot --headless --path game --import
 godot --headless --path game --script res://tests/run_tests.gd
+godot --headless --path game --script res://tests/run_tests.gd -- --suite=time
 godot --path game
 godot --headless --path game --export-debug "P1 Windows x86_64" build/windows/picross-p1.exe
 ```
@@ -735,8 +736,9 @@ All bindings have exactly the following fields.
 | `measured` | null | Exactly one. Both help counts must match the frozen completion set. |
 | `unknown` | null | None. A prior unmeasured completion has no duration. |
 
-`records` is an array of all measured completions for this profile, space,
-puzzle and revision. Each object contains exactly `binding`, boolean
+`records` is an array of all measured completions for this profile, space and
+puzzle, up to the archive's own revision. A record of an earlier raster keeps
+its own smaller `revision` and never names the archive's attempt. Each object contains exactly `binding`, boolean
 `first_solution` and `incomplete`, integer `active_ms`, `start_unix` (integer,
 null exactly when incomplete), integer `end_unix`, `checks`, `reveals` and
 `stars`. The two counts have a safe sum and determine stars via
@@ -777,8 +779,9 @@ Use [TimeMigration](../../game/model/time_migration.gd) only in a
 disposable native test environment. Override `AccountProfile._profile_base()`
 with `user://migration-test-<name>` (lowercase ASCII letters, digits and hyphens).
 Open the idle guest with `open_guest("precampaign-v1")`, then call
-`TimeMigration.new().migrate(profile)`. No adapter, account or player
-root is eligible. Opening a profile never invokes this operation.
+`TimeMigration.new().migrate(profile)`. No player root is eligible.
+Opening a profile never invokes this operation. Damaged, changed and removed
+sheets migrate too, see the [stock table](SAVE_SYNC.md#zeit-bestand-b--raster-changes-and-real-stocks).
 
 Only `migrated` confirms the whole profile. Discard the old instance and open a
 new one with `open_guest("precampaign-v1", false, null, true)` in the same root.
@@ -880,7 +883,9 @@ the profile always reads under lock, even if passed a cached projection.
   abort returns to `flush_confirmed()` without the help callback or a confirmed
   generation. Discard that reservation before requesting another action.
   A blocked profile requires recovery. Never change the session while waiting.
-- `load_slot` uses normal slot selection with automatic revision reset disabled.
+- `load_slot` uses normal slot selection. The [open](SAVE_SYNC.md#settling-sheets-at-the-open)
+  has already started a sheet of a changed raster anew. Its first load returns
+  `fresh` with `revision_reset` and the bound session.
   A valid Primary wins. A missing or invalid Primary can yield a read-only
   `recovered` Backup. Each uses its own exact bytes, reference and generation.
   A higher profile best survives even when the Backup predates the completion.
@@ -1087,3 +1092,6 @@ and leaves the player on v5.
   migrates v5 guests and accounts of the test root before the v6 open, removes
   proven orphans only at confirmed opens, and makes repairs and device recovery
   work for v6. Release exports ignore the test switches.
+- [ZEIT-BESTAND-B](SAVE_SYNC.md#zeit-bestand-b--raster-changes-and-real-stocks)
+  handles changed rasters and removed puzzles on v6 and migrates every stock
+  that v5 opens.

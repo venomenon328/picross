@@ -33,19 +33,17 @@ func run() -> void:
 	SaveStore.test_root_override = temporary.path_join("picross-p1-tests-%d" % Time.get_ticks_usec())
 	root.size = Vector2i(1280, 720)
 	fixture = Definition.load_fixture("t01")
+	# Two processes of native.core cover all cases (ZH-O3): this one and the
+	# attempt time cases with "-- --suite=time".
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--suite="):
+			check(argument == "--suite=time", "known suite")
+			await time_suite()
+			finish()
+			return
 	preload("res://tests/sync_cases.gd").run(self)
 	print("PHASE solution_replay")
 	preload("res://tests/solution_replay_cases.gd").run(self)
-	preload("res://tests/attempt_time_cases.gd").run(self)
-	preload("res://tests/time_archive_store_cases.gd").run(self)
-	preload("res://tests/time_journal_cases.gd").run(self)
-	preload("res://tests/timed_help_cases.gd").run(self)
-	preload("res://tests/legacy_time_cases.gd").run(self)
-	preload("res://tests/guest_time_cases.gd").run(self)
-	preload("res://tests/time_saving_cases.gd").run(self)
-	preload("res://tests/time_event_cases.gd").run(self)
-	preload("res://tests/time_sync_cases.gd").run(self)
-	preload("res://tests/time_hardening_cases.gd").run(self)
 	preload("res://tests/native_png_cases.gd").run(self)
 	print("PHASE campaign")
 	preload("res://tests/campaign_cases.gd").run(self)
@@ -77,7 +75,6 @@ func run() -> void:
 	await test_scene()
 	print("PHASE test_event_routing()")
 	await test_event_routing()
-	await preload("res://tests/time_hardening_cases.gd").book(self)
 	print("PHASE g1")
 	await preload("res://tests/g1_cases.gd").run(self)
 	print("PHASE zr")
@@ -107,6 +104,21 @@ func run() -> void:
 	print("PHASE perf_b")
 	preload("res://tests/perf_b_cases.gd").run(self)
 	finish()
+
+func time_suite() -> void:
+	preload("res://tests/attempt_time_cases.gd").run(self)
+	preload("res://tests/time_archive_store_cases.gd").run(self)
+	preload("res://tests/time_journal_cases.gd").run(self)
+	preload("res://tests/timed_help_cases.gd").run(self)
+	preload("res://tests/legacy_time_cases.gd").run(self)
+	preload("res://tests/guest_time_cases.gd").run(self)
+	preload("res://tests/time_saving_cases.gd").run(self)
+	preload("res://tests/time_event_cases.gd").run(self)
+	preload("res://tests/time_sync_cases.gd").run(self)
+	preload("res://tests/time_hardening_cases.gd").run(self)
+	preload("res://tests/time_stock_cases.gd").run(self)
+	await preload("res://tests/time_hardening_cases.gd").book(self)
+	print("TIME_TESTS_OK")
 
 func finish() -> void:
 	print("P1_TEST_RESULT checks=%d failures=%d" % [checked, failures])
