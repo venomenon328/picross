@@ -29,7 +29,7 @@
     {
       "path": "game/tests/time_archive_store_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Creates its isolated guest itself, because sync_cases.gd now runs in the other process."
+      "reason": "Creates or reopens its isolated guest itself: sync_cases.gd runs in the other process, with or without the same user directory."
     },
     {
       "path": "game/tests/time_hardening_cases.gd",
