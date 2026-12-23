@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, im Auftrag des Projekteigentümers erstellt
+changes: Unveränderte native PNG-Originaldatei der korrigierten Bildrunde.
+source: Native KI-Bildgenerierung aus dem Motivbriefing; keine externe Bildvorlage.
+usage_basis: Für Picross neu generierte Illustration zur Verwendung als Spielasset gemäß Nutzungsbedingungen des Bildgenerierungsdienstes.
