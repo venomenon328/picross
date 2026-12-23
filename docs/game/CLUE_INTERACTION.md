@@ -20,7 +20,7 @@ Die linke Maustaste startet im zugeordneten Randhinweisbereich einer tatsächlic
 gekürzten Folge deren Navigation. Die konkrete Achse und Linie werden beim Down
 festgelegt. Zeilenhinweise bewegen sich nur horizontal, Spaltenhinweise nur vertikal.
 Nur diese Folge folgt kontinuierlich der Maus; Nachbarfolgen bleiben unverändert.
-Die mittlere Taste startet keine Hinweisnavigation. Mausradzoom bleibt erhalten.
+Die mittlere Taste startet keine Hinweisnavigation; auf einer Zahl nimmt sie nach [SK-A](#farbaufnahme-auf-der-arbeitsseite-sk-a) deren Farbe auf. Mausradzoom bleibt erhalten.
 
 Gemeinsame gemessene Slots, vollständige Tokens, echte Präfix-/Suffixmarker,
 G-Mindestgarantie und V-Vollsicht folgen [CLUE_TYPOGRAPHY](CLUE_TYPOGRAPHY.md).
@@ -174,3 +174,17 @@ Spielerzelle. Marker, Leerlinien, Lücken, X und unbekannte Zellen liefern keine
 Die Vollhinweisbox konsumiert ihren Klick. Die Aufnahmeroute besitzt Bewegung und
 Freigabe auch nach frühem Strg-Up. Die flüchtige Rückmeldung einer bestätigten
 Feldaufdeckung sperrt die Farbaufnahme nicht; sie wird durch diese nicht neu ausgelöst.
+
+A plain right or middle Down, without any modifier or other held button, picks up
+the palette ID of a visible clue number in the same way (FARBE-MAUS, #1432).
+
+- It acts once on Down, only inside the clue area and only on a real number hit.
+  Everything else keeps its route: right sets X in the grid, middle starts the ruler
+  there, and the full clue box keeps its click.
+- The same gate as Ctrl+left applies. A running stroke, clue drag, ruler, dialog,
+  pending help or completion blocks the pickup.
+- The press owns movement and release until every button is up, also over the grid.
+  Focus loss ends that ownership. After an undelivered Up, the first fresh Down of
+  any button acts normally.
+- It emits the ordinary colour choice, so Fill becomes active and the attempt clock
+  sees one colour action. Cells, history, help and rating stay unchanged.

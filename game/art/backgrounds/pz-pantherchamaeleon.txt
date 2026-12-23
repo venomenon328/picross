@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, im Auftrag des Projekteigentümers erstellt
+changes: Unveränderte native PNG-Originaldatei; separate proportionale HG31-Ableitung.
+source: Eigenständige native KI-Bildgenerierung aus dem Kontextbriefing; keine externe Bildvorlage.
+usage_basis: Für Picross neu generierte Kontextzeichnung zur Verwendung als Spielasset gemäß Nutzungsbedingungen des Bildgenerierungsdienstes.

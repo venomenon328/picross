@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ChatGPT ImageGen
+changes: Unveränderte native transparente PNG-Originalbytes; fertige Ableitung des gesamten Bildes mit HG31-Profil picross-background-png2304x768-v1.
+source: Auftragsbezogen neu generiertes PNG-Original aus textlichem Kontextbriefing; keine übernommenen Fremdbilder.
+usage_basis: Auftragsbezogen neu generierter Output für Picross; OpenAI Europe Terms of Use, Ownership of content: https://openai.com/policies/eu-terms-of-use/

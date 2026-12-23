@@ -29,7 +29,7 @@ static func inventory(r: SceneTree) -> void:
 	for label: Label in r.app.help_panel.chapters[2].find_children("*", "Label", true, false):
 		help_text.append(label.text)
 	var chapter := " ".join(help_text)
-	for shortcut: String in ["1 bis 8", "Drücke F", "Drücke R", "Strg+Z", "Strg+Y", "Strg+Umschalt+Z", "Strg+Linksklick"]:
+	for shortcut: String in ["1 bis 8", "Drücke F", "Drücke R", "Strg+Z", "Strg+Y", "Strg+Umschalt+Z", "Strg+Linksklick", "rechten oder mittleren Maustaste"]:
 		r.check(chapter.contains(shortcut), "SK-A work help explains " + shortcut)
 	# Catalog controls are detached into the page, so traverse the actual app.
 	r.check(count >= 12,"NAV-A: actual runtime icon inventory traversed")

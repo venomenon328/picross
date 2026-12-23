@@ -1,0 +1,344 @@
+{
+  "added": {
+    "added_at": "2026-12-23T12:07:47Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-23T12:07:47Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1165013,
+      "file": "game/art/backgrounds/pz-pantherchamaeleon.png",
+      "sha256": "b8d22486b5291cf74a6dc53ee703dedbd153971784852e40f0c7d1ccc22a2bf1"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "insekten-kleine-tiere",
+  "definition": {
+    "bytes": 5492,
+    "file": "game/data/content/pz-pantherchamaeleon.json",
+    "sha256": "d76997df11d8e038b2e81ab5bba5cdabc67abdee299a1dc23c60a843d7b4a8c7"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "d5ca71fac3bd2ebfdd13f4a63091759a9c7327b68ac0192c2030b1927b9d8347",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 1,
+        "pair_waves": 0,
+        "peak_strain": [
+          675,
+          1309
+        ],
+        "spans": 204,
+        "strong_waves": 0,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "0d07203fda0c12015af68ebc4000a55bfa0571810bc7fcb9a426da180b6a4e44",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 139,
+        "cells": 322,
+        "clue_length_histogram": {
+          "1": 78,
+          "10": 1,
+          "2": 71,
+          "3": 19,
+          "4": 8,
+          "5": 8,
+          "6": 2,
+          "7": 1
+        },
+        "colors": 4,
+        "geometric_slack": 254,
+        "height": 14,
+        "mandatory_gaps": 12,
+        "short_blocks": 149,
+        "total_clue_length": 378,
+        "total_clues": 188,
+        "width": 23
+      },
+      "trace_hash": "95a70f29466677df072630f0d8d5d0a05df22dc9e750adeb336d08cf851d7379"
+    },
+    "logic_binding": {
+      "matrix_hash": "ef9ae2ccd0be45bde650c1b88551b6b895b5748124a47b5ab449cba916048f68"
+    },
+    "rating": {
+      "analysis_result_hash": "0d07203fda0c12015af68ebc4000a55bfa0571810bc7fcb9a426da180b6a4e44",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "dabdadfddb3313b40c72e1812f4c84b9be38c506cef37cafc603896f3972addd",
+      "result": {
+        "boundary_margin": [
+          210228308425,
+          607138515984
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            407,
+            870
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            543,
+            5680
+          ],
+          "geometry_workload": [
+            111,
+            1444
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            13817,
+            34034
+          ],
+          "search_peak": [
+            2025,
+            5236
+          ],
+          "search_recurrence": [
+            1,
+            52
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            114221477,
+            178391760
+          ]
+        },
+        "display_score": "1.296261",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 1,
+          "pair_waves": 0,
+          "peak_strain": [
+            675,
+            1309
+          ],
+          "spans": 204,
+          "strong_waves": 0,
+          "wave_count": 14
+        },
+        "near_boundary": false,
+        "score": [
+          3935049493049,
+          3035692579920
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.296261",
+            "level": 2,
+            "score": [
+              3935049493049,
+              3035692579920
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.246261",
+            "level": 2,
+            "score": [
+              3783264864053,
+              3035692579920
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.346261",
+            "level": 2,
+            "score": [
+              817366824409,
+              607138515984
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.215066",
+            "level": 2,
+            "score": [
+              3688565598257,
+              3035692579920
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.377456",
+            "level": 2,
+            "score": [
+              4181533387841,
+              3035692579920
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.168204",
+            "level": 2,
+            "score": [
+              1108221286946,
+              948653931225
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.424318",
+            "level": 2,
+            "score": [
+              3603159056559,
+              2529743816600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 139,
+          "cells": 322,
+          "clue_length_histogram": {
+            "1": 78,
+            "10": 1,
+            "2": 71,
+            "3": 19,
+            "4": 8,
+            "5": 8,
+            "6": 2,
+            "7": 1
+          },
+          "colors": 4,
+          "geometric_slack": 254,
+          "height": 14,
+          "mandatory_gaps": 12,
+          "short_blocks": 149,
+          "total_clue_length": 378,
+          "total_clues": 188,
+          "width": 23
+        }
+      },
+      "source": {
+        "bytes": 5492,
+        "definition_id": "pz-pantherchamaeleon",
+        "engine_logic_hash": "d5ca71fac3bd2ebfdd13f4a63091759a9c7327b68ac0192c2030b1927b9d8347",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "d76997df11d8e038b2e81ab5bba5cdabc67abdee299a1dc23c60a843d7b4a8c7"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-pantherchamaeleon",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-pantherchamaeleon",
+        "image": {
+          "bytes": 2647305,
+          "file": "game/art/content/pz-pantherchamaeleon.png",
+          "sha256": "c34b118a75c6db4d6268692fca4472a431a0cb8b7b3dbd4813f568566223861a"
+        },
+        "name": "Pantherchamäleon",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-pantherchamaeleon",
+      "kind": "fact",
+      "revision": "3628391fe6b035bb36501eb5562ecf354882e80d27e3ea6188de38b279004ea5",
+      "sources": [
+        {
+          "claim": "Unabhängig bewegliche Augen, an das Greifen von Zweigen angepasste zangenartige Füße und Lebensraum in Sträuchern und Bäumen.",
+          "locator": "https://zoo.ch/en/conservation/animal-and-plant-encyclopedia/panther-chameleon",
+          "title": "Zoo Zürich – Panther chameleon (Furcifer pardalis)"
+        },
+        {
+          "claim": "Art von Madagaskar; farbenreiche adulte Männchen ändern bei Rivalenbegegnung binnen Minuten die Hautfarbe, indem sie die Abstände der Guanin-Nanokristalle verändern.",
+          "locator": "https://www.nature.com/articles/ncomms7368",
+          "title": "Teyssier et al. (2015): Photonic crystals cause active colour change in chameleons. Nature Communications 6, 6368"
+        },
+        {
+          "claim": "Gitter der Nanokristalle in Iridophoren verändern die reflektierten Wellenlängen. Farbwechsel bei Rivalen oder Werbung um Weibchen binnen ein bis zwei Minuten.",
+          "locator": "https://www.unige.ch/medias/application/files/1714/8698/6418/CdP150310-en.pdf",
+          "title": "Université de Genève (2015): The chameleon reorganizes its nanocrystals to change colors"
+        }
+      ],
+      "version": "1a3c7d509aa5cd515d4a25ea95a0876ec9030407852a2672bddc9254f29e02f1"
+    },
+    "player": {
+      "id": "pz-pantherchamaeleon",
+      "revision": "3628391fe6b035bb36501eb5562ecf354882e80d27e3ea6188de38b279004ea5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-pantherchamaeleon.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Das Pantherchamäleon stammt aus Madagaskar und ist ein geschickter Kletterer. Seine Augen kann es unabhängig voneinander bewegen, während seine Füße Zweige wie kleine Zangen umklammern.\n\nBesonders farbenprächtige Männchen können bei einer Begegnung mit einem Rivalen innerhalb weniger Minuten ihre Färbung verändern. Dabei verändern sie den Abstand winziger Kristalle in Hautzellen. Je nach Anordnung reflektieren die Kristalle Licht unterschiedlicher Wellenlängen. So wird die Haut selbst zum wandelbaren Farbsignal.",
+        "variables": []
+      },
+      "version": "1a3c7d509aa5cd515d4a25ea95a0876ec9030407852a2672bddc9254f29e02f1"
+    }
+  },
+  "mode": "color",
+  "name": "Pantherchamäleon",
+  "reveal": {
+    "asset": {
+      "bytes": 2647305,
+      "file": "game/art/content/pz-pantherchamaeleon.png",
+      "sha256": "c34b118a75c6db4d6268692fca4472a431a0cb8b7b3dbd4813f568566223861a"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 30143,
+            "file": "game/art/catalog/pz-pantherchamaeleon-ui100.png",
+            "sha256": "36551a516fa1c03370e04b51fd9972e3623dcd891f229723f69bdebf6400e383"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 45970,
+            "file": "game/art/catalog/pz-pantherchamaeleon-ui125.png",
+            "sha256": "6be925ab16789ad815529dfafb5eea5e3deec177622cebae8ea4efea07276103"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-pantherchamaeleon",
+  "visible": true
+}

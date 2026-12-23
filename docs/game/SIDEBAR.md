@@ -11,7 +11,8 @@ The palette tooltip and accessibility name use the displayed RGB, not its ID,
 for the approximate colour name. PlayText selects the nearest ordered Oklab
 reference (millionth quantization and squared distance), using the existing
 PE preview vocabulary as a display-only reference. The first sample wins ties.
-Only the key binding still shows a number. The name is resolved from the current
+The caption holds only this name and the digit key, as in “Rot (1)”, and starts
+with a capital letter in every language. The name is resolved from the current
 language with the usual per-message fallback; no name is written to a puzzle or save.
 
 Dieser Vertrag führt die gemeinsame Sidebargeometrie und ihre drei Rasterrahmen.

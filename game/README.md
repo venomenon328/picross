@@ -405,6 +405,7 @@ Die Beispiele lassen sich nicht bearbeiten und erzeugen keine Spielaktion.
   Die Tasten 1 bis 8 wählen die jeweiligen Farben. F aktiviert Füllen, R den Radierer. Strg+Z nimmt einen Strich zurück,
   Strg+Y oder Strg+Umschalt+Z wiederholt ihn. Strg+Linksklick übernimmt die Farbe einer
   sichtbaren Hinweiszahl oder einer eigenen Füllung und aktiviert Füllen.
+  Auf einer Hinweiszahl genügt dafür auch ein Rechts- oder Mittelklick.
   Farbwahl aktiviert Füllen, auch nach Radierer. Die frühere A–D-Beschriftung
   der Mauspalette entfällt; Lösungshinweise zeigen weiterhin nur die Zahl in ihrer Farbe.
   Gleiche Farbblöcke brauchen Abstand; verschiedene dürfen angrenzen.

@@ -379,3 +379,129 @@ static func run(r: SceneTree) -> void:
 	r.app.size = Vector2(1920,1080)
 	r.app.set_ui_scale(1.0)
 	r.app.return_to_work()
+
+static func preview_grades(preview: Control) -> Array:
+	return [preview.samples[0].grade, preview.samples[-1].grade]
+
+static func preview_boxes(preview: Control) -> Array[Rect2]:
+	var boxes: Array[Rect2] = []
+	for sample: Dictionary in preview.samples:
+		var box: Rect2 = preview.Typography.number_envelope(preview.GROUPS[sample.group].token, sample.grade, preview.ui_scale, true)
+		box.position += sample.origin
+		boxes.append(box)
+	return boxes
+
+static func preview_fits(r: SceneTree, preview: Control, context: String) -> void:
+	var boxes := preview_boxes(preview)
+	var clear := true
+	for i: int in range(boxes.size()):
+		clear = clear and Rect2(Vector2.ZERO, preview.size).grow(0.01).encloses(boxes[i])
+		for j: int in range(i):
+			clear = clear and not boxes[i].intersects(boxes[j])
+	r.check(clear, "Clue preview: complete separate envelopes " + context)
+
+## Rendered pixels of each sample, in the order of the preview.
+static func preview_pixels(r: SceneTree, preview: Control) -> Array[Image]:
+	r.app.info_scroll.ensure_control_visible(preview)
+	await r.frames()
+	await RenderingServer.frame_post_draw
+	var image: Image = r.surface.get_texture().get_image()
+	var result: Array[Image] = []
+	for box: Rect2 in preview_boxes(preview):
+		result.append(image.get_region(Rect2i(Vector2i((preview.global_position + box.position).floor()), Vector2i(box.size.ceil()))))
+	return result
+
+static func own_pixels(image: Image, color: Color) -> int:
+	var count := 0
+	for y: int in range(image.get_height()):
+		for x: int in range(image.get_width()):
+			var pixel := image.get_pixel(x, y)
+			count += int(Vector3(pixel.r - color.r, pixel.g - color.g, pixel.b - color.b).length() < 0.02)
+	return count
+
+static func changed_pixels(left: Image, right: Image) -> float:
+	var count := 0
+	for y: int in range(left.get_height()):
+		for x: int in range(left.get_width()):
+			var a := left.get_pixel(x, y)
+			var b := right.get_pixel(x, y)
+			count += int(Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length() > 0.15)
+	return float(count) / (left.get_width() * left.get_height())
+
+static func clue_preview(r: SceneTree) -> void:
+	var app: Control = r.app
+	var preview: Control = app.clue_font_preview
+	var board: Control = app.board
+	app.show_information("settings")
+	await r.frames()
+	var states: Array = preview.samples.map(func(sample: Dictionary) -> Array: return [sample.group, sample.state])
+	r.check(states == [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]]
+		and preview.GROUPS[0].token.length() == 1 and preview.GROUPS[1].token.length() == 2
+		and not preview.Typography.needs_contour(preview.GROUPS[0].color) and preview.Typography.needs_contour(preview.GROUPS[1].color),
+		"Clue preview: open, satisfied and crossed for a dark and a light number on both lines")
+	r.check(preview_grades(preview) == [12, 22], "Clue preview: catalog entry keeps the example sizes")
+	preview_fits(r, preview, "catalog")
+	var drawn := await preview_pixels(r, preview)
+	for at: int in range(0, drawn.size(), 3):
+		var color: Color = preview.GROUPS[preview.samples[at].group].color
+		r.check(own_pixels(drawn[at], color) > 0 and own_pixels(drawn[at+1], color) == 0 and own_pixels(drawn[at+2], color) == 0,
+			"Clue preview: only the open number keeps its full color at sample %d" % at)
+		r.check(changed_pixels(drawn[at], drawn[at+1]) > 0.1 and changed_pixels(drawn[at+1], drawn[at+2]) > 0.1,
+			"Clue preview: rendered fading and cross differ at sample %d" % at)
+	var marking: bool = app.mark_completed_clues
+	app.set_clue_completion(false)
+	await r.frames()
+	var unmarked := await preview_pixels(r, preview)
+	r.check(range(drawn.size()).all(func(at: int) -> bool: return unmarked[at].get_data() == drawn[at].get_data()), "Clue preview: states stay visible with marking switched off")
+	app.set_clue_completion(marking)
+	var height: float = preview.size.y
+	app.return_to_work()
+	app.select_puzzle(0)
+	await r.frames()
+	var cells: Array = app.session.player.cells.duplicate()
+	var history: int = app.session.player.history.size()
+	var wanted: float = board.requested_cell
+	for cell: float in [20.0, 24.0]:
+		board.requested_cell = cell
+		board._layout()
+		var before: Dictionary = board.capture_view()
+		app.show_information("settings")
+		await r.frames()
+		r.check(preview_grades(preview) == [12, board.clue_font_size()] and board.clue_font_size() < 22 and preview.size.y == height,
+			"Clue preview: reopened with the actual grade of cell %s" % cell)
+		preview_fits(r, preview, "cell %s" % cell)
+		for face: int in [1, 0]:
+			app.set_clue_typeface(face)
+			await r.frames()
+			r.check(preview_grades(preview)[1] == board.clue_font_size(), "Clue preview: font change measures the board grade again")
+		var prior: Array = preview_boxes(preview)
+		app.set_clue_contour(2)
+		r.check(preview_boxes(preview) != prior and preview_grades(preview)[1] == board.clue_font_size(), "Clue preview: contour applies at once")
+		app.set_clue_contour(0)
+		var typography: Array = [board.type_size, board.type_minimum, board.slot_pitch]
+		app.set_ui_scale(1.25)
+		await r.frames()
+		var scaled: int = preview_grades(preview)[1]
+		r.check(preview_grades(preview)[0] == 15 and typography == [board.type_size, board.type_minimum, board.slot_pitch], "Clue preview: UI scale applies without fitting the hidden board")
+		preview_fits(r, preview, "UI 125 cell %s" % cell)
+		app.return_to_work()
+		await r.frames()
+		r.check(not is_equal_approx(board.view.cell_size, cell) or board.clue_font_size() == scaled, "Clue preview: scaled grade matches the board after return")
+		app.set_ui_scale(1.0)
+		await r.frames()
+		r.check(board.capture_view() == before and app.session.player.cells == cells and app.session.player.history.size() == history,
+			"Clue preview: return leaves view and progress unchanged")
+	# A larger line than the reserved one falls back instead of moving the page.
+	board.requested_cell = 40.0
+	board._layout()
+	app.show_information("settings")
+	await r.frames()
+	r.check(board.clue_font_size() > 22 and preview_grades(preview) == [12, 22] and preview.size.y == height, "Clue preview: oversized board grade uses the example size")
+	app.return_to_work()
+	board.requested_cell = wanted
+	board._layout()
+	app.show_album()
+	app.show_information("settings")
+	await r.frames()
+	r.check(app.session != null and preview_grades(preview) == [12, 22], "Clue preview: later catalog entry ignores the previous puzzle")
+	app.return_to_work()
