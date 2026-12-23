@@ -275,7 +275,7 @@ func _process(_delta: float) -> void:
 		rebind_profile(account_profile,false)
 		accounts.refresh_status()
 		if not revision_reset_ids.is_empty(): _show_revision_notice()
-	if waiting_for_help_flush and account_profile != null and account_profile.flush_confirmed(): _update_actions()
+	if shown_help_state != _help_state(): _update_help_actions()
 	if confirmation_failed != _confirmation_failed():
 		confirmation_failed = _confirmation_failed()
 		accounts.refresh_status()
