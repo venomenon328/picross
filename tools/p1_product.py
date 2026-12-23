@@ -493,6 +493,8 @@ def main(argv: list[str] | None = None) -> int:
                         require_clean_output(result, marker)
                         if name == 'tests' and result['output'].splitlines().count('SYNC_PROGRESS_CORE_OK') != 1:
                             raise toolchain.PreflightError('Missing account profile/queue cases')
+                        if name == 'time-tests' and result['output'].splitlines().count('TIME_TESTS_OK') != 1:
+                            raise toolchain.PreflightError('Missing attempt time cases')
                         if name == 'current-drawing-tests':
                             from zs2_evidence import validate_log
                             validate_log(result['output'])
@@ -518,6 +520,7 @@ def main(argv: list[str] | None = None) -> int:
                         profile_link.rmdir()
                     else:
                         profile_link.unlink()
+                run("time-tests", base + ["--script", "res://tests/run_tests.gd", "--", "--suite=time"], "P1_TESTS_OK")
                 run("current-drawing-tests", base + ["--script", "res://tests/zs2_tests.gd", "--", "--p1-capture"], "ZS2_TESTS_OK")
                 run("expected-failure", base + ["--script", "res://tests/run_tests.gd", "--", "--force-failure"],
                       expected_failure=True)

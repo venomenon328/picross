@@ -730,6 +730,9 @@ static func repair_faults(t: SceneTree, kind: String, guest: bool = true, reopen
 			var record := first_record(damaged(t, kind, area, clock, guest), t)
 			var p := profile(area)
 			t.check(J.open(p, guest, false), area + ": opens")
+			# The open removed the leftover temp file (ZEIT-BESTAND-B). The repair
+			# still secures one that appears later.
+			if not kind.begins_with("backup-"): write(p._store.path_for("t01", ".tmp"), "partial".to_utf8_buffer())
 			p._store.fail_step = "repair:%d" % step
 			var done := offered(t, p, clock)
 			stopped = not done

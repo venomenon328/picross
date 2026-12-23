@@ -18,6 +18,7 @@ Mit der [gebundenen Toolchain](docs/ci/TOOLCHAIN.md) im Repository-Root:
 ```sh
 godot --headless --path game --import
 godot --headless --path game --script res://tests/run_tests.gd
+godot --headless --path game --script res://tests/run_tests.gd -- --suite=time
 godot --path game
 ```
 
