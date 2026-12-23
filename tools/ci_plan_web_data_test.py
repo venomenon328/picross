@@ -42,10 +42,9 @@ class PlanWebData(unittest.TestCase):
             path = 'tools/plan_web/site/' + name
             self.write(path, (ci.ROOT / path).read_bytes())
         self.chapters = {
-            'format': 'picross-plan-web-v1', 'produced': {},
-            'targets': {'regular': 1, 'master': 1, 'groups': [
-                {'kind': 'regular', 'count': 1, 'stars': 0}, {'kind': 'master', 'count': 1, 'stars': 1},
-            ]},
+            'format': model.PLAN_FORMAT, 'produced': {},
+            'targets': {'regular': 4, 'master': 1, 'miles': {'1': 2, '2': 2, '3': 1},
+                        'roles': {'start': 1, 'junction': 1, 'way': 1, 'goal': 1, 'master': 1}},
             'chapters': [{'id': 'test', 'name': 'Region', 'kind': 'geographic', 'scope': 'Testgebiet'}],
         }
         self.write(model.PLAN, self.chapters)
@@ -62,7 +61,8 @@ class PlanWebData(unittest.TestCase):
         chapters = {'all': model.digest(model.chapter_data(self.chapters))}
         self.assessments = {
             'idee-' + name: {'basis': ideas['idee-' + name]['basis'], 'chapter_basis': chapters,
-                            'outcome': status, 'note': 'Redaktioneller Testfall', 'matches': [], 'preferred': None}
+                            'outcome': status, 'note': 'Redaktioneller Testfall', 'matches': [], 'preferred': None,
+                            'familiarity': None}
             for name, status in (('alt', 'no_fit'), ('offen', 'unresolved'), ('ohne', 'no_fit'))
         }
         self.assessments['idee-alt']['basis'] = '0' * 64

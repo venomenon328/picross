@@ -39,6 +39,40 @@ var marginalia: Marginalia
 var puzzle_background: PuzzleBackground
 var background_visit: int = 0
 var background_binding: Dictionary = {}
+const CampaignTest = AccountProfile.CampaignTest
+const Campaign = preload("res://book/campaign.gd")
+## Null in the regular player. Only the campaign test mode creates it (KAMP-D).
+var campaign: Campaign
+var bonus_dialog: ConfirmationDialog
+var bonus_id := ""
+
+func _ready() -> void:
+	if CampaignTest.problem().is_empty(): super._ready()
+	else: _refuse_start(CampaignTest.problem())
+
+## A refused test start opens no profile, no save and no page.
+func _refuse_start(reason: String) -> void:
+	if language == null: language = LanguagePreference.new()
+	var locale: String = "en" if language.active == "en-GB" else language.active
+	catalog_text.replace(locale, LocalText.source("catalog", locale, catalog_sources))
+	var paper := ColorRect.new()
+	paper.color = Color("fffaf0")
+	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(paper)
+	var message := Label.new()
+	message.name = "start-refused"
+	message.text = catalog_text.resolve("campaign.refused." + reason)
+	message.add_theme_font_override("font", UiText.font())
+	message.add_theme_font_size_override("font_size", 24)
+	message.add_theme_color_override("font_color", Color("682e24"))
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 80)
+	add_child(message)
+
+func puzzle_accessible(id: String) -> bool:
+	return campaign == null or campaign.accessible(id)
 
 func create_store() -> SaveStore:
 	if not SaveStore.test_root_override.is_empty(): return super.create_store()
@@ -157,6 +191,11 @@ func _build() -> void:
 	account_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(account_status)
 	album.place_header(page)
+	if CampaignTest.active():
+		campaign = Campaign.new(self)
+		album.bind_campaign(campaign,page)
+		album.view_changed.connect(func() -> void: _layout_book())
+		album.map.bonus_requested.connect(_ask_bonus)
 	account_status.add_theme_font_override("font",album.summary.get_theme_font("font"))
 	accounts = AccountClient.new()
 	add_child(accounts)
@@ -177,9 +216,11 @@ func _background_binding() -> Dictionary:
 
 func _on_commit() -> void:
 	super._on_commit()
+	if campaign != null and session.completed: campaign.dirty = true
 	if accounts and session.completed: accounts.schedule.collect()
 
 func _help_completed() -> void:
+	if campaign != null: campaign.dirty = true
 	if accounts: accounts.schedule.collect()
 
 func begin_background_visit() -> void:
@@ -213,6 +254,8 @@ func open_puzzle() -> void:
 		if visit != background_visit or background_binding.is_empty() or generation_token != book.generation: return
 		puzzle_background.publish(visit)
 	super.open_puzzle()
+	# The settled opening leaves the map. An interrupted one returns to it.
+	if campaign != null and book.settling: campaign.leave()
 	if accounts: accounts.schedule.enter()
 
 func guest_problem() -> String:
@@ -235,6 +278,10 @@ func _process(_delta: float) -> void:
 		accounts.refresh_status()
 		_update_status()
 		_update_actions()
+	# Access grows only once the completion is a confirmed local version.
+	if campaign != null and campaign.dirty and campaign.update() and album.visible:
+		album.present(sessions, slot_status, slot_errors, catalog_error, album.selected_id)
+		_layout_book()
 	_refresh_marker()
 	# Both marker errors and retry are separate from save-slot diagnostics.
 	# They remain reachable on returning to the catalog, without blocking work.
@@ -251,7 +298,7 @@ func _refresh_marker() -> void:
 func _refresh_recent_panel() -> bool:
 	if recent_panel == null: return false
 	var id: String = recent_id()
-	recent_panel.visible = album.visible and not id.is_empty()
+	recent_panel.visible = album.visible and not album.map_shown() and not id.is_empty()
 	recent_panel.disabled = presentation_locked or album.locked
 	if not recent_panel.visible:
 		recent_signature = ""
@@ -307,7 +354,7 @@ func _layout_book(prepare_board: bool = false) -> void:
 			actions[id].position.y = maxf(actions["menu"].position.y,paper_top+5*ui_scale)
 	layout_warning.position.x = maxf(layout_warning.position.x, title_origin.x)
 	title.visible = work.visible or ending.visible
-	if catalog_title != null: catalog_title.visible = album.visible
+	if catalog_title != null: catalog_title.visible = album.visible and not album.map_shown()
 	if information.visible: info.layout()
 	if accounts != null and accounts.dialog != null: accounts.dialog.layout(ui_scale)
 	if save_retry != null:
@@ -322,7 +369,7 @@ func _layout_book(prepare_board: bool = false) -> void:
 			if save_retry.get_parent() != page: save_retry.reparent(page)
 			_place(save_retry,Rect2(work_repair_button.position,Vector2(340,44)*ui_scale))
 	if account_status != null: account_status.visible = album.visible
-	if album.summary != null: album.summary.visible = album.visible and catalog_error.is_empty()
+	if album.summary != null: album.summary.visible = album.visible and catalog_error.is_empty() and not album.map_shown()
 	if album.notice_area != null: album.notice_area.visible = album.visible
 	# Layout also runs while processing is disabled for the book capture. Bind
 	# the destination now, before its first rendered frame, rather than waiting
@@ -347,6 +394,10 @@ func _layout_book(prepare_board: bool = false) -> void:
 		# The account status sits above the count; both rows use measured text heights.
 		album._style_controls(album.navigation)
 		var nav_width: float = album.navigation.get_combined_minimum_size().x
+		if album.map_shown():
+			_layout_map(left_paper,right_paper,curve,inset,heading_top,nav_width)
+			_layout_marginalia()
+			return
 		var summary_width: float = maxf(1,edge-nav_width-14*ui_scale-right_heading)
 		var summary_font: int = roundi(18*ui_scale)
 		album.summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -386,6 +437,41 @@ func _layout_book(prepare_board: bool = false) -> void:
 		_place(album.notice_area,Rect2(Vector2(right_heading,notice_top),Vector2(notice_width,48*ui_scale)))
 		album._layout_cards()
 	_layout_marginalia()
+
+## Second header row of the map: condition on the left page, messages or the
+## account status on the right one. The node area below never moves with them.
+func _layout_map(left_paper: Rect2, right_paper: Rect2, curve: float, inset: float, top: float, nav_width: float) -> void:
+	var left := Rect2(left_paper.position.x+inset,left_paper.position.y,left_paper.size.x-curve-2*inset,left_paper.size.y-inset)
+	var right := Rect2(right_paper.position.x+curve+inset,right_paper.position.y,left.size.x,left.size.y)
+	_place(album.navigation,Rect2(Vector2(right.end.x-nav_width,top),Vector2(nav_width,44*ui_scale)))
+	album.map.place(left,right,top,left.end.x,ui_scale)
+	album._style_controls(album.notice_area)
+	var notice := false
+	for item: Node in album.notices.get_children(): notice = notice or item.visible
+	album.notice_area.visible = notice
+	account_status.visible = not notice
+	account_status.add_theme_font_size_override("font_size",roundi(18*ui_scale))
+	var row := Rect2(Vector2(right.position.x,top+50*ui_scale),Vector2(right.size.x,48*ui_scale))
+	_place(account_status,row)
+	_place(album.notice_area,row)
+
+func _ask_bonus(id: String) -> void:
+	if presentation_locked or not id in campaign.offers(): return
+	bonus_id = id
+	if bonus_dialog == null:
+		bonus_dialog = ConfirmationDialog.new()
+		bonus_dialog.dialog_autowrap = true
+		bonus_dialog.confirmed.connect(_choose_bonus)
+		bonus_dialog.canceled.connect(func() -> void: bonus_id = "")
+		add_child(bonus_dialog)
+	_dialog_text(bonus_dialog,catalog_text.resolve("campaign.bonus.title"),catalog_text.resolve("campaign.bonus.body",
+		{"chapter":album.map.chapter_name(id),"required":campaign.access.tour.bonus.every}),catalog_text.resolve("campaign.bonus.confirm"))
+	_popup_dialog(bonus_dialog)
+
+func _choose_bonus() -> void:
+	var id := bonus_id
+	bonus_id = ""
+	if campaign.choose_bonus(id): present_album()
 
 func _layout_marginalia() -> void:
 	if marginalia == null or book == null: return
@@ -478,6 +564,7 @@ func return_to_work() -> void:
 func present_album() -> void:
 	if accounts and not background_binding.is_empty(): accounts.schedule.leave()
 	leave_background_visit()
+	if campaign != null: campaign.update()
 	super.present_album()
 	catalog_shown.emit()
 

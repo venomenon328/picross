@@ -164,12 +164,45 @@ geprüft, mit der bestehenden 32-MiB-Einzelgrenze und den
 Der Bericht enthält exakt die referenzierten Originale. ZIP, Manifest,
 Aktivierer und statische Allowlist verwenden dieselben relativen Pfade.
 Fehlende oder ungültige `selected`-Quellen stoppen den Build.
-Die redaktionelle `basis` bleibt unabhängig vom Hintergrund. Neue Berichte
-verwenden `picross-plan-web-report-v5` mit [Kapitelillustrationen](PLAN_WEB_CHAPTERS.md#chapter-06--asset-and-rollout-boundary).
-Das Bundleformat bleibt gültig und v1 bis v4 bleiben lesbar. Vor dem ersten
-illustrierten Livebericht die
-[kompatible Betriebsaktualisierung](../../server/plan_web/README.md#aktualisierung-auf-plan-web-i-a)
+Die redaktionelle `basis` bleibt unabhängig vom Hintergrund. v5 ergänzte die
+[Kapitelillustrationen](PLAN_WEB_CHAPTERS.md#chapter-06--asset-and-rollout-boundary).
+Neue Berichte verwenden `picross-plan-web-report-v6` mit
+[Meilen und Bekanntheit](#planungsziele-meilen-und-bekanntheit-kamp-p).
+Das Bundleformat bleibt gültig und v1 bis v5 bleiben lesbar. Vor dem ersten
+v6-Livebericht die
+[kompatible Betriebsaktualisierung](../../server/plan_web/README.md#aktualisierung-auf-kamp-p)
 durchführen.
+
+### Planungsziele, Meilen und Bekanntheit (KAMP-P)
+
+`chapters.json` hat das Format `picross-plan-web-v2`. `targets` enthält genau:
+
+| Feld | Bedeutung je Kapitel |
+| --- | --- |
+| `regular`, `master` | Reguläre Rätsel und Meister, zusammen das Planziel. |
+| `roles` | Anzahl je [Wegrolle](../game/CAMPAIGN.md#21-route-network): `start`, `junction`, `way`, `goal`, `master`. |
+| `miles` | Anzahl der Rätsel je Meilenwert `1`, `2`, `3`. |
+
+`roles.master` entspricht `master`. Die Summen von `roles` und `miles`
+entsprechen jeweils dem Planziel. Abweichungen stoppen den Bericht.
+
+Meilen gelten nur für Rätsel. Sie folgen der
+[Kampagnenregel](../game/CAMPAIGN.md#51-miles) aus Stufe und Modus. Der
+Generator übernimmt Regel und Meilenschwellen aus
+[campaign_data.py](../../tools/campaign_data.py) als `campaign` in den Bericht,
+und die Oberfläche wendet sie an. Weder Quellen noch Bericht speichern einen
+Meilenwert je Rätsel. Ideen haben keine Schwierigkeit und keine Meilen.
+
+`familiarity` ist die redaktionelle Einschätzung, wie bekannt ein Motiv dem
+erwarteten internationalen Publikum ist: `familiar` („Vertraut“), `rare`
+(„Selten gezeichnet“) oder `null` („Offen“, noch nicht eingeschätzt). Sie
+bewertet keine Kultur, ist von Eignung und `outcome` unabhängig und gehört in
+keine Bindung. Ohne tatsächliche Beurteilung bleibt sie `null`.
+
+Quellstände mit `picross-plan-web-v1` werden nicht umgedeutet: Der Berichtsbau
+lehnt sie mit „Unbekannte Version“ ab. Ausschließlich der
+[Vorschlagsabschluss](PLAN_WEB_WRITES.md#ausführung-und-bestätigung) liest sie
+noch, wenn der gebundene Integrationscommit vor KAMP-P liegt.
 
 Nach der ersten Auslieferung wird der Datenstand mit dem Menüpunkt
 **Auswertung neu erstellen – GitHub öffnen** ausschließlich in GitHub gestartet.
@@ -215,7 +248,8 @@ remain editorial decisions.
    gebunden. Tabellenzellen verwenden Klartext, mit `\|` für ein Pipe-Zeichen.
    IDs bleiben bei Änderungen erhalten. Nach dem Editieren erneut `basis`
    ausführen und die tatsächlich neu beurteilten Zeilen in den getrennten
-   Planungsdaten binden. Falls eine ID entfällt, auch ihre Beurteilung und
+   Planungsdaten binden. `familiarity` nur bei tatsächlicher Einschätzung
+   setzen, sonst `null`. Falls eine ID entfällt, auch ihre Beurteilung und
    referenzierenden Verknüpfungen nachführen.
 4. **Auftrag im normalen PR prüfen.** Bei Vorschlagspflege die beschlossenen
    Übernahmen, Doppelungen und Ablehnungen als neue Batchdatei zusammen mit
@@ -292,7 +326,7 @@ Die Oberfläche erhält seit v3 aktuelle Vormerkungen ausschließlich über den
 getrennten Dienst; Ausfall ist kein Anlass für einen Snapshotfallback.
 
 Jede Beurteilung hat die exakten Felder
-`basis,chapter_basis,outcome,note,matches,preferred`. `assessed` enthält
+`basis,chapter_basis,outcome,note,matches,preferred,familiarity`. `assessed` enthält
 mindestens eine Beziehung mit `chapter,strength,reason`, einer Stärke
 `passend` oder `denkbar` und einer Begründung je Kapitel. `note` ist dann
 `null`. `unresolved` und `no_fit` erhalten eine Begründung in `note` und
@@ -353,7 +387,7 @@ Für eine separat beauftragte Erstbereitstellung:
   Das Konto darf in diesen Planungsordner schreiben. Spielverzeichnis und
   Spiel-Deploykonto sind getrennt. Das [Aktivierungsskript](../../tools/plan_web/publication.py)
   als betreiberverwaltete Datei außerhalb des Webroots installieren. Remote
-  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v5-Snapshot
+  wird Python 3.11+ mit `fcntl` benötigt. Vor dem ersten v6-Snapshot
   Dienst, Aktivierer und Proxy wie in der Betriebsanleitung aktualisieren.
   Bereits ausgelieferte Snapshots bleiben unter ihren URLs lesbar.
 - GitHub-Environment `plan-web` für `main` konfigurieren. Dort

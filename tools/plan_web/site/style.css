@@ -100,6 +100,10 @@ h3 { font-size: 1rem; line-height: 1.25; }
 .distribution { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .2rem; margin-top: .1rem; }
 .distribution button { background: var(--paper); border: 1px solid var(--line); border-radius: .3rem; font-size: .73rem; padding: .1rem .04rem; min-height: 1.85rem; }
 .distribution button:enabled:hover { background: var(--tint); }
+.distribution.thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.distribution.thirds button { display: flex; flex-direction: column; align-items: center; padding: .2rem .1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.distribution.thirds strong { font-size: .88rem; font-variant-numeric: tabular-nums; }
+.split-title { margin-bottom: -.4rem; font-size: .74rem; color: var(--muted); }
 .entry-list { display: grid; gap: .55rem; }
 .entry { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: .75rem; align-items: start; padding: .75rem; }
 .entry.no-image { grid-template-columns: minmax(0, 1fr); }
@@ -172,7 +176,7 @@ dialog::backdrop { background: #132d32a8; }
 .relationships li + li { margin-top: .45rem; }
 .chart-group { display: grid; gap: .28rem; }
 .chart-group h3 { margin-top: .55rem; }
-.bar-row { display: grid; grid-template-columns: minmax(6rem, 2fr) minmax(2rem, 3fr) 2rem; gap: .4rem; align-items: center; padding: .2rem; border: 0; background: none; text-align: left; font-size: .82rem; }
+.bar-row { display: grid; grid-template-columns: minmax(6rem, 2fr) minmax(2rem, 3fr) 3.6rem; gap: .4rem; align-items: center; padding: .2rem; border: 0; background: none; text-align: left; font-size: .82rem; }
 .bar-row:hover { background: var(--tint); }
 meter { width: 100%; accent-color: var(--teal); }
 @media (max-width: 720px) {

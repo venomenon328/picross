@@ -217,11 +217,11 @@ func _catalog_language_changed(_locale: String) -> void:
 	# Follow only an ID that belonged to that spread before the language change.
 	if app.album.preference.criterion != "category": return
 	for visit: Dictionary in [return_context, information_routes.origin.get("catalog", {})]:
-		if visit.is_empty(): continue
+		if visit.is_empty() or visit.get("view") == "map": continue
 		var anchor: String = visit.get("anchor", "")
 		var index: int = app.album.filtered_ids.find(anchor)
 		if index >= 0: visit.page = floori(index / float(app.album.PAGE_SIZE))
-	if motion_kind == "page" and prepared_generation >= 0: target_page = app.album.page_index
+	if motion_kind == "page" and prepared_generation >= 0: target_page = app.album.spread_index
 
 func _catalog() -> void:
 	if settling: return
@@ -232,7 +232,7 @@ func _catalog() -> void:
 	state = State.CATALOG
 	selected_id = ""
 	motion_kind = ""
-	catalog_materials(app.album.page_index)
+	catalog_materials(app.album.spread_index)
 	for sheet: MeshInstance3D in leaves: sheet.hide()
 	_pose(0)
 
@@ -244,10 +244,12 @@ func _resize() -> void:
 	app._layout_book()
 
 func context() -> Dictionary:
-	return {"anchor":app.album.selected_id if app.album.selected_id in app.album.visible_ids else "",
-		"page":app.album.page_index,"scroll":app.album.scroll_vertical,"right_scroll":app.album.right_scroll.scroll_vertical,"category":app.album.category_id,
+	var result := {"anchor":app.album.selected_id if app.album.selected_id in app.album.visible_ids else "",
+		"page":app.album.spread_index,"scroll":app.album.scroll_vertical,"right_scroll":app.album.right_scroll.scroll_vertical,"category":app.album.category_id,
 		"criterion":app.album.preference.criterion,"direction":app.album.preference.direction,
 		"selection":app.album.selected_id,"session":str(app.session.definition.id) if app.session != null else ""}
+	result.merge(app.album.visit())
+	return result
 
 func _duration(kind: String) -> float:
 	var short := app.book_motion.selection == 1
@@ -300,17 +302,17 @@ func request_return() -> bool:
 	# redisplays the already accepted destination and cannot write another save.
 	app._cancel_interaction()
 	if not app._flush_current(): return false
-	target_page = int(return_context.get("page",app.album.page_index))
+	target_page = int(return_context.get("page",app.album.spread_index))
 	direction = -1
 	_begin("return")
 	return true
 
 func request_page(target: int) -> bool:
 	if app.accounts != null and app.accounts.navigation_locked(): return false
-	if state != State.CATALOG or release_barrier or target == app.album.page_index: return false
-	if target < 0 or target >= ceili(app.album.filtered_ids.size()/24.0): return false
+	if state != State.CATALOG or release_barrier or target == app.album.spread_index: return false
+	if target < 0 or target >= app.album.spread_count(): return false
 	target_page = target
-	direction = 1 if target > app.album.page_index else -1
+	direction = 1 if target > app.album.spread_index else -1
 	_begin("page")
 	return true
 
@@ -366,8 +368,7 @@ func _prepare(token: int) -> void:
 	elif motion_kind == "return":
 		settling = true
 		app.present_album()
-		app.album.selected_id = return_context.get("selection",selected_id)
-		app.album.commit_page(target_page,int(return_context.get("scroll",0)),int(return_context.get("right_scroll",0)))
+		app.album.restore(return_context.merged({"selection":selected_id,"page":target_page}))
 		settling = false
 	else:
 		app.album.commit_page(target_page)
@@ -409,17 +410,17 @@ func _prepared_page_valid() -> bool:
 	# All changes to the rendered order, visible IDs or card population go
 	# through Catalog._render, which advances generation. Save errors can
 	# also update the existing cards in place while the catalog is visible.
-	return prepared_generation == app.album.generation and app.album.page_index == target_page \
+	return prepared_generation == app.album.generation and app.album.spread_index == target_page \
 		and app.album.visible and app.size == prepared_size and app.ui_scale == prepared_scale \
 		and prepared_filters == app.album.filters and prepared_criterion == app.album.preference.criterion \
 		and prepared_sort_direction == app.album.preference.direction
 
 func _valid_step(step: int) -> bool:
 	var destination := target_page + step
-	return absi(step) == 1 and destination >= 0 and destination * app.album.PAGE_SIZE < app.album.filtered_ids.size()
+	return absi(step) == 1 and destination >= 0 and destination < app.album.spread_count()
 
 func _page_button(step: int) -> BookButton:
-	return app.album.next_button if step == 1 else app.album.previous_button
+	return app.album.page_button(step)
 
 func _exposed_step(turn: float) -> int:
 	# Only the stationary destination half opposite the turning front has
@@ -459,7 +460,7 @@ func _update_page_buttons() -> void:
 func _clear_page_buttons() -> void:
 	for step in [-1,1]:
 		var button := _page_button(step)
-		button.disabled = app.album.page_index + step < 0 or (app.album.page_index + step)*app.album.PAGE_SIZE >= app.album.filtered_ids.size()
+		button.disabled = app.album.spread_index + step < 0 or app.album.spread_index + step >= app.album.spread_count()
 		button.page_pointer_mode = -1
 
 func _page_pointer(event: InputEventMouseButton, previous_mask: int) -> void:
@@ -481,7 +482,7 @@ func _process(_delta: float) -> void:
 	if state in [State.PREPARING,State.OPENING] and not valid_motion(generation): return
 	if prepared_generation >= 0 and not _prepared_page_valid(): interrupt("catalog-change")
 	if state == State.CATALOG and pressed_page_step != 0: _update_page_buttons()
-	if state == State.CATALOG and material_catalog_page != app.album.page_index: catalog_materials(app.album.page_index)
+	if state == State.CATALOG and material_catalog_page != app.album.spread_index: catalog_materials(app.album.spread_index)
 	if state == State.OPENING:
 		var now: int = Time.get_ticks_usec()
 		frames_ms.append((now-last_frame_usec)/1000.0)
@@ -563,14 +564,15 @@ func _settle(target: bool) -> void:
 		# their viewport; the same scroll containers, cards and textures survive.
 		free_page_step = 0
 		_update_page_buttons()
-		catalog_materials(app.album.page_index)
+		catalog_materials(app.album.spread_index)
 	else:
 		app.present_album()
 		var destination: Dictionary = return_context if motion_kind == "return" else source_context
-		app.album.selected_id = destination.selection
-		var moved_page: bool = target and motion_kind == "page"
-		app.album.commit_page(target_page if moved_page else int(destination.page),0 if moved_page else int(destination.scroll),0 if moved_page else int(destination.right_scroll))
-		catalog_materials(app.album.page_index)
+		if target and motion_kind == "page":
+			app.album.selected_id = destination.selection
+			app.album.commit_page(target_page)
+		else: app.album.restore(destination)
+		catalog_materials(app.album.spread_index)
 	if work: page_identity(paper_material,"work/"+selected_id)
 	_finish_settle()
 
@@ -621,4 +623,6 @@ func _notification(what: int) -> void:
 		# only on focus return; never turn a still-held transition press into input.
 		held_buttons &= Input.get_mouse_button_mask()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if app != null: request_quit()
+		# A refused start has no album and nothing to flush.
+		if app != null and app.album != null: request_quit()
+		elif app != null: get_tree().quit()
