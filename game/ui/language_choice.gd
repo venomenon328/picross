@@ -10,7 +10,7 @@ const LANGUAGES := {
 	"en-GB": {"name":"English (UK)", "flag":"flag-gb"},
 	"en-US": {"name":"English (US)", "flag":"flag-us"},
 	"es-ES": {"name":"Español", "flag":"flag-es"},
-	"fr-FR": {"name":"Français", "flag":""},
+	"fr-FR": {"name":"Français", "flag":"flag-fr"},
 	"sv-SE": {"name":"Svenska", "flag":"flag-se"},
 	"fil-PH": {"name":"Filipino", "flag":"flag-ph"},
 	"da-DK": {"name":"Dansk", "flag":"flag-dk"},

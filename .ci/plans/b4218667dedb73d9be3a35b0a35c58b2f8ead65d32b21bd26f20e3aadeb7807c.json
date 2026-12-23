@@ -7,18 +7,18 @@
     "native.core",
     "native.export"
   ],
-  "purpose": "Reviewed complete European Portuguese locale adapted from pt-BR, including help, account and motif notes: verify projections, earned info build for the extra locale, preference, flag geometry and pack registration.",
+  "purpose": "Missing French selector flag plus the reviewed complete European Portuguese locale adapted from pt-BR, including help, account and motif notes: verify projections, earned info build for the extra locale, preference, flag geometry and pack registration.",
   "omitted": "No title artwork (delivered separately; label fallback stays active), no editor changes, no gameplay or server changes. No live deployment, manual Windows acceptance or browser dispatch.",
   "test_changes": [
     {
       "path": "game/tests/hz_b_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Extend active inventory and check the Portuguese flag's green hoist, red fly, sphere and shield in the existing native process."
+      "reason": "Extend active inventory and check the Portuguese flag's green hoist, red fly, sphere and shield and the French blue, white and red bands in the existing native process."
     },
     {
       "path": "game/tests/content_pack_probe.gd",
       "disposition": "change-scoped",
-      "reason": "Verify imported flag, released European Portuguese ID, endonym, catalog/selector text, one-only plural for 0/1/3, help and colour name in the actual pack."
+      "reason": "Verify imported flag, released European Portuguese ID, endonym, catalog/selector text, one-only plural for 0/1/3, help and colour name in the actual pack, plus the French endonym and flag."
     }
   ],
   "core_change": null,

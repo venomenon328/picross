@@ -4,7 +4,7 @@
   "kb_icon_source": "tools/book_icons_kb.json; KB-168-NOTICE.txt",
   "hz_icon_source": {
     "file": "tools/book_icons_hz.json",
-    "sha256": "06a8541a9a3e405c82e0447d4693cfdd24365cf12cf3be67a1b56724e6f80a38",
+    "sha256": "db8a3953debd92b8ac8064c9adf0c725a8ddc62e64d276e0691dce557e538ca5",
     "generator": "tools/z2_resources.py",
     "notice": "HZ-B-284-NOTICE.txt"
   },
@@ -19,7 +19,7 @@
     },
     {
       "file": "HZ-B-284-NOTICE.txt",
-      "sha256": "71f2c060cff05d398e13a36634fad3254c06efd09cf3ed1e0db4049605bfa238"
+      "sha256": "fabf64479389dbbad10cf48ad8ba9029b86a0e82d0e3d0f56c375efca982f79d"
     },
     {
       "file": "KB-168-NOTICE.txt",
@@ -106,6 +106,10 @@
       "sha256": "b35e318410cdc96953d4aef9f9bb64a0e674b0960482aa3a5dc170b628eef71a"
     },
     {
+      "file": "flag-fr.svg",
+      "sha256": "3fe3508dde0b80c597dbe2f031069ab8d959b372c04411bff05b216c08e3f57d"
+    },
+    {
       "file": "flag-gb.svg",
       "sha256": "c1df722891ef995eb72dcdedf5aca1a92266cd2b0128aa790a60e01faeddc517"
     },
@@ -163,7 +167,7 @@
     },
     {
       "file": "icons.json",
-      "sha256": "5f1467be8995c179583d29c877fe27cc5c3306bedb69daecb2237db8146a7d96"
+      "sha256": "5613f9db8e4829f2019ceb6efc28dfac49c85635f9cb7344645dcf4097fdd813"
     },
     {
       "file": "menu.svg",
