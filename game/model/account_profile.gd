@@ -12,6 +12,7 @@ const TimedHelp = preload("res://model/timed_help.gd")
 const Timing = preload("res://model/attempt_time.gd")
 const TimeTest = preload("res://model/time_test_mode.gd")
 const Repair = preload("res://model/time_repair.gd")
+const CampaignChoices = preload("res://model/campaign_choices.gd")
 const ROOT = "user://p1/accounts"
 var _timed := false
 var _writer_ref: WeakRef
@@ -47,6 +48,7 @@ var _adapter: RefCounted
 var _root := ""
 var _barrier := {}
 var _barrier_error := false
+var _choices: CampaignChoices
 
 func open_space(space: String, server: String, account: String, device: String, generation: String, initialize: bool = false, adapter: RefCounted = null, timed: bool = false) -> bool:
 	if not Protocol.space_id(space) or not _context.is_empty(): return false
@@ -955,6 +957,7 @@ func _arm_confirmation(version: int) -> Dictionary:
 		ticket.stage = "help_save" if _timed_help.published else "help_reservation"
 	_awaiting[str(version)] = ticket
 	_durable[str(version)] = false
+	if _choices != null: _choices.stage(version, _ever_solved())
 	return ticket
 
 func _send_confirmation(ticket: Dictionary) -> void:
@@ -977,11 +980,43 @@ func _local_completed(actual: Dictionary, success: bool, expected: Dictionary) -
 		if success:
 			if _timed: _retire_confirmed(int(expected.local))
 			else: _release_help(int(expected.local))
+			if _choices != null: _record_choices(int(expected.local))
 		_sweep_if_confirmed()
 
 func locally_confirmed(version: int) -> bool:
 	return _blocked.is_empty() and _durable.get(str(version),false)
 
+
+## Bound only by an explicit campaign caller. Until then the profile neither
+## reads nor writes choices, and no failure here reaches the slot or journal.
+func open_campaign_choices(chapters: Array) -> CampaignChoices:
+	if _space.is_empty() or not flush_confirmed(): return null
+	if _choices == null:
+		_choices = CampaignChoices.new(_root, _space, chapters, _adapter)
+		_choices.load_record()
+		_choices.stage(0, _ever_solved())
+	_record_choices(0)
+	return _choices
+
+func choose_campaign_bonus(id: String, access: Dictionary) -> bool:
+	if _choices == null or not _choices.choose_bonus(id, access): return false
+	_store_choices()
+	return true
+
+func _ever_solved() -> Dictionary:
+	var result := {}
+	for id: String in _state.highs:
+		if Store.best(_state.highs[id], _guest) > 0: result[id] = true
+	return result
+
+func _record_choices(version: int) -> void:
+	_choices.confirm(version)
+	_store_choices()
+
+func _store_choices() -> void:
+	if not _choices.pending() or not _journal.acquire(): return
+	_choices.store()
+	_journal.release()
 
 func decision(id: String, operation: String, value: Variant, basis: int = -1) -> int:
 	if _timed and _guest: return 0
@@ -1400,6 +1435,7 @@ func _advance_help(action: TimedHelp) -> void:
 	_timed_help = null
 	_durable[key] = true
 	_retire_confirmed(action.version)
+	if _choices != null: _record_choices(action.version)
 	if action.confirmed.is_valid(): action.confirmed.call(action.version)
 
 func consume_help(session: Session, changes: Array = [], confirmed: Callable = Callable()) -> int:
