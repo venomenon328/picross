@@ -3,7 +3,19 @@ extends "res://ui/catalog.gd"
 signal page_requested(target: int)
 signal diagnosis_changed
 signal help_requested
-var locked: bool = false
+## The view pair of the campaign. Both stay null in the regular player.
+signal view_changed
+const Campaign = preload("res://book/campaign.gd")
+const CampaignMap = preload("res://ui/campaign_map.gd")
+var campaign: Campaign
+var map: CampaignMap
+var map_button: BookButton
+var catalog_button: BookButton
+var view := "catalog"
+var locked: bool = false:
+	set(value):
+		locked = value
+		if map != null: map.locked = value
 var right_scroll: ScrollContainer
 var right_grid: CatalogGrid
 var spread: HBoxContainer
@@ -99,7 +111,110 @@ func _place_controls() -> void:
 func place_header(page: Control) -> void:
 	for item: Control in [summary, notice_area, navigation]: page.add_child(item)
 
+## KAMP-D: the map shares header, navigation, page motion and view context
+## with the catalog spread. It is the first view of the campaign.
+func bind_campaign(owner: Campaign, page: Control) -> void:
+	campaign = owner
+	map = CampaignMap.new(owner, labels)
+	page.add_child(map)
+	map.opened.connect(func(id: String) -> void: opened.emit(id))
+	map.previous_button.pressed.connect(turn_page.bind(-1))
+	map.next_button.pressed.connect(turn_page.bind(1))
+	map_button = _button("", choose_view.bind("map"), "campaign-map")
+	map_button.image = preload("res://art/campaign/nav-map.svg")
+	catalog_button = _button("", choose_view.bind("catalog"), "campaign-catalog")
+	catalog_button.image = preload("res://art/book/nav-album.svg")
+	for button: BookButton in [catalog_button, map_button]:
+		button.name = button.action_id
+		button.top_navigation = true
+		button.paper_transparent = true
+		navigation.add_child(button)
+		navigation.move_child(button, 0)
+	visibility_changed.connect(_show_view)
+	view = "map"
+	_show_view()
+
+func map_shown() -> bool:
+	return map != null and view == "map"
+
+func choose_view(value: String) -> void:
+	if locked or view == value: return
+	campaign.leave()
+	end_visit()
+	_set_view(value)
+	_render(0)
+	view_changed.emit()
+
+func _set_view(value: String) -> void:
+	view = value
+	_show_view()
+
+func _show_view() -> void:
+	if map == null: return
+	map.visible = is_visible_in_tree() and map_shown()
+	spread.visible = not map_shown()
+	map_button.selected = map_shown()
+	catalog_button.selected = not map_shown()
+	if map_shown(): filter_panel.hide()
+	if not map.visible: map.release()
+
+## The current double page of either view, for page motion and return.
+var spread_index: int:
+	get: return map.page() if map_shown() else page_index
+
+func spread_count() -> int:
+	return campaign.pages().size() if map_shown() else ceili(filtered_ids.size() / float(PAGE_SIZE))
+
+func page_button(step: int) -> BookButton:
+	if map_shown(): return map.next_button if step == 1 else map.previous_button
+	return next_button if step == 1 else previous_button
+
+func view_context() -> Dictionary:
+	return {} if map == null else {"view":view, "chapter":campaign.chapter_id, "focus":map.focus_id()}
+
+## Show a remembered visit again: view, page or chapter, scroll and selection.
+func restore(target: Dictionary) -> void:
+	selected_id = target.get("selection", "")
+	if map != null and target.has("view"):
+		_set_view(target.view)
+		if target.chapter in campaign.pages(): campaign.chapter_id = target.chapter
+		if map_shown():
+			_render(0)
+			map.focus_node(target.focus)
+			return
+	commit_page(int(target.get("page", page_index)), int(target.get("scroll", 0)), int(target.get("right_scroll", 0)))
+
+## The map has no cards. A save problem leads to the catalog, and the return
+## from there leads back to the map.
+func visit_problem(id: String) -> bool:
+	var from_map := map_shown()
+	if from_map and not _problem(id).is_empty(): choose_view("catalog")
+	var shown := super.visit_problem(id)
+	if from_map and shown: visit.view = "map"
+	return shown
+
+func leave_visit() -> void:
+	var target: String = visit.get("view", view)
+	super.leave_visit()
+	choose_view(target)
+
+func _listed(id: String) -> bool:
+	return campaign == null or campaign.accessible(id)
+
+func _page_ids() -> Array[String]:
+	if not map_shown(): return super._page_ids()
+	var none: Array[String] = []
+	return none
+
+func _refresh_header(solved: int) -> void:
+	super._refresh_header(solved)
+	# Every render ends here, also a page turn or a return without a new layout.
+	if map_shown(): summary.hide()
+
 func _navigation_text() -> void:
+	if map != null:
+		_icon_label(map_button, "nav.map")
+		_icon_label(catalog_button, "nav.catalog")
 	_icon_label(settings_button, "nav.settings")
 	_icon_label(help_button, "nav.help")
 	_icon_label(quit_button, "nav.quit")
@@ -107,6 +222,7 @@ func _navigation_text() -> void:
 func refresh_text() -> void:
 	var pair := positions()
 	super.refresh_text()
+	if map_shown() and is_visible_in_tree(): map.render()
 	_finish_spread()
 	# Restore the second half before the base makes the focus target visible.
 	restore_positions(pair, generation)
@@ -165,12 +281,13 @@ func reverse_sort() -> void:
 
 func turn_page(delta: int) -> void:
 	if locked: return
-	var target: int = clampi(page_index + delta, 0, maxi(0, ceili(filtered_ids.size()/float(PAGE_SIZE))-1))
-	if target != page_index: page_requested.emit(target)
+	var target: int = clampi(spread_index + delta, 0, maxi(0, spread_count()-1))
+	if target != spread_index: page_requested.emit(target)
 
 func commit_page(target: int, position: int = 0, right_position: int = 0) -> void:
 	reveal_id = ""
-	page_index = target
+	if map_shown(): campaign.turn(target)
+	else: page_index = target
 	next_right_position = right_position
 	_render(position)
 
@@ -185,6 +302,7 @@ func _render(position: int) -> void:
 		if destination == right_page: right_page.move_child(empty_message,1)
 	if page_index != old_page: pair = Vector2i.ZERO
 	_finish_spread()
+	if map_shown(): map.render()
 	if right_scroll != null: restore_positions.call_deferred(pair,generation)
 
 func _finish_spread() -> void:

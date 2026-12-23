@@ -18,6 +18,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 CAMPAIGN = 'game/data/campaign.json'
+# Neutral chapters of the campaign test mode while the campaign has none.
+EXAMPLE = 'game/data/campaign-example.json'
 FORMAT = 'picross-campaign-v1'
 MAX_BYTES = 2 * 1024**2
 ROLES = ('start', 'junction', 'way', 'goal', 'master')
@@ -25,8 +27,8 @@ KINDS = ('geographic', 'bonus')
 # CAMPAIGN §5.1. Only level 2 distinguishes monochrome from color.
 MILES = {'L1': (1, 1), 'L2': (1, 2), 'L3': (2, 2), 'L4': (3, 3), 'L5': (3, 3)}
 # Same page geometry as game/model/campaign_data.gd: a centre moves over
-# 397×181 pixels at 1280×720 and UI 125, two centres need 65 on one axis.
-TRAVEL = (397, 181)
+# 397×373 pixels at 1280×720 and UI 125, two centres need 65 on one axis.
+TRAVEL = (397, 373)
 SPACING = 65
 START = {
     'roles': {'start': 4, 'junction': 3, 'way': 16, 'goal': 3, 'master': 4},
@@ -378,6 +380,10 @@ def check(base=None):
             changed, more = compare(base_file(base), value)
             issues += changed
             notes += more
+    example, found = decode((ROOT / EXAMPLE).read_bytes(), puzzles)
+    if example is not None:
+        found += [issue for issue in check_editorial(example, miles, planning) if issue.rule == 'miles']
+    issues += found
     return value, issues, notes
 
 

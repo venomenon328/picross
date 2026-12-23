@@ -224,6 +224,7 @@ class CampaignTests(unittest.TestCase):
                      'game/data/registry.json': {'entries': [
                          {'id': n['puzzle'], 'visible': True, 'definition': 'data/one.json',
                           'difficulty': {'level': levels[n['miles']]}} for n in self.nodes]},
+                     campaign.EXAMPLE: {'format': campaign.FORMAT, 'chapters': []},
                      'game/data/one.json': {'palette': [{'id': 1}]}}
             missing = commit(files)
             old = commit({campaign.CAMPAIGN: before})

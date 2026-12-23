@@ -11,10 +11,9 @@ const MAX_BYTES := 2097152
 const ROLES: Array[String] = ["start", "junction", "way", "goal", "master"]
 const TOKEN := '[ \\t\\n]*("(?:[^"\\\\\\x00-\\x1f]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))*"|-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?![0-9])|true|false|null|[\\[\\]{},:])'
 ## Minimum distance of the map contract at 1280×720 and UI 125, the tightest
-## supported page. Until the map measures its own page, 452×236 is a cautious
-## safe area. A 55-pixel hit area stays inside it, so its centre moves over
-## 397×181. Two centres need 55 + 8×1.25 pixels on at least one axis.
-const TRAVEL := Vector2(397, 181)
+## supported page. There the node frame of one page measures 452×428. A
+## 55-pixel hit area stays inside it, so its centre moves over 397×373. Two centres need 55 + 8×1.25 pixels on at least one axis.
+const TRAVEL := Vector2(397, 373)
 const SPACING := 65.0
 
 static func load_file(path: String = PATH) -> Dictionary:

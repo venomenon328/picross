@@ -1,0 +1,69 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-D + KAMP-P",
+  "modules": [
+    "native.core",
+    "native.catalog",
+    "native.completion",
+    "native.graphics",
+    "native.export",
+    "tools.production",
+    "tools.plan_web.data",
+    "tools.plan_web.generator",
+    "tools.plan_web.writes"
+  ],
+  "purpose": "Check guest isolation, access, real book routes, completion, rendering, exported resources and the campaign validator. Verify the migrated plan, generated preview, subsets and writer compatibility.",
+  "omitted": "No sync service, editor, deployment or history changes. One-off Windows and browser restarts use isolated guests. Owner tries Windows before merge.",
+  "core_change": null,
+  "test_changes": [
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the campaign checkpoint within the existing pages process."
+    },
+    {
+      "path": "game/tests/campaign_map_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Cover access, focus, spoilers, geometry, choices and return through both views."
+    },
+    {
+      "path": "tools/test_campaign_data.py",
+      "disposition": "change-scoped",
+      "reason": "Supply the empty example source in the isolated validator fixture."
+    },
+    {
+      "path": "tools/ci_plan_web_data_test.py",
+      "disposition": "change-scoped",
+      "reason": "Build a valid synthetic v2 plan with unknown familiarity."
+    },
+    {
+      "path": "tools/test_plan_web.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise targets, mile rules, versions and assessment boundaries."
+    },
+    {
+      "path": "tools/test_plan_web_writes.py",
+      "disposition": "change-scoped",
+      "reason": "Protect previous reports and the unchanged data branch projections."
+    }
+  ],
+  "evidence": {
+    "mode": "review",
+    "purpose": "Independent reviewer checks D-04 and tooltip at three scales, plus P-05/P-06 in the preview. Remove after review.",
+    "expires": "2026-12-30",
+    "files": {
+      "native.catalog": [
+        "native/groups/catalog/kat2-review/campaign-2-1280.png",
+        "native/groups/catalog/kat2-review/campaign-tip-1280.png",
+        "native/groups/catalog/kat2-review/campaign-2-1920.png",
+        "native/groups/catalog/kat2-review/campaign-tip-1920.png",
+        "native/groups/catalog/kat2-review/campaign-2-2560.png",
+        "native/groups/catalog/kat2-review/campaign-tip-2560.png"
+      ],
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
+  }
+}
