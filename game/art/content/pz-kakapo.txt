@@ -1,0 +1,4 @@
+author: ChatGPT ImageGen
+changes: Unveränderte native PNG-Originalbytes.
+source: Native ChatGPT-Bildgenerierung aus dem beschriebenen Kakapo-Motiv, ohne Fremdbildvorlage.
+usage_basis: Auftragsbezogen neu generiertes Original für das Picross-Projekt; Nutzung des erzeugten Bildes durch den Auftraggeber.
