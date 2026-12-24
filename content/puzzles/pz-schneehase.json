@@ -1,0 +1,344 @@
+{
+  "added": {
+    "added_at": "2026-12-24T17:56:32Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T17:56:32Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 571069,
+      "file": "game/art/backgrounds/pz-schneehase.png",
+      "sha256": "1a20b4be2cb883e6456d4dcdab7cd5b1fc9dc28a21b37a80ced2cad9db8681a7"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "saeuger",
+  "definition": {
+    "bytes": 4486,
+    "file": "game/data/content/pz-schneehase.json",
+    "sha256": "be9f1d3905bcb05ee02b698704011dcd4a7c96cd8ebe8f497650569542562823"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "985da5c2111d615859dee6b95f3a02225ac1351f3c9d044d8a34bde67c5a5c5e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 41,
+        "pair_waves": 0,
+        "peak_strain": [
+          682924,
+          800765
+        ],
+        "spans": 300,
+        "strong_waves": 1,
+        "wave_count": 56
+      },
+      "reason": null,
+      "result_hash": "b430f48a5bf69afe394da1e9b4684542b59ffa2309df67cff11d93ad2d5162ec",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 528,
+        "clue_length_histogram": {
+          "1": 11,
+          "10": 1,
+          "11": 2,
+          "16": 1,
+          "2": 44,
+          "21": 1,
+          "3": 28,
+          "4": 17,
+          "5": 4,
+          "6": 6,
+          "7": 6,
+          "8": 4,
+          "9": 6
+        },
+        "colors": 1,
+        "geometric_slack": 467,
+        "height": 22,
+        "mandatory_gaps": 85,
+        "short_blocks": 55,
+        "total_clue_length": 504,
+        "total_clues": 131,
+        "width": 24
+      },
+      "trace_hash": "f54694e4557d26217993444745b3e4f98ad7be11ef078a41a9d11fdc93f42d4d"
+    },
+    "logic_binding": {
+      "matrix_hash": "2722dd90424246ed4855095996210e8cb87a315310924333bda3099f6153f103"
+    },
+    "rating": {
+      "analysis_result_hash": "b430f48a5bf69afe394da1e9b4684542b59ffa2309df67cff11d93ad2d5162ec",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "3e7af584b255cf366eb24f46505256e3666f246f51aa527959cde306db59fbea",
+      "result": {
+        "boundary_margin": [
+          107506188981809,
+          1088793508135200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1001,
+            2910
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            207,
+            1900
+          ],
+          "geometry_workload": [
+            107,
+            928
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            141416281,
+            169762180
+          ],
+          "search_peak": [
+            512193,
+            800765
+          ],
+          "search_recurrence": [
+            41,
+            212
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            72889139,
+            128272800
+          ]
+        },
+        "display_score": "2.901261",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 41,
+          "pair_waves": 0,
+          "peak_strain": [
+            682924,
+            800765
+          ],
+          "spans": 300,
+          "strong_waves": 1,
+          "wave_count": 56
+        },
+        "near_boundary": true,
+        "score": [
+          3158874335423791,
+          1088793508135200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.901261",
+            "level": 3,
+            "score": [
+              3158874335423791,
+              1088793508135200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.601261",
+            "level": 3,
+            "score": [
+              2832236282983231,
+              1088793508135200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.201261",
+            "level": 4,
+            "score": [
+              3485512387864351,
+              1088793508135200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.734656",
+            "level": 3,
+            "score": [
+              2977475712129223,
+              1088793508135200
+            ]
+          },
+          "search_plus20": {
+            "display_score": "3.067866",
+            "level": 4,
+            "score": [
+              3340272958718359,
+              1088793508135200
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.787614",
+            "level": 3,
+            "score": [
+              3793920180092701,
+              1360991885169000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "3.014908",
+            "level": 4,
+            "score": [
+              2735510438977851,
+              907327923446000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 528,
+          "clue_length_histogram": {
+            "1": 11,
+            "10": 1,
+            "11": 2,
+            "16": 1,
+            "2": 44,
+            "21": 1,
+            "3": 28,
+            "4": 17,
+            "5": 4,
+            "6": 6,
+            "7": 6,
+            "8": 4,
+            "9": 6
+          },
+          "colors": 1,
+          "geometric_slack": 467,
+          "height": 22,
+          "mandatory_gaps": 85,
+          "short_blocks": 55,
+          "total_clue_length": 504,
+          "total_clues": 131,
+          "width": 24
+        }
+      },
+      "source": {
+        "bytes": 4486,
+        "definition_id": "pz-schneehase",
+        "engine_logic_hash": "985da5c2111d615859dee6b95f3a02225ac1351f3c9d044d8a34bde67c5a5c5e",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "be9f1d3905bcb05ee02b698704011dcd4a7c96cd8ebe8f497650569542562823"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-schneehase",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Säugetiere",
+        "category_id": "saeuger",
+        "id": "pz-schneehase",
+        "image": {
+          "bytes": 1529590,
+          "file": "game/art/content/pz-schneehase.png",
+          "sha256": "5000f44d3a28be3f8fe0a61de65e74c67ccc63f3a286ce6ca183fa4f77d13727"
+        },
+        "name": "Schneehase",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-schneehase",
+      "kind": "fact",
+      "revision": "2531fb5f9ff9b8c2447b8bd7c72a48af3add1f05205d6f80a6bcc1f4bc0644b6",
+      "sources": [
+        {
+          "claim": "Breite, behaarte und spreizbare Hinterfüße wirken wie Schneeschuhe und verringern das Einsinken. Abstand und Größe der Vorder- und Hinterpfotenabdrücke unterscheiden sich.",
+          "locator": "https://nationalpark.ch/flora-und-fauna/schneehase/",
+          "title": "Alpenschneehase – Schweizerischer Nationalpark"
+        }
+      ],
+      "version": "856125f69c53f857b52adfd7df0e7e7641e92549a1d9d7534d5b0e0a615fe460"
+    },
+    "player": {
+      "id": "pz-schneehase",
+      "revision": "2531fb5f9ff9b8c2447b8bd7c72a48af3add1f05205d6f80a6bcc1f4bc0644b6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-schneehase.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Schneehase trägt seine Schneeschuhe immer bei sich. Seine breiten Hinterpfoten sind dicht behaart und lassen sich weit spreizen. So verteilt sich sein Gewicht auf eine größere Fläche und er sinkt weniger tief ein. An seiner Spur im Schnee kannst du die Pfoten unterscheiden. Die kleinen Abdrücke der Vorderpfoten liegen eng beieinander, die großen der Hinterpfoten weiter auseinander.",
+        "variables": []
+      },
+      "version": "856125f69c53f857b52adfd7df0e7e7641e92549a1d9d7534d5b0e0a615fe460"
+    }
+  },
+  "mode": "mono",
+  "name": "Schneehase",
+  "reveal": {
+    "asset": {
+      "bytes": 1529590,
+      "file": "game/art/content/pz-schneehase.png",
+      "sha256": "5000f44d3a28be3f8fe0a61de65e74c67ccc63f3a286ce6ca183fa4f77d13727"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16422,
+            "file": "game/art/catalog/pz-schneehase-ui100.png",
+            "sha256": "9625a80fa1c762d32979560bd480b6de7e4df0d92c846f49f310f11891d1b953"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 24052,
+            "file": "game/art/catalog/pz-schneehase-ui125.png",
+            "sha256": "27c204d785349ff1d1b84a2d15285dc8e29215eebe1343093fd7aebb87ae99a6"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-schneehase",
+  "visible": true
+}
