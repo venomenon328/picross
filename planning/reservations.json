@@ -767,6 +767,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:43:12Z"
     },
+    "pz-damaszener-rose": {
+      "chapter_id": "west-zentralasien",
+      "last_operation": {
+        "id": "0cd13b15-3b80-4305-b197-77e927a2ab61",
+        "payload_sha256": "597889e4d8f820a201879b5ba115cc33c92bbb1f13e99c26b1c6ffc97d5e1d8c"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:02:30Z"
+    },
     "pz-dattel": {
       "chapter_id": "nordafrika",
       "last_operation": {
