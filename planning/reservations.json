@@ -300,17 +300,17 @@
       "updated_at": "2026-12-03T14:48:22Z"
     },
     "pz-ada-lovelace": {
-      "chapter_id": null,
+      "chapter_id": "westeuropa",
       "last_operation": {
-        "id": "98c9d741-f529-46a5-b916-1e21ff0fa8fb",
-        "payload_sha256": "298a06607ad76a40d6a3c77056816ece1b2bd39f37e4f9ee3a5e2200e915acb7"
+        "id": "1f588a5b-1656-4c69-bff8-88712f479dd8",
+        "payload_sha256": "84b469d2df47a49f240b9cef7f547704c317f3464de635866b58cb4ea7b66b1f"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:54:55Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:00:26Z"
     },
     "pz-albert-einstein": {
       "chapter_id": null,
