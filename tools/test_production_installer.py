@@ -1,5 +1,5 @@
 """P4-T01: inexpensive source/metadata guards, never build or install an MSI."""
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import json
 from dataclasses import replace
 import subprocess
@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import os
+import re
 import threading
 import uuid
 import urllib.error
@@ -837,7 +838,11 @@ def source_request_by_environment(request):
 
 
 class PGOrphanGitHub(MemoryGitHub):
-    """PG-PUB-STAU: adds asset deletion, draft PATCH without a tag, compare and bot authorship."""
+    """PG-PUB-STAU: adds asset deletion, draft PATCH without a tag, compare and bot authorship.
+
+    Like GitHub, an unfinished upload keeps its full size, has no digest, blocks its name
+    and appears only in the asset view (`show_starter`: in all views).
+    """
     BOT = 'github-actions[bot]'
 
     def __init__(self):
@@ -846,6 +851,35 @@ class PGOrphanGitHub(MemoryGitHub):
         self.ancestors = set()
         self.move_main = None  # (method, route prefix, count, new source)
         self.lose = None  # (method, route prefix, applied)
+        self.interrupt = None  # Name whose next upload stays unfinished.
+        self.answer = False  # Whether the interrupted upload still gets a response.
+        self.finish_after = None  # Asset-view reads until the unfinished upload completes.
+        self.show_starter = False
+        self.view_change = {}  # Deviating starter fields in the catalog and release views.
+
+    def starter(self):
+        return next(a for a in self.entries[0]['assets'] if a['state'] == 'starter')
+
+    def upload_unfinished(self, path, name, raw):
+        super().request(path, method='POST', raw=raw, upload=True)
+        row = self.entries[0]['assets'][-1]
+        row.update(state='starter', digest=None, uploader={'login': self.BOT})
+        if not self.answer:
+            raise RuntimeError('synthetic aborted upload')
+        return payload.canonical(row)
+
+    def views(self, route, result):
+        if route == '/releases/1/assets':
+            if self.finish_after is not None and any(a['state'] == 'starter' for a in result):
+                self.finish_after -= 1
+                if self.finish_after == 0:
+                    row = self.starter()
+                    row.update(state='uploaded', digest='sha256:' + channel.digest(self.blobs[row['id']]))
+            return result
+        for entry in result if isinstance(result, list) else [result]:
+            entry['assets'] = [dict(a, **self.view_change) if a['state'] == 'starter' else a
+                               for a in entry['assets'] if self.show_starter or a['state'] != 'starter']
+        return result
 
     def move(self, sha):
         self.ancestors.add(self.source)
@@ -858,12 +892,24 @@ class PGOrphanGitHub(MemoryGitHub):
             applied, self.lose = self.lose[2], None
             if not applied:
                 raise RuntimeError('synthetic lost mutation')
+        if upload:
+            name = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)['name'][0]
+            if any(a['name'] == name for a in self.entries[0]['assets']):
+                self.writes.append((method, route))
+                raise RuntimeError('GitHub POST failed (422); already_exists')
+            if name == self.interrupt:
+                self.interrupt = None
+                return self.upload_unfinished(path, name, raw)
+        if binary:
+            asset_id = int(route.rsplit('/', 1)[1])
+            assert all(a['id'] != asset_id or a['state'] == 'uploaded'
+                       for r in self.entries for a in r['assets']), 'Unfinished bytes were read'
         if route.startswith('/compare/'):
             old, new = route.removeprefix('/compare/').split('...')
             ahead = new == self.source and old in self.ancestors
-            return {'status': 'ahead' if ahead else 'diverged', 'ahead_by': 1, 'behind_by': 0 if ahead else 1,
-                    'merge_base_commit': {'sha': old if ahead else 'f' * 40}}
-        if method == 'DELETE' and route.startswith('/releases/assets/'):
+            result = {'status': 'ahead' if ahead else 'diverged', 'ahead_by': 1, 'behind_by': 0 if ahead else 1,
+                      'merge_base_commit': {'sha': old if ahead else 'f' * 40}}
+        elif method == 'DELETE' and route.startswith('/releases/assets/'):
             self.writes.append((method, '/releases/assets'))
             asset_id = int(route.rsplit('/', 1)[1])
             for entry in self.entries:
@@ -890,6 +936,8 @@ class PGOrphanGitHub(MemoryGitHub):
                 self.move_main = None
         if lost:
             raise RuntimeError('synthetic lost mutation response')
+        if not upload and not binary and method != 'DELETE' and re.fullmatch(r'/releases(/\d+(/assets)?)?', route):
+            return self.views(route, result)
         return result
 
 
@@ -1567,6 +1615,183 @@ class AppReleaseTests(unittest.TestCase):
                     self.pg_run(api, failure=failure)
                 self.assertEqual(api.writes, writes)
                 self.assertEqual(api.entries, entries)
+
+    @contextmanager
+    def pg_clock(self):
+        clock, delays = [0], []
+
+        def sleep(seconds):
+            delays.append(seconds)
+            clock[0] += seconds
+        with patch.object(channel.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(
+                channel.time, 'sleep', side_effect=sleep):
+            yield delays
+
+    def pg_starter(self, name=None, *, moved, show=False):
+        """A real aborted upload of `name` (default: the MSI); returns the API and the finished count."""
+        from tools.app_products import PG
+        api = self.api = PGOrphanGitHub()
+        api.show_starter = show
+        _, manifest = self.candidate(app=PG)
+        api.interrupt = name or next(n for n in manifest['assets'] if n.endswith('.msi'))
+        interrupted = api.interrupt
+        with self.pg_clock():
+            self.pg_run(api, failure=r'^PG upload view=\w+ attempt=\d field=asset\.state$')
+        row = api.starter()
+        self.assertEqual((row['name'], row['digest'], api.entries[0]['draft']), (interrupted, None, True))
+        self.assertNotIn(('DELETE', '/releases/assets'), api.writes)
+        if moved:
+            api.move('c' * 40)
+        return api, len(api.entries[0]['assets']) - 1
+
+    def pg_recovery(self, finished, *, moved):
+        """The writes of one complete recovery run."""
+        kept = 0 if moved else finished
+        return ([('DELETE', '/releases/assets')] * (finished + 1 - kept) + [('PATCH', '/releases/1')] * moved +
+                [('POST', '/releases/1/assets')] * (7 - kept) + [('PATCH', '/releases/1')])
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_unfinished_upload_is_cleaned(self, _history):
+        # C-AC1/2/3: the next run on newer main or the same source removes the own starter asset.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        for moved in (True, False):
+            for name, show in ((None, False), (None, True), ('inputs.json', False), (channel.MANIFEST, False),
+                               (update_verifier.SIGNATURE, False), (update_verifier.SIGNATURE, True)):
+                with self.subTest(moved=moved, name=name, show=show):
+                    api, finished = self.pg_starter(name, moved=moved, show=show)
+                    before = list(api.writes)
+                    kept = [a['id'] for a in api.entries[0]['assets'] if a['state'] == 'uploaded']
+                    with self.pg_clock() as delays:
+                        self.pg_run(api)
+                    self.assertEqual(delays, [])
+                    self.assert_pg_bound(api, api.source, before + self.pg_recovery(finished, moved=moved))
+                    ids = {a['id'] for a in api.entries[0]['assets']}
+                    self.assertEqual(ids & set(kept), set() if moved else set(kept))
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_unfinished_upload_within_the_run(self, _history):
+        # C-AC4: a starter right after its upload is lag; it is never deleted or repeated in this run.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        for answer in (False, True):
+            for show in (False, True):
+                with self.subTest(answer=answer, show=show):
+                    api = self.api = PGOrphanGitHub()
+                    api.interrupt, api.finish_after = 'START.txt', 2
+                    api.answer, api.show_starter = answer, show
+                    with self.pg_clock() as delays:
+                        self.pg_run(api)
+                    self.assertEqual(delays, [1, 2])
+                    self.assert_pg_bound(api, 'a' * 40, [('POST', '/releases')] + [('POST', '/releases/1/assets')] * 7 +
+                                         [('PATCH', '/releases/1')])
+        api = self.api = PGOrphanGitHub()
+        api.interrupt = 'START.txt'
+        with self.pg_clock() as delays:
+            self.pg_run(api, failure='^PG upload view=assets attempt=4 field=asset.state$')
+        self.assertEqual(delays, [1, 2, 4])
+        self.assertEqual(api.writes, [('POST', '/releases')] +
+                         [('POST', '/releases/1/assets')] * len(api.entries[0]['assets']))
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_unfinished_cleanup_resumes(self, _history):
+        # C-AC5: aborts around the deletion and unknown outcomes stay recoverable.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+        for moved in (True, False):
+            for case in ('before', 'after', 'lost', 'applied', 'finished'):
+                with self.subTest(moved=moved, case=case):
+                    api, finished = self.pg_starter('START.txt', moved=moved)
+                    before = list(api.writes)
+                    phase = 'adopt' if moved else 'cleanup'
+                    source, written = api.source, []
+                    failure = f'^PG {phase} view=ci attempt=1 field=main/push$'
+                    if case == 'before':
+                        # Main moves on the last read before the first deletion.
+                        api.move_main = (('GET', '/compare/', 1, 'd' * 40) if moved else
+                                         ('GET', '/releases/assets/', finished, 'd' * 40))
+                    elif case == 'after':
+                        api.move_main = ('DELETE', '/releases/assets/', 1, 'd' * 40)
+                        written = [('DELETE', '/releases/assets')]
+                        if not moved:
+                            failure = '^PG upload view=ci attempt=1 field=main/push$'
+                    elif case == 'finished':
+                        # The upload completes while it is being observed.
+                        api.finish_after = 1 if moved else 2
+                        failure = f'^PG {phase} view=\\w+ attempt=1 field=asset.identity$'
+                    else:
+                        api.lose = ('DELETE', '/releases/assets/', case == 'applied')
+                        failure = None if case == 'applied' else (
+                            f'^PG {phase} view=\\w+ attempt=4 field=asset.deleted$')
+                    with self.pg_clock() as delays:
+                        self.pg_run(api, failure=failure)
+                    self.assertEqual(delays, [1, 2, 4] if case == 'lost' else [])
+                    if failure:
+                        self.assertEqual(api.writes, before + written)
+                        with self.pg_clock():
+                            self.pg_run(api)
+                    if case in ('before', 'after'):
+                        source, expected = 'd' * 40, self.pg_recovery(finished, moved=True)
+                    elif case == 'finished' and not moved:
+                        # The completed upload is an ordinary finished asset now.
+                        expected = self.pg_recovery(finished + 1, moved=False)[1:]
+                    else:
+                        expected = self.pg_recovery(finished, moved=moved)
+                    self.assert_pg_bound(api, source, before + expected)
+
+    @patch.object(channel, 'pg_history', return_value=None)
+    def test_pg_foreign_or_changed_unfinished_upload_is_kept(self, _history):
+        # C-AC6: every deviation stops before the first write and changes nothing.
+        from tools.app_products import PG
+        self.trust, self.secret = test_identity(app=PG)
+
+        def entry(**fields):
+            return lambda api: api.entries[0].update(fields)
+
+        def starter(**fields):
+            return lambda api: api.starter().update(fields)
+
+        def view(**fields):
+            def change(api):
+                api.show_starter, api.view_change = True, fields
+            return change
+
+        def duplicate(api):
+            api.entries[0]['assets'].append(dict(api.starter(), id=99))
+
+        def corrupt(api):
+            api.blobs[api.entries[0]['assets'][0]['id']] = b'wrong'
+
+        both = {
+            'uploader': (starter(uploader={'login': 'someone'}), 'asset.uploader'),
+            'no-uploader': (starter(uploader=None), 'asset.uploader'),
+            'name': (starter(name='other.txt'), 'asset.name'),
+            'duplicate': (duplicate, 'asset.name'),
+            'open': (starter(state='open'), 'asset.state'),
+            'id': (starter(id=0), 'asset.id'),
+            'view-id': (view(id=98), 'asset.identity'),
+            'view-uploader': (view(uploader={'login': 'someone'}), 'asset.uploader'),
+            'view-state': (view(state='open'), 'asset.state'),
+        }
+        superseded = {
+            'view-name': (view(name='delivery.json'), 'asset.(identity|name)'),
+            'author': (entry(author={'login': 'someone'}), 'author'),
+            'body': (entry(body='other'), 'body'),
+            'target': (entry(target_commitish='f' * 40), 'target_commitish'),
+            'published': (entry(published_at='2026-01-01T00:00:00Z'), 'published_at'),
+            'ancestor': (lambda api: api.ancestors.clear(), 'ancestor'),
+        }
+        same = {'view-name': (view(name='delivery.json'), 'asset.(state|name)'),
+                'body': (entry(body='other'), 'body'), 'bytes': (corrupt, 'bytes')}
+        for moved, cases in ((True, both | superseded), (False, both | same)):
+            for case, (change, field) in cases.items():
+                with self.subTest(moved=moved, case=case):
+                    api, _ = self.pg_starter('START.txt', moved=moved)
+                    change(api)
+                    writes, entries = list(api.writes), json.loads(json.dumps(api.entries))
+                    with self.pg_clock() as delays:
+                        self.pg_run(api, failure=f'^PG {"adopt" if moved else "resume"} .* field={field}$')
+                    self.assertEqual((api.writes, api.entries, delays), (writes, entries, []))
 
     @patch.object(channel, 'pg_history', return_value=None)
     def test_pg_stale_catalog_page_after_create(self, _history):

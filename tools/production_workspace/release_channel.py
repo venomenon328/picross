@@ -2,7 +2,8 @@
 
 GET failures fail closed. Mutations are never blindly retried: the next run
 reconciles a bound draft and byte-identical assets without overwriting anything.
-Sole exception: PG adopts a superseded own draft (PG-PUB-STAU) by deleting only its assets.
+Sole exception (PG-PUB-STAU): PG deletes the assets of a superseded own draft and
+own unfinished uploads (state=starter), never a release or tag.
 """
 import argparse
 from contextlib import contextmanager
@@ -993,9 +994,19 @@ PG_WRITER = 'github-actions[bot]'
 PG_RESERVED_IDS = frozenset((PG_RESERVED[0], 487184982, 487247862))
 
 
-def pg_orphan_asset(asset):
-    return canonical([asset.get(k) for k in ('id', 'name', 'state', 'size', 'digest')] +
-                     [(asset.get('uploader') or {}).get('login')])
+def pg_starter(asset):
+    # D4: GitHub's state for an upload that never finished.
+    return asset.get('state') == 'starter'
+
+
+def pg_uploader(asset):
+    return (asset.get('uploader') or {}).get('login')
+
+
+def pg_own_asset(asset):
+    # Size and digest of an unfinished upload prove nothing and may differ between views.
+    keys = ('id', 'name', 'state') + (() if pg_starter(asset) else ('size', 'digest'))
+    return canonical([asset.get(k) for k in keys] + [pg_uploader(asset)])
 
 
 class PGPublication:
@@ -1018,6 +1029,8 @@ class PGPublication:
                      if r['tag_name'].startswith('pg-') and not r['draft']}
         self.identity = None
         self.present = {}
+        self.unfinished = {}  # D4: own starter assets of this source's draft, by name.
+        self.deleted = set()
         self.rows = None
         self.prior = None  # Exact pre-retarget draft identity; only it may lag after the PATCH.
         self.orphan = None
@@ -1064,22 +1077,38 @@ class PGPublication:
         return row['draft'] and self.phase == 'publish'
 
     def assets(self, rows, view, added=None, *, resume=False, single=False):
-        names = set()
+        """Check one view; returns the field that still lags, if any."""
+        names, lag = set(), None
         for asset in rows:
             name = asset['name']
-            self.check(name not in names and name in self.uploads and
-                       (resume or name in self.present or name == added), view, 'asset.name')
+            self.check(name not in names and name in self.uploads, view, 'asset.name')
             names.add(name)
-            raw = self.uploads[name]
-            for key, value in [('state', 'uploaded'), ('size', len(raw)), ('digest', 'sha256:' + digest(raw))]:
-                self.check(asset.get(key) == value, view, 'asset.' + key)
+            starter = pg_starter(asset)
+            self.check(asset.get('state') == 'uploaded' or
+                       starter and (name in self.unfinished or name == added), view, 'asset.state')
+            self.check(resume or name in self.present or name in self.unfinished or name == added, view, 'asset.name')
+            if starter:
+                self.check(pg_uploader(asset) == PG_WRITER, view, 'asset.uploader')
+            else:
+                raw = self.uploads[name]
+                for key, value in [('size', len(raw)), ('digest', 'sha256:' + digest(raw))]:
+                    self.check(asset.get(key) == value, view, 'asset.' + key)
             identity = asset.get('id')
             self.check(type(identity) is int and identity > 0 and
                        (self.present.get(name) == identity or
                         (name not in self.present and identity not in self.present.values())), view, 'asset.id')
+            if name in self.unfinished:
+                self.check(pg_own_asset(asset) == self.unfinished[name], view, 'asset.identity')
+                if name in self.deleted:
+                    lag = lag or 'asset.deleted'
+                continue
             self.present[name] = identity
+            if starter:
+                lag = 'asset.state'  # D7: only the file just uploaded gets here.
         self.check(single or self.present.keys() - names <= {added}, view, 'asset.inventory')
-        return added is not None and added not in names
+        # D5: only the asset view must show an unfinished upload.
+        self.check(view != 'assets' or self.unfinished.keys() - self.deleted <= names, view, 'asset.inventory')
+        return lag or ('asset.missing' if added is not None and added not in names else None)
 
     def read(self, added):
         self.confirm()
@@ -1095,8 +1124,8 @@ class PGPublication:
             else:
                 if self.bind(entry, 'catalog'):
                     lag.append(('catalog', 'draft'))
-                if self.assets(entry['assets'], 'catalog', added):
-                    lag.append(('catalog', 'asset.missing'))
+                if field := self.assets(entry['assets'], 'catalog', added):
+                    lag.append(('catalog', field))
         elif self.phase == 'create':
             lag.append(('catalog', 'release.missing'))
         else:
@@ -1115,14 +1144,14 @@ class PGPublication:
                 else:
                     if self.bind(direct, 'release'):
                         lag.append(('release', 'draft'))
-                    if self.assets(direct['assets'], 'release', added):
-                        lag.append(('release', 'asset.missing'))
+                    if field := self.assets(direct['assets'], 'release', added):
+                        lag.append(('release', field))
                 if candidates and not entry['draft'] and not direct['draft']:
                     self.check(entry['published_at'] == direct['published_at'], 'release', 'published_at')
             if direct is not None or self.phase != 'create':
                 inventory = self.api.pages(path + '/assets')
-                if self.assets(inventory, 'assets', added):
-                    lag.append(('assets', 'asset.missing'))
+                if field := self.assets(inventory, 'assets', added):
+                    lag.append(('assets', field))
 
         tags = pg_tags(self.api)
         ref = self.api.request(PREFIX + '/git/ref/tags/' + self.tag)
@@ -1163,14 +1192,16 @@ class PGPublication:
             self.check(time.monotonic() < deadline, 'clock', 'deadline')
             if not lag:
                 for asset in inventory:
-                    if phase == 'resume' or asset['name'] == added:
+                    # Never read the bytes of an unfinished upload.
+                    if asset['name'] not in self.unfinished and (phase == 'resume' or asset['name'] == added):
                         try:
                             raw = self.api.asset(asset)
                         except ValueError:
                             raise ValueError(f'PG {phase} view=assets attempt={self.attempt} field=bytes') from None
                         self.check(raw == self.uploads[asset['name']], 'assets', 'bytes')
                 return entry
-        self.check(False, *lag[0])
+        # Other views may merely omit an unfinished upload; its state is the cause.
+        self.check(False, *next((row for row in lag if row[1] == 'asset.state'), lag[0]))
 
     def check_source(self):
         self.check(digest(canonical(update_verifier.production_trust(app=PG))) == self.planned['trust_sha256'],
@@ -1210,6 +1241,25 @@ class PGPublication:
                 self.assets(response['assets'], 'response')
         return self.reconcile(phase, added)
 
+    def delete_asset(self, identity):
+        self.attempt = 1
+        self.check_source()
+        try:
+            self.api.request(PREFIX + f'/releases/assets/{identity}', method='DELETE')
+        except (RuntimeError, OSError, HTTPException, json.JSONDecodeError, UnicodeDecodeError):
+            pass  # Unknown outcome: only the following reads decide.
+
+    def clean_unfinished(self, starters):
+        """D6: delete only the verified unfinished uploads of this source's own draft."""
+        for name in sorted(starters):
+            # The resume downloads can outlast the observed state.
+            self.reconcile('cleanup')
+            self.delete_asset(starters[name])
+            self.deleted.add(name)
+            self.reconcile('cleanup')
+            del self.unfinished[name]
+            self.deleted.remove(name)
+
     def run(self, draft):
         try:
             return self.publish(draft)
@@ -1240,18 +1290,21 @@ class PGPublication:
         return match
 
     def orphan_assets(self, rows, view, remaining, deleted):
-        """D2-5 for one view while own assets are removed; a deleted asset may still be visible."""
+        """D2-5/D4 for one view while own assets are removed; a deleted asset may still be visible."""
         names, lag = set(), False
         for asset in rows:
             name = asset.get('name')
             self.check(name not in names and name in self.uploads, view, 'asset.name')
             names.add(name)
-            self.check(asset.get('state') == 'uploaded' and
-                       (asset.get('uploader') or {}).get('login') == PG_WRITER, view, 'asset.uploader')
+            self.check(asset.get('state') == 'uploaded' or pg_starter(asset), view, 'asset.state')
+            self.check(pg_uploader(asset) == PG_WRITER, view, 'asset.uploader')
+            self.check(type(asset.get('id')) is int and asset['id'] > 0, view, 'asset.id')
             if self.orphan is not None:
-                self.check(self.orphan['assets'].get(name) == pg_orphan_asset(asset), view, 'asset.identity')
+                self.check(self.orphan['assets'].get(name) == pg_own_asset(asset), view, 'asset.identity')
                 lag |= name in deleted
-        self.check(remaining <= names, view, 'asset.inventory')
+        # D5: only the asset view must show an unfinished upload.
+        optional = self.orphan['unfinished'] if self.orphan is not None and view != 'assets' else set()
+        self.check(remaining - optional <= names, view, 'asset.inventory')
         return lag
 
     def orphan_read(self, remaining, deleted):
@@ -1289,22 +1342,24 @@ class PGPublication:
         old = match[1]
         self.identity = draft['id']
         self.orphan_assets(draft['assets'], 'resume', set(), set())
-        self.orphan = {'identity': pg_identity(dict(draft, assets=[])),
-                       'assets': {a['name']: pg_orphan_asset(a) for a in draft['assets']}}
+        # D5: the catalog and release views may omit an unfinished upload.
+        rows = self.api.pages(f'/releases/{self.identity}/assets')
+        self.orphan_assets(rows, 'assets', set(), set())
+        inventory = {a['name']: a for a in rows}
+        unfinished = {name for name, a in inventory.items() if pg_starter(a)}
+        self.orphan = {'identity': pg_identity(dict(draft, assets=[])), 'unfinished': unfinished,
+                       'assets': {name: pg_own_asset(a) for name, a in inventory.items()}}
         self.reconcile('adopt', observe=lambda: self.orphan_read(set(self.orphan['assets']), set()))
         self.phase, self.attempt = 'adopt', 1
-        # D2-5: present originals still bind the old source, the planned version and this tag.
-        inventory = {a['name']: a for a in self.api.pages(f'/releases/{self.identity}/assets')}
-        self.orphan_assets(list(inventory.values()), 'assets', set(self.orphan['assets']), set())
-        self.check(set(inventory) == set(self.orphan['assets']), 'assets', 'asset.inventory')
-        if MANIFEST in inventory:
+        # D2-5: finished originals still bind the old source, the planned version and this tag.
+        if MANIFEST in inventory.keys() - unfinished:
             raw = self.api.asset(inventory[MANIFEST])
             self.check(digest(raw) == match[2], 'manifest', 'sha256')
             manifest = strict_json(raw)
             self.check(isinstance(manifest, dict) and manifest.get('source_commit') == old and
                        manifest.get('version') == self.planned['version'] and manifest.get('tag') == self.tag,
                        'manifest', 'binding')
-        if update_verifier.SIGNATURE in inventory:
+        if update_verifier.SIGNATURE in inventory.keys() - unfinished:
             self.check(digest(self.api.asset(inventory[update_verifier.SIGNATURE])) == match[3],
                        'signature', 'sha256')
         # D2-3: the old source is a real ancestor of this main source.
@@ -1315,12 +1370,7 @@ class PGPublication:
                    'compare', 'ancestor')
         remaining, deleted = set(inventory), set()
         for name in sorted(inventory):
-            self.phase, self.attempt = 'adopt', 1
-            self.check_source()
-            try:
-                self.api.request(PREFIX + f'/releases/assets/{inventory[name]["id"]}', method='DELETE')
-            except (RuntimeError, OSError, HTTPException, json.JSONDecodeError, UnicodeDecodeError):
-                pass  # Unknown outcome: only the reads below decide.
+            self.delete_asset(inventory[name]['id'])
             remaining.discard(name)
             deleted.add(name)
             self.reconcile('adopt', observe=lambda: self.orphan_read(set(remaining), set(deleted)))
@@ -1332,12 +1382,19 @@ class PGPublication:
         self.prior = None
 
     def publish(self, draft):
+        starters = {}
         if draft and draft.get('target_commitish') != self.source:
             self.adopt(draft)
         elif draft:
             self.bind(draft, 'resume')
+            for asset in self.api.pages(f'/releases/{self.identity}/assets'):
+                if pg_starter(asset):
+                    self.check(asset['name'] not in starters, 'assets', 'asset.name')
+                    self.unfinished[asset['name']] = pg_own_asset(asset)
+                    starters[asset['name']] = asset['id']
             self.assets(draft['assets'], 'resume', resume=True)
         self.reconcile('resume')
+        self.clean_unfinished(starters)
         if not draft:
             self.write('create', '/releases', method='POST', value=dict(self.fields, draft=True, make_latest='false'))
         path = f'/releases/{self.identity}'
