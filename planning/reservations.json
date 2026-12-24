@@ -559,6 +559,19 @@
       "revision": 1,
       "updated_at": "2026-12-19T23:03:53Z"
     },
+    "pz-beutelteufel": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "092bd5b6-03e4-48ce-a4f4-32ad6f241b04",
+        "payload_sha256": "56fedc81fda8a073b47f5f11bcdb528a60ceb6e4035f943b3aafacb956cbade8"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:01:24Z"
+    },
     "pz-bissap": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
