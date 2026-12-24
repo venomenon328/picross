@@ -963,17 +963,17 @@
       "updated_at": "2026-12-19T22:58:20Z"
     },
     "pz-f68e79ef419a4322b68d06817b39330d": {
-      "chapter_id": null,
+      "chapter_id": "japan",
       "last_operation": {
-        "id": "1e8695e7-443f-4d34-a484-be5353baae94",
-        "payload_sha256": "9470b7a81e72067e3d28b042d30a3ad9cc2681c7fd171c238bfa1cfffe7ac1ac"
+        "id": "69bd5a36-a3f2-4eee-b08d-2bd37be8b296",
+        "payload_sha256": "3841236961bc31ccacbd8fa515378cdde90d14f811686bee3591ca8a7cbdda87"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:18Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:11:01Z"
     },
     "pz-falafel": {
       "chapter_id": "west-zentralasien",
