@@ -2133,17 +2133,17 @@
       "updated_at": "2026-12-08T16:17:27Z"
     },
     "pz-taipei-101": {
-      "chapter_id": null,
+      "chapter_id": "china-korea-mongolei",
       "last_operation": {
-        "id": "423d835b-2cc3-4a78-b6a3-8dd4c50b4c30",
-        "payload_sha256": "c19eb03bd4063962764ddb7b2e7e1e9694c77fe39a50d765c1123392be576ab1"
+        "id": "8881bbee-b37c-427a-94ad-7d18ce4b58d2",
+        "payload_sha256": "7ea783842dc595bab55bb1d0f6cd49ba7ee64f3623af3b4eaa18d0f9951e3398"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:56:08Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:10:18Z"
     },
     "pz-taiyaki": {
       "chapter_id": null,
