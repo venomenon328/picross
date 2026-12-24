@@ -2327,6 +2327,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:45:08Z"
     },
+    "pz-weltraumaufzug": {
+      "chapter_id": "science-fiction-alienwelten",
+      "last_operation": {
+        "id": "24cce43f-8064-42ed-ad79-b25673f72b46",
+        "payload_sha256": "65d6fdbe647c7bf87557a02a495c9fbeb9b63b05db26a1a86f95a2b9d776b927"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:12:27Z"
+    },
     "pz-wisent": {
       "chapter_id": "osteuropa",
       "last_operation": {
