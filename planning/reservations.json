@@ -820,17 +820,17 @@
       "updated_at": "2026-12-06T23:36:13Z"
     },
     "pz-fuji": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "903b0b20-3e5f-4c1b-a381-f77605633cdc",
-        "payload_sha256": "48fe31109d839fcade2c2397260444d164511c7adcb703ffb3d82249d8a25032"
+        "id": "ba74aac3-cddb-4a1a-bfd3-92003721d4c3",
+        "payload_sha256": "3519b29791973c0502ba4719ca71473aafa55bbfbd7b59b3d2f22f1c26c1554f"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:45:54Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:21Z"
     },
     "pz-fussball": {
       "chapter_id": "west-mitteleuropa",
