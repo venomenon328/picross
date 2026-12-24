@@ -2119,6 +2119,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:10:32Z"
     },
+    "pz-sorgenpuppe": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "0985c53f-4f2d-4c6e-9c23-f6b4db6838da",
+        "payload_sha256": "e70e932d8fffd716e81d20c8a3a835c2845b173a55751bd2f7d4724789f0f40a"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:10:41Z"
+    },
     "pz-sputnik-1": {
       "chapter_id": "osteuropa",
       "last_operation": {
