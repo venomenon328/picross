@@ -2054,6 +2054,19 @@
       "revision": 1,
       "updated_at": "2026-12-19T23:01:10Z"
     },
+    "pz-sandkatze": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "ccc6e674-bbf4-4e53-81cd-0bcbaf29b6c8",
+        "payload_sha256": "135ab1f953578af80e4504bb94c61e2a58e104bd2d9b671911b015b658d8d437"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:11:51Z"
+    },
     "pz-schnabeltier": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
