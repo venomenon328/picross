@@ -1261,6 +1261,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:05:13Z"
     },
+    "pz-khao-soi": {
+      "chapter_id": "suedostasien-festland",
+      "last_operation": {
+        "id": "5ae2679b-1c37-4685-9a29-af8fcaf9ee47",
+        "payload_sha256": "231532d5e9b8f1db257f96361c5d676620f680ac0dec0049238d6d763c571815"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:05:26Z"
+    },
     "pz-koenigsprotea": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
