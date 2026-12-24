@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unveränderte Originaldatei. Proportionale Ableitung der vollständigen Leinwand mit HG31 auf 2304 × 768.
+source: Eigenständige native KI-Zeichnung für die Mandarinente ohne fremde Vorlagen.
+usage_basis: Auftragsbezogene Neugenerierung für das Picross-Projekt.
