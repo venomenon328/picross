@@ -338,6 +338,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:00:54Z"
     },
+    "pz-aitutaki-lagune": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "50f70fae-0e76-493e-a1d8-11b366fdf00c",
+        "payload_sha256": "bcd9e9a1a049101fe9f0d7896d786355236b26629f8e44fb08de43190c57551a"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:01:01Z"
+    },
     "pz-albert-einstein": {
       "chapter_id": null,
       "last_operation": {
