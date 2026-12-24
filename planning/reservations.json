@@ -1547,6 +1547,19 @@
       "revision": 1,
       "updated_at": "2026-12-08T16:16:00Z"
     },
+    "pz-mech": {
+      "chapter_id": "science-fiction-alienwelten",
+      "last_operation": {
+        "id": "416bfd27-aaf0-4b2d-95c9-a29cb36b4479",
+        "payload_sha256": "d584165d7409c1f7a582d368e5adb907a0fae85c4db13a7284672809f213ac38"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:07:27Z"
+    },
     "pz-meteora": {
       "chapter_id": "suedeuropa",
       "last_operation": {
