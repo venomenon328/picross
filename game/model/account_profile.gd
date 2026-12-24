@@ -11,7 +11,9 @@ const Timed = preload("res://model/time_journal.gd")
 const TimedHelp = preload("res://model/timed_help.gd")
 const Timing = preload("res://model/attempt_time.gd")
 const TimeTest = preload("res://model/time_test_mode.gd")
+const CampaignTest = preload("res://model/campaign_test_mode.gd")
 const Repair = preload("res://model/time_repair.gd")
+const TimeBasis = preload("res://model/time_basis.gd")
 const CampaignChoices = preload("res://model/campaign_choices.gd")
 const ROOT = "user://p1/accounts"
 var _timed := false
@@ -65,6 +67,7 @@ func open_guest(space: String, initialize: bool = false, adapter: RefCounted = n
 	return open_space(space,"https://guest.invalid",local_id,local_id,local_id,initialize,adapter,timed)
 
 func _profile_base() -> String:
+	if CampaignTest.active(): return CampaignTest.base()
 	return TimeTest.base() if TimeTest.active() else ROOT.get_base_dir()
 
 ## A timed account reads and writes v4: the v3 progress plus attempt time.
@@ -122,7 +125,7 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 		_state = {"context":_context.duplicate(), "generation":generation, "local":0, "sequence":0,
 			"slots":{}, "entries":{}, "request":{}, "receipt":{}, "intent":{}, "revisions":{}, "archive":{}, "reconcile":"","abandon":{}}
 		if not _space.is_empty(): _state.highs = {}
-		if _timed: _state.carried = false
+		if _timed: _state.merge({"carried": false, "time_basis": {}})
 		if not _journal.publish(_state):
 			return false
 	else:
@@ -176,7 +179,7 @@ func _valid_image() -> bool:
 	if _space == Protocol.PRECAMPAIGN:
 		if not Store.valid_typed_highs(_state.get("highs")): return false
 	elif not _space.is_empty() and not Store.valid_highs(_state.get("highs")): return false
-	if _state.size() != int(_timed) + (0 if _space.is_empty() else 1) + (12 if _journal.previous_format else 13) or not _state.has_all(["context","generation","local","sequence","slots","entries","request","receipt","intent","revisions","archive","reconcile"]):
+	if _state.size() != 2 * int(_timed) + (0 if _space.is_empty() else 1) + (12 if _journal.previous_format else 13) or not _state.has_all(["context","generation","local","sequence","slots","entries","request","receipt","intent","revisions","archive","reconcile"]):
 		return false
 	for field: String in ["context","slots","entries","request","receipt","intent","revisions","archive"]:
 		if not _state[field] is Dictionary: return false
@@ -219,7 +222,7 @@ func _valid_image() -> bool:
 		else:
 			expected.body = req.body
 			if req != JSON.parse_string(JSON.stringify(expected)): return false
-	return not _timed or Timed.new(_root, self).valid_image(_state)
+	return not _timed or (TimeBasis.valid(_state, _guest) and Timed.new(_root, self).valid_image(_state))
 
 func _valid_entry(entry: Variant, intent: bool = false) -> bool:
 	if not entry is Dictionary or not entry.has_all(["local","id","operation","value","status"]) or not Protocol.count(entry.local,1):
@@ -558,7 +561,8 @@ func confirm_equal(session: Session, record: Dictionary) -> bool:
 		for key: String in next.entries.keys():
 			var entry: Dictionary = next.entries[key]
 			if entry.id != id: continue
-			if entry.operation != "snapshot" or entry.status != "pending" or Protocol.progress(entry.value,_space) != Protocol.progress(record.save,_space) or entry.get("imported",false) \
+			# Equal numbers prove nothing before the own time is settled.
+			if entry.operation != "snapshot" or (_timed and TimeBasis.holds(next, entry)) or entry.status != "pending" or Protocol.progress(entry.value,_space) != Protocol.progress(record.save,_space) or entry.get("imported",false) \
 					or (_timed and Protocol.integral(entry.get("attempt_time")) != Protocol.integral(record.time)):
 				ok = false
 				break
@@ -936,6 +940,7 @@ func _commit_intent(entry: Dictionary, prior: Dictionary, wire: Dictionary, wire
 		next.slots.erase(entry.id)
 	if entry.has("received_revision"):
 		next.revisions[entry.id] = {"server":entry.received_revision,"confirmed_local":entry.local}
+		if _timed: TimeBasis.forget(next, entry.id)
 		return _publish(next)
 	if _guest: return _publish(next)
 	# A prepared request, a rejected/conflicting version or an old raster must
@@ -949,6 +954,7 @@ func _commit_intent(entry: Dictionary, prior: Dictionary, wire: Dictionary, wire
 				and previous.local != next.request.get("local",-1)):
 			next.entries.erase(key)
 	next.entries[str(int(entry.local))] = entry
+	if _timed: TimeBasis.prune(next, entry.id)
 	return _publish(next)
 
 func _arm_confirmation(version: int) -> Dictionary:
@@ -1073,7 +1079,8 @@ func prepare(version: int, base: int) -> Dictionary:
 	if not locally_confirmed(version) or not _begin(): return {}
 	var result := {}
 	var entry: Dictionary = _state.entries.get(str(version),{})
-	if _state.request.is_empty() and entry.get("status") == "pending" and _first_pending_for_slot(entry):
+	if _state.request.is_empty() and entry.get("status") == "pending" and _first_pending_for_slot(entry) \
+			and not (_timed and TimeBasis.holds(_state, entry)):
 		if base != entry.base_server_revision or not _barrier.is_empty():
 			_journal.release()
 			return {}
@@ -1089,6 +1096,35 @@ func prepare(version: int, base: int) -> Dictionary:
 	_journal.release()
 	if not result.is_empty(): _confirm_stage("request",version)
 	return result.duplicate(true) if _barrier.is_empty() else {}
+
+## The queue entries whose time waits for the service's record of their sheet
+## (ZEIT-UEBERGANG-B), one per sheet, oldest first. Nothing of these sheets is
+## sent until settle_time() has read that record.
+func held_times() -> Array[Dictionary]:
+	var held: Array[Dictionary] = []
+	if not _timed or _guest or not _blocked.is_empty(): return held
+	var stopped := {}
+	for entry: Dictionary in _state.entries.values():
+		if entry.operation == "snapshot" and entry.status != "pending": stopped[entry.id] = true
+	for entry: Dictionary in _state.entries.values():
+		if not stopped.has(entry.id) and TimeBasis.holds(_state, entry) and _first_pending_for_slot(entry):
+			held.append({"id": entry.id, "local": int(entry.local)})
+	held.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.local < b.local)
+	return held
+
+## record is the service's current v4 record of the sheet, or null if it has
+## none (404). session is the page's session of the sheet, if it has one.
+func settle_time(id: String, record: Variant, session: Session = null) -> bool:
+	if not flush_confirmed() or not _pending_attempt.is_empty() or not _pending_help.is_empty() or _timed_help != null: return false
+	if record != null and (not record is Dictionary or not valid_space_record(record, id)): return false
+	var held := held_times().filter(func(row: Dictionary) -> bool: return row.id == id)
+	if held.is_empty() or not _state.request.is_empty() or not _begin(): return false
+	var done := false
+	if _state.intent.is_empty() and (record == null or record.server_revision >= _state.revisions.get(id,{}).get("server",0)):
+		done = load("res://model/time_rebase.gd").new(self).settle(_state.entries[str(held[0].local)], record, session)
+	_journal.release()
+	if done: _confirm_stage("time", held[0].local)
+	return done
 
 func _confirm_stage(stage: String, version: int) -> void:
 	_barrier = {"ticket":ResourceUID.id_to_text(ResourceUID.create_id()),"context":_context.duplicate(),"generation":_state.generation,"stage":stage,"local":version,"digest":_journal.digest}
@@ -1194,6 +1230,7 @@ func receive(original: Dictionary, generation: String, http_status: int, reply: 
 					next.archive[Protocol.request_hash(original)] = {"request":original.duplicate(true),"receipt":next.receipt.duplicate(true)}
 				entry.status = reply.code
 				entry.response = reply.duplicate(true)
+				if _timed and entry.operation == "snapshot" and reply.code != "request_abandoned": TimeBasis.conflicted(next, entry.id)
 		else:
 			next.reconcile = reply.code
 		ok = _publish(next)
@@ -1251,7 +1288,12 @@ func time_profile() -> String:
 func new_session(definition: Dictionary, loaded: Dictionary = {}, clock: Timing.Clock = Timing.Clock.new()) -> Session:
 	if _space.is_empty(): return null
 	# A caller's cached projection cannot prove the current bytes or generation.
-	var slot := load_slot(definition, clock) if _timed or loaded.is_empty() else loaded
+	return bound_session(definition, load_slot(definition, clock) if _timed or loaded.is_empty() else loaded, clock)
+
+## The page load only: slot is the result that load_slot() has just returned for
+## this definition in the same step, so v6 does not read the files again.
+func bound_session(definition: Dictionary, slot: Dictionary, clock: Timing.Clock) -> Session:
+	if _timed and slot.has("session") and slot.session.timing != null: slot.session.timing._clock = clock
 	if _timed and (slot.has("session") or slot.status != "fresh"):
 		_last_error = slot.get("error", "")
 		if slot.has("session"): _raster_resets.erase(definition.id)

@@ -142,6 +142,15 @@ func restore(state: Variant) -> bool:
 	_start_unix = state.start_unix
 	return true
 
+## Time of the same attempt measured elsewhere now counts too. The start is
+## unknown from here on. A running clock keeps running.
+func rebase(active_ms: int) -> void:
+	if _closed: return
+	_elapsed_ms += active_ms - _duration()
+	_started = true
+	_start_unix = null
+	_update()
+
 func close() -> void:
 	_closed = true
 	_update()

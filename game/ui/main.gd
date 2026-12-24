@@ -325,7 +325,7 @@ func _load_profile_slots() -> void:
 		var result: Dictionary = account_profile.load_slot(data) if account_profile else store.load_slot(data)
 		if result.get("revision_reset",false): revision_reset_ids.append(str(data.id))
 		if account_profile != null and not account_profile._space.is_empty():
-			var bound := account_profile.new_session(data,result,time_clock)
+			var bound := account_profile.bound_session(data,result,time_clock) if account_profile._timed else account_profile.new_session(data,result,time_clock)
 			if bound == null: result.status = "error"
 			else:
 				item = bound
@@ -715,8 +715,14 @@ func _refresh_play_text() -> void:
 func select_by_id(id: String) -> void:
 	if session_indices.has(id): select_puzzle(int(session_indices[id]))
 
+## The one access check before a session is activated or gets a new attempt.
+## It serves map, catalog, resume and repeat alike. Free play opens everything.
+func puzzle_accessible(_id: String) -> bool:
+	return true
+
 func _activate_session(index: int) -> bool:
 	if index < 0 or index >= sessions.size(): return false
+	if not puzzle_accessible(str(sessions[index].definition.id)): return false
 	if slot_status[index] == "error" or help_pending(): return false
 	_cancel_interaction()
 	if not _flush_current(): return false
@@ -1120,7 +1126,7 @@ func _cancel_reset() -> void:
 	reset_origin = "album"
 
 func _ask_reset_id(id: String, origin: String = "album") -> void:
-	if help_pending() or not session_indices.has(id): return
+	if help_pending() or not session_indices.has(id) or not puzzle_accessible(id): return
 	_cancel_interaction()
 	reset_id = id
 	reset_origin = origin
@@ -1130,7 +1136,7 @@ func _ask_reset_id(id: String, origin: String = "album") -> void:
 func _reset_selected() -> void:
 	# The dialog owns the stable ID; a filter/page/selection change cannot retarget it.
 	var id: String = reset_id if not reset_id.is_empty() else (str(session.definition.id) if session != null else "")
-	if not session_indices.has(id): return
+	if not session_indices.has(id) or not puzzle_accessible(id): return
 	var index: int = int(session_indices[id])
 	var target: Session = sessions[index]
 	if target != session and not _flush_current(): return
@@ -1329,7 +1335,8 @@ func recent_id() -> String:
 		var index: int = int(session_indices[id])
 		items[id] = sessions[index]
 		statuses[id] = slot_status[index]
-	return recent.resolve(items,statuses)
+	var id: String = recent.resolve(items,statuses)
+	return id if puzzle_accessible(id) else ""
 
 func resume_recent() -> void:
 	var id: String = recent_id()
@@ -2035,7 +2042,9 @@ func _layout_book(prepare_board: bool = false) -> void:
 		coordinate.position.y -= minf(20*u,shift)
 		palette_row.position.y -= shift
 		tools_top -= shift
-	_place(tools_scroll,Rect2(Vector2(axis-tools_extent.x/2,tools_top),tools_extent))
+	# Whole pixels downwards: a fractional top costs the container a rounding error,
+	# which shows a scroll bar over tools that fit exactly. The axis stays exact.
+	_place(tools_scroll,Rect2(Vector2(axis-tools_extent.x/2,roundf(tools_top)),tools_extent))
 	tools_column.add_theme_constant_override("h_separation",roundi(4*u))
 	tools_column.add_theme_constant_override("v_separation",roundi(4*u))
 	for control: Node in tools_column.get_children():

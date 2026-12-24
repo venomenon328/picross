@@ -998,6 +998,7 @@ def time_clients(p, cache, work):
     assert first.http("GET", record).body == final
     offline_clients(p, godot, work)
     migrated_clients(p, godot, work)
+    transition_clients(p, godot, work)
     raster_clients(p, godot, work)
 
 
@@ -1084,6 +1085,44 @@ def migrated_clients(p, godot, work):
     joined = time_client(godot, work, v6, "migrate-v6-device", minutes=0)
     assert joined["adopted_ms"] == 5 * MINUTE and joined["records"] == []
     assert m.http("GET", path).body["completions"] == []
+
+
+def transition_clients(p, godot, work):
+    """ZEIT-UEBERGANG-B: device A measured 20 minutes, device B migrates and plays 10 more.
+
+    B holds A's progress on v5, with or without an unsent v3 entry. It plays
+    offline before its first contact. Its first time upload reads the service's
+    record, so both devices and the service end with 30 minutes, incomplete.
+    """
+    path = "/v4/spaces/precampaign-v1/puzzles/T-01"
+    for wait, solve in ((1, 0), (0, 1)):
+        name = f"transition-{wait}{solve}"
+        a = Client(p, "timetest-" + name)
+        a.register()
+        b = copy.copy(a)
+        b.token = b.device = b.generation = None
+        b.login()
+        time_client(godot, work, a, name + "-a", minutes=20)
+        time_client(godot, work, b, name + "-old", test=name, journal="v5", wait=wait)
+        before = a.http("GET", path).body
+        assert before["time"]["active_ms"] == 20 * MINUTE and before["time"]["incomplete"] is False
+        offline = time_client(godot, work, b, name + "-offline", profile=name + "-old", test=name, minutes=4, offline=1)
+        assert offline["migration"] == "migrated" and offline["local_ms"] == 4 * MINUTE and offline["receipts"] == []
+        assert a.http("GET", path).body == before
+        new = time_client(godot, work, b, name + "-new", profile=name + "-old", test=name, minutes=6, solve=solve, adopt=0)
+        assert new["settled"] == 1 and all(r["code"] == "ok" for r in new["receipts"])
+        record = a.http("GET", path).body
+        assert record["time"]["active_ms"] == 30 * MINUTE and record["time"]["incomplete"] is True
+        assert record["time"]["start_unix"] is None and len(record["completions"]) == solve
+        joined = time_client(godot, work, a, name + "-a-again", profile=name + "-a", minutes=0)
+        again = time_client(godot, work, b, name + "-again", profile=name + "-old", test=name, minutes=0)
+        for device in (new, joined, again):
+            if solve:
+                assert device["local_ms"] == -1 and [r["active_ms"] for r in device["records"]] == [30 * MINUTE]
+            else:
+                assert device["local_ms"] == 30 * MINUTE and device["records"] == []
+        assert "settled" not in joined and "settled" not in again and again["receipts"] == []
+        assert a.http("GET", path).body == record
 
 
 def raster_clients(p, godot, work):

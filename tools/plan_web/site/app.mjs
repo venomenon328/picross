@@ -1,5 +1,5 @@
-import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, matches,
-  CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, reservationMatches, sizeClass, sizeNames, statusNames } from "./report.mjs";
+import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, masterCandidates, matches,
+  CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, reservationMatches, familiarityNames, familiarityOf, milesLabel, milesOf, planSummary, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
 const find = (selector) => document.querySelector(selector);
@@ -80,6 +80,8 @@ function metrics(row) {
   const proposal = row.hint ? "Vorschlag · " : "";
   return `${categoryNames.get(row.category)} · ${proposal}${modeNames[row.mode]} · ${row.width} × ${row.height} · ${number.format(row.width * row.height)} Zellen`;
 }
+
+const puzzleMiles = row => milesOf(row, data.campaign);
 
 function statusBadge(row) {
   const status = row.assessment.status;
@@ -187,7 +189,8 @@ function showEntry(row) {
   if (row.preview) body.push(puzzleImages(row, true));
   body.push(element("p", { class: "muted" }, metrics(row)));
   const tags = element("div", { class: "entry-info" }, statusBadge(row));
-  if (row.preview) tags.prepend(badge(row.difficulty));
+  if (row.preview) tags.prepend(badge(row.difficulty), badge(milesLabel(puzzleMiles(row))));
+  tags.append(badge(`Bekanntheit: ${familiarityNames[familiarityOf(row)]}`, "neutral"));
   body.push(tags);
   if (row.visible === false) body.push(element("p", {}, "Im Spielkatalog ausgeblendet."));
   if (row.hint) body.push(element("h3", {}, "Zusätzlicher Motivhinweis"), element("p", {}, row.hint));
@@ -230,7 +233,8 @@ function entries(rows, ordering = "name") {
       element("p", { class: "meta muted" }, metrics(row)));
     if (row.hint) contents.append(element("p", { class: "hint" }, row.hint));
     const tags = element("p", { class: "entry-info" }, statusBadge(row));
-    if (row.preview) tags.prepend(badge(row.difficulty));
+    if (row.preview) tags.prepend(badge(row.difficulty), badge(milesLabel(puzzleMiles(row))));
+    if (row.assessment.familiarity) tags.append(badge(familiarityNames[row.assessment.familiarity], "neutral"));
     if (row.visible === false) tags.append(badge("Ausgeblendet", "neutral"));
     if (row.produced) tags.append(badge(row.produced.stale ? "Verknüpfung erneut prüfen" : "Bereits umgesetzt", row.produced.stale ? "attention" : ""));
     const possible = matches(row);
@@ -286,6 +290,14 @@ function showReservedList(chapter, label, predicate = () => true) {
     () => currentReservations(chapter)?.rows.length ? undefined : emptyReservations(chapter));
 }
 
+function listName(keyFor, name) {
+  return keyFor === familiarityOf ? `Bekanntheit: ${name}` : name;
+}
+
+function milesNames() {
+  return new Map(Object.keys(data.targets.miles).map(value => [Number(value), milesLabel(value)]));
+}
+
 function groupCharts(chapter) {
   const reservation = currentReservations(chapter);
   const title = `${chapter.name} · Verteilungen der vorgemerkten Rätsel`;
@@ -298,26 +310,27 @@ function groupCharts(chapter) {
   const { rows, needsReview } = reservation;
   body.push(element("p", { class: "muted" }, `${number.format(rows.length)} vorgemerkte Rätsel`));
   if (needsReview) body.push(reviewNotice());
-  if (!rows.length) {
-    showDialog(title, [...body, empty(emptyReservations(chapter))], redraw);
-    return;
-  }
+  if (!rows.length) body.push(empty(emptyReservations(chapter)));
   const blocks = element("section", { class: "chart-group" });
   const groups = [
     ["Kategorie", (row) => row.category, categoryNames],
     ["Variante", (row) => row.mode, new Map(Object.entries(modeNames))],
     ["Längste Rasterseite", sizeClass, new Map(Object.entries(sizeNames))],
     ["Schwierigkeit", (row) => row.difficulty, new Map(levels.map((level) => [level, level]))],
+    ["Meilen · Vorgemerkt / Planziel", puzzleMiles, milesNames(), data.targets.miles],
+    ["Bekanntheit", familiarityOf, new Map(Object.entries(familiarityNames))],
   ];
-  for (const [heading, keyFor, labels] of groups) {
+  for (const [heading, keyFor, labels, targets] of groups) {
     blocks.append(element("h3", {}, heading));
     const counts = groupRows(rows, keyFor);
     const bars = heading === "Kategorie" ? [...labels].filter(([key]) => counts.has(key)) : [...labels];
     for (const [key, label] of bars) {
       const group = counts.get(key) || [];
       const bar = button(element("span", {}, label), "bar-row",
-        () => showReservedList(chapter, label, row => keyFor(row) === key));
-      bar.append(element("meter", { min: "0", max: rows.length, value: group.length, "aria-hidden": "true" }), element("span", {}, String(group.length)));
+        () => showReservedList(chapter, listName(keyFor, label), row => keyFor(row) === key));
+      const target = targets?.[key];
+      bar.append(element("meter", { min: "0", max: target ?? Math.max(1, rows.length), value: group.length, "aria-hidden": "true" }),
+        element("span", {}, target ? `${group.length} / ${target}` : String(group.length)));
       blocks.append(bar);
     }
   }
@@ -354,19 +367,39 @@ function chapterCard(chapter, puzzles, ideas, total) {
     main.append(element("p", { class: "muted" }, reservationsStatus()));
     progress.append(element("p", {}, `Planziel: ${number.format(total)} Rätsel`));
   }
-  if (data.format === "picross-plan-web-report-v5") {
-    main.append(element("img", { class: "chapter-art", src: `./chapter-images/${chapter.id}.png`, alt: "",
-      width: 96, height: 96 }));
-  }
-  const distribution = element("div", { class: "distribution", "aria-label": "Schwierigkeit vorgemerkter Rätsel" });
-  const grouped = groupRows(reservation?.rows ?? [], row => row.difficulty);
-  for (const level of levels) {
-    const count = reservation ? grouped.get(level)?.length ?? 0 : "–";
-    const control = action(`${level} · ${count}`, "", level,
-      () => showReservedList(chapter, level, row => row.difficulty === level));
-    control.disabled = !reservation;
-    distribution.append(control);
-  }
+  main.append(element("img", { class: "chapter-art", src: `./chapter-images/${chapter.id}.png`, alt: "",
+    width: 96, height: 96 }));
+  const candidates = reservation && masterCandidates(reservation.rows);
+  const masters = action("Meisterkandidaten", "master-candidates", "masters", () => showList(`${chapter.name} · Meisterkandidaten`,
+    () => { const current = currentReservations(chapter); return current && masterCandidates(current.rows).rows; },
+    () => currentReservations(chapter)?.rows.length ? "Noch kein farbiges Rätsel ab L4 vorgemerkt" : emptyReservations(chapter)));
+  masters.append(element("strong", {}, candidates ? `${candidates.rows.length} / ${data.targets.master}` : "–"),
+    element("small", {}, candidates ? `farbig ab L4, davon L5: ${candidates.top}` : "nicht verfügbar"));
+  masters.disabled = !candidates;
+  // One key function counts a cell and selects its list.
+  const split = (label, className, prefix, keyFor, names, face) => {
+    const cells = element("div", { class: `distribution ${className}`, role: "group", "aria-label": label });
+    const grouped = groupRows(reservation?.rows ?? [], keyFor);
+    for (const [key, name] of names) {
+      const count = reservation ? grouped.get(key)?.length ?? 0 : "–";
+      const control = action("", "", prefix + key, () => showReservedList(chapter, listName(keyFor, name), row => keyFor(row) === key));
+      control.append(...face(name, count, key));
+      control.disabled = !reservation;
+      cells.append(control);
+    }
+    return cells;
+  };
+  const caption = text => element("p", { class: "split-title", "aria-hidden": "true" }, text);
+  const splits = [
+    split("Schwierigkeit vorgemerkter Rätsel", "", "", row => row.difficulty, levels.map(level => [level, level]),
+      (name, count) => [`${name} · ${count}`]),
+    caption("Meilen · Vorgemerkt / Planziel"),
+    split("Meilen vorgemerkter Rätsel gegen das Planziel", "thirds", "miles-", puzzleMiles, milesNames(),
+      (name, count, key) => [element("strong", {}, `${count} / ${data.targets.miles[key]}`), name]),
+    caption("Bekanntheit der vorgemerkten Motive"),
+    split("Bekanntheit vorgemerkter Rätsel", "thirds", "familiarity-", familiarityOf, Object.entries(familiarityNames),
+      (name, count) => [element("strong", {}, String(count)), name]),
+  ];
   const distributionLink = action("Verteilungen ansehen", "link-button", "charts", () => groupCharts(chapter));
   const counts = element("div", { class: "chapter-metrics" });
   for (const [key, label, title] of [
@@ -385,7 +418,7 @@ function chapterCard(chapter, puzzles, ideas, total) {
     progress.append(element("p", { class: "chapter-attention" }, reservation.rows.length
       ? "Vormerkungen prüfen" : "Keine gültigen Vormerkungen · bitte prüfen"));
   }
-  return element("article", { class: "chapter" }, heading, main, progress, distribution, distributionLink, counts);
+  return element("article", { class: "chapter" }, heading, main, progress, masters, ...splits, distributionLink, counts);
 }
 
 function campaign(puzzles, ideas, filter) {
@@ -512,16 +545,20 @@ function metadata() {
   const snapshot = data.snapshot;
   const date = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" });
   const target = (data.targets.regular + data.targets.master) * data.chapters.length;
-  const groups = data.targets.groups.map((group) => `${group.count} ${group.kind === "master" ? "Meister" : "regulär"} ${group.stars ? `ab ${group.stars} Kapitelsternen` : "sofort"}`);
+  const plan = planSummary(data.targets, data.campaign);
   find("#source").append(
     link(`Quellcommit ${snapshot.commit.slice(0, 10)}`, snapshot.sourceUrl),
     element("span", {}, `Erzeugt am ${date.format(new Date(snapshot.generatedAt))} (Berlin)`),
     snapshot.runUrl ? link("GitHub-Lauf", snapshot.runUrl) : element("span", {}, "Lokaler Lauf"),
     snapshot.baseUrl ? link("Bereitstellungsziel", snapshot.baseUrl) : "",
     element("details", {}, element("summary", {}, "Quellen und Zählweise"),
-      element("p", {}, `Kapitelreihenfolge offen. Planungswerte: ${target} Rätsel, davon ${data.targets.master * data.chapters.length} Meister, bis zu ${number.format(target * 3)} Sterne. ${groups.join(" · ")}.`),
+      element("p", {}, `Kapitelreihenfolge offen. Planungswerte: ${target} Rätsel, davon ${data.targets.master * data.chapters.length} Meister, bis zu ${number.format(target * 3)} Sterne.`),
+      element("p", {}, `Plan je Kapitel: ${plan.roles}. Meilen: ${plan.miles}.`),
+      element("p", {}, `Nötige Meilen im Kapitel, zusätzlich zum gelösten Weg dorthin: ${plan.gates}.`),
+      element("p", {}, "Meilen ergeben sich aus Schwierigkeitsstufe und Variante eines Rätsels. Motivideen haben keine Meilen. Bekanntheit ist eine redaktionelle Einschätzung; „Offen“ heißt noch nicht eingeschätzt."),
+      element("p", {}, "Meisterkandidaten sind gültig vorgemerkte farbige Rätsel ab L4. Die Zahl weist keinem Rätsel eine Rolle zu."),
       element("p", {}, "Eignungspools können dasselbe Motiv enthalten. Die Gesamtsumme zählt jede Rätsel-ID einmal. Vorgemerkte fertige Rätsel werden kapitelweise unabhängig von den Filtern gezählt."),
-      element("p", {}, sourceLink("Kategorien", "content/categories.json"), " · ", sourceLink("Motivideen", "docs/production/MOTIF_IDEAS.md"),
+      element("p", {}, sourceLink("Kampagnenregeln", "docs/game/CAMPAIGN.md"), " · ", sourceLink("Kategorien", "content/categories.json"), " · ", sourceLink("Motivideen", "docs/production/MOTIF_IDEAS.md"),
         " · ", sourceLink("Kapitelplanung", "tools/plan_web/chapters.json"))));
 }
 
@@ -536,9 +573,7 @@ async function start() {
     const response = await fetch("./report.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     data = await response.json();
-    if (!["picross-plan-web-report-v4", "picross-plan-web-report-v5"].includes(data.format)) {
-      throw new Error("Unbekanntes Berichtsformat");
-    }
+    if (data.format !== "picross-plan-web-report-v6") throw new Error("Unbekanntes Berichtsformat");
     categoryNames = new Map(data.categories.map(({ id, name }) => [id, name]));
     chapterNames = new Map(data.chapters.map(({ id, name }) => [id, name]));
     allRows = new Map([...data.puzzles, ...data.candidates].map((row) => [row.id, row]));

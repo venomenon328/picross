@@ -34,7 +34,7 @@ Produktgarantien und paketbezogene Abnahmen bestehen unabhängig vom CI-Ausführ
 | `native.core` | Logik-/Save-/Recoverytests (`tests`), gleichzeitig die Zeitfälle in eigenem Prozess, Projekt und Benutzerprofil (`time-tests`, `run_tests.gd -- --suite=time`), aktuelle ZS2-Stichprobe, echter Exit-23-Negativpfad, P1.3 write/read und kontrollierter Start |
 | `native.history` | Kurze echte Schreib-/Neustartfolge mit unabhängigem Zell-/History-/Redo-Orakel |
 | `native.catalog` | Zwölf KAT-2-Modi regular/restart/layout/pages/empty/invalid/adapter/information/kb/kk/ke/at, repräsentative KE-/KK-Stichprobe und synthetische Registrierung |
-| `native.catalog.pages` | The layout and pages modes side by side, each with 54 synthetic entries, reimport and its ordered `CATALOG_CASES` checkpoints, seven in total |
+| `native.catalog.pages` | The layout and pages modes side by side, each with 54 synthetic entries, reimport and its ordered `CATALOG_CASES` checkpoints, eight in total |
 | `native.catalog.information` | Complete information mode including deferred guest binding, failed saves, retry, return and real quit with unchanged slots |
 | `native.completion` | EA-Import, native/restart mit eigenem Profil, sofortiger Commit/Save, Übergang/Abbruch, Geometrie, Reset und AT-Pixelprüfung |
 | `native.adapters` | Drei RP6-Spiel-/Save-/Readketten, Fremdslots, zwei RP6-Darstellungscaptures, synthetische ZA-1-Registrierung/Recovery und Windows-/PCK-Prüfung |
@@ -43,7 +43,7 @@ Produktgarantien und paketbezogene Abnahmen bestehen unabhängig vom CI-Ausführ
 
 Each single mode runs the common resource, archive, atlas, version and import checks, then makes one byte-verified project copy per own mode. Each has a fresh workspace, Godot profile, save root, display on Linux and output. Neither needs the KE image, background, adapter or AT phases. The full catalog keeps all twelve copies and shares saves and the language choice across regular → restart. Selection never changes the default union, legacy flags or diagnostic scopes. Local explicit examples are `--groups catalog.pages` and `--groups catalog.information`.
 
-The reader checks the event and package binding, expected phases, copies, exact originals, hashes, summary, positive assertions and native log. Layout requires catalog-layout; pages requires pages, sorting, sbr-scrollbars, k-a-filter-rules, k-a-filter-navigation and k-b-recent in order. Information has no such checkpoints. Its two success records bracket the final return check before the quit attempt. Exit zero and matching damaged and foreign slot hashes before and after exit are mandatory.
+The reader checks the event and package binding, expected phases, copies, exact originals, hashes, summary, positive assertions and native log. Layout requires catalog-layout; pages requires pages, sorting, sbr-scrollbars, k-a-filter-rules, k-a-filter-navigation, k-b-recent and campaign-map in order. Information has no such checkpoints. Its two success records bracket the final return check before the quit attempt. Exit zero and matching damaged and foreign slot hashes before and after exit are mandatory.
 
 ### Catalog halves (CI-KAT-A)
 
@@ -56,7 +56,7 @@ Decision: [#1235](https://github.com/venomenon328/picross/issues/1235#issuecomme
 
 - `CATALOG_SPLITS` in [native_contract.py](../../tools/native_contract.py) partitions the twelve modes exactly once; `catalog_phases` derives each part's phases from it. Independent modes run two at a time, each with its own project, saves, user directory and display range; restart always follows regular on the same saves. The report lists the phases in contract order. Each part builds the same imported base as the full group, using the synthetic regression catalog, and makes one byte-verified copy per own mode: twelve copies in total.
 - Each part has its own runner, project, profiles, display, saves and output. No state, result cache or registry access is shared between them.
-- The [reader](../../tools/native_results.py) in each part re-derives ownership: a bound PR plan with exactly one `native.catalog`, no other catalog module, `evidence.mode=none`, no player duty and exactly this one half. It then checks the exact phase order (for every catalog group), files, copies, hashes, positive assertions and logs, including the 7 layout and pages, 12 KK and 11 KE checkpoints, the KE boundary pair, the background marker, adapter registration, quit slot bytes and AT pixels. A half's summary carries `part`; a full or single-mode summary never does, so no half passes as a full report.
+- The [reader](../../tools/native_results.py) in each part re-derives ownership: a bound PR plan with exactly one `native.catalog`, no other catalog module, `evidence.mode=none`, no player duty and exactly this one half. It then checks the exact phase order (for every catalog group), files, copies, hashes, positive assertions and logs, including the 8 layout and pages, 12 KK and 11 KE checkpoints, the KE boundary pair, the background marker, adapter registration, quit slot bytes and AT pixels. A half's summary carries `part`; a full or single-mode summary never does, so no half passes as a full report.
 - `ci-required` re-reads the plan and requires the exact matrix. A missing, duplicate, reordered or foreign half, or a full catalog part beside the halves, stays red.
 - Local `p1_product.py --groups catalog.split-a` accepts one half alone for diagnosis. Single pages/information choices, their combination and the exclusion against the full group are unchanged.
 
@@ -76,7 +76,7 @@ Rechteckorientierung, gegenseitig begrenzte Schwierigkeitsoptionen und Anpassung
 Gegengrenze, UND-Kombination, mehrseitige Sortier-/ID-Zuordnung, No-op/Reset,
 beide Scrollstände, Return und Clamping nach Abschluss/Reset sowie sichtbare
 Fehler außerhalb der Treffer und unveränderte Save-/Präferenzbytes beim Filtern.
-Die Filter-Checkpoints innerhalb der sechs Pages-Checkpoints werden
+Die Filter-Checkpoints innerhalb der sieben Pages-Checkpoints werden
 vom bestehenden unabhängigen Reader in exakter Reihenfolge und mit tatsächlichen
 positiven Assertions geprüft; kleine Gegenproben sichern das geschlossene Protokoll.
 Keine neue Prozess-/Bildfamilie, kein Browser-/Buch-Lifecycle. Die einmalige echte

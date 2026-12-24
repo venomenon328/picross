@@ -1,0 +1,60 @@
+{
+  "format": "picross-campaign-v1",
+  "chapters": [{
+    "id": "example-coast", "kind": "geographic", "status": "draft", "map": null,
+    "nodes": [
+      {"puzzle": "pz-b6f94e528b48444985d0561cb48a5bc7", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0.04, "y": 0.1}},
+      {"puzzle": "pz-macaron", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0.38, "y": 0}},
+      {"puzzle": "pz-caballito-de-totora", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.48}},
+      {"puzzle": "pz-ceviche", "role": "junction", "miles": 1, "gate": 0, "after": ["pz-b6f94e528b48444985d0561cb48a5bc7", "pz-macaron", "pz-caballito-de-totora"], "at": {"side": "left", "x": 0.32, "y": 0.32}},
+      {"puzzle": "pz-agadez-kreuz", "role": "way", "miles": 1, "gate": 0, "after": ["pz-ceviche"], "at": {"side": "left", "x": 0.68, "y": 0.16}},
+      {"puzzle": "pz-schweizer-taschenmesser", "role": "way", "miles": 1, "gate": 0, "after": ["pz-agadez-kreuz"], "at": {"side": "left", "x": 1, "y": 0.06}},
+      {"puzzle": "pz-onigiri", "role": "way", "miles": 2, "gate": 0, "after": ["pz-ceviche"], "at": {"side": "left", "x": 0.42, "y": 0.76}},
+      {"puzzle": "pz-sorgenpuppe", "role": "way", "miles": 1, "gate": 0, "after": ["pz-onigiri"], "at": {"side": "left", "x": 0.86, "y": 0.88}},
+      {"puzzle": "pz-lota", "role": "way", "miles": 1, "gate": 0, "after": ["pz-schweizer-taschenmesser"], "at": {"side": "right", "x": 0.02, "y": 0.26}},
+      {"puzzle": "pz-azulejo", "role": "goal", "miles": 2, "gate": 4, "after": ["pz-lota"], "at": {"side": "right", "x": 0.42, "y": 0.12}},
+      {"puzzle": "pz-brezel", "role": "goal", "miles": 2, "gate": 4, "after": ["pz-sorgenpuppe"], "at": {"side": "right", "x": 0.34, "y": 0.78}},
+      {"puzzle": "pz-tatra-t3", "role": "master", "miles": 3, "gate": 8, "after": ["pz-azulejo"], "at": {"side": "right", "x": 0.72, "y": 0.42}},
+      {"puzzle": "pz-72eb9b188896440c8a9a833e803835ec", "role": "master", "miles": 3, "gate": 9, "after": ["pz-brezel"], "at": {"side": "right", "x": 0.7, "y": 0.92}}
+    ],
+    "junctions": [
+      {"id": "coast-fork", "puzzle": "pz-ceviche", "arms": [{"id": "familiar", "entry": "pz-agadez-kreuz", "sign": "familiar"}, {"id": "rare", "entry": "pz-onigiri", "sign": "rare"}]}
+    ]
+  }, {
+    "id": "example-hills", "kind": "geographic", "status": "draft", "map": null,
+    "nodes": [
+      {"puzzle": "pz-salmiaklakritz", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.1}},
+      {"puzzle": "pz-fuji", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.36}},
+      {"puzzle": "pz-sepak-takraw", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.62}},
+      {"puzzle": "pz-taipei-101", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.88}},
+      {"puzzle": "pz-venezianische-maske", "role": "junction", "miles": 2, "gate": 0, "after": ["pz-salmiaklakritz", "pz-fuji", "pz-sepak-takraw", "pz-taipei-101"], "at": {"side": "left", "x": 0.24, "y": 0.5}},
+      {"puzzle": "pz-dattel", "role": "way", "miles": 1, "gate": 0, "after": ["pz-venezianische-maske"], "at": {"side": "left", "x": 0.3, "y": 0.2}},
+      {"puzzle": "pz-stari-most", "role": "way", "miles": 1, "gate": 0, "after": ["pz-dattel"], "at": {"side": "left", "x": 0.5, "y": 0.06}},
+      {"puzzle": "pz-marula", "role": "way", "miles": 1, "gate": 0, "after": ["pz-stari-most"], "at": {"side": "left", "x": 0.72, "y": 0.1}},
+      {"puzzle": "pz-obwarzanek", "role": "way", "miles": 1, "gate": 0, "after": ["pz-marula"], "at": {"side": "left", "x": 0.9, "y": 0.24}},
+      {"puzzle": "pz-zimtschnecke", "role": "way", "miles": 2, "gate": 0, "after": ["pz-venezianische-maske"], "at": {"side": "left", "x": 0.4, "y": 0.78}},
+      {"puzzle": "pz-jalebi", "role": "way", "miles": 2, "gate": 0, "after": ["pz-zimtschnecke"], "at": {"side": "left", "x": 0.62, "y": 0.86}},
+      {"puzzle": "pz-salakot", "role": "way", "miles": 2, "gate": 0, "after": ["pz-jalebi"], "at": {"side": "left", "x": 0.84, "y": 0.74}},
+      {"puzzle": "pz-zitrone", "role": "junction", "miles": 1, "gate": 0, "after": ["pz-obwarzanek", "pz-salakot"], "at": {"side": "left", "x": 0.98, "y": 0.5}},
+      {"puzzle": "pz-taiyaki", "role": "way", "miles": 1, "gate": 0, "after": ["pz-zitrone"], "at": {"side": "right", "x": 0.02, "y": 0.22}},
+      {"puzzle": "pz-halo-halo", "role": "way", "miles": 1, "gate": 0, "after": ["pz-taiyaki"], "at": {"side": "right", "x": 0.2, "y": 0.06}},
+      {"puzzle": "pz-maneki-neko", "role": "way", "miles": 2, "gate": 0, "after": ["pz-halo-halo"], "at": {"side": "right", "x": 0.4, "y": 0.1}},
+      {"puzzle": "pz-olluco", "role": "way", "miles": 2, "gate": 0, "after": ["pz-maneki-neko"], "at": {"side": "right", "x": 0.6, "y": 0.02}},
+      {"puzzle": "pz-oware", "role": "way", "miles": 2, "gate": 0, "after": ["pz-zitrone"], "at": {"side": "right", "x": 0.1, "y": 0.5}},
+      {"puzzle": "pz-lali", "role": "way", "miles": 2, "gate": 0, "after": ["pz-oware"], "at": {"side": "right", "x": 0.3, "y": 0.42}},
+      {"puzzle": "pz-walnuss", "role": "way", "miles": 2, "gate": 0, "after": ["pz-lali"], "at": {"side": "right", "x": 0.5, "y": 0.5}},
+      {"puzzle": "pz-pinguin", "role": "way", "miles": 3, "gate": 0, "after": ["pz-zitrone"], "at": {"side": "right", "x": 0.08, "y": 0.8}},
+      {"puzzle": "pz-gangesgavial", "role": "way", "miles": 3, "gate": 0, "after": ["pz-pinguin"], "at": {"side": "right", "x": 0.32, "y": 0.92}},
+      {"puzzle": "pz-pantherchamaeleon", "role": "goal", "miles": 2, "gate": 16, "after": ["pz-olluco"], "at": {"side": "right", "x": 0.8, "y": 0.1}},
+      {"puzzle": "pz-nashornvogel", "role": "goal", "miles": 2, "gate": 16, "after": ["pz-walnuss"], "at": {"side": "right", "x": 0.72, "y": 0.42}},
+      {"puzzle": "pz-poi", "role": "goal", "miles": 2, "gate": 16, "after": ["pz-gangesgavial"], "at": {"side": "right", "x": 0.56, "y": 0.84}},
+      {"puzzle": "pz-023b50b44d1c4698a6e17e65b6ea4337", "role": "master", "miles": 3, "gate": 22, "after": ["pz-pantherchamaeleon"], "at": {"side": "right", "x": 1, "y": 0.2}},
+      {"puzzle": "pz-1b7bf32b1fa140918c0692c90d998752", "role": "master", "miles": 3, "gate": 22, "after": ["pz-nashornvogel"], "at": {"side": "right", "x": 0.94, "y": 0.5}},
+      {"puzzle": "pz-8ecddf77e80c4543bf4ec714fe3d", "role": "master", "miles": 3, "gate": 22, "after": ["pz-poi"], "at": {"side": "right", "x": 0.8, "y": 0.92}}
+    ],
+    "junctions": [
+      {"id": "hills-first", "puzzle": "pz-venezianische-maske", "arms": [{"id": "familiar", "entry": "pz-dattel", "sign": "familiar"}, {"id": "rare", "entry": "pz-zimtschnecke", "sign": "rare"}]},
+      {"id": "hills-second", "puzzle": "pz-zitrone", "arms": [{"id": "familiar", "entry": "pz-taiyaki", "sign": "familiar"}, {"id": "middle", "entry": "pz-oware", "sign": null}, {"id": "rare", "entry": "pz-pinguin", "sign": "rare"}]}
+    ]
+  }]
+}

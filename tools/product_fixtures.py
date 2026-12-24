@@ -148,7 +148,7 @@ def install_text_fixtures(root: Path, project: Path) -> None:
 
 
 def _stock_text(name: str) -> bool:
-    return name in ("extra-languages.json", "campaign.json") or name.startswith("i18n-")
+    return name in ("extra-languages.json", "campaign.json", "campaign-example.json") or name.startswith("i18n-")
 
 
 def copy_regression_game(root: Path, project: Path) -> None:

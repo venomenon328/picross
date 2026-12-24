@@ -4,44 +4,83 @@
 
 - **Dokument-ID:** `CAMPAIGN`.
 - **Status:** beschlossene Produktausrichtung; Zahlen in der Startkonfiguration sind eine zu erprobende Planungs- und Balancingbasis.
-- **Zuständig für:** Kapitelstruktur, Hilfen und Wertung, Freischaltungen, dauerhaften Fortschritt und den einmaligen Übergang aus dem freien Entwicklungskatalog.
+- **Zuständig für:** Kapitel und Wegenetz, Hilfen und Wertung, Meilen und Freischaltungen, dauerhaften Fortschritt und den einmaligen Übergang aus dem freien Entwicklungskatalog.
+- **Datenform und Zugangsmodell:** [CAMPAIGN_DATA](CAMPAIGN_DATA.md). **Kapitelkarte:** [CAMPAIGN_MAP](CAMPAIGN_MAP.md).
 - **Produktkern und Grenzen:** [Produktdefinition](../project/PRODUCT_DEFINITION.md).
 - **Gestalterische Richtung:** [Gestaltungskonzept](../project/DESIGN_CONCEPT.md).
 - **Aktuelle Spiel-/Speicherverträge:** [P1](PROTOTYPE_P1.md) und [Kontosynchronisierung](SAVE_SYNC.md). Ihre bestehenden Formate sind kein Nachweis, dass die hier beschriebenen Erweiterungen bereits implementiert sind.
 - **Paketfolge, konkrete Schnittstellen und Lieferstand:** [KAMP #935](https://github.com/venomenon328/picross/issues/935) und seine PRs. Dieses Dokument ist kein Implementierungs-, Test- oder Abnahmenachweis.
 
-Diese Datei ist die einzige fachliche Quelle für die Kampagnenregeln. Sie ersetzt
+Diese Datei ist die einzige fachliche Quelle für die Kampagnenregeln. Die
+Planungswebsite zeigt ab Berichtsformat v6 Wegrollen, Meilen und Bekanntheit.
+Ältere Berichte nennen noch die früheren Kapitelsternschwellen; diese gelten
+nicht mehr. Diese Datei ersetzt
 die frühere fehlerbasierte Wertung mit Undo-Ausschluss, getrennte unterstützte
 Spielmodi und die Pflichtbelohnung für perfekte Lösungen aller regulären Rätsel
 einer Sammlung. Allgemeine Spiel- und Produktionsregeln werden hier nicht kopiert.
 
-## 2. CAMPAIGN-01 · Kapitel und Inhaltsstruktur
+## 2. CAMPAIGN-01 · Chapters and routes
 
-Die Kampagne ist eine Weltreise durch geografisch beziehungsweise kulturell
-zusammenhängende Kapitel. Innerhalb einer Region sorgen unterschiedliche Motive
-und Kategorien für Abwechslung, etwa Natur, Tiere, Essen, Architektur oder
-Alltagsgegenstände. Kapitel sind keine einzelnen Motivkategorien.
+The campaign is a world tour through geographic or cultural regions. Each
+chapter mixes motif categories. A chapter is never a single category.
+"The Road Less Drawn" is the provisional working title ([product definition](../project/PRODUCT_DEFINITION.md#81-working-title)).
 
-Die Planungsbasis umfasst **15 geografische Kapitel und zwei Bonuskapitel** mit
-jeweils ungefähr 30 Rätseln, insgesamt **510 Rätsel**. Süd- und Osteuropa werden
-getrennt geführt. Das bisherige Orientierungsziel von 400–500 Rätseln wird bei
-unveränderter Kapitelgröße geringfügig überschritten; die endgültige Gesamtmenge
-bleibt Teil der Erprobung. Der Korridor von 12–15 geografischen Kapiteln und ein
-bis zwei Bonuskapiteln bleibt erhalten. Fantasy und Science Fiction beziehungsweise Alienwelten bilden
-die beiden vorgesehenen Bonusthemen. Konkrete Regionen, ihre Reihenfolge,
-Motivlisten und die endgültige Verteilung werden redaktionell ausgearbeitet.
+The planning basis is **17 geographic and two bonus chapters** (Fantasy,
+Science Fiction) of 28 puzzles each, 532 in total
+([decision](https://github.com/venomenon328/picross/issues/935#issuecomment-8013871450)).
+All chapters have the same size and may later grow to
+30 puzzles with additional `way` nodes and the same structure. Regions, order
+and motif lists stay open to trial. A campaign puzzle belongs to exactly one chapter and one
+node. The assignment replaces neither the [category](CATEGORIES.md) nor the
+difficulty rating.
 
-Für jedes Kapitel sind dauerhaft stabile Kapitelkennung, Art und Reihenfolge
-sowie die zugeordneten stabilen Rätsel-IDs eindeutig zu führen. Die Zuordnung
-zu einem Kapitel und seiner Freischaltgruppe ist eine eigene Kampagnendefinition;
-sie ersetzt weder die [Kategorie](CATEGORIES.md) noch die Schwierigkeitsbewertung
-eines Rätsels. Ein Kampagnenrätsel gehört genau einem Kapitel und genau einer
-Freischaltgruppe an. Mehrfachplatzierung darf keine mehrfachen Sterne erzeugen.
+### 2.1 Route network
 
-Jedes Kapitel enthält reguläre Rätsel und eine kleine Meisterauswahl. Innerhalb
-der bereits offenen Auswahl entscheidet der Spieler selbst über die Reihenfolge.
-Es gibt keine zusätzliche Pflichtreihenfolge einzelner Rätsel. Mono- und
-Farbrätsel gehören über die Kampagne verteilt zum regulären Angebot.
+A chapter is a network of puzzle nodes. Paths fork at junctions and join again.
+It is not a pure tree: rejoining keeps every produced puzzle on a useful route.
+
+| Role | Meaning | Start configuration per chapter |
+| --- | --- | --- |
+| `start` | Open as soon as the chapter opens | 4 |
+| `junction` | Solving it opens every arm that leaves it | 2 |
+| `way` | Regular puzzle on an arm | 16: arms of 4 and 3 after the first junction, of 4, 3 and 2 after the second |
+| `goal` | Landmark at its real place on the regional map, the end of an arm | 3 |
+| `master` | Optional peak behind its own goal | 3 |
+
+```
+4 starts ─ junction 1 ─┬─ familiar: 4 puzzles ─┬─ junction 2
+                       └─ rare:     3 puzzles ─┘      │
+          ┌───────────────────────────────────────────┤
+          ├─ easy, well known:  4 puzzles ─ goal ─ master
+          ├─ medium:            3 puzzles ─ goal ─ master
+          └─ hard, rare:        2 puzzles ─ goal ─ master
+```
+
+25 puzzles are regular and three are masters. Counts, arm lengths, connections
+and positions may differ between chapters. The
+[data contract](CAMPAIGN_DATA.md) defines the checked limits.
+
+**Every arm of the second junction ends in a master.** A master directly follows
+exactly one goal, a goal leads to at most one master, and nothing follows a
+master. Masters stay optional. A goal without a master is possible but
+deviates from the start configuration.
+
+- A master is in color and at least L4. One master per chapter should be L5.
+  That stays a wish until a color L5 exists. Ratings are never adjusted to fit.
+- The three masters of a chapter come from different fields where possible:
+  nature, place and building, people and culture, technology and everyday life.
+- The arms differ in difficulty. Better known motifs tend to lie on the easier ones.
+
+**A junction never locks anything.** All its arms open together and stay open.
+The player's first choice is the arm whose entry puzzle is solved first. It is
+recorded once and never changes. Opening or starting a puzzle is no choice.
+
+**The road less drawn.** At a junction with a familiar and a rare arm, the rare
+arm is shorter and more demanding. Its motifs tend to be less widely known.
+This is an editorial tendency with deliberate exceptions, never a claim about a
+single puzzle. A sign may say only "vertraut" or "selten gezeichnet", never the
+motif. "Selten gezeichnet" describes how familiar a motif is to the expected
+international audience, not the value of a culture.
 
 ## 3. CAMPAIGN-02 · Sterne und dauerhafte Bestleistung
 
@@ -79,8 +118,9 @@ eines bestehenden Versuchs müssen unterscheidbar sein. Aktueller Versuch,
 Bestleistung und erlangte Zugänge dürfen nicht als derselbe Speicherzustand
 behandelt werden.
 
-Sterne werden **nicht ausgegeben**. Sie sind eine dauerhaft erreichte Leistung,
-gegen die Freischaltschwellen geprüft werden. Kapitelsterne sind die Summe der
+Sterne werden **nicht ausgegeben**. Sie sind eine dauerhaft erreichte Leistung.
+Globale Sterne öffnen die [Bonuskapitel](#54-bonus-chapters); innerhalb der
+Kapitel entscheiden Wege und [Meilen](#51-miles). Kapitelsterne sind die Summe der
 Beststerne der Rätsel dieses Kapitels; globale Sterne summieren die Beststerne
 aller Kampagnenrätsel, einschließlich bereits zugänglicher Bonuskapitel.
 
@@ -164,139 +204,138 @@ there is no separate assisted play mode.
 The approved follow-up [KAMP-REVEAL-A](https://github.com/venomenon328/picross/issues/1134#kamp-reveal-a)
 records delivery and acceptance separately from this target contract.
 
-## 5. CAMPAIGN-04 · Freischaltungen
+## 5. CAMPAIGN-04 · Miles and access
 
-### 5.1 Auswahl innerhalb eines Kapitels
+### 5.1 Miles
 
-Die folgende **Startkonfiguration** gilt gleichermaßen als Planungsbasis für
-geografische und Bonuskapitel. Eine Schwelle öffnet ihre ganze Gruppe; die Werte
-sind keine Kosten und werden nicht voneinander abgezogen.
+Every campaign puzzle carries one to three **miles** (UI: „Meilen“). The first
+valid completion earns them once, independent of hints, stars and repeats.
 
-| Gruppe | Anzahl | Voraussetzung im bereits geöffneten Kapitel |
-| --- | --- | --- |
-| Reguläre Startauswahl | 12 | Sofort verfügbar |
-| Weitere reguläre Auswahl | 8 | Mindestens 8 Kapitelsterne |
-| Anspruchsvollere reguläre Auswahl | 6 | Mindestens 24 Kapitelsterne |
-| Erste Meisterauswahl | 2 | Mindestens 55 Kapitelsterne |
-| Zweite Meisterauswahl | 2 | Mindestens 70 Kapitelsterne |
-
-Damit hat ein Kapitel 26 reguläre und vier Meisterrätsel. Auch Meistersterne
-zählen zum Kapitel- und Gesamtbestand. Die Meisterfreigaben müssen trotzdem
-ohne vorherige Meisterabschlüsse erreichbar sein; in der Startkonfiguration
-liefern die regulären Rätsel höchstens 78 Sterne.
-
-Ausschließlich Ein-Stern-Abschlüsse öffnen in dieser Konfiguration 20 reguläre
-Rätsel. Die übrigen sechs regulären Rätsel und die Meisterauswahl dürfen höhere
-Leistungen verlangen. Es gibt keine Zusage, mit ausschließlich einem Stern alle
-regulären Rätsel oder den vollständigen Katalog öffnen zu können.
-
-### 5.2 Weiterreise zwischen geografischen Kapiteln
-
-Das erste geografische Kapitel ist zu Beginn offen. Das jeweils nächste Kapitel
-öffnet nach **15 unterschiedlichen abgeschlossenen regulären Rätseln im
-unmittelbar vorherigen Kapitel**. Ihre Sternezahl ist dafür unerheblich.
-Meisterrätsel und Wiederholungen desselben Rätsels ersetzen keinen dieser
-regulären Abschlüsse. Globale oder lokale Sternschwellen kommen für diesen
-Kapitelübergang nicht zusätzlich hinzu.
-
-Die gleiche Bedingung im letzten geografischen Kapitel markiert die Weltreise
-als abgeschlossen. Dafür müssen weder alle Kapitel vollständig ausgeräumt noch
-Meisterrätsel gelöst werden. Bereits besuchte Kapitel bleiben zum Ergänzen und
-Verbessern zugänglich.
-
-Die Weiterreise muss mit ausschließlich Ein-Stern-Abschlüssen möglich bleiben.
-Die Startkonfiguration erfüllt das, weil vor der höheren regulären Schwelle
-bereits 20 reguläre Rätsel erreichbar sind.
-
-### 5.3 Bonuskapitel
-
-Bonuskapitel setzen die abgeschlossene Weltreise voraus. Hinzu kommen globale
-Sterne nach folgender Startkonfiguration:
-
-| Globale Sterne nach abgeschlossenem Reiseweg | Freigabe |
+| Miles | Difficulty level and mode |
 | --- | --- |
-| Mindestens 360 | Erstes Bonuskapitel nach Wahl: Fantasy oder Science Fiction |
-| Mindestens 450 | Das verbleibende Bonuskapitel |
+| 1 | L1 monochrome or color, L2 monochrome |
+| 2 | L2 color, L3 monochrome or color |
+| 3 | L4 or L5, monochrome or color |
 
-Erfüllt der Spieler bereits beide Schwellen, sind beide Bonuskapitel zugänglich.
-Andernfalls entscheidet er selbst, welches zuerst öffnet. Sterne aus diesem
-Kapitel zählen zur zweiten Schwelle mit. Die gewählte erste Freigabe bleibt
-gespeichert; das andere Bonuskapitel benötigt weiterhin die zweite Schwelle.
-Es gibt keine feste Pflichtreihenfolge Fantasy vor Science Fiction oder umgekehrt.
+Editors derive the value from the current [rating](../difficulty/SD_CATALOG.md)
+and store it in the campaign data. A later reassessment or raster revision does
+not change a released value. Miles measure distance travelled, stars measure
+performance. They use different names and symbols and are never spent. Chapter
+miles are the sum over the solved puzzles of that chapter, masters included.
 
-Die Bonuskapitel sind zusätzliche Ziele für bessere Bestleistungen und mehr
-gelöste Rätsel. Die perfekte Lösung sämtlicher regulärer Rätsel eines Kapitels
-ist keine Voraussetzung für ein zusätzliches verpflichtendes Bonusrätsel.
-Ein Achievement-Katalog oder weitere Abschlussbelohnungen sind damit nicht
-spezifiziert.
+### 5.2 Access within a chapter
 
-### 5.4 Anpassbarkeit und Erreichbarkeit
+A puzzle in an open chapter is accessible when at least one direct predecessor
+is solved and the chapter miles reach its gate. Start puzzles have neither
+condition. A solved puzzle always stays accessible. Stars open nothing here.
 
-Kapitelmengen, Gruppengrößen und numerische Schwellen sind bewusst erprobbare
-Balancingwerte. Eine Änderung wird in dieser Quelle und den betroffenen
-Kampagnendaten nachvollziehbar nachgeführt. Sie muss die erreichbare Weiterreise,
-die optionalen höheren Anforderungen und das Fehlen zirkulärer Sperren erhalten.
-Unbestätigte Wunschzahlen dürfen nicht als gemessene optimale Balance erscheinen.
+| Start configuration | Value |
+| --- | --- |
+| Miles available | 50: 41 regular, 9 from masters |
+| Composition | 11 puzzles with one mile, 12 with two, 5 with three |
+| Gate of each goal | 16 chapter miles |
+| Gate of each master | 22 chapter miles |
 
-Zur rechnerischen Einordnung der Startkonfiguration: 15 × 15 Ein-Stern-Abschlüsse
-reichen für die Weltreise und ergeben 225 Sterne. Alle jeweils 20 so erreichbaren
-Rätsel ergeben 300 Sterne und öffnen noch kein Bonuskapitel. 15 × 15
-Zwei-Stern-Abschlüsse ergeben 450 Sterne und öffnen beide Bonuskapitel;
-bei jeweils drei Sternen sind es 675. Die Schwellen 360 und 450 bleiben die
-bisherigen erprobbaren Werte. Diese Rechnungen ersetzen
-keine Erprobung von Tempo, Abwechslung und tatsächlichem Schwierigkeitsverlauf.
+The following minimums count every solved puzzle, the named goal or master
+included. They belong to one example distribution of the miles, not to a tested
+balance.
 
-## 6. CAMPAIGN-05 · Schwierigkeit und Kuratierung
+| Arm of the second junction | Goal | Master |
+| --- | --- | --- |
+| Hard | 9 | 12 |
+| Medium | 10 | 13 |
+| Easy | 11 | 14 |
 
-Innerhalb eines Kapitels und über den Verlauf der Weltreise soll der
-Schwierigkeitsgrad in der Tendenz steigen. Die anfängliche Auswahl bietet
-einen Einstieg und Wahlmöglichkeiten; spätere reguläre Gruppen werden im
-Mittel anspruchsvoller. Meisterrätsel bilden die komplexe Spitze des Kapitels.
+They use the rare arm of the first junction. Over its familiar arm the goals
+take 11, 12 or 13 puzzles and the masters 14, 14 or 15. No master is needed for
+a goal and one star per puzzle is enough. All regular puzzles together reach
+every gate.
 
-Die Bereiche benachbarter Kapitel überlappen sich ausdrücklich: Ein Meisterrätsel
-aus Kapitel 1 darf schwieriger sein als ein Einstiegsrätsel aus Kapitel 2.
-Es gibt weder eine Pflicht, jedes einzelne Rätsel global aufsteigend anzuordnen,
-noch die Gleichsetzung Kapitelnummer = Schwierigkeitsstufe.
+### 5.3 Travelling on
 
-Die fachliche Bewertung bleibt bei [SD2](../difficulty/PUZZLE_DIFFICULTY_V2.md)
-und der [aktiven Methodenbindung](../difficulty/SD2_INTEGRATION.md). Die
-Kampagnenredaktion nutzt vorhandene Bewertungen und die fachlichen Profile,
-ändert aber keine Noten passend zu einer gewünschten Verteilung. Denkanspruch,
-Suchaufwand und Bearbeitungsumfang bleiben unterscheidbar; größer oder farbiger
-bedeutet nicht automatisch schwieriger. Früh zugängliche größere Rätsel sind
-mit einer ansteigenden logischen Schwierigkeit vereinbar.
+The first geographic chapter is open. The next one opens with the **first
+solved goal** of the chapter before it. A solved goal in the last geographic
+chapter completes the world tour. Neither step requires masters, all goals or a
+star count. Visited chapters stay open.
 
-Die redaktionelle Kapitelplanung führt Region, Motivmix, Mono/Farbe, Größen,
-Anspruchsbereich und Freischaltgruppe zusammen. Konkrete Motiv- und
-Produktionsentscheidungen folgen weiterhin dem
-[Authoringvertrag](../production/authoring/PUZZLE_AUTHORING.md). Dieser Vertrag
-bestellt keine neuen Rätsel und macht den Produktionskatalog nicht zum CI-Testkorpus.
+### 5.4 Bonus chapters
 
-## 7. CAMPAIGN-06 · Album, Katalog und Rückmeldung
+Bonus chapters require the completed world tour and global stars:
 
-Das Reisealbum führt durch Kapitel und ihre offenen beziehungsweise gesperrten
-Auswahlen. Ein ergänzender globaler Katalog bündelt die bereits freigeschalteten
-Rätsel unabhängig von ihrer Kapitelposition. Kategorien und Filter geben keinen
-Zugang zu noch gesperrten Rätseln. Auch Fortsetzen und andere Öffnungswege müssen
-denselben Zugang beachten.
+| Global stars | Access |
+| --- | --- |
+| at least 330 | One bonus chapter of the player's choice |
+| at least 420 | Both bonus chapters |
 
-Eine Sperre erklärt ihre konkrete Voraussetzung und den bisherigen Fortschritt
-dorthin. Kapitelweiterreise zeigt reguläre Abschlüsse, eine interne Sternsperre
-zeigt Kapitelsterne, ein Bonuskapitel Reiseabschluss und globale Sterne.
-Bereits erlangte Zugänge bleiben bei Wiederholungen und schlechteren Ergebnissen
-erhalten.
+The first choice is recorded. Stars from the first bonus chapter count towards
+the second threshold. There is no fixed order. A bonus chapter in which a puzzle
+is already solved is open.
 
-Jeder gültige Abschluss liefert das vollständige Bild unabhängig von seiner
-Sternezahl. Die bestehenden Spoilergrenzen aus
-[Katalogdarstellung](CATALOG_PRESENTATION.md) und Produktdefinition gelten bis
-zum verdienten Abschluss. Neue Versuche entziehen kein bereits verdientes Bild.
-Schwierigkeitsanzeige und Leistungssterne müssen unterscheidbar bleiben.
+### 5.5 Balancing and lasting access
 
-Die Oberfläche unterscheidet **Weltreise abgeschlossen**, **alle Rätsel gelöst**
-und **alle Sterne erreicht**. Ein Reiseabschluss behauptet keine vollständige
-Sammlung. Exakte Layouts, visuelle Zeichen und Formulierungen werden in den
-betroffenen UI-Verträgen konkretisiert; diese Datei schreibt keine zweite
-Buch- oder Kartenlayoutnorm.
+All numbers in §2.1 and §5 are a start configuration for the pilot, not a
+measured balance. Seventeen chapters take at least 153, 170 or 187 completions
+to a goal of the hard, medium or easy arm. With two stars each that yields 306,
+340 or 374 stars. The shortest tour therefore stays below the first bonus
+threshold. The pilot checks both thresholds. These sums do not replace play testing.
+
+Access is derived from the campaign data and the lasting solved state, not
+stored as a second truth. Released data may therefore change only in ways that
+never withdraw access ([compatibility](CAMPAIGN_DATA.md#released-chapters)).
+Repeats, worse results and new attempts change no access.
+
+## 6. CAMPAIGN-05 · Difficulty and curation
+
+Difficulty tends to rise within a chapter and across the tour. Neighbouring
+chapters overlap: a master in chapter 1 may be harder than a start puzzle in
+chapter 2. The chapter number is not a difficulty level.
+
+[SD](../difficulty/PUZZLE_DIFFICULTY.md) and the
+[active method](../difficulty/SD2_INTEGRATION.md) own the rating. The campaign
+uses the rated level for miles and never adjusts a rating to fit a chapter.
+Size or color alone does not mean harder. The higher value for L2 color rewards
+the additional work and is no difficulty statement.
+
+Chapter planning combines region, motif mix, mode, size, level, familiarity and
+route role. Familiarity is an editorial assessment and cannot command a raster
+difficulty: the final level is known only after rating the finished raster. The
+[planning website](../tools/PLAN_WEB.md) shows stock and gaps. New motifs follow
+the [authoring contract](../production/authoring/PUZZLE_AUTHORING.md). This
+contract orders no puzzles and makes the catalog no CI test corpus.
+
+## 7. CAMPAIGN-06 · Map, catalog and feedback
+
+Each chapter appears as a regional map in the travel album. The
+[map contract](CAMPAIGN_MAP.md) owns presentation, tooltips and navigation. A
+global catalog lists the accessible puzzles across chapters. Categories, filters,
+resume and every other route respect the same access rule.
+
+A lock states its actual condition and the progress towards it: a missing
+predecessor, chapter miles, a goal of the previous chapter, or world tour and
+global stars. Every valid completion shows the full picture regardless of stars.
+The spoiler limits of [catalog presentation](CATALOG_PRESENTATION.md) and the
+product definition apply until then. Difficulty, miles and stars stay
+distinguishable. The interface separates **world tour completed**, **all puzzles
+solved** and **all stars earned**.
+
+### 7.1 Route statistics
+
+After the player's own first choice, a junction may show which share of players
+chose each arm first. Statistics are optional and never influence access, miles
+or stars. The game works fully without them.
+
+- Show no share before the own choice, so the number does not steer it.
+- Only accounts contribute, each at most once per junction, with the first choice
+  the service receives. Guests send nothing and may see no share.
+- Contributing needs an explicit, revocable consent without a preselected answer.
+  Refusing has no disadvantage in the game.
+- The service publishes whole percentages only and only from 20 contributing
+  accounts per junction. It never publishes counts or individual choices.
+- At the end of a chapter the player's own choices may be summed up locally:
+  at how many junctions they took the rare arm.
+
+The recorded first choices exist from the campaign start, independent of
+whether statistics are available. They are the only basis of a later upload.
 
 ## 8. CAMPAIGN-07 · Einmaliger frischer Kampagnenfortschritt
 
@@ -324,6 +363,9 @@ allein genügt nicht. Alte Clients, Offlinebestände und bereits vorbereitete
 Uploads bleiben im bisherigen Datenraum oder werden vor einem Zugriff auf den
 neuen Bestand zurückgewiesen. Sie dürfen weder neue Kampagnenleistungen
 überschreiben noch alte Abschlüsse in die neue Kampagne eintragen.
+
+Mit dem Kampagnenraum beginnen auch die [gespeicherten Entscheidungen](CAMPAIGN_DATA.md#recorded-choices)
+leer. Entscheidungen aus Pilot- oder Testprofilen werden nicht übernommen.
 
 Diese Kennung ist weder die Rasterrevision eines Rätsels noch die bestehende
 Server-Restoregeneration. Beide behalten ihre eigenen Bedeutungen und

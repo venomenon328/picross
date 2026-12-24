@@ -48,7 +48,7 @@ static func record(request: Dictionary, revision: int, completions: Array = []) 
 		"performance": body.save.performance, "puzzle_id": body.save.definition_id,
 		"definition_revision": body.save.definition_revision, "server_revision": revision, "kind": "snapshot",
 		"device_id": Sync.DEVICE, "device_name": "other", "updated_at": "2026-12-18T00:00:00Z",
-		"time": body.time, "completions": completions}
+		"time": body.get("time"), "completions": completions}
 
 static func run(t: SceneTree) -> void:
 	shapes(t)

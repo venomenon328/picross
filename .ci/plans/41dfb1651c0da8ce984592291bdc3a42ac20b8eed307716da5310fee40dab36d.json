@@ -33,6 +33,11 @@
       "reason": "Removes the check of the delivered chapter file. Loading, missing file and rules stay on synthetic data."
     },
     {
+      "path": "game/tests/campaign_map_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The chapter map cases from main run on fixed example chapters and texts instead of the delivered ones and draw only their review images. German wording comes from the source table. Every case stays."
+    },
+    {
       "path": "game/tests/catalog_layout_cases.gd",
       "disposition": "change-scoped",
       "reason": "Reads pixels through picture(). Geometry and wrapping assertions stay."
@@ -46,6 +51,11 @@
       "path": "game/tests/display_cases.gd",
       "disposition": "change-scoped",
       "reason": "Uses the language list as input instead of fixed names. Display and account view assertions stay."
+    },
+    {
+      "path": "game/tests/fixtures/campaign/map.json",
+      "disposition": "change-scoped",
+      "reason": "Two fixed example routes on synthetic puzzle IDs for the chapter map cases."
     },
     {
       "path": "game/tests/kat2_probe.gd",

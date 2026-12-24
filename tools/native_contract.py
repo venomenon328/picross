@@ -54,7 +54,7 @@ RP6_STATES = ('work', 'detail', 'album-partial', 'completion', 'album-completed'
 CATALOG_CASES = {
     'layout': ('catalog-layout',),
     'pages': ('catalog-pages', 'catalog-sorting', 'sbr-scrollbars',
-              'k-a-filter-rules', 'k-a-filter-navigation', 'k-b-recent'),
+              'k-a-filter-rules', 'k-a-filter-navigation', 'k-b-recent', 'campaign-map'),
     'ke': ('ke-layout-1280-ui125', 'ke-metadata-null', 'ke-metadata-current',
            'ke-negative-delayed-hover', 'ke-metadata-legacy',
            'ke-roundtrip-and-mode-tooltip', 'ke-pointer-card', 'ke-pointer-difficulty_icon',

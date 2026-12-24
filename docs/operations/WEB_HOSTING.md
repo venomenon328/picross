@@ -294,6 +294,11 @@ migrates to v6 over the serialized IDBFS path and confirms only after the
 real storage callback. A full browser quota shows the existing save error
 with retry; no data is lost.
 
+## Campaign test mode
+
+`?picross-campaign-test=<name>` works in every web build and opens an isolated
+guest without sign-in. Owner: [CAMPAIGN_MAP](../game/CAMPAIGN_MAP.md#isolated-test-mode).
+
 ## Browser save feedback
 
 The book supplies localized labels to [storage.js](../../game/web/storage.js).

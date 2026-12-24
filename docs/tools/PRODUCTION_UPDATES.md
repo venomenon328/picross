@@ -410,7 +410,9 @@ and a reconciliation after each:
 - Delete each present asset with `DELETE /releases/assets/{id}`, one at a time.
   A deleted asset that is still visible may lag. Any other change stops.
 - Then `PATCH /releases/{id}` sets the own `target_commitish`, `body` and `name`
-  with `draft=true`. Only the exact pre-patch draft may lag after it.
+  with `draft=true` and repeats the unchanged `tag_name`. Without it GitHub drops
+  the draft's tag (`untagged-…`) and the retarget stops with `field=tag_name`.
+  Only the exact pre-patch draft may lag after it.
 - The normal upload and publication path then continues with the same release
   ID.
 

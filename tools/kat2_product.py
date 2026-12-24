@@ -60,6 +60,9 @@ def fixture(project: Path, saves: Path, mode: str) -> dict:
 def run(root, workspace, output, engine, environment, run_phase, python_phase, host, imported_base, group):
     directory = output / "kat2"
     directory.mkdir()
+    # Images for a named reviewer. Not part of the mandatory catalog evidence.
+    review = output / "kat2-review"
+    review.mkdir()
     import time
     from native_contract import CATALOG_GROUPS, CATALOG_SPLITS
     from native_results import bind_files
@@ -119,7 +122,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
         # deliberately continues the state of regular.
         env = toolchain.isolated_environment(workspace / ("kat2-" + ("regular" if mode == "restart" else mode) + "-user"), host)
         env.update({key: value for key, value in environment.items() if key not in env})
-        env.update(P1_TEST_SAVE_ROOT=str(saves), KAT2_OUTPUT=str(directory), KAT2_MODE=mode)
+        env.update(P1_TEST_SAVE_ROOT=str(saves), KAT2_OUTPUT=str(directory), KAT2_REVIEW=str(review), KAT2_MODE=mode)
         if mode in ("layout", "pages", "adapter", "at"):
             run_phase("kat2-" + mode + "-import", [engine, "--headless", "--path", str(project), "--import"], phase_env=env)
         if host == "Linux":

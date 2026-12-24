@@ -1,0 +1,4 @@
+author: OpenAI ImageGen, erstellt im Auftrag des Nutzers
+changes: Natives, unverändertes Original. Veröffentlicht mit separater proportionaler HG31-PNG-Ableitung.
+source: Auftragsbezogen neu gezeichnetes natives ImageGen-PNG der Kontextszene.
+usage_basis: Neu für die Nutzung als Kontextzeichnung im Picross-Projekt erzeugt, ohne externe Bildvorlagen.

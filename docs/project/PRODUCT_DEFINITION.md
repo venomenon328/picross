@@ -69,7 +69,9 @@ actual implementation and activation remain separately evidenced. [SD-Catalog](.
 keeps reassessment and adoption separate. The model distinguishes reasoning demand,
 search effort and workload. Time, geometry and additional colors are not blanket
 evidence of high logical demand. Its five levels are instrumented orientation,
-not an empirically promised solving time, and change neither puzzle logic nor stars/progression.
+not an empirically promised solving time, and change neither puzzle logic nor stars.
+The campaign derives fixed [miles](../game/CAMPAIGN.md#51-miles) from the level once per
+released puzzle; a later reassessment does not change them.
 
 ### 3.3 Motive und Abschlussansicht
 
@@ -173,17 +175,18 @@ Abschnitte beschreiben die Produktausrichtung, ohne diese Regeln zu duplizieren.
 
 ### 6.1 Weltreise mit Bibliothek
 
-Geografisch gegliederte Kapitel verbinden unterschiedliche Motivkategorien in
-einem Reisealbum. Innerhalb der Kapitel stehen zunächst einige Rätsel zur Wahl;
-weitere reguläre Rätsel und besonders anspruchsvolle Meisterrätsel werden
-freigespielt. Der logische Anspruch steigt im Verlauf mit überlappenden
-Schwierigkeitsbereichen. Große und anspruchsvolle Aufgaben sollen schon früh
-erreichbar sein, ohne den Einstieg auf eine lange Pflichtstrecke zu verengen.
+Geographic chapters combine different motif categories in a travel album. Each
+chapter is a regional map with forking and rejoining routes. The player starts
+with a few puzzles, chooses a route at each junction and may take the others
+later. Familiar routes are longer and easier, rarely drawn ones shorter and more
+demanding. Solved puzzles earn miles according to their difficulty. Miles open
+the goals of a chapter and the optional master behind each goal.
 
-Die reguläre Weiterreise richtet sich nach gelösten Rätseln des vorherigen
-Kapitels. Die Bibliothek bündelt alle bereits freigeschalteten Rätsel unabhängig
-von der Kapitelnavigation. Das Album füllt sich mit den erarbeiteten Bildern;
-eine zusätzliche Raum-/Ausstellungsansicht ist keine bestätigte Anforderung.
+One solved goal opens the next chapter. Travelling on never depends on stars or
+masters. Demanding puzzles are reachable early without a long mandatory line.
+The library lists all accessible puzzles independent of the chapter. The album
+fills with the earned pictures. An additional room or exhibition view is no
+confirmed requirement.
 
 ### 6.2 Hilfebasierte Sterne und Bestleistung
 
@@ -195,7 +198,7 @@ do not create repeatable star income. The approved visual representation is
 
 ### 6.3 Vertiefung und Bonuskapitel
 
-Zusätzliche reguläre Rätsel und Meisterrätsel bieten Vertiefung innerhalb eines
+Weitere Wege, Ziele und Meisterrätsel bieten Vertiefung innerhalb eines
 Kapitels. Fantasy- und Science-Fiction-Bonuskapitel erweitern die abgeschlossene
 Weltreise. Reiseabschluss, vollständig gelöster Bestand und vollständige
 Sternsammlung sind unterschiedliche Ziele. Achievements und zusätzliche
@@ -261,6 +264,13 @@ PC ist die beschlossene Produktzielrichtung. Die aktuelle Entwicklungsbindung f�
 
 Konkrete neue Implementierungen folgen ihren Fachverträgen und dem aktuellen Issue-/PR-Umfang. Dokumentprüfung allein belegt kein Produktverhalten.
 
+### 8.1 Working title
+
+**"The Road Less Drawn"** is the provisional title and guides further campaign
+decisions. It is a proper name and stays untranslated. It changes no app name,
+package, save identity or `picross · P1`. Before any public use, the name needs a
+check of trademark and store conflicts and an explicit owner decision.
+
 ## 9. Abgrenzung des ersten Produkts
 
 Zum Produktkern gehören klassische und farbige kuratierte Bildrätsel, das reguläre Vollsichtziel mit 40×40 und mindestens 30×30 Größenkapazität, geeigneten Rechtecken und möglichen Großraster-Sonderfällen, komfortable Bearbeitung und Fortsetzung, die vierteilige Grundhilfe mit festen Lehrbeispielen und kurzen optionalen Strategien, das geografische Reisealbum mit Kampagnenprogression, gezielte Spielhilfen und hilfebasierte Bestbewertungen nach dem [Kampagnenvertrag](../game/CAMPAIGN.md) sowie Logbuch und vorgesehene Leistungsvergleiche.
@@ -295,12 +305,12 @@ Die folgende Sammlung bewahrt sinnvolle Ansätze aus dem Gespräch, ohne sie zu 
 | O-04 | Dateibasierte Produktion mit KI ausschließlich in ChatGPT/Codex, ohne direkte Modell-API, und die erste Vergleichs-/Pilotphase sind spezifiziert. Offen bleiben die nachzuweisende Ausbeute, der reale Kurationsaufwand, Rechte konkreter Quellen und weitere ausdrücklich beauftragte Erweiterungen der bestehenden [Produktionsoberfläche](../tools/PRODUCTION_WORKSPACE.md). |
 | O-05 | Entschieden: Fehler und manuelle Korrekturen sind keine Wertungsgrundlage. Die Fehlerprüfung als freiwillige Hilfe steht im Kampagnenvertrag. Eine Hypothesen-/Notizfunktion bleibt eine separate offene Erweiterung. |
 | O-06 | Entschieden: Hilfebasierte Sterne, dauerhafte Bestleistungen und Wiederholungen nach dem Kampagnenvertrag. Die frühere Fehlerfrei-/Undo-Perfektionsregel und ein Wechsel zwischen Fehlerrückmeldungsmodi sind abgelöst. |
-| O-07 | Kampagnenstruktur, Freischaltlogik und Bonuszugang sind im Kampagnenvertrag festgelegt. Die dort gekennzeichnete Planungsbasis wird am Pilotkapitel ausbalanciert; konkrete Inhaltszuordnung bleibt Folgearbeit. |
+| O-07 | Kampagnenstruktur mit Wegenetz, Meilen, Freischaltlogik und Bonuszugang sind im Kampagnenvertrag festgelegt. Die dort gekennzeichnete Planungsbasis wird am Pilotkapitel ausbalanciert; konkrete Inhaltszuordnung bleibt Folgearbeit. |
 | O-08 | Achievement-Katalog, sichtbare Anerkennung der unterschiedlichen Abschlussziele und gegebenenfalls weitere Abschlussinszenierung. Daraus folgt kein zusätzliches pflichtmäßiges Perfektions-Bonusrätsel. |
 | O-09 | Zusätzliche Tastatur-/Controllerbedienung und über den aktuellen [Spielvertrag](../game/PROTOTYPE_P1.md) hinausgehende Komfortfunktionen. Bereits konkretisierte Maus-, Hinweis-, Ansichts- und Saveverträge bleiben entschieden. |
 | O-10 | Zeitmessung und Pausen, Erst-/Wiederholungslösungen, Ranglistenmetriken, Offline-Upload und Ergebnisprüfung. |
 | O-11 | Abschließende Veröffentlichungsplattformen und künftige technische Erweiterungen. Aktuelle Engine, Sprache, Persistenz, Datenformen und Prüfstrategie sind im [Projektprofil](../PROJECT_PROFILE.md) und seinen Fachverträgen gebunden. |
-| O-12 | Veröffentlichungskanal und Integration, Preis, Lizenz-/Erweiterungsmodell, Budget und Umfang externer Unterstützung. |
+| O-12 | Endgültiger Titel ([Arbeitstitel](#81-working-title)), Veröffentlichungskanal und Integration, Preis, Lizenz-/Erweiterungsmodell, Budget und Umfang externer Unterstützung. |
 | O-13 | Ergebnis der Verbundraster-Erprobung; gegebenenfalls spätere Entscheidung über Regionenbedingungen. |
 
 Die verbleibenden offenen Punkte verhindern nicht die Arbeit an unabhängigen

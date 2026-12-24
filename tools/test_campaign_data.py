@@ -1,5 +1,4 @@
-"""Campaign checker: shared bad forms, access minimums, released chapters and the real file."""
-from collections import deque
+"""Campaign checker: shared bad forms, access minimums, released chapters and the command."""
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 import io
@@ -105,24 +104,25 @@ class CampaignTests(unittest.TestCase):
 
     def test_example_miles_and_shortest_routes(self):
         regular = [n for n in self.nodes if n['role'] != 'master']
-        self.assertEqual((len(self.nodes), sum(n['miles'] for n in regular), sum(n['miles'] for n in self.nodes)), (30, 42, 54))
-        self.assertEqual([note for note in campaign.deviations(self.example) if 'ostasien' in note], [])
-        goals = set(pz('z1', 'z2', 'z3'))
+        self.assertEqual((len(self.nodes), sum(n['miles'] for n in regular), sum(n['miles'] for n in self.nodes)), (28, 41, 50))
+        self.assertEqual([note for note in campaign.deviations(self.example, lambda puzzle: ('L4', True)) if 'ostasien' in note], [])
         masters = {n['puzzle'] for n in self.nodes if n['role'] == 'master'}
+        ends = pz('z3', 'z2', 'z1', 'm3', 'm2', 'm1')
 
-        def shortest(*closed):
-            allowed = {n['puzzle'] for n in regular if not n['puzzle'][8:-1] in closed}
-            seen, waiting = {frozenset()}, deque([frozenset()])
-            while waiting:
-                solved = waiting.popleft()
-                for puzzle in campaign.open_nodes(self.nodes, solved) & allowed - solved:
-                    if puzzle in goals:
-                        return len(solved) + 1
-                    if (following := solved | {puzzle}) not in seen:
-                        seen.add(following)
-                        waiting.append(following)
-        self.assertEqual([shortest(*arms) for arms in ('ac', 'ad', 'bc', 'bd')], [11, 13, 13, 16])
-        self.assertEqual(shortest(), 11)
+        def shortest(closed):
+            """Puzzles up to and including each goal and master, without one arm of the first junction."""
+            allowed = {n['puzzle'] for n in self.nodes if n['puzzle'][8:-1] != closed}
+            found, states = {}, {frozenset()}
+            while len(found) < len(ends):
+                states = {solved | {puzzle} for solved in states
+                          for puzzle in campaign.open_nodes(self.nodes, solved) & allowed - solved}
+                count = len(next(iter(states)))
+                for puzzle in ends:
+                    if any(puzzle in solved for solved in states):
+                        found.setdefault(puzzle, count)
+            return [found[puzzle] for puzzle in ends]
+        self.assertEqual(shortest('a'), [9, 10, 11, 12, 13, 14])
+        self.assertEqual(shortest('b'), [11, 12, 13, 14, 14, 15])
         self.assertLessEqual(masters, campaign.open_nodes(self.nodes, {n['puzzle'] for n in regular}))
 
     def released_pair(self):
@@ -132,7 +132,7 @@ class CampaignTests(unittest.TestCase):
     def test_released_chapter_allows_only_growth(self):
         before, after = self.released_pair()
         self.node(after, 'a1')['miles'] = 3
-        self.node(after, 'z1')['gate'] = 18
+        self.node(after, 'z1')['gate'] = 14
         self.node(after, 'a3')['after'].append('pz-test-s1')
         self.node(after, 'm1')['at'] = {'side': 'left', 'x': 0.5, 'y': 1}
         after['chapters'][0]['map'] = 'ostasien-neu'
@@ -156,13 +156,13 @@ class CampaignTests(unittest.TestCase):
         def put(name, field, value):
             return lambda c: next(n for n in c['nodes'] if n['puzzle'] == 'pz-test-' + name).update({field: value})
         cases = [
-            (drop('a5'), 'pz-test-a5'), (put('a5', 'puzzle', 'pz-test-new'), 'pz-test-a5'),
-            (put('a5', 'role', 'goal'), 'pz-test-a5'), (put('b3', 'miles', 2), 'pz-test-b3'),
-            (put('z1', 'gate', 21), 'pz-test-z1'), (put('j2', 'after', pz('a5')), 'pz-test-j2'),
+            (drop('a4'), 'pz-test-a4'), (put('a4', 'puzzle', 'pz-test-new'), 'pz-test-a4'),
+            (put('a4', 'role', 'goal'), 'pz-test-a4'), (put('b3', 'miles', 1), 'pz-test-b3'),
+            (put('z1', 'gate', 17), 'pz-test-z1'), (put('j2', 'after', pz('a4')), 'pz-test-j2'),
             (lambda c: c['junctions'].pop(0), 'test-first'),
             (lambda c: c['junctions'][0].update(id='other'), 'test-first'),
             (lambda c: c['junctions'][0].update(puzzle='pz-test-j2'), 'test-first'),
-            (lambda c: c['junctions'][2]['arms'].pop(), 'test-third'),
+            (lambda c: c['junctions'][1]['arms'].pop(), 'test-second'),
             (lambda c: c['junctions'][0]['arms'][0].update(id='other'), 'test-first'),
             (lambda c: c['junctions'][0]['arms'][0].update(entry='pz-test-b1'), 'test-first'),
             (lambda c: c.update(status='draft'), ''), (lambda c: c.update(id='nordeuropa'), ''),
@@ -191,9 +191,22 @@ class CampaignTests(unittest.TestCase):
 
     def test_deviations_are_only_reported(self):
         value = edited(self.example, [[['chapters', 0, 'nodes', 0, 'miles'], 3]])
-        notes = campaign.deviations(value)
+        notes = campaign.deviations(value, lambda puzzle: ('L5', True))
         self.assertTrue(any('total miles' in note for note in notes))
         self.assertTrue(any('geographic chapters' in note for note in notes))
+        self.assertFalse(any('master pz' in note or 'no master' in note for note in notes))
+        self.assertEqual(campaign.check_rules(value, self.puzzles), [])
+
+    def test_masters_are_only_reported(self):
+        value = deepcopy(self.example)
+        value['chapters'][0]['nodes'].remove(self.node(value, 'm1'))
+        ratings = dict(zip(pz('m2', 'm3'), [('L4', False), ('L3', True)]))
+        notes = [note for note in campaign.deviations(value, ratings.get) if 'pz-test' in note]
+        self.assertEqual(notes, ['ostasien: goal pz-test-z1 has no master',
+                                 'ostasien: master pz-test-m2 is L4 monochrome, expected color from L4',
+                                 'ostasien: master pz-test-m3 is L3 color, expected color from L4'])
+        unrated = campaign.deviations(value, lambda puzzle: None)
+        self.assertIn('ostasien: master pz-test-m2 is unrated, expected color from L4', unrated)
         self.assertEqual(campaign.check_rules(value, self.puzzles), [])
 
     def test_base_commit_and_command(self):
@@ -224,12 +237,14 @@ class CampaignTests(unittest.TestCase):
                      'game/data/registry.json': {'entries': [
                          {'id': n['puzzle'], 'visible': True, 'definition': 'data/one.json',
                           'difficulty': {'level': levels[n['miles']]}} for n in self.nodes]},
+                     campaign.EXAMPLE: {'format': campaign.FORMAT, 'chapters': []},
                      'game/data/one.json': {'palette': [{'id': 1}]}}
             missing = commit(files)
             old = commit({campaign.CAMPAIGN: before})
             broken = commit({campaign.CAMPAIGN: {'format': 'other'}})
             commit({campaign.CAMPAIGN: after})
             self.assertEqual((run()[0], run('--base', missing)[0]), (0, 0))
+            self.assertIn('Note: ostasien: master pz-test-m1 is L5 monochrome, expected color from L4', run()[1])
             code, _, error = run('--base', old)
             self.assertEqual((code, error.strip()), (1, 'ostasien · pz-test-z1 · released: a gate may only fall'))
             for base in (broken, 'missing', '--help-me'):
@@ -241,7 +256,7 @@ class CampaignTests(unittest.TestCase):
             commit({campaign.CAMPAIGN: draft})
             code, _, error = run()
             self.assertEqual(code, 1)
-            self.assertIn('ostasien · pz-test-s1 · miles: 3 stored, 2 derived', error)
+            self.assertIn('ostasien · pz-test-s1 · miles: 3 stored, 1 derived', error)
 
 
 if __name__ == '__main__':

@@ -124,6 +124,7 @@ static func run(t: SceneTree) -> void:
 			var grid: Rect2 = app.board.view.visible_bounds()
 			grid.position += app.board.global_position
 			t.check(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(grid) and not grid.intersects(app.tools_scroll.get_global_rect()),"Z2-A05 raster stays clear of right tools at intermediate sizes")
+			t.check(not app.tools_scroll.get_v_scroll_bar().visible,"Z2-A05 all tools fit without a scroll bar " + str(dimensions) + str(scale))
 			for key: String in app.actions:
 				var item: Control = app.actions[key]
 				if item.is_visible_in_tree() and not key in app.TOOL_IDS:

@@ -127,6 +127,8 @@ func _sheet(target: Profile, files: Timed, id: String) -> String:
 		if prepared.error != OK: return "archive_error"
 		state.local += 1
 		slot[role] = prepared.reference
+		# v5 measured nothing. The service can know this attempt's time already.
+		if not target._guest: Profile.TimeBasis.mark(state, id, prepared.reference.binding.attempt, "add")
 		slot.local = state.local
 	if slot.primary != null:
 		slot.digest = JSON.stringify(Protocol.progress(sides.primary.data, target._space), "", true, true).sha256_text()
@@ -181,7 +183,7 @@ func _prepare(files: Timed, definition: Dictionary, file: Dictionary, generation
 	if not session.bind_time(files._profile.time_profile(), session.legacy_origin()):
 		return {"error": ERR_INVALID_DATA}
 	# Restore semantics compare the frozen help and best of this exact role.
-	var reference := files._expected(session, generation, file.bytes, true)
+	var reference := files._expected(session, generation, file.bytes, true, {}, file)
 	return files._prepare_reference(session, reference)
 
 ## Every reference restores from its actual files.
@@ -220,6 +222,7 @@ func _locked(p: Profile) -> String:
 	if 2 * ids.size() > Protocol.MAX_INTEGER - int(image.local): return "overflow"
 	var state: Dictionary = Journal.normalize_integers(image.duplicate(true))
 	state.carried = true
+	state.time_basis = {}
 	var target := _reader(p, state)
 	var files := _archives(target)
 	var previous := {}

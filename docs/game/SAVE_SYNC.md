@@ -757,6 +757,7 @@ registry: a changed raster or a removed puzzle does not invalidate a profile.
 | --- | --- |
 | `slots[id]` | Keep `local` and the progress `digest`. Add mandatory `primary` and nullable `backup`, each non-null value a [v1 reference](PROTOTYPE_P1.md#prepared-local-time-files). Primary generation equals `local`. Backup has an older generation. Both bind the same profile, space, puzzle and revision. Only a `carried` image may have a null `primary`: its file was unusable, or with a null `backup` nothing about the sheet is proven and its files decide at the next open. Each attempt UUID must belong to that sheet's typed ledger and match its own file pair. Generations are unique across slot roles. |
 | `carried` | Mandatory boolean, `false` for a new profile. `true` once a migration, a raster reset, a repair of such a sheet or device recovery took over a stock. Then the queue and ledger may hold attempts without a slot of their own and entries of an earlier raster, always with their own revision. It never returns to `false`. |
+| `time_basis` | Mandatory object, always empty for a guest. Names each attempt whose own time did not start from the service's state, by attempt UUID: exactly `id` (sheet), `rule` (`add` or `max`) and `free` (a local number up to `local`). The attempt belongs to that sheet's typed ledger. Meaning: [time basis before the first upload](#time-basis-before-the-first-upload). A v6 image without this field does not open; only the time test mode ever wrote one. |
 | Nonempty `intent` | Only a pending local snapshot. Keep the final v3 `value` and `primary_sha256`. Add `time`, a v1 reference to that same snapshot and the next profile generation. The unchanged slot entry in the same image binds both prior files, with no entry meaning both were absent. Only an explicit attempt change adds `previous_attempt`, the canonical UUIDv4 of the confirmed Primary. |
 | Queue | Account snapshots, conflict decisions, prepared requests and receipts follow [attempt time over v4](#zeit-sync-b--attempt-time-over-v4). A local account snapshot carries `attempt_time`, the closed v4 time of its own generation. A request prepared before that keeps its exact v3 bytes and path. Guest queue stays empty. No time reference or archive enters progress, queue entries, requests or receipts. |
 
@@ -1111,6 +1112,8 @@ Guests use the same root. Device recovery follows
   completion records are kept; booked completions are final. The adopted
   clock resumes paused (Z2). The live session changes only after local
   confirmation.
+- An attempt marked in `time_basis` sends no time before its sheet's v4 record
+  was read, see [below](#time-basis-before-the-first-upload).
 - Conflicts appear in the existing conflict list. Each version brings its own
   time.
 - An older service without v4 answers 404. The work stays locally pending.
@@ -1191,11 +1194,59 @@ the test name opens the isolated root on v5 over v3 instead, as a fixture.
   open use the serialized IDBFS path; v6 reports confirmed state only after the
   real storage callback. A reload shows exactly the confirmed journal.
 
-Known boundary: a migrated account, or one with a rebuilt or unknown time,
-uploads its local lower bound as an absolute v4 time. If another device stored
-a larger time for the same open attempt, that upload replaces it. The service
-contract is not changed in this package; the case stays visible as
-`incomplete`.
+### Time basis before the first upload
+
+[ZEIT-UEBERGANG-B](https://github.com/venomenon328/picross/issues/1178#issuecomment-8008158189):
+the service replaces an open attempt's time with each applied v4 snapshot. A
+device whose own time did not start from the service's state therefore reads
+that state first. This is client work only; service and protocol v4 stay
+unchanged, and guests never need it.
+
+**Marks.** The journal field `time_basis` names such attempts
+([TimeBasis](../../game/model/time_basis.gd)):
+
+| Origin | Rule | Settled time |
+| --- | --- | --- |
+| Migration from v5, or an unproven sheet referenced at the open without own time | `add` | Service time **plus** the time measured here since |
+| Rebuilt time, adopted Backup, device recovery, or an unproven sheet with own time | `max` | The **larger** value, never a sum |
+
+A repaired attempt stays `max`; `max` never turns into `add`. A fresh attempt
+and a card restart get no mark.
+
+**Waiting.** While an attempt is marked, its queued snapshots with
+`attempt_time` above `free` are not sent: neither an open time nor a measured
+completion. They stay pending, `prepare` refuses them and `confirm_equal` does
+not drop them, even at equal numbers. Playing, saving and solving offline stay
+possible at any time. A prepared request and queued v3 snapshots without time
+leave first, with unchanged bytes, path and order.
+
+**Settling.** The account client sends everything else first. Then it reads
+`GET .../puzzles/{id}` for the oldest waiting sheet and calls
+`AccountProfile.settle_time(id, record, session)` (`null` for `404`). A failed
+read or write changes nothing and uses the ordinary backoff.
+
+| The record shows | Result |
+| --- | --- |
+| The version this entry builds on, with a started open time of the same attempt | The rule above. The result is always `incomplete` with unknown start, for `max` also if the own time is larger or equal |
+| The version this entry builds on, without a started time of this attempt | The own remainder stays as it is. For `max` the largest queued time of the attempt counts too; only a time raised by it becomes `incomplete` with unknown start |
+| A booked completion of the attempt, solved here as well | The booking is final: the own completion takes its time and end |
+| A booked completion of the attempt, still open here | Own time stays, the entry leaves. The mark stays for a later completion |
+| A newer version of another device, or another raster | Own values stay, nothing is added. The entry leaves into the existing conflict path. The mark stays as `max` for later entries |
+
+In that last case a completion measured here is booked with its own time, as
+for every conflicting completion.
+
+**Exactly once.** One journal image replaces the archive references of both
+slot roles, the queued times and the mark
+([TimeRebase](../../game/model/time_rebase.gd)). The rewritten archives keep
+generation, slot bytes and all other results, and are published before that
+image. An interruption at any step leaves the old image with its mark; the
+repetition starts from the unchanged own time. A repeated or lost upload
+answer changes nothing: the prepared bytes already hold the settled time. The
+live session and the writer's baseline follow in memory by the same rule, so
+the next save, upload and booking stay `incomplete` too; an open sheet keeps
+its running clock. Adopting a service state (`accept_record`) removes the
+marks of that sheet, because its time becomes the basis.
 
 ### Orphaned time files
 
@@ -1204,7 +1255,9 @@ v6 open after a migration, and every confirmed v6 open (`open` arms the sweep;
 it runs once the journal is locally confirmed). Both run under the writer lock
 and with an empty intent. A file is removed only if the confirmed image no
 longer references it, its exact SHA-256 is read before removal, and its
-records are contained in the sheet's current pair. `<uuid>.tmp` leftovers of
+records are contained in the sheet's current pair. A completion whose time was
+settled with the service counts as contained if the current record has the same
+attempt and end, is `incomplete` and is not smaller. `<uuid>.tmp` leftovers of
 this profile are removed the same way.
 
 Every other file stays and is reported by reason in

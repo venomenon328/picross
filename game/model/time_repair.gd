@@ -222,6 +222,7 @@ func rebuild_time(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 	if prepared.error != OK: return {}
 	var next: Dictionary = _p._state.duplicate(true)
 	next.local = generation
+	if not _p._guest: Profile.TimeBasis.mark(next, id, session.attempt_id, "max")
 	next.slots[id].primary = prepared.reference
 	next.slots[id].local = generation
 	if backup == "unusable":
@@ -241,7 +242,7 @@ func rebuild_time(key: String, definition: Dictionary, clock: Timing.Clock) -> D
 ## account queues changed open progress over v3: its time stays the server's.
 ## A known completion goes with its exact recorded time over v4: the queued
 ## upload it replaces may be the only one, and the service books it once.
-func _commit(definition: Dictionary, session: Session, bytes: PackedByteArray, backup: Variant) -> Dictionary:
+func _commit(definition: Dictionary, session: Session, bytes: PackedByteArray, backup: Variant, fresh: bool = false) -> Dictionary:
 	var id: String = definition.id
 	var generation := int(_p._state.local) + 1
 	if not _step(): return {}
@@ -277,6 +278,9 @@ func _commit(definition: Dictionary, session: Session, bytes: PackedByteArray, b
 					entry.attempt_time = earlier.attempt_time
 				next.entries.erase(key)
 		next.entries[str(generation)] = entry
+		# An adopted Backup continues an attempt the service may know further.
+		if not fresh: Profile.TimeBasis.mark(next, id, session.attempt_id, "max")
+		Profile.TimeBasis.prune(next, id)
 	if not _valid(next): return {}
 	return {"next": next, "version": generation}
 
@@ -471,7 +475,7 @@ func restart(key: String, definition: Dictionary, clock: Timing.Clock) -> Sessio
 	var data := _p._store.slot_snapshot(fresh, fresh.view_state)
 	Timed.normalize_snapshot(data, definition)
 	var bytes := (JSON.stringify(data, "", true, true) + "\n").to_utf8_buffer()
-	var change := _commit(definition, fresh, bytes, null)
+	var change := _commit(definition, fresh, bytes, null, true)
 	if change.is_empty() or not _secure(key) or not _remove(_p._store.path_for(key, ".bak")) \
 			or not _install(key, bytes) or not _step() or not _p._publish(change.next): return null
 	fresh.slot_generation = change.version

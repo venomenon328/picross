@@ -1,35 +1,20 @@
 {
-  "format": "picross-plan-web-v1",
+  "format": "picross-plan-web-v2",
   "targets": {
-    "regular": 26,
-    "master": 4,
-    "groups": [
-      {
-        "kind": "regular",
-        "count": 12,
-        "stars": 0
-      },
-      {
-        "kind": "regular",
-        "count": 8,
-        "stars": 8
-      },
-      {
-        "kind": "regular",
-        "count": 6,
-        "stars": 24
-      },
-      {
-        "kind": "master",
-        "count": 2,
-        "stars": 55
-      },
-      {
-        "kind": "master",
-        "count": 2,
-        "stars": 70
-      }
-    ]
+    "regular": 25,
+    "master": 3,
+    "roles": {
+      "start": 4,
+      "junction": 2,
+      "way": 16,
+      "goal": 3,
+      "master": 3
+    },
+    "miles": {
+      "1": 11,
+      "2": 12,
+      "3": 5
+    }
   },
   "chapters": [
     {
@@ -39,10 +24,16 @@
       "scope": "Nordische Länder, Island, arktischer Nordatlantik und Svalbard."
     },
     {
-      "id": "west-mitteleuropa",
-      "name": "West- und Mitteleuropa",
+      "id": "westeuropa",
+      "name": "Westeuropa",
       "kind": "geographic",
-      "scope": "Britische Inseln, Frankreich, Benelux, deutschsprachiger Raum und mitteleuropäische Alpen."
+      "scope": "Britische Inseln, Frankreich und Benelux."
+    },
+    {
+      "id": "mitteleuropa",
+      "name": "Mitteleuropa",
+      "kind": "geographic",
+      "scope": "Deutschsprachiger Raum und mitteleuropäische Alpen."
     },
     {
       "id": "suedeuropa",
@@ -93,10 +84,16 @@
       "scope": "Malaiischer Archipel und Philippinen einschließlich Borneos, Sumatras und Javas."
     },
     {
-      "id": "ostasien",
-      "name": "Ostasien",
+      "id": "japan",
+      "name": "Japan",
       "kind": "geographic",
-      "scope": "China, Korea, Japan, Taiwan und Mongolei."
+      "scope": "Japan."
+    },
+    {
+      "id": "china-korea-mongolei",
+      "name": "China, Korea und Mongolei",
+      "kind": "geographic",
+      "scope": "China, Korea, Taiwan und Mongolei."
     },
     {
       "id": "ozeanien-pazifik",

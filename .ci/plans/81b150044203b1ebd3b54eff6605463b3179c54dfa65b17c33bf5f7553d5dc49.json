@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1295",
+  "package": "PG-PUB-STAU-B",
+  "modules": [
+    "tools.updates"
+  ],
+  "purpose": "Check that adopting a superseded own PG draft keeps its release tag, with the shared installer, update and signature tests.",
+  "omitted": "No live GitHub publication before merge; the first real adoption after merge is recorded in #1295. No game, content, browser or PW/PE behavior change.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "The synthetic GitHub API now drops a draft's tag when a PATCH omits tag_name, so the existing adoption cases catch the real failure."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

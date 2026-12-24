@@ -6473,6 +6473,490 @@
     },
     {
       "image": null,
+      "key": "ui.catalog.campaign.bonus.body",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "080d6e09b7c36ba9b496dcaa54d7d7d1aa1486bcd9fd8326a8e00e777b553cdc",
+      "source": "40844a053b2e4557fc4c969b413efbb28da4b49e0ec78532c847e4dacf68dde1",
+      "text": "Do you want to open “{chapter}” as your first bonus chapter? This choice is final. The other bonus chapter opens at {required} stars.",
+      "variables": [
+        "chapter",
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.bonus.confirm",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "d16ea6811781bc95ae93e42f5c61b41c72aa9f3383057bd9c65c1db1e8061173",
+      "source": "095198c652fb25b9cc40f3e397235ae389015776bb3f8952464e86bf959e1453",
+      "text": "Open chapter",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.bonus.prompt",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "bf576b4458549802fd0c6e81f525b36132ef808d0f9bb6f14a3a1713a285e3b2",
+      "source": "612b94fbcf667f728c0826160cac92db52d30f8b045c4cdeab6a25d72770acbc",
+      "text": "{current} stars: choose a bonus chapter. The other one opens at {required} stars.",
+      "variables": [
+        "current",
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.bonus.title",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "53cb7b40296723f2de499f9892fd6c8d2effcf23ccb3a9ce68062750896d75ba",
+      "source": "49d4fad6b594e3a44e395dbfd7f6ebb615bf2fa43e86e704d6a97eb4c6cd10a9",
+      "text": "Choose a bonus chapter",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.error",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2cb8d5a747d6b05e7a744041870fc26590b2747191e78fe1094cb31c10f9a1f5",
+      "source": "913f25b7652f81e7f2eef27fa942450c7dcd09bca71d1db1fdb220aa45dfe040",
+      "text": "Could not load the campaign data. Please check the game files.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.lock.goal",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ea7332e9429ca4c6517be7cf97c7edc1313ea788094e927dc5f302b80b938d6b",
+      "source": "b098343fc99df47042589ea470cc4fb4076ea656aefae447f688c2584bbd377e",
+      "text": "Locked: first solve a goal in “{chapter}” ({current} of {required}).",
+      "variables": [
+        "chapter",
+        "current",
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.lock.miles",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "57f970958801549faa49f68bd10ab5d1a8c29597f7c4243987fe48c8f97957b4",
+      "source": "fe7e28a405149d29ab6e3f9eefbe80afb2230ee7efebab98d84ceb43c1382f14",
+      "text": "Locked: {current} of {required} miles in this chapter.",
+      "variables": [
+        "current",
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.lock.path",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "adc8c2ed48cb7676deb29401dec1f9a428ec42269b3013ca2bb166844f75d817",
+      "source": "682181c8ea57c212d8a4b866a25efe8aa008ace83818d3d4566cf6bc7e39353d",
+      "text": "Locked: first solve a puzzle on the way here ({current} of {required}).",
+      "variables": [
+        "current",
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.lock.stars",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "604e2612f80503f4e914f957c8117a2120e1c7e1b180f98b44f45b7cdc6b76a4",
+      "source": "6e9308272476a4e3fbae3f1ecccabb21384f4c1c9e87439638add767600ee38a",
+      "text": "Locked: {current} of {required} stars.",
+      "variables": [
+        "current",
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.lock.tour",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "1d10fe7e71875156dbb35d48a9308027d63c65ea2312b86a6a5572f73d14851c",
+      "source": "9cc229c54888b4b67de43d405d745034d97e2304a0f835455376494e5a739c3c",
+      "text": "Locked: first complete the world tour ({current} of {required}).",
+      "variables": [
+        "current",
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.miles",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "434e443524dd79691433ce616b7290e9f55e6fc9f096e8d38223cab3b8ca9dea",
+      "source": "23ccafaad3362afb5796813ea4bfcf9d74e7f2363de2c78ef32847a0351154f0",
+      "text": "{earned} of {available} miles",
+      "variables": [
+        "earned",
+        "available"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.refused.name",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "52940716d48f44aacd3fbb4116e2da29d05ded5ef93b136ca6b84e2a329b3b39",
+      "source": "956b8ed8096bf87dc3420f17bce153763f47d63a966b444c6830bc1aa2e58d7f",
+      "text": "The name of the campaign test profile is invalid. Use 1 to 32 lower-case letters, digits and hyphens. The first character cannot be a hyphen.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.refused.time",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "83322c8fc0a05953c3a9b40a6cbf35b3be4a4eb50a24ec21979f8e07e7fb748e",
+      "source": "0add79759042753a39bc00f9c0e5d04bde856adf0bcd62b595a8a2c614b7812e",
+      "text": "The campaign test mode and the time test mode cannot be started together. Start the game with only one of the two parameters.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.sign.familiar",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2896acee13a515f8c8f3cdc7a8b2619a2e2775ab332712b70d99aa0d702ddf6f",
+      "source": "5f1f726f4a95b558b4d12bbbd037c8f0914b8b2dfb4483102d274ccb8c672800",
+      "text": "familiar",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.sign.rare",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "dfd1766db68db14c4de41f8b893f8744f07e694bf35bcbb61ad64f611ee8fe2b",
+      "source": "b21e787a610f1bb83da0ea56de0a8a40461701673dc12f6ce449b5376c23b381",
+      "text": "rarely drawn",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.travel",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "8ae3d3376ceb6055ea5bfd51aa33287dc0b06df18e7c6d5cfae19a9777f63f7a",
+      "source": "1cc5715266a140146b9d4762ad8c3dbed5cd88c885b8f9b9625e376c24cf1820",
+      "text": "Travel on: solve a goal. Goals open at {required} miles.",
+      "variables": [
+        "required"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.travelled",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fbdc35a815a0a48d0f25fb228ca018973ec6a55d2c5fa8735dada0d91901cafb",
+      "source": "74f5151c52fe885502928b09fe36aabd07a27e04b103f67261d3059a8d32ed21",
+      "text": "Goal reached. The way onwards is open.",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.campaign.value",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": "count",
+      "review": "258af83359e3b39d76d19eb46d36bb5854e22c1f2b86bffdf0325c8c450a24da",
+      "source": "3327b9483e7e1e9a564b9b715582975291530f0f0ac0b61cc317ccc9bcd20aa4",
+      "text": {
+        "one": "{level} · {count} mile",
+        "other": "{level} · {count} miles"
+      },
+      "variables": [
+        "level",
+        "count"
+      ]
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.afrika-suedlich-sahara",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "049246904e22b3c2458ece9d105fa649d3663207786a55ddc5470b4450530fdb",
+      "source": "58e3f9d5e00e18d9a09c3f3bc434aa9ef5bdf78a4576aa5d7a1a096ae7ab85cf",
+      "text": "Sub-Saharan Africa",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.china-korea-mongolei",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "732d9b75a35f89dc8094bf709271b29f573d2a6283419f8176142f1b6fb7f2bc",
+      "source": "11c76f71a111cad59a61ec85e54e6b38e3018b600796b4efd08b3851f4749c52",
+      "text": "China, Korea and Mongolia",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.example-coast",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "24d72f367148ae5cac0e4db655c26b09e41e12e2c61f9a8c789e1cf6b5de3ecc",
+      "source": "5df4e6d658991d23bea233061a8d1453f5ef7d279e4620385cca5e3a0a386f30",
+      "text": "Example: Coastal Path",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.example-hills",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "fbf0ce31ad73fc322834522154de8419f0d181515e21909aa6e91d48e2aebd9a",
+      "source": "4b453535f103af46e47838fe3574fe3bec1d07f5a7aec5ef134cc0aab900819f",
+      "text": "Example: Hill Country",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.fantasy",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4bf479f8f29e3145e75309d053fd634277c7361e20b18e6232c35ab568474bc0",
+      "source": "7f315bb1be5db24f8404c19fc1f4e9573ebed0d8c1bf0cbefe7062f36cb66cef",
+      "text": "Fantasy",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.japan",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4ca91ee4fe3468eb0de8634733d1b2744bf3f560fe45cc7de28451f87761a132",
+      "source": "faebace609c8fc3dfff37e67a0037682029bc5d9467de36722266e8c1d35c6f7",
+      "text": "Japan",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.mittelamerika-karibik",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ee5ef6c1a1660891f3bad007221b921861a0e24c31b3b29cd765a8073385add6",
+      "source": "b40d35df535aa6276c74fa0b68b689359ae5efec5833d5c3b4453df38624bbd5",
+      "text": "Central America and the Caribbean",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.mitteleuropa",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "9d39c2ac70db80d6a2886f669b50d0f8f1bc60980dbcccb494e33540350d0730",
+      "source": "af62f1543874bbc4129579e286c7c76f4a9f40e23aeb4b95eb797c88498a54f9",
+      "text": "Central Europe",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.nordafrika",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7ebb8f322ed5ab2623ae43aa728d9bb90134e15230f13b228fe8e176911c1196",
+      "source": "630b8b992c46bde9a8fe900b0a350b397bda80dd73e5d4dcf92b332eb53b1781",
+      "text": "North Africa and Arabia",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.nordamerika",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4e587be5e17fdcc9cb1aeeed4f77844063246445ba3bb94b90c664ff7a8afb27",
+      "source": "26711f4b1a22a315bf55ceff5c225a186cc073cb8dbb07d1f6e90d95541a1323",
+      "text": "North America",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.nordeuropa",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "7ae8f004ea351f64aee44eb438577e1246657c9c0bf80b49941335ad6411bf7b",
+      "source": "3fb5854e335f1e0206af3087e9615bce716af172f69a3fcfff0f9725807cea23",
+      "text": "Northern Europe",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.osteuropa",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "585ebd80d7ed8d45b6c633246d1795d9ac9c1591fd834515d8733bd14be6521b",
+      "source": "a914ab5f5f5bd2e68c0bb7155499a29a9f513dbc6a2e875dd7a91fd7d05a07a1",
+      "text": "Eastern Europe",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.ozeanien-pazifik",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "f0e1a3dffb94a98146bd391209dcd7840c3894934f349ed79091fe25e65d1743",
+      "source": "b19e7c77ec94b7db3ada3c86ddc8d67b68e463fb5bba55cbe7c15b641ace4061",
+      "text": "Oceania and the Pacific",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.science-fiction-alienwelten",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "4efe20ecbd580257c4aeb92f923a667638ca7ff04d9651f8a75188b0d65a4f39",
+      "source": "fc962ffb76062c2d37f0cc71d06a9679441e8fcfebffb052efd58633f298ca66",
+      "text": "Science Fiction & Alien Worlds",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.suedamerika",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "b37ff5f7c52755d3b4653b20671677ad671cab04349b04889dd0098d246c43ef",
+      "source": "50960757a44144b8eaa9ce357fb1806b529243a7ae779ab9053163dbe64cbbd7",
+      "text": "South America",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.suedasien-himalaya",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "5b25778a5865ec0fcb8673c58de55c41ac4bb1a35ab2dc692873aaef655c6d60",
+      "source": "705989ab3ce050de19a0c32ba2dac7e6a4ddb0006821bb9056a117f46ef574b8",
+      "text": "South Asia and the Himalayas",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.suedeuropa",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "2ee10e52d2837c98ef49b5a8666f3d5c29354f39073c650dd415a8e9a2528d46",
+      "source": "a6d429494411cbad03b1dfbe8378bcf440fbed9b1d4a36633c774c790e60b69e",
+      "text": "Southern Europe",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.suedostasien-festland",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3fd5a1191c48d22abd380cd81941ad4168d0ef2add0f419096823e604f23cf6d",
+      "source": "abef5f3376f95215a44abef18bbc1644109f11c81b52f02b2485b1ba8222dc27",
+      "text": "Mainland Southeast Asia",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.suedostasien-inselwelten",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "54284d916792feaa49a83dbd73b662333f20063f475c14e2412643b476a2674a",
+      "source": "3c7d391b70a18d465a2ea7499b340a398e508ac1f97355eb5a68d43d112c4a47",
+      "text": "Maritime Southeast Asia",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.west-zentralasien",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "81588c7682b9569b11281f5eceb3b7a330bfe81e63ac8f2219b501292a454f8f",
+      "source": "4d4b845f80cbce5529357604592511e78e36230d1268332ff549790a2542cf86",
+      "text": "Western and Central Asia",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.westeuropa",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "e756891e76a38780ebe9eb992c9142b997371e850bd5b9f821b90510163b9038",
+      "source": "04cf0d3e14b70a4986107710269d485aae1c3ca15f4999d3e584e81782561eb3",
+      "text": "Western Europe",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.nav.catalog",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "ae48a293cb588eb7ec90e2d289c20b4b9d2d39642bc8d92b91d9752a262699c3",
+      "source": "37272dda4ee8c1cdecd51bc55978fd1d9bffb5e05f7385ae654f2160efd2c741",
+      "text": "Catalogue",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.nav.map",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "909688af7208ab1de32e52aea6e07549ae3f6e5dca2c820f727b600566141615",
+      "source": "8db03c8a9278a0f34b08316d8be6c9f61658450297d177f981146c46e7ca3f53",
+      "text": "Map",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.help.basics.blocks.body",
       "kind": "ui",
       "origin": "ai",

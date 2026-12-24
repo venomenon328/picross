@@ -36,10 +36,10 @@ func _prepare_reference(session: Session, reference: Dictionary) -> Dictionary:
 	return {"error": OK, "reference": reference}
 
 func restore(session: Session, generation: Variant, primary: PackedByteArray,
-		reference: Variant, clock: Timing.Clock = Timing.Clock.new()) -> Error:
+		reference: Variant, clock: Timing.Clock = Timing.Clock.new(), parsed: Dictionary = {}) -> Error:
 	if reference == null:
 		return ERR_DOES_NOT_EXIST
-	var expected := _expected(session, generation, primary, true)
+	var expected := _expected(session, generation, primary, true, {}, parsed)
 	if expected.is_empty() or not reference is Dictionary or not reference.get("binding") is Dictionary:
 		return ERR_INVALID_DATA
 	if not Protocol.matches(reference.get("archive_sha256"), "\\A[0-9a-f]{64}\\z") \
@@ -60,7 +60,9 @@ func restore(session: Session, generation: Variant, primary: PackedByteArray,
 		return ERR_FILE_CORRUPT
 	return session.import_time(expected.binding.profile, file.bytes, clock)
 
-func _expected(session: Session, generation: Variant, primary: PackedByteArray, restoring: bool, view: Dictionary = {}) -> Dictionary:
+## parsed is the store's own validation result of exactly these primary bytes,
+## if the caller already has it.
+func _expected(session: Session, generation: Variant, primary: PackedByteArray, restoring: bool, view: Dictionary = {}, parsed: Dictionary = {}) -> Dictionary:
 	if _profile == null or _profile._blocked != "" or _root != _profile._root \
 			or _profile._space != Protocol.PRECAMPAIGN or not _profile._owns_session(session) \
 			or not Protocol.count(generation, 1) or primary.is_empty() or primary[-1] != 10:
@@ -69,7 +71,7 @@ func _expected(session: Session, generation: Variant, primary: PackedByteArray, 
 	if session._time_profile != identity:
 		return {}
 	var store := _profile._store
-	var parsed := store._parse_bytes(primary, session.definition)
+	if parsed.is_empty(): parsed = store._parse_bytes(primary, session.definition)
 	if parsed.status != "valid":
 		return {}
 	# slot_snapshot can fold in retained help. Require the actual timer's frozen
