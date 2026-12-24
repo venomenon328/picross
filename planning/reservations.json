@@ -1158,17 +1158,17 @@
       "updated_at": "2026-12-24T15:55:27Z"
     },
     "pz-himeji-jo": {
-      "chapter_id": null,
+      "chapter_id": "japan",
       "last_operation": {
-        "id": "87d5795d-e3c1-4b35-812c-cbed47b0547c",
-        "payload_sha256": "afd5e55d8d347271cfbdee93cb4d556af90a2d3c813a5f3b8fdf84bd53f76a9e"
+        "id": "7bec054d-3564-4e31-98c3-495cd4fb5090",
+        "payload_sha256": "f51ea9be8efd2ccc72f7f956e3ac3650fabc0e52d0b2fb8411a4d11f2426043f"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:30Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:04:23Z"
     },
     "pz-jeepney": {
       "chapter_id": "suedostasien-inselwelten",
