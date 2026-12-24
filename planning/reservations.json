@@ -599,17 +599,17 @@
       "updated_at": "2026-12-06T23:24:01Z"
     },
     "pz-brezel": {
-      "chapter_id": null,
+      "chapter_id": "mitteleuropa",
       "last_operation": {
-        "id": "97982679-4628-4dd0-b3dd-059e99b6e40e",
-        "payload_sha256": "91545796239bbb3d8c0e00cb7109b6342de448767663b19cbe53ae53a9e1a793"
+        "id": "25db6dc2-f7b9-4b95-ac10-0c30a6f93869",
+        "payload_sha256": "b8a59495e6687cddd0d53d07e8b7e254ded468ffe4d95acadef1fea85849a3da"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:01Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:01:41Z"
     },
     "pz-c71563f1b8c940de998afdd62f09": {
       "chapter_id": "mittelamerika-karibik",
