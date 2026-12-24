@@ -924,17 +924,17 @@
       "updated_at": "2026-12-03T14:44:50Z"
     },
     "pz-e45e2e0d67a34f6aa8368f477454": {
-      "chapter_id": null,
+      "chapter_id": "mitteleuropa",
       "last_operation": {
-        "id": "573e1e30-ba68-4671-9602-028fe06d3c99",
-        "payload_sha256": "9646a249d9660bd67831f4a90f6cbb328789dfa0adbfee40c8175f9f62089c91"
+        "id": "9b598ec1-81ce-48e6-a42a-dc8a1a82c674",
+        "payload_sha256": "0c2b16c589a808f979eb4c360256238bab426ce1ed61dd7005ee883b82ce58fb"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:15Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:05:33Z"
     },
     "pz-eisfischen": {
       "chapter_id": "nordeuropa",
