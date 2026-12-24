@@ -289,12 +289,18 @@
     },
     "786664d8-a113-465f-b212-524af1b89d52": {
       "created_at": "2026-12-20T21:45:51Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "21c060be-42a9-49f1-b4f1-a6f90c4c8e70",
+        "payload_sha256": "4e8fc407ccc74c1f73d998c326482c39e783d049754d3d7fb0e197aaa096bc5b"
+      },
       "name": "Tiger",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:45:51Z"
+      "resolution": {
+        "candidate_id": "idee-amurtiger",
+        "integration_commit": "5db595b481f7c94aba14a0efa95a53a590ea1818"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-24T14:38:17Z"
     },
     "810f0259-415e-41fa-80a0-609e2a564289": {
       "created_at": "2026-12-05T13:53:00Z",
