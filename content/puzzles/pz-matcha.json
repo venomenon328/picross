@@ -1,0 +1,345 @@
+{
+  "added": {
+    "added_at": "2026-12-24T18:10:54Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T18:10:54Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 741659,
+      "file": "game/art/backgrounds/pz-matcha.png",
+      "sha256": "38d3a51a65109413f7e12779f03ba4903a07352c93b2dd249a82c52ce42f97e4"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "suesses-getraenke",
+  "definition": {
+    "bytes": 5515,
+    "file": "game/data/content/pz-matcha.json",
+    "sha256": "5d2e696ba7ea52115c18d2cdf1d92650c884e060dc650a6fb19061a6ed53b778"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "8c214753125791ce0792f58a8da87ffb46bfb0ce71460d279d62848bde256a79",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          7847,
+          156000
+        ],
+        "spans": 188,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "fc5ea5e57fd2b5904d9fa713397ea941a264b55964d66ab7233c5056a1f230bc",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 116,
+        "cells": 480,
+        "clue_length_histogram": {
+          "1": 46,
+          "10": 1,
+          "15": 1,
+          "2": 59,
+          "3": 16,
+          "4": 13,
+          "5": 13,
+          "6": 12,
+          "7": 6,
+          "8": 5,
+          "9": 4
+        },
+        "colors": 4,
+        "geometric_slack": 400,
+        "height": 20,
+        "mandatory_gaps": 16,
+        "short_blocks": 105,
+        "total_clue_length": 544,
+        "total_clues": 176,
+        "width": 24
+      },
+      "trace_hash": "b0587e50f79b13ca84996f8fbe2041bd488e341fa04ee6b0625990309fe4bc88"
+    },
+    "logic_binding": {
+      "matrix_hash": "80544ca78a03b7e717c809b23492698515cb1e7f9942bc1eecdc8a9feb28b2f0"
+    },
+    "rating": {
+      "analysis_result_hash": "fc5ea5e57fd2b5904d9fa713397ea941a264b55964d66ab7233c5056a1f230bc",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "b691e5c8d3154e7451cf26130b631e9bed04f0bd18e32d04960439e851f183e5",
+      "result": {
+        "boundary_margin": [
+          55661381,
+          3219216000
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            187,
+            420
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            123,
+            1340
+          ],
+          "geometry_workload": [
+            19,
+            176
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            7847,
+            208000
+          ],
+          "search_peak": [
+            7847,
+            208000
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            798593,
+            1238160
+          ]
+        },
+        "display_score": "0.932710",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            7847,
+            156000
+          ],
+          "spans": 188,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": true,
+        "score": [
+          3002593819,
+          3219216000
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.932710",
+            "level": 1,
+            "score": [
+              3002593819,
+              3219216000
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.882710",
+            "level": 1,
+            "score": [
+              2841633019,
+              3219216000
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.982710",
+            "level": 2,
+            "score": [
+              3163554619,
+              3219216000
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.925164",
+            "level": 1,
+            "score": [
+              3722880269,
+              4024020000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.940255",
+            "level": 1,
+            "score": [
+              7567208557,
+              8048040000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.803713",
+            "level": 1,
+            "score": [
+              2587325459,
+              3219216000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.061706",
+            "level": 2,
+            "score": [
+              1139287393,
+              1073072000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 116,
+          "cells": 480,
+          "clue_length_histogram": {
+            "1": 46,
+            "10": 1,
+            "15": 1,
+            "2": 59,
+            "3": 16,
+            "4": 13,
+            "5": 13,
+            "6": 12,
+            "7": 6,
+            "8": 5,
+            "9": 4
+          },
+          "colors": 4,
+          "geometric_slack": 400,
+          "height": 20,
+          "mandatory_gaps": 16,
+          "short_blocks": 105,
+          "total_clue_length": 544,
+          "total_clues": 176,
+          "width": 24
+        }
+      },
+      "source": {
+        "bytes": 5515,
+        "definition_id": "pz-matcha",
+        "engine_logic_hash": "8c214753125791ce0792f58a8da87ffb46bfb0ce71460d279d62848bde256a79",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "5d2e696ba7ea52115c18d2cdf1d92650c884e060dc650a6fb19061a6ed53b778"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-matcha",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Süßes & Getränke",
+        "category_id": "suesses-getraenke",
+        "id": "pz-matcha",
+        "image": {
+          "bytes": 2264386,
+          "file": "game/art/content/pz-matcha.png",
+          "sha256": "b7781d300f0aed38842bd1a4e5b687a1f143b1db0cf2b295a85d9815d3a0af8c"
+        },
+        "name": "Matcha",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-matcha",
+      "kind": "fact",
+      "revision": "7267934fb9c62e2908346ce6fbaa173df6001d1940c4e4816d09e37c75e77271",
+      "sources": [
+        {
+          "claim": "Für Matcha aus Uji wird Tencha gedämpft, ungerollt getrocknet, von Stielen und Blattadern befreit und fein gemahlen.",
+          "locator": "https://www.maff.go.jp/e/policies/market/dento_syoku/menu/uzi_tea.html",
+          "title": "Uji Tea | Traditional Foods in Japan – MAFF"
+        },
+        {
+          "claim": "Zubereitung von Matcha mit heißem Wasser und Chasen, dessen feine Streifen aus einem Stück Bambus gespalten werden.",
+          "locator": "https://www.gov-online.go.jp/eng/publicity/book/hlj/html/201206/201206_09.html",
+          "title": "Sado – Highlighting Japan, Juni 2012"
+        }
+      ],
+      "version": "1df6901f547eca670dad2d8004fb25ce4677f391350840a72a60c020b4da23d2"
+    },
+    "player": {
+      "id": "pz-matcha",
+      "revision": "7267934fb9c62e2908346ce6fbaa173df6001d1940c4e4816d09e37c75e77271",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-matcha.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Matcha ist japanischer Grüntee in Pulverform. Für den Matcha aus Uji werden die frisch gepflückten Blätter gedämpft und dann getrocknet, ohne sie zu rollen. Vor dem Mahlen kommen sogar die feinen Blattadern heraus. In der Schale schlägt man das Pulver mit heißem Wasser auf. Der Besen dafür heißt Chasen. Sein Griff und die vielen feinen Borsten entstehen aus einem einzigen Stück Bambus.",
+        "variables": []
+      },
+      "version": "1df6901f547eca670dad2d8004fb25ce4677f391350840a72a60c020b4da23d2"
+    }
+  },
+  "mode": "color",
+  "name": "Matcha",
+  "reveal": {
+    "asset": {
+      "bytes": 2264386,
+      "file": "game/art/content/pz-matcha.png",
+      "sha256": "b7781d300f0aed38842bd1a4e5b687a1f143b1db0cf2b295a85d9815d3a0af8c"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25391,
+            "file": "game/art/catalog/pz-matcha-ui100.png",
+            "sha256": "a273cdac605e0c12bc659bff4c5de25a42f60790312f5f16ff950547265dec5d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 123
+        },
+        {
+          "asset": {
+            "bytes": 38089,
+            "file": "game/art/catalog/pz-matcha-ui125.png",
+            "sha256": "43053f8d023d13c751ce8c730051e464d4beaee1df56db8dca86b0713e5e883b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 154
+        }
+      ],
+      "source_height": 1199,
+      "source_width": 1312
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-matcha",
+  "visible": true
+}
