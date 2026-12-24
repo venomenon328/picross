@@ -152,12 +152,19 @@
     },
     "4c10c4c5-8827-4b5b-aa17-78d5c09f8a58": {
       "created_at": "2026-12-20T21:47:29Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "5a7c7004-33c8-402c-90c3-e08527e4f046",
+        "payload_sha256": "66ce0ee54be4a1a8908b3ed2660c699814e39b178cbdbe5ec1bd145524346fec"
+      },
       "name": "Zebra",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:47:29Z"
+      "resolution": {
+        "id": "idee-zebra",
+        "kind": "candidate",
+        "reason": "Das Steppenzebra mit markanter Streifenzeichnung ist bereits als offizielle Motividee vorhanden; keine eigenständige Variante angegeben."
+      },
+      "revision": 2,
+      "status": "duplicate",
+      "updated_at": "2026-12-24T14:38:03Z"
     },
     "4fc07c27-8b20-422e-8c32-5ae5c523139e": {
       "created_at": "2026-12-08T18:27:59Z",
