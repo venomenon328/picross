@@ -1236,17 +1236,17 @@
       "updated_at": "2026-12-06T23:27:22Z"
     },
     "pz-kaethe-kollwitz": {
-      "chapter_id": null,
+      "chapter_id": "mitteleuropa",
       "last_operation": {
-        "id": "ee18e7ff-42fa-4a16-bed8-4e2480bfc1ab",
-        "payload_sha256": "e09d1b063f57d8953856a3fbeae0c1a9fddb81880634af2d6d7e374d5f0ada71"
+        "id": "eefe1ddb-12a7-44b5-944f-80a780c538ce",
+        "payload_sha256": "fd1475b7009bce95d9ab38b76bba107932ede7ef8202ac050895693776dbea17"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:33Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:05:05Z"
     },
     "pz-koenigsprotea": {
       "chapter_id": "afrika-suedlich-sahara",
