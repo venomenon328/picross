@@ -1,0 +1,22 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/974",
+  "package": "PLAN-WEB-BESTAND-20261224",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "Editorial reconciliation against the registered puzzle inventory, candidate assessments and inbox resolution requests. Validate current bindings and the complete read-only preview.",
+  "omitted": "No runtime, puzzle, production, workflow or deployment changes; no player build. Editorial chapter suitability requires human review.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "review",
+    "purpose": "Full commit-bound planning preview for editorial review by repository owner; inspect complete report and new puzzle assessments.",
+    "expires": "2026-12-30",
+    "files": {
+      "tools.plan_web.data": [
+        "plan-web-preview.zip"
+      ]
+    }
+  }
+}
