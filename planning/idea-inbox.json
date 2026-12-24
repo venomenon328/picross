@@ -434,12 +434,18 @@
     },
     "cf754123-27b1-42f8-b60a-6d388212c8a9": {
       "created_at": "2026-12-20T21:46:07Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "2a3531f9-ca2c-4ade-9517-9cfede820616",
+        "payload_sha256": "471a6fa40cfb8b6283976c46cff522d7b6d098301b5b9c0d1c794d5afb6180be"
+      },
       "name": "Puma",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:46:07Z"
+      "resolution": {
+        "candidate_id": "idee-puma",
+        "integration_commit": "5db595b481f7c94aba14a0efa95a53a590ea1818"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-24T14:38:32Z"
     },
     "d01ac405-7a06-4de3-aac1-bc60018ed8b9": {
       "created_at": "2026-12-20T21:45:10Z",
