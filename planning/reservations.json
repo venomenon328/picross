@@ -1352,6 +1352,19 @@
       "revision": 2,
       "updated_at": "2026-12-24T15:55:36Z"
     },
+    "pz-kryokapsel": {
+      "chapter_id": "science-fiction-alienwelten",
+      "last_operation": {
+        "id": "214a9d24-ec55-4826-9a93-c9dc8f9704dd",
+        "payload_sha256": "12df8339bdfd086ab024f0b7e165ba15c8409a73a1348b7a0dfe4512b384a846"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:05:46Z"
+    },
     "pz-lotuswurzel": {
       "chapter_id": null,
       "last_operation": {
