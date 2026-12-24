@@ -193,6 +193,10 @@ Formen, nicht die Definition des Motivs.
 | idee-przewalski-pferd | Przewalski-Pferd | 40 × 30 | farbig | Falbfarbenes Pferd mit dunkler Stehmähne, hellem Maul und kräftigen Beinen im Steppengras. |
 | idee-kanadischer-biber | Kanadischer Biber | 25 × 20 | farbig | Brauner Nager mit flachem breitem Schwanz und angenagtem Ast im Wasser. |
 | idee-rosa-flussdelfin | Rosa Flussdelfin | 25 × 20 | farbig | Rosafarbener Delfin mit langer Schnauze und gewölbter Stirn über einer braunen Wasserwelle. |
+| idee-asiatischer-elefant | Asiatischer Elefant | 25 × 20 | monochrom | Ein seitlich stehender Elefant mit kleinen abgerundeten Ohren, zweigipfliger Stirn, gewölbtem Rücken und nach unten gebogenem Rüssel; breite freie Zwischenräume unter dem Bauch, keine großen fächerartigen Ohren. |
+| idee-amurtiger | Amurtiger | 35 × 30 | farbig | Ein kräftiger Tiger in Dreiviertelansicht mit breitem Kopf, hellem dichtem Winterfell, schwarzen Streifen und ausgeprägtem weißem Backenbart; die Vorderpfoten stehen auf einer schmalen Schneefläche. |
+| idee-puma | Puma | 25 × 20 | farbig | Seitlich über einen niedrigen Fels schreitender hellbrauner Puma mit kleinem gerundetem Kopf, hellem Maul, langem Körper und auffallend langem Schwanz mit dunkler Spitze; ungeflecktes Fell. |
+| idee-nilpferd | Nilpferd | 20 × 20 | farbig | Ein gedrungenes graubraunes Nilpferd in seitlicher Dreiviertelansicht, halb im Wasser mit massigem rundem Kopf, breit abgesetzter Schnauze, kleinen Ohren und zwei kurzen sichtbaren Beinen am flachen Ufer; wenige breite Wasserbögen. |
 
 ## Vögel
 
@@ -251,6 +255,7 @@ Formen, nicht die Definition des Motivs.
 | idee-gasqualle | Schwebende Gasqualle | 20 × 25 | farbig | Ein großes, durchscheinend violettes Glockenwesen mit leuchtend türkisfarbenen Flecken und langen herabhängenden Tentakeln am Himmel eines fremden Planeten. |
 | idee-gangesdelfin | Gangesdelfin | 25 × 20 | farbig | Grauer Flussdelfin mit langem Schnabel und niedriger Rückenflosse zwischen Wasserbögen. |
 | idee-nautilus | Nautilus | 25 × 20 | farbig | Gestreiftes Spiralgehäuse mit hervorschauendem Auge und gebündelten Fangarmen. |
+| idee-krokodil | Krokodil | 30 × 15 | farbig | Ein längliches olivgrünes Krokodil seitlich am Flussufer zwischen wenigen schirmförmigen Papyrusstängeln; spitz zulaufende breite Schnauze mit leicht geöffnetem Maul, Rückenschildreihen, kurze Beine und langer gebogener Schwanz. |
 
 ## Insekten & kleine Tiere
 
@@ -271,7 +276,6 @@ Formen, nicht die Definition des Motivs.
 | idee-indischer-mondspinner | Indischer Mondspinner | 25 × 25 | farbig | Hellgrüner Nachtfalter mit weit geöffneten Flügeln, braunen Augenflecken, kurzem pelzigem Körper und zwei langen gebogenen Hinterflügelschwänzen. |
 | idee-komodowaran | Komodowaran | 25 × 15 | monochrom | Massige bodennahe Echse im seitlichen Profil mit langem kräftigem Schwanz, vier gespreizten Beinen, breitem Kopf und kurzer herausragender Zunge. |
 | idee-bernstein-mit-einschluss | Baltischer Bernstein | 15 × 15 | farbig | Ein unregelmäßig gerundeter, honiggelber Bernstein mit hellen Lichtflächen und einem deutlich sichtbaren dunklen Insekt im Inneren. |
-| idee-pantherchamaeleon | Pantherchamäleon | 20 × 15 | farbig | Ein Chamäleon auf einem Zweig mit eingerolltem Schwanz, kegelförmigem Auge und breiten türkisfarbenen, roten und gelben Farbbändern. |
 | idee-koenigskobra | Königskobra | 15 × 20 | monochrom | Eine aufgerichtete Kobra mit breit gespreiztem Nackenschild, hellen Querbändern und darunter in Schlingen liegendem Körper. |
 | idee-rotaugenlaubfrosch | Rotaugenlaubfrosch | 20 × 15 | farbig | Ein leuchtend grüner Frosch auf einem Blatt mit großen roten Augen, blauen Flanken und orangefarbenen Zehen. |
 | idee-pfeilgiftfrosch | Pfeilgiftfrosch | 15 × 15 | farbig | Ein kleiner leuchtend blauer Frosch mit großen schwarzen Flecken auf einem grünen Blatt. |
@@ -347,6 +351,7 @@ Formen, nicht die Definition des Motivs.
 | idee-great-blue-hole | Great Blue Hole | 25 × 30 | monochrom | Dunkles kreisförmiges Loch mit hellem unterbrochenem Riffsaum aus der Vogelperspektive. |
 | idee-zuckerhut-von-rio | Zuckerhut von Rio | 30 × 20 | farbig | Runder Granitberg über der Bucht mit einer kleinen Seilbahngondel am Hang. |
 | idee-schwebende-basaltsaeulen | Schwebende Basaltsäulen | 30 × 25 | monochrom | Drei kantige Felstürme mit abgebrochenen Unterseiten über einem tiefen Spalt. |
+| idee-oase | Oase | 25 × 20 | farbig | Eine kleine von zwei bis drei Dattelpalmen gesäumte blaue Wasserstelle zwischen geschwungenen sandfarbenen Dünen; markante Palmwedel und Wasserfläche deutlich vom Sand trennen. |
 
 ## Gebäude & Bauwerke
 
@@ -534,7 +539,6 @@ Formen, nicht die Definition des Motivs.
 | idee-schneekugel | Schneekugel | 26 × 28 | farbig | Eine klassische Wiener Schneekugel mit dunklem Sockel, rundem Glas und der dreitürmigen Basilika von Mariazell als Miniatur im Inneren; wenige weiße Schneeflocken vor kühlem Hintergrund. |
 | idee-kuerbislaterne | Kürbislaterne | 20 × 18 | farbig | Ein einzelner orangefarbener gerippter Kürbis mit grünem Stiel, dreieckigen eingeschnittenen Augen und leuchtendem gezacktem Mund. |
 | idee-griechische-amphore | Griechische Amphore | 15 × 20 | farbig | Ein schlankes terrakottafarbenes Gefäß mit zwei Henkeln, schmalem Hals und einer schwarzen Figurenszene als großer Silhouette auf dem Bauch. |
-| idee-hahn-von-barcelos | Hahn von Barcelos | 15 × 20 | farbig | Ein schwarzer Keramikhahn mit rotem Kamm, großen bunten Herzen und Punkten auf dem Körper und gelbem Schnabel auf kleinem Sockel. |
 | idee-pysanka | Pysanka | 15 × 20 | farbig | Ein aufrechtes Ei mit tiefroter Grundfarbe, breitem umlaufendem Mittelband und großen gelben und schwarzen Sternen- und Wellenmotiven. |
 | idee-marokkanische-laterne | Marokkanische Laterne | 15 × 20 | farbig | Eine hängende Messinglaterne mit Kuppeldach und Ring, deren durchbrochene Sternmuster als warme gelbe Lichtflächen aus dem dunklen Körper leuchten. |
 | idee-zauberbuch | Zauberbuch | 20 × 15 | farbig | Ein aufgeschlagenes, dickes Buch mit Ledereinband, aus dessen Seiten goldene Funken und ein Lichtstrahl aufsteigen. |
@@ -624,7 +628,6 @@ Formen, nicht die Definition des Motivs.
 | idee-khene | Khene | 15 × 25 | monochrom | Aufrecht stehende laotische Mundorgel aus zwei eng gruppierten Reihen langer gerader Bambusrohre unterschiedlicher Höhe, mit einem quer herausragenden kompakten Mundstück. |
 | idee-kastagnetten | Kastagnetten | 15 × 15 | monochrom | Zwei leicht versetzte, muschelförmige Kastagnetten mit runden Konturen, offenen Spalten und kurzen Schnurbögen. |
 | idee-sistrum | Ägyptisches Sistrum | 15 × 20 | monochrom | Kleine stehende Ritualrassel mit langem Griff, ovalem Bügel und drei klar getrennten Querstreben. |
-| idee-kora | Kora | 20 × 25 | farbig | Ein einzelnes westafrikanisches Saiteninstrument mit großer brauner Kalebasse, schmalem aufrechtem Hals und wenigen hellen Saiten. |
 | idee-persische-santur | Persische Santur | 20 × 15 | farbig | Trapezförmiger hölzerner Saitenkasten in Schrägansicht mit wenigen hellen Saitengruppen und zwei schlanken Schlägeln. |
 | idee-berimbau | Berimbau | 15 × 20 | farbig | Ein diagonal stehender Musikbogen mit gespannter Saite, runder brauner Kalebasse am unteren Ende und kurzem Schlägel. |
 | idee-tschechische-marionette | Tschechische Marionette | 20 × 20 | farbig | Kleine hölzerne Theaterfigur mit rundem Gesicht, farbigem Kostüm, klar getrennten Gliedmaßen und wenigen Fäden zu einem Steuerkreuz. |
@@ -651,6 +654,7 @@ Formen, nicht die Definition des Motivs.
 | idee-nepalesische-sarangi | Nepalesische Sarangi | 20 × 25 | farbig | Kurzes Streichinstrument mit offenem Holzkorpus, vier Wirbeln und schräg liegendem Bogen. |
 | idee-janggu | Janggu | 25 × 20 | farbig | Sanduhrförmige Trommel mit zwei hellen Fellen und gekreuzten roten Spannschnüren. |
 | idee-cuica | Cuíca | 15 × 18 | monochrom | Zylindrische Reibetrommel mit hellem Fell, Spannringen und innenliegendem Stab im Anschnitt. |
+| idee-baule-maske | Baule-Maske | 20 × 25 | farbig | Frontal gezeigte ovale Holzmaske der Baule mit hoher fein geschnitzter, in breiten Partien gegliederter Frisur, halb geschlossenen mandelförmigen Augen, schmaler Nase und dezenten Stirn- oder Wangenskarifikationen; warme braune Holzflächen und dunkle Vertiefungen. |
 
 ## Sport & Spiele
 

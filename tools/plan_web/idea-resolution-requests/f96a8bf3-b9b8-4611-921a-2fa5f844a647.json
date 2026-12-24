@@ -1,0 +1,92 @@
+{
+  "format": "picross-plan-web-idea-resolution-batch-v1",
+  "batch_id": "f96a8bf3-b9b8-4611-921a-2fa5f844a647",
+  "observed_data_head": "8f5853dc123c29d89e0ec50049b6dbbdc5e17fd2",
+  "decisions": [
+    {
+      "entry_id": "4c10c4c5-8827-4b5b-aa17-78d5c09f8a58",
+      "expected_revision": 1,
+      "operation_id": "5a7c7004-33c8-402c-90c3-e08527e4f046",
+      "status": "duplicate",
+      "resolution": {
+        "kind": "candidate",
+        "id": "idee-zebra",
+        "reason": "Das Steppenzebra mit markanter Streifenzeichnung ist bereits als offizielle Motividee vorhanden; keine eigenständige Variante angegeben."
+      }
+    },
+    {
+      "entry_id": "728650c0-70c9-469b-a0d6-142273b6a318",
+      "expected_revision": 1,
+      "operation_id": "9118fa5c-a47d-44ef-94c8-78756dce569e",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-asiatischer-elefant"
+      }
+    },
+    {
+      "entry_id": "77468385-121b-4f14-ae16-7c38e6fa5549",
+      "expected_revision": 1,
+      "operation_id": "53ddf7b3-72b4-4fb1-95ed-dfc10e99447c",
+      "status": "duplicate",
+      "resolution": {
+        "kind": "candidate",
+        "id": "idee-pyramiden-von-gizeh",
+        "reason": "Die drei Pyramiden von Gizeh sind bereits mit konkretem Rasterbriefing als offizielle Motividee vorhanden."
+      }
+    },
+    {
+      "entry_id": "786664d8-a113-465f-b212-524af1b89d52",
+      "expected_revision": 1,
+      "operation_id": "21c060be-42a9-49f1-b4f1-a6f90c4c8e70",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-amurtiger"
+      }
+    },
+    {
+      "entry_id": "84294154-30c4-442f-b45a-d808f76906d4",
+      "expected_revision": 1,
+      "operation_id": "3013422a-8021-4d09-9436-33ed185d5c15",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-baule-maske"
+      }
+    },
+    {
+      "entry_id": "84ffe68d-29f1-4533-9c15-19a4f6aecbee",
+      "expected_revision": 1,
+      "operation_id": "fa91a05b-92bb-410d-b13c-89eb16f4cf10",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-oase"
+      }
+    },
+    {
+      "entry_id": "cf754123-27b1-42f8-b60a-6d388212c8a9",
+      "expected_revision": 1,
+      "operation_id": "2a3531f9-ca2c-4ade-9517-9cfede820616",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-puma"
+      }
+    },
+    {
+      "entry_id": "d01ac405-7a06-4de3-aac1-bc60018ed8b9",
+      "expected_revision": 1,
+      "operation_id": "920ae775-72d7-4153-bb6a-5f2c51fb2262",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-krokodil"
+      }
+    },
+    {
+      "entry_id": "db488f21-3ad4-48d1-98fd-e7bacbf1e7da",
+      "expected_revision": 1,
+      "operation_id": "a2c90999-f8bd-41f0-bfec-b90964048cf6",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-nilpferd"
+      }
+    }
+  ]
+}
