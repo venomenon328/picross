@@ -247,6 +247,10 @@ static func play(r: SceneTree, value: Array) -> void:
 		await solve(r)
 		await back(r)
 	r.check(app.account_profile._choices.record.junctions == {"coast-fork":"rare"}, "KAMP-D the first arm is recorded")
+	var master: String = node.call(12)
+	map.show_tip(map.node_of(master))
+	r.check(map.node_of(master).state == "locked" and map.tip.lines[-1].text == "Locked: first solve a puzzle on the way here (0 of 1).", "KAMP-F a master waits for its goal: " + map.tip.lines[-1].text)
+	map.dismiss_tip()
 	r.check(map.node_of(node.call(9)).state == "locked" and map.node_of(node.call(10)).state == "new" and map.paths.any(func(path: Dictionary) -> bool: return path.firm and path.to == rare), "KAMP-D miles and path open the goal of the taken arm only")
 	app.show_information("settings")
 	await r.frames()
@@ -259,6 +263,9 @@ static func play(r: SceneTree, value: Array) -> void:
 	await solve(r)
 	await back(r)
 	r.check(app.campaign.pages().size() == 2 and app.campaign.access.chapters[1].open and map.travel_label.text == "Goal reached. The way onwards is open.", "KAMP-D the first goal opens the next chapter")
+	map.show_tip(map.node_of(master))
+	r.check(map.node_of(master).state == "locked" and map.tip.lines[-1].text.contains("7") and map.tip.lines[-1].text.contains("9") and map.paths.any(func(path: Dictionary) -> bool: return path.firm and path.from == node.call(10) and path.to == master), "KAMP-F behind the solved goal its master names the missing miles: " + map.tip.lines[-1].text)
+	map.dismiss_tip()
 	# Completion clears the recent marker. Start another puzzle to leave a real one.
 	r.check(app.book.request_open(node.call(1)), "KAMP-D open another start")
 	await r.frames()
@@ -421,7 +428,7 @@ static func bonus(r: SceneTree) -> void:
 	access.tour.stars = 341
 	access.tour.bonus = {"state":"choice", "chosen":null, "first":330, "every":420}
 	for id: String in ["fantasy", "science-fiction-alienwelten"]:
-		access.chapters.append({"id":id, "kind":"bonus", "open":false, "lock":{"condition":"choice", "current":0, "required":1, "chapter":""}, "miles":0, "miles_available":54, "solved":0, "puzzles":30, "stars":0, "goal":false})
+		access.chapters.append({"id":id, "kind":"bonus", "open":false, "lock":{"condition":"choice", "current":0, "required":1, "chapter":""}, "miles":0, "miles_available":50, "solved":0, "puzzles":28, "stars":0, "goal":false})
 	for id: String in ["fantasy", "science-fiction-alienwelten"]: app.campaign.chapters.append({"id":id, "kind":"bonus", "map":null, "nodes":[], "junctions":[]})
 	app.campaign.access = access
 	app.campaign.turn(1)

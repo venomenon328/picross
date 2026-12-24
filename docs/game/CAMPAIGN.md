@@ -26,9 +26,11 @@ chapter mixes motif categories. A chapter is never a single category.
 "The Road Less Drawn" is the provisional working title ([product definition](../project/PRODUCT_DEFINITION.md#81-working-title)).
 
 The planning basis is **15 geographic and two bonus chapters** (Fantasy,
-Science Fiction) of about 30 puzzles, 510 in total. The corridor of 12–15
-geographic and one or two bonus chapters stays open to trial, as do regions,
-order and motif lists. A campaign puzzle belongs to exactly one chapter and one
+Science Fiction) of 28 puzzles each, 476 in total. A split into 17 geographic
+and two bonus chapters is [decided](https://github.com/venomenon328/picross/issues/935#issuecomment-8013871450)
+and follows separately. All chapters have the same size and may later grow to
+30 puzzles with additional `way` nodes and the same structure. Regions, order
+and motif lists stay open to trial. A campaign puzzle belongs to exactly one chapter and one
 node. The assignment replaces neither the [category](CATEGORIES.md) nor the
 difficulty rating.
 
@@ -40,15 +42,34 @@ It is not a pure tree: rejoining keeps every produced puzzle on a useful route.
 | Role | Meaning | Start configuration per chapter |
 | --- | --- | --- |
 | `start` | Open as soon as the chapter opens | 4 |
-| `junction` | Solving it opens every arm that leaves it | 3 |
-| `way` | Regular puzzle on an arm | 16: two familiar arms of 5, two rare arms of 3 |
-| `goal` | Landmark at its real place on the regional map | 3 |
-| `master` | Optional side trip, the demanding peak of the chapter | 4 |
+| `junction` | Solving it opens every arm that leaves it | 2 |
+| `way` | Regular puzzle on an arm | 16: arms of 4 and 3 after the first junction, of 4, 3 and 2 after the second |
+| `goal` | Landmark at its real place on the regional map, the end of an arm | 3 |
+| `master` | Optional peak behind its own goal | 3 |
 
-26 puzzles are regular and four are masters. Counts, arm lengths, connections
+```
+4 starts ─ junction 1 ─┬─ familiar: 4 puzzles ─┬─ junction 2
+                       └─ rare:     3 puzzles ─┘      │
+          ┌───────────────────────────────────────────┤
+          ├─ easy, well known:  4 puzzles ─ goal ─ master
+          ├─ medium:            3 puzzles ─ goal ─ master
+          └─ hard, rare:        2 puzzles ─ goal ─ master
+```
+
+25 puzzles are regular and three are masters. Counts, arm lengths, connections
 and positions may differ between chapters. The
-[data contract](CAMPAIGN_DATA.md) defines the checked limits. In the start
-configuration the third junction leads to the three goals.
+[data contract](CAMPAIGN_DATA.md) defines the checked limits.
+
+**Every arm of the second junction ends in a master.** A master directly follows
+exactly one goal, a goal leads to at most one master, and nothing follows a
+master. Masters stay optional. A goal without a master is possible but
+deviates from the start configuration.
+
+- A master is in color and at least L4. One master per chapter should be L5.
+  That stays a wish until a color L5 exists. Ratings are never adjusted to fit.
+- The three masters of a chapter come from different fields where possible:
+  nature, place and building, people and culture, technology and everyday life.
+- The arms differ in difficulty. Better known motifs tend to lie on the easier ones.
 
 **A junction never locks anything.** All its arms open together and stay open.
 The player's first choice is the arm whose entry puzzle is solved first. It is
@@ -210,14 +231,24 @@ condition. A solved puzzle always stays accessible. Stars open nothing here.
 
 | Start configuration | Value |
 | --- | --- |
-| Miles available | 54: 42 regular, 12 from masters |
-| Composition | 12 puzzles with one mile, 12 with two, 6 with three |
-| Gate of each goal | 20 chapter miles |
-| Gates of the masters | two at 28, two at 36 chapter miles |
+| Miles available | 50: 41 regular, 9 from masters |
+| Composition | 11 puzzles with one mile, 12 with two, 5 with three |
+| Gate of each goal | 16 chapter miles |
+| Gate of each master | 22 chapter miles |
 
-Up to and including the first goal, a player needs at least 11 puzzles over two
-rare arms, 13 over one of each and 16 over two familiar arms. No master is
-needed and one star per puzzle is enough. All regular puzzles together reach
+The following minimums count every solved puzzle, the named goal or master
+included. They belong to one example distribution of the miles, not to a tested
+balance.
+
+| Arm of the second junction | Goal | Master |
+| --- | --- | --- |
+| Hard | 9 | 12 |
+| Medium | 10 | 13 |
+| Easy | 11 | 14 |
+
+They use the rare arm of the first junction. Over its familiar arm the goals
+take 11, 12 or 13 puzzles and the masters 14, 14 or 15. No master is needed for
+a goal and one star per puzzle is enough. All regular puzzles together reach
 every gate.
 
 ### 5.3 Travelling on
@@ -243,9 +274,10 @@ is already solved is open.
 ### 5.5 Balancing and lasting access
 
 All numbers in §2.1 and §5 are a start configuration for the pilot, not a
-measured balance. Fifteen chapters take at least 165, 195 or 240 completions
-over rare, mixed or familiar arms. With two stars each that yields 330, 390 or
-480 stars. These sums do not replace play testing.
+measured balance. Fifteen chapters take at least 135, 150 or 165 completions
+to a goal of the hard, medium or easy arm. With two stars each that yields 270,
+300 or 330 stars. The shortest tour therefore stays below the first bonus
+threshold. The pilot checks both thresholds. These sums do not replace play testing.
 
 Access is derived from the campaign data and the lasting solved state, not
 stored as a second truth. Released data may therefore change only in ways that

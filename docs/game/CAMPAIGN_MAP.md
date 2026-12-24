@@ -17,8 +17,9 @@ marker and choices live below `user://campaign-test-reise`. Sign-in is
 disabled. A combined time and campaign test request refuses startup.
 Without the campaign switch the normal free catalog remains active.
 
-The two [example routes](CAMPAIGN_DATA.md#source-file) exercise branching and
-chapter travel. The bonus thresholds require a larger tour. The book probe
+The two [example routes](CAMPAIGN_DATA.md#source-file) exercise branching,
+goals with their masters and chapter travel. The second one has the full start
+configuration. The bonus thresholds require a larger tour. The book probe
 supplies a synthetic eligible tour for the choice and restart check.
 
 ## Page and layout
@@ -72,6 +73,9 @@ The geometry probe checks both layouts and the free fraction on each page.
 | Solved | Small earned picture; miles marked as earned |
 
 Goals and masters have their own outlines, distinguishable without color.
+A master lies behind its goal at the end of an arm, joined by one path. Until
+the goal is solved, its tooltip names the path as the unmet condition, then the
+missing miles.
 Miles use small milestone marks, never stars. Solved nodes may show best stars
 only in the tooltip. Paths are drawn lines in the established
 [drawing style](UI_DRAWING_STYLE.md): firm once their start is solved, faint

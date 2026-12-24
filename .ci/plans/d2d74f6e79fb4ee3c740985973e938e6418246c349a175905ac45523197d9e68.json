@@ -1,0 +1,53 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-F",
+  "modules": [
+    "native.core",
+    "native.graphics",
+    "native.catalog.pages",
+    "tools.production",
+    "tools.plan_web.data",
+    "tools.plan_web.generator"
+  ],
+  "purpose": "Masters directly behind their goals. native.core and tools.production run one shared table of valid and invalid goal and master links through the game loader and the Python checker, and check the access minimums. tools.production also checks the reported deviations. native.catalog.pages runs both example routes on the real chapter map at three sizes with spacing, free area and the locked master, because the map cases live there and not in native.graphics. native.graphics keeps the drawing groups named by the package. The two planning modules check the new targets in the real report and its rendering.",
+  "omitted": "No native.export: no resource kind or packing rule changes. No native.completion: the completion flow is unchanged. No full native.catalog: only the campaign routes on the pages process are touched. No tools.plan_web.writes: the write service reads no chapter targets and the report format stays. No browser run and no balance proof: play feel belongs to KAMP-PILOT.",
+  "test_changes": [
+    {
+      "path": "tools/test_campaign_data.py",
+      "disposition": "change-scoped",
+      "reason": "Adapts the start configuration and minimums, adds the reported goal and master deviations."
+    },
+    {
+      "path": "tools/test_plan_web.py",
+      "disposition": "change-scoped",
+      "reason": "Existing synthetic target cases follow the new start configuration."
+    },
+    {
+      "path": "game/tests/campaign_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Existing access cases follow the new shape, a master names its goal first and then the missing miles."
+    },
+    {
+      "path": "game/tests/campaign_map_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Existing map run also reads the lock text of a master before and behind its goal."
+    },
+    {
+      "path": "game/tests/fixtures/campaign/example.json",
+      "disposition": "change-scoped",
+      "reason": "Synthetic start configuration with 28 puzzles, shared by both test suites."
+    },
+    {
+      "path": "game/tests/fixtures/campaign/forms.json",
+      "disposition": "change-scoped",
+      "reason": "Shared table of forms, extended by valid and invalid goal and master links."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
