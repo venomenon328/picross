@@ -1690,6 +1690,19 @@
       "revision": 1,
       "updated_at": "2026-12-08T16:16:44Z"
     },
+    "pz-olluco": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "ee2fc2af-7b8e-4216-bc45-e6af9fd60ba2",
+        "payload_sha256": "fb8b8deb22865a28c0cab3f502e14ace6f37dd545dadcbb20137f7b0ab6c7546"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:07:55Z"
+    },
     "pz-onigiri": {
       "chapter_id": null,
       "last_operation": {
