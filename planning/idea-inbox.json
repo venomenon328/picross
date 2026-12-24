@@ -479,12 +479,18 @@
     },
     "db488f21-3ad4-48d1-98fd-e7bacbf1e7da": {
       "created_at": "2026-12-20T21:47:09Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "a2c90999-f8bd-41f0-bfec-b90964048cf6",
+        "payload_sha256": "5a01a06b77e7bc0f9e9a7f7cfe13006282eb24f832cd24725b1023d0bcc7d3bf"
+      },
       "name": "Nilpferd",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:47:09Z"
+      "resolution": {
+        "candidate_id": "idee-nilpferd",
+        "integration_commit": "5db595b481f7c94aba14a0efa95a53a590ea1818"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-24T14:38:44Z"
     },
     "ec3f94ad-857e-43e1-9d1c-93f00b398464": {
       "created_at": "2026-12-08T18:45:07Z",
