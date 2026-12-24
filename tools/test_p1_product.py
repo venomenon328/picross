@@ -42,7 +42,7 @@ def guard_registry(source):
         raise AssertionError(f"Unexpected source registry access: {accesses}")
 
 
-EXTENDED_PHASES = ("kat2-kk", "kat2-pages", "kat2-information")
+EXTENDED_PHASES = ("kat2-kk", "kat2-layout", "kat2-pages", "kat2-information")
 
 
 class ProductHarnessTests(unittest.TestCase):
@@ -236,6 +236,16 @@ class ProductHarnessTests(unittest.TestCase):
             self.assertFalse((root / "override.cfg").exists())
             self.assertEqual(project.read_bytes(), b"original project\n")
 
+    def test_player_import_keeps_the_delivered_settings(self):
+        from p1_product import run_phase
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "project.godot").write_bytes(b"original project\n")
+            program = "import pathlib,sys; print((pathlib.Path(sys.argv[-1])/'project.godot').read_text())"
+            result = run_phase("player-content-import", [sys.executable, "-c", program, "--import", "--path", str(root)],
+                               os.environ.copy(), 10, root)
+            self.assertEqual((result["exit_code"], result["output"].strip()), (0, "original project"))
+
     def test_import_override_never_replaces_existing_settings_or_affects_runtime(self):
         from p1_product import import_settings
         with tempfile.TemporaryDirectory() as temporary:
@@ -267,7 +277,7 @@ class ProductHarnessTests(unittest.TestCase):
                     self.fail("must preserve caller import configuration")
             self.assertEqual(project.read_bytes(), existing)
 
-    def test_group_registry_isolation_and_export_count(self):
+    def test_group_registry_isolation_and_export_reaches_pack_check(self):
         import background_import
         import i18n_info
         import p1_product as runner
@@ -314,16 +324,17 @@ class ProductHarnessTests(unittest.TestCase):
                     patch.object(background_import, "verify_import", return_value={}),
                     patch.object(i18n_info, "project", return_value={"de": b"{}", "en": b"{}", "en-US": b"{}", "es-ES": b"{}"}),
                     patch.object(i18n_info, "verify"),
-                    patch.object(runner.za1_product, "audit_pack", side_effect=PreflightError("wrong count")) as audit,
+                    patch.object(runner.za1_product, "audit_pack", side_effect=PreflightError("wrong pack")) as audit,
                 ):
                     status = runner.main(["--native-group", group, "--cache-dir", str(root / "cache"),
                                           "--output-dir", str(output)])
                 if audit.called:
                     report = json.loads((output / "product-report.json").read_text(encoding="utf-8"))
-                    self.assertEqual(report["failure"]["message"], "wrong count")
+                    self.assertEqual(report["failure"]["message"], "wrong pack")
                 return status, restart, stock, audit
 
-            for raw, count in ((mixed, 2), (b'{"entries": []}', 0), (None, None), (b"{", None)):
+            # The catalog size is stock: any readable file reaches the pack structure check.
+            for raw in (mixed, b'{"entries": []}', None):
                 with self.subTest(raw=raw):
                     status, restart, stock, audit = invoke("history", raw)
                     self.assertEqual(status, 0)
@@ -332,11 +343,10 @@ class ProductHarnessTests(unittest.TestCase):
                     audit.assert_not_called()
                     status, _, stock, audit = invoke("export", raw)
                     self.assertEqual(status, 1)
-                    if count is not None:
+                    if raw is not None:
                         audit.assert_called_once()
-                        self.assertEqual(audit.call_args.args[5:7], (count, "player-content-pck"))
+                        self.assertEqual(audit.call_args.args[5:], ("player-content-pck",))
                     else:
-                        stock.assert_not_called()
                         audit.assert_not_called()
 
             fixture = root / fixtures / "runtime.json"
@@ -368,6 +378,10 @@ class ProductHarnessTests(unittest.TestCase):
             backgrounds.mkdir()
             for name in ("pz-not-a-fixture.png", "pz-not-a-fixture.txt", "pz-not-a-fixture.png.import"):
                 (backgrounds / name).write_bytes(b"must not enter the regression copy")
+            texts = {"i18n-names-en.json": b"real wording", "i18n-names-xx-XX.json": b"real language",
+                     "extra-languages.json": b'["xx-XX"]', "campaign.json": b"real chapters"}
+            for name, raw in texts.items():
+                (source / "game/data" / name).write_bytes(raw)
             project = temp / "regression"
             import i18n_info
             (source / "game/model/registry.json").write_bytes(b"other")
@@ -386,12 +400,19 @@ class ProductHarnessTests(unittest.TestCase):
             self.assertFalse((project / "art/content").exists())
             self.assertFalse((project / "art/backgrounds").exists())
             self.assertTrue((project / "model/loader.gd").exists())
+            self.assertEqual(json.loads((project / "data/extra-languages.json").read_bytes()), ["fr-FR"])
+            self.assertEqual(json.loads((project / "data/campaign.json").read_bytes())["chapters"], [])
+            for name in ("i18n-names-en.json", "i18n-names-xx-XX.json"):
+                self.assertFalse((project / "data" / name).exists())
             # The fake foreign namespace was only a copy exclusion counterexample,
             # never a valid active background catalog for the regular exporter.
             shutil.rmtree(backgrounds)
             self.assertTrue(restore_player_catalog(source, project))
             self.assertEqual((project / "data/registry.json").read_bytes(), (source / "game/data/registry.json").read_bytes())
             self.assertEqual((project / "art/content/new.png").read_bytes(), b"opaque bytes")
+            delivered = {p.name: p.read_bytes() for p in (project / "data").iterdir()
+                         if p.is_file() and p.name != "registry.json"}
+            self.assertEqual(delivered, texts)
             self.assertTrue(restore_player_catalog(source, project))
 
     def test_legacy_geometry_append_rejects_current_background_shapes_before_writes(self):
@@ -561,14 +582,14 @@ class ProductHarnessTests(unittest.TestCase):
             for data in (None, b"", b"MZinvalid"):
                 if data is not None: pack.write_bytes(data)
                 with self.subTest(data=data), self.assertRaises(PreflightError):
-                    audit_pack(root, "godot", executable, {}, phase, 10, "pack-audit")
+                    audit_pack(root, "godot", executable, {}, phase, "pack-audit")
                 phase.assert_not_called()
             pack.write_bytes(b"GDPCactual-resources")
-            result = audit_pack(root, "godot", executable, {}, phase, 10, "pack-audit")
+            result = audit_pack(root, "godot", executable, {}, phase, "pack-audit")
             command = phase.call_args.args[1]
             self.assertEqual(command[command.index("--main-pack")+1], str(pack))
             self.assertEqual(result['pack_sha256'], hashlib.sha256(pack.read_bytes()).hexdigest())
-            self.assertEqual(phase.call_args.kwargs['phase_env']['ZA1_PACK_COUNT'], '10')
+            self.assertEqual(phase.call_args.kwargs['phase_env']['HP_BACKGROUND_PACK_TARGET'], 'windows')
 
     def test_artifact_requires_executables_and_pack_and_binds_identity(self):
         with tempfile.TemporaryDirectory() as temporary:

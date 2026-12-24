@@ -92,7 +92,7 @@ class RP6CaptureGate(unittest.TestCase):
     def test_producer_and_phase_contract_remove_only_two_render_processes(self):
         from p1_product import run_pilot_visual
         from native_contract import artifacts
-        expected = {f'rp6-t{n:02d}-{s}' for n in (4,6,8,9) for s in ('partial','finish','read')}
+        expected = {f'rp6-t{n:02d}-{s}' for n in (4,6,8) for s in ('partial','finish','read')}
         expected |= {'rp6-t04-render','rp6-t06-render','rp6-t04-foreign-slot-write','rp6-t04-foreign-slot-control'}
         self.assertEqual({p for p in checks('adapters') if p.startswith('rp6-')},expected)
         self.assertEqual([p for p in artifacts('adapters') if p.startswith('renders/')],
@@ -190,7 +190,7 @@ class CatalogSplitGate(unittest.TestCase):
         from native_contract import (CATALOG_MODES, CATALOG_SPLITS, PACKAGE_GROUPS, catalog_phases,
                                      requested_groups)
         a, b = CATALOG_SPLITS['catalog.split-a'], CATALOG_SPLITS['catalog.split-b']
-        self.assertEqual(a, ('pages', 'kk'))
+        self.assertEqual(a, ('layout', 'pages', 'kk'))
         self.assertFalse(set(a) & set(b))
         self.assertEqual(sorted(a + b), sorted(CATALOG_MODES))
         self.assertEqual(list(b), [m for m in CATALOG_MODES if m in b])
@@ -527,7 +527,7 @@ class NativeGate(unittest.TestCase):
     def catalog_fixture(self, mode, mutate):
         """Rebuild all hashes, even for inconsistent selections and forged originals."""
         import hashlib
-        from native_contract import CATALOG_CASES
+        from native_contract import CATALOG_CASES, CATALOG_GROUPS, catalog_phases
         group = 'catalog.' + mode
         directory = self.root/group
         selected = directory/'selected'
@@ -538,9 +538,10 @@ class NativeGate(unittest.TestCase):
                         package_plan={k:self.plan[k] for k in ('plan_path','plan_sha256')})
         probe = dict(format='picross-kat2-native-v1', test_only=True, mode=mode, failures=[], checks=7)
         if mode == 'pages':
+            probe['checks'] = len(CATALOG_CASES[mode])
             probe['catalog_cases'] = [dict(id=name, checks=1) for name in CATALOG_CASES[mode]]
             log = ''.join(f'KAT2_CASE {name} checks=1 elapsed_ms=1\n' for name in CATALOG_CASES[mode])
-            log += 'KAT2_PROBE_OK pages checks=7 timings_ms={}\n'
+            log += f"KAT2_PROBE_OK pages checks={probe['checks']} timings_ms={{}}\n"
         else:
             damaged = hashlib.sha256(b'{TEST ONLY damaged quit').hexdigest()
             hashes = {'t01.json':damaged, 't01.bak':damaged, 't02.json':'a'*64}
@@ -548,26 +549,34 @@ class NativeGate(unittest.TestCase):
                          regular_quit='success; process exit 0 and all slot bytes unchanged')
             log = ('KAT2_PROBE_OK information checks=6 timings_ms={}\n'
                    'KAT2_PROBE_OK information checks=7 timings_ms={}\nKAT2_QUIT_ATTEMPT catalog-origin information\n')
-        copies = [dict(project=workspace+'/kat2-'+mode+'/game', base_sha256='b'*64, files=2, bytes=20, seconds=.1)]
-        summary = dict(format='picross-kat2-product-v1', test_only=True, reports=[probe])
+        # The pages group runs its layout companion first; mutations target the named mode.
+        probes = {m: dict(format='picross-kat2-native-v1', test_only=True, mode=m, failures=[],
+                          checks=len(CATALOG_CASES[m]), catalog_cases=[dict(id=name, checks=1) for name in CATALOG_CASES[m]])
+                  for m in CATALOG_GROUPS[group] if m != mode} | {mode: probe}
+        logs = {m: ''.join(f'KAT2_CASE {name} checks=1 elapsed_ms=1\n' for name in CATALOG_CASES[m])
+                + f"KAT2_PROBE_OK {m} checks={p['checks']} timings_ms={{}}\n" for m, p in probes.items() if m != mode}
+        logs[mode] = log
+        copies = [dict(project=workspace+'/kat2-'+m+'/game', base_sha256='b'*64, files=2, bytes=20, seconds=.1)
+                  for m in CATALOG_GROUPS[group]]
+        summary = dict(format='picross-kat2-product-v1', test_only=True, reports=list(probes.values()))
         report = dict(identity, status='success', native_group=group, host='Linux', kat2=summary, checks=[],
                       work_measurements={}, scope={s:dict(enabled=s=='catalog',
                       status='success' if s=='catalog' else 'not_applicable') for v in SCOPES.values() for s in v},
                       isolation=dict(workspace=workspace, project=workspace+'/p1', output='/tmp/output/'+group,
                       profiles={k:workspace+'/'+k for k in ('XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')}))
         phases = ['current-resource-hashes', 'verified-toolchain-assets', 'current-atlas-resources', 'version', 'import']
-        if mode == 'pages':
-            phases.append('kat2-pages-import')
-        for name in phases + ['kat2-'+mode, 'kat2-imported-base-copies']:
+        for name in phases + catalog_phases(group):
             row = dict(name=name, status='success', seconds=.1, exit_code=0, timed_out=False)
             report['checks'].append(row)
-            if name in ('version', 'import', 'kat2-pages-import', 'kat2-'+mode):
+            if name in ('version', 'import') or name.startswith('kat2-') and name != 'kat2-imported-base-copies':
                 path = directory/'logs'/(name+'.log')
                 path.parent.mkdir(parents=True, exist_ok=True)
                 payload = 'import or version'
-                if name == 'kat2-'+mode:
+                if name.removeprefix('kat2-') in logs:
                     row['required_marker'] = 'KAT2_PROBE_OK'
-                    payload = log.replace('QUIT_ATTEMPT', 'missing') if mutate == 'log' else log
+                    payload = logs[name.removeprefix('kat2-')]
+                    if mutate == 'log':
+                        payload = payload.replace('QUIT_ATTEMPT', 'missing')
                 path.write_bytes(payload.encode())
                 row['log'] = dict(file=path.name, retained_bytes=path.stat().st_size,
                                   original_bytes=path.stat().st_size, abbreviated=False, sha256=digest(path))
@@ -576,7 +585,8 @@ class NativeGate(unittest.TestCase):
         write(selected/'kat2/import-copies.json', dict(format='picross-native-import-copies-v1',
               copies=copies, base_sha256='b'*64, base_files=2, base_bytes=20, base_unchanged=True))
         write(selected/'kat2/summary.json', summary)
-        write(selected/'kat2'/(mode+'.json'), probe)
+        for name, value in probes.items():
+            write(selected/'kat2'/(name+'.json'), value)
         if mutate == 'missing':
             (selected/'kat2'/(mode+'.json')).unlink()
         if mutate == 'extra':

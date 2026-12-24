@@ -1,4 +1,4 @@
-"""Campaign checker: shared bad forms, access minimums, released chapters and the real file."""
+"""Campaign checker: shared bad forms, access minimums, released chapters and the command."""
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 import io
@@ -257,12 +257,6 @@ class CampaignTests(unittest.TestCase):
             code, _, error = run()
             self.assertEqual(code, 1)
             self.assertIn('ostasien · pz-test-s1 · miles: 3 stored, 1 derived', error)
-
-    def test_actual_campaign_file(self):
-        value, issues, _ = campaign.check()
-        self.assertEqual([campaign.line(issue) for issue in issues], [])
-        self.assertEqual(value['format'], campaign.FORMAT)
-        self.assertTrue((ROOT / campaign.CAMPAIGN).read_bytes().endswith(b'}\n'))
 
 
 if __name__ == '__main__':

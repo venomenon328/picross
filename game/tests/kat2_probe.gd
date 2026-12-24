@@ -99,7 +99,15 @@ func check(ok: bool, description: String) -> void:
 func frames() -> void:
 	await process_frame
 	await process_frame
+	# Input and layout need no pixels: draw the settled third frame once, in software.
+	# Cases without any picture switch drawing off for their whole run.
+	if surface.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+		surface.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await process_frame
+
+## The current state as drawn. Every pixel assertion reads through this.
+func picture() -> Image:
+	return await BookFixture.picture(surface)
 
 func click_at(point: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
@@ -196,19 +204,23 @@ func save_bytes(excluded: String = "") -> Dictionary:
 			result[filename] = FileAccess.get_file_as_bytes(Store.test_root_override.path_join(filename))
 	return result
 
+## Two processes share the synthetic 54-puzzle fixture: page layout and page behaviour.
+func paged() -> bool:
+	return mode in ["layout", "pages"]
+
 func new_app(content: Script = null) -> void:
 	if app != null:
 		preload("res://tests/book_fixture.gd").dispose(app)
 	var started: int = Time.get_ticks_usec()
 	if content == null:
-		if mode == "pages": content = PagesContent
+		if paged(): content = PagesContent
 		elif mode in ["regular", "restart"]: content = RegularContent
 		elif mode in ["information", "kb", "kk", "ke"]: content = GermanLabelsContent
 	app = BookFixture.attach(surface, content)
 	if mode == "regular": app.language.choose("de")
 	# Existing KAT/KE scenarios bind their synthetic slots by canonical order.
 	# All their added dates are unknown; KU-B's large scenario tests real sorting.
-	if not mode in ["pages", "adapter", "empty", "invalid"]: app.album.choose_sort("added")
+	if not mode in ["layout", "pages", "adapter", "empty", "invalid"]: app.album.choose_sort("added")
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await frames()
 	timings["startup_ms"] = (Time.get_ticks_usec() - started) / 1000.0
@@ -223,12 +235,12 @@ func run() -> void:
 	surface = SubViewport.new()
 	surface.gui_embed_subwindows = true
 	surface.size = Vector2i(1920, 1080)
-	surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	surface.render_target_update_mode = SubViewport.UPDATE_ONCE
 	root.add_child(surface)
 	# Offscreen native SubViewport has no container to deliver mouse-enter.
 	# This enables the same built-in hover delay/tooltip path as a real window.
 	surface.notify_mouse_entered()
-	if mode == "pages":
+	if mode == "layout":
 		await new_app(BundledContent)
 		play_language()
 		FilterCases.bundled(self)
@@ -250,20 +262,14 @@ func run() -> void:
 		await frames()
 		check(app.info.section == "settings","NAV-A: empty/invalid gear pointer")
 		var selector := app.language_choice
-		var expected_ids := Main.LanguagePreference.RELEASED.duplicate()
-		expected_ids.append_array(Main.LanguagePreference.additional())
 		var actual_ids: Array[String] = []
 		for index: int in selector.item_count:
 			actual_ids.append(selector.get_item_metadata(index))
-		check(selector.is_visible_in_tree() and not selector.disabled and actual_ids == expected_ids
-			and selector.get_item_text(2) == "English (US)" and selector.get_item_icon(2) != null
-			and selector.get_item_text(3) == "Español" and selector.get_item_icon(3) != null
-			and selector.get_item_text(0) == "Deutsch" and selector.get_item_icon(0) != null
-			and selector.get_item_text(1) == "English (UK)" and selector.get_item_icon(1) != null
+		check(selector.is_visible_in_tree() and not selector.disabled and actual_ids == app.language.available()
 			and selector.accessibility_name == "Language: English (UK)" and app.language.confirmed.is_empty(),
-			"All released languages reachable without a puzzle on first start")
+			"Every available language reachable without a puzzle on first start")
 		if mode == "invalid":
-			await choose_option(selector, 1)
+			await choose_option(selector, actual_ids.find("en-GB"))
 			check(app.language.confirmed == "en-GB", "Pointer reselection saves implicit English")
 		app.show_information()
 		app.set_ui_scale(1.25)
@@ -271,7 +277,7 @@ func run() -> void:
 		app.return_to_work()
 		check(app.album.visible and app.session == null, "empty/error settings and return usable")
 		check(save_bytes().is_empty(), "empty/error path writes no saves")
-	elif mode == "pages":
+	elif mode == "layout":
 		# The preceding restart can leave the added-date sort in this profile.
 		check(app.language.active == "en-GB" and app.album.filter_panel.status.text == "Any"
 			and app.album.labels.sheet(3) == "03 sheet" and app.choices.size() == 24
@@ -287,6 +293,10 @@ func run() -> void:
 		preload("res://tests/navigation_cases.gd").inventory(self)
 		await preload("res://tests/catalog_layout_cases.gd").run(self)
 		catalog_case("catalog-layout")
+	elif mode == "pages":
+		# The layout process owns the English first presentation of the same fixture.
+		app.category_sources.en = PackedByteArray()
+		app.language.choose("de")
 		await preload("res://tests/navigation_cases.gd").catalog(self)
 		await pages()
 		catalog_case("catalog-pages")
@@ -376,7 +386,7 @@ func write_report() -> void:
 	var report: Dictionary = {"format": "picross-kat2-native-v1", "test_only": true, "mode": mode, "checks": checks, "failures": failures, "timings_ms": timings, "kb_measurements": kb_measurements, "kk_measurements": kk_measurements, "kk_pointer_measurements": kk_pointer_measurements, "quit_slot_hashes": quit_slot_hashes, "display_server": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name()}
 	if mode == "information": report["help_transition"] = help_transition
 	report["at_measurements"] = at_measurements
-	if mode in ["ke","kk","pages"]: report["catalog_cases"] = catalog_cases
+	if mode in ["ke","kk","layout","pages"]: report["catalog_cases"] = catalog_cases
 	if mode == "ke": report["resize_samples"] = ke_resize_samples
 	var file: FileAccess = FileAccess.open(output.path_join(mode + ".json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(report, "\t") + "\n")
@@ -1025,7 +1035,7 @@ func palette_names() -> void:
 
 func play_language() -> void:
 	var words := app.play_text
-	check(words.overrides.size() == words.DE.size() and app.actions.fill.tooltip_text.contains("Fill (F)")
+	check(not words.overrides.is_empty() and app.actions.fill.tooltip_text.contains("Fill (F)")
 		and app.actions.redo.accessibility_name.contains("Ctrl+Shift+Z"), "I18N startup with bundled tools")
 	var data := {"format":"picross-play-preview/v1", "locale":"en", "overrides":{
 		"check.marked":{"one":"{count} error", "other":"{bad} errors"},
@@ -1239,8 +1249,7 @@ func hover(control: Control) -> void:
 
 func button_pixels(control: Control) -> PackedByteArray:
 	await frames()
-	await RenderingServer.frame_post_draw
-	return surface.get_texture().get_image().get_region(Rect2i(control.get_global_rect())).get_data()
+	return (await picture()).get_region(Rect2i(control.get_global_rect())).get_data()
 
 func visible_popups() -> int:
 	var count: int = 0
@@ -1316,9 +1325,9 @@ func catalog_labels() -> void:
 			# actual pixels and send input only after the target is in its clip.
 			app.album.ensure_control_visible(first.difficulty_icon)
 			await frames()
-			await RenderingServer.frame_post_draw
+			var drawn := await picture()
 			var expected_color: Color = Color("85857f") if value == null else Color({"L1":"52734e","L2":"74713e","L3":"997337","L4":"a36342","L5":"9b514b"}[value.level])
-			var center_pixel: Color = surface.get_texture().get_image().get_pixelv(Vector2i(first.difficulty_icon.get_global_rect().get_center()))
+			var center_pixel: Color = drawn.get_pixelv(Vector2i(first.difficulty_icon.get_global_rect().get_center()))
 			check(center_pixel.is_equal_approx(expected_color),"KU-A filled circle has the prescribed native centre pixel")
 			app.album.ensure_control_visible(first.caption)
 			await frames()

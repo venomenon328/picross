@@ -60,7 +60,7 @@ static func motion(r: SceneTree) -> void:
 
 static func translated(r: SceneTree) -> void:
 	var app: Control = r.app
-	r.check(app.language.active == "en-GB" and app.settings_text.overrides.size() == app.settings_text.DE.size()
+	r.check(app.language.active == "en-GB" and not app.settings_text.overrides.is_empty()
 		and app.actions.menu.tooltip_text == "Open settings" and app.actions.help.accessibility_name == "Open help"
 		and app.album_button.tooltip_text == "Back to the catalogue","Settings and work navigation use bundled English at startup")
 	app.show_information()
@@ -404,8 +404,7 @@ static func preview_fits(r: SceneTree, preview: Control, context: String) -> voi
 static func preview_pixels(r: SceneTree, preview: Control) -> Array[Image]:
 	r.app.info_scroll.ensure_control_visible(preview)
 	await r.frames()
-	await RenderingServer.frame_post_draw
-	var image: Image = r.surface.get_texture().get_image()
+	var image: Image = await r.picture()
 	var result: Array[Image] = []
 	for box: Rect2 in preview_boxes(preview):
 		result.append(image.get_region(Rect2i(Vector2i((preview.global_position + box.position).floor()), Vector2i(box.size.ceil()))))

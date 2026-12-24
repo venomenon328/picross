@@ -294,12 +294,12 @@ Bei Änderungen an offiziellen Ideen, Kapiteln, Beurteilungen oder
 Abschlussaufträgen wählt der Paketplan das Modul `tools.plan_web.data`.
 [CI_WORKFLOW_V2](../ci/CI_WORKFLOW_V2.md#modules)
 regelt den Prüfweg und die Buildausnahme für die Planungsdaten.
-Das Modul baut und manifestprüft die wirklichen Daten auch
-ohne Uploadauftrag. Es prüft neue Batchdateien und ihre Main-Referenzen im
-gebundenen Testmerge. Eine ausdrücklich angeforderte
-`plan-web-preview.zip`-Reviewdatei kommt aus dem Produkthead; der CI-Testmerge
-bleibt als eigener Prüfstand erkennbar. Ein `basis`-Abgleich allein ersetzt
-keinen vollständigen Berichtsbau. Fachliche Sichtung der tatsächlich
+Das Modul prüft neue Batchdateien und ihre Main-Referenzen im gebundenen
+Testmerge sowie die Leser mit kleinen Beispieldaten. Die ausgelieferten Ideen
+und Kapitel prüft kein Test, sondern der Bau der Planungswebsite. Nur eine
+ausdrücklich angeforderte `plan-web-preview.zip`-Reviewdatei baut den Bericht
+aus dem Produkthead. Vor der Abgabe redaktioneller Daten den
+Bericht lokal bauen; ein `basis`-Abgleich allein ersetzt das nicht. Fachliche Sichtung der tatsächlich
 geänderten Beurteilungen bleibt Aufgabe des jeweiligen Redaktionspakets.
 Für Änderungen am Berichtsgenerator oder seiner Darstellung wählt der
 Paketplan `tools.plan_web.generator`. Der [Schreibdienst](PLAN_WEB_WRITES.md#technische-vorbereitung-und-prüfbedarf)

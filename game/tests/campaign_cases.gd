@@ -55,8 +55,7 @@ static func forms(t: SceneTree) -> void:
 	for raw: PackedByteArray in [PackedByteArray([255]), PackedByteArray([34, 237, 160, 128, 34])]:
 		t.check(Data.decode(raw, puzzles).rule == "json", "KAMP-C invalid UTF-8 rejected")
 	t.check(Data.released(original.chapters).is_empty(), "KAMP-C a draft stays out of the regular campaign")
-	var actual := Data.load_file()
-	t.check(actual.error.is_empty() and Data.load_file("res://data/missing.json").rule == "json", "KAMP-C bundled file is valid, a missing one is an error: " + actual.error)
+	t.check(Data.load_file("res://data/missing.json").rule == "json", "KAMP-C a missing file is an error")
 
 static func order(t: SceneTree) -> void:
 	var puzzles := {}

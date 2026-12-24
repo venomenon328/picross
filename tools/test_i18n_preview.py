@@ -1,7 +1,6 @@
 """Partial PE drafts and current synthetic catalog sources."""
 import json
 from hashlib import sha256
-import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -24,297 +23,150 @@ def draft(rows):
                            target=json.loads(model.encode(rows, **EN)))).encode()
 
 
-def _source_stamp(root):
-    """Watch extract's inputs without reading record contents again."""
-    s = preview.sources
-    s.catalog_publication.require_idle(root)
-    paths = [root / name for name in (
-        s.CATALOG, s.ACCOUNT, s.PLAY, s.SETTINGS, s.HELP, s.TITLES, s.MANIFEST,
-        s.LANGUAGE, s.categories.PATH, s.current_content.RUNTIME,
-    )]
-    paths.extend(sorted((root / s.puzzle_record.DIRECTORY).iterdir()))
-    result = []
-    for path in paths:
-        info = path.stat()
-        result.append((path, s.catalog_io.signature(info), info.st_ctime_ns, info.st_mode))
-    return result
+def bundle(scope, overrides, locale="en"):
+    return model._bytes(dict(format=f"picross-{scope}-preview/v1", locale=locale, overrides=overrides)) + b"\n"
 
 
-def _snapshot(checkout, extract, stamp):
-    """Keep only immutable JSON between calls. Never cache custom readers."""
-    previous = frozen = None
-
-    def rows(root, **kwargs):
-        nonlocal previous, frozen
-        if root != checkout or kwargs:
-            return extract(root, **kwargs)
-        current = stamp(root)
-        if frozen is None or current != previous:
-            frozen = None
-            raw = json.dumps(extract(root), ensure_ascii=False)
-            if stamp(root) != current:
-                raise RuntimeError("Translation sources changed during extraction")
-            previous, frozen = current, raw
-        return json.loads(frozen)
-
-    return rows
-
-
-class SnapshotIsolation(unittest.TestCase):
-    def test_one_read_per_revision_and_independent_plural_forms(self):
-        calls = []
-
-        def extract(root):
-            calls.append(root)
-            return [{"text": {"other": len(calls)}}]
-
-        revision = 1
-        rows = _snapshot("checkout", extract, lambda root: revision)
-        rows("checkout")[0]["text"]["other"] = -1
-        self.assertEqual(rows("elsewhere")[0]["text"]["other"], 2)
-        self.assertEqual(rows("checkout")[0]["text"]["other"], 1)
-        revision += 1
-        self.assertEqual(rows("checkout")[0]["text"]["other"], 3)
-        self.assertEqual(calls, ["checkout", "elsewhere", "checkout"])
-
-
-class IntegratedEnglish(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls._rows = staticmethod(_snapshot(preview.ROOT, preview.sources.extract, _source_stamp))
-        cls.addClassCleanup(delattr, cls, "_rows")
+class SmallCheckout(unittest.TestCase):
+    """Binding rules on a tiny synthetic checkout. Delivered languages and texts are stock and stay unread."""
 
     def setUp(self):
-        # Direct TestCase.run() has no class fixture and needs no shared state.
-        if hasattr(self, "_rows"):
-            self.enterContext(patch.object(preview.sources, "extract", self._rows))
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.enterContext(patch.object(preview, "ROOT", self.root))
 
-    def test_inventory_routing_and_independent_diagnostics(self):
-        root = preview.ROOT
-        local = (root / "game/ui/local_text.gd").read_text(encoding="utf-8")
-        editor = (root / "tools/puzzle_editor/ui/index.html").read_text(encoding="utf-8")
-        current = preview.sources.extract(root)
-        for scope, (area, _, _, _) in preview.SCOPES.items():
-            for bundle in preview.INSTALLED:
-                self.assertIn(f'"{bundle}": "res://data/i18n-{scope}-{bundle}.json"', local)
+    def put(self, name, data):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
+        return path
+
+    def rows(self, *pairs):
+        return [model.translation(source, text, "manual", reviewed=True, **EN) for source, text in pairs]
+
+    def test_every_scope_has_an_editor_area(self):
+        editor = (Path(preview.__file__).resolve().parent / "puzzle_editor/ui/index.html").read_text(encoding="utf-8")
+        for area, _, _, _ in preview.SCOPES.values():
             self.assertIn(f'value="{area[:-1]}"', editor)
-        # Exercise diagnostics on an altered in-memory inventory. No publication
-        # gate on later additions/renames to the German puzzle collection.
-        current.append(model.ui("ui.new.message", "Neu", "New area"))
-        current.remove(next(row for row in current if row["key"] == "ui.options.web.guide"))
-        next(row for row in current if row["key"] == "ui.options.web.title")["text"] += "!"
+
+    def test_diagnostics_name_every_kind_of_difference(self):
+        title, guide = model.ui("ui.options.web.title", "Titel", "Shell"), model.ui("ui.options.web.guide", "Hilfe", "Shell")
+        self.put("content/i18n/en.json", model.encode(self.rows((title, "Title"), (guide, "Guide")), **EN))
+        for scope in preview.SCOPES:
+            words = {"web.title": "Title", "web.guide": "Guide"} if scope == "settings" else {}
+            self.put(f"game/data/i18n-{scope}-en.json", bundle(scope, words))
+        with patch.object(preview.sources, "extract", return_value=[title, guide]):
+            self.assertTrue(i18n_audit.audit(**EN)["complete"])
+        self.put("game/data/i18n-foreign-en.json", b"{}")
+        current = [dict(title, text="Titel!"), model.ui("ui.new.message", "Neu", "New area")]
         with patch.object(preview.sources, "extract", return_value=current):
             result = i18n_audit.audit(**EN)
-        self.assertIn("ui.new.message", result["unmapped"])
-        self.assertIn("ui.new.message", result["missing"])
-        self.assertIn("ui.options.web.title", result["stale"])
-        self.assertIn("ui.options.web.guide", result["retired"])
-        self.assertIn("i18n-settings-en.json", result["different"])
+        self.assertEqual((result["unmapped"], result["missing"]), (["ui.new.message"], ["ui.new.message"]))
+        self.assertEqual((result["stale"], result["retired"]), (["ui.options.web.title"], ["ui.options.web.guide"]))
+        self.assertEqual((result["different"], result["unexpected"]),
+                         (["i18n-settings-en.json"], ["i18n-foreign-en.json"]))
         self.assertFalse(result["complete"])
 
     def test_shell_before_attachment(self):
-        root = preview.ROOT
-        shell = (root / "game/web/shell.html").read_text(encoding="utf-8")
         script = 'const RELEASED: Array[String] = '
-        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "en-US"], "de"), (["de", "es-ES"], "de"),
-                              (["de", "en-GB"], "en-GB")]:
+        for ids, expected in [(["de"], "de"), (["en"], "de"), (["de", "xx-XX"], "de"), (["de", "en-GB"], "en-GB")]:
             self.assertEqual(i18n_web.start_language(script + json.dumps(ids)), expected)
-        messages = i18n_web.messages(root)
-        self.assertEqual(messages["en-US"].keys(), messages["de"].keys())
-        self.assertEqual(messages["es-ES"].keys(), messages["de"].keys())
-        self.assertEqual(messages["es-ES"]["progress"], "Cargando el juego: {percent} %")
-        self.assertEqual(messages["de"].keys(), messages["en-GB"].keys())
-        self.assertEqual(messages["en-GB"]["progress"], "Loading game: {percent}%")
-        messages["en-GB"]["guide"] = '</ScRiPt><script>&"\\\n\u2028@@LANG@@'
+        self.put("game/model/language_preference.gd", script + '["de", "en-GB"]\n')
+        messages = {"de": {"guide": "Hilfe"}, "en-GB": {"guide": '</ScRiPt><script>&"\\\n\u2028@@LANG@@'}}
         with patch.object(i18n_web, "messages", return_value=messages):
-            html = i18n_web.embed(shell, root)
+            html = i18n_web.embed('<html lang="@@LANG@@"><script>const messages = @@MESSAGES@@;\n</script>', self.root)
+            for shell in ("@@LANG@@", "@@MESSAGES@@", "@@LANG@@@@LANG@@@@MESSAGES@@"):
+                with self.assertRaisesRegex(ValueError, "shell translation marker"):
+                    i18n_web.embed(shell, self.root)
         self.assertIn('<html lang="en-GB">', html)
         data = html.split("const messages = ", 1)[1].split(";\n", 1)[0]
         self.assertNotIn("<", data)
         self.assertEqual(json.loads(data), messages)
 
-    def test_public_target_and_player_files_cover_the_same_reviewed_sources(self):
-        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
-        current = preview.sources.extract(preview.ROOT)
-        rows = model.decode(target, **EN)
-        states, _ = model.evaluate(current, rows, **EN)
-        by_key = {row["key"]: row["text"] for row in rows}
-        for scope, prefix, suffix in (("catalog", "ui.catalog.", ""), ("categories", "category.", ".name"),
-                                      ("language", "ui.settings.", ""), ("help", "ui.help.", ""),
-                                      ("settings", "ui.options.", ""), ("account", "ui.account.", ""),
-                                      ("play", "ui.play.", "")):
-            with self.subTest(scope=scope):
-                keys = {r["key"] for r in current if r["key"].startswith(prefix)}
-                data, report = preview.project(target, scope=scope, **EN)
-                self.assertEqual(set(report["included"]), keys)
-                self.assertEqual([key for key in keys if not states[key]["text_ready"]], [])
-                expected = {key.removeprefix(prefix).removesuffix(suffix): by_key[key] for key in keys}
-                self.assertEqual(json.loads(data), dict(format=f"picross-{scope}-preview/v1",
-                                                       locale="en", overrides=expected))
-                self.assertEqual((preview.ROOT / f"game/data/i18n-{scope}-en.json").read_bytes(), data)
-
-    def test_reviewed_names_match_current_records_by_id(self):
-        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
-        data, report = preview.project(target, scope="names", **EN)
-        actual = json.loads(data)["overrides"]
-        registry = json.loads((preview.ROOT / "game/data/registry.json").read_bytes())
-        names = {row["id"]: row["name"] for row in registry["entries"]}
-        current = preview.sources.extract(preview.ROOT)
-        self.assertEqual({row["key"]: row["text"] for row in current if row["kind"] == "name"},
-                         {f"puzzle.{identifier}.name": name for identifier, name in names.items()})
-        rows = model.decode(target, **EN)
-        states, _ = model.evaluate(current, rows, **EN)
-        translations = {row["key"]: row["text"] for row in rows}
-        # German publication may precede translation. Compare only still-bound player rows.
-        bundled = (preview.ROOT / "game/data/i18n-names-en.json").read_bytes()
-        live = json.loads(bundled)["overrides"]
-        expected, bound = {}, {}
-        for identifier, name in names.items():
-            key = f"puzzle.{identifier}.name"
-            source = sha256(f"{key}\n{name}".encode()).hexdigest()
-            if live.get(identifier, {}).get("source") == source:
-                bound[identifier] = live[identifier]
-            if states[key]["text_ready"]:
-                self.assertEqual(report["included"][key], "current_reviewed")
-                expected[identifier] = dict(text=translations[key], source=source)
-        self.assertEqual(actual, expected)
-        self.assertEqual(bound, expected)
-        if live == bound:
-            self.assertEqual(bundled, data)
+    def test_shell_messages_require_the_reviewed_projection(self):
+        words = {"web.title": "Titel", "web.guide": "Hilfe"}
+        title, guide = (model.ui("ui.options." + key, text, "Shell") for key, text in words.items())
+        self.put(preview.sources.SETTINGS, "")
+        self.enterContext(patch.object(preview, "INSTALLED", ("en",)))
+        self.enterContext(patch.object(preview.sources, "_dictionary", return_value=words))
+        self.enterContext(patch.object(preview.sources, "_ui", return_value=[title, guide]))
+        rows = self.rows((title, "Title"), (dict(guide, text="Alt"), "Guide"))
+        self.put("content/i18n/en.json", model.encode(rows, **EN))
+        self.put("game/data/i18n-settings-en.json", bundle("settings", {"web.title": "Title"}))
+        # The stale guide is left out, not mixed in.
+        self.assertEqual(i18n_web.messages(self.root),
+                         {"de": {"title": "Titel", "guide": "Hilfe"}, "en-GB": {"title": "Title"}})
+        self.put("game/data/i18n-settings-en.json", bundle("settings", {"web.title": "Other"}))
+        with self.assertRaisesRegex(ValueError, "Regenerate the reviewed settings projection"):
+            i18n_web.messages(self.root)
 
     def test_play_omits_stale_message_as_one_unit(self):
-        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
-        rows = preview.sources.extract(preview.ROOT)
-        stale = next(row for row in rows if row["key"] == "ui.play.check.marked")
-        stale["text"]["other"] += "!"
-        with patch.object(preview.sources, "extract", return_value=rows):
-            data, report = preview.project(target, scope="play", **EN)
+        forms = dict(one="{count} Fehler", other="{count} Fehler")
+        marked = dict(model.ui("ui.play.check.marked", "x", "Result"), text=forms, plural="count", variables=["count"])
+        clean = model.ui("ui.play.check.clean", "Keine Fehler", "Result")
+        target = self.rows((marked, dict(one="{count} mistake", other="{count} mistakes")), (clean, "No mistakes"))
+        data, _ = preview._project([marked, clean], target, scope="play", **EN)
+        self.assertEqual(json.loads(data)["overrides"]["check.marked"]["one"], "{count} mistake")
+        stale = dict(marked, text=dict(forms, other="{count} Fehler!"))
+        data, report = preview._project([stale, clean], target, scope="play", **EN)
         self.assertEqual(report["omitted"][stale["key"]], ["stale"])
-        messages = json.loads(data)["overrides"]
-        self.assertNotIn("check.marked", messages)
-        self.assertEqual(messages["check.clean"], "No mistakes found")
-
-    def test_title_originals_and_projection(self):
-        from PIL import Image
-
-        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
-        data, report = preview.project(target, scope="titles", **EN)
-        self.assertEqual((preview.ROOT / "game/data/i18n-titles-en.json").read_bytes(), data)
-        words = json.loads(data)["overrides"]
-        self.assertEqual({key: value["text"] for key, value in words.items()},
-                         dict(help="Help", catalog="Puzzle Catalogue", settings="Settings"))
-        catalogs = {
-            "pt-BR": "Catálogo de nonogramas",
-            "it-IT": "Catalogo dei rompicapi",
-            "en": "Puzzle Catalogue",
-            "en-US": "Puzzle Catalog",
-            "es-ES": "Catálogo de puzles",
-            "fil-PH": "Katalogo ng mga puzzle",
-            "fr-FR": "Catalogue de grilles",
-            "sv-SE": "Pusselkatalog"
-        }
-        self.assertEqual(set(preview.sources.TITLE_MANIFESTS), set(catalogs) | {"de"})
-        seen = set()
-        for locale, (name, digest) in sorted(preview.sources.TITLE_MANIFESTS.items()):
-            if locale != "de":
-                target = (preview.ROOT / f"content/i18n/{locale}.json").read_bytes()
-                data, report = preview.project(target, locale=locale, forms=EN["forms"], scope="titles")
-                self.assertEqual(data, (preview.ROOT / f"game/data/i18n-titles-{locale}.json").read_bytes())
-                words = json.loads(data)["overrides"]
-                self.assertEqual(words["catalog"]["text"], catalogs[locale])
-            path = preview.ROOT / name
-            self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
-            manifest = json.loads(path.read_bytes())
-            self.assertEqual(manifest.get("locale", "de"), locale)
-            roles = []
-            for entry in manifest["assets"]:
-                role = entry["role"] if locale != "de" else Path(entry["file"]).stem
-                roles.append(role)
-                title = report["titles"]["ui.title." + role]
-                self.assertTrue(title["ready"])
-                binding = title["german" if locale == "de" else "artwork"]
-                self.assertTrue(binding["matches"])
-                self.assertEqual(binding["file"], "verified")
-                self.assertEqual(binding["text"], entry["title"])
-                if locale != "de":
-                    self.assertEqual(words[role]["sha256"], entry["sha256"])
-                png = path.parent / entry["file"]
-                if locale == "en-US" and role != "catalog":
-                    self.assertIn(entry["sha256"], seen)
-                else:
-                    self.assertNotIn(entry["sha256"], seen)
-                seen.add(entry["sha256"])
-                self.assertEqual(png.stat().st_size, entry["bytes"])
-                self.assertEqual(sha256(png.read_bytes()).hexdigest(), entry["sha256"])
-                config = png.with_suffix(".png.import").read_text(encoding="utf-8").splitlines()
-                self.assertIn("compress/mode=0", config)
-                self.assertIn("mipmaps/generate=true", config)
-                with Image.open(png) as image:
-                    self.assertEqual((image.format, image.mode), ("PNG", "RGBA"))
-                    self.assertEqual(image.size, (entry["width"], entry["height"]))
-                    alpha = image.getchannel("A")
-                    self.assertEqual(list(alpha.getextrema()), entry["alpha_extrema"])
-                    self.assertEqual(list(alpha.getbbox()), entry["alpha_bounds"])
-                    self.assertEqual(entry["optical_alpha_min"], 16)
-                    self.assertEqual(list(alpha.point(lambda x: 255 if x >= 16 else 0).getbbox()),
-                                     entry["optical_bounds"])
-            self.assertCountEqual(roles, ["catalog", "help", "settings"])
+        self.assertEqual(json.loads(data)["overrides"], {"check.clean": "No mistakes"})
 
     def test_title_digest_cannot_substitute_for_bound_file(self):
-        root = preview.ROOT
-        current = preview.sources.extract(root)
-        rows = model.decode((root / "content/i18n/en.json").read_bytes(), **EN)
+        src = preview.sources
+        folder = Path(src.MANIFEST).parent
+        german = dict(help="Hilfe", catalog="Katalog", settings="Optionen")
+        english = dict(help="Help", catalog="Catalogue", settings="Settings")
+        manifests, files = {}, {}
+        for locale, words, suffix in (("de", german, ""), ("en", english, "-en")):
+            assets = []
+            for role, text in words.items():
+                name = f"{role}{suffix}.png"
+                raw = files[name] = b"\x89PNG synthetic " + name.encode()
+                self.put(folder / name, raw)
+                assets.append(dict(role=role, file=name, title=text, sha256=sha256(raw).hexdigest(), bytes=len(raw)))
+            name = (folder / f"manifest{suffix}.json").as_posix()
+            raw = json.dumps(dict(format="picross-view-title-art-v1", locale=locale, assets=assets)).encode()
+            self.put(name, raw)
+            manifests[locale] = (name, sha256(raw).hexdigest())
+        self.enterContext(patch.object(src, "TITLE_MANIFESTS", manifests))
+        current = [model.title(role, text) for role, text in german.items()]
+        rows = [model.translation(row, english[row["role"]], "manual", reviewed=True, illustrated=True, **EN)
+                for row in current]
         key = "ui.title.help"
-        folder = Path(preview.sources.MANIFEST).parent
-        with TemporaryDirectory() as work, patch.object(preview, "ROOT", Path(work)):
-            directory = shutil.copytree(root / folder, Path(work) / folder)
+        help_row = next(row for row in rows if row["key"] == key)
+        bound = json.loads((self.root / manifests["en"][0]).read_bytes())["assets"]
 
-            def audit(expected, text="Help"):
-                data, report = preview._project(current, rows, "en", EN["forms"], "titles")
-                row = report["titles"][key]
-                self.assertEqual(row["artwork"]["file"], expected)
-                self.assertFalse(row["ready"])
-                self.assertEqual(json.loads(data)["overrides"]["help"], dict(text=text, sha256=None))
-                self.assertTrue(report["titles"]["ui.title.catalog"]["ready"] or expected.startswith("manifest"))
+        def audit(expected, text="Help", ready=False):
+            data, report = preview._project(current, rows, "en", EN["forms"], "titles")
+            row = report["titles"][key]
+            self.assertEqual((row["artwork"]["file"], row["ready"]), (expected, ready))
+            digest = bound[0]["sha256"] if ready else None
+            self.assertEqual(json.loads(data)["overrides"]["help"], dict(text=text, sha256=digest))
+            self.assertTrue(report["titles"]["ui.title.catalog"]["ready"] or expected.startswith("manifest"))
 
-            path = directory / "help-en.png"
-            original = path.read_bytes()
-            path.unlink()
-            audit("missing")
-            for raw in (b"", original[:-1], (directory / "help.png").read_bytes(),
-                        (directory / "catalog-en.png").read_bytes()):
-                path.write_bytes(raw)
-                audit("invalid")
-            path.write_bytes(original)
-            manifest = directory / "manifest-en.json"
-            raw = manifest.read_bytes()
-            for before, after in ((b'"en"', b'"de"'), (b'"help"', b'"catalog"'),
-                                  (b'help-en.png', b'../other.png')):
-                manifest.write_bytes(raw.replace(before, after))
-                audit("manifest_invalid")
-            manifest.write_bytes(raw)
-            help_row = next(row for row in rows if row["key"] == key)
-            help_row["image"] = "0" * 64
-            audit("verified")
-            source = next(row for row in current if row["key"] == key)
-            help_row.update(model.translation(source, "Guide", "manual", reviewed=True, illustrated=True, **EN))
-            audit("verified", "Guide")
-
-    def test_published_help_matches_every_current_binding(self):
-        target = (preview.ROOT / "content/i18n/en.json").read_bytes()
-        data, report = preview.project(target, scope="help", **EN)
-        self.assertEqual(len(report["included"]), 95)
-        self.assertFalse(any(key.startswith("ui.help.") for key in report["omitted"]))
-        self.assertEqual((preview.ROOT / "game/data/i18n-help-en.json").read_bytes(), data)
-        words = json.loads(data)["overrides"]
-        self.assertEqual(words["controls.hints.heading"], "Hints and stars")
-        for key, phrase in [("check", "Check for mistakes"), ("check_result", "No mistakes found"),
-                            ("reveal", "Reveal a cell"), ("stars_example", "This attempt"),
-                            ("stars_example", "Best")]:
-            self.assertIn(phrase, words["controls." + key])
-        self.assertIn("Press F", words["controls.fill.effect"])
-        self.assertIn("Press R", words["controls.erase.effect"])
-        self.assertIn(words["basics.tab"], words["tips.crossings"])
+        audit("verified", ready=True)
+        path = self.root / folder / "help-en.png"
+        path.unlink()
+        audit("missing")
+        for raw in (b"", files["help-en.png"][:-1], files["help.png"], files["catalog-en.png"]):
+            path.write_bytes(raw)
+            audit("invalid")
+        path.write_bytes(files["help-en.png"])
+        manifest = self.root / manifests["en"][0]
+        raw = manifest.read_bytes()
+        for before, after in ((b'"en"', b'"de"'), (b'"help"', b'"catalog"'), (b"help-en.png", b"../other.png")):
+            manifest.write_bytes(raw.replace(before, after))
+            audit("manifest_invalid")
+        manifest.write_bytes(raw)
+        image = help_row["image"]
+        help_row["image"] = "0" * 64
+        audit("verified")
+        help_row["image"] = image
+        help_row.update(model.translation(next(row for row in current if row["key"] == key), "Guide", "manual",
+                                          reviewed=True, illustrated=True, **EN))
+        audit("verified", "Guide")
 
 
 class Preview(unittest.TestCase):
@@ -593,7 +445,10 @@ class OfflineNotes(unittest.TestCase):
         self.assertEqual(json.loads(raw)["overrides"], {})
         self.assertEqual(json.loads(preview.german_info(current))["overrides"],
                          {"pz-one": dict(text=note["text"], source=model.version(note))})
-        with patch.object(preview.sources, "extract", return_value=current):
+        with TemporaryDirectory() as work, patch.object(preview, "ROOT", Path(work)), \
+                patch.object(preview.sources, "extract", return_value=current):
+            (Path(work) / "content/i18n").mkdir(parents=True)
+            (Path(work) / "content/i18n/en.json").write_bytes(model.encode(target, **EN))
             result = i18n_audit.audit(**EN)
         self.assertEqual(result["info"]["fallback"], [key])
         self.assertEqual(result["missing_source"], [missing["key"]])

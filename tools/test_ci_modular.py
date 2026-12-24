@@ -63,9 +63,9 @@ class PackageContract(unittest.TestCase):
                 (['native.catalog'], 'pull_request', review, ['player', 'native.catalog']),
                 (['native.catalog'], 'pull_request', {'mode': 'failure'}, ['player', 'native.catalog']),
                 (['native.catalog'], 'workflow_dispatch', None, ['player', 'native.catalog']),
-                ([], 'push', None, ['player'])]:
+                ([], 'push', None, ['source'])]:
             with self.subTest(modules=modules, event=event, evidence=evidence):
-                selection = plan(modules, event=event, evidence=evidence)
+                selection = plan(modules, event=event, evidence=evidence, player=event != 'push')
                 self.assertEqual(ci.execution_parts(selection), parts)
                 for part in parts:
                     execution = ci.execution_plan(selection, part)
@@ -115,7 +115,16 @@ class PackageContract(unittest.TestCase):
         for path in (PLAN, PLAN.upper(), PLAN + '/file', ci.ci_plan.LEGACY, '.ci/plans/bad.json'):
             self.assertFalse(ci.content_path(path))
             self.assertEqual(ci.player_requirement([path], [], event='pull_request')['required'], path != PLAN)
-        self.assertTrue(ci.player_requirement([PLAN], [], event='push', nonregular=[PLAN])['required'])
+        self.assertTrue(ci.player_requirement([PLAN], [], event='pull_request', nonregular=[PLAN])['required'])
+
+    def test_main_builds_the_player_only_on_manual_dispatch(self):
+        for paths, nonregular in ((['game/main.gd'], []), (['unknown.json'], []), ([], []), (['README.md'], ['README.md'])):
+            with self.subTest(paths=paths):
+                player = ci.player_requirement(paths, [], event='push', nonregular=nonregular)
+                self.assertFalse(player['required'])
+                self.assertEqual(ci.execution_parts({'player': player, 'modules': []}), ['source'])
+                for event in ('pull_request', 'workflow_dispatch'):
+                    self.assertTrue(ci.player_requirement(paths, [], event=event, nonregular=nonregular)['required'])
 
     def test_sync_server_selection_and_results(self):
         plan = dict(modules=['sync.server'], player={'required': True}, source_head='a'*40,
@@ -258,19 +267,17 @@ class PackageContract(unittest.TestCase):
         for path in valid + invalid:
             with self.subTest(path=path):
                 self.assertEqual(ci.content_path(path), path in valid)
-                for event in ('pull_request', 'push'):
-                    self.assertEqual(ci.player_requirement([path, PLAN], [], event=event)['required'],
-                                     path in invalid)
+                self.assertEqual(ci.player_requirement([path, PLAN], [], event='pull_request')['required'],
+                                 path in invalid)
         pointer = valid[0]
         for path in ('tools/ci_modular.py', 'tools/ci_paths.py', 'tools/helper.py',
                      '.github/workflows/ci-modular.yml', 'game/main.gd'):
-            for event in ('pull_request', 'push'):
-                with self.subTest(path=path, event=event):
-                    self.assertTrue(ci.player_requirement([pointer, path], [], event=event)['required'])
+            with self.subTest(path=path):
+                self.assertTrue(ci.player_requirement([pointer, path], [], event='pull_request')['required'])
         for modules in (['native.core'], ['preflight'], ['delivery']):
             self.assertTrue(ci.player_requirement([pointer], modules, event='pull_request')['required'])
         self.assertTrue(ci.player_requirement([pointer], [], event='workflow_dispatch')['required'])
-        self.assertTrue(ci.player_requirement([pointer], [], event='push', nonregular=[pointer])['required'])
+        self.assertTrue(ci.player_requirement([pointer], [], event='pull_request', nonregular=[pointer])['required'])
 
     def test_player_exception_is_diff_bound_and_never_hides_development(self):
         cases = [
@@ -316,56 +323,53 @@ class PackageContract(unittest.TestCase):
             'tools/ci_paths.py', 'tools/puzzle_production/solver.py',
             '.github/workflows/ci-modular.yml', 'game/main.gd', 'unknown.json')]
         for paths, modules, expected in cases:
-            for event in ('pull_request', 'push'):
-                with self.subTest(paths=paths, modules=modules, event=event):
-                    self.assertEqual(ci.player_requirement(paths, modules, event=event)['required'], expected)
+            with self.subTest(paths=paths, modules=modules):
+                self.assertEqual(ci.player_requirement(paths, modules, event='pull_request')['required'], expected)
         self.assertTrue(ci.player_requirement(['README.md'], [], event='workflow_dispatch')['required'])
-        self.assertTrue(ci.player_requirement(['README.md'], [], event='push', nonregular=['README.md'])['required'])
+        self.assertTrue(ci.player_requirement(['README.md'], [], event='pull_request', nonregular=['README.md'])['required'])
         self.assertTrue(ci.player_requirement(BACKGROUND_PATHS, [], event='workflow_dispatch')['required'])
 
     def test_isolated_python_test_build_boundary(self):
         tests = ['tools/test_production_inbox.py', 'tests/puzzle_production/test_current_authoring.py']
         paths = tests + ['docs/guide.md', PLAN]
-        for event in ('pull_request', 'push'):
-            for extra in ('tools/sub/test_x.py', 'tools/test_.py', 'tools/test_bad-name.py',
-                          'tools/test_é.py', 'tools/test_x.PY', 'tests/test_x.py', 'tools/x_test.py',
-                          'game/tests/test_x.py', 'game/main.gd', 'tools/build_main_player.py',
-                          'tools/ci_modular.py', '.github/workflows/ci-modular.yml', 'unknown',
-                          'server/app.py', 'content/categories.json', 'tools/plan_web/puzzles.json'):
-                with self.subTest(event=event, extra=extra):
-                    self.assertTrue(ci.player_requirement(paths + [extra], [], event=event)['required'])
-            for modules, parts in [([], ['source']), (['tools.pw.workspace', 'production.adapter'],
-                                                       ['tools.pw.workspace', 'production.adapter']),
-                                   (['native.export'], ['native.export'])]:
-                player = ci.player_requirement(paths, modules, event=event)
-                self.assertEqual(player['required'], 'native.export' in modules)
-                self.assertEqual(ci.execution_parts(dict(player=player, modules=modules)), parts)
-            for module in ('delivery', 'preflight', *('native.' + group for group in ci.NATIVE)):
-                self.assertTrue(ci.player_requirement(paths, [module], event=event)['required'])
-            for path in paths:
-                self.assertTrue(ci.player_requirement(paths, [], event=event, nonregular=[path])['required'])
+        for extra in ('tools/sub/test_x.py', 'tools/test_.py', 'tools/test_bad-name.py',
+                      'tools/test_é.py', 'tools/test_x.PY', 'tests/test_x.py', 'tools/x_test.py',
+                      'game/tests/test_x.py', 'game/main.gd', 'tools/build_main_player.py',
+                      'tools/ci_modular.py', '.github/workflows/ci-modular.yml', 'unknown',
+                      'server/app.py', 'content/categories.json', 'tools/plan_web/puzzles.json'):
+            with self.subTest(extra=extra):
+                self.assertTrue(ci.player_requirement(paths + [extra], [], event='pull_request')['required'])
+        for modules, parts in [([], ['source']), (['tools.pw.workspace', 'production.adapter'],
+                                                   ['tools.pw.workspace', 'production.adapter']),
+                               (['native.export'], ['native.export'])]:
+            player = ci.player_requirement(paths, modules, event='pull_request')
+            self.assertEqual(player['required'], 'native.export' in modules)
+            self.assertEqual(ci.execution_parts(dict(player=player, modules=modules)), parts)
+        for module in ('delivery', 'preflight', *('native.' + group for group in ci.NATIVE)):
+            self.assertTrue(ci.player_requirement(paths, [module], event='pull_request')['required'])
+        for path in paths:
+            self.assertTrue(ci.player_requirement(paths, [], event='pull_request', nonregular=[path])['required'])
         self.assertTrue(ci.player_requirement(paths, [], event='workflow_dispatch')['required'])
 
     def test_planning_data_build_exception_does_not_expand_other_classes(self):
         request = 'tools/plan_web/idea-resolution-requests/12345678-9abc-4def-8abc-123456789abc.json'
         for path in ('tools/plan_web/chapters.json', 'tools/plan_web/candidates.json', 'tools/plan_web/puzzles.json',
                      request):
-            for event in ('pull_request', 'push'):
-                for extra, required in (
-                    ('docs/production/MOTIF_IDEAS.md', False), ('content/categories.json', False),
-                    ('server/plan_web/api.py', True), ('tools/plan_web/other.json', True),
-                    ('tools/plan_web/model.py', True), ('.github/workflows/ci-modular.yml', True),
-                ):
-                    with self.subTest(path=path, extra=extra, event=event):
-                        self.assertEqual(ci.player_requirement([path, extra, PLAN], [],
-                                                               event=event)['required'], required)
+            for extra, required in (
+                ('docs/production/MOTIF_IDEAS.md', False), ('content/categories.json', False),
+                ('server/plan_web/api.py', True), ('tools/plan_web/other.json', True),
+                ('tools/plan_web/model.py', True), ('.github/workflows/ci-modular.yml', True),
+            ):
+                with self.subTest(path=path, extra=extra):
+                    self.assertEqual(ci.player_requirement([path, extra, PLAN], [],
+                                                           event='pull_request')['required'], required)
             for modules in (['native.core'], ['delivery'], ['preflight']):
                 self.assertTrue(ci.player_requirement([path], modules, event='pull_request')['required'])
             self.assertTrue(ci.player_requirement([path], [ci.PLAN_WEB_DATA], event='workflow_dispatch')['required'])
         for bad in (request.replace('4def', '3def'), request.upper(), request + '.md',
                     request.replace('requests/', 'requests/nested/')):
             self.assertTrue(ci.player_requirement([bad], [], event='pull_request')['required'])
-        self.assertTrue(ci.player_requirement([request], [], event='push', nonregular=[request])['required'])
+        self.assertTrue(ci.player_requirement([request], [], event='pull_request', nonregular=[request])['required'])
         with self.assertRaisesRegex(ValueError, 'require tools.plan_web.data'):
             ci.validate_package(package(), {request}, repository='venomenon328/picross')
 
@@ -714,9 +718,8 @@ class GitBinding(unittest.TestCase):
                 git('update-index', '--cacheinfo', f'{mode},{oid},{pointer}')
                 git('commit', '-qm', 'synthetic nonregular mode')
                 changed = git('rev-parse', 'HEAD')
-                for event in ('pull_request', 'push'):
-                    with self.subTest(mode=mode, event=event):
-                        self.assertTrue(resolve(base, changed, event, root=root)['player']['required'])
+                with self.subTest(mode=mode):
+                    self.assertTrue(resolve(base, changed, 'pull_request', root=root)['player']['required'])
 
     def test_background_production_diff_is_build_free_for_pr_and_main_push(self):
         # CI-PB-T01: real Git metadata, synthetic bytes; no puzzle corpus or engine.
@@ -738,7 +741,7 @@ class GitBinding(unittest.TestCase):
                 for event in ('pull_request', 'push'):
                     with self.subTest(base=base, head=head, event=event):
                         plan = resolve(base, head, event, root=root, branch=branch)
-                        self.assertEqual(plan['player']['required'], required)
+                        self.assertEqual(plan['player']['required'], required and event == 'pull_request')
                         self.assertEqual(plan['modules'], ['production.solver'] if event == 'pull_request' else [])
             git('init', '-q'); git('config', 'user.name', 'test'); git('config', 'user.email', 'test@example.invalid')
             (root/PLAN).parent.mkdir(parents=True)
@@ -881,7 +884,7 @@ class GitBinding(unittest.TestCase):
                 for event, modules in (('pull_request', [ci.PLAN_WEB_DATA]), ('push', [])):
                     with self.subTest(head=head, event=event):
                         current = resolve(base, head, event, root=root, branch=branch)
-                        self.assertEqual(current['player']['required'], required)
+                        self.assertEqual(current['player']['required'], required and event == 'pull_request')
                         self.assertEqual(current['modules'], modules)
 
             candidates.unlink()

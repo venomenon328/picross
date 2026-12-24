@@ -14,7 +14,7 @@ Picross Package CI. Authority and procedure follow [WORKFLOW](../dev-rules/WORKF
   - `ci-required` re-reads the event and plan digest and requires exactly the selection's parts; an aggregate matrix `success` alone is not enough.
   - A PR plan with `native.catalog` and `evidence.mode=none` runs it as two internal [halves](CI_C_NATIVE_GROUPS.md#catalog-halves-ci-kat-a); never a plan value.
 - Windows download: EXE, console helper, PCK, guide and licenses in one flat ZIP; no technical tree. A Linux export is never a claimed Windows start.
-- `main` runs only this core. It inherits no modules from the package just merged. Build exceptions apply on `main` too.
+- `main` runs only this core and builds no player; a manual dispatch does. It inherits no modules from the package just merged.
 
 ### Build-free changes
 
@@ -25,7 +25,7 @@ Check the full event diff including deletions and both rename sides. Require `10
 - **Server:** `server/**` with only docs and plans as companions.
 - **Isolated Python tests:** at least one full match of `(?:tools|tests/puzzle_production)/test_[A-Za-z0-9_]+\.py`, accompanied only by docs and plans. Selecting `player` in `evidence.files` keeps the build for this class, including failure-only requests.
 
-Empty, uncertain and other diffs build. Package dispatch, `native.*`, `preflight` and `delivery` force a build. Tool and production modules alone do not. The run plan records `player.required` and its reason. Exempt runs skip engine restore, player export and upload.
+Empty, uncertain and other PR diffs build. Package dispatch, `native.*`, `preflight` and `delivery` force a build. Tool and production modules alone do not. The run plan records `player.required` and its reason. Exempt runs skip engine restore, player export and upload.
 
 ## Package plan
 
@@ -56,7 +56,7 @@ The expected path must be absent at B and added as a regular `100644` blob in B 
 | --- | --- |
 | `sync.server` | Account/snapshot service: real image, isolated Compose/PostgreSQL, HTTP boundary with synthetic accounts (auth and tenant separation, invite/recovery, progress structure, concurrent writers, lost responses and sequence repeats, reset, conflicts, quotas, restart, real backup/restore into a second empty DB). Three real Godot v6 clients (pinned toolchain, separate profile roots and devices) sync attempt time over v4. SQLite or internal calls do not replace it. |
 | `tools` | Full Python tool diagnosis with optional product-head preview. Rejected together with a group it already contains; allowed with `tools.plan_web.data`. |
-| `tools.plan_web.data` | Full bound PLAN-WEB report from the real sources of `tested_checkout` (`kind=preview`, expected commit and kind checked), checked by the existing manifest/output readers, plus static resolution orders and small synthetic regressions. Bad or missing files, invalid data or references, and reader errors fail. A bare exit code, `basis`, mock data or old results do not count. No fixed real motif or puzzle counts. No operational data writes. Python and Git only. |
+| `tools.plan_web.data` | Form and main references of changed resolution orders plus small synthetic regressions for loading, references and readers. The delivered ideas and chapters are no test input; the website build validates them. No operational data writes. Python and Git only. |
 | `tools.plan_web.generator` | Report generator and rendering (Python, Node, POSIX) |
 | `tools.plan_web.writes` | Write service and atomic proposal resolution (synthetic GitHub, SQLite, threads, loopback) |
 | `tools.pw.remote` | PW remote and original readers (synthetic API, local git remotes) |
@@ -96,6 +96,7 @@ A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-
 - Use the [selection worksheet](CI_SELECTION_GUIDE.md) per package. Combine risks across the diff, choose the smallest sufficient groups and justify whole-stock reads. Never inherit a finished plan. Run selected modules fully and mark others as not requested.
 - Before adding a check, answer: which defect does it find, at which cheapest level, what already covers it, what are its permanent costs, and does it belong in the core, change-scoped, manual or one-off at introduction?
 - No test family, historical number, image duty or unique assertion is protected as such. A product guarantee (for example, safe saving) stays binding, but it requires no particular test chain forever. Document deliberate gaps, damage potential and alternatives briefly; a 1:1 replacement oracle of equal cost is not required.
+- **No stock tests:** no automated test requires or checks that current languages, translations, catalog or chapters are complete or correct. [Boundaries](CI_SELECTION_GUIDE.md#no-stock-tests).
 - Temporary checks end at their named completion, review point or date: remove them, replace them more cheaply, offer them on demand, or keep them as a small permanent regression with a concrete reason. New heavy core load is justified in the package and confirmed in review.
 
 ## Runtime and artifacts
@@ -113,7 +114,7 @@ A pure first RI delivery of exactly one regular `pz-<id>` on `content/integrate-
 For `review`/`failure`, the plan names exactly the run files per matrix part under `evidence.files`, for example `{"tools": ["tools.log"]}`. Names are relative paths inside the part's temp work folder. Missing originals, patterns and indirect paths are errors.
 
 - **`native.graphics`:** HS PNGs are selected by file name. `web-review.zip` exports the bound product head with the regular web toolchain in a temp checkout; the archive holds local serving instructions and the export manifest. No browser is started.
-- **`tools.plan_web.data`:** `plan-web-preview.zip` is bound to `source_head` and manifest-checked. For identical commits, one checked ZIP serves both purposes.
+- **`tools.plan_web.data`:** only a requested `plan-web-preview.zip` builds the report, bound to `source_head` and manifest-checked.
 - **Manual dispatch:** with `review_attachment` (a full PW-B file reference), the dispatch takes exactly that current job file as a 7-day review artifact after reading and verifying its bytes. It needs neither a player nor a matrix.
 - Before upload, the run logs path, size, SHA-256, product head and deadline for each file.
 

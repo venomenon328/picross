@@ -135,12 +135,8 @@ def build(cache: Path, output: Path, *, test: bool = False, development: bool = 
         i18n_info.verify(exported / "index.pck", info)
         if not test:
             # Inspect the actual exported pack using the existing external probe.
-            # This checks package boundaries, not every production puzzle.
-            registry = json.loads((root/'game/data/registry.json').read_text(encoding='utf-8'))
-            expected = work/'background-sources.json'
-            expected.write_text(json.dumps(background_sources), encoding='utf-8')
-            pack_env = {**env, 'ZA1_PACK_COUNT': str(sum(e['visible'] for e in registry['entries'])),
-                        'HP_BACKGROUND_PACK_TARGET': 'web', 'HP_BACKGROUND_EXPECTED': str(expected)}
+            # This checks package boundaries, not languages, texts or puzzles.
+            pack_env = {**env, 'HP_BACKGROUND_PACK_TARGET': 'web'}
             result = run_phase('web-content-pck', [engine, '--headless', '--main-pack', str(exported/'index.pck'),
                 '--script', str(root/'game/tests/content_pack_probe.gd')], pack_env, 300, logs)
             require_clean_output(result, 'CONTENT_PACK_OK')

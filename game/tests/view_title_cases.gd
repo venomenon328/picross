@@ -4,8 +4,14 @@ const Text = preload("res://ui/ui_text.gd")
 static func translated(r: SceneTree) -> void:
 	var app: Control = r.app
 	var headings := [app.catalog_title, app.info.help_heading, app.info.settings_heading]
-	var english := {"catalog":"Puzzle Catalogue", "help":"Help", "settings":"Settings"}
-	var bounds := {"catalog":Rect2(70,167,2038,410), "help":Rect2(54,49,1428,922), "settings":Rect2(134,74,1666,662)}
+	# Titles and optical bounds follow the bound manifest, so new drawings need no test change.
+	var english := {}
+	var bounds := {}
+	var art: Dictionary = headings[0].inventory("en")
+	for role: String in art:
+		var box: Array = art[role].optical_bounds
+		english[role] = art[role].title
+		bounds[role] = Rect2(box[0], box[1], box[2]-box[0], box[3]-box[1])
 	r.check(app.language.active == "en-GB", "BTI: English startup")
 	for locale: String in ["en-GB", "de", "en-GB", "de", "en-GB"]:
 		app.language.choose(locale)
@@ -26,50 +32,12 @@ static func translated(r: SceneTree) -> void:
 				and heading.ink_rect().get_center().distance_to(heading.size/2) < 0.01,
 				"BTI: visible, centred with full reserve " + file)
 		app.return_to_work()
-	app.language.choose("en-US")
+	# A language without its own drawings keeps the German title.
+	app.language.choose("fr-FR")
 	await r.frames()
-	r.check(app.catalog_title.accessibility_name == "Puzzle Catalog" and app.catalog_title.texture != null
-		and app.catalog_title.texture.resource_path.ends_with("/catalog-en-US.png")
-		and app.language_choice.text == "English (US)" and app.language_choice.icon != null
-		and app.info.help_heading.texture != null and app.info.settings_heading.texture != null, "US titles and selector")
-	app.language.choose("es-ES")
-	await r.frames()
-	r.check(app.language_choice.text == "Español" and app.language_choice.icon != null
-		and app.language_text["language.label"] == "Idioma",
-		"Spanish selector and language label")
-	var localized := {
-		"pt-BR": {"catalog": "Catálogo de nonogramas", "settings": "Configurações", "help": "Ajuda"},
-		"it-IT": {"catalog": "Catalogo dei rompicapi", "settings": "Impostazioni", "help": "Aiuto"},
-		"es-ES": {
-			"catalog": "Catálogo de puzles",
-			"help": "Ayuda",
-			"settings": "Ajustes"
-		},
-		"fil-PH": {
-			"catalog": "Katalogo ng mga puzzle",
-			"help": "Tulong",
-			"settings": "Mga setting"
-		},
-		"fr-FR": {
-			"catalog": "Catalogue de grilles",
-			"help": "Aide",
-			"settings": "Paramètres"
-		},
-		"sv-SE": {
-			"catalog": "Pusselkatalog",
-			"help": "Hjälp",
-			"settings": "Inställningar"
-		}
-	}
-	for locale: String in localized:
-		app.language.choose(locale)
-		await r.frames()
-		for heading: Control in headings:
-			var expected: String = localized[locale][heading.role]
-			var file: String = heading.role + "-" + locale + ".png"
-			r.check(heading.accessibility_name == expected and heading.fallback.text == expected
-				and heading.texture != null and heading.texture.resource_path.ends_with("/" + file)
-				and not heading.fallback.visible, "BTI: localized title " + file)
+	r.check(app.language_text["language.label"] == "Langue de test" and app.catalog_title.texture != null
+		and app.catalog_title.texture.resource_path.ends_with("/catalog.png")
+		and app.catalog_title.accessibility_name == app.catalog_title.TITLES.catalog, "BTI: untranslated titles fall back to German")
 	app.language.choose("en-GB")
 	await r.frames()
 	var words: Dictionary = app.title_words.duplicate(true)
@@ -87,7 +55,7 @@ static func translated(r: SceneTree) -> void:
 	r.check(settings.accessibility_name == "Einstellungen" and settings.texture != null
 		and settings.texture.resource_path.ends_with("/settings.png"), "BTI: invalid text restores German art")
 	settings.refresh("en", app.title_words, "res://missing/")
-	r.check(settings.texture == null and settings.fallback.visible and settings.fallback.text == "Settings",
+	r.check(settings.texture == null and settings.fallback.visible and settings.fallback.text == english.settings,
 		"BTI: unavailable English resource retains English")
 	app.title_sources.en = '{"format":"picross-titles-preview/v1","locale":"fr","overrides":{}}'.to_utf8_buffer()
 	app._apply_language("en")
@@ -115,7 +83,7 @@ static func substitute_bindings(r: SceneTree, english: Dictionary, bounds: Dicti
 		}).to_utf8_buffer()
 		app.language.choose("en-GB")
 		r.check(heading.texture == null and heading.ink == Rect2() and heading.fallback.is_visible_in_tree()
-			and heading.fallback.text == "Help" and heading.accessibility_name == "Help",
+			and heading.fallback.text == english.help and heading.accessibility_name == english.help,
 			"BTI: malformed binding keeps English text " + type_string(typeof(invalid)))
 		for other: Control in [app.catalog_title, app.info.settings_heading]:
 			r.check(other.texture != null and other.texture.resource_path.ends_with("/" + other.role + "-en.png")
@@ -125,7 +93,7 @@ static func substitute_bindings(r: SceneTree, english: Dictionary, bounds: Dicti
 	app.title_sources.clear()
 	app.language.choose("en-GB")
 	r.check(heading.texture != null and heading.texture.resource_path.ends_with("/help-en.png")
-		and heading.ink == bounds.help and heading.accessibility_name == "Help" and not heading.fallback.visible,
+		and heading.ink == bounds.help and heading.accessibility_name == english.help and not heading.fallback.visible,
 		"BTI: bundled English art restored on the same control")
 
 static func run(r: SceneTree) -> void:

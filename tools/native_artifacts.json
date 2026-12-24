@@ -26,6 +26,7 @@
       "kat2/kb.json",
       "kat2/ke.json",
       "kat2/kk.json",
+      "kat2/layout.json",
       "kat2/pages.json",
       "kat2/regular.json",
       "kat2/restart.json",
@@ -35,6 +36,7 @@
     ],
     "catalog.pages": [
       "kat2/import-copies.json",
+      "kat2/layout.json",
       "kat2/pages.json",
       "kat2/summary.json"
     ],
@@ -46,6 +48,7 @@
     "catalog.split-a": [
       "kat2/import-copies.json",
       "kat2/kk.json",
+      "kat2/layout.json",
       "kat2/pages.json",
       "kat2/summary.json"
     ],
@@ -121,6 +124,13 @@
     "export": []
   },
   "report_contracts": {
+    "kat2/layout.json": {
+      "failures": "empty-list",
+      "checks": "positive-int",
+      "mode": {
+        "equals": "layout"
+      }
+    },
     "kat2/pages.json": {
       "failures": "empty-list",
       "checks": "positive-int",

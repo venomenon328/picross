@@ -152,11 +152,11 @@ static func guest_without_publisher(probe) -> void:
 
 static func pixel(probe, index: int, filled: bool) -> void:
 	await probe.frames()
-	await RenderingServer.frame_post_draw
+	var image: Image = await probe.picture()
 	var preview = probe.app.recent_panel.preview
 	var step: float = preview.image_rect().size.x/preview.width
 	var point: Vector2 = preview.global_position+Vector2(index%preview.width+0.5,index/preview.width+0.5)*step
-	var actual: Color = probe.surface.get_texture().get_image().get_pixelv(Vector2i(point))
+	var actual: Color = image.get_pixelv(Vector2i(point))
 	var expected: Color = Color(probe.app.session.definition.palette[0].color) if filled else Color("faf6ec")
 	probe.check(absf(actual.r-expected.r)+absf(actual.g-expected.g)+absf(actual.b-expected.b) < 0.03,"RF-A own miniature pixel before any hover (filled=%s)" % filled)
 

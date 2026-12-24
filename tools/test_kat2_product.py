@@ -26,10 +26,10 @@ def report(mode):
 
 
 class CatalogMatrix(unittest.TestCase):
-    def test_selected_native_cases_and_all_eleven_modes(self):
-        for mode in ('ke', 'kk', 'pages'):
+    def test_selected_native_cases_and_all_twelve_modes(self):
+        for mode in ('ke', 'kk', 'layout', 'pages'):
             validate_catalog_cases(report(mode))
-        self.assertEqual(CATALOG_MODES, ('regular', 'restart', 'pages', 'empty', 'invalid',
+        self.assertEqual(CATALOG_MODES, ('regular', 'restart', 'layout', 'pages', 'empty', 'invalid',
                          'adapter', 'information', 'kb', 'kk', 'ke', 'at'))
         for mode in CATALOG_MODES:
             self.assertIn('kat2-'+mode, checks('catalog'))

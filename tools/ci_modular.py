@@ -143,6 +143,8 @@ def player_requirement(paths, modules, *, event, nonregular=(), player_evidence=
     """Classify the full diff against the closed build-free path classes."""
     if event == 'workflow_dispatch':
         return {'required': True, 'reason': 'Explicit manual build'}
+    if event == 'push':
+        return {'required': False, 'reason': 'Main builds the player only on manual dispatch'}
     if any(m == 'preflight' or m == 'delivery' or m.startswith('native.') for m in modules):
         return {'required': True, 'reason': 'Explicit player/toolchain module'}
     def document(path):
@@ -152,7 +154,7 @@ def player_requirement(paths, modules, *, event, nonregular=(), player_evidence=
         return (suffix == '.md' and (path.startswith(('docs/', 'game/', 'tools/', '.github/')) or '/' not in path)
                 or path.startswith('docs/') and suffix in {'.html', '.css', '.txt', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.pdf'})
     # Keep tests separate from the server and data exceptions, even in mixed diffs.
-    if event in ('pull_request', 'push') and not nonregular:
+    if not nonregular:
         other = [p for p in paths if not (document(p) or ci_plan.is_plan_path(p))]
         if other and all(re.fullmatch(r'(?:tools|tests/puzzle_production)/test_[A-Za-z0-9_]+\.py', p)
                          for p in other):
@@ -412,40 +414,31 @@ def build_review_web(source_head, work, cache, rows):
 
 
 def run_plan_web_data(plan, work, rows, *, root=ROOT):
+    """Check changed idea resolutions; build a preview only as a requested review file."""
     from tools.plan_web import publication
     from tools.plan_web.idea_resolution import validate_pr
 
     evidence = plan['package']['evidence']
     review = (evidence['mode'] == 'review' and retain_evidence(evidence, True)
               and PLAN_WEB_REVIEW_FILE in evidence['files'].get(PLAN_WEB_DATA, []))
-    tested, source = plan['tested_checkout'], plan['source_head']
+    source = plan['source_head']
     if plan['event'] == 'pull_request':
-        batches = validate_pr(root, plan['base_commit'], tested)
-        summary(f'PLAN-WEB resolution batches checked: {batches} at {tested}')
-    checks = [(tested, ['tested_checkout'], review and tested == source)]
-    if review:
-        if tested == source:
-            checks[0][1].append('source_head')
-        else:
-            checks.append((source, ['source_head'], True))
+        batches = validate_pr(root, plan['base_commit'], plan['tested_checkout'])
+        summary(f"PLAN-WEB resolution batches checked: {batches} at {plan['tested_checkout']}")
     work.mkdir()
-    for commit, purposes, archive in checks:
-        label = 'plan-web-review' if purposes == ['source_head'] else 'plan-web-data'
-        bundle = work / label
-        output = bundle.with_suffix('.zip') if archive else bundle
-        command([sys.executable, '-m', 'tools.plan_web', 'build', '--kind', 'preview',
-                 '--commit', commit, '--output', str(output)], label, work, rows, cwd=root)
-        snapshot = publication.extract(output, bundle) if archive else publication.validate(bundle)
-        if snapshot.get('commit') != commit or snapshot.get('kind') != 'preview':
-            raise ValueError('Wrong PLAN-WEB preview commit or kind: ' + ', '.join(purposes))
-        files = publication.decode((bundle / publication.MANIFEST).read_bytes())['files']
-        summary('PLAN-WEB CHECKED ' + json.dumps({
-            'purposes': purposes, 'commit': commit, 'kind': snapshot['kind'],
-            'files': len(files), 'payload_bytes': sum(ref['bytes'] for ref in files.values()),
-            'archive_bytes': output.stat().st_size if archive else 0,
-        }))
-        if archive:
-            output.rename(work / PLAN_WEB_REVIEW_FILE)
+    if not review:
+        return
+    bundle, output = work / 'plan-web-review', work / PLAN_WEB_REVIEW_FILE
+    command([sys.executable, '-m', 'tools.plan_web', 'build', '--kind', 'preview',
+             '--commit', source, '--output', str(output)], 'plan-web-review', work, rows, cwd=root)
+    snapshot = publication.extract(output, bundle)
+    if snapshot.get('commit') != source or snapshot.get('kind') != 'preview':
+        raise ValueError('Wrong PLAN-WEB preview commit or kind')
+    files = publication.decode((bundle / publication.MANIFEST).read_bytes())['files']
+    summary('PLAN-WEB CHECKED ' + json.dumps({
+        'commit': source, 'kind': snapshot['kind'], 'files': len(files),
+        'payload_bytes': sum(ref['bytes'] for ref in files.values()), 'archive_bytes': output.stat().st_size,
+    }))
 
 
 def split_catalog(plan):

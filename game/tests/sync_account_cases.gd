@@ -627,7 +627,7 @@ static func language_cases(r: SceneTree, fixture: Replies) -> void:
 	var client: Node = app.accounts
 	var panel: Control = client.dialog
 	var group = app.settings_panel.get_node("account-settings")
-	r.check(app.language.active == "en-GB" and app.account_overrides.size() == app.AccountMessages.DE.size()
+	r.check(app.language.active == "en-GB" and not app.account_overrides.is_empty()
 		and app.account_status.text == "Guest" and group.heading.text == "Player account"
 		and panel.action_buttons.login.accessibility_name == "Sign in", "Account uses bundled English on first display")
 	app.account_sources.en = PackedByteArray()

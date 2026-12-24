@@ -1,0 +1,147 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1432",
+  "package": "LIEFERSTAND",
+  "modules": [
+    "tools.ci",
+    "tools.production",
+    "tools.editor",
+    "tools.plan_web.data",
+    "native.core",
+    "native.catalog",
+    "native.export",
+    "native.graphics",
+    "native.adapters",
+    "delivery"
+  ],
+  "purpose": "No automated test judges delivered languages, texts, puzzles, categories, ideas or chapters any more, and the slow parts run in less time. The modules cover every changed test, reader, producer and the changed workflow: selection and gate, catalog tools, editor, planning data, all changed native groups and the web build with its pack probe.",
+  "omitted": "sync.server, native.history, native.completion, the PW groups, tools.plan_web.generator, tools.plan_web.writes and tools.updates: neither their code nor their inputs change. They get the smaller checkout of pure Python parts; that was run once locally for each of them, not here. Errors in delivered texts, names, chapters or puzzle images are deliberately found by no test any more. They surface when a language or puzzle is published, in the website build or in the game. The second identical 40x40 pilot chain (T09) is gone; a defect only in that one synthetic pattern would stay unseen.",
+  "test_changes": [
+    {
+      "path": "game/tests/at_alpha.gd",
+      "disposition": "change-scoped",
+      "reason": "Draws the measured frame once instead of continuously; every pixel assertion stays."
+    },
+    {
+      "path": "game/tests/book_fixture.gd",
+      "disposition": "change-scoped",
+      "reason": "Adds picture(): one rendered frame per read image. Same component fixture."
+    },
+    {
+      "path": "game/tests/campaign_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Removes the check of the delivered chapter file. Loading, missing file and rules stay on synthetic data."
+    },
+    {
+      "path": "game/tests/campaign_map_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The chapter map cases from main run on fixed example chapters and texts instead of the delivered ones and draw only their review images. German wording comes from the source table. Every case stays."
+    },
+    {
+      "path": "game/tests/catalog_layout_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Reads pixels through picture(). Geometry and wrapping assertions stay."
+    },
+    {
+      "path": "game/tests/content_pack_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Removes languages, texts, categories, puzzle images and counts from the pack probe: owner decision, no test on delivered stock. Structure, start scene, fonts, icons, licences, platform files and forbidden technical files stay."
+    },
+    {
+      "path": "game/tests/display_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Uses the language list as input instead of fixed names. Display and account view assertions stay."
+    },
+    {
+      "path": "game/tests/fixtures/campaign/map.json",
+      "disposition": "change-scoped",
+      "reason": "Two fixed example routes on synthetic puzzle IDs for the chapter map cases."
+    },
+    {
+      "path": "game/tests/kat2_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Example texts instead of delivered ones, one drawn frame per settled state, and the layout case in its own process. All twelve modes and all checkpoints stay."
+    },
+    {
+      "path": "game/tests/recent_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Reads pixels through picture(). Behaviour assertions stay."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Fallback, plural, preference and flag checks use example texts and the registered list instead of fixed languages."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Account and sync text checks use example texts. Storage, conflict and recovery cases are unchanged."
+    },
+    {
+      "path": "game/tests/view_title_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Title binding, fallback and layout on example titles instead of delivered titles."
+    },
+    {
+      "path": "game/tests/za1_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Draws only the pictures it reads. Inputs, saves and pixel assertions stay."
+    },
+    {
+      "path": "tools/book_windows_probe.py",
+      "disposition": "change-scoped",
+      "reason": "Drops the fixed delivered text; the local Windows probe keeps its start and window checks."
+    },
+    {
+      "path": "tools/ci_plan_web_data_test.py",
+      "disposition": "change-scoped",
+      "reason": "The data module no longer builds the delivered report as a test. Orders, references, readers and the requested preview stay; a new case shows that ideas and chapters are no input."
+    },
+    {
+      "path": "tools/test_campaign_data.py",
+      "disposition": "change-scoped",
+      "reason": "Removes test_actual_campaign_file, a check of the delivered chapters. Rules stay on synthetic chapters."
+    },
+    {
+      "path": "tools/test_ci_c.py",
+      "disposition": "change-scoped",
+      "reason": "Reader contract for the separate layout process and three RP6 chains. All negative cases stay."
+    },
+    {
+      "path": "tools/test_ci_modular.py",
+      "disposition": "core",
+      "reason": "main builds the player only on manual dispatch; PR, dispatch, missing, skipped and foreign parts keep their cases."
+    },
+    {
+      "path": "tools/test_ci_pr_binding.py",
+      "disposition": "change-scoped",
+      "reason": "Expectations follow the player rule on main. Base, head and test merge binding stay."
+    },
+    {
+      "path": "tools/test_i18n_preview.py",
+      "disposition": "change-scoped",
+      "reason": "Replaces IntegratedEnglish and SnapshotIsolation, which compared all delivered English texts, by a small synthetic checkout with one entry per kind of text."
+    },
+    {
+      "path": "tools/test_kat2_product.py",
+      "disposition": "change-scoped",
+      "reason": "Mode list and case reader for the separate layout process."
+    },
+    {
+      "path": "tools/test_p1_product.py",
+      "disposition": "change-scoped",
+      "reason": "Guard of the layout process and the parallel player import, bound to the settings of the delivered player."
+    },
+    {
+      "path": "tools/test_puzzle_editor.py",
+      "disposition": "change-scoped",
+      "reason": "Editor draft and rebase cases use a synthetic translation instead of the delivered English one."
+    }
+  ],
+  "core_change": "main starts no player build any more; a manual dispatch still does. The gate checks out only tools, plans and workflows with the full commits and trees of base, head and test merge. The docs part and pure Python parts leave out the puzzle and background pictures. Selection, exact matrix and result rules are unchanged.",
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -2,8 +2,8 @@
 """Verify the current P1 product with bounded, change-selected CI evidence."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import contextmanager, nullcontext
 import argparse
 import hashlib
 import json
@@ -32,7 +32,7 @@ import vs2_delivery
 import perf_b_resources
 import za1_product
 import kat2_product
-from native_contract import PACKAGE_GROUPS, CATALOG_GROUPS, CATALOG_FULL_BASE, CATALOG_SPLITS, catalog_phases
+from native_contract import PACKAGE_GROUPS, CATALOG_GROUPS, CATALOG_SPLITS, catalog_phases
 import ea_product
 from p1_evidence import Evidence, bound_log, native_failure_sources, source_identity
 
@@ -96,13 +96,15 @@ def run_phase(name: str, command: list[str], environment: dict, timeout: int, lo
         import resource
         usage_before = resource.getrusage(resource.RUSAGE_CHILDREN)
     path = logs / f"{name}.log"
-    # P3-A-F02 / HP-I2 / SYNC-DIAG-A: measured KK/pages/information share the 300s warning and 600s guard.
-    extended_guard = name in ("kat2-kk", "kat2-pages", "kat2-information")
+    # P3-A-F02 / HP-I2 / SYNC-DIAG-A: measured KK/layout/pages/information share the 300s warning and 600s guard.
+    extended_guard = name in ("kat2-kk", "kat2-layout", "kat2-pages", "kat2-information")
     warning_seconds = 300 if extended_guard else None
     timeout = 600 if extended_guard else timeout
     warning_emitted = False
     timed_out = False
-    with path.open("wb") as stream, import_settings(command):
+    # The player import runs exactly like build_main_player.py, with Godot's own workers.
+    settings = nullcontext() if name == "player-content-import" else import_settings(command)
+    with path.open("wb") as stream, settings:
         # xvfb-run waits for Godot: killing only the wrapper leaves the engine
         # writing into a project/profile which the caller is about to remove.
         grouped = platform.system() == "Linux"
@@ -261,7 +263,7 @@ def run_pilots(workspace: Path, environment: dict, base: list[str], phase) -> di
     environment["P1_TEST_SAVE_ROOT"] = str(pilot_saves)
     slot_checks = []
     try:
-        for index, number in ((2,4),(3,6),(4,8),(5,9)):
+        for index, number in ((2,4),(3,6),(4,8)):
             environment["RP6_INDEX"] = str(index)
             for stage in ("partial", "finish", "read"):
                 untouched = {p.name: toolchain.sha256_file(p) for p in pilot_saves.glob("*")
@@ -278,7 +280,7 @@ def run_pilots(workspace: Path, environment: dict, base: list[str], phase) -> di
     finally:
         for key in ("P1_TEST_SAVE_ROOT", "RP6_STAGE", "RP6_INDEX"):
             environment.pop(key, None)
-    return dict(pilots=4, processes=12, separate_slot_checks=slot_checks,
+    return dict(pilots=3, processes=9, separate_slot_checks=slot_checks,
                 foreign_slot_control=isolation_control,
                 production_replay="not repeated here; authoritative puzzle-production job")
 
@@ -448,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
                     args.cache_dir.resolve() / asset.name, asset.sha256, args.download_timeout_seconds)
                     for asset in (editor, toolchain.TEMPLATES)}
         evidence.report["assets"] = python_phase("verified-toolchain-assets", assets)
-        with tempfile.TemporaryDirectory(prefix="picross-p1-product-") as temporary, ThreadPoolExecutor(max_workers=1) as executor:
+        with tempfile.TemporaryDirectory(prefix="picross-p1-product-") as temporary, ThreadPoolExecutor(max_workers=2) as executor:
             setup_started = time.monotonic()
             workspace = Path(temporary).resolve()
             engine = str(toolchain.extract_editor(args.cache_dir.resolve() / editor.name, workspace / "engine", host))
@@ -506,12 +508,17 @@ def main(argv: list[str] | None = None) -> int:
             evidence.report['setup_seconds'] = round(time.monotonic()-setup_started,6)
             run("version", [engine, "--version"], toolchain.EXPECTED_VERSION)
             base = [engine, "--headless", "--path", str(project)]
-            if group in CATALOG_FULL_BASE:
-                shutil.copyfile(root/"game/art/content/yin_yang_001.png", project/"tests/fixtures/ke-reveal.png")
             run("import", base + ["--import"])
             # Bind/copy before any test can mutate the base's generated caches.
             za1_prepared = za1_product.prepare_imports(project, workspace) if args.pilots else None
             if args.core:
+                # The attempt time cases share nothing with the other tests: own project and user directory.
+                time_project = workspace / "time-project"
+                shutil.copytree(project, time_project)
+                time_tests = executor.submit(
+                    run, "time-tests", [engine, "--headless", "--path", str(time_project), "--script",
+                                        "res://tests/run_tests.gd", "--", "--suite=time"], "P1_TESTS_OK",
+                    phase_env=toolchain.isolated_environment(workspace / "time-user", host))
                 profile_link = prepare_profile_link(environment, workspace, host)
                 try:
                     run("tests", base + ["--script", "res://tests/run_tests.gd"], "P1_TESTS_OK")
@@ -520,7 +527,8 @@ def main(argv: list[str] | None = None) -> int:
                         profile_link.rmdir()
                     else:
                         profile_link.unlink()
-                run("time-tests", base + ["--script", "res://tests/run_tests.gd", "--", "--suite=time"], "P1_TESTS_OK")
+                    wait([time_tests])
+                time_tests.result()
                 run("current-drawing-tests", base + ["--script", "res://tests/zs2_tests.gd", "--", "--p1-capture"], "ZS2_TESTS_OK")
                 run("expected-failure", base + ["--script", "res://tests/run_tests.gd", "--", "--force-failure"],
                       expected_failure=True)
@@ -531,46 +539,54 @@ def main(argv: list[str] | None = None) -> int:
                 environment.pop("P1_TEST_SAVE_ROOT")
                 run("controlled-start", base + ["--", "--p1-smoke"], "P1_START_OK")
                 evidence.scope_done("core")
-            vs2_future = None
-            vs2_result = None
             if args.visual:
-                # Independent current coverage overlaps the long process/pilot
-                # checks. Its project, user profile, slot root, environment and
-                # live evidence are separate; the final gate awaits both paths.
-                vs2_project = workspace / "vs2-current-project"
-                shutil.copytree(project, vs2_project)
-                vs2_environment = toolchain.isolated_environment(workspace / "vs2-profile", host)
+                # Two independent halves share the runner. Each has its own project,
+                # user profile, slot root and environment; the final gate awaits both.
                 vs2_evidence = Evidence(evidence.technical / "vs2-worker", host, dict(vs2=True, visual=True))
                 vs2_evidence.report.update(source_identity(root))
-                def vs2_work():
-                    vs2_evidence.scope_start("vs2")
-                    command = [engine, "--path", str(vs2_project), "--rendering-driver", "opengl3",
+                def half(name, display):
+                    own_project = workspace / ("vs2-" + name + "-project")
+                    shutil.copytree(project, own_project)
+                    own = toolchain.isolated_environment(workspace / ("vs2-" + name + "-profile"), host)
+                    command = [engine, "--path", str(own_project), "--rendering-driver", "opengl3",
                                "--audio-driver", "Dummy", "--script", "res://tests/capture.gd",
                                "--", "--p1-capture", "--ci-compact"]
                     if host == "Linux":
                         if not shutil.which("xvfb-run"):
                             raise toolchain.PreflightError("VS2 requires xvfb-run on Linux")
-                        command = ["xvfb-run", "-a"] + command
-                        vs2_environment["LIBGL_ALWAYS_SOFTWARE"] = "1"
-                    def vs2_phase(name, command, marker=None):
-                        return run(name, command, marker, reporter=vs2_evidence, phase_env=vs2_environment)
+                        # Separate search ranges: two starts at once must not pick one display.
+                        command = ["xvfb-run", "-n", display, "-a"] + command
+                        own["LIBGL_ALWAYS_SOFTWARE"] = "1"
+                    def phase(name, command, marker=None):
+                        return run(name, command, marker, reporter=vs2_evidence, phase_env=own)
+                    return own_project, own, command, phase
+                layout, interaction = half("layout", "199"), half("interaction", "99")
+                def layout_work():
+                    own_project, own, command, phase = layout
+                    vs2_evidence.scope_start("vs2")
+                    return vs2_delivery.capture_layout(own_project, workspace, output, engine, command, own, phase)
+                def interaction_work():
+                    own_project, own, command, phase = interaction
+                    result = vs2_delivery.capture_interaction(own_project, output, command, own, phase)
+                    vs2_evidence.scope_start("visual")
+                    def visual_python_phase(name, action):
+                        return python_phase(name, action, reporter=vs2_evidence)
+                    visual = run_visual(output, workspace, own_project, engine, own, phase, visual_python_phase, host)
+                    vs2_evidence.scope_done("visual")
+                    return result, visual
+                vs2_futures = [executor.submit(work) for work in (layout_work, interaction_work)]
+                def vs2_result():
                     try:
-                        result = vs2_delivery.capture_current(vs2_project, workspace, output,
-                                                             engine, command, vs2_environment, vs2_phase)
+                        wait(vs2_futures)
+                        first, first_files = vs2_futures[0].result()
+                        (second, second_files), (visual, files) = vs2_futures[1].result()
+                        visual["vs2"] = {**first, **second}
                         vs2_evidence.scope_done("vs2")
-                        vs2_evidence.scope_start("visual")
-                        def visual_python_phase(name, action):
-                            return python_phase(name, action, reporter=vs2_evidence)
-                        visual, files = run_visual(output, workspace, vs2_project, engine,
-                                                   vs2_environment, vs2_phase, visual_python_phase, host)
-                        visual["vs2"], vs2_files = result
-                        vs2_evidence.scope_done("visual")
                         vs2_evidence.finish()
-                        return visual, files + vs2_files
+                        return visual, files + first_files + second_files
                     except Exception as error:
                         vs2_evidence.finish(error)
                         raise
-                vs2_future = executor.submit(vs2_work)
             if args.integration:
                 evidence.scope_start("integration")
                 evidence.report["integration"] = run_integration(output, workspace, environment, base, run, host)
@@ -582,6 +598,7 @@ def main(argv: list[str] | None = None) -> int:
                     run("background-contract", base + ["--script", "res://tests/background_tests.gd"], "BACKGROUND_TESTS_OK")
                 evidence.report["kat2"], kat2_files = kat2_product.run(
                     root, workspace, output, engine, environment, run, python_phase, host, project, group)
+                evidence.order_checks(catalog_phases(group))
                 selected += kat2_files
                 evidence.scope_done("catalog")
             if args.completion:
@@ -591,19 +608,24 @@ def main(argv: list[str] | None = None) -> int:
                 evidence.scope_done("completion")
             if args.pilots:
                 evidence.scope_start("pilots")
-                evidence.report["pilots"] = run_pilots(workspace, environment, base, run)
-                evidence.report["za1"], za1_files = za1_product.run(root, workspace, output, engine, environment, run, python_phase, host, za1_prepared)
+                # The registered fixtures and the pilots share no project, save or user directory.
+                # The export templates belong to the main user directory, so the pilots move out.
+                pilot_environment = toolchain.isolated_environment(workspace / "pilots-user", host)
+                def pilot_phase(*args, **options):
+                    return run(*args, phase_env=pilot_environment, **options)
+                za1_future = executor.submit(za1_product.run, root, workspace, output, engine, environment,
+                                             run, python_phase, host, za1_prepared)
+                try:
+                    evidence.report["pilots"] = run_pilots(workspace, pilot_environment, base, pilot_phase)
+                    selected += run_pilot_visual(output, workspace, project, engine, pilot_environment, pilot_phase, host)
+                finally:
+                    wait([za1_future])
+                evidence.report["za1"], za1_files = za1_future.result()
                 selected += za1_files
-                selected += run_pilot_visual(output, workspace, project, engine, environment, run, host)
                 evidence.scope_done("pilots")
             if args.visual:
                 evidence.scope_start("visual")
-                # Synthetic captures consume completed isolated saves. Other native checks
-                # run independently in the existing isolated worker, with separate
-                # profile/project/environment and no concurrent evidence writes.
-                if vs2_result is None:
-                    vs2_result = python_phase("current-vs2-complete", vs2_future.result)
-                evidence.report["visual"], visual_files = vs2_result
+                evidence.report["visual"], visual_files = python_phase("current-vs2-complete", vs2_result)
                 evidence.report["visual"]["pilot_native"] = "owned by the independent adapters group; see native-result.json"
                 selected += visual_files
                 evidence.scope_done("visual")
@@ -624,8 +646,6 @@ def main(argv: list[str] | None = None) -> int:
                 evidence.scope_done("perf_b")
             if args.export:
                 evidence.scope_start("export")
-                registry = json.loads((root / "game/data/registry.json").read_text(encoding="utf-8"))
-                expected_visible = sum(entry["visible"] for entry in registry["entries"])
                 background_sources = background_import.source_inventory(root)
                 restore_player_catalog(root, project, background_inventory=background_sources)
                 info = i18n_info.project(root)
@@ -638,8 +658,7 @@ def main(argv: list[str] | None = None) -> int:
                 run("windows-export", base + ["--export-debug", "P1 Windows x86_64", str(build / "picross-p1.exe")])
                 i18n_info.verify(build / "picross-p1.pck", info)
                 evidence.report["content_pack"] = za1_product.audit_pack(root, engine, build / "picross-p1.exe", environment,
-                    run, expected_visible, "player-content-pck",
-                    background_inventory=background_sources)
+                    run, "player-content-pck")
                 if host == "Windows":
                     run("windows-exported-start", [str(build / "picross-p1.console.exe"), "--headless", "--", "--p1-smoke"], "P1_START_OK")
                     run("windows-exported-gui-start", [str(build / "picross-p1.console.exe"),
@@ -683,7 +702,8 @@ def main(argv: list[str] | None = None) -> int:
         bound_log(failure_log)
         failed_phase = evidence.report["checks"][-1]["name"] if evidence.report["checks"] else ""
         if failed_phase == "current-vs2-complete" and vs2_evidence.report["checks"]:
-            failed_phase = vs2_evidence.report["checks"][-1]["name"]
+            failed_phase = next((row["name"] for row in reversed(vs2_evidence.report["checks"])
+                                 if row["status"] == "failure"), vs2_evidence.report["checks"][-1]["name"])
         failure_files, priority = native_failure_sources(
             output, failed_phase, getattr(exc, "p1_failure_images", ()))
         evidence.retain_files(selected + failure_files, priority_sources=priority, allow_partial=True)

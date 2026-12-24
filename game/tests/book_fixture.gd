@@ -57,6 +57,14 @@ static func attach(parent: Node, custom_content: Script = null) -> Content:
 	parent.add_child(instance)
 	return instance.app
 
+## One finished drawing of a probe surface. Software rendering dominates probe time, so a
+## surface may stay idle between readings; a continuously updated one is left untouched.
+static func picture(surface: SubViewport) -> Image:
+	if surface.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		surface.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	return surface.get_texture().get_image()
+
 static func dispose(ui: Node, deferred: bool = false) -> void:
 	var target: Node = ui.book if ui is Content and ui.book != null else ui
 	if deferred: target.queue_free()

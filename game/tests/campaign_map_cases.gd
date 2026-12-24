@@ -1,6 +1,6 @@
 extends RefCounted
-## KAMP-D: the real book on the chapter map, in its own test profile. The
-## layouts of the example chapters are bound to synthetic catalog puzzles.
+## KAMP-D: the real book on the chapter map, in its own test profile. Chapters
+## and English texts are fixed examples, never the delivered ones.
 const CampaignTest = preload("res://model/campaign_test_mode.gd")
 const Campaign = preload("res://book/campaign.gd")
 const Data = preload("res://model/campaign_data.gd")
@@ -12,13 +12,16 @@ const Archive = preload("res://tests/time_archive_store_cases.gd")
 const Miniature = preload("res://ui/miniature.gd")
 const Reveal = preload("res://ui/reveal.gd")
 const Ink = preload("res://ui/catalog_ink.gd")
+const CatalogText = preload("res://ui/catalog_text.gd")
 const NAME := "kartentest"
 const FILE := "user://campaign-map-cases.json"
+const CHAPTERS := "res://tests/fixtures/campaign/map.json"
 const SIZES := [[Vector2i(1280, 720), 1.25], [Vector2i(1920, 1080), 1.0], [Vector2i(2560, 1440), 1.0]]
 
 static func run(r: SceneTree) -> void:
 	var saves: String = Store.test_root_override
 	var size: Vector2i = r.surface.size
+	var drawing: SubViewport.UpdateMode = r.surface.render_target_update_mode
 	# The product's own profile opening, isolated only by the test mode.
 	Store.test_root_override = ""
 	_remove("user://campaign-test-" + NAME)
@@ -37,7 +40,7 @@ static func run(r: SceneTree) -> void:
 	CampaignTest.configure("")
 	Store.test_root_override = saves
 	r.surface.size = size
-	r.surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	r.surface.render_target_update_mode = drawing
 	await r.new_app()
 	r.check(r.app.campaign == null and r.app.album.map == null and r.app.album.navigation.get_child_count() == 3 and r.app.album.view == "catalog"
 		and not DirAccess.dir_exists_absolute("user://campaign-test-" + NAME), "KAMP-D the regular start has no map, no view pair and no test profile")
@@ -55,16 +58,13 @@ static func _remove(path: String) -> void:
 	for name: String in DirAccess.get_files_at(path): DirAccess.remove_absolute(path.path_join(name))
 	DirAccess.remove_absolute(path)
 
-## Both example layouts over the visible synthetic puzzles, in catalog order.
+## Two example layouts over the visible synthetic puzzles, in catalog order.
 static func chapters() -> Array:
-	var text := FileAccess.get_file_as_string(Campaign.EXAMPLE)
-	var value: Dictionary = JSON.parse_string(text)
-	var index := 0
-	for chapter: Dictionary in value.chapters:
-		for node: Dictionary in chapter.nodes:
-			text = text.replace('"%s"' % node.puzzle, '"pz-test-kat2-%03d"' % index)
-			index += 1
-	return JSON.parse_string(text).chapters
+	return JSON.parse_string(FileAccess.get_file_as_string(CHAPTERS)).chapters
+
+## The map shows the bare ID of a chapter without a German source name.
+static func named(id: String, text: String) -> String:
+	return text if CatalogText.DE.has("chapter." + id) else id
 
 static func write(value: Array) -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
@@ -234,7 +234,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	r.check(app.campaign.pages() == ["example-coast", "example-hills"] and map.previous_button.disabled and not map.next_button.disabled, "KAMP-D the next locked chapter is reachable")
 	r.click(map.next_button)
 	await r.frames()
-	r.check(app.campaign.chapter_id == "example-hills" and map.nodes.is_empty() and map.next_button.disabled and map.travel_label.text == "Locked: first solve a goal in “Example: Coastal Path” (0 of 1).", "KAMP-D a locked chapter shows its condition instead of nodes")
+	r.check(app.campaign.chapter_id == "example-hills" and map.nodes.is_empty() and map.next_button.disabled and map.travel_label.text == "Locked: first solve a goal in “%s” (0 of 1)." % named("example-coast", "Example: Coastal Path"), "KAMP-D a locked chapter shows its condition instead of nodes")
 	counted(r, false, "catalog opened before, turned forward")
 	r.check(app.book.context().chapter == "example-hills" and app.book.context().page == 1, "KAMP-D the visit keeps the chapter")
 	r.click(map.previous_button)
@@ -281,7 +281,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	# D-10: the same map in German.
 	app.language.choose("de")
 	await r.frames()
-	r.check(app.album.map.chapter_title.text == "Beispiel: Küstenpfad" and app.album.map.miles_label.text == "7 von 20 Meilen" and app.album.map_button.tooltip_text == "Karte" and app.album.map.nodes.size() == 13, "KAMP-D the open map changes to German: " + app.album.map.miles_label.text)
+	r.check(app.album.map.chapter_title.text == CatalogText.DE.get("chapter.example-coast", "example-coast") and app.album.map.miles_label.text == CatalogText.DE["campaign.miles"].format({"earned":7, "available":20}) and app.album.map_button.tooltip_text == CatalogText.DE["nav.map"] and app.album.map.nodes.size() == 13, "KAMP-D the open map changes to German: " + app.album.map.miles_label.text)
 	app.language.choose("en-GB")
 	await r.frames()
 
@@ -315,10 +315,9 @@ static func tips(r: SceneTree, value: Array) -> void:
 	map.dismiss_tip()
 
 static func picture(r: SceneTree, path: String) -> void:
-	r.surface.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	r.surface.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await r.frames()
-	await RenderingServer.frame_post_draw
-	r.surface.get_texture().get_image().save_png(path)
+	(await r.picture()).save_png(path)
 	r.surface.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 ## D-03 and D-04: both chapters at the three supported sizes, all states at once.
@@ -435,7 +434,7 @@ static func bonus(r: SceneTree) -> void:
 	map.render()
 	app._layout_book()
 	await r.frames()
-	r.check(app.campaign.pages() == [second.id, "fantasy"] and map.offers.map(func(item: Button) -> String: return item.text) == ["Fantasy", "Science Fiction & Alien Worlds"] and map.chapter_title.text == "Choose a bonus chapter" and map.miles_label.text.is_empty() and map.travel_label.text.contains("341") and map.travel_label.text.contains("420"), "KAMP-D the bonus page offers both chapters and names the second threshold")
+	r.check(app.campaign.pages() == [second.id, "fantasy"] and map.offers.map(func(item: Button) -> String: return item.text) == [named("fantasy", "Fantasy"), named("science-fiction-alienwelten", "Science Fiction & Alien Worlds")] and map.chapter_title.text == "Choose a bonus chapter" and map.miles_label.text.is_empty() and map.travel_label.text.contains("341") and map.travel_label.text.contains("420"), "KAMP-D the bonus page offers both chapters and names the second threshold")
 	for item: Control in map.offers: r.check(map.visible_area.encloses(item.get_global_rect()) and item.size.y >= 44 * app.ui_scale, "KAMP-D the offer fits its page")
 	r.check(map.travel_label.get_minimum_size().y <= map.travel_label.size.y + 1, "KAMP-D the bonus condition fits: %s %s" % [map.travel_label.get_minimum_size(), map.travel_label.size])
 	r.click(map.offers[1])

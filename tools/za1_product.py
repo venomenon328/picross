@@ -4,7 +4,6 @@ import json
 import shutil
 import hashlib
 import time
-import tempfile
 
 import p1_preflight as toolchain
 from native_results import bind_files
@@ -29,7 +28,7 @@ def prepare_imports(imported_base, workspace):
         source_unchanged_at_copy=True, preparation_seconds=time.perf_counter()-began)
 
 
-def audit_pack(root, engine, executable, environment, run_phase, count, label, *, background_inventory=None):
+def audit_pack(root, engine, executable, environment, run_phase, label):
     pack = executable.with_suffix(".pck")
     if not pack.is_file() or pack.stat().st_size <= 4:
         raise toolchain.PreflightError("Missing/empty separate player PCK")
@@ -37,16 +36,10 @@ def audit_pack(root, engine, executable, environment, run_phase, count, label, *
         if stream.read(4) != b"GDPC":
             raise toolchain.PreflightError("Invalid separate player PCK header")
     env = environment.copy()
-    env["ZA1_PACK_COUNT"] = str(count)
     env["HP_BACKGROUND_PACK_TARGET"] = "windows"
-    with tempfile.TemporaryDirectory(prefix="picross-pack-backgrounds-") as temporary:
-        if background_inventory is not None:
-            expected = Path(temporary) / "expected.json"
-            expected.write_text(json.dumps(background_inventory), encoding="utf-8")
-            env["HP_BACKGROUND_EXPECTED"] = str(expected)
-        run_phase(label, [engine, "--headless", "--main-pack", str(pack), "--script",
+    run_phase(label, [engine, "--headless", "--main-pack", str(pack), "--script",
                       str(root / "game/tests/content_pack_probe.gd")], "CONTENT_PACK_OK", phase_env=env)
-    return {"status": "success", "selected": count, "executable_sha256": toolchain.sha256_file(executable),
+    return {"status": "success", "executable_sha256": toolchain.sha256_file(executable),
             "pack_file": pack.name, "pack_sha256": toolchain.sha256_file(pack), "pack_bytes": pack.stat().st_size,
             "method": "external native probe against actual separate PCK"}
 
@@ -89,7 +82,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     run_phase("za1-save-recovery",[engine,"--headless","--path",str(project),"--script","res://tests/za1_save_cases.gd"],"ZA1_SAVE_OK",phase_env=guards)
     command = [engine,"--path",str(project),"--rendering-driver","opengl3","--audio-driver","Dummy"]
     if host == "Linux":
-        command = ["xvfb-run","-a"]+command
+        command = ["xvfb-run","-n","199","-a"]+command
         env["LIBGL_ALWAYS_SOFTWARE"] = "1"
     checks = []
     env.update(ZA1_ID="pz-test-direct-mono", ZA1_STAGE="seed")
@@ -112,8 +105,7 @@ def run(root, workspace, output, engine, environment, run_phase, python_phase, h
     build.mkdir(parents=True)
     run_phase("za1-windows-export",[engine,"--headless","--path",str(project),"--export-debug","P1 Windows x86_64",str(build/"picross-p1.exe")],phase_env=env)
     i18n_info.verify(build / "picross-p1.pck", info)
-    pack = audit_pack(root,engine,build/"picross-p1.exe",env,run_phase,
-                      sum(e["visible"] for e in json.loads((project / "data/registry.json").read_text(encoding="utf-8"))["entries"]),"za1-pck-resources")
+    pack = audit_pack(root,engine,build/"picross-p1.exe",env,run_phase,"za1-pck-resources")
     if host == "Windows":
         run_phase("za1-windows-exported-start",[str(build/"picross-p1.console.exe"),"--headless","--","--p1-smoke"],"P1_START_OK",phase_env=env)
     summary = {"format":"picross-za1-product-v1","test_only":True,"registered":4,"regular_processes":10,

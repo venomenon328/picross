@@ -1,0 +1,60 @@
+{
+  "format": "picross-campaign-v1",
+  "chapters": [{
+    "id": "example-coast", "kind": "geographic", "status": "draft", "map": null,
+    "nodes": [
+      {"puzzle": "pz-test-kat2-000", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0.04, "y": 0.1}},
+      {"puzzle": "pz-test-kat2-001", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0.38, "y": 0}},
+      {"puzzle": "pz-test-kat2-002", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.48}},
+      {"puzzle": "pz-test-kat2-003", "role": "junction", "miles": 1, "gate": 0, "after": ["pz-test-kat2-000", "pz-test-kat2-001", "pz-test-kat2-002"], "at": {"side": "left", "x": 0.32, "y": 0.32}},
+      {"puzzle": "pz-test-kat2-004", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-003"], "at": {"side": "left", "x": 0.68, "y": 0.16}},
+      {"puzzle": "pz-test-kat2-005", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-004"], "at": {"side": "left", "x": 1, "y": 0.06}},
+      {"puzzle": "pz-test-kat2-006", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-003"], "at": {"side": "left", "x": 0.42, "y": 0.76}},
+      {"puzzle": "pz-test-kat2-007", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-006"], "at": {"side": "left", "x": 0.86, "y": 0.88}},
+      {"puzzle": "pz-test-kat2-008", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-005"], "at": {"side": "right", "x": 0.02, "y": 0.26}},
+      {"puzzle": "pz-test-kat2-009", "role": "goal", "miles": 2, "gate": 4, "after": ["pz-test-kat2-008"], "at": {"side": "right", "x": 0.42, "y": 0.12}},
+      {"puzzle": "pz-test-kat2-010", "role": "goal", "miles": 2, "gate": 4, "after": ["pz-test-kat2-007"], "at": {"side": "right", "x": 0.34, "y": 0.78}},
+      {"puzzle": "pz-test-kat2-011", "role": "master", "miles": 3, "gate": 8, "after": ["pz-test-kat2-009"], "at": {"side": "right", "x": 0.72, "y": 0.42}},
+      {"puzzle": "pz-test-kat2-012", "role": "master", "miles": 3, "gate": 9, "after": ["pz-test-kat2-010"], "at": {"side": "right", "x": 0.7, "y": 0.92}}
+    ],
+    "junctions": [
+      {"id": "coast-fork", "puzzle": "pz-test-kat2-003", "arms": [{"id": "familiar", "entry": "pz-test-kat2-004", "sign": "familiar"}, {"id": "rare", "entry": "pz-test-kat2-006", "sign": "rare"}]}
+    ]
+  }, {
+    "id": "example-hills", "kind": "geographic", "status": "draft", "map": null,
+    "nodes": [
+      {"puzzle": "pz-test-kat2-013", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.1}},
+      {"puzzle": "pz-test-kat2-014", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.36}},
+      {"puzzle": "pz-test-kat2-015", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.62}},
+      {"puzzle": "pz-test-kat2-016", "role": "start", "miles": 1, "gate": 0, "after": [], "at": {"side": "left", "x": 0, "y": 0.88}},
+      {"puzzle": "pz-test-kat2-017", "role": "junction", "miles": 2, "gate": 0, "after": ["pz-test-kat2-013", "pz-test-kat2-014", "pz-test-kat2-015", "pz-test-kat2-016"], "at": {"side": "left", "x": 0.24, "y": 0.5}},
+      {"puzzle": "pz-test-kat2-018", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-017"], "at": {"side": "left", "x": 0.3, "y": 0.2}},
+      {"puzzle": "pz-test-kat2-019", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-018"], "at": {"side": "left", "x": 0.5, "y": 0.06}},
+      {"puzzle": "pz-test-kat2-020", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-019"], "at": {"side": "left", "x": 0.72, "y": 0.1}},
+      {"puzzle": "pz-test-kat2-021", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-020"], "at": {"side": "left", "x": 0.9, "y": 0.24}},
+      {"puzzle": "pz-test-kat2-022", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-017"], "at": {"side": "left", "x": 0.4, "y": 0.78}},
+      {"puzzle": "pz-test-kat2-023", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-022"], "at": {"side": "left", "x": 0.62, "y": 0.86}},
+      {"puzzle": "pz-test-kat2-024", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-023"], "at": {"side": "left", "x": 0.84, "y": 0.74}},
+      {"puzzle": "pz-test-kat2-025", "role": "junction", "miles": 1, "gate": 0, "after": ["pz-test-kat2-021", "pz-test-kat2-024"], "at": {"side": "left", "x": 0.98, "y": 0.5}},
+      {"puzzle": "pz-test-kat2-026", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-025"], "at": {"side": "right", "x": 0.02, "y": 0.22}},
+      {"puzzle": "pz-test-kat2-027", "role": "way", "miles": 1, "gate": 0, "after": ["pz-test-kat2-026"], "at": {"side": "right", "x": 0.2, "y": 0.06}},
+      {"puzzle": "pz-test-kat2-028", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-027"], "at": {"side": "right", "x": 0.4, "y": 0.1}},
+      {"puzzle": "pz-test-kat2-029", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-028"], "at": {"side": "right", "x": 0.6, "y": 0.02}},
+      {"puzzle": "pz-test-kat2-030", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-025"], "at": {"side": "right", "x": 0.1, "y": 0.5}},
+      {"puzzle": "pz-test-kat2-031", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-030"], "at": {"side": "right", "x": 0.3, "y": 0.42}},
+      {"puzzle": "pz-test-kat2-032", "role": "way", "miles": 2, "gate": 0, "after": ["pz-test-kat2-031"], "at": {"side": "right", "x": 0.5, "y": 0.5}},
+      {"puzzle": "pz-test-kat2-033", "role": "way", "miles": 3, "gate": 0, "after": ["pz-test-kat2-025"], "at": {"side": "right", "x": 0.08, "y": 0.8}},
+      {"puzzle": "pz-test-kat2-034", "role": "way", "miles": 3, "gate": 0, "after": ["pz-test-kat2-033"], "at": {"side": "right", "x": 0.32, "y": 0.92}},
+      {"puzzle": "pz-test-kat2-035", "role": "goal", "miles": 2, "gate": 16, "after": ["pz-test-kat2-029"], "at": {"side": "right", "x": 0.8, "y": 0.1}},
+      {"puzzle": "pz-test-kat2-036", "role": "goal", "miles": 2, "gate": 16, "after": ["pz-test-kat2-032"], "at": {"side": "right", "x": 0.72, "y": 0.42}},
+      {"puzzle": "pz-test-kat2-037", "role": "goal", "miles": 2, "gate": 16, "after": ["pz-test-kat2-034"], "at": {"side": "right", "x": 0.56, "y": 0.84}},
+      {"puzzle": "pz-test-kat2-038", "role": "master", "miles": 3, "gate": 22, "after": ["pz-test-kat2-035"], "at": {"side": "right", "x": 1, "y": 0.2}},
+      {"puzzle": "pz-test-kat2-039", "role": "master", "miles": 3, "gate": 22, "after": ["pz-test-kat2-036"], "at": {"side": "right", "x": 0.94, "y": 0.5}},
+      {"puzzle": "pz-test-kat2-040", "role": "master", "miles": 3, "gate": 22, "after": ["pz-test-kat2-037"], "at": {"side": "right", "x": 0.8, "y": 0.92}}
+    ],
+    "junctions": [
+      {"id": "hills-first", "puzzle": "pz-test-kat2-017", "arms": [{"id": "familiar", "entry": "pz-test-kat2-018", "sign": "familiar"}, {"id": "rare", "entry": "pz-test-kat2-022", "sign": "rare"}]},
+      {"id": "hills-second", "puzzle": "pz-test-kat2-025", "arms": [{"id": "familiar", "entry": "pz-test-kat2-026", "sign": "familiar"}, {"id": "middle", "entry": "pz-test-kat2-030", "sign": null}, {"id": "rare", "entry": "pz-test-kat2-033", "sign": "rare"}]}
+    ]
+  }]
+}
