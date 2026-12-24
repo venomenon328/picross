@@ -2028,6 +2028,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:44:50Z"
     },
+    "pz-salmiaklakritz": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "7d43c3db-967e-4c2c-a7e2-ab51287f3d91",
+        "payload_sha256": "f8d2b1bf1ba677a6d7bf0296bb4fd07e3a69f0f11c58f0b202809f27e655025b"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:10:04Z"
+    },
     "pz-samowar": {
       "chapter_id": "osteuropa",
       "last_operation": {
