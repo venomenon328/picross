@@ -1470,17 +1470,17 @@
       "updated_at": "2026-12-24T16:06:36Z"
     },
     "pz-makirolle": {
-      "chapter_id": null,
+      "chapter_id": "japan",
       "last_operation": {
-        "id": "1e9c9cf3-a0d7-44b6-8db9-eabda0b1f496",
-        "payload_sha256": "c251dc245749cc0fde824532ba9433c1706eee1d456295827116bf763dfcbb68"
+        "id": "987be518-0ac3-4b6b-a1c6-0c0ade019f5d",
+        "payload_sha256": "6e8d459e5c08184efa35605edb46c3c1586dbc9cafe0be6516136e6f8e40fe4f"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:45Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:06:50Z"
     },
     "pz-maneki-neko": {
       "chapter_id": null,
