@@ -1495,6 +1495,19 @@
       "revision": 3,
       "updated_at": "2026-12-24T16:06:57Z"
     },
+    "pz-mapuche-kultrun": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "3aab2625-d050-4670-aaea-2d127326ef51",
+        "payload_sha256": "dacce30025b2dc03c383fcb8405218eb223aeaa918bc9aba1e83b899f39e104b"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:07:04Z"
+    },
     "pz-mate": {
       "chapter_id": "suedamerika",
       "last_operation": {
