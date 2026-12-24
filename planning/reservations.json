@@ -650,6 +650,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:24:17Z"
     },
+    "pz-ceviche": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "c5f96a71-e836-41eb-b4db-db070aaa8550",
+        "payload_sha256": "f2b2cd95aaf5a2d06e827bd5569a716fd6886db1852d38e169a3adb649d53e65"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:01:57Z"
+    },
     "pz-clownfisch": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
