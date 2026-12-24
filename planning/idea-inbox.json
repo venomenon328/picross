@@ -449,12 +449,18 @@
     },
     "d01ac405-7a06-4de3-aac1-bc60018ed8b9": {
       "created_at": "2026-12-20T21:45:10Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "920ae775-72d7-4153-bb6a-5f2c51fb2262",
+        "payload_sha256": "8a1d133ab9d8cf1e681561e3e5de30f45ca57a8254422b9f701507d24ba04e43"
+      },
       "name": "Krokodil",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:45:10Z"
+      "resolution": {
+        "candidate_id": "idee-krokodil",
+        "integration_commit": "5db595b481f7c94aba14a0efa95a53a590ea1818"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-24T14:38:38Z"
     },
     "dae3a525-f2c0-4dc7-9306-9fd581c2aa7c": {
       "created_at": "2026-12-08T18:45:23Z",
