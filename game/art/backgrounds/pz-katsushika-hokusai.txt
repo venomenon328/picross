@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag für Picross
+changes: Transparente Originalzeichnung, vollständige Leinwand nach HG31 abgeleitet.
+source: Eigene Neugenerierung mit OpenAI ImageGen
+usage_basis: Auftragsgenerierung für das Spiel ohne fremde Bildvorlage.
