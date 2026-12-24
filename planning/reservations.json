@@ -1808,17 +1808,17 @@
       "updated_at": "2026-12-24T16:08:26Z"
     },
     "pz-pfingstrose": {
-      "chapter_id": null,
+      "chapter_id": "china-korea-mongolei",
       "last_operation": {
-        "id": "849406d7-fd21-42de-86c7-5c09630c9a06",
-        "payload_sha256": "9329c20dfe17ee12f7435046552fe4957a4f7f023eedb671666e6119b9dabe99"
+        "id": "c3881aa3-8d5d-4561-9bb8-3b3e9c54f7ea",
+        "payload_sha256": "4c75f38544205b9eec415408f2f4c863bdbc7e3f904d31d7ea1787c3142a51e0"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:57Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:08:33Z"
     },
     "pz-pinguin": {
       "chapter_id": "ozeanien-pazifik",
