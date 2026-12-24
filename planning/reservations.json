@@ -1183,6 +1183,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:04:30Z"
     },
+    "pz-jebena": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "f01e7007-f103-4d47-a68d-828951ac556b",
+        "payload_sha256": "e9922d6de737c19a648ee12a3a45ceda2544d22e0bb7af3d677bba6d7a23a06f"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:04:44Z"
+    },
     "pz-jeepney": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
