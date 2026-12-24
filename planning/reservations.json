@@ -1352,6 +1352,19 @@
       "revision": 2,
       "updated_at": "2026-12-24T15:55:36Z"
     },
+    "pz-krauskopfpelikan": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "04fafc45-5eb4-4022-a3f9-ae0e20303c6a",
+        "payload_sha256": "d09180bfa5ff41b75a45678259ea4ad8b2e8109d539a1fadaf7adcf7f22eb36f"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:05:56Z"
+    },
     "pz-kryokapsel": {
       "chapter_id": "science-fiction-alienwelten",
       "last_operation": {
