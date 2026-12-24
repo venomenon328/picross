@@ -302,6 +302,15 @@
       "status": "accepted",
       "updated_at": "2026-12-24T14:38:17Z"
     },
+    "7df133a0-78e0-42e9-85de-f852d46e3dc8": {
+      "created_at": "2026-12-24T16:34:32Z",
+      "last_operation": null,
+      "name": "Rikidozan",
+      "resolution": null,
+      "revision": 1,
+      "status": "open",
+      "updated_at": "2026-12-24T16:34:32Z"
+    },
     "810f0259-415e-41fa-80a0-609e2a564289": {
       "created_at": "2026-12-05T13:53:00Z",
       "last_operation": {
