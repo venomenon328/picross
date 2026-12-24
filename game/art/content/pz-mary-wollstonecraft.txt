@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: Für diesen Auftrag neu generiertes Original nach Textbriefing
+usage_basis: Auftragsgenerierung für Picross gemäß OpenAI-Nutzungsbedingungen, ohne fremde Bilddatei
