@@ -703,17 +703,17 @@
       "updated_at": "2026-12-24T15:55:04Z"
     },
     "pz-d6cb06cb41854b1da84f0ba2f043aa14": {
-      "chapter_id": null,
+      "chapter_id": "japan",
       "last_operation": {
-        "id": "75006462-21a7-4b2e-82a0-99bc4b0e62a0",
-        "payload_sha256": "30020ffc1a2f290aa352d057c39ddfcb3ceb8647245bf5f014296e467c5f5ca9"
+        "id": "323cbe90-03e2-478a-a746-41332f51e21b",
+        "payload_sha256": "dc1c087205afda01f75f2d05779960741fdf15136621c7c108386f32e3f50c79"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:06Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:04:59Z"
     },
     "pz-d7e68d1138a3448c8b2a4b07e8632350": {
       "chapter_id": "suedeuropa",
