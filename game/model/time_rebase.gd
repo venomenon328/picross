@@ -67,12 +67,15 @@ func _known_time(queued: Array) -> int:
 	return largest
 
 ## The settled form of one own time of the attempt, empty if it stays as it is.
+## Next to a started time of the service no own time is complete, whatever its
+## size: "max" lost a part of it, "add" never had it.
 func _settled(active: int) -> Dictionary:
+	var started: bool = _service.get("started", false)
 	var total := maxi(active, _largest)
 	if _rule == TimeBasis.ADD:
-		if not _service.get("started", false): return {}
+		if not started: return {}
 		total = mini(active + int(_service.active_ms), Protocol.MAX_INTEGER)
-	elif total == active: return {}
+	elif not started and total == active: return {}
 	return {"started": true, "incomplete": true, "start_unix": null, "active_ms": total}
 
 func _open_time(point: Dictionary) -> void:

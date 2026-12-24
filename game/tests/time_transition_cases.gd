@@ -87,6 +87,11 @@ static func run(t: SceneTree) -> void:
 		repaired(t, more)
 		recovered(t, more)
 	repaired_completion(t)
+	for end: String in ["open", "solved-before", "solved-after"]:
+		adopted_backup(t, 5, 0, end)
+		adopted_backup(t, 12, 4, end)
+	adopted_backup(t, 10, 0, "open")
+	adopted_backup(t, 0, 0, "open")
 	no_marks(t)
 	load_states(t)
 	print("TIME_TRANSITION_MS ", Time.get_ticks_msec() - started)
@@ -456,6 +461,56 @@ static func repaired_completion(t: SceneTree) -> void:
 		t.check(send(t, p, service, area, r) == 1 and service.booked.size() == 1, area + ": one booking")
 		t.check(r._records[r.attempt_id].active_ms == (12 if booked else 20) * MINUTE and service.booked[r.attempt_id].active_ms == r._records[r.attempt_id].active_ms,
 			area + ": both sides agree")
+
+## B-1454-01: a valid Backup of one minute with a known start is adopted, then
+## ten minutes are saved and `later` more run on the open sheet. The service
+## knows `minutes`: the lost part makes every result incomplete, also where the
+## own time is larger or equal. Without a time at the service (0) it stays whole.
+static func adopted_backup(t: SceneTree, minutes: int, later: int, end: String) -> void:
+	var area := "adopted-%d-%d-%s" % [minutes, later, end]
+	var service := Service.new()
+	var clock := Clock.new()
+	var made := single(t, area, service, clock)
+	var p: Profile = made.profile
+	var attempt: String = made.session.attempt_id
+	if minutes > 0: known(service, attempt, minutes)
+	else: service.times.clear()
+	Hard.write(p._store.path_for("t01"), "broken".to_utf8_buffer())
+	p = opened(t, area, service)
+	t.check(p.repair_from_backup(t.fixture) > 0, area + ": Backup adopted")
+	var s := p.new_session(t.fixture, {}, clock)
+	var start: Variant = own(s).start_unix
+	t.check(own(s).active_ms == MINUTE and not own(s).incomplete and start != null, area + ": older time with its start")
+	cell(s, 2)
+	measure(s, clock, 9)
+	if end == "solved-before": J.Archive.solve(s)
+	t.check(p.save(s, s.view_state) > 0, area + ": 10 minutes saved")
+	if end != "solved-before": measure(s, clock, later)
+	t.check(send(t, p, service, area, s) == 1 and p.status().time_basis.is_empty(), area + ": settled")
+	var saved := maxi(10, minutes)
+	var shown := saved if end == "solved-before" else maxi(10 + later, minutes)
+	var fits := func(state: Variant, expected: int) -> bool:
+		if minutes > 0: return whole(state, expected)
+		return state is Dictionary and state.active_ms == expected * MINUTE and not state.incomplete and state.start_unix == start
+	t.check(fits.call(service.effective(attempt), saved), area + ": service")
+	# Both archive roles, read without the live session.
+	var slot: Dictionary = p.status().slots[t.fixture.id]
+	var again := opened(t, area, service).new_session(t.fixture, {}, clock)
+	if end == "solved-before":
+		t.check(service.booked.size() == 1 and fits.call(s._records[attempt], saved) and again._records == s._records, area + ": booked and local completion agree")
+	else:
+		t.check(fits.call(own(s), shown) and fits.call(own(again), saved), area + ": open sheet and saved time")
+	var backup := Profile.Timed.TimeArchive.decode(FileAccess.get_file_as_bytes(Profile.Timed.new(p._root, p)._path(slot.backup)))
+	t.check(whole(backup.checkpoint, saved), area + ": raised Backup archive")
+	if end == "solved-before": return
+	# The next save, upload and booking keep the mark of the settlement.
+	if end == "solved-after": J.Archive.solve(s)
+	else: cell(s, 3)
+	t.check(p.save(s, s.view_state) > 0 and send(t, p, service, area, s) == 0 and p.status().entries.is_empty(), area + ": then the ordinary way")
+	t.check(fits.call(service.effective(attempt), shown) and service.booked.size() == int(end == "solved-after"), area + ": next upload")
+	again = opened(t, area, service).new_session(t.fixture, {}, clock)
+	t.check(fits.call(again._records[attempt] if end == "solved-after" else own(again), shown), area + ": after a restart")
+	if end == "solved-after": t.check(fits.call(s._records[attempt], shown) and s._records[attempt].end_unix == service.booked[attempt].end_unix, area + ": one final booking")
 
 ## A device that never migrated or repaired reads nothing first, and the
 ## journal refuses marks that prove nothing.

@@ -1227,8 +1227,8 @@ read or write changes nothing and uses the ordinary backoff.
 
 | The record shows | Result |
 | --- | --- |
-| The version this entry builds on, with an open time of the same attempt | The rule above. A changed time is `incomplete` with unknown start |
-| The version this entry builds on, without a time of this attempt | The own remainder stays. For `max` the largest queued time of the attempt counts too |
+| The version this entry builds on, with a started open time of the same attempt | The rule above. The result is always `incomplete` with unknown start, for `max` also if the own time is larger or equal |
+| The version this entry builds on, without a started time of this attempt | The own remainder stays as it is. For `max` the largest queued time of the attempt counts too; only a time raised by it becomes `incomplete` with unknown start |
 | A booked completion of the attempt, solved here as well | The booking is final: the own completion takes its time and end |
 | A booked completion of the attempt, still open here | Own time stays, the entry leaves. The mark stays for a later completion |
 | A newer version of another device, or another raster | Own values stay, nothing is added. The entry leaves into the existing conflict path. The mark stays as `max` for later entries |
@@ -1243,7 +1243,8 @@ generation, slot bytes and all other results, and are published before that
 image. An interruption at any step leaves the old image with its mark; the
 repetition starts from the unchanged own time. A repeated or lost upload
 answer changes nothing: the prepared bytes already hold the settled time. The
-live session and the writer's baseline follow in memory; an open sheet keeps
+live session and the writer's baseline follow in memory by the same rule, so
+the next save, upload and booking stay `incomplete` too; an open sheet keeps
 its running clock. Adopting a service state (`accept_record`) removes the
 marks of that sheet, because its time becomes the basis.
 
