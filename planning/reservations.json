@@ -364,6 +364,19 @@
       "revision": 2,
       "updated_at": "2026-12-24T15:54:58Z"
     },
+    "pz-alphorn": {
+      "chapter_id": "mitteleuropa",
+      "last_operation": {
+        "id": "9029c227-f77e-4549-a0a4-5d3241cc2f5e",
+        "payload_sha256": "9965e066276c9bdd893666c66cb2a86549ac7fbee572a620070b90c4711baaf8"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:01:08Z"
+    },
     "pz-andenkondor": {
       "chapter_id": "suedamerika",
       "last_operation": {
