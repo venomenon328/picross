@@ -2002,6 +2002,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:44:36Z"
     },
+    "pz-riffmanta": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "45601e36-ba3b-472b-a086-55d072f54342",
+        "payload_sha256": "19f0f0e0aa5e2645191b3b4510dfac2d3d2707ff8ea5d4893993b0e8ef3d45d1"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:09:50Z"
+    },
     "pz-salakot": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
