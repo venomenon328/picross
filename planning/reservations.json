@@ -235,17 +235,17 @@
       "updated_at": "2026-12-24T15:54:47Z"
     },
     "pz-9be288b9b5104da88fc8464184647ae7": {
-      "chapter_id": null,
+      "chapter_id": "japan",
       "last_operation": {
-        "id": "7d67a84b-f84b-41a3-8c16-f7bd68edfbc1",
-        "payload_sha256": "611277d24d4d1c73a9110af844b4f6d67106e07fea4108ec542ac6d224334057"
+        "id": "cede3cfb-c415-47c9-8c7a-c97096cca498",
+        "payload_sha256": "05ef084006988d3eebfa2de0b91338c674200ef598c17e3956dd2970be36bba1"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:54:49Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:03:42Z"
     },
     "pz-9d08697a30c749258b742ac979de9def": {
       "chapter_id": "suedostasien-festland",
