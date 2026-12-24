@@ -1223,17 +1223,17 @@
       "updated_at": "2026-12-08T16:16:44Z"
     },
     "pz-onigiri": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "efb622bf-fcc1-47be-aa8c-73ed88710402",
-        "payload_sha256": "b217726310be1ccefa3c1b00ac49a22bb2589a4bd43d28e591a1919df86a34fa"
+        "id": "01abb7dd-63df-457e-b153-0f99fd6ca3e0",
+        "payload_sha256": "bc376f5ef435de01656ed96fdb2e58eb0cb9f043e5bd2eb1e0d574cb834c82dc"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:50:19Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:51Z"
     },
     "pz-orang-utan": {
       "chapter_id": "suedostasien-inselwelten",
