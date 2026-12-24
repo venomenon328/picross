@@ -1015,17 +1015,17 @@
       "updated_at": "2026-12-24T16:03:21Z"
     },
     "pz-fussball": {
-      "chapter_id": null,
+      "chapter_id": "westeuropa",
       "last_operation": {
-        "id": "a7880151-94b7-436b-8514-1e20298f7253",
-        "payload_sha256": "30794ff386dbb4e90933a5ebce372eec7c630a225eff8b090811013d5cdd371b"
+        "id": "d9eacd32-c884-4bf6-aeb0-b726ea51b938",
+        "payload_sha256": "f3ed2e445d75801905f6301d8b26d2bfbad41ac4cea439b831cb90c2f0adb7f7"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:24Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:03:34Z"
     },
     "pz-gangesgavial": {
       "chapter_id": "suedasien-himalaya",
