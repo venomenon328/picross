@@ -222,17 +222,17 @@
       "updated_at": "2026-12-03T14:47:49Z"
     },
     "pz-9a79befc7a834e2d9d5896a477328962": {
-      "chapter_id": "west-mitteleuropa",
+      "chapter_id": null,
       "last_operation": {
-        "id": "f7fa5850-5062-4de4-a1a9-1d701ee1c3f3",
-        "payload_sha256": "07ef73cfab6baa2c2f0011750bd15522c77f474bc0259a2401c43f3fa7499ef7"
+        "id": "87478cee-0d3f-46f1-a5cd-cf0ac1a7969a",
+        "payload_sha256": "a3e6a61020f586f54f213b1e0624ef7dd238a9e3b77f4a05f3d09d716930f4e1"
       },
       "report_context": {
-        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
-        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-19T22:57:32Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:54:47Z"
     },
     "pz-9be288b9b5104da88fc8464184647ae7": {
       "chapter_id": "ostasien",
