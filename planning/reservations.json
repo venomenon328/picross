@@ -1560,6 +1560,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:07:27Z"
     },
+    "pz-medovik": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "42dbd9a3-56de-4f90-a21b-4b21b6ff33d5",
+        "payload_sha256": "e67cf569f1ddb0636a2b5da82e78d46ac5d890d8daa4719d8cc0e51f3e5bbcb3"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:07:34Z"
+    },
     "pz-meteora": {
       "chapter_id": "suedeuropa",
       "last_operation": {
