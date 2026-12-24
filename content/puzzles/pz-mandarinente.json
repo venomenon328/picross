@@ -1,0 +1,342 @@
+{
+  "added": {
+    "added_at": "2026-12-24T19:03:32Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T19:03:32Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1085821,
+      "file": "game/art/backgrounds/pz-mandarinente.png",
+      "sha256": "a7f18bd410f811f6d8e99ad570ae5641d95b892fcf99d2b04e8ab3376e6cb811"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "voegel",
+  "definition": {
+    "bytes": 5176,
+    "file": "game/data/content/pz-mandarinente.json",
+    "sha256": "838fc1612bbf037b80a77e28627cbb1c777b80504118c51042350702e049de94"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "47c42f4d31682763cf45a7a2531a0a87634806b08ae51992f64f0c8b457e939e",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          24,
+          575
+        ],
+        "spans": 199,
+        "strong_waves": 0,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "569f1078fd0cb3d669ad6133c0b09166f8e764c083470d1df71b83a4b4de3b83",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 124,
+        "cells": 425,
+        "clue_length_histogram": {
+          "1": 49,
+          "10": 2,
+          "12": 2,
+          "13": 1,
+          "2": 48,
+          "3": 8,
+          "4": 14,
+          "5": 16,
+          "6": 16,
+          "7": 6,
+          "8": 3,
+          "9": 2
+        },
+        "colors": 3,
+        "geometric_slack": 307,
+        "height": 17,
+        "mandatory_gaps": 1,
+        "short_blocks": 97,
+        "total_clue_length": 542,
+        "total_clues": 167,
+        "width": 25
+      },
+      "trace_hash": "accec72300e044d8fcf67e04fdd8378bce8274429236b2c4d7da4e31c92a09d7"
+    },
+    "logic_binding": {
+      "matrix_hash": "308451062d2bbdc3d23c2abdee42b1bb461b1071d84eaacce4b4da6040fb626f"
+    },
+    "rating": {
+      "analysis_result_hash": "569f1078fd0cb3d669ad6133c0b09166f8e764c083470d1df71b83a4b4de3b83",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "595d1e6b2a53033faef37450d953b5e7d3828ced7c583450e6467518aad4f9b8",
+      "result": {
+        "boundary_margin": [
+          12681041,
+          256466100
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1397,
+            3270
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            29,
+            310
+          ],
+          "geometry_workload": [
+            13,
+            132
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            18,
+            575
+          ],
+          "search_peak": [
+            18,
+            575
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            276203,
+            446028
+          ]
+        },
+        "display_score": "0.900555",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            24,
+            575
+          ],
+          "spans": 199,
+          "strong_waves": 0,
+          "wave_count": 10
+        },
+        "near_boundary": true,
+        "score": [
+          115480877,
+          128233050
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.900555",
+            "level": 1,
+            "score": [
+              115480877,
+              128233050
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.850555",
+            "level": 1,
+            "score": [
+              218138449,
+              256466100
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.950555",
+            "level": 2,
+            "score": [
+              243785059,
+              256466100
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.894294",
+            "level": 1,
+            "score": [
+              573390133,
+              641165250
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.906816",
+            "level": 1,
+            "score": [
+              581418637,
+              641165250
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.776705",
+            "level": 1,
+            "score": [
+              199198409,
+              256466100
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.024405",
+            "level": 2,
+            "score": [
+              87575033,
+              85488700
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 124,
+          "cells": 425,
+          "clue_length_histogram": {
+            "1": 49,
+            "10": 2,
+            "12": 2,
+            "13": 1,
+            "2": 48,
+            "3": 8,
+            "4": 14,
+            "5": 16,
+            "6": 16,
+            "7": 6,
+            "8": 3,
+            "9": 2
+          },
+          "colors": 3,
+          "geometric_slack": 307,
+          "height": 17,
+          "mandatory_gaps": 1,
+          "short_blocks": 97,
+          "total_clue_length": 542,
+          "total_clues": 167,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 5176,
+        "definition_id": "pz-mandarinente",
+        "engine_logic_hash": "47c42f4d31682763cf45a7a2531a0a87634806b08ae51992f64f0c8b457e939e",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "838fc1612bbf037b80a77e28627cbb1c777b80504118c51042350702e049de94"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-mandarinente",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-mandarinente",
+        "image": {
+          "bytes": 1921515,
+          "file": "game/art/content/pz-mandarinente.png",
+          "sha256": "48a532ffe1ecffbb661c9162a9d5d95f147f0723f2f3396927ba6772386e74e9"
+        },
+        "name": "Mandarinente",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mandarinente",
+      "kind": "fact",
+      "revision": "cf2dae7005523b2769450a5ec7a3df99c8d87901963e83774d5b7d458ff71f23",
+      "sources": [
+        {
+          "claim": "Ostasiatische Herkunft, Kopfband und orange Wangen des Erpels, aufgestellte orange Flügelfedern, Baumhöhlenbrut und Kletterfähigkeit der Jungen durch kräftige Krallen.",
+          "locator": "https://www.nabu.de/natur-und-artenwissen/voegel/vogelportraets/mandarinente",
+          "title": "NABU – Vogelporträt: Mandarinente"
+        }
+      ],
+      "version": "c7f07817ab3d39dd159a7e03e09286c3e1668ccf0e72f55688f8d08e0bfc16ab"
+    },
+    "player": {
+      "id": "pz-mandarinente",
+      "revision": "cf2dae7005523b2769450a5ec7a3df99c8d87901963e83774d5b7d458ff71f23",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mandarinente.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Die Mandarinente stammt aus Ostasien. Im Prachtkleid trägt der Erpel zwei orangefarbene „Segel“ auf dem Rücken. Wer genau hinsieht, erkennt, dass sie zu den Flügeln gehören. Auch die orangefarbenen Wangen und das breite weiße Band über dem Auge fallen auf. Zum Brüten geht es hinauf in eine Baumhöhle. Dank ihrer kräftigen Krallen können schon die jungen Mandarinenten gut klettern.",
+        "variables": []
+      },
+      "version": "c7f07817ab3d39dd159a7e03e09286c3e1668ccf0e72f55688f8d08e0bfc16ab"
+    }
+  },
+  "mode": "color",
+  "name": "Mandarinente",
+  "reveal": {
+    "asset": {
+      "bytes": 1921515,
+      "file": "game/art/content/pz-mandarinente.png",
+      "sha256": "48a532ffe1ecffbb661c9162a9d5d95f147f0723f2f3396927ba6772386e74e9"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 23579,
+            "file": "game/art/catalog/pz-mandarinente-ui100.png",
+            "sha256": "429d92e1dba64195c9c25acb9ac6b69ed79450e9ed883b8a79c447e750d1749a"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 140
+        },
+        {
+          "asset": {
+            "bytes": 35256,
+            "file": "game/art/catalog/pz-mandarinente-ui125.png",
+            "sha256": "cb7bd6ca5c608fe7eceb06abfdb552e32e0f205f3d00c59a5fffdc69e1ff0c03"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 175
+        }
+      ],
+      "source_height": 1122,
+      "source_width": 1402
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-mandarinente",
+  "visible": true
+}
