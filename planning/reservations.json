@@ -1573,6 +1573,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:07:34Z"
     },
+    "pz-meerjungfrau": {
+      "chapter_id": "fantasy",
+      "last_operation": {
+        "id": "f457250b-a409-4f4a-9696-a0087af8796a",
+        "payload_sha256": "d59c40f030a2efb0503388283832623cecf43e5f6ce487ee9cb6ba0f013ad0bd"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:07:42Z"
+    },
     "pz-meteora": {
       "chapter_id": "suedeuropa",
       "last_operation": {
