@@ -2236,6 +2236,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:11:09Z"
     },
+    "pz-umm-kulthum": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "9e40e5d6-b588-49b1-8f1e-910582dd6b4a",
+        "payload_sha256": "da807ad4959fe26ec3fecca91dae413e6484d9ca21edb65df4cbdc2e8822e7ef"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:11:18Z"
+    },
     "pz-venezianische-maske": {
       "chapter_id": "suedeuropa",
       "last_operation": {
