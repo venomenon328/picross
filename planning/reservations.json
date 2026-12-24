@@ -66,17 +66,17 @@
       "updated_at": "2026-12-03T14:48:49Z"
     },
     "pz-2a8481f61e6443bda174bd3da67c": {
-      "chapter_id": null,
+      "chapter_id": "mitteleuropa",
       "last_operation": {
-        "id": "2d652ad4-b288-4d60-aa04-68cb55703c00",
-        "payload_sha256": "b26034aa73b2d6504d4759cef68eb4b09295032058117f118e452473f8509f77"
+        "id": "a04a0a5e-e0ce-449b-b164-38a5de1fe9ff",
+        "payload_sha256": "eaa5a3fb28391f6e74d8bbd1d4bc48abe0af33e0221c00d84e47f1340d06dbbd"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:54:32Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:01:34Z"
     },
     "pz-3e97c042f0bf474e8608a84ea034c246": {
       "chapter_id": null,
