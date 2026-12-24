@@ -871,6 +871,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:24:50Z"
     },
+    "pz-drachenei": {
+      "chapter_id": "fantasy",
+      "last_operation": {
+        "id": "220bf8c8-2dd3-4489-8212-a9fc22ab26a9",
+        "payload_sha256": "49199556c1c715e0ed06c7b18e30e63b6a16b30c45d7cf20f9e6b99205f9e578"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:03:02Z"
+    },
     "pz-dromedar": {
       "chapter_id": "nordafrika",
       "last_operation": {
