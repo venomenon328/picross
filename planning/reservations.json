@@ -988,6 +988,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:36:13Z"
     },
+    "pz-fennek": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "2791d969-dc58-4c12-8f3f-75add78966cd",
+        "payload_sha256": "fbc0231d844af4494f5118970a387350cfb91b90e615e488faec73c928360ff9"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:03:13Z"
+    },
     "pz-fuji": {
       "chapter_id": null,
       "last_operation": {
