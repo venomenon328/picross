@@ -1521,6 +1521,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:07:13Z"
     },
+    "pz-marula": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "e195efd5-9ddd-437e-87c3-b998569a98ba",
+        "payload_sha256": "6f099b7f2a2433a537b0e7afc9fe8cfc438e1f0640c8a06cf78765a3d3592c16"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:07:19Z"
+    },
     "pz-mate": {
       "chapter_id": "suedamerika",
       "last_operation": {
