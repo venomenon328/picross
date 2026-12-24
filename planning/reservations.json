@@ -1066,6 +1066,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:26:23Z"
     },
+    "pz-granatapfel": {
+      "chapter_id": "west-zentralasien",
+      "last_operation": {
+        "id": "617b59d2-a90e-4bba-b2a8-67262278efdc",
+        "payload_sha256": "1369ed54cf920ce6a4c60c7b8a37dc6f4ada1c9c65c235246de4e3d7b7198f56"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:04:03Z"
+    },
     "pz-hagia-sophia": {
       "chapter_id": "west-zentralasien",
       "last_operation": {
