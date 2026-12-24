@@ -1105,6 +1105,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:26:37Z"
     },
+    "pz-hahn-von-barcelos": {
+      "chapter_id": "suedeuropa",
+      "last_operation": {
+        "id": "2138f141-bc06-4ef6-b26e-f97351fdcb62",
+        "payload_sha256": "28eb09d369fe6e444dee4b01a3e3dc07c902dfb3d60e583a26d1e325f0123024"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:04:17Z"
+    },
     "pz-halo-halo": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
