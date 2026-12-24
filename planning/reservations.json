@@ -1509,17 +1509,17 @@
       "updated_at": "2026-12-08T16:17:27Z"
     },
     "pz-taipei-101": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "d454fdbc-c8ce-4cea-a234-82fbf8121c05",
-        "payload_sha256": "4efc2e2acbb09bba214fd2126376a4d7b8dea9011651e187b0516443ffed5b3a"
+        "id": "423d835b-2cc3-4a78-b6a3-8dd4c50b4c30",
+        "payload_sha256": "c19eb03bd4063962764ddb7b2e7e1e9694c77fe39a50d765c1123392be576ab1"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:52:28Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:56:08Z"
     },
     "pz-taiyaki": {
       "chapter_id": "ostasien",
