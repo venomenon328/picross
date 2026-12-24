@@ -2262,6 +2262,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:52:50Z"
     },
+    "pz-venusfliegenfalle": {
+      "chapter_id": "nordamerika",
+      "last_operation": {
+        "id": "ed9d631f-66b7-43a9-865b-ceee1c95d872",
+        "payload_sha256": "40adb8bc09ee2e56d073fc7d782b3908ff3ba5e918519d2e9b028a786a8d8fec"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:11:32Z"
+    },
     "pz-walnuss": {
       "chapter_id": "west-zentralasien",
       "last_operation": {
