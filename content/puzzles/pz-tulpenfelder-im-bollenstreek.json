@@ -1,0 +1,359 @@
+{
+  "added": {
+    "added_at": "2026-12-24T19:05:01Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T19:05:01Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 759978,
+      "file": "game/art/backgrounds/pz-tulpenfelder-im-bollenstreek.png",
+      "sha256": "b7a22e00c9e7f87f6aae40cb790035346f3bd1d1fb30e0ade632f60c25c8d159"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "landschaften-natur",
+  "definition": {
+    "bytes": 11493,
+    "file": "game/data/content/pz-tulpenfelder-im-bollenstreek.json",
+    "sha256": "5378424c30a5f86373d4f76585932f622889aba7cfd6b6a5019ee83d803eb947"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "280d7513cdbe535638fb47561a9662c3eb8b0d389dbe3722441dd3b3c8a4f0ca",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1515,
+          25088
+        ],
+        "spans": 388,
+        "strong_waves": 0,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "17fc9acf86ad9ab2e3ab60941274ca4bbb2c1a9ab14ec45f30efa9e969e42bfd",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 283,
+        "cells": 1189,
+        "clue_length_histogram": {
+          "1": 53,
+          "10": 2,
+          "11": 11,
+          "12": 4,
+          "13": 4,
+          "14": 1,
+          "15": 5,
+          "16": 3,
+          "17": 2,
+          "18": 2,
+          "2": 76,
+          "3": 30,
+          "4": 38,
+          "5": 44,
+          "6": 32,
+          "7": 31,
+          "8": 16,
+          "9": 12
+        },
+        "colors": 4,
+        "geometric_slack": 605,
+        "height": 29,
+        "mandatory_gaps": 13,
+        "short_blocks": 129,
+        "total_clue_length": 1760,
+        "total_clues": 366,
+        "width": 41
+      },
+      "trace_hash": "002a3eb434003e7dae409f70302bf50ccc298e7f26dccf33f5259e601f77962e"
+    },
+    "logic_binding": {
+      "matrix_hash": "31dea0321ad184d94db72653064d44e46fc7153f3e77b853833aaff9c070817f"
+    },
+    "rating": {
+      "analysis_result_hash": "17fc9acf86ad9ab2e3ab60941274ca4bbb2c1a9ab14ec45f30efa9e969e42bfd",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "e1adf9c29fd335912bf4c78df6e8b9773f4b93265d1eea0dd8e5ccf671a7d592",
+      "result": {
+        "boundary_margin": [
+          72337187795,
+          233653475328
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1793,
+            2630
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            347,
+            3120
+          ],
+          "geometry_workload": [
+            1089,
+            6356
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            4545,
+            100352
+          ],
+          "search_peak": [
+            4545,
+            100352
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            1257323213,
+            1303869840
+          ]
+        },
+        "display_score": "1.259592",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1515,
+            25088
+          ],
+          "spans": 388,
+          "strong_waves": 0,
+          "wave_count": 10
+        },
+        "near_boundary": false,
+        "score": [
+          1471539946783,
+          1168267376640
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.259592",
+            "level": 2,
+            "score": [
+              1471539946783,
+              1168267376640
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.209592",
+            "level": 2,
+            "score": [
+              1413126577951,
+              1168267376640
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.309592",
+            "level": 2,
+            "score": [
+              305990663123,
+              233653475328
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.250534",
+            "level": 2,
+            "score": [
+              365239411507,
+              292066844160
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.268650",
+            "level": 2,
+            "score": [
+              741061123769,
+              584133688320
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.066732",
+            "level": 2,
+            "score": [
+              6231138135067,
+              5841336883200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.452452",
+            "level": 2,
+            "score": [
+              2828087110921,
+              1947112294400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 283,
+          "cells": 1189,
+          "clue_length_histogram": {
+            "1": 53,
+            "10": 2,
+            "11": 11,
+            "12": 4,
+            "13": 4,
+            "14": 1,
+            "15": 5,
+            "16": 3,
+            "17": 2,
+            "18": 2,
+            "2": 76,
+            "3": 30,
+            "4": 38,
+            "5": 44,
+            "6": 32,
+            "7": 31,
+            "8": 16,
+            "9": 12
+          },
+          "colors": 4,
+          "geometric_slack": 605,
+          "height": 29,
+          "mandatory_gaps": 13,
+          "short_blocks": 129,
+          "total_clue_length": 1760,
+          "total_clues": 366,
+          "width": 41
+        }
+      },
+      "source": {
+        "bytes": 11493,
+        "definition_id": "pz-tulpenfelder-im-bollenstreek",
+        "engine_logic_hash": "280d7513cdbe535638fb47561a9662c3eb8b0d389dbe3722441dd3b3c8a4f0ca",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "5378424c30a5f86373d4f76585932f622889aba7cfd6b6a5019ee83d803eb947"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-tulpenfelder-im-bollenstreek",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Landschaften & Natur",
+        "category_id": "landschaften-natur",
+        "id": "pz-tulpenfelder-im-bollenstreek",
+        "image": {
+          "bytes": 2770788,
+          "file": "game/art/content/pz-tulpenfelder-im-bollenstreek.png",
+          "sha256": "e6e19d74dd3ef46d6ffda20ec4c273b68171538d7ed135d110e9945b39547230"
+        },
+        "name": "Tulpenfelder im Bollenstreek",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-tulpenfelder-im-bollenstreek",
+      "kind": "fact",
+      "revision": "3d02940bd08f7e24144b63a80c40488d7452c612ececb2bb006c4b20964cfa03",
+      "sources": [
+        {
+          "claim": "Im Bollenstreek beginnt ab Ende April das Köpfen der Tulpen. Das Entfernen der Blüte fördert die Zwiebelqualität durch mehr verfügbare Energie.",
+          "locator": "https://bollenstreek.nl/staan-bloeiende-bloemenvelden-mei/",
+          "title": "Waar staan de bloeiende bloemenvelden in mei?"
+        },
+        {
+          "claim": "In der niederländischen Region Bollenstreek blühen im Frühjahr Tulpen auf Produktionsfeldern.",
+          "locator": "https://bollenstreek.nl/flowermap-laat-zien-bloemenvelden-bloeien-rondom-keukenhof/",
+          "title": "Flower Map | Waar bloeien de bollenvelden bij Keukenhof?"
+        }
+      ],
+      "version": "ff7de19ebe80632f93201a94f7763462bad8948b141bc3f0fb445ba0992c6672"
+    },
+    "player": {
+      "id": "pz-tulpenfelder-im-bollenstreek",
+      "revision": "3d02940bd08f7e24144b63a80c40488d7452c612ececb2bb006c4b20964cfa03",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-tulpenfelder-im-bollenstreek.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Warum schneiden die Züchter ihre Tulpen ab, wenn sie gerade so schön blühen? Im niederländischen Bollenstreek wachsen auf vielen Feldern Tulpen für die Zwiebelernte. Ab Ende April beginnen die Züchter mit dem „Köpfen“. Dabei nehmen sie nur die Blüte vom Stängel. So kann die Pflanze mehr Energie in die Zwiebel stecken. Während die bunten Streifen über der Erde verschwinden, wächst der wertvollste Teil der Tulpe unter der Erde weiter.",
+        "variables": []
+      },
+      "version": "ff7de19ebe80632f93201a94f7763462bad8948b141bc3f0fb445ba0992c6672"
+    }
+  },
+  "mode": "color",
+  "name": "Tulpenfelder im Bollenstreek",
+  "reveal": {
+    "asset": {
+      "bytes": 2770788,
+      "file": "game/art/content/pz-tulpenfelder-im-bollenstreek.png",
+      "sha256": "e6e19d74dd3ef46d6ffda20ec4c273b68171538d7ed135d110e9945b39547230"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 35101,
+            "file": "game/art/catalog/pz-tulpenfelder-im-bollenstreek-ui100.png",
+            "sha256": "ea1a9a8f1d3fc93426e78833b2f99dabd1f09d34ef2ea56bebb490d2e4d06d7f"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 52901,
+            "file": "game/art/catalog/pz-tulpenfelder-im-bollenstreek-ui125.png",
+            "sha256": "ac0b44291400edfb255c57f314d4ef9b18f669a19b225e0bf401883c11a98f7c"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-tulpenfelder-im-bollenstreek",
+  "visible": true
+}
