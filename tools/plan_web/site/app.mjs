@@ -1,4 +1,4 @@
-import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, matches,
+import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, masterCandidates, matches,
   CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, reservationMatches, familiarityNames, familiarityOf, milesLabel, milesOf, planSummary, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
@@ -369,6 +369,13 @@ function chapterCard(chapter, puzzles, ideas, total) {
   }
   main.append(element("img", { class: "chapter-art", src: `./chapter-images/${chapter.id}.png`, alt: "",
     width: 96, height: 96 }));
+  const candidates = reservation && masterCandidates(reservation.rows);
+  const masters = action("Meisterkandidaten", "master-candidates", "masters", () => showList(`${chapter.name} · Meisterkandidaten`,
+    () => { const current = currentReservations(chapter); return current && masterCandidates(current.rows).rows; },
+    () => currentReservations(chapter)?.rows.length ? "Noch kein farbiges Rätsel ab L4 vorgemerkt" : emptyReservations(chapter)));
+  masters.append(element("strong", {}, candidates ? `${candidates.rows.length} / ${data.targets.master}` : "–"),
+    element("small", {}, candidates ? `farbig ab L4, davon L5: ${candidates.top}` : "nicht verfügbar"));
+  masters.disabled = !candidates;
   // One key function counts a cell and selects its list.
   const split = (label, className, prefix, keyFor, names, face) => {
     const cells = element("div", { class: `distribution ${className}`, role: "group", "aria-label": label });
@@ -411,7 +418,7 @@ function chapterCard(chapter, puzzles, ideas, total) {
     progress.append(element("p", { class: "chapter-attention" }, reservation.rows.length
       ? "Vormerkungen prüfen" : "Keine gültigen Vormerkungen · bitte prüfen"));
   }
-  return element("article", { class: "chapter" }, heading, main, progress, ...splits, distributionLink, counts);
+  return element("article", { class: "chapter" }, heading, main, progress, masters, ...splits, distributionLink, counts);
 }
 
 function campaign(puzzles, ideas, filter) {
@@ -549,6 +556,7 @@ function metadata() {
       element("p", {}, `Plan je Kapitel: ${plan.roles}. Meilen: ${plan.miles}.`),
       element("p", {}, `Nötige Meilen im Kapitel, zusätzlich zum gelösten Weg dorthin: ${plan.gates}.`),
       element("p", {}, "Meilen ergeben sich aus Schwierigkeitsstufe und Variante eines Rätsels. Motivideen haben keine Meilen. Bekanntheit ist eine redaktionelle Einschätzung; „Offen“ heißt noch nicht eingeschätzt."),
+      element("p", {}, "Meisterkandidaten sind gültig vorgemerkte farbige Rätsel ab L4. Die Zahl weist keinem Rätsel eine Rolle zu."),
       element("p", {}, "Eignungspools können dasselbe Motiv enthalten. Die Gesamtsumme zählt jede Rätsel-ID einmal. Vorgemerkte fertige Rätsel werden kapitelweise unabhängig von den Filtern gezählt."),
       element("p", {}, sourceLink("Kampagnenregeln", "docs/game/CAMPAIGN.md"), " · ", sourceLink("Kategorien", "content/categories.json"), " · ", sourceLink("Motivideen", "docs/production/MOTIF_IDEAS.md"),
         " · ", sourceLink("Kapitelplanung", "tools/plan_web/chapters.json"))));

@@ -25,10 +25,10 @@ The campaign is a world tour through geographic or cultural regions. Each
 chapter mixes motif categories. A chapter is never a single category.
 "The Road Less Drawn" is the provisional working title ([product definition](../project/PRODUCT_DEFINITION.md#81-working-title)).
 
-The planning basis is **15 geographic and two bonus chapters** (Fantasy,
-Science Fiction) of 28 puzzles each, 476 in total. A split into 17 geographic
-and two bonus chapters is [decided](https://github.com/venomenon328/picross/issues/935#issuecomment-8013871450)
-and follows separately. All chapters have the same size and may later grow to
+The planning basis is **17 geographic and two bonus chapters** (Fantasy,
+Science Fiction) of 28 puzzles each, 532 in total
+([decision](https://github.com/venomenon328/picross/issues/935#issuecomment-8013871450)).
+All chapters have the same size and may later grow to
 30 puzzles with additional `way` nodes and the same structure. Regions, order
 and motif lists stay open to trial. A campaign puzzle belongs to exactly one chapter and one
 node. The assignment replaces neither the [category](CATEGORIES.md) nor the
@@ -274,9 +274,9 @@ is already solved is open.
 ### 5.5 Balancing and lasting access
 
 All numbers in §2.1 and §5 are a start configuration for the pilot, not a
-measured balance. Fifteen chapters take at least 135, 150 or 165 completions
-to a goal of the hard, medium or easy arm. With two stars each that yields 270,
-300 or 330 stars. The shortest tour therefore stays below the first bonus
+measured balance. Seventeen chapters take at least 153, 170 or 187 completions
+to a goal of the hard, medium or easy arm. With two stars each that yields 306,
+340 or 374 stars. The shortest tour therefore stays below the first bonus
 threshold. The pilot checks both thresholds. These sums do not replace play testing.
 
 Access is derived from the campaign data and the lasting solved state, not

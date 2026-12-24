@@ -94,10 +94,25 @@ trennt das bisherige Kapitel `sued-osteuropa` in zwei eigenständige stabile IDs
 | `suedeuropa` | Iberische und italienische Halbinsel, ihre Inseln und Kleinstaaten, Malta, Griechenland, Zypern. |
 | `osteuropa` | Polen, Tschechien, Slowakei, Ungarn, Baltikum, Balkan außer Griechenland, Rumänien, Bulgarien, Moldau, Ukraine, Belarus und europäisches Russland; kulturelle Grenzbezüge zur europäischen Türkei möglich. |
 
-Die übrige Anzeigereihenfolge bleibt erhalten. Die Startplanung umfasst dadurch
-15 geografische und zwei Bonuskapitel. Mengen je Kapitel und Schwellen folgen
-der [Startkonfiguration](../game/CAMPAIGN.md#21-route-network), derzeit 28 Rätsel
-je Kapitel und 476 insgesamt. Dies ist ein Planwert, keine endgültige Freigabe
+Die übrige Anzeigereihenfolge blieb erhalten. KAMP-G teilt nach der
+[Entscheidung vom 24.12.2026](https://github.com/venomenon328/picross/issues/935#issuecomment-8013871450)
+zwei weitere Kapitel. Die neuen stehen an der Stelle ihres Vorgängers:
+
+| Entfallene ID | Kapitel-ID | Name und geografischer Umfang |
+| --- | --- | --- |
+| `west-mitteleuropa` | `westeuropa` | **Westeuropa**: Britische Inseln, Frankreich und Benelux. |
+| `west-mitteleuropa` | `mitteleuropa` | **Mitteleuropa**: deutschsprachiger Raum und mitteleuropäische Alpen. |
+| `ostasien` | `japan` | **Japan** |
+| `ostasien` | `china-korea-mongolei` | **China, Korea und Mongolei**: China, Korea, Taiwan und Mongolei. |
+
+Entfallene IDs werden nicht umgedeutet. Vormerkungen darauf bleiben als
+[prüfbedürftig](PLAN_WEB_WRITES.md#vormerken-eines-rätsels) erhalten, bis sie
+auf der Website neu gesetzt oder aufgehoben werden.
+
+Die Startplanung umfasst 17 geografische und zwei Bonuskapitel. Mengen je
+Kapitel und Schwellen folgen der
+[Startkonfiguration](../game/CAMPAIGN.md#21-route-network), derzeit 28 Rätsel
+je Kapitel und 532 insgesamt. Dies ist ein Planwert, keine endgültige Freigabe
 der Mengen oder Reiseroute.
 
 Offizielle Motivideen sind ausschließlich noch nicht realisierte Motive. Bei

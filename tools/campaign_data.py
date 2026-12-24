@@ -34,7 +34,7 @@ START = {
     'roles': {'start': 4, 'junction': 2, 'way': 16, 'goal': 3, 'master': 3},
     'miles': {1: 11, 2: 12, 3: 5}, 'regular': 41, 'total': 50,
     'gates': {'goal': [16, 16, 16], 'master': [22, 22, 22]},
-    'chapters': {'geographic': 15, 'bonus': 2},
+    'chapters': {'geographic': 17, 'bonus': 2},
 }
 
 # A master is expected in color and at least at this level (CAMPAIGN §2.1).
