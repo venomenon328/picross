@@ -196,17 +196,17 @@
       "updated_at": "2026-12-03T14:45:07Z"
     },
     "pz-8ecddf77e80c4543bf4ec714fe3d": {
-      "chapter_id": "west-mitteleuropa",
+      "chapter_id": null,
       "last_operation": {
-        "id": "469abdf9-0d39-49d9-a4b6-49a9a8c5749a",
-        "payload_sha256": "7de9b38c3ac08950ab3b27a4c3c214c2bdcf86a63850d25784b24b0be7332eae"
+        "id": "fd0930e4-774b-421d-acd4-b1ee33eb1057",
+        "payload_sha256": "1259974b2ce4b14ed215c6bcdca53d4f0c8bede0669f7a0485bffa1569511ae3"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:53:08Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:54:44Z"
     },
     "pz-985d36c1634644fbb2c8a0bf7de3aa9f": {
       "chapter_id": "suedostasien-festland",
