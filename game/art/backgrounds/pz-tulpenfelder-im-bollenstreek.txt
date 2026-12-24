@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original, zugehörige profilgebundene Ableitung der gesamten Leinwand.
+source: ChatGPT ImageGen, eigenständige Kontextzeichnung für Tulpenfelder im Bollenstreek
+usage_basis: Für diesen Picross-Auftrag neu erzeugte Illustration ohne fremde Vorlagen.

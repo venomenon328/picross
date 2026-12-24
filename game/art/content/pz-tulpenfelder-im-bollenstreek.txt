@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: ChatGPT Bildgenerierung für Tulpenfelder im Bollenstreek
+usage_basis: Auftragsbezogene Neugenerierung für Picross aus der Motivbeschreibung ohne Fremdbild.
