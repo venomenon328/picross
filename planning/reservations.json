@@ -1924,6 +1924,19 @@
       "revision": 2,
       "updated_at": "2026-12-24T15:55:59Z"
     },
+    "pz-rangoli": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "8498efc0-fa01-472a-879c-49824951993d",
+        "payload_sha256": "26c90620bb53d109074beb8b33ac3051c348a911f0dc553190ae956ce196448f"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:09:31Z"
+    },
     "pz-reisterrassen": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
