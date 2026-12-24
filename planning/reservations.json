@@ -937,17 +937,17 @@
       "updated_at": "2026-12-24T15:55:27Z"
     },
     "pz-himeji-jo": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "46c6806b-87d8-4f2b-8183-bfbdcf46d8f3",
-        "payload_sha256": "2d31f9231f06049075907d367ce4a34dc5d3dc2baff17092759007618d1364c9"
+        "id": "87d5795d-e3c1-4b35-812c-cbed47b0547c",
+        "payload_sha256": "afd5e55d8d347271cfbdee93cb4d556af90a2d3c813a5f3b8fdf84bd53f76a9e"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:47:22Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:30Z"
     },
     "pz-jeepney": {
       "chapter_id": "suedostasien-inselwelten",
