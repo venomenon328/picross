@@ -1,0 +1,340 @@
+{
+  "added": {
+    "added_at": "2026-12-24T19:42:25Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T19:42:25Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 192855,
+      "file": "game/art/backgrounds/pz-kendama.png",
+      "sha256": "300cf0085c3e064d021110ea7fb71d21797de842f6953a9af72574a8c5f73f1e"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "sport-spiele",
+  "definition": {
+    "bytes": 2177,
+    "file": "game/data/content/pz-kendama.json",
+    "sha256": "ec9924e7690df2678fa94fe6a49412d975cafa6e93185f65ec474fa8bb5386dd"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "a57217c73a0d670352363fbf2639c4a0ad13aa08cdf3c19a8769bc140447b031",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          732,
+          3185
+        ],
+        "spans": 97,
+        "strong_waves": 0,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "1fe3a2f42e119ea9720b3760b3ba4be33775bdff38ee01a75f92617c84cd5ef5",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 270,
+        "clue_length_histogram": {
+          "1": 3,
+          "10": 2,
+          "11": 2,
+          "15": 2,
+          "2": 7,
+          "3": 12,
+          "4": 10,
+          "5": 10,
+          "7": 2,
+          "8": 2,
+          "9": 3
+        },
+        "colors": 1,
+        "geometric_slack": 246,
+        "height": 18,
+        "mandatory_gaps": 22,
+        "short_blocks": 10,
+        "total_clue_length": 272,
+        "total_clues": 55,
+        "width": 15
+      },
+      "trace_hash": "9097be929471b08eeb3cb86314fa531cc91ff4caa7b8b258dd35d41869dfbe1f"
+    },
+    "logic_binding": {
+      "matrix_hash": "405c690b1d94d6ee0336b30f187945b3e420169cbb57029322f3791a4f238251"
+    },
+    "rating": {
+      "analysis_result_hash": "1fe3a2f42e119ea9720b3760b3ba4be33775bdff38ee01a75f92617c84cd5ef5",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "09c4238af33bdb53340278dab52e6ceefb36b9303c7ac2d12e1c1f243afe1699",
+      "result": {
+        "boundary_margin": [
+          173515096,
+          541383115
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            33,
+            430
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            79,
+            1180
+          ],
+          "geometry_workload": [
+            17,
+            268
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            549,
+            3185
+          ],
+          "search_peak": [
+            549,
+            3185
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            352071,
+            1699790
+          ]
+        },
+        "display_score": "0.629497",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            732,
+            3185
+          ],
+          "spans": 97,
+          "strong_waves": 0,
+          "wave_count": 10
+        },
+        "near_boundary": false,
+        "score": [
+          1363195453,
+          2165532460
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.629497",
+            "level": 1,
+            "score": [
+              1363195453,
+              2165532460
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.579497",
+            "level": 1,
+            "score": [
+              125491883,
+              216553246
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.679497",
+            "level": 1,
+            "score": [
+              367868019,
+              541383115
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.595023",
+            "level": 1,
+            "score": [
+              6442703381,
+              10827662300
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.663971",
+            "level": 1,
+            "score": [
+              7189251149,
+              10827662300
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.588071",
+            "level": 1,
+            "score": [
+              6367438811,
+              10827662300
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.670922",
+            "level": 1,
+            "score": [
+              7264515719,
+              10827662300
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 270,
+          "clue_length_histogram": {
+            "1": 3,
+            "10": 2,
+            "11": 2,
+            "15": 2,
+            "2": 7,
+            "3": 12,
+            "4": 10,
+            "5": 10,
+            "7": 2,
+            "8": 2,
+            "9": 3
+          },
+          "colors": 1,
+          "geometric_slack": 246,
+          "height": 18,
+          "mandatory_gaps": 22,
+          "short_blocks": 10,
+          "total_clue_length": 272,
+          "total_clues": 55,
+          "width": 15
+        }
+      },
+      "source": {
+        "bytes": 2177,
+        "definition_id": "pz-kendama",
+        "engine_logic_hash": "a57217c73a0d670352363fbf2639c4a0ad13aa08cdf3c19a8769bc140447b031",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "ec9924e7690df2678fa94fe6a49412d975cafa6e93185f65ec474fa8bb5386dd"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-kendama",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Sport & Spiele",
+        "category_id": "sport-spiele",
+        "id": "pz-kendama",
+        "image": {
+          "bytes": 1066924,
+          "file": "game/art/content/pz-kendama.png",
+          "sha256": "51d327a1c016d337e7384455e204bee1d4b660d16f551c24d6428294bf33aa3e"
+        },
+        "name": "Kendama",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kendama",
+      "kind": "fact",
+      "revision": "9d2b1a020f55bacf7d98673991f583f1449a25b70738062b48c3cbb795cba34c",
+      "sources": [
+        {
+          "claim": "Die Kugel hängt an einer Schnur. Zwei Schalen sitzen am Querholz, die dritte am gegenüberliegenden Ende der Spitze. Man fängt die Kugel in den Schalen oder mit dem Loch auf der Spitze.",
+          "locator": "https://web-japan.org/kidsweb/virtual/kendama/kendama02.html",
+          "title": "Kids Web Japan – The History of Kendama: The Parts of a Kendama"
+        }
+      ],
+      "version": "e5388f0bbf1795e91b30bd1551164907881098e8fdf9ed119d76d6d1b33e9a99"
+    },
+    "player": {
+      "id": "pz-kendama",
+      "revision": "9d2b1a020f55bacf7d98673991f583f1449a25b70738062b48c3cbb795cba34c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kendama.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Beim Kendama wirfst du eine Kugel an einer Schnur hoch und fängst sie mit einer der drei Schalen auf. Moment mal, drei? Am Querholz sitzen doch nur zwei! Die dritte versteckt sich am unteren Ende des Griffs. Drehst du das Spielzeug um, kannst du die Kugel auch dort landen lassen. Für einen anderen Trick muss die Spitze genau ins Loch der Kugel treffen.",
+        "variables": []
+      },
+      "version": "e5388f0bbf1795e91b30bd1551164907881098e8fdf9ed119d76d6d1b33e9a99"
+    }
+  },
+  "mode": "mono",
+  "name": "Kendama",
+  "reveal": {
+    "asset": {
+      "bytes": 1066924,
+      "file": "game/art/content/pz-kendama.png",
+      "sha256": "51d327a1c016d337e7384455e204bee1d4b660d16f551c24d6428294bf33aa3e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 11028,
+            "file": "game/art/catalog/pz-kendama-ui100.png",
+            "sha256": "96d33ea4ddcceb7ccd6f6da887eb59eb25dd4aa474ef7c7bb6f6d41eea2af4b3"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 90
+        },
+        {
+          "asset": {
+            "bytes": 15846,
+            "file": "game/art/catalog/pz-kendama-ui125.png",
+            "sha256": "77232b70d890b51205940ace65d498f142395d6d169dd4d9e3cbe294fd2eff62"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 113
+        }
+      ],
+      "source_height": 1402,
+      "source_width": 1122
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-kendama",
+  "visible": true
+}

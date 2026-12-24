@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Original unverändert. HP-W2 skaliert die ganze Leinwand proportional auf 2304 × 768.
+source: Eigenständige Kontextzeichnung für Kendama mit OpenAI ImageGen
+usage_basis: Auftragsbezogene KI-Eigenerzeugung für Picross ohne fremde Bildvorlage.
