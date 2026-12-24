@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: OpenAI ImageGen, Daruma Goldbögen
+usage_basis: Für den Spielauftrag neu generierte Illustration aus dem Motivtext des Auftraggebers

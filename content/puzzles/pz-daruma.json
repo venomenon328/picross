@@ -1,0 +1,338 @@
+{
+  "added": {
+    "added_at": "2026-12-24T18:18:42Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T18:18:42Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 576553,
+      "file": "game/art/backgrounds/pz-daruma.png",
+      "sha256": "f5c9259879ebf2b27a1ad064ea812abcbe07850db2479548ec8053fd4e83e3e5"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 4702,
+    "file": "game/data/content/pz-daruma.json",
+    "sha256": "4d4d90037248eda0675dfe5008fd8f196e3868a4f948367cfe362ceadce876ae"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "abb032ced48f5b5ebfe9162171fa74cb50431ed7ad8dd49385e6f81dfe2bc010",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          0,
+          1
+        ],
+        "spans": 112,
+        "strong_waves": 0,
+        "wave_count": 4
+      },
+      "reason": null,
+      "result_hash": "bf05ce05ae45f65e7f11fe4d6336491db0b05ea4b15f297d4796f6baaf4a8f7d",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 127,
+        "cells": 272,
+        "clue_length_histogram": {
+          "1": 50,
+          "11": 3,
+          "2": 41,
+          "3": 19,
+          "4": 18,
+          "5": 8,
+          "6": 13,
+          "7": 4,
+          "8": 2,
+          "9": 2
+        },
+        "colors": 4,
+        "geometric_slack": 70,
+        "height": 16,
+        "mandatory_gaps": 0,
+        "short_blocks": 91,
+        "total_clue_length": 474,
+        "total_clues": 160,
+        "width": 17
+      },
+      "trace_hash": "675a7c7343367e21f3d05d0bd62cb0c7cd23a07dad134a4a676c459173650bef"
+    },
+    "logic_binding": {
+      "matrix_hash": "1ba150a5e7b2f98347b9d25aa7fa589aeba5bcd9a18a7bf76c55387f8f2939b5"
+    },
+    "rating": {
+      "analysis_result_hash": "bf05ce05ae45f65e7f11fe4d6336491db0b05ea4b15f297d4796f6baaf4a8f7d",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "473639f926ad99b8fe5329cb28479b421276b5d25dcb8af96e52a39974499959",
+      "result": {
+        "boundary_margin": [
+          4013,
+          26880
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            33,
+            80
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            19,
+            256
+          ],
+          "geometry_workload": [
+            43,
+            672
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            0,
+            1
+          ],
+          "search_peak": [
+            0,
+            1
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            14803,
+            26880
+          ]
+        },
+        "display_score": "0.800707",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            0,
+            1
+          ],
+          "spans": 112,
+          "strong_waves": 0,
+          "wave_count": 4
+        },
+        "near_boundary": false,
+        "score": [
+          21523,
+          26880
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.800707",
+            "level": 1,
+            "score": [
+              21523,
+              26880
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.750707",
+            "level": 1,
+            "score": [
+              20179,
+              26880
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.850707",
+            "level": 1,
+            "score": [
+              22867,
+              26880
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.800707",
+            "level": 1,
+            "score": [
+              21523,
+              26880
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.800707",
+            "level": 1,
+            "score": [
+              21523,
+              26880
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.690565",
+            "level": 1,
+            "score": [
+              23203,
+              33600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.910848",
+            "level": 1,
+            "score": [
+              20403,
+              22400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 127,
+          "cells": 272,
+          "clue_length_histogram": {
+            "1": 50,
+            "11": 3,
+            "2": 41,
+            "3": 19,
+            "4": 18,
+            "5": 8,
+            "6": 13,
+            "7": 4,
+            "8": 2,
+            "9": 2
+          },
+          "colors": 4,
+          "geometric_slack": 70,
+          "height": 16,
+          "mandatory_gaps": 0,
+          "short_blocks": 91,
+          "total_clue_length": 474,
+          "total_clues": 160,
+          "width": 17
+        }
+      },
+      "source": {
+        "bytes": 4702,
+        "definition_id": "pz-daruma",
+        "engine_logic_hash": "abb032ced48f5b5ebfe9162171fa74cb50431ed7ad8dd49385e6f81dfe2bc010",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "4d4d90037248eda0675dfe5008fd8f196e3868a4f948367cfe362ceadce876ae"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-daruma",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-daruma",
+        "image": {
+          "bytes": 2527480,
+          "file": "game/art/content/pz-daruma.png",
+          "sha256": "c6578f5d54a7f2e15c109bc09baf4c3fab6e4543f86583a1ea4ce710b3c3c972"
+        },
+        "name": "Daruma",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-daruma",
+      "kind": "fact",
+      "revision": "d2bc599b5cbf569d7e96b8356ca3616d81a0e11bcf000a7359101b06918de05c",
+      "sources": [
+        {
+          "claim": "Japanischer Glücksbringer mit zunächst leeren Augen, Brauch des Ausmalens beim Wunsch und bei seiner Erfüllung. Kraniche als Brauen und Schildkröten als Schnurrbart stehen in Takasaki für Langlebigkeit.",
+          "locator": "https://www.visit-gunma.jp/en/spots/takasaki-daruma/",
+          "title": "Takasaki Daruma | Gunma Official Tourist Guide"
+        }
+      ],
+      "version": "27374eb421664b2e6e4acf329895420156026e3d8c1073f211eb03f24133dde2"
+    },
+    "player": {
+      "id": "pz-daruma",
+      "revision": "d2bc599b5cbf569d7e96b8356ca3616d81a0e11bcf000a7359101b06918de05c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-daruma.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Warum hat der Daruma nur eine Pupille? In Japan bekommt man diesen Glücksbringer oft mit zwei leeren Augen. Wer sich etwas wünscht, malt die erste Pupille ein. Geht der Wunsch in Erfüllung, kommt die zweite dazu.\n\nBei den Daruma aus der Stadt Takasaki verstecken sich gleich vier Tiere im Gesicht. Die Brauen stellen zwei Kraniche dar, die beiden Hälften des Schnurrbarts zwei Schildkröten. Beide Tiere stehen für ein langes Leben.",
+        "variables": []
+      },
+      "version": "27374eb421664b2e6e4acf329895420156026e3d8c1073f211eb03f24133dde2"
+    }
+  },
+  "mode": "color",
+  "name": "Daruma",
+  "reveal": {
+    "asset": {
+      "bytes": 2527480,
+      "file": "game/art/content/pz-daruma.png",
+      "sha256": "c6578f5d54a7f2e15c109bc09baf4c3fab6e4543f86583a1ea4ce710b3c3c972"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 25126,
+            "file": "game/art/catalog/pz-daruma-ui100.png",
+            "sha256": "9cde6db92d0bbfc7c749520f792df1de17d0e3aed194f9eddfcb55659d9c2ebd"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 36964,
+            "file": "game/art/catalog/pz-daruma-ui125.png",
+            "sha256": "fe288cc2d020a6ad47d7c98dddbaf3ba769a1de4c69061bb7f121cb3e7345e4b"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-daruma",
+  "visible": true
+}
