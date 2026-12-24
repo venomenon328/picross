@@ -1,0 +1,355 @@
+{
+  "added": {
+    "added_at": "2026-12-24T20:07:09Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T20:07:09Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 898528,
+      "file": "game/art/backgrounds/pz-taiko-trommel.png",
+      "sha256": "482590f7e7a5643521b732b32870d4c86456d40a3bedba752a9ada526a920735"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "musik-buehne",
+  "definition": {
+    "bytes": 3948,
+    "file": "game/data/content/pz-taiko-trommel.json",
+    "sha256": "c978fc82dcb3207ba18f2639fdd306fa12c50f7614f3b94e5dd69b39d0416db7"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "c18827df03c212ace93edec837df3527dedc511a468df79a09699eab1836012c",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          8,
+          37
+        ],
+        "spans": 192,
+        "strong_waves": 0,
+        "wave_count": 15
+      },
+      "reason": null,
+      "result_hash": "394a04fdc62f4576fec6a71ff95f6e81f7aa98d0c81585babdc45e1115a970d9",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 55,
+        "cells": 437,
+        "clue_length_histogram": {
+          "1": 17,
+          "10": 2,
+          "11": 3,
+          "12": 9,
+          "13": 3,
+          "14": 2,
+          "15": 4,
+          "16": 2,
+          "2": 16,
+          "3": 19,
+          "4": 9,
+          "5": 6,
+          "6": 5,
+          "7": 6,
+          "8": 4,
+          "9": 4
+        },
+        "colors": 3,
+        "geometric_slack": 228,
+        "height": 23,
+        "mandatory_gaps": 14,
+        "short_blocks": 33,
+        "total_clue_length": 632,
+        "total_clues": 111,
+        "width": 19
+      },
+      "trace_hash": "21283b8fe69265fc2792eb9d551b2024b0ca29d2a86320062e5e57c3ff4588c2"
+    },
+    "logic_binding": {
+      "matrix_hash": "655884bedeee115f21e28b53540c720b3354b77b075fc7cebc47f730d2fd3520"
+    },
+    "rating": {
+      "analysis_result_hash": "394a04fdc62f4576fec6a71ff95f6e81f7aa98d0c81585babdc45e1115a970d9",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "e9d0227e69dd488d650da33323e4822d1dcf84247836da17e89d274f45fd941a",
+      "result": {
+        "boundary_margin": [
+          2547148163,
+          45655738560
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            781,
+            2710
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            507,
+            5440
+          ],
+          "geometry_workload": [
+            337,
+            3348
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            6,
+            37
+          ],
+          "search_peak": [
+            6,
+            37
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            594817177,
+            1233938880
+          ]
+        },
+        "display_score": "0.894210",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            8,
+            37
+          ],
+          "spans": 192,
+          "strong_waves": 0,
+          "wave_count": 15
+        },
+        "near_boundary": true,
+        "score": [
+          40825803469,
+          45655738560
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.894210",
+            "level": 1,
+            "score": [
+              40825803469,
+              45655738560
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.844210",
+            "level": 1,
+            "score": [
+              38543016541,
+              45655738560
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.944210",
+            "level": 1,
+            "score": [
+              43108590397,
+              45655738560
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.861777",
+            "level": 1,
+            "score": [
+              39345076813,
+              45655738560
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.926642",
+            "level": 1,
+            "score": [
+              8461306025,
+              9131147712
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.797800",
+            "level": 1,
+            "score": [
+              45530195449,
+              57069673200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.990619",
+            "level": 2,
+            "score": [
+              37689542149,
+              38046448800
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 55,
+          "cells": 437,
+          "clue_length_histogram": {
+            "1": 17,
+            "10": 2,
+            "11": 3,
+            "12": 9,
+            "13": 3,
+            "14": 2,
+            "15": 4,
+            "16": 2,
+            "2": 16,
+            "3": 19,
+            "4": 9,
+            "5": 6,
+            "6": 5,
+            "7": 6,
+            "8": 4,
+            "9": 4
+          },
+          "colors": 3,
+          "geometric_slack": 228,
+          "height": 23,
+          "mandatory_gaps": 14,
+          "short_blocks": 33,
+          "total_clue_length": 632,
+          "total_clues": 111,
+          "width": 19
+        }
+      },
+      "source": {
+        "bytes": 3948,
+        "definition_id": "pz-taiko-trommel",
+        "engine_logic_hash": "c18827df03c212ace93edec837df3527dedc511a468df79a09699eab1836012c",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "c978fc82dcb3207ba18f2639fdd306fa12c50f7614f3b94e5dd69b39d0416db7"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-taiko-trommel",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Musik & Bühne",
+        "category_id": "musik-buehne",
+        "id": "pz-taiko-trommel",
+        "image": {
+          "bytes": 2019287,
+          "file": "game/art/content/pz-taiko-trommel.png",
+          "sha256": "c950fe5ca65f0bf32c51313178d0abbd9762d2192cecbe1d380cde30cc817ac2"
+        },
+        "name": "Taiko-Trommel",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-taiko-trommel",
+      "kind": "fact",
+      "revision": "72f17d39a0f93fcc473b6f2c4bfbb877e79ea149e70a142245802d8cb748ecfd",
+      "sources": [
+        {
+          "claim": "Taiko als Oberbegriff für Trommeln, Nagadō-daiko mit Fassform und beidseitig angenagelten Fellen.",
+          "locator": "https://wmic.net/japan-taiko-19th-c/",
+          "title": "Japan ‘Taiko’ (19th c.) – Hartenberger World Musical Instrument Collection"
+        },
+        {
+          "claim": "Rinderhaut als übliches Fell, Befestigung am Holz mit Nägeln und Herstellung mancher Korpusse aus einem ausgehöhlten Stamm.",
+          "locator": "https://www.taiko-center.co.jp/english/about/TaikoFAQ/generalquestion.html",
+          "title": "General Question – Taiko Center Co., Ltd."
+        }
+      ],
+      "version": "735fe4ea8991a77cf5ea9bc41dfc9824bf665064a305afd7c408272a55bc2e62"
+    },
+    "player": {
+      "id": "pz-taiko-trommel",
+      "revision": "72f17d39a0f93fcc473b6f2c4bfbb877e79ea149e70a142245802d8cb748ecfd",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-taiko-trommel.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Taiko heißt auf Japanisch einfach „Trommel“. Eine Form der Taiko ist die Nagadō-daiko. Ihr hölzerner Bauch erinnert an ein Fass. An beiden Enden ist ein Fell gespannt, meist aus Rinderhaut. Schau dir die dunklen Punkte am Rand an. Das sind die Köpfe der Nägel, die das Fell festhalten. Für manche dieser Trommeln höhlen die Instrumentenbauer einen einzigen Baumstamm aus.",
+        "variables": []
+      },
+      "version": "735fe4ea8991a77cf5ea9bc41dfc9824bf665064a305afd7c408272a55bc2e62"
+    }
+  },
+  "mode": "color",
+  "name": "Taiko-Trommel",
+  "reveal": {
+    "asset": {
+      "bytes": 2019287,
+      "file": "game/art/content/pz-taiko-trommel.png",
+      "sha256": "c950fe5ca65f0bf32c51313178d0abbd9762d2192cecbe1d380cde30cc817ac2"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 22382,
+            "file": "game/art/catalog/pz-taiko-trommel-ui100.png",
+            "sha256": "6a9e0c479f48c155e100e64d79310404e59189397a1dd0cc78a9f75d71ee846c"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 33258,
+            "file": "game/art/catalog/pz-taiko-trommel-ui125.png",
+            "sha256": "f0d823d48da921a448886e0ba27c11c9200008b844044cf48655d1f87d5cab56"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-taiko-trommel",
+  "visible": true
+}
