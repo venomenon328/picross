@@ -46,6 +46,9 @@ Formen, nicht die Definition des Motivs.
 | idee-alien-frucht | Alien-Frucht | 15 × 15 | farbig | Eine kantige violette Frucht mit drei türkisfarbenen leuchtenden Spitzen und einer angeschnittenen hellen, sternförmigen Mitte. |
 | idee-olivenzweig | Olivenzweig | 20 × 15 | farbig | Ein waagerechter Zweig mit schmalen silbergrünen Blättern und einer Traube aus vier dunkelvioletten und zwei grünen Oliven. |
 | idee-mango | Mango | 15 × 15 | farbig | Eine nierenförmige Mango mit grün-rot-gelbem Farbverlauf und Blatt am Stiel, daneben eine Hälfte mit Igelschnitt aus orangefarbenen Würfeln. |
+| idee-getrocknete-aprikosen-aus-malatya | Getrocknete Aprikosen aus Malatya | 15 × 18 | farbig | Drei orange Fruchthälften mit dunkler Vertiefung vor einer geöffneten Frucht. |
+| idee-salak | Salak | 15 × 15 | farbig | Braune schuppige Frucht neben einer geschälten Hälfte mit drei hellen Segmenten. |
+| idee-acai | Açaí | 15 × 15 | farbig | Dunkelviolette Beeren an einem kurzen verzweigten Fruchtstand mit grünem Blatt. |
 
 ## Gemüse, Pilze & Kräuter
 
@@ -91,6 +94,17 @@ Formen, nicht die Definition des Motivs.
 | idee-meat-pie | Meat Pie | 15 × 15 | farbig | Eine runde goldbraune Pastete mit gewelltem Rand und eingeschnittenem Deckel, oben ein dicker Klecks roter Tomatensoße. |
 | idee-hotdog | Hotdog | 25 × 15 | farbig | Ein längliches helles Brötchen mit rotbrauner Wurst, darüber eine gelbe Senfwelle und ein roter Ketchupstreifen. |
 | idee-empanadas | Empanadas | 20 × 15 | farbig | Drei halbmondförmige goldbraune Teigtaschen mit gedrehtem Zopfrand, eine aufgebrochen mit brauner Fleischfüllung und Olive. |
+| idee-karelische-pirogge | Karelische Pirogge | 15 × 15 | farbig | Ovaler Roggenrand mit kräftigen Falten um eine helle Reisfüllung. |
+| idee-belgische-pommes | Belgische Pommes | 15 × 20 | farbig | Goldene breite Stäbchen in einer weißen Papiertüte mit einem Klecks Sauce. |
+| idee-spanische-tortilla | Spanische Tortilla | 20 × 15 | monochrom | Dicker runder Kartoffelfladen mit herausgelöstem Keil und groben Kartoffelstücken im Anschnitt. |
+| idee-jollof-reis | Jollof-Reis | 20 × 15 | farbig | Orangefarbener Reishügel mit zwei gebratenen Kochbananenscheiben auf einem Teller. |
+| idee-chinkali | Chinkali | 20 × 15 | monochrom | Zwei gefaltete Teigbeutel mit kräftigen Rippen und gedrehten Spitzen. |
+| idee-momo | Momo | 15 × 15 | farbig | Drei helle Teigtaschen mit Faltenkrone um ein kleines rotes Saucenschälchen. |
+| idee-mohinga | Mohinga | 20 × 15 | farbig | Schale mit goldener Brühe, Nudelschleife und halbiertem Ei. |
+| idee-sate-mit-erdnusssauce | Saté mit Erdnusssauce | 20 × 15 | farbig | Drei gebräunte Spieße fächerförmig über einer flachen Saucenschale. |
+| idee-kimbap | Kimbap | 15 × 15 | farbig | Drei Scheiben mit dunklem Algenrand, weißem Reis und gelben und grünen Streifen im Kern. |
+| idee-mongolische-buuz | Mongolische Buuz | 20 × 15 | farbig | Zwei runde Teigtaschen mit offener Faltenkrone auf einem blauen Teller. |
+| idee-arepa | Arepa | 15 × 15 | farbig | Goldener runder Maisfladen mit eingeschnittener Tasche und heller Käsefüllung. |
 
 ## Süßes & Getränke
 
@@ -117,6 +131,17 @@ Formen, nicht die Definition des Motivs.
 | idee-croissant | Croissant | 20 × 15 | farbig | Ein goldbraunes, leicht gebogenes Hörnchen mit fünf deutlich abgesetzten Teigwülsten und helleren Kanten zwischen den Schichten. |
 | idee-zuckerschaedel | Zuckerschädel | 15 × 15 | farbig | Ein weißer Schädel aus Zuckerguss mit farbigen Blumenornamenten um die Augen, einer rosa Blüte auf der Stirn und einer Zahnreihe. |
 | idee-alien-glibberpudding | Alien-Glibberpudding | 15 × 15 | farbig | Ein leuchtend grüner, wackelnder Pudding in Kuppelform auf einem Teller mit zwei Fühlern und drei Augen. |
+| idee-mozartkugel | Mozartkugel | 15 × 15 | farbig | Halbierte Schokoladenkugel mit grünem Kern neben einer ganzen Kugel in Silberfolie. |
+| idee-cannolo | Cannolo | 15 × 15 | farbig | Schräg liegende Teigrolle mit heller Creme und grünen Pistazienstücken an beiden Enden. |
+| idee-estnisches-kama-dessert | Estnisches Kama-Dessert | 15 × 15 | farbig | Glas mit heller Getreidecreme, dunklen Beeren und seitlich herausragendem Löffel. |
+| idee-arabischer-kaffee-im-finjan | Arabischer Kaffee im Finjan | 15 × 15 | farbig | Kleine henkellose Tasse mit Goldrand und dunklem Kaffee neben zwei Kardamomkapseln. |
+| idee-tuerkisches-teeglas | Türkisches Teeglas | 15 × 15 | farbig | Tailliertes Glas mit bernsteinfarbenem Tee auf einem rot gemusterten Unterteller. |
+| idee-mango-lassi | Mango-Lassi | 15 × 18 | farbig | Hohes Glas mit gelbem Getränk und einer Mangospalte am Rand. |
+| idee-bubble-tea | Bubble Tea | 15 × 18 | farbig | Becher mit dicken dunklen Tapiokaperlen, milchigem Tee und breitem Strohhalm. |
+| idee-australisches-feenbrot | Australisches Feenbrot | 15 × 15 | farbig | Dreieckiges Weißbrot mit bunter Streuseldecke und goldener Kruste. |
+| idee-nanaimo-bar | Nanaimo Bar | 20 × 15 | farbig | Quadratisches Gebäck mit dunklem Boden, gelber Creme und glatter Schokoladendecke. |
+| idee-jamaikanischer-sorrel | Jamaikanischer Sorrel | 15 × 15 | farbig | Glas mit tiefrotem Getränk, Eiswürfeln und einer Ingwerscheibe. |
+| idee-schwebende-brausekugel | Schwebende Brausekugel | 15 × 15 | farbig | Durchsichtige blaue Flüssigkeitskugel mit drei kleinen Tropfen über einem Trinkring. |
 
 ## Säugetiere
 
@@ -165,6 +190,9 @@ Formen, nicht die Definition des Motivs.
 | idee-jaguar | Jaguar | 25 × 15 | farbig | Ein auf einem Ast liegender gelber Jaguar mit großen schwarzen Rosetten, herabhängendem Schwanz und massigem Kopf. |
 | idee-capybara | Capybara | 20 × 15 | farbig | Ein großes, rundliches braunes Nagetier mit stumpfer Schnauze, kleinen Ohren und kurzen Beinen, halb im Wasser sitzend. |
 | idee-alien-reittier | Alien-Reittier | 25 × 20 | farbig | Ein sechsbeiniges, langhalsiges Tier mit blaugrüner Haut, kleinem Kopf mit zwei Stielaugen und einem Sattel auf dem Rücken. |
+| idee-przewalski-pferd | Przewalski-Pferd | 40 × 30 | farbig | Falbfarbenes Pferd mit dunkler Stehmähne, hellem Maul und kräftigen Beinen im Steppengras. |
+| idee-kanadischer-biber | Kanadischer Biber | 25 × 20 | farbig | Brauner Nager mit flachem breitem Schwanz und angenagtem Ast im Wasser. |
+| idee-rosa-flussdelfin | Rosa Flussdelfin | 25 × 20 | farbig | Rosafarbener Delfin mit langer Schnauze und gewölbter Stirn über einer braunen Wasserwelle. |
 
 ## Vögel
 
@@ -196,6 +224,10 @@ Formen, nicht die Definition des Motivs.
 | idee-kakapo | Kakapo | 20 × 20 | farbig | Ein rundlicher moosgrüner Papagei mit gelblicher Bänderung, eulenartigem Gesichtsschleier und hellem Schnabel auf dem Waldboden. |
 | idee-leierschwanz | Leierschwanz | 20 × 25 | monochrom | Ein Vogel am Boden mit aufgerichtetem, leierförmigem Schwanz aus zwei breiten geschwungenen Außenfedern und feinen Federn dazwischen. |
 | idee-blaufusstoelpel | Blaufußtölpel | 20 × 20 | farbig | Ein stehender braun-weißer Seevogel mit spitzem Schnabel und auffällig leuchtend türkisblauen Füßen, einen Fuß angehoben. |
+| idee-singschwan | Singschwan | 25 × 20 | farbig | Weißer Schwan mit S-förmigem Hals und gelb-schwarzem Schnabel über zwei Wasserlinien. |
+| idee-wanderfalke-mit-falkenhaube | Wanderfalke mit Falkenhaube | 35 × 40 | farbig | Vogel auf einem Handschuh mit gefleckter Brust und verzierter Lederhaube. |
+| idee-steppenadler | Steppenadler | 25 × 20 | farbig | Brauner Adler mit ausgebreiteten Schwingen über einem flachen Grasstreifen. |
+| idee-scharlachsichler | Scharlachsichler | 25 × 20 | farbig | Roter Watvogel mit gebogenem schwarzem Schnabel und langen Beinen im Flachwasser. |
 
 ## Wasserwelt
 
@@ -217,6 +249,8 @@ Formen, nicht die Definition des Motivs.
 | idee-narwal | Narwal | 25 × 15 | monochrom | Ein schwimmender gefleckter Wal mit rundem Kopf und langem, gerade nach vorn ragendem, spiralig gedrehtem Stoßzahn. |
 | idee-arowana | Asiatischer Arowana | 25 × 15 | farbig | Ein langgestreckter Fisch mit großen, metallisch roten Schuppen, schräg nach oben gerichtetem Maul, zwei Barteln und weit hinten sitzenden Flossen. |
 | idee-gasqualle | Schwebende Gasqualle | 20 × 25 | farbig | Ein großes, durchscheinend violettes Glockenwesen mit leuchtend türkisfarbenen Flecken und langen herabhängenden Tentakeln am Himmel eines fremden Planeten. |
+| idee-gangesdelfin | Gangesdelfin | 25 × 20 | farbig | Grauer Flussdelfin mit langem Schnabel und niedriger Rückenflosse zwischen Wasserbögen. |
+| idee-nautilus | Nautilus | 25 × 20 | farbig | Gestreiftes Spiralgehäuse mit hervorschauendem Auge und gebündelten Fangarmen. |
 
 ## Insekten & kleine Tiere
 
@@ -272,6 +306,12 @@ Formen, nicht die Definition des Motivs.
 | idee-kannenpflanze | Kannenpflanze | 15 × 20 | farbig | Eine hängende, bauchige grün-rote Kanne mit glänzendem Rand und offenem Deckel am Ende einer Blattranke. |
 | idee-bonsai | Bonsai | 20 × 20 | farbig | Ein kleiner Baum mit schräg geschwungenem Stamm und drei flachen grünen Laubpolstern in einer niedrigen rechteckigen braunen Schale. |
 | idee-riesenseerose | Riesenseerose | 25 × 20 | farbig | Mehrere riesige runde grüne Schwimmblätter mit hochgebogenem Rand und eine einzelne weiß-rosa Blüte auf dunklem Wasser. |
+| idee-irisches-kleeblatt | Irisches Kleeblatt | 15 × 15 | farbig | Drei herzförmige Blätter an einem geschwungenen Stiel. |
+| idee-bougainvillea-auf-santorini | Bougainvillea auf Santorini | 20 × 15 | farbig | Purpurne Hochblätter an einem Zweig über einem blauen Fensterladen. |
+| idee-teezweig-aus-ceylon | Teezweig aus Ceylon | 20 × 15 | farbig | Zwei glänzende grüne Blätter und eine helle Knospe vor einem geflochtenen Pflückkorb. |
+| idee-kowhai | Kōwhai | 15 × 18 | farbig | Hängende gelbe Blütentraube neben einem Zweig mit paarigen Blättchen. |
+| idee-leuchtpilzlaterne | Leuchtpilzlaterne | 15 × 18 | monochrom | Pilzhut mit ausgesparten Lichtpunkten an einem gebogenen Ast über einer Wurzel. |
+| idee-solarblume | Solarblume | 15 × 18 | farbig | Sechseckige blaue Kollektorblätter um einen gelben Kern an einem metallischen Stängel. |
 
 ## Landschaften & Natur
 
@@ -297,6 +337,16 @@ Formen, nicht die Definition des Motivs.
 | idee-zwoelf-apostel | Zwölf Apostel | 30 × 15 | farbig | Mehrere freistehende ockerfarbene Kalksteinsäulen in türkisfarbenem Meer vor einer steilen Küstenklippe mit grüner Kante. |
 | idee-ringplanet | Ringplanet mit zwei Monden | 25 × 20 | farbig | Ein großer orangefarbener Planet mit breiten Streifen und schräg gestelltem hellem Ring, daneben zwei kleine Monde vor schwarzem Sternenhimmel. |
 | idee-kristallwald | Kristallwald | 25 × 20 | farbig | Hohe, spitze, durchscheinend türkisfarbene und violette Kristallsäulen auf rötlichem Boden unter einem grünen Himmel mit zwei Monden. |
+| idee-cliffs-of-moher | Cliffs of Moher | 30 × 20 | farbig | Drei gestaffelte Steilkanten mit grüner Grasdecke über weißer Brandung. |
+| idee-tulpenfelder-im-bollenstreek | Tulpenfelder im Bollenstreek | 40 × 30 | farbig | Rote, gelbe und violette Blütenstreifen laufen auf einen schmalen Horizont mit Hof zu. |
+| idee-matterhorn | Matterhorn | 25 × 25 | farbig | Asymmetrisches Felshorn mit heller Schneeflanke und dunklem Grat über der Talsohle. |
+| idee-mount-kinabalu | Mount Kinabalu | 30 × 20 | farbig | Zackige graue Granitgipfel über zwei gestaffelten grünen Regenwaldhängen. |
+| idee-milford-sound | Milford Sound | 30 × 20 | farbig | Steiler dreieckiger Mitre Peak über spiegelndem Fjord mit schmalem Wasserfall. |
+| idee-great-barrier-reef | Great Barrier Reef | 40 × 35 | farbig | Verzweigte Korallenfelder und helle Sandbänke um einen tiefblauen Kanal aus der Vogelperspektive. |
+| idee-niagarafaelle | Niagarafälle | 30 × 20 | farbig | Hufeisenförmige türkise Fallkante mit weißen Wasserbahnen und aufsteigender Gischt. |
+| idee-great-blue-hole | Great Blue Hole | 25 × 30 | monochrom | Dunkles kreisförmiges Loch mit hellem unterbrochenem Riffsaum aus der Vogelperspektive. |
+| idee-zuckerhut-von-rio | Zuckerhut von Rio | 30 × 20 | farbig | Runder Granitberg über der Bucht mit einer kleinen Seilbahngondel am Hang. |
+| idee-schwebende-basaltsaeulen | Schwebende Basaltsäulen | 30 × 25 | monochrom | Drei kantige Felstürme mit abgebrochenen Unterseiten über einem tiefen Spalt. |
 
 ## Gebäude & Bauwerke
 
@@ -339,6 +389,44 @@ Formen, nicht die Definition des Motivs.
 | idee-tikal | Tempel von Tikal | 20 × 25 | monochrom | Eine steile, stufenförmige Pyramide mit zentraler Treppe und hohem Tempelaufsatz mit Dachkamm, die aus dem Blätterdach des Dschungels ragt. |
 | idee-cristo-redentor | Cristo Redentor | 25 × 20 | monochrom | Eine Statue mit weit ausgebreiteten Armen auf dem Gipfel eines steilen Berges, als heller Umriss vor dem Himmel. |
 | idee-zaubererturm | Zaubererturm | 15 × 30 | monochrom | Ein schiefer, schlanker Steinturm mit wenigen Fenstern, auskragendem Erker und spitzem Kegeldach mit Mondsichel auf der Spitze. |
+| idee-koenigstor-von-suomenlinna | Königstor von Suomenlinna | 35 × 25 | monochrom | Rundbogen zwischen gestuften Festungsmauern, davor eine breite Treppe zum Wasser. |
+| idee-elizabeth-tower | Elizabeth Tower | 25 × 25 | farbig | Turm mit großer heller Uhr, gezacktem Dachansatz und dunkler Spitze. |
+| idee-pont-du-gard | Pont du Gard | 30 × 20 | monochrom | Drei übereinanderliegende Bogenreihen mit breiten Pfeilern im Flussbett. |
+| idee-mont-saint-michel | Mont-Saint-Michel | 35 × 40 | farbig | Abtei mit hoher Spitze über gestaffelten Häusern auf einer felsigen Gezeiteninsel. |
+| idee-schloss-neuschwanstein | Schloss Neuschwanstein | 40 × 30 | farbig | Heller Palas mit roten Torbauten, spitzen Türmen und dunklem Waldhang. |
+| idee-torre-de-belem | Torre de Belém | 20 × 25 | farbig | Zinnenturm mit Ecktürmchen über einem niedrigen Bollwerk im Wasser. |
+| idee-alhambra | Alhambra | 35 × 30 | monochrom | Rechteckiger Wachturm neben gestaffelten Mauern und schlanken Zypressen. |
+| idee-palast-von-knossos | Palast von Knossos | 40 × 30 | farbig | Drei rote, nach unten schmalere Säulen vor einem Fries mit springendem Stier. |
+| idee-karlsbruecke | Karlsbrücke | 30 × 20 | monochrom | Flache Steinbögen mit Figuren auf der Brüstung vor einem hohen Brückenturm. |
+| idee-rila-kloster | Rila-Kloster | 40 × 30 | farbig | Schwarz-weiß gestreifte Arkaden unter roten Dächern und drei hellen Kuppeln. |
+| idee-koutoubia-minarett | Koutoubia-Minarett | 20 × 25 | farbig | Ockerfarbener viereckiger Turm mit türkisfarbenem Fries und Kugelspitze. |
+| idee-leptis-magna | Leptis Magna | 30 × 20 | monochrom | Vierseitiger Triumphbogen mit kräftigen Säulen und gebrochenen Giebeln. |
+| idee-felsentempel-von-abu-simbel | Felsentempel von Abu Simbel | 30 × 35 | monochrom | Vier sitzende Kolosse rahmen den schmalen dunklen Tempeleingang. |
+| idee-ait-ben-haddou | Aït-Ben-Haddou | 40 × 30 | farbig | Gestaffelte Lehmtürme mit gezackten Zinnen vor einem Hang, darunter ein Flussbett. |
+| idee-gross-simbabwe | Groß-Simbabwe | 30 × 25 | monochrom | Hohe gebogene Trockensteinmauer mit schmalem Zugang vor einem konischen Turm. |
+| idee-lehmhaeuser-von-tiebele | Lehmhäuser von Tiébélé | 40 × 40 | farbig | Ockerfarbene Rundhäuser mit schwarzen und weißen Rauten, kleinen Türen und flachen Dächern. |
+| idee-kloster-chor-virap | Kloster Chor Virap | 35 × 30 | monochrom | Kegeldach über einer kleinen Kirche innerhalb einer Wehrmauer vor dem Ararat. |
+| idee-blaue-moschee-von-taebris | Blaue Moschee von Täbris | 40 × 30 | farbig | Hoher Spitzbogen mit türkisblauen Fliesenfeldern und seitlich freiliegendem Ziegelmauerwerk. |
+| idee-sigiriya | Sigiriya | 25 × 25 | farbig | Steiler rotbrauner Fels mit abgeflachter grüner Krone und angedeuteten Terrassen. |
+| idee-minar-e-pakistan | Minar-e-Pakistan | 25 × 20 | monochrom | Hoher schlanker Turm mit blütenförmig ausladendem Sockel und gestuftem Kopf. |
+| idee-tigernest-von-paro | Tigernest von Paro | 40 × 30 | farbig | Weiße Klostergebäude mit roten Bändern und goldenen Dächern an einer steilen Felswand. |
+| idee-patuxai | Patuxai | 30 × 35 | monochrom | Breiter Torbogen unter fünf spitzen Türmchen mit gestaffelten Dachkanten. |
+| idee-toraja-tongkonan | Toraja-Tongkonan | 30 × 25 | monochrom | Stelzenhaus mit weit hochgezogenen Dachenden und hoher schmaler Giebelfront. |
+| idee-iban-langhaus | Iban-Langhaus | 45 × 30 | farbig | Lange Reihe erhöhter Wohnräume mit gemeinsamer Veranda, Stützen und schräger Holztreppe. |
+| idee-tokyo-tower | Tokyo Tower | 25 × 30 | farbig | Rot-weißer Gitterturm mit zwei Aussichtsplattformen und weit gespreizten Füßen. |
+| idee-gyeongbokgung | Gyeongbokgung | 30 × 20 | farbig | Breite Thronhalle mit doppeltem grünem Dach, roten Säulen und heller Freitreppe. |
+| idee-kloster-erdene-zuu | Kloster Erdene Zuu | 30 × 20 | farbig | Zwei geschwungene Tempeldächer hinter einer Mauer mit drei weißen Stupas. |
+| idee-chinesische-mauer-bei-mutianyu | Chinesische Mauer bei Mutianyu | 35 × 30 | monochrom | Gezinnter Wehrgang windet sich über zwei Bergkämme zu einem quadratischen Wachturm. |
+| idee-samoanisches-fale | Samoanisches Fale | 25 × 20 | farbig | Ovales Strohdach auf offenen Holzpfosten über einem erhöhten Steinsockel. |
+| idee-leuchtturm-von-peggys-cove | Leuchtturm von Peggy’s Cove | 25 × 25 | farbig | Weißer achteckiger Turm mit rotem Laternenhaus auf grauen Granitblöcken. |
+| idee-el-morro-in-san-juan | El Morro in San Juan | 30 × 20 | farbig | Gestaffelte Steinbastionen mit rundem Wachhäuschen über einer Brandungskante. |
+| idee-tempel-der-inschriften | Tempel der Inschriften | 35 × 30 | monochrom | Steile zentrale Treppe auf einer Stufenpyramide mit langem Dachkamm. |
+| idee-altstadt-von-havanna | Altstadt von Havanna | 40 × 30 | farbig | Pastellfarbene Fassaden mit schmiedeeisernen Balkonen, Fensterläden und einer großen Arkade. |
+| idee-palafitos-von-chiloe | Palafitos von Chiloé | 25 × 20 | farbig | Drei verschiedenfarbige Holzhäuser auf hohen Stelzen über dem Wasser. |
+| idee-kathedrale-von-brasilia | Kathedrale von Brasília | 40 × 30 | farbig | Weiße gebogene Betonrippen öffnen sich kelchförmig über einem blauen Glasring. |
+| idee-verwunschene-burgruine | Verwunschene Burgruine | 30 × 30 | monochrom | Gebrochener Rundturm und ein Torbogen mit dornigen Ranken vor einer Mondsichel. |
+| idee-magische-bibliothek | Magische Bibliothek | 35 × 40 | farbig | Gebogene Regalwände und schwebende Bücher um ein leuchtendes Lesepult mit Wendeltreppe. |
+| idee-unterwasserkuppel-auf-europa | Unterwasserkuppel auf Europa | 40 × 30 | farbig | Beleuchtete Glaskuppeln mit Verbindungstunneln unter einer zerklüfteten Eisdecke. |
 
 ## Fahrzeuge & Verkehr
 
@@ -366,6 +454,17 @@ Formen, nicht die Definition des Motivs.
 | idee-feluke | Feluke | 20 × 20 | monochrom | Ein schmales Holzboot mit einem großen, schräg gestellten weißen Dreieckssegel an langer Rah auf ruhigem Wasser. |
 | idee-marktboot | Boot auf dem schwimmenden Markt | 25 × 15 | farbig | Ein schmales Holzboot mit einer Verkäuferin unter breitem Spitzhut, beladen mit Haufen aus grünen, gelben und roten Früchten. |
 | idee-schwebetaxi | Schwebetaxi | 25 × 15 | farbig | Ein gelbes, stromlinienförmiges Auto ohne Räder mit Glaskuppel, Taxischild und zwei leuchtenden Schubdüsen an der Unterseite. |
+| idee-amsterdamer-lastenrad | Amsterdamer Lastenrad | 20 × 15 | monochrom | Seitlich gezeigtes Rad mit tiefer Transportkiste zwischen Lenker und Vorderrad. |
+| idee-wiener-fiaker | Wiener Fiaker | 25 × 20 | farbig | Offene schwarze Kutsche mit rotem Polster, großen Speichenrädern und einem Pferd. |
+| idee-lissabonner-strassenbahn | Lissabonner Straßenbahn | 25 × 20 | farbig | Gelber Triebwagen in schräger Frontansicht mit rundem Scheinwerfer und Dachbügel. |
+| idee-kamelkarawane | Kamelkarawane | 25 × 20 | farbig | Zwei versetzte Lastdromedare mit bunten Packtaschen auf einem Dünenkamm. |
+| idee-matatu | Matatu | 25 × 20 | farbig | Bunt bemalter Kleinbus mit breiter Frontscheibe und kräftigen Seitenstreifen. |
+| idee-bangladeschische-fahrradrikscha | Bangladeschische Fahrradrikscha | 30 × 20 | farbig | Dreirad mit bunt gewölbtem Verdeck und bemalter Rückwand in Schrägansicht. |
+| idee-thailaendisches-langheckboot | Thailändisches Langheckboot | 40 × 30 | farbig | Schmales Holzboot mit bunten Bugbändern und langem schrägem Antrieb über türkisfarbenem Wasser. |
+| idee-sydney-faehre | Sydney-Fähre | 40 × 30 | farbig | Grün-gelbes Schiff mit zwei Fensterreihen und weißer Bugwelle vor einem Hafenkai. |
+| idee-schaufelraddampfer-auf-dem-mississippi | Schaufelraddampfer auf dem Mississippi | 45 × 30 | farbig | Weißer Dampfer mit zwei hohen Schornsteinen, Galerien und großem rotem Heckrad. |
+| idee-bunter-ochsenkarren-aus-costa-rica | Bunter Ochsenkarren aus Costa Rica | 25 × 20 | farbig | Holzkarren mit sternförmig bemaltem Rad und langer Deichsel. |
+| idee-fliegendes-luftschiff-der-elfen | Fliegendes Luftschiff der Elfen | 30 × 20 | farbig | Blattförmige Segel und ein gebogener Holzrumpf zwischen zwei großen Flügeln. |
 
 ## Technik & Erfindungen
 
@@ -386,6 +485,7 @@ Formen, nicht die Definition des Motivs.
 | idee-jetpack | Jetpack | 15 × 20 | farbig | Zwei silberne Zylindertanks mit Riemen, aus deren Düsen orange-gelbe Flammenstrahlen nach unten schießen. |
 | idee-androidenkopf | Androidenkopf | 15 × 20 | monochrom | Ein glatter, menschenähnlicher Kopf im Profil, dessen Hinterkopf geöffnet ist und Leiterbahnen und Kabel zeigt. |
 | idee-roboterhund | Roboterhund | 20 × 15 | monochrom | Ein vierbeiniger Metallhund mit kantigem Kopf, Antennenohren, Gelenkbeinen und einem kleinen Leuchtpunkt als Auge. |
+| idee-raumstation-im-querschnitt | Raumstation im Querschnitt | 40 × 40 | farbig | Geöffneter Wohnring mit bunten Kabinen, vier Speichen und zentralem Dock. |
 
 ## Werkzeuge & Handwerk
 
@@ -405,6 +505,9 @@ Formen, nicht die Definition des Motivs.
 | idee-origami | Origami | 20 × 18 | monochrom | Ein einzelner gefalteter Papierkranich in Dreiviertelansicht mit langem schmalem Hals, spitzem Schnabel, hochstehenden Flügeln und klaren kantigen Faltlinien. |
 | idee-wycinanki | Wycinanki | 20 × 20 | farbig | Ein symmetrischer runder Scherenschnitt mit einem großen Hahn in der Mitte und umlaufenden Blüten in kräftigem Rot, Grün und Gelb auf weißem Grund. |
 | idee-schwert-im-stein | Schwert im Stein | 15 × 20 | monochrom | Ein großes Schwert mit Kreuzgriff steckt senkrecht in einem breiten, rundlichen Felsblock. |
+| idee-litauische-strohsterne | Litauische Strohsterne | 15 × 18 | monochrom | Ein großer rautenförmiger Strohschmuck mit vier kleinen Hängeelementen. |
+| idee-persische-miniaturmalerei | Persische Miniaturmalerei | 20 × 25 | farbig | Aufgeschlagenes Album mit einem Reiter im Blütenrahmen neben einem feinen Pinsel. |
+| idee-ahornsaft-eimer | Ahornsaft-Eimer | 15 × 18 | monochrom | Henkeleimer unter einem Zapfhahn an einem schmalen Baumstamm. |
 
 ## Haushalt & Alltag
 
@@ -439,6 +542,19 @@ Formen, nicht die Definition des Motivs.
 | idee-hexenkessel | Hexenkessel | 20 × 20 | farbig | Ein schwarzer bauchiger Kessel auf drei Beinen über einem Feuer, aus dem grüne Blasen und Dampf aufsteigen. |
 | idee-hexenbesen | Hexenbesen | 25 × 15 | monochrom | Ein schräg fliegender Reisigbesen mit langem knorrigem Stiel, gebundenem Reisigbündel und wenigen Bewegungsstrichen. |
 | idee-schatzkarte | Schatzkarte | 20 × 15 | farbig | Eine halb aufgerollte, vergilbte Karte mit Inselumriss, gestrichelter Route, Kompassrose und rotem X. |
+| idee-daenische-papierherztasche | Dänische Papierherztasche | 15 × 18 | monochrom | Herz mit geflochtener Schachbrettmitte und schmalem Henkel. |
+| idee-franzoesische-zwiebelsuppenschale | Französische Zwiebelsuppenschale | 15 × 15 | monochrom | Bauchige Schale mit zwei Löwenkopfgriffen und gewölbter Käsekruste. |
+| idee-delfter-vase | Delfter Vase | 20 × 25 | farbig | Weiße Vase mit blauem Blumenmedaillon, schmalem Hals und ausgestelltem Rand. |
+| idee-nubischer-flechtkorb | Nubischer Flechtkorb | 15 × 18 | monochrom | Flache Schale in Aufsicht mit radialen Dreiecken um einen dunklen Mittelpunkt. |
+| idee-diya | Diya | 15 × 15 | monochrom | Blattförmige Öllampe mit herausragendem Docht und großer Tropfenflamme. |
+| idee-thailaendischer-eistee | Thailändischer Eistee | 15 × 15 | farbig | Hohes Glas mit orangefarbenem Tee, einer dicken weißen Milchschicht und Eiswürfeln. |
+| idee-daruma | Daruma | 15 × 15 | farbig | Roter runder Glücksbringer mit weißer Gesichtsfläche, buschigen Brauen und einem ausgemalten Auge. |
+| idee-koreanischer-onggi | Koreanischer Onggi | 15 × 15 | monochrom | Bauchiger Vorratskrug mit schmalem Fuß, breitem Deckel und zwei Henkeln. |
+| idee-chinesischer-gluecksknoten | Chinesischer Glücksknoten | 15 × 18 | farbig | Roter Endlosknoten mit rautenförmiger Mitte, Seitenschlaufen und Quaste. |
+| idee-goryeo-seladonkrug | Goryeo-Seladonkrug | 20 × 25 | farbig | Jadegrüner Krug mit langem Ausguss, geschwungenem Henkel und weißem Kranichdekor. |
+| idee-fidschianische-tanoa | Fidschianische Tanoa | 20 × 15 | farbig | Flache braune Holzschale auf kurzen Füßen mit geflochtener Zierschnur. |
+| idee-zauberkompass | Zauberkompass | 15 × 15 | farbig | Goldenes Gehäuse mit schwebender violetter Nadel und drei kleinen Sternen. |
+| idee-magnetbesteck | Magnetbesteck | 20 × 15 | monochrom | Löffel und Gabel mit breiten Kontaktflächen an einer schmalen Andockleiste. |
 
 ## Kleidung & Accessoires
 
@@ -468,6 +584,25 @@ Formen, nicht die Definition des Motivs.
 | idee-klompen | Klompen | 20 × 15 | farbig | Ein Paar gelber Holzschuhe mit hochgezogener Spitze, das vordere schräg gestellt mit kleiner roter Tulpenbemalung. |
 | idee-goldmaske-tutanchamun | Goldmaske des Tutanchamun | 20 × 25 | farbig | Ein frontal gezeigtes goldenes Gesicht mit blau-gold gestreiftem Kopftuch, schwarz umrandeten Augen, Geierkopf und Kobra an der Stirn und langem Zeremonialbart. |
 | idee-cowboystiefel | Cowboystiefel | 15 × 20 | farbig | Ein einzelner brauner Stiefel mit spitzer Kappe, schrägem Absatz, Sporn und großen hellen Ziernähten am Schaft. |
+| idee-sami-gakti | Sámi-Gákti | 30 × 40 | farbig | Blaues Gewand mit breitem Gürtel, roten Saumbändern und hohem Kragen in Vorderansicht. |
+| idee-schottische-balmoral-muetze | Schottische Balmoral-Mütze | 20 × 15 | farbig | Flache blaue Kappe mit rotem Bommel und kariertem Rand. |
+| idee-tirolerhut | Tirolerhut | 15 × 18 | monochrom | Schräg sitzender Filzhut mit Kordel und langem Federbusch. |
+| idee-malteserkreuz-anhaenger | Malteserkreuz-Anhänger | 15 × 15 | farbig | Achtspitziges weißes Kreuz auf rotem Grund mit kleiner goldener Öse. |
+| idee-amazigh-fibel | Amazigh-Fibel | 15 × 15 | farbig | Dreieckige Silberspange mit rotem Stein, offenem Ring und senkrechter Nadel. |
+| idee-zulu-perlenbrief | Zulu-Perlenbrief | 15 × 15 | farbig | Rechteckiges Perlenfeld mit kontrastierenden Dreiecken an einer kurzen Schlaufe. |
+| idee-usbekische-doppa | Usbekische Doppa | 15 × 15 | farbig | Viereckige schwarze Kappe mit vier weißen geschwungenen Stickmotiven. |
+| idee-turkmenischer-festmantel | Turkmenischer Festmantel | 30 × 40 | farbig | Ausgebreiteter roter Mantel mit schwarzen Rautenborten und langen schmalen Ärmeln. |
+| idee-bhutanischer-gho | Bhutanischer Gho | 20 × 15 | farbig | Wickelgewand mit breiten weißen Manschetten und gestreiftem Gürtel. |
+| idee-kambodschanischer-krama | Kambodschanischer Krama | 20 × 15 | farbig | Locker gefaltetes rot-weiß kariertes Tuch mit kurzen Fransen. |
+| idee-indonesischer-blangkon | Indonesischer Blangkon | 15 × 18 | monochrom | Eng anliegende Stoffkappe mit gefalteter Stirnpartie und rundem Hinterkopfknoten. |
+| idee-geta | Geta | 20 × 15 | monochrom | Zwei versetzte Holzsandalen mit Y-Riemen und deutlich sichtbaren Stegen. |
+| idee-gat | Gat | 20 × 15 | monochrom | Hoher zylindrischer Hut mit sehr breiter flacher Krempe und zwei Bindebändern. |
+| idee-koreanischer-hanbok | Koreanischer Hanbok | 30 × 40 | farbig | Kurze bestickte Jacke mit langer Schleife über einem weit aufgefächerten roten Rock. |
+| idee-australischer-korkhut | Australischer Korkhut | 15 × 15 | farbig | Breite Hutkrempe mit vier deutlich getrennten baumelnden Korken. |
+| idee-koru-anhaenger | Koru-Anhänger | 15 × 15 | monochrom | Durchbrochene Spirale mit verdicktem Ende an einer dünnen Schnur. |
+| idee-kanadische-toque | Kanadische Toque | 15 × 15 | farbig | Rote Strickmütze mit weißem Ahornblatt, Umschlag und Bommel. |
+| idee-sombrero-pintao | Sombrero pintao | 20 × 15 | farbig | Heller Strohhut mit konzentrischen dunklen Flechtstreifen und aufgebogener Krempe. |
+| idee-vueltiao-hut | Vueltiao-Hut | 20 × 15 | monochrom | Breite Krempe mit abwechselnden dunklen und hellen Zickzackbändern. |
 
 ## Musik & Bühne
 
@@ -510,6 +645,12 @@ Formen, nicht die Definition des Motivs.
 | idee-barong-maske | Barong-Maske | 20 × 20 | farbig | Ein frontal gezeigter roter Löwenkopf mit großen hervortretenden Augen, goldener Krone, weißen Zähnen und langem Bart. |
 | idee-ukulele | Ukulele | 12 × 25 | farbig | Eine kleine hellbraune Gitarre mit vier Saiten, rundem Schallloch und Hibiskusblüte am Korpus. |
 | idee-maracas | Maracas | 15 × 15 | farbig | Zwei überkreuzte Rasseln mit rundem Kopf und Holzgriff, bemalt mit breiten roten, gelben und grünen Bändern. |
+| idee-irische-harfe | Irische Harfe | 20 × 25 | monochrom | Gebogene Vorderstange und schräger Resonanzkörper mit wenigen kräftigen Saiten. |
+| idee-rumaenische-panfloete | Rumänische Panflöte | 25 × 20 | farbig | Gebogene Reihe unterschiedlich langer Holzrohre mit bemaltem breitem Fuß. |
+| idee-armenische-kanun | Armenische Kanun | 25 × 20 | monochrom | Trapezförmiger Klangkörper mit Rosetten, schrägem Wirbelbrett und gebündelten Saiten. |
+| idee-nepalesische-sarangi | Nepalesische Sarangi | 20 × 25 | farbig | Kurzes Streichinstrument mit offenem Holzkorpus, vier Wirbeln und schräg liegendem Bogen. |
+| idee-janggu | Janggu | 25 × 20 | farbig | Sanduhrförmige Trommel mit zwei hellen Fellen und gekreuzten roten Spannschnüren. |
+| idee-cuica | Cuíca | 15 × 18 | monochrom | Zylindrische Reibetrommel mit hellem Fell, Spannringen und innenliegendem Stab im Anschnitt. |
 
 ## Sport & Spiele
 
@@ -526,6 +667,11 @@ Formen, nicht die Definition des Motivs.
 | idee-pinata | Piñata | 15 × 15 | farbig | Eine sternförmige Piñata mit wenigen leuchtenden Segmenten, kurzen Fransen und einem sichtbaren Aufhängeband. |
 | idee-antigravitations-schach | Antigravitations-Schach | 20 × 20 | farbig | Kleines perspektivisches Schachbrett, darüber drei deutlich getrennt schwebende Figuren mit kurzen farbigen Leuchtringen. |
 | idee-schwebebrett | Schwebebrett | 25 × 15 | farbig | Ein flaches Brett ohne Rollen, das über dem Boden schwebt, mit zwei leuchtenden Düsenfeldern an der Unterseite und einem Schatten darunter. |
+| idee-jianzi | Jianzi | 15 × 15 | farbig | Vier bunte Federn auf einem flachen beschwerten Fuß. |
+| idee-australischer-football | Australischer Football | 15 × 18 | monochrom | Ovaler Ball mit markanter Längsnaht und kurzer Querschnürung. |
+| idee-baseball-heimplatte | Baseball-Heimplatte | 15 × 15 | monochrom | Fünfeckige helle Platte zwischen zwei auseinanderlaufenden Kreidelinien. |
+| idee-balero | Balero | 15 × 18 | monochrom | Holzgriff mit Fangstift und seitlich schwingendem Zylinder an einer Schnur. |
+| idee-mondrover-rennen | Mondrover-Rennen | 20 × 25 | farbig | Kleiner offener Rover mit vier groben Rädern über einem Krater neben einer Zielflagge. |
 
 ## Menschen & Berufe
 
@@ -552,6 +698,8 @@ Formen, nicht die Definition des Motivs.
 | idee-katherine-mansfield | Katherine Mansfield | 25 × 30 | monochrom | Brustporträt nach historischen Fotografien mit dunklem geradem kinnlangem Bob, markantem Pony, hellem Kragen und schlichtem dunklem Oberteil. |
 | idee-zylinderhut | Schornsteinfeger mit Zylinder | 15 × 25 | monochrom | Eine stehende Figur in schwarzer Kluft mit hohem Zylinderhut, goldenen Knöpfen als ausgesparten Punkten, aufgerollter Leine mit Kugel über der Schulter und kurzer Leiter. |
 | idee-stelzenfischer | Stelzenfischer | 20 × 25 | monochrom | Ein Fischer sitzt auf einer Querstange an einem einzelnen schräg aus der Brandung ragenden Holzpfahl und hält eine kurze Angel über das Wasser. |
+| idee-teepflueckerin-in-assam | Teepflückerin in Assam | 30 × 40 | farbig | Person im Profil mit großem Rückenkorb und ausgestreckter Hand über grünen Teesträuchern. |
+| idee-gaucho-zu-pferd | Gaucho zu Pferd | 40 × 35 | farbig | Reiter mit flachem Hut, weitem Poncho und zusammengerolltem Lasso auf einem trabenden Pferd. |
 
 ## Mythen & Fantasie
 
@@ -578,3 +726,5 @@ Formen, nicht die Definition des Motivs.
 | idee-hydra | Hydra | 25 × 25 | farbig | Ein grünes Schlangenwesen mit gedrungenem Körper und fünf langen, in verschiedene Richtungen gebogenen Hälsen mit Köpfen. |
 | idee-zentaur | Zentaur | 20 × 25 | monochrom | Ein Wesen mit menschlichem Oberkörper und Pferdeleib, das mit gespanntem Bogen nach oben zielt. |
 | idee-basilisk | Basilisk | 20 × 20 | monochrom | Ein Fabelwesen mit Hahnenkopf, Kamm und Flügeln, das in einen Schlangenschwanz übergeht, der sich in Schlingen windet. |
+| idee-waldgeist-mit-hirschgeweih | Waldgeist mit Hirschgeweih | 40 × 30 | farbig | Moosgrüner Kopf mit leuchtenden Augen, verzweigtem Geweih und kleinen Nestern darin. |
+| idee-sechsbeiniger-eisfuchs | Sechsbeiniger Eisfuchs | 25 × 20 | farbig | Türkises Wesen mit drei Beinpaaren, breiten Ohren und zwei weißen Schweifen. |

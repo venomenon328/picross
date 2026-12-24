@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-MOTIVE-150",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "Add 150 new editorial candidates with chapter assessments across the 19 campaign regions. tools.plan_web.data covers the planning data readers and references.",
+  "omitted": "Planning data only. No changes to generator, runtime, puzzles or production tools. No player build or native checks. Existing candidate and assessment validators cover the data format. Editorial choices require human review.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
