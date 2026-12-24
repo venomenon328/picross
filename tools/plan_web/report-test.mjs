@@ -162,7 +162,7 @@ assert.deepEqual(chapterProgress(32, 30), {gap: -2, fill: 30});
 
 // Miles come from level and mode, familiarity from the assessment. Each count is its own list.
 const same = value => ({ mono: value, color: value });
-const rules = { gates: { goal: [20, 20, 20], master: [28, 28, 36, 36] },
+const rules = { gates: { goal: [16, 16, 16], master: [22, 22, 22] },
   miles: { L1: same(1), L2: { mono: 1, color: 2 }, L3: same(2), L4: same(3), L5: same(3) } };
 const rated = ["L1", "L2", "L3", "L4", "L5"].flatMap(difficulty => ["mono", "color"].map((mode, i) => ({
   ...puzzle, id: difficulty + mode, difficulty, mode,
@@ -178,10 +178,10 @@ assert.deepEqual(subset("nord", familiarityOf, "open"), ["L1mono", "L2mono", "L3
 assert.deepEqual(subset("nord", familiarityOf, "rare"), []);
 assert.deepEqual(subset("sued", familiarityOf, "rare"), ["L5color"]);
 assert.deepEqual([1, "1", 2].map(milesLabel), ["1 Meile", "1 Meile", "2 Meilen"]);
-assert.deepEqual(planSummary({ roles: { start: 4, junction: 3, way: 16, goal: 3, master: 4 }, miles: { 1: 12, 2: 12, 3: 6 } }, rules), {
-  roles: "4 Startpunkte · 3 Abzweigungen · 16 Wegrätsel · 3 Ziele · 4 Meister",
-  miles: "12 Rätsel mit 1 Meile · 12 Rätsel mit 2 Meilen · 6 Rätsel mit 3 Meilen",
-  gates: "3 Ziele ab 20 Meilen · 2 Meister ab 28 Meilen · 2 Meister ab 36 Meilen",
+assert.deepEqual(planSummary({ roles: { start: 4, junction: 2, way: 16, goal: 3, master: 3 }, miles: { 1: 11, 2: 12, 3: 5 } }, rules), {
+  roles: "4 Startpunkte · 2 Abzweigungen · 16 Wegrätsel · 3 Ziele · 3 Meister",
+  miles: "11 Rätsel mit 1 Meile · 12 Rätsel mit 2 Meilen · 5 Rätsel mit 3 Meilen",
+  gates: "3 Ziele ab 16 Meilen · 3 Meister ab 22 Meilen",
 });
 
 const unconfirmed = reservationNeedsRetry(false, {code: "write_unconfirmed", retryable: true});
