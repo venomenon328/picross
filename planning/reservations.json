@@ -1287,6 +1287,19 @@
       "revision": 1,
       "updated_at": "2026-12-06T23:28:04Z"
     },
+    "pz-kora": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "822c654d-0789-464b-8f5f-f462d17366a3",
+        "payload_sha256": "cfbcc6daf522906e32cc220cf12704db22b9babdad6ffcf2194ff78b1670a874"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:05:20Z"
+    },
     "pz-kragentrappe": {
       "chapter_id": "nordafrika",
       "last_operation": {
