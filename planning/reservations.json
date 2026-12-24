@@ -1794,6 +1794,19 @@
       "revision": 3,
       "updated_at": "2026-12-24T16:08:11Z"
     },
+    "pz-pantherchamaeleon": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "3c7d4b5b-773d-4728-90f6-effbbd1393f0",
+        "payload_sha256": "ccdd2f94a365ba11ef15ded2d400320d2c228b0e4f9279828637ec0147fb807c"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:08:26Z"
+    },
     "pz-pfingstrose": {
       "chapter_id": null,
       "last_operation": {
