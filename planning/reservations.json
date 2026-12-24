@@ -976,17 +976,17 @@
       "updated_at": "2026-12-06T23:27:22Z"
     },
     "pz-kaethe-kollwitz": {
-      "chapter_id": "west-mitteleuropa",
+      "chapter_id": null,
       "last_operation": {
-        "id": "992ad1fd-27b2-4b9a-8a02-1fd136ff7463",
-        "payload_sha256": "5613bffab74d649b6c75c49ecf758d3e0bc3f2591d6c72bbd97b8b2e7cbb138f"
+        "id": "ee18e7ff-42fa-4a16-bed8-4e2480bfc1ab",
+        "payload_sha256": "e09d1b063f57d8953856a3fbeae0c1a9fddb81880634af2d6d7e374d5f0ada71"
       },
       "report_context": {
-        "manifest_sha256": "bf749972f75d1d770c147dc06768f69229c06ce9f35d426e45de8eeee0d2df97",
-        "snapshot_id": "16-1-550b6c520ff2ba2849f8b0faeb3547219e59f5a5"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-06T23:27:43Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:33Z"
     },
     "pz-koenigsprotea": {
       "chapter_id": "afrika-suedlich-sahara",
