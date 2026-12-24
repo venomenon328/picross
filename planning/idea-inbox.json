@@ -350,12 +350,18 @@
     },
     "84ffe68d-29f1-4533-9c15-19a4f6aecbee": {
       "created_at": "2026-12-20T21:44:28Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "fa91a05b-92bb-410d-b13c-89eb16f4cf10",
+        "payload_sha256": "24ca45736f80d9e033920996d4b08c89643a6235e0380dc1ad1f226d32c0a072"
+      },
       "name": "Oase",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:44:28Z"
+      "resolution": {
+        "candidate_id": "idee-oase",
+        "integration_commit": "5db595b481f7c94aba14a0efa95a53a590ea1818"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-24T14:38:27Z"
     },
     "857c3a4e-c9a2-47fd-bc8c-ce082090042e": {
       "created_at": "2026-12-08T18:38:35Z",
