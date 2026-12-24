@@ -873,7 +873,8 @@ class PGOrphanGitHub(MemoryGitHub):
             # A draft PATCH never creates a git tag.
             self.writes.append((method, route))
             entry = next(r for r in self.entries if r['id'] == int(route.rsplit('/', 1)[1]))
-            entry.update(value)
+            # GitHub drops the tag of a draft when the PATCH omits tag_name.
+            entry.update({'tag_name': 'untagged-' + 'f' * 20, **value})
             result = json.loads(json.dumps(entry))
         else:
             result = super().request(path, method=method, value=value, raw=raw, binary=binary, upload=upload)

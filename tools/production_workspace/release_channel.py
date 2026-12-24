@@ -1325,9 +1325,10 @@ class PGPublication:
             deleted.add(name)
             self.reconcile('adopt', observe=lambda: self.orphan_read(set(remaining), set(deleted)))
         self.prior = pg_identity(dict(draft, assets=[]))
+        # Without tag_name GitHub drops the draft's tag and renames it to untagged-*.
         self.write('retarget', f'/releases/{self.identity}', method='PATCH',
-                   value={'target_commitish': self.source, 'name': self.tag, 'body': self.fields['body'],
-                          'draft': True})
+                   value={'tag_name': self.tag, 'target_commitish': self.source, 'name': self.tag,
+                          'body': self.fields['body'], 'draft': True})
         self.prior = None
 
     def publish(self, draft):
