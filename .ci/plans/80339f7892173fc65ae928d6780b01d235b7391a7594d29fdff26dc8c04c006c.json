@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1295",
+  "package": "PG-PUB-STAU-C",
+  "modules": [
+    "tools.updates"
+  ],
+  "purpose": "Check that the PG publisher cleans up its own unfinished uploads (state=starter) without touching anything else, with the shared installer, update and signature tests.",
+  "omitted": "No live GitHub publication: a real starter asset cannot be produced on purpose and a dispatch never publishes; the first real case is recorded in #1295. No game, content, browser or PW/PE behavior change.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Small permanent regressions for a real operating failure; the synthetic GitHub API now hides starter assets from the catalog and release views like GitHub."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

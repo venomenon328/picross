@@ -279,7 +279,8 @@ gleichen Draft mit gleicher Quell-/Fingerprintbindung und identischen vorhandene
 Bytes; fehlende Assets werden ergänzt. Abweichende Assets, fremde Tags/Drafts
 und zwischenzeitlich geänderte Releaseautorität stoppen ohne Ersetzen oder Löschen.
 Für PG gilt allein die eng begrenzte Ausnahme [PG-PUB-STAU](#pg-pub-stau): Sie
-löscht nur Assets eines eigenen, durch Main abgelösten Entwurfs.
+löscht nur Assets eines eigenen, durch Main abgelösten Entwurfs und eigene
+unfertige Uploads (`state=starter`) im Entwurf desselben Source.
 Mutierende API-Aufrufe werden nach unbekanntem Ausgang nicht blind wiederholt.
 Veröffentlichte Vorgänger bleiben erhalten. Die v1-Form von Manifest und Delivery bleibt Bauprovenienz; die zusätzliche
 v2-Signatur wird ausschließlich im Publisher erzeugt (Abschnitt 6).
@@ -360,7 +361,8 @@ attempt and differing field without logging raw bodies, credentials or headers.
 
 ### PG-PUB-STAU
 
-[Package decision](https://github.com/venomenon328/picross/issues/1295#issuecomment-7867381662).
+[Package decision](https://github.com/venomenon328/picross/issues/1295#issuecomment-7867381662),
+extended by [D4–D8](https://github.com/venomenon328/picross/issues/1295#issuecomment-8029309689).
 It applies only to `PGPublication`. PW, PE, `release_catalog.catalog`, the workflow,
 reservations, recovery variables and trust stay unchanged.
 
@@ -396,14 +398,15 @@ if every condition holds:
    positive `ahead_by` and merge base S_old.
 4. The draft's `author.login` and every asset's `uploader.login` are
    `github-actions[bot]`.
-5. Asset names are unique, a subset of the expected upload names, and all
-   `state=uploaded`. A present `manifest.json` matches the body digest
-   `Manifest` byte for byte and binds S_old, the planned version and the tag. A
-   present signature file matches the body digest `Signature`.
+5. Asset names are unique and a subset of the expected upload names. Every asset
+   is `state=uploaded` or an own unfinished upload (D4). A finished
+   `manifest.json` matches the body digest `Manifest` byte for byte and binds
+   S_old, the planned version and the tag. A finished signature file matches the
+   body digest `Signature`. An unfinished one counts as absent here.
 
 Any violation rejects the draft as before: no deletion, no patch. The catalog,
 direct and asset views must agree with the adopted draft before the first
-deletion.
+deletion, within the limits of D5.
 
 Adoption runs under the catalog lease, with `check_source()` before each write
 and a reconciliation after each:
@@ -426,9 +429,42 @@ stays, because a superseded candidate must never become visible. The error stays
 `PG upload view=ci … field=main/push`, and the next run adopts the partial
 draft through D2.
 
+**D4 · Own unfinished upload.** An aborted upload can leave an asset with
+[`state=starter`](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
+It counts as an own unfinished upload only if every condition holds:
+1. Its `state` is exactly `starter`. Any other state except `uploaded` stops.
+2. Its name is unique and one of the expected upload names.
+3. Its `uploader.login` is `github-actions[bot]` and its `id` is a positive number.
+4. Its draft meets all other conditions: the own draft of the same source, or a
+   superseded own draft under D2-1 to D2-4.
+
+Its `size` and `digest` prove nothing and are not compared. Its bytes are never read.
+
+**D5 · Views.** `GET /releases/{id}/assets` is authoritative. The catalog and the
+direct release view may omit an unfinished upload. If they show it, ID, name,
+state and uploader must match. Finished assets must still agree in all views.
+
+**D6 · Cleanup.** It runs under the catalog lease, with `check_source()` before each
+deletion and a reconciliation after it, as in D2.
+- Superseded draft: the unfinished asset is deleted one by one with the others,
+  before the retarget.
+- Draft of the same source (phase `cleanup`): only the unfinished asset is deleted,
+  before the first upload and after all finished assets were verified byte for
+  byte. Those stay and are not uploaded again.
+- A deleted asset that is still visible may lag (`asset.deleted`). An unfinished
+  upload that changes its state or ID while observed stops the run without a
+  further write. The next run evaluates it again.
+
+**D7 · During an upload.** If the file just uploaded appears as `starter`, that is
+lag within the existing budget. If it stays, the run stops with
+`field=asset.state`. The same run neither deletes it nor uploads it again.
+
+**D8 · Messages.** State and uploader are checked separately and reported as
+`asset.state` and `asset.uploader`.
+
 Gate: `release_channel.py` is a fingerprint input of PW, PE and PG. Coordinate
 the merge with running publishers, as for PG-060-B. Record the first real
-adoption or page shift after the merge in #1295; that record is not a merge gate.
+adoption, unfinished upload or page shift after the merge in #1295; that record is not a merge gate.
 
 ### Historische Quellbindung bei REPO-SLIM-A
 
