@@ -1,0 +1,345 @@
+{
+  "added": {
+    "added_at": "2026-12-24T17:54:39Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T17:54:39Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1015872,
+      "file": "game/art/backgrounds/pz-kakapo.png",
+      "sha256": "7d1b2e175780b653612cebc41671eb2d4fb892089e5d243c8d9ca8628e69510a"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "voegel",
+  "definition": {
+    "bytes": 6179,
+    "file": "game/data/content/pz-kakapo.json",
+    "sha256": "d2bb5edc520903dbf645c20075c19c58359bec7b9084a06d9b7219d547afc499"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "383417b834e41bdea8f62bc2f694c596aa32e2d0fa8aa206d30aa8987fc83d67",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          145,
+          6336
+        ],
+        "spans": 194,
+        "strong_waves": 0,
+        "wave_count": 9
+      },
+      "reason": null,
+      "result_hash": "f660928a93a415e2099a2716e73520b5d87c1ad674b177d78949f741e991e290",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 173,
+        "cells": 378,
+        "clue_length_histogram": {
+          "1": 80,
+          "10": 2,
+          "11": 1,
+          "14": 1,
+          "2": 65,
+          "3": 27,
+          "4": 21,
+          "5": 11,
+          "6": 4,
+          "7": 1,
+          "8": 1
+        },
+        "colors": 4,
+        "geometric_slack": 240,
+        "height": 21,
+        "mandatory_gaps": 2,
+        "short_blocks": 145,
+        "total_clue_length": 514,
+        "total_clues": 214,
+        "width": 18
+      },
+      "trace_hash": "2485fd022d916d48b1c7748ba34de632ed4e4e6d6a63f0f04aee1888e89ac373"
+    },
+    "logic_binding": {
+      "matrix_hash": "3a733dc2753717ff5e2053f44798d4f493045081b93a08bf0e42eb8d928dca7a"
+    },
+    "rating": {
+      "analysis_result_hash": "f660928a93a415e2099a2716e73520b5d87c1ad674b177d78949f741e991e290",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "c0862bc3173731bcba9d7e03e8b6e79a4b051725320ee5d86f69e091535ccdc6",
+      "result": {
+        "boundary_margin": [
+          496274593,
+          38268637440
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            87,
+            170
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            519,
+            5480
+          ],
+          "geometry_workload": [
+            139,
+            1556
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            145,
+            8448
+          ],
+          "search_peak": [
+            145,
+            8448
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            25215421,
+            36239240
+          ]
+        },
+        "display_score": "0.962968",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            145,
+            6336
+          ],
+          "spans": 194,
+          "strong_waves": 0,
+          "wave_count": 9
+        },
+        "near_boundary": true,
+        "score": [
+          36851480161,
+          38268637440
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.962968",
+            "level": 2,
+            "score": [
+              36851480161,
+              38268637440
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.912968",
+            "level": 1,
+            "score": [
+              34938048289,
+              38268637440
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.012968",
+            "level": 2,
+            "score": [
+              38764912033,
+              38268637440
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.959535",
+            "level": 2,
+            "score": [
+              9180028229,
+              9567159360
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.966401",
+            "level": 2,
+            "score": [
+              6163807901,
+              6378106240
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.823807",
+            "level": 1,
+            "score": [
+              157629916229,
+              191343187200
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.102129",
+            "level": 2,
+            "score": [
+              210884885381,
+              191343187200
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 173,
+          "cells": 378,
+          "clue_length_histogram": {
+            "1": 80,
+            "10": 2,
+            "11": 1,
+            "14": 1,
+            "2": 65,
+            "3": 27,
+            "4": 21,
+            "5": 11,
+            "6": 4,
+            "7": 1,
+            "8": 1
+          },
+          "colors": 4,
+          "geometric_slack": 240,
+          "height": 21,
+          "mandatory_gaps": 2,
+          "short_blocks": 145,
+          "total_clue_length": 514,
+          "total_clues": 214,
+          "width": 18
+        }
+      },
+      "source": {
+        "bytes": 6179,
+        "definition_id": "pz-kakapo",
+        "engine_logic_hash": "383417b834e41bdea8f62bc2f694c596aa32e2d0fa8aa206d30aa8987fc83d67",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "d2bb5edc520903dbf645c20075c19c58359bec7b9084a06d9b7219d547afc499"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-kakapo",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Vögel",
+        "category_id": "voegel",
+        "id": "pz-kakapo",
+        "image": {
+          "bytes": 2481154,
+          "file": "game/art/content/pz-kakapo.png",
+          "sha256": "054b7ef486f53afa285b7c002264662d93250b02aab25bc2f26ed52e034b82dc"
+        },
+        "name": "Kakapo",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kakapo",
+      "kind": "fact",
+      "revision": "e273ce95ed09b8f411dcdce36ea9187dc1e9e216504bb60347827d4cd9b1a418",
+      "sources": [
+        {
+          "claim": "Neuseeländischer endemischer, nachtaktiver und flugunfähiger Papagei.",
+          "locator": "https://www.doc.govt.nz/kakapo/",
+          "title": "Department of Conservation – Kākāpō"
+        },
+        {
+          "claim": "Kräftige Krallen zum Baumklettern; Männchen legen flache Balzmulden an und blähen einen Luftsack für tiefe, hunderte Meter hörbare Rufe auf; Balzgesang kann zwei bis drei Monate nächtlich andauern.",
+          "locator": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kakapo/behaviour/",
+          "title": "Department of Conservation – Kākāpō behaviour"
+        }
+      ],
+      "version": "9d57edd45ee4fcccc502a58ad93a28c805b7817ec3150d574f1bc9bc37b1f13f"
+    },
+    "player": {
+      "id": "pz-kakapo",
+      "revision": "e273ce95ed09b8f411dcdce36ea9187dc1e9e216504bb60347827d4cd9b1a418",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kakapo.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Kakapo ist ein nachtaktiver, flugunfähiger Papagei, der nur in Neuseeland vorkommt. Mit seinen kräftigen Füßen kann er trotzdem hohe Bäume erklimmen. Zur Balz scharrt das Männchen flache Mulden in den Boden und bläht einen Luftsack auf. Seine tiefen, dröhnenden Rufe sind noch Hunderte Meter entfernt zu hören. In einer Brutzeit kann dieses nächtliche Ständchen über Monate dauern.",
+        "variables": []
+      },
+      "version": "9d57edd45ee4fcccc502a58ad93a28c805b7817ec3150d574f1bc9bc37b1f13f"
+    }
+  },
+  "mode": "color",
+  "name": "Kakapo",
+  "reveal": {
+    "asset": {
+      "bytes": 2481154,
+      "file": "game/art/content/pz-kakapo.png",
+      "sha256": "054b7ef486f53afa285b7c002264662d93250b02aab25bc2f26ed52e034b82dc"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 23580,
+            "file": "game/art/catalog/pz-kakapo-ui100.png",
+            "sha256": "c485d1927cc493f6488b0c004aac3aaf353f2fa5703e25de7f00e55a49b3a6e1"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 35440,
+            "file": "game/art/catalog/pz-kakapo-ui125.png",
+            "sha256": "d44a7fe03d750343695e28687f4241c23e2c1e5223b76ff761daa08f919ae1fe"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-kakapo",
+  "visible": true
+}

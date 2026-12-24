@@ -1,0 +1,4 @@
+author: ChatGPT ImageGen
+changes: Native PNG-Originalbytes unverändert. Separate profilgebundene PNG-Ableitung.
+source: Native ChatGPT-Bildgenerierung als eigenständige Kontextzeichnung nach dem Waldbriefing, ohne Fremdvorlage.
+usage_basis: Auftragsbezogen neu generiertes Original für das Picross-Projekt zur Nutzung durch den Auftraggeber.
