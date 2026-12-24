@@ -273,12 +273,19 @@
     },
     "77468385-121b-4f14-ae16-7c38e6fa5549": {
       "created_at": "2026-12-20T21:41:22Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "53ddf7b3-72b4-4fb1-95ed-dfc10e99447c",
+        "payload_sha256": "2db2e33720bdd98402785705c9986f33a0cd455c1eb6b6cb3be463788f940394"
+      },
       "name": "Pyramiden von Gizeh",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:41:22Z"
+      "resolution": {
+        "id": "idee-pyramiden-von-gizeh",
+        "kind": "candidate",
+        "reason": "Die drei Pyramiden von Gizeh sind bereits mit konkretem Rasterbriefing als offizielle Motividee vorhanden."
+      },
+      "revision": 2,
+      "status": "duplicate",
+      "updated_at": "2026-12-24T14:38:12Z"
     },
     "786664d8-a113-465f-b212-524af1b89d52": {
       "created_at": "2026-12-20T21:45:51Z",
