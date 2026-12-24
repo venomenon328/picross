@@ -2197,6 +2197,19 @@
       "revision": 1,
       "updated_at": "2026-12-19T23:01:23Z"
     },
+    "pz-tibetische-gebetsfahnen": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "d399be6d-7aea-4b2c-8d5c-984f79231f24",
+        "payload_sha256": "4816d7c2c2cf8e6086cd51f2aa34a683abe7f598d9a7e8648945dbc47a77c831"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:10:55Z"
+    },
     "pz-tove-jansson": {
       "chapter_id": "nordeuropa",
       "last_operation": {
