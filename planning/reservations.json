@@ -1391,6 +1391,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:06:04Z"
     },
+    "pz-lofoten-stockfisch": {
+      "chapter_id": "nordeuropa",
+      "last_operation": {
+        "id": "32207f2e-74da-40fa-8c5d-9547793e60a2",
+        "payload_sha256": "4565773ae82766a338bcf8f0b48667fbe1a864a9973a6a335c4f80251be8db3c"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:06:20Z"
+    },
     "pz-lotuswurzel": {
       "chapter_id": null,
       "last_operation": {
