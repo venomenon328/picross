@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: PNG-Original unverändert, vollständige Leinwand nach HG31 auf 2304 × 768 abgeleitet.
+source: OpenAI ImageGen, Kontextzeichnung Tusche und Pinsel
+usage_basis: Für diesen Spielauftrag neu erzeugte eigenständige Kontextzeichnung mit OpenAI ImageGen.
