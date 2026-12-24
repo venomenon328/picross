@@ -1028,17 +1028,17 @@
       "updated_at": "2026-12-06T23:28:20Z"
     },
     "pz-kranich": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "f004d217-2d94-48ce-bd1d-0337a764a45d",
-        "payload_sha256": "7425aa69e080838252af866cd84b3cfc2d5bc97990c8bcba654491d4e5f9518e"
+        "id": "57b95bc1-12d5-4f42-8010-2df57955061b",
+        "payload_sha256": "99788c39910aac65d5a813b7b18058510293c9d202916c6f5ce08dd5b220c48a"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:48:58Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:36Z"
     },
     "pz-lotuswurzel": {
       "chapter_id": "ostasien",
