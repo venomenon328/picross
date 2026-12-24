@@ -625,17 +625,17 @@
       "updated_at": "2026-12-03T14:51:38Z"
     },
     "pz-d829eb9b83e94f9c9357ee5ab9c9e359": {
-      "chapter_id": "west-mitteleuropa",
+      "chapter_id": null,
       "last_operation": {
-        "id": "0f1a1cbd-3fbd-4d27-88af-5b1f82881c9d",
-        "payload_sha256": "2cad260648bb230add44cc675fa4e708bdfe27ba48d32c565d2c047641d8ab7f"
+        "id": "5a17c63b-fe71-4ef8-be17-78a073289b5e",
+        "payload_sha256": "9e90a7cd22659a9dc53c03da9aed021eb25354720ff7a8297ce2cefc73a7e700"
       },
       "report_context": {
-        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
-        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-19T22:59:45Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:09Z"
     },
     "pz-dallah": {
       "chapter_id": "nordafrika",
