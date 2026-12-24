@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes transparentes PNG-Original mit profilgebundener PW-Ableitung
+source: ChatGPT Bildgenerierung für Picross, Windbaum und ferne Fichten
+usage_basis: Auftragsgenerierung für Picross aus eigener Textbeschreibung ohne Fremdvorlage
