@@ -1,0 +1,343 @@
+{
+  "added": {
+    "added_at": "2026-12-24T08:55:55Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T08:55:55Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 881449,
+      "file": "game/art/backgrounds/pz-hahn-von-barcelos.png",
+      "sha256": "52c637c2f1747c48c46ebb21d4ae7e9ca5a7c9406c3c7dc490c89a2107e61ae2"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 5811,
+    "file": "game/data/content/pz-hahn-von-barcelos.json",
+    "sha256": "d861896b391908fbd093a385a902fa10177b3b76388fc97a08207a6ebcdba922"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "89e6835e20f3bf92656296c08d94cfad6f27e74199ebf85af5e04048f537d7d5",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          37515,
+          254408
+        ],
+        "spans": 219,
+        "strong_waves": 0,
+        "wave_count": 10
+      },
+      "reason": null,
+      "result_hash": "9b271a54658f18f97295e5978ee73547310ff02a0fab2ee05824e296a93d9a77",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 142,
+        "cells": 432,
+        "clue_length_histogram": {
+          "1": 61,
+          "11": 1,
+          "2": 44,
+          "3": 33,
+          "4": 21,
+          "5": 17,
+          "6": 5,
+          "7": 2,
+          "8": 3,
+          "9": 4
+        },
+        "colors": 4,
+        "geometric_slack": 325,
+        "height": 24,
+        "mandatory_gaps": 7,
+        "short_blocks": 105,
+        "total_clue_length": 532,
+        "total_clues": 191,
+        "width": 18
+      },
+      "trace_hash": "62823b04c68fe0519338d59fafe43028cadad07b1999c066aef149c71ee62372"
+    },
+    "logic_binding": {
+      "matrix_hash": "aef9b4cbe6e23934c450b33a63107ae1cf9878c12c15338d80660b858df8437c"
+    },
+    "rating": {
+      "analysis_result_hash": "9b271a54658f18f97295e5978ee73547310ff02a0fab2ee05824e296a93d9a77",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "bb864639e3819ecea9bc10a1e8dcfd556720185aae59f49a5176c2f82d5ea5e7",
+      "result": {
+        "boundary_margin": [
+          6687294629,
+          82153431360
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1661,
+            3510
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            9,
+            92
+          ],
+          "geometry_workload": [
+            83,
+            832
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            112545,
+            1017632
+          ],
+          "search_peak": [
+            112545,
+            1017632
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            1732931,
+            2583360
+          ]
+        },
+        "display_score": "1.031400",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            37515,
+            254408
+          ],
+          "spans": 219,
+          "strong_waves": 0,
+          "wave_count": 10
+        },
+        "near_boundary": true,
+        "score": [
+          84733054421,
+          82153431360
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.031400",
+            "level": 2,
+            "score": [
+              84733054421,
+              82153431360
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.981400",
+            "level": 2,
+            "score": [
+              80625382853,
+              82153431360
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.081400",
+            "level": 2,
+            "score": [
+              88840725989,
+              82153431360
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.009281",
+            "level": 2,
+            "score": [
+              82915902851,
+              82153431360
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.053519",
+            "level": 2,
+            "score": [
+              86550205991,
+              82153431360
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.897239",
+            "level": 1,
+            "score": [
+              184278166687,
+              205383578400
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.165561",
+            "level": 2,
+            "score": [
+              39897850903,
+              34230596400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 142,
+          "cells": 432,
+          "clue_length_histogram": {
+            "1": 61,
+            "11": 1,
+            "2": 44,
+            "3": 33,
+            "4": 21,
+            "5": 17,
+            "6": 5,
+            "7": 2,
+            "8": 3,
+            "9": 4
+          },
+          "colors": 4,
+          "geometric_slack": 325,
+          "height": 24,
+          "mandatory_gaps": 7,
+          "short_blocks": 105,
+          "total_clue_length": 532,
+          "total_clues": 191,
+          "width": 18
+        }
+      },
+      "source": {
+        "bytes": 5811,
+        "definition_id": "pz-hahn-von-barcelos",
+        "engine_logic_hash": "89e6835e20f3bf92656296c08d94cfad6f27e74199ebf85af5e04048f537d7d5",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "d861896b391908fbd093a385a902fa10177b3b76388fc97a08207a6ebcdba922"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-hahn-von-barcelos",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-hahn-von-barcelos",
+        "image": {
+          "bytes": 2657818,
+          "file": "game/art/content/pz-hahn-von-barcelos.png",
+          "sha256": "c2b0ac980280214b4a0baf73db4b93f030f9a43499ba0d2d1d43c662938c3b32"
+        },
+        "name": "Hahn von Barcelos",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-hahn-von-barcelos",
+      "kind": "fact",
+      "revision": "2d6acfd45ac29d6534de45752252437e8dc1f6de9de12065a7a2f4f81d0934d5",
+      "sources": [
+        {
+          "claim": "Keramischer Hahn aus der Töpfertradition der Minho-Region; in den 1950er und 1960er Jahren zum Symbol des portugiesischen Tourismus und nationaler Identität geworden.",
+          "locator": "https://www.cm-barcelos.pt/visitar/artesanato/galo-de-barcelos/?responsive=false",
+          "title": "Município de Barcelos – Galo de Barcelos"
+        },
+        {
+          "claim": "Als Legende erzählt: Ein galicischer Pilger auf dem Weg nach Santiago de Compostela wurde zum Tod verurteilt, sagte das Krähen eines gebratenen Hahns als Beweis seiner Unschuld voraus und wurde nach dem Wunder freigelassen.",
+          "locator": "https://www.visitportugal.com/en/node/139480",
+          "title": "Turismo de Portugal – The Legend of the Cockerel of Barcelos"
+        }
+      ],
+      "version": "b4b812df07ef2276f1b66cb644015a5f40900a8f90d3d6c2e90de81b66504ad4"
+    },
+    "player": {
+      "id": "pz-hahn-von-barcelos",
+      "revision": "2d6acfd45ac29d6534de45752252437e8dc1f6de9de12065a7a2f4f81d0934d5",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-hahn-von-barcelos.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Hahn von Barcelos ist eine bemalte Keramikfigur aus der Töpfertradition im Norden Portugals. Einer Legende zufolge wurde ein Pilger auf dem Weg nach Santiago de Compostela zu Unrecht zum Tode verurteilt. Er sagte voraus, dass ein bereits gebratener Hahn zum Beweis seiner Unschuld krähen würde. Als das Wunder geschah, wurde der Pilger freigelassen. Im 20. Jahrhundert machte der portugiesische Tourismus den bunten Hahn zu einem nationalen Symbol.",
+        "variables": []
+      },
+      "version": "b4b812df07ef2276f1b66cb644015a5f40900a8f90d3d6c2e90de81b66504ad4"
+    }
+  },
+  "mode": "color",
+  "name": "Hahn von Barcelos",
+  "reveal": {
+    "asset": {
+      "bytes": 2657818,
+      "file": "game/art/content/pz-hahn-von-barcelos.png",
+      "sha256": "c2b0ac980280214b4a0baf73db4b93f030f9a43499ba0d2d1d43c662938c3b32"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19694,
+            "file": "game/art/catalog/pz-hahn-von-barcelos-ui100.png",
+            "sha256": "1b624b40accc735f78fc5d6ecebd1a0a0353f26ed261d629d14fdb78f42567ad"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 28988,
+            "file": "game/art/catalog/pz-hahn-von-barcelos-ui125.png",
+            "sha256": "ac8eded17b5cddc229ec4e7e9478799c3cfdcec3006af992ae36358a0c441ada"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-hahn-von-barcelos",
+  "visible": true
+}
