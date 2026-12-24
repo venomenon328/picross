@@ -131,17 +131,17 @@
       "updated_at": "2026-12-03T14:44:34Z"
     },
     "pz-72561c715dd741f9b0082c7ad24802c1": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "d545d052-c29e-452b-87e9-473f812804f9",
-        "payload_sha256": "c335d6dbd4729021a211fffdc46fec5668baaa49ec7ffb15ea16d3d5f61d79f7"
+        "id": "1f7cfaed-49c2-4663-82de-182283bf2e5c",
+        "payload_sha256": "6ff759915fb4de93c212e3a8c40a8982a7f101ab26b17fb97b77a3f37c0048f2"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:51:12Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:54:41Z"
     },
     "pz-72eb9b188896440c8a9a833e803835ec": {
       "chapter_id": "suedostasien-inselwelten",
