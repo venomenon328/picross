@@ -1404,6 +1404,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:06:20Z"
     },
+    "pz-lota": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "57320c7a-8458-44cc-8044-d128ddb6069e",
+        "payload_sha256": "b4c9dff09b0c2279af51a9ca18fec0c64df2d139b0dc1bb280dae2ff6fb38ad4"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:06:27Z"
+    },
     "pz-lotuswurzel": {
       "chapter_id": null,
       "last_operation": {
