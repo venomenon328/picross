@@ -1301,17 +1301,17 @@
       "updated_at": "2026-12-24T15:55:54Z"
     },
     "pz-pfingstrose": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "a3baf80e-7b16-4150-9ff7-9989d9c9c97f",
-        "payload_sha256": "389ca99c3dd2033f857a1980e18ee1bae4a46a077629566b72c0c2e8e4932763"
+        "id": "849406d7-fd21-42de-86c7-5c09630c9a06",
+        "payload_sha256": "9329c20dfe17ee12f7435046552fe4957a4f7f023eedb671666e6119b9dabe99"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:51:03Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:57Z"
     },
     "pz-pinguin": {
       "chapter_id": "ozeanien-pazifik",
