@@ -1170,6 +1170,19 @@
       "revision": 3,
       "updated_at": "2026-12-24T16:04:23Z"
     },
+    "pz-jalebi": {
+      "chapter_id": "suedasien-himalaya",
+      "last_operation": {
+        "id": "49c1ab8e-c537-4f7f-97c8-0fb4bb546c11",
+        "payload_sha256": "fff633323b50ff79ecb463cb06fa17af2555598986b388fa69b851c744b6a7b7"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:04:30Z"
+    },
     "pz-jeepney": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
