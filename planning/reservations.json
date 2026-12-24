@@ -1378,6 +1378,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:05:46Z"
     },
+    "pz-lali": {
+      "chapter_id": "ozeanien-pazifik",
+      "last_operation": {
+        "id": "3b92297e-3e3a-47e2-a9b5-4b5147ac927e",
+        "payload_sha256": "0618077164837ebfb203719a62b248d8cb440995cff7954759701ce60e38da9e"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:06:04Z"
+    },
     "pz-lotuswurzel": {
       "chapter_id": null,
       "last_operation": {
