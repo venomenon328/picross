@@ -1820,6 +1820,19 @@
       "revision": 3,
       "updated_at": "2026-12-24T16:08:33Z"
     },
+    "pz-pilzhaus": {
+      "chapter_id": "fantasy",
+      "last_operation": {
+        "id": "0c625488-146d-4821-8ff5-6baa260ca763",
+        "payload_sha256": "34797fa3e8e304bea9e7e38944e50ad84d8364742aae376adc4fc6195673173c"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:08:40Z"
+    },
     "pz-pinguin": {
       "chapter_id": "ozeanien-pazifik",
       "last_operation": {
