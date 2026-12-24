@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original.
+source: Native Bildgenerierung im Auftrag für Kendama
+usage_basis: Auftragsbezogene KI-Eigenerzeugung für Picross ohne fremde Bildvorlage.
