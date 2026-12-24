@@ -599,17 +599,17 @@
       "updated_at": "2026-12-24T15:55:04Z"
     },
     "pz-d6cb06cb41854b1da84f0ba2f043aa14": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "b2a5abaa-7888-456d-9900-36c3296230ef",
-        "payload_sha256": "72017eae4793094d05f35a6476b3e35fa2c31ca42ee374a4645c3147c6c8707f"
+        "id": "75006462-21a7-4b2e-82a0-99bc4b0e62a0",
+        "payload_sha256": "30020ffc1a2f290aa352d057c39ddfcb3ceb8647245bf5f014296e467c5f5ca9"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:48:04Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:06Z"
     },
     "pz-d7e68d1138a3448c8b2a4b07e8632350": {
       "chapter_id": "suedeuropa",
