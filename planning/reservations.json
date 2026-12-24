@@ -312,6 +312,19 @@
       "revision": 3,
       "updated_at": "2026-12-24T16:00:26Z"
     },
+    "pz-agadez-kreuz": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "df3fe0b7-bb38-4021-9759-99930dffd722",
+        "payload_sha256": "4acc0c8bc02142de422c5d9813bcd788a19b1d16a3ccffd8282bf6fddf1eb34a"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:00:47Z"
+    },
     "pz-albert-einstein": {
       "chapter_id": null,
       "last_operation": {
