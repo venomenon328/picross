@@ -1885,6 +1885,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:09:16Z"
     },
+    "pz-poutine": {
+      "chapter_id": "nordamerika",
+      "last_operation": {
+        "id": "b7858b73-bcdd-49fc-b6e1-2175a29c1a03",
+        "payload_sha256": "319e57053c3456e9e50722a4206d7baa63e3fa47b3666aa131cf4f5c42db1026"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:09:22Z"
+    },
     "pz-quipu": {
       "chapter_id": "suedamerika",
       "last_operation": {
