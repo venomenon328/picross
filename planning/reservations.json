@@ -1470,17 +1470,17 @@
       "updated_at": "2026-12-06T23:30:33Z"
     },
     "pz-shiitake": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "3470a7f3-1916-4608-9021-5a3d5c782f93",
-        "payload_sha256": "96396ca986488d92e11fd190aa16e6f1636af97f92a4d49ced43bd3a7c8a805f"
+        "id": "36e247e2-7db2-4b9f-ad54-1e97cbfaf684",
+        "payload_sha256": "e8e009739d0af1781ab48ea273b35efed33e718a2e43407b63c1017f1719d463"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:51:46Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:56:05Z"
     },
     "pz-sputnik-1": {
       "chapter_id": "osteuropa",
