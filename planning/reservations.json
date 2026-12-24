@@ -2223,6 +2223,19 @@
       "revision": 1,
       "updated_at": "2026-12-08T16:17:38Z"
     },
+    "pz-tres-leches-kuchen": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "6ad763b8-9ca8-4ddd-aff6-777455b8a5f4",
+        "payload_sha256": "c2d22d2aac7cc892f62764c766c8939c88aab266b983e28ff74cfeea7ccde27f"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:11:40Z"
+    },
     "pz-ube-kuchen": {
       "chapter_id": "suedostasien-inselwelten",
       "last_operation": {
