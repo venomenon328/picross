@@ -1846,6 +1846,19 @@
       "revision": 1,
       "updated_at": "2026-12-19T23:00:44Z"
     },
+    "pz-plitvicer-wasserfaelle": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "93097f8e-c007-41ed-831a-0ff7cbb9758d",
+        "payload_sha256": "64c4993b855de1a16c84e9ee4ef81eb2209950d67618e798b4d4083f0cafbd14"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:08:48Z"
+    },
     "pz-quipu": {
       "chapter_id": "suedamerika",
       "last_operation": {
