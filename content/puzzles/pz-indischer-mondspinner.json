@@ -1,0 +1,346 @@
+{
+  "added": {
+    "added_at": "2026-12-24T17:55:50Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T17:55:50Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 411986,
+      "file": "game/art/backgrounds/pz-indischer-mondspinner.png",
+      "sha256": "4d64912f719b3a5e21f6a12b06ca1140963e6ac201181fb778d657c02cc4361c"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "insekten-kleine-tiere",
+  "definition": {
+    "bytes": 6529,
+    "file": "game/data/content/pz-indischer-mondspinner.json",
+    "sha256": "e507abc0193ac513a6084e881f70ccce775d250df7fedfce25ed17e19c7f6fae"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "23f8b502688ef4f419621018c86057e5e6ff9e39dfde2e869d4d606e9e021b21",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 2,
+        "pair_waves": 0,
+        "peak_strain": [
+          1755,
+          2303
+        ],
+        "spans": 245,
+        "strong_waves": 1,
+        "wave_count": 22
+      },
+      "reason": null,
+      "result_hash": "162a32ad6e2804e300515709533732c4133f24a7af2b9f2c4dd8c16f38457676",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 125,
+        "cells": 625,
+        "clue_length_histogram": {
+          "1": 43,
+          "2": 80,
+          "3": 29,
+          "4": 18,
+          "5": 16,
+          "6": 6,
+          "7": 5,
+          "8": 4,
+          "9": 3
+        },
+        "colors": 4,
+        "geometric_slack": 649,
+        "height": 25,
+        "mandatory_gaps": 29,
+        "short_blocks": 123,
+        "total_clue_length": 572,
+        "total_clues": 204,
+        "width": 25
+      },
+      "trace_hash": "77f0b5ef3feecf28178a255adea72a4a2b476edfcd5b3b5083f2744af9235220"
+    },
+    "logic_binding": {
+      "matrix_hash": "bac10b31f081e71de7d9ba5e446da217e698d2bb72cb38220b0ae9cb02c9859d"
+    },
+    "rating": {
+      "analysis_result_hash": "162a32ad6e2804e300515709533732c4133f24a7af2b9f2c4dd8c16f38457676",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "5e80e29e5c02f64db21fc9099740cdabff78af87a139607c5309eab4508c7790",
+      "result": {
+        "boundary_margin": [
+          1582123,
+          9442300
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            451,
+            910
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            33,
+            325
+          ],
+          "geometry_workload": [
+            21,
+            164
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            2797,
+            4606
+          ],
+          "search_peak": [
+            5265,
+            9212
+          ],
+          "search_recurrence": [
+            1,
+            28
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            20813,
+            28700
+          ]
+        },
+        "display_score": "2.832443",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 2,
+          "pair_waves": 0,
+          "peak_strain": [
+            1755,
+            2303
+          ],
+          "spans": 245,
+          "strong_waves": 1,
+          "wave_count": 22
+        },
+        "near_boundary": false,
+        "score": [
+          26744777,
+          9442300
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.832443",
+            "level": 3,
+            "score": [
+              26744777,
+              9442300
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.532443",
+            "level": 3,
+            "score": [
+              23912087,
+              9442300
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.132443",
+            "level": 4,
+            "score": [
+              29577467,
+              9442300
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.710993",
+            "level": 3,
+            "score": [
+              25598007,
+              9442300
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.953893",
+            "level": 3,
+            "score": [
+              27891547,
+              9442300
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.687405",
+            "level": 3,
+            "score": [
+              31719102,
+              11802875
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.977481",
+            "level": 3,
+            "score": [
+              70285681,
+              23605750
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 125,
+          "cells": 625,
+          "clue_length_histogram": {
+            "1": 43,
+            "2": 80,
+            "3": 29,
+            "4": 18,
+            "5": 16,
+            "6": 6,
+            "7": 5,
+            "8": 4,
+            "9": 3
+          },
+          "colors": 4,
+          "geometric_slack": 649,
+          "height": 25,
+          "mandatory_gaps": 29,
+          "short_blocks": 123,
+          "total_clue_length": 572,
+          "total_clues": 204,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 6529,
+        "definition_id": "pz-indischer-mondspinner",
+        "engine_logic_hash": "23f8b502688ef4f419621018c86057e5e6ff9e39dfde2e869d4d606e9e021b21",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "e507abc0193ac513a6084e881f70ccce775d250df7fedfce25ed17e19c7f6fae"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-indischer-mondspinner",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Insekten & kleine Tiere",
+        "category_id": "insekten-kleine-tiere",
+        "id": "pz-indischer-mondspinner",
+        "image": {
+          "bytes": 1924803,
+          "file": "game/art/content/pz-indischer-mondspinner.png",
+          "sha256": "50ec8421898c30caf6e72fb0242b31bb34af4be789bb81a47fc383d9b0e693ca"
+        },
+        "name": "Indischer Mondspinner",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-indischer-mondspinner",
+      "kind": "fact",
+      "revision": "663af5e1cbd2959a4d5256b3852d010ff7d81582772080a9bf602c71b1f7e04c",
+      "sources": [
+        {
+          "claim": "Actias selene gehört zu den Saturniidae, kommt in Asien vor, ist nachtaktiv, ernährt sich als Raupe unter anderem von Weiden und Rhododendren und hat als Falter nur rudimentäre Mundwerkzeuge. Die Falterphase dauert 7 bis 10 Tage und dient der Fortpflanzung.",
+          "locator": "https://www.hkbiodiversitymuseum.org/post/specimen-showcase-moon-goddess",
+          "title": "Hong Kong Biodiversity Museum, Specimen Showcase | Moon Goddess (10.03.2025)"
+        },
+        {
+          "claim": "Die Raupen von Actias selene können Weiden- und Rhododendrenblätter fressen. Erwachsene Falter nehmen keine Nahrung auf, leben von den in der Raupenphase gespeicherten Reserven und leben gewöhnlich 7 bis 10 Tage.",
+          "locator": "https://www.amentsoc.org/insects/caresheets/moon-moths.html",
+          "title": "Amateur Entomologists’ Society, Moon Moth caresheet"
+        },
+        {
+          "claim": "Actias selene ist ein asiatischer Pfauenspinner, nacht- oder dämmerungsaktiv. Die Mundwerkzeuge des adulten Falters sind funktionslos. Der Lebensabschnitt dient fast ausschließlich der Fortpflanzung.",
+          "locator": "https://www.bnhs.org/public/hornbill_pdf/1583148851.pdf#page=24",
+          "title": "Bombay Natural History Society, Hornbill April–June 2020, Indian Moon Moth, S. 24"
+        }
+      ],
+      "version": "c1244385e6b9d50ebeb22ef0de000f8dddbd23d6880ad2caa24a4c24b0d3ee90"
+    },
+    "player": {
+      "id": "pz-indischer-mondspinner",
+      "revision": "663af5e1cbd2959a4d5256b3852d010ff7d81582772080a9bf602c71b1f7e04c",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-indischer-mondspinner.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Indische Mondspinner (Actias selene) ist ein in Asien heimischer Nachtfalter aus der Familie der Pfauenspinner. Seine Raupen fressen unter anderem die Blätter von Weiden und Rhododendren. Der erwachsene Falter hat funktionslose Mundwerkzeuge und lebt von den Vorräten, die er als Raupe angelegt hat. Ihm bleiben gewöhnlich nur sieben bis zehn Tage, um sich fortzupflanzen.",
+        "variables": []
+      },
+      "version": "c1244385e6b9d50ebeb22ef0de000f8dddbd23d6880ad2caa24a4c24b0d3ee90"
+    }
+  },
+  "mode": "color",
+  "name": "Indischer Mondspinner",
+  "reveal": {
+    "asset": {
+      "bytes": 1924803,
+      "file": "game/art/content/pz-indischer-mondspinner.png",
+      "sha256": "50ec8421898c30caf6e72fb0242b31bb34af4be789bb81a47fc383d9b0e693ca"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 19165,
+            "file": "game/art/catalog/pz-indischer-mondspinner-ui100.png",
+            "sha256": "02cc719a56277253280103607bbec528098cc9b7c609c527d8ba8bfbe6e5c84d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 28131,
+            "file": "game/art/catalog/pz-indischer-mondspinner-ui125.png",
+            "sha256": "7813e778881cbb77df701bccd322eec6e3f0af0214c0c4c4595094aee2b6582a"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-indischer-mondspinner",
+  "visible": true
+}

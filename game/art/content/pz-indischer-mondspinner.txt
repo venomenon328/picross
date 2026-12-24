@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Nutzers
+changes: Unveränderte native PNG-Ausgabe
+source: OpenAI ImageGen, eigenständige native Bildgenerierung auf Grundlage des Motivbriefings
+usage_basis: Für diese Picross-Produktion aus einem vom Nutzer beauftragten Textmotiv neu erzeugt; Nutzung der generierten Ausgabe gemäß OpenAI-Nutzungsbedingungen.

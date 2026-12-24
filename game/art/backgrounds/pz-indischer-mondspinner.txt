@@ -1,0 +1,4 @@
+author: KI-generiert mit OpenAI ImageGen im Auftrag des Nutzers
+changes: Native PNG-Ausgabe unverändert. Separate profilgebundene Ableitung auf 2304 × 768.
+source: Eigenständige native Bildgenerierung für das Kontextbriefing zum gewählten Raster sw2-1.
+usage_basis: Für die beauftragte Picross-Produktion neu erzeugt. Nutzung der generierten Ausgabe gemäß OpenAI-Nutzungsbedingungen.
