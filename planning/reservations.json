@@ -261,17 +261,17 @@
       "updated_at": "2026-12-03T14:50:35Z"
     },
     "pz-9f7c59054ebb4f3f861e2bce3034320e": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "d8ec6a0f-16ba-4600-8bb5-a31c5a4f8800",
-        "payload_sha256": "065398301797573a85b59979a51f8aa487a725baf9e7c1733138da6c341659a2"
+        "id": "408ebdce-5bd1-4377-943c-00b7d13059fb",
+        "payload_sha256": "371dd1627eeaf70378fe294eb13870e28edcfc451f4d895618985381d8454acd"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:46:15Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:54:52Z"
     },
     "pz-a13368590b744814915eb722f5b2c5f2": {
       "chapter_id": "nordamerika",
