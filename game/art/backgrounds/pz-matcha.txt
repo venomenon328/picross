@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung
+changes: Original unverändert, vollständige Ableitung mit dem Profil picross-background-png2304x768-v1.
+source: ChatGPT ImageGen
+usage_basis: Für Matcha neu im Auftrag ohne externe Vorlagen erzeugte Kontextzeichnung.

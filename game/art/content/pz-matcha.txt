@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung
+changes: Unverändertes PNG-Original
+source: ChatGPT ImageGen
+usage_basis: Für dieses Picross-Motiv im Auftrag neu generiert, ohne fremde Bildvorlage.
