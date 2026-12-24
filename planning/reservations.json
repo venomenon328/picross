@@ -690,17 +690,17 @@
       "updated_at": "2026-12-03T14:44:26Z"
     },
     "pz-diamant": {
-      "chapter_id": "west-mitteleuropa",
+      "chapter_id": null,
       "last_operation": {
-        "id": "7d77058b-249e-4a11-8ba4-84b4fff723e0",
-        "payload_sha256": "3767665b2d4bb185bf3767e9d4ca7279924f6489b2b9eb4c58f8ac040431a30c"
+        "id": "89ffbb5a-043b-4fc8-a1a9-0039abc18666",
+        "payload_sha256": "39460b982d7a2874de11d2806ee35d1832091762ddd3df37c85bba2802ff7cf2"
       },
       "report_context": {
-        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
-        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-19T22:58:03Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:55:12Z"
     },
     "pz-djembe": {
       "chapter_id": "afrika-suedlich-sahara",
