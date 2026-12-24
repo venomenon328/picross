@@ -101,14 +101,14 @@ class EditorialTest(unittest.TestCase):
 
     def test_plan_targets_and_former_format(self):
         chapter = dict(id="nord", name="Nord", kind="geographic", scope="Norden")
-        targets = dict(regular=26, master=4, roles=dict(start=4, junction=3, way=16, goal=3, master=4),
-                       miles={"1": 12, "2": 12, "3": 6})
+        targets = dict(regular=25, master=3, roles=dict(start=4, junction=2, way=16, goal=3, master=3),
+                       miles={"1": 11, "2": 12, "3": 5})
         plan = dict(format=model.PLAN_FORMAT, targets=targets, chapters=[chapter], produced={})
         bindings = {"nord": model.digest(chapter)}
         self.assertEqual(model.chapter_data(plan), bindings)
-        for change in ({"miles": {"1": 12, "2": 12, "3": 7}}, {"miles": {"1": 12, "2": 18}}, {"master": 5},
-                       {"miles": {"1": 12, "2": 12, "3": True}}, {"groups": []},
-                       {"roles": targets["roles"] | {"way": 17}}, {"roles": targets["roles"] | {"goal": 4, "master": 3}}):
+        for change in ({"miles": {"1": 11, "2": 12, "3": 6}}, {"miles": {"1": 11, "2": 17}}, {"master": 4},
+                       {"miles": {"1": 11, "2": 12, "3": True}}, {"groups": []},
+                       {"roles": targets["roles"] | {"way": 17}}, {"roles": targets["roles"] | {"goal": 4, "master": 2}}):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "[Zz]iel"):
                 model.chapter_data(plan | {"targets": targets | change})
         former = plan | {"format": model.FORMER_PLAN_FORMAT, "targets": {"regular": 26, "master": 4, "groups": []}}
@@ -122,7 +122,7 @@ class EditorialTest(unittest.TestCase):
         self.assertEqual(rules["miles"], {
             "L1": {"mono": 1, "color": 1}, "L2": {"mono": 1, "color": 2}, "L3": {"mono": 2, "color": 2},
             "L4": {"mono": 3, "color": 3}, "L5": {"mono": 3, "color": 3}})
-        self.assertEqual(rules["gates"], {"goal": [20, 20, 20], "master": [28, 28, 36, 36]})
+        self.assertEqual(rules["gates"], {"goal": [16, 16, 16], "master": [22, 22, 22]})
 
     def test_explicit_link(self):
         basis = model.digest("a")

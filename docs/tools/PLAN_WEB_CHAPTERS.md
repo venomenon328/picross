@@ -58,7 +58,7 @@ new quota. [Miles and familiarity](PLAN_WEB.md#planungsziele-meilen-und-bekannth
 follow the planning contract. Keep **Planziel** visible as the meaning of the denominator/bar.
 For a positive gap, show **„Noch N bis zum Planziel“**; at equality
 **„Planziel erreicht“**; above it **„N über dem Planziel“**. Preserve the real
-numerator, e.g. 32 / 30; cap only the graphical bar. This is planning progress,
+numerator, e.g. 30 / 28; cap only the graphical bar. This is planning progress,
 not a campaign-completion percentage. Do not derive master assignments from
 L4/L5 or create difficulty, category or familiarity warnings without defined targets.
 

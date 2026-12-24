@@ -36,7 +36,9 @@ rejects an invalid file as a whole with a visible error and never guesses.
 
 1. Every puzzle is registered, visible and used once in the whole file.
 2. `after` names nodes of the same chapter, is empty exactly for `start`, and
-   contains no cycle. `goal` and `master` have no successors.
+   contains no cycle. A `master` has exactly one predecessor, and it is a
+   `goal`. A `goal` has at most one successor, and it is a `master`. A `master`
+   has no successor.
 3. Solving every accessible non-master node repeatedly opens every node of the
    chapter, all goals and masters included. Because access only grows, this
    excludes dead ends for every order of play.
@@ -50,6 +52,8 @@ rejects an invalid file as a whole with a visible error and never guesses.
    unbroken prefix of that kind.
 
 Deviations from the start configuration in CAMPAIGN are reported, not rejected.
+The Python validator also reports every goal without a master and every master
+that is not in color or is rated below L4.
 The regular campaign uses only `released` chapters. Drafts appear solely in the
 isolated campaign test mode. Until the activation package, the regular player
 shows no campaign at all.

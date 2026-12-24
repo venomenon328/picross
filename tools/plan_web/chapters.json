@@ -1,19 +1,19 @@
 {
   "format": "picross-plan-web-v2",
   "targets": {
-    "regular": 26,
-    "master": 4,
+    "regular": 25,
+    "master": 3,
     "roles": {
       "start": 4,
-      "junction": 3,
+      "junction": 2,
       "way": 16,
       "goal": 3,
-      "master": 4
+      "master": 3
     },
     "miles": {
-      "1": 12,
+      "1": 11,
       "2": 12,
-      "3": 6
+      "3": 5
     }
   },
   "chapters": [

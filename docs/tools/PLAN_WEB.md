@@ -94,10 +94,11 @@ trennt das bisherige Kapitel `sued-osteuropa` in zwei eigenständige stabile IDs
 | `suedeuropa` | Iberische und italienische Halbinsel, ihre Inseln und Kleinstaaten, Malta, Griechenland, Zypern. |
 | `osteuropa` | Polen, Tschechien, Slowakei, Ungarn, Baltikum, Balkan außer Griechenland, Rumänien, Bulgarien, Moldau, Ukraine, Belarus und europäisches Russland; kulturelle Grenzbezüge zur europäischen Türkei möglich. |
 
-Die übrige Anzeigereihenfolge und die bisherigen Gruppengrößen und Schwellen
-bleiben erhalten. Die Startplanung umfasst dadurch 15 geografische und zwei
-Bonuskapitel, 510 Rätsel bei weiterhin 30 je Kapitel. Dies ist ein Planwert,
-keine endgültige Freigabe der Mengen oder Reiseroute.
+Die übrige Anzeigereihenfolge bleibt erhalten. Die Startplanung umfasst dadurch
+15 geografische und zwei Bonuskapitel. Mengen je Kapitel und Schwellen folgen
+der [Startkonfiguration](../game/CAMPAIGN.md#21-route-network), derzeit 28 Rätsel
+je Kapitel und 476 insgesamt. Dies ist ein Planwert, keine endgültige Freigabe
+der Mengen oder Reiseroute.
 
 Offizielle Motivideen sind ausschließlich noch nicht realisierte Motive. Bei
 beauftragter Ideenpflege den aktuellen registrierten Bestand vollständig

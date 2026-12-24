@@ -31,11 +31,14 @@ MILES = {'L1': (1, 1), 'L2': (1, 2), 'L3': (2, 2), 'L4': (3, 3), 'L5': (3, 3)}
 TRAVEL = (397, 373)
 SPACING = 65
 START = {
-    'roles': {'start': 4, 'junction': 3, 'way': 16, 'goal': 3, 'master': 4},
-    'miles': {1: 12, 2: 12, 3: 6}, 'regular': 42, 'total': 54,
-    'gates': {'goal': [20, 20, 20], 'master': [28, 28, 36, 36]},
+    'roles': {'start': 4, 'junction': 2, 'way': 16, 'goal': 3, 'master': 3},
+    'miles': {1: 11, 2: 12, 3: 5}, 'regular': 41, 'total': 50,
+    'gates': {'goal': [16, 16, 16], 'master': [22, 22, 22]},
     'chapters': {'geographic': 15, 'bonus': 2},
 }
+
+# A master is expected in color and at least at this level (CAMPAIGN §2.1).
+MASTER_LEVELS = ('L4', 'L5')
 
 Issue = namedtuple('Issue', 'rule chapter subject text')
 
@@ -159,6 +162,7 @@ def _network(chapter):
         if all(node['role'] != role for node in nodes.values()):
             add('roles', '', 'missing role ' + role)
     links = True
+    masters = Counter()
     for puzzle, node in nodes.items():
         if (not node['after']) != (node['role'] == 'start'):
             add('after', puzzle, 'only a start has no predecessor')
@@ -166,8 +170,17 @@ def _network(chapter):
             add('after', puzzle, 'repeated or foreign predecessor')
             links = False
         for other in node['after']:
-            if other in nodes and nodes[other]['role'] in ('goal', 'master'):
-                add('after', puzzle, 'a goal or master has no successor: ' + other)
+            before = nodes.get(other, {}).get('role')
+            if before == 'master':
+                add('after', puzzle, 'a master has no successor: ' + other)
+            elif before == 'goal' and node['role'] != 'master':
+                add('after', puzzle, 'only a master follows a goal: ' + other)
+        if node['role'] == 'master':
+            if len(node['after']) != 1 or nodes.get(node['after'][0], {}).get('role') != 'goal':
+                add('after', puzzle, 'a master follows exactly one goal')
+            elif masters[node['after'][0]]:
+                add('after', puzzle, 'a goal has only one master: ' + node['after'][0])
+            masters.update(node['after'])
         if (node['gate'] > 0) != (node['role'] in ('goal', 'master')):
             add('gate', puzzle, 'exactly goals and masters have a gate')
     if links and (looped := _cycle(chapter['nodes'])):
@@ -306,8 +319,9 @@ def compare(before, after):
     return issues, notes
 
 
-def deviations(value):
-    """Differences from the start configuration of CAMPAIGN, for information only."""
+def deviations(value, rating):
+    """Differences from the start configuration of CAMPAIGN, for information only.
+    `rating` gives the level of a rated puzzle and whether it has colors."""
     notes = []
     for chapter in value['chapters']:
         nodes = chapter['nodes']
@@ -323,6 +337,15 @@ def deviations(value):
             found[role + ' gates'] = (sorted(node['gate'] for node in nodes if node['role'] == role), gates)
         notes += [f'{chapter["id"]}: {name} {actual}, start configuration {expected}'
                   for name, (actual, expected) in found.items() if actual != expected]
+        led = {puzzle for node in nodes if node['role'] == 'master' for puzzle in node['after']}
+        for node in nodes:
+            if node['role'] == 'goal' and node['puzzle'] not in led:
+                notes.append(f'{chapter["id"]}: goal {node["puzzle"]} has no master')
+            elif node['role'] == 'master':
+                level, color = rating(node['puzzle']) or (None, False)
+                if level not in MASTER_LEVELS or not color:
+                    actual = f'{level} {"color" if color else "monochrome"}' if level else 'unrated'
+                    notes.append(f'{chapter["id"]}: master {node["puzzle"]} is {actual}, expected color from L4')
     if value['chapters']:
         kinds = Counter(chapter['kind'] for chapter in value['chapters'])
         notes += [f'{kinds[kind]} {kind} chapters, start configuration {count}'
@@ -335,15 +358,15 @@ def _load(path):
 
 
 def registry():
-    """Visibility of every registered puzzle and a reader of its derived miles."""
+    """Visibility of every registered puzzle and a reader of its level and color."""
     entries = {entry['id']: entry for entry in _load('game/data/registry.json')['entries']}
 
-    def miles(puzzle):
+    def rating(puzzle):
         entry = entries.get(puzzle)
         if entry is None or entry['difficulty'] is None:
             return None
-        return derive_miles(entry['difficulty']['level'], len(_load('game/' + entry['definition'])['palette']) > 1)
-    return {name: entry['visible'] for name, entry in entries.items()}, miles
+        return entry['difficulty']['level'], len(_load('game/' + entry['definition'])['palette']) > 1
+    return {name: entry['visible'] for name, entry in entries.items()}, rating
 
 
 def _git(*arguments):
@@ -369,13 +392,17 @@ def base_file(commit):
 
 
 def check(base=None):
-    puzzles, miles = registry()
+    puzzles, rating = registry()
+
+    def miles(puzzle):
+        found = rating(puzzle)
+        return found and derive_miles(*found)
     planning = {chapter['id']: chapter['kind'] for chapter in _load('tools/plan_web/chapters.json')['chapters']}
     value, issues = decode((ROOT / CAMPAIGN).read_bytes(), puzzles)
     notes = []
     if value is not None:
         issues += check_editorial(value, miles, planning)
-        notes = deviations(value)
+        notes = deviations(value, rating)
         if base is not None:
             changed, more = compare(base_file(base), value)
             issues += changed

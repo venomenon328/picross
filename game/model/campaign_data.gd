@@ -142,15 +142,21 @@ static func _network(chapter: Dictionary) -> Dictionary:
 	for role: String in ["start", "junction", "goal"]:
 		if not roles.has(role): return _rejected("roles", chapter.id, "", "missing role " + role)
 	var successors := {}
+	var masters := {}
 	for node: Dictionary in chapter.nodes:
 		if node.after.is_empty() != (node.role == "start"): return _rejected("after", chapter.id, node.puzzle, "only a start has no predecessor")
 		var own := {}
 		for id: String in node.after:
 			if own.has(id) or not nodes.has(id): return _rejected("after", chapter.id, node.puzzle, "repeated or foreign predecessor")
-			if nodes[id].role in ["goal", "master"]: return _rejected("after", chapter.id, node.puzzle, "a goal or master has no successor")
+			if nodes[id].role == "master": return _rejected("after", chapter.id, node.puzzle, "a master has no successor")
+			if nodes[id].role == "goal" and node.role != "master": return _rejected("after", chapter.id, node.puzzle, "only a master follows a goal")
 			own[id] = true
 			if not successors.has(id): successors[id] = []
 			successors[id].append(node.puzzle)
+		if node.role == "master":
+			if node.after.size() != 1 or nodes[node.after[0]].role != "goal": return _rejected("after", chapter.id, node.puzzle, "a master follows exactly one goal")
+			if masters.has(node.after[0]): return _rejected("after", chapter.id, node.puzzle, "a goal has only one master")
+			masters[node.after[0]] = true
 		if (node.gate > 0) != (node.role in ["goal", "master"]): return _rejected("gate", chapter.id, node.puzzle, "exactly goals and masters have a gate")
 	var looped := _cycle(chapter.nodes, successors)
 	if not looped.is_empty(): return _rejected("after", chapter.id, looped, "cycle")

@@ -180,7 +180,7 @@ chapter is a regional map with forking and rejoining routes. The player starts
 with a few puzzles, chooses a route at each junction and may take the others
 later. Familiar routes are longer and easier, rarely drawn ones shorter and more
 demanding. Solved puzzles earn miles according to their difficulty. Miles open
-the goals of a chapter and its optional masters.
+the goals of a chapter and the optional master behind each goal.
 
 One solved goal opens the next chapter. Travelling on never depends on stars or
 masters. Demanding puzzles are reachable early without a long mandatory line.
