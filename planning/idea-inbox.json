@@ -243,12 +243,18 @@
     },
     "728650c0-70c9-469b-a0d6-142273b6a318": {
       "created_at": "2026-12-20T21:46:21Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "9118fa5c-a47d-44ef-94c8-78756dce569e",
+        "payload_sha256": "0e3e3ff8b6e5df5cd40b63d293c482c7d320a22f0df46dee98a9f76bd162f5e9"
+      },
       "name": "Elefant",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-20T21:46:21Z"
+      "resolution": {
+        "candidate_id": "idee-asiatischer-elefant",
+        "integration_commit": "5db595b481f7c94aba14a0efa95a53a590ea1818"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-24T14:38:08Z"
     },
     "74af7008-3ccc-4762-be95-33eaf80528d3": {
       "created_at": "2026-12-03T16:07:14Z",
