@@ -1820,6 +1820,19 @@
       "revision": 3,
       "updated_at": "2026-12-24T16:08:33Z"
     },
+    "pz-phoenix": {
+      "chapter_id": "fantasy",
+      "last_operation": {
+        "id": "0d7cb255-4c4d-4495-b741-348497fd7acb",
+        "payload_sha256": "f7379537aa393c5837039e5c8da4e203442cb2828e4bfb43d3290c1f99ec0b1d"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:09:05Z"
+    },
     "pz-pilzhaus": {
       "chapter_id": "fantasy",
       "last_operation": {
