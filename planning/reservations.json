@@ -1209,6 +1209,19 @@
       "revision": 1,
       "updated_at": "2026-12-07T23:42:45Z"
     },
+    "pz-jerk-grill": {
+      "chapter_id": "mittelamerika-karibik",
+      "last_operation": {
+        "id": "10bda0c9-a9fd-41a2-9d45-c04447977990",
+        "payload_sha256": "856010eff763139da96d63b0edcfe1e5bbf75c4b53493c1b1f9afcb5aeb2bb3c"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:04:52Z"
+    },
     "pz-jurte": {
       "chapter_id": "west-zentralasien",
       "last_operation": {
