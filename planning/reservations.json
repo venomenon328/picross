@@ -79,17 +79,17 @@
       "updated_at": "2026-12-24T15:54:32Z"
     },
     "pz-3e97c042f0bf474e8608a84ea034c246": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "86bfd128-84f0-4283-8a33-c84e5ff203fb",
-        "payload_sha256": "4dc9ba1bf9edea91ad4fda0af80ac0a05f15b178fcc06bb288e0e1bf4867fe74"
+        "id": "c00782c3-e4f3-4b93-9db4-e508988574c0",
+        "payload_sha256": "4958e13c57eff97c2f499940753fb66547a443ae055e141593509d55e6d922e5"
       },
       "report_context": {
-        "manifest_sha256": "119b0fe341c833844a699b33968baa6b14454ce62424cae4f3ac5935303b90aa",
-        "snapshot_id": "8-1-1bd7b95d9269230d5902cdbad80cebb202d6bb5a"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-03T14:53:19Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:54:35Z"
     },
     "pz-51405ea1ad194507a60c9b6701d802f0": {
       "chapter_id": "ostasien",
