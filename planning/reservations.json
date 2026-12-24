@@ -1782,17 +1782,17 @@
       "updated_at": "2026-12-07T23:44:18Z"
     },
     "pz-pak-choi": {
-      "chapter_id": null,
+      "chapter_id": "china-korea-mongolei",
       "last_operation": {
-        "id": "e73783e0-3013-4305-8e4b-a402b723d5de",
-        "payload_sha256": "875c30b230572b67e1115619cb621c3e8bfb28b1f336a98658b0c03702976b3b"
+        "id": "7d317bac-b9af-4dc5-8204-b27aa4ed6418",
+        "payload_sha256": "32b336c139303f0b2dd067e4a76d1d40d81c3625ecde6b6eb3dcf838f0a5ec63"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:54Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:08:11Z"
     },
     "pz-pfingstrose": {
       "chapter_id": null,
