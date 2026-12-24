@@ -33,6 +33,7 @@ var report := {}
 var clock := Clock.new()
 var profile: Profile
 var adapter: WebAdapter
+var played: Session
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -72,8 +73,10 @@ func play() -> void:
 		return
 	var session := profile.new_session(definition, {}, clock)
 	if session.timing == null: check(session.bind_time(session._time_profile, Timing.Origin.FRESH, clock), "fresh timer")
+	played = session
 	# --adopt=0: an offline device that has not seen the other devices' state.
-	reconcile(session, options.get("adopt", "1") != "0")
+	# --offline=1: no contact with the service at all, only local play.
+	if options.get("offline", "") != "1": reconcile(session, options.get("adopt", "1") != "0")
 	var resumed := profile.resume_request()
 	report.resumed = {} if resumed.is_empty() else {"path": resumed.path, "body": resumed.body}
 	report.migrated_time = session.timing.checkpoint() if session.timing != null else {}
@@ -99,7 +102,7 @@ func play_minutes(session: Session) -> void:
 		session.timing.set_playable(false)
 	check(profile.save(session, session.view_state) > 0, "save")
 	deliver()
-	upload()
+	if options.get("offline", "") != "1": upload()
 
 func first_open_cell(session: Session) -> int:
 	for i: int in session.player.cells.size():
@@ -146,6 +149,14 @@ func next_request() -> Dictionary:
 	var request := profile.resume_request()
 	if not request.is_empty(): return request
 	if not profile.compact_confirmed(): return {}
+	# ZEIT-UEBERGANG-B: a marked attempt reads the service's record first, once.
+	for row: Dictionary in profile.held_times():
+		var entry: Dictionary = profile.status().entries[str(row.local)]
+		check(profile.prepare(row.local, int(entry.base_server_revision)).is_empty(), "no time before the service's record")
+		var record := http(HTTPClient.METHOD_GET, profile.api_path("/puzzles/" + row.id))
+		check(record.status in [200, 404] and profile.settle_time(row.id, record.body if record.status == 200 else null, played), "time settled")
+		deliver()
+		report.settled = int(report.get("settled", 0)) + 1
 	var chosen := {}
 	for entry: Dictionary in profile.status().entries.values():
 		if entry.status != "pending" or not profile.locally_confirmed(int(entry.local)): continue
@@ -196,6 +207,7 @@ func http(method: int, path: String, body: String = "") -> Dictionary:
 	return result
 
 ## A v5 device over v3 in the time test profile (fixture for the migration).
+## --wait=1 leaves a second edit in the queue.
 ## --hold=1 prepares the request of a second edit and stops before sending it.
 func play_v5() -> void:
 	var definition := Definition.load_fixture("t01")
@@ -217,6 +229,10 @@ func play_v5() -> void:
 	check(profile.save(session, session.view_state) > 0 and profile.update_recent(session), "v5 save")
 	deliver()
 	upload()
+	if options.get("wait", "") == "1":
+		edit(session)
+		check(profile.save(session, session.view_state) > 0 and profile.status().entries.size() == 1, "v5 entry waits unsent")
+		deliver()
 	if options.get("hold", "") == "1":
 		edit(session)
 		check(profile.save(session, session.view_state) > 0, "v5 held save")

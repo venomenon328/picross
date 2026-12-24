@@ -1,0 +1,57 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-UEBERGANG-B",
+  "modules": [
+    "sync.server",
+    "native.core",
+    "native.history",
+    "native.adapters",
+    "native.catalog.information"
+  ],
+  "purpose": "Verify the time basis before the first v4 upload of a migrated, repaired or recovered account attempt and the single read per slot file at load. native.core: time_transition_cases.gd runs in the existing time process against a small model of the service rules (20 + 10 = 30 minutes with and without a waiting v3 entry, offline play, completion before the read; larger value after repair and device recovery; stop before every write, restart, lost answer, repeated request; newer version, existing booking, unknown time; every load finding with each slot file validated once). native.history re-checks real process switches and recovery on the changed journal. native.adapters re-checks the storage adapters. native.catalog.information runs the changed account client in the real book: other sheets first, failed read with backoff, settlement of the open sheet, one booking. sync.server runs two real devices against the real service after the unchanged 45 minute run. Regular Windows x64 player.",
+  "omitted": "As decided in the package: no delivery and no native.export (no web shell, build or export preset change), no graphics, other catalog or production module. The one-off Windows load and migration measurement is reported in the PR and is no CI runtime limit. tools.ci is not selected; test_ci_modular.py and check_docs.py pass locally. No real accounts, live service, release or deployment, no browser evidence.",
+  "test_changes": [
+    {
+      "path": "game/tests/time_transition_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "New ZEIT-UEBERGANG-B cases with synthetic data only: settlement rules, interruptions, conflicts, bookings, repair, recovery, load findings, and the real account client in the book (called by time_book_cases.gd)."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Registers time_transition_cases.gd in the existing attempt time process."
+    },
+    {
+      "path": "game/tests/time_book_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Adds the account client case with a waiting time to the real book cases."
+    },
+    {
+      "path": "game/tests/time_hardening_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "A migrated or repaired attempt first reads the service's record; the former upload checks follow unchanged after it."
+    },
+    {
+      "path": "game/tests/time_sync_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The record helper also accepts a v3 request, whose record has no time."
+    },
+    {
+      "path": "game/tests/time_sync_client.gd",
+      "disposition": "change-scoped",
+      "reason": "The real client process reads the record before a waiting time, can play without contact and can leave an unsent v5 entry."
+    },
+    {
+      "path": "server/save_sync/test_integration.py",
+      "disposition": "change-scoped",
+      "reason": "Two real devices against the real service: 20 minutes, migration, offline play and 10 more minutes give 30 everywhere, open and completed, with and without a waiting v3 entry."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

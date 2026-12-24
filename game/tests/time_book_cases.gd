@@ -83,6 +83,8 @@ static func run(r: SceneTree) -> void:
 	await leave_hold(r)
 	await hide_return(r)
 	await account(r)
+	await r.new_app(E.StepContent)
+	await preload("res://tests/time_transition_cases.gd").book(r, r.app)
 
 ## Guest with deferred confirmations: viewing, the first threshold, a pause
 ## during an open ticket, a second blocker and exactly one follow-up. A new

@@ -508,12 +508,27 @@ func next_request() -> Dictionary:
 	var state := profile.status()
 	if not state.has("entries"): return {}
 	var chosen := {}
+	var held := profile.held_times().map(func(row: Dictionary) -> String: return row.id)
 	for entry: Dictionary in state.entries.values():
 		if entry.status != "pending" or not profile.locally_confirmed(int(entry.local)): continue
 		if entry.operation == "snapshot" and state.entries.values().any(func(row: Dictionary) -> bool: return row.id == entry.id and row.status != "pending"): continue
+		if held.has(entry.id): continue
 		if chosen.is_empty() or entry.local < chosen.local: chosen = entry
 	if chosen.is_empty(): return {}
 	return profile.prepare(int(chosen.local),int(chosen.base_server_revision))
+
+## ZEIT-UEBERGANG-B: an attempt whose time did not start from the service's state
+## reads the v4 record before its first time upload. Other sheets go first.
+## False: nothing was settled, the entries stay pending and a later run retries.
+func settle_times() -> bool:
+	var stamp := epoch
+	for row: Dictionary in profile.held_times():
+		var result := await read(space_api()+"/puzzles/"+row.id)
+		if epoch != stamp or result.is_empty(): return false
+		if result.status not in [200,404]: continue
+		var item: Session = app.sessions[app.session_indices[row.id]] if app.session_indices.has(row.id) else null
+		if profile.settle_time(row.id, result.body if result.status == 200 else null, item): return true
+	return false
 
 func send_batch() -> void:
 	if transport_busy or changing or app.waiting_profile != null or profile == null or not profile.flush_confirmed() or not signed_in(): return
@@ -552,6 +567,11 @@ func send_batch() -> void:
 					schedule.connected()
 				else: problem = "sync.receipt"
 		elif not profile.flush_confirmed(): schedule.connected()
+		elif not profile.held_times().is_empty():
+			var settled := await settle_times()
+			if stamp != epoch: return
+			if settled: schedule.connected()
+			elif not schedule.auth_paused and schedule.due == INF: schedule.transient(0)
 		else: schedule.success()
 	transport_busy = false
 	refresh_status()

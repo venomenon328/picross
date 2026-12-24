@@ -226,15 +226,17 @@ func _parse_bytes(bytes: PackedByteArray, definition: Dictionary, report_revisio
 		return {"status":"older","data":parser.data}
 	return {"status": "valid", "data": parser.data} if error.is_empty() else {"status": "invalid", "error": error}
 
-func load_slot(definition: Dictionary, allow_reset: bool = true) -> Dictionary:
+## files holds both sides of the slot if the caller has read and validated them
+## in the same locked step (v6): each file is then read only once per load.
+func load_slot(definition: Dictionary, allow_reset: bool = true, files: Dictionary = {}) -> Dictionary:
 	var id: String = key_for_definition(str(definition.id))
 	if not registered(id):
 		return {"status": "error", "error": "Unbekanntes Fixture."}
 	if SaveRevision.pending(self,id):
 		if not allow_reset: return {"status":"error","error":"Offener Revisionsreset."}
 		return _revision_reset(definition)
-	var primary: Dictionary = _parse(path_for(id), definition)
-	var backup: Dictionary = _parse(path_for(id, ".bak"), definition)
+	var primary: Dictionary = files.primary if files.has("primary") else _parse(path_for(id), definition)
+	var backup: Dictionary = files.backup if files.has("backup") else _parse(path_for(id, ".bak"), definition)
 	if primary.status == "valid":
 		if backup.status == "invalid":
 			return {"status": "backup_invalid", "data": primary.data, "error": "Primärstand geladen; Backup beschädigt und Speichern bis zur bewussten Erneuerung gesperrt."}

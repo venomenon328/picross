@@ -325,7 +325,7 @@ func _load_profile_slots() -> void:
 		var result: Dictionary = account_profile.load_slot(data) if account_profile else store.load_slot(data)
 		if result.get("revision_reset",false): revision_reset_ids.append(str(data.id))
 		if account_profile != null and not account_profile._space.is_empty():
-			var bound := account_profile.new_session(data,result,time_clock)
+			var bound := account_profile.bound_session(data,result,time_clock) if account_profile._timed else account_profile.new_session(data,result,time_clock)
 			if bound == null: result.status = "error"
 			else:
 				item = bound
