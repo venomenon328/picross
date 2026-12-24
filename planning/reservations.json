@@ -1418,17 +1418,17 @@
       "updated_at": "2026-12-24T16:06:27Z"
     },
     "pz-lotuswurzel": {
-      "chapter_id": null,
+      "chapter_id": "china-korea-mongolei",
       "last_operation": {
-        "id": "aa6d16de-53aa-40fb-933d-f0bddecd9640",
-        "payload_sha256": "8a49818bdadc3387199aa663ab215237d0a28500b5ae859256796f1ca173de04"
+        "id": "9feee41b-00c3-4770-bb89-c2f6315aa039",
+        "payload_sha256": "c7f358da4f5501ce21af36b080b5a00dca49f9651ae82b69cde115cb65e2047d"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:39Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:06:43Z"
     },
     "pz-lucha-libre": {
       "chapter_id": "mittelamerika-karibik",
