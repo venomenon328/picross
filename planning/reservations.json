@@ -40,17 +40,17 @@
       "updated_at": "2026-12-03T11:53:20Z"
     },
     "pz-20219e14dbe242689b9ef06297828f34": {
-      "chapter_id": null,
+      "chapter_id": "japan",
       "last_operation": {
-        "id": "42327223-3b6d-4c28-bbb4-016797ac4b83",
-        "payload_sha256": "29cbc75b052da91421dfa4e55f3f0c8e83867e68e92f9c11dcfb4e4eb5d953ac"
+        "id": "a08550f8-d154-4a2e-897d-e65685488d01",
+        "payload_sha256": "647b3f6a379e93374f0b86d5c1d360e8523644a94a26ffb54b8bc99534610d8b"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:54:29Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:03:27Z"
     },
     "pz-25d245061b0c49c190788de8e5d0e45b": {
       "chapter_id": "suedamerika",
