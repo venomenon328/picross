@@ -2340,6 +2340,19 @@
       "revision": 1,
       "updated_at": "2026-12-08T16:17:51Z"
     },
+    "pz-zauberwuerfel": {
+      "chapter_id": "osteuropa",
+      "last_operation": {
+        "id": "3b7814d8-813d-4fbc-ad97-8ad33f0210fc",
+        "payload_sha256": "91cffe0fac0315a670fa42744c06561b12a80f99a4d627b7774f47ec56097e3e"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:11:57Z"
+    },
     "pz-zimtschnecke": {
       "chapter_id": "nordeuropa",
       "last_operation": {
