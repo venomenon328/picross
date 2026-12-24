@@ -1248,6 +1248,19 @@
       "revision": 3,
       "updated_at": "2026-12-24T16:05:05Z"
     },
+    "pz-katta": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "4180f40f-2fad-47d1-9d43-4d4ebb1c2288",
+        "payload_sha256": "ff4c71b606e171e3343531e913c563306e35726df998c643d4622d4767e87e31"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:05:13Z"
+    },
     "pz-koenigsprotea": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
