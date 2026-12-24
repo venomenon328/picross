@@ -1261,6 +1261,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:05:13Z"
     },
+    "pz-khanjar": {
+      "chapter_id": "nordafrika",
+      "last_operation": {
+        "id": "14ff5f81-6bd9-4447-bc94-f6847dad891c",
+        "payload_sha256": "86cd77606cab1dd5c5f38496d547f485b7192faea709c1f1844f3a81cafc2966"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:05:40Z"
+    },
     "pz-khao-soi": {
       "chapter_id": "suedostasien-festland",
       "last_operation": {
