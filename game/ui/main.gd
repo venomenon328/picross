@@ -2042,7 +2042,9 @@ func _layout_book(prepare_board: bool = false) -> void:
 		coordinate.position.y -= minf(20*u,shift)
 		palette_row.position.y -= shift
 		tools_top -= shift
-	_place(tools_scroll,Rect2(Vector2(axis-tools_extent.x/2,tools_top),tools_extent))
+	# Whole pixels downwards: a fractional top costs the container a rounding error,
+	# which shows a scroll bar over tools that fit exactly. The axis stays exact.
+	_place(tools_scroll,Rect2(Vector2(axis-tools_extent.x/2,roundf(tools_top)),tools_extent))
 	tools_column.add_theme_constant_override("h_separation",roundi(4*u))
 	tools_column.add_theme_constant_override("v_separation",roundi(4*u))
 	for control: Node in tools_column.get_children():
