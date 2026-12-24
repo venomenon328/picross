@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-R",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "KAMP-R: Check planning data readers for Japan familiarity assessments and two new official ideas. Build the full report once at the PR head to validate the actual references.",
+  "omitted": "Only planning data and the ideas list change. No player, native, generator or service changes. Check the planned routes once with campaign_data. Editorial selection and gaps require owner confirmation and review.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -418,6 +418,7 @@ Formen, nicht die Definition des Motivs.
 | idee-patuxai | Patuxai | 30 × 35 | monochrom | Breiter Torbogen unter fünf spitzen Türmchen mit gestaffelten Dachkanten. |
 | idee-toraja-tongkonan | Toraja-Tongkonan | 30 × 25 | monochrom | Stelzenhaus mit weit hochgezogenen Dachenden und hoher schmaler Giebelfront. |
 | idee-iban-langhaus | Iban-Langhaus | 45 × 30 | farbig | Lange Reihe erhöhter Wohnräume mit gemeinsamer Veranda, Stützen und schräger Holztreppe. |
+| idee-goryokaku | Goryōkaku | 28 × 28 | farbig | Die sternförmige Festung von schräg oben: fünf kräftige Zacken als grüne Fläche, umgeben von einem breiten blauen Wassergraben, mit wenigen rosa Baumgruppen auf den Wällen und einem kleinen Dach in der Mitte. Der Stern füllt das Bild. |
 | idee-tokyo-tower | Tokyo Tower | 25 × 30 | farbig | Rot-weißer Gitterturm mit zwei Aussichtsplattformen und weit gespreizten Füßen. |
 | idee-gyeongbokgung | Gyeongbokgung | 30 × 20 | farbig | Breite Thronhalle mit doppeltem grünem Dach, roten Säulen und heller Freitreppe. |
 | idee-kloster-erdene-zuu | Kloster Erdene Zuu | 30 × 20 | farbig | Zwei geschwungene Tempeldächer hinter einer Mauer mit drei weißen Stupas. |
@@ -599,6 +600,7 @@ Formen, nicht die Definition des Motivs.
 | idee-bhutanischer-gho | Bhutanischer Gho | 20 × 15 | farbig | Wickelgewand mit breiten weißen Manschetten und gestreiftem Gürtel. |
 | idee-kambodschanischer-krama | Kambodschanischer Krama | 20 × 15 | farbig | Locker gefaltetes rot-weiß kariertes Tuch mit kurzen Fransen. |
 | idee-indonesischer-blangkon | Indonesischer Blangkon | 15 × 18 | monochrom | Eng anliegende Stoffkappe mit gefalteter Stirnpartie und rundem Hinterkopfknoten. |
+| idee-samuraihelm | Samuraihelm | 25 × 25 | farbig | Ein Kabuto in Frontalansicht mit runder dunkler Helmschale, zwei hohen goldenen Hörnern als Stirnzier und breitem, seitlich ausgestelltem Nackenschutz mit roten Schnürungen in wenigen breiten Reihen; ohne Gesicht und Rüstung. |
 | idee-geta | Geta | 20 × 15 | monochrom | Zwei versetzte Holzsandalen mit Y-Riemen und deutlich sichtbaren Stegen. |
 | idee-gat | Gat | 20 × 15 | monochrom | Hoher zylindrischer Hut mit sehr breiter flacher Krempe und zwei Bindebändern. |
 | idee-koreanischer-hanbok | Koreanischer Hanbok | 30 × 40 | farbig | Kurze bestickte Jacke mit langer Schleife über einem weit aufgefächerten roten Rock. |
