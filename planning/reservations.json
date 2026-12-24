@@ -1079,6 +1079,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:04:03Z"
     },
+    "pz-graupapagei": {
+      "chapter_id": "afrika-suedlich-sahara",
+      "last_operation": {
+        "id": "4fd019f1-e4f4-4fda-8b94-d6153c6304c6",
+        "payload_sha256": "1b66f7ea67710bdc30fce212dc37b503829bc0e55d8d361c361cdbb4e17e6e2a"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:04:09Z"
+    },
     "pz-hagia-sophia": {
       "chapter_id": "west-zentralasien",
       "last_operation": {
