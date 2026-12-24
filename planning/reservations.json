@@ -624,6 +624,19 @@
       "revision": 1,
       "updated_at": "2026-12-03T14:52:20Z"
     },
+    "pz-caballito-de-totora": {
+      "chapter_id": "suedamerika",
+      "last_operation": {
+        "id": "4d866691-3f1d-4eff-8f1c-69101550dfef",
+        "payload_sha256": "4b6c4798651bb2ef4cbeccb0b0332a19d761cb68c2f018025d04093e3203ad90"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:01:48Z"
+    },
     "pz-carrom": {
       "chapter_id": "suedasien-himalaya",
       "last_operation": {
