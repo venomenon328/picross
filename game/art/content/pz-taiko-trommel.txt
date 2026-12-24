@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: Native Bildgenerierung in ChatGPT ohne Fremdvorlage
+usage_basis: Auftragsbezogene KI-Neuschöpfung für Picross aus dem Nutzerbriefing.
