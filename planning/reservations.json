@@ -2223,6 +2223,19 @@
       "revision": 1,
       "updated_at": "2026-12-08T16:17:38Z"
     },
+    "pz-ube-kuchen": {
+      "chapter_id": "suedostasien-inselwelten",
+      "last_operation": {
+        "id": "2a65f270-40a6-45b9-afd9-8ba4c21d7708",
+        "payload_sha256": "4c446cd1b50c5f78fdbbda3804babd700ad94368d331c83bdbf35d2258fcd6c9"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:11:09Z"
+    },
     "pz-venezianische-maske": {
       "chapter_id": "suedeuropa",
       "last_operation": {
