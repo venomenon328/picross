@@ -6715,6 +6715,17 @@
     },
     {
       "image": null,
+      "key": "ui.catalog.chapter.china-korea-mongolei",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "50ae289e8ce8835c85f40ae6ed44a6323e19dafc614335d89cf4a271a0df3fd9",
+      "source": "11c76f71a111cad59a61ec85e54e6b38e3018b600796b4efd08b3851f4749c52",
+      "text": "China, Korea and Mongolia",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.catalog.chapter.example-coast",
       "kind": "ui",
       "origin": "ai",
@@ -6748,6 +6759,17 @@
     },
     {
       "image": null,
+      "key": "ui.catalog.chapter.japan",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "3bd847d62c3c9b860c0a4e2b8ae3888c35644415904a2678d0b32d39115c32b3",
+      "source": "faebace609c8fc3dfff37e67a0037682029bc5d9467de36722266e8c1d35c6f7",
+      "text": "Japan",
+      "variables": []
+    },
+    {
+      "image": null,
       "key": "ui.catalog.chapter.mittelamerika-karibik",
       "kind": "ui",
       "origin": "ai",
@@ -6755,6 +6777,17 @@
       "review": "364c2b61efd930ab48cc6f4fba430689703559aa03cadfe7d05e06e13298ae12",
       "source": "b40d35df535aa6276c74fa0b68b689359ae5efec5833d5c3b4453df38624bbd5",
       "text": "Central America and the Caribbean",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.mitteleuropa",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "c42aa2a691f76d0a8e32afb94d0b2631585be0318b765b9eae3de0dc8323d738",
+      "source": "af62f1543874bbc4129579e286c7c76f4a9f40e23aeb4b95eb797c88498a54f9",
+      "text": "Central Europe",
       "variables": []
     },
     {
@@ -6788,17 +6821,6 @@
       "review": "a4414b92fd6574f413c4bcfc1fb89acc3c034ed8f5f716518c638f9933b4df87",
       "source": "3fb5854e335f1e0206af3087e9615bce716af172f69a3fcfff0f9725807cea23",
       "text": "Northern Europe",
-      "variables": []
-    },
-    {
-      "image": null,
-      "key": "ui.catalog.chapter.ostasien",
-      "kind": "ui",
-      "origin": "ai",
-      "plural": null,
-      "review": "ef74adee05bfc5bce0bfe6d2bfe91c089950ecbd4ea8db6642b225ad454f1c71",
-      "source": "6afd43061c42ad5f07da4f09633e60273a7ebe6f9c98f58b99423334fd97aaca",
-      "text": "East Asia",
       "variables": []
     },
     {
@@ -6891,17 +6913,6 @@
     },
     {
       "image": null,
-      "key": "ui.catalog.chapter.west-mitteleuropa",
-      "kind": "ui",
-      "origin": "ai",
-      "plural": null,
-      "review": "2388c0fb63fc97faead35b0779f77b8c9c01e804e784d2390e928c13342095b0",
-      "source": "92fce96c673d4b120de107af984f8776203de27da11abe823cabc3f5259de370",
-      "text": "Western and Central Europe",
-      "variables": []
-    },
-    {
-      "image": null,
       "key": "ui.catalog.chapter.west-zentralasien",
       "kind": "ui",
       "origin": "ai",
@@ -6909,6 +6920,17 @@
       "review": "e205d9d3b4f2b7b171ef5e5ce32e432f683a5f034011254be17a4914b0c907ab",
       "source": "4d4b845f80cbce5529357604592511e78e36230d1268332ff549790a2542cf86",
       "text": "Western and Central Asia",
+      "variables": []
+    },
+    {
+      "image": null,
+      "key": "ui.catalog.chapter.westeuropa",
+      "kind": "ui",
+      "origin": "ai",
+      "plural": null,
+      "review": "0df36f8d10399a58b11d4efe0c62cc71a0e9e0b86a04c3a3116ed0623f6c8c92",
+      "source": "04cf0d3e14b70a4986107710269d485aae1c3ca15f4999d3e584e81782561eb3",
+      "text": "Western Europe",
       "variables": []
     },
     {

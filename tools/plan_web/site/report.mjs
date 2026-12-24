@@ -141,6 +141,12 @@ export function chapterReservations(chapter, fullInventory, reservations) {
   };
 }
 
+// Chapter reservations that could become a master: in color and at least L4 (CAMPAIGN §2.1).
+export function masterCandidates(rows) {
+  const found = rows.filter(row => row.mode === "color" && ["L4", "L5"].includes(row.difficulty));
+  return { rows: found, top: found.filter(row => row.difficulty === "L5").length };
+}
+
 export function chapterProgress(count, target) {
   return { gap: target - count, fill: Math.min(count, target) };
 }

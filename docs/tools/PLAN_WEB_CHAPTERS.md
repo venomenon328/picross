@@ -14,6 +14,7 @@ Use puzzle IDs once. Use that same set for:
 
 - the prominent reservation count and progress towards the planning target;
 - all five L1–L5 counts, the three mile counts and the three familiarity counts;
+- the master candidates and their L5 share;
 - the category, variant, longest-side, difficulty, mile and familiarity distributions;
 - every list opened from these counts, distributions or existing chapter-title
   distribution entry points.
@@ -41,6 +42,7 @@ Do not rely only on a footer, tooltip or color.
 | Main row, left | The strongest number: `N / target`, labelled **„Rätsel vorgemerkt“**. |
 | Main row, right | The chapter illustration, readable at a compact size; roughly 80–100 CSS px is a starting point, not a fixed layout gate. |
 | Progress | A slim bar and concise planning-gap or over-target text. |
+| Master candidates | One control **„Meisterkandidaten n / 3“** with the L5 share below. The denominator is `targets.master`. |
 | Difficulty | Five consistently placed L1–L5 controls, clearly based on the reserved puzzles. |
 | Miles | Three controls for one, two and three miles, each `N / target` from `targets.miles`. |
 | Familiarity | Three controls **Vertraut**, **Selten gezeichnet** and **Offen** (`familiarity` is null). |
@@ -48,7 +50,7 @@ Do not rely only on a footer, tooltip or color.
 | Suitability | Smaller but directly visible, clickable **Passend**, **Denkbar** and **Motivideen** counts. |
 
 Clicking the main count opens all reserved puzzles of that chapter. A difficulty,
-mile or familiarity control opens exactly its subset. The distribution dialog is titled
+mile, familiarity or master candidate control opens exactly its subset. The distribution dialog is titled
 **„<Kapitel> · Verteilungen der vorgemerkten Rätsel“** and shows its current count.
 Each category, variant, size, difficulty, mile or familiarity row opens exactly
 its corresponding reserved subset. Mile rows also show their target. Preserve the existing detail images and dialog navigation.
@@ -59,7 +61,13 @@ follow the planning contract. Keep **Planziel** visible as the meaning of the de
 For a positive gap, show **„Noch N bis zum Planziel“**; at equality
 **„Planziel erreicht“**; above it **„N über dem Planziel“**. Preserve the real
 numerator, e.g. 30 / 28; cap only the graphical bar. This is planning progress,
-not a campaign-completion percentage. Do not derive master assignments from
+not a campaign-completion percentage.
+
+**Master candidates** are the chapter's valid reservations in color from L4, the
+[expected master form](../game/CAMPAIGN.md#21-route-network). This count is the
+only exception to deriving anything about masters from L4/L5. It assigns no role
+and marks no puzzle as a master. Without a current reservation state it shows no
+number and stays disabled. Do not otherwise derive master assignments from
 L4/L5 or create difficulty, category or familiarity warnings without defined targets.
 
 Keep comparable card widths: four columns when space permits, then fewer
@@ -129,8 +137,8 @@ selection or reservation subset again.
 
 ## CHAPTER-05 · Illustrations
 
-Provide one thematically appropriate illustration for each of the 17 current
-chapter IDs. Use a consistent colored-pencil style with fine graphite contours,
+Provide one thematically appropriate illustration for each current chapter ID.
+Use a consistent colored-pencil style with fine graphite contours,
 light hatching, a transparent background and comparable visual weight. One
 recognizable main motif per image should remain clear at the displayed size.
 Place it next to the main number, below the full-width title; keep it separate
@@ -143,7 +151,8 @@ they do not commission puzzle production or redefine a chapter's geography.
 | Stable chapter ID | Motif |
 | --- | --- |
 | `nordeuropa` | Lighthouse on a rocky coast |
-| `west-mitteleuropa` | Narrow-gabled half-timbered house |
+| `westeuropa` | Dutch tower windmill with a gallery |
+| `mitteleuropa` | Black Forest cuckoo clock |
 | `suedeuropa` | Olive branch with a few fruits |
 | `osteuropa` | Painted Easter egg |
 | `nordafrika` | Date palm with a hint of sandy ground |
@@ -152,7 +161,8 @@ they do not commission puzzle production or redefine a chapter's geography.
 | `suedasien-himalaya` | Mountain peak with a short line of prayer flags |
 | `suedostasien-festland` | Curved temple gable |
 | `suedostasien-inselwelten` | Outrigger boat |
-| `ostasien` | Origami crane |
+| `japan` | Red torii |
+| `china-korea-mongolei` | Five-storey pagoda |
 | `ozeanien-pazifik` | Silver fern |
 | `nordamerika` | Bison |
 | `mittelamerika-karibik` | Stepped Maya pyramid |

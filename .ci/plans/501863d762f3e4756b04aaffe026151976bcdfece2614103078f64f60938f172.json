@@ -1,0 +1,21 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-G",
+  "modules": [
+    "tools.plan_web.data",
+    "tools.plan_web.generator",
+    "tools.production",
+    "tools.editor",
+    "native.core"
+  ],
+  "purpose": "Two chapters become four. tools.plan_web.data builds and reads back the complete report from the real chapters, assessments and chapter images. tools.plan_web.generator runs the synthetic master candidate cases (color, level, reservation needing review or cleared) with the report model and its readers. tools.production and tools.editor cover the changed translation sources, the projected game texts and the start configuration of the campaign checker. native.core loads and resolves the changed player texts.",
+  "omitted": "No native.catalog.information: it checks no chapter names. No native.catalog.pages: neither the map nor the example routes change. No tools.plan_web.writes and no sync.server: both services stay unchanged and already report chapter_missing. No browser run: cards, images and candidate lists are viewed once in a local report build and recorded in the PR. The choice of the four images belongs to the owner (KAMP-G-A01).",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

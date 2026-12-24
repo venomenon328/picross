@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, puzzleFilterStats, groupRows, reservationNeedsRetry, reservationMatches, familiarityOf, milesLabel, milesOf, planSummary, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, puzzleFilterStats, groupRows, masterCandidates, reservationNeedsRetry, reservationMatches, familiarityOf, milesLabel, milesOf, planSummary, sizeClass, upgradeMessage } from "./site/report.mjs";
 
 const comments = new CommentState();
 const objects = new Map([["idee-a", { hint: "A" }]]);
@@ -177,6 +177,17 @@ assert.deepEqual(subset("nord", row => milesOf(row, rules), 3), ["L4mono", "L4co
 assert.deepEqual(subset("nord", familiarityOf, "open"), ["L1mono", "L2mono", "L3mono", "L4mono", "L5mono"]);
 assert.deepEqual(subset("nord", familiarityOf, "rare"), []);
 assert.deepEqual(subset("sued", familiarityOf, "rare"), ["L5color"]);
+// Master candidates: valid reservations of this chapter in color from L4, with their L5 share.
+const candidatesOf = chapter => {
+  const { rows, top } = masterCandidates(chapterReservations(chapter, rated, rateable).rows);
+  return [rows.map(row => row.id), top];
+};
+assert.deepEqual(candidatesOf("nord"), [["L4color"], 0]);
+assert.deepEqual(candidatesOf("sued"), [["L5color"], 1]);
+for (const lost of [bookmark("nord", "needs_review"), bookmark(null, "cleared")]) {
+  rateable.set("L4color", lost);
+  assert.deepEqual(candidatesOf("nord"), [[], 0]);
+}
 assert.deepEqual([1, "1", 2].map(milesLabel), ["1 Meile", "1 Meile", "2 Meilen"]);
 assert.deepEqual(planSummary({ roles: { start: 4, junction: 2, way: 16, goal: 3, master: 3 }, miles: { 1: 11, 2: 12, 3: 5 } }, rules), {
   roles: "4 Startpunkte · 2 Abzweigungen · 16 Wegrätsel · 3 Ziele · 3 Meister",

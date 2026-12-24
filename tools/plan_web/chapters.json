@@ -24,10 +24,16 @@
       "scope": "Nordische Länder, Island, arktischer Nordatlantik und Svalbard."
     },
     {
-      "id": "west-mitteleuropa",
-      "name": "West- und Mitteleuropa",
+      "id": "westeuropa",
+      "name": "Westeuropa",
       "kind": "geographic",
-      "scope": "Britische Inseln, Frankreich, Benelux, deutschsprachiger Raum und mitteleuropäische Alpen."
+      "scope": "Britische Inseln, Frankreich und Benelux."
+    },
+    {
+      "id": "mitteleuropa",
+      "name": "Mitteleuropa",
+      "kind": "geographic",
+      "scope": "Deutschsprachiger Raum und mitteleuropäische Alpen."
     },
     {
       "id": "suedeuropa",
@@ -78,10 +84,16 @@
       "scope": "Malaiischer Archipel und Philippinen einschließlich Borneos, Sumatras und Javas."
     },
     {
-      "id": "ostasien",
-      "name": "Ostasien",
+      "id": "japan",
+      "name": "Japan",
       "kind": "geographic",
-      "scope": "China, Korea, Japan, Taiwan und Mongolei."
+      "scope": "Japan."
+    },
+    {
+      "id": "china-korea-mongolei",
+      "name": "China, Korea und Mongolei",
+      "kind": "geographic",
+      "scope": "China, Korea, Taiwan und Mongolei."
     },
     {
       "id": "ozeanien-pazifik",

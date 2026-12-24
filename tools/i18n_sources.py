@@ -168,9 +168,9 @@ CONTEXT = {
 }
 # Campaign chapters: planned names (tools/plan_web/chapters.json) and two neutral examples.
 CHAPTERS = (
-    "nordeuropa", "west-mitteleuropa", "suedeuropa", "osteuropa", "nordafrika", "afrika-suedlich-sahara",
-    "west-zentralasien", "suedasien-himalaya", "suedostasien-festland", "suedostasien-inselwelten", "ostasien",
-    "ozeanien-pazifik", "nordamerika", "mittelamerika-karibik", "suedamerika", "fantasy",
+    "nordeuropa", "westeuropa", "mitteleuropa", "suedeuropa", "osteuropa", "nordafrika", "afrika-suedlich-sahara",
+    "west-zentralasien", "suedasien-himalaya", "suedostasien-festland", "suedostasien-inselwelten", "japan",
+    "china-korea-mongolei", "ozeanien-pazifik", "nordamerika", "mittelamerika-karibik", "suedamerika", "fantasy",
     "science-fiction-alienwelten", "example-coast", "example-hills",
 )
 CONTEXT.update({f"chapter.{chapter}": "Campaign chapter name, map heading" for chapter in CHAPTERS})
