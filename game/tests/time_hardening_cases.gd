@@ -135,6 +135,10 @@ static func account_migration(t: SceneTree) -> void:
 	again.timing.activity(Timing.Action.CELL)
 	clock.ticks += 3 * MINUTE
 	t.check(v6.save(again, again.view_state) == 6, "first v4 save after migration")
+	# ZEIT-UEBERGANG-B: the first time upload reads the service's record first.
+	t.check(v6.prepare(6, 1).is_empty(), "no time before the service's record")
+	var known := TimeSync.record(snapshot, 1)
+	t.check(v6.settle_time(second.id, JSON.parse_string(JSON.stringify(known)), again), "the service knows no time")
 	var timed := v6.prepare(6, 1)
 	var sent: Variant = JSON.parse_string(timed.get("body", "null"))
 	t.check(timed.get("path", "").begins_with("/v4/") and sent is Dictionary and int(sent.time.active_ms) == 3 * MINUTE
@@ -489,6 +493,13 @@ static func solved_behind_backup(t: SceneTree, role: String) -> void:
 			t.check(again.resume_request() == held and again.receive(held, Sync.EPOCH, 200, booked_reply(held, "ok", 1)), area + ": held request unchanged")
 			times.append(Protocol.integral(JSON.parse_string(held.body).time))
 		t.check(again.status().entries.keys() == ["3"], area + ": one queued upload")
+		# ZEIT-UEBERGANG-B: a repaired attempt reads the service's record first.
+		t.check(again.prepare(3, last).is_empty(), area + ": no time before the service's record")
+		var known: Variant = null
+		if last == 1:
+			known = TimeSync.record(held, 1, [booked_reply(held, "ok", 1).achievement.completion])
+			known = JSON.parse_string(JSON.stringify(known))
+		t.check(again.settle_time(t.fixture.id, known, r), area + ": record read")
 		var request := again.prepare(3, last)
 		var body: Variant = JSON.parse_string(request.get("body", "null"))
 		t.check(body is Dictionary and body.save.attempt.completion_uses is Dictionary, area + ": completion uploaded")

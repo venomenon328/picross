@@ -136,6 +136,28 @@ State, aktuelle und vorläufige Vormerkungen prüfen (Schreibproben nur isoliert
 oder eigens beauftragt). Ein älterer Dienst weist vorläufige Vormerkungen
 noch zurück; daher die neue Oberfläche nicht vor dem Dienst ausliefern.
 
+## Aktualisierung auf KAMP-P
+
+Vor dem ersten v6-Snapshot im gesonderten Betreiberauftrag:
+
+1. Kennung, Quellcommit und Manifesthash des aktiven Snapshots sowie die
+   installierte Dienst- und Aktiviererfassung erfassen. Offene Operationen und
+   Merker nach dem bestehenden Recoveryvertrag klären.
+2. Zuerst Dienst und Aktivierer einschließlich `tools/plan_web/publication.py`
+   aus demselben freigegebenen Produktcommit installieren. Mit ihnen den aktiven
+   v5-Bericht, State, Anmerkungen und Vorschläge lesen. Konfiguration,
+   Datenbranch, Sicherheitsdatei und Proxy bleiben unverändert. Kein
+   Migrationsbefehl.
+3. Danach den v6-Bericht am aktuellen Main-Commit manuell bauen, manifestprüfen
+   und erst nach Livefreigabe aktivieren. State, Vormerkungen und Anmerkungen am
+   neuen Snapshot lesen, Meilen und Bekanntheit an einem Kapitel prüfen.
+
+Die umgekehrte Reihenfolge funktioniert nicht. Ein alter Aktivierer lehnt den
+v6-Bericht ab, und der bisherige Bericht bleibt aktiv. Ein alter Dienst meldet
+bei aktivem v6-Bericht `report_unavailable` und nimmt keine Vormerkungen oder
+Anmerkungen an. Nach der Aktivierung deshalb nicht auf einen älteren Dienst
+zurückgehen.
+
 ## Beauftragte Ideenpflege
 
 `inbox` liest den aktuellen Head und den vollständigen validierten

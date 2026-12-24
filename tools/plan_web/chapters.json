@@ -1,35 +1,20 @@
 {
-  "format": "picross-plan-web-v1",
+  "format": "picross-plan-web-v2",
   "targets": {
-    "regular": 26,
-    "master": 4,
-    "groups": [
-      {
-        "kind": "regular",
-        "count": 12,
-        "stars": 0
-      },
-      {
-        "kind": "regular",
-        "count": 8,
-        "stars": 8
-      },
-      {
-        "kind": "regular",
-        "count": 6,
-        "stars": 24
-      },
-      {
-        "kind": "master",
-        "count": 2,
-        "stars": 55
-      },
-      {
-        "kind": "master",
-        "count": 2,
-        "stars": 70
-      }
-    ]
+    "regular": 25,
+    "master": 3,
+    "roles": {
+      "start": 4,
+      "junction": 2,
+      "way": 16,
+      "goal": 3,
+      "master": 3
+    },
+    "miles": {
+      "1": 11,
+      "2": 12,
+      "3": 5
+    }
   },
   "chapters": [
     {

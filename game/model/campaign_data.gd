@@ -11,10 +11,9 @@ const MAX_BYTES := 2097152
 const ROLES: Array[String] = ["start", "junction", "way", "goal", "master"]
 const TOKEN := '[ \\t\\n]*("(?:[^"\\\\\\x00-\\x1f]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))*"|-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?![0-9])|true|false|null|[\\[\\]{},:])'
 ## Minimum distance of the map contract at 1280×720 and UI 125, the tightest
-## supported page. Until the map measures its own page, 452×236 is a cautious
-## safe area. A 55-pixel hit area stays inside it, so its centre moves over
-## 397×181. Two centres need 55 + 8×1.25 pixels on at least one axis.
-const TRAVEL := Vector2(397, 181)
+## supported page. There the node frame of one page measures 452×428. A
+## 55-pixel hit area stays inside it, so its centre moves over 397×373. Two centres need 55 + 8×1.25 pixels on at least one axis.
+const TRAVEL := Vector2(397, 373)
 const SPACING := 65.0
 
 static func load_file(path: String = PATH) -> Dictionary:
@@ -143,15 +142,21 @@ static func _network(chapter: Dictionary) -> Dictionary:
 	for role: String in ["start", "junction", "goal"]:
 		if not roles.has(role): return _rejected("roles", chapter.id, "", "missing role " + role)
 	var successors := {}
+	var masters := {}
 	for node: Dictionary in chapter.nodes:
 		if node.after.is_empty() != (node.role == "start"): return _rejected("after", chapter.id, node.puzzle, "only a start has no predecessor")
 		var own := {}
 		for id: String in node.after:
 			if own.has(id) or not nodes.has(id): return _rejected("after", chapter.id, node.puzzle, "repeated or foreign predecessor")
-			if nodes[id].role in ["goal", "master"]: return _rejected("after", chapter.id, node.puzzle, "a goal or master has no successor")
+			if nodes[id].role == "master": return _rejected("after", chapter.id, node.puzzle, "a master has no successor")
+			if nodes[id].role == "goal" and node.role != "master": return _rejected("after", chapter.id, node.puzzle, "only a master follows a goal")
 			own[id] = true
 			if not successors.has(id): successors[id] = []
 			successors[id].append(node.puzzle)
+		if node.role == "master":
+			if node.after.size() != 1 or nodes[node.after[0]].role != "goal": return _rejected("after", chapter.id, node.puzzle, "a master follows exactly one goal")
+			if masters.has(node.after[0]): return _rejected("after", chapter.id, node.puzzle, "a goal has only one master")
+			masters[node.after[0]] = true
 		if (node.gate > 0) != (node.role in ["goal", "master"]): return _rejected("gate", chapter.id, node.puzzle, "exactly goals and masters have a gate")
 	var looped := _cycle(chapter.nodes, successors)
 	if not looped.is_empty(): return _rejected("after", chapter.id, looped, "cycle")

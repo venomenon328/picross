@@ -144,10 +144,14 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 		# The recovered queue starts anew. Sheets outside the registry keep
 		# their references; their files are not read.
 		next.carried = true
+		next.time_basis = {}
+		var marks: Variant = image.get("time_basis",{})
 		for id: String in image.get("slots",{}):
 			if store.key_for_definition(id).is_empty():
 				next.slots[id] = Journal.normalize_integers(image.slots[id].duplicate(true))
 				next.local = maxi(int(next.local),int(image.slots[id].local))
+				for attempt: String in marks if marks is Dictionary else {}:
+					if marks[attempt].id == id: next.time_basis[attempt] = {"id":id,"rule":"max","free":0}
 	if not space.is_empty():
 		if space == Protocol.PRECAMPAIGN:
 			if not Store.valid_typed_highs(image.get("highs",{})): return false
@@ -194,6 +198,9 @@ func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:
 		var digest := JSON.stringify(progress,"",true,true).sha256_text()
 		next.slots[definition.id] = {"local":version,"digest":digest}
 		next.slots[definition.id].merge(time)
+		# The service can know more of a recovered attempt: the larger time counts.
+		for role: String in time:
+			if time[role] != null: next.time_basis[time[role].binding.attempt] = {"id":definition.id,"rule":"max","free":0}
 		next.entries[str(version)] = {"local":version,"id":definition.id,"operation":"snapshot","value":progress,"status":"recovery_choice",
 			"base_server_revision":listings.get(definition.id,{}).get("server_revision",0),"parent_local":0}
 	journal.digest = source_hash

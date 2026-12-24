@@ -90,16 +90,22 @@ static func example(t: SceneTree) -> void:
 		t.check((fresh.nodes[node.puzzle].state == "open") == (node.role == "start"), "KAMP-C a fresh chapter opens exactly its starts")
 		if node.role == "master": masters.append(node.puzzle)
 		else: regular[node.puzzle] = 1
-	t.check(fresh.chapters[0].open and fresh.chapters[0].miles_available == 54 and fresh.chapters[0].miles == 0 and fresh.nodes["pz-test-a1"].lock == {"condition":"path", "current":0, "required":1, "chapter":"ostasien"}, "KAMP-C fresh totals and path lock")
-	for row: Array in [["s1 j1 b1 b2 b3 j2 d1 d2 d3 j3", 11], ["s1 j1 a1 a2 a3 a4 a5 j2 d1 d2 d3 j3", 13], ["s1 j1 b1 b2 b3 j2 c1 c2 c3 c4 c5 j3", 13], ["s1 s2 j1 a1 a2 a3 a4 a5 j2 c1 c2 c3 c4 c5 j3", 16]]:
+	t.check(fresh.chapters[0].open and fresh.chapters[0].miles_available == 50 and fresh.chapters[0].miles == 0 and fresh.nodes["pz-test-a1"].lock == {"condition":"path", "current":0, "required":1, "chapter":"ostasien"}, "KAMP-C fresh totals and path lock")
+	for row: Array in [["s1 j1 b1 b2 b3 j2 e1 e2", "z3", 9], ["s1 j1 b1 b2 b3 j2 d1 d2 d3", "z2", 10], ["s1 j1 b1 b2 b3 j2 c1 c2 c3 c4", "z1", 11], ["s1 s2 s3 j1 a1 a2 a3 a4 j2 c1 c2 c3 c4", "z1", 14]]:
 		var solved := walk(t, chapters, row[0])
 		var at_gate := Access.evaluate(chapters, solved)
-		t.check(at_gate.nodes["pz-test-z1"].state == "open" and at_gate.chapters[0].miles >= 20 and solved.size() + 1 == row[1], "KAMP-C route reaches the goal after %d puzzles" % row[1])
-	var short := walk(t, chapters, "s1 j1 a1 a2 a3 a4 a5 j2 c1 c2 c3 c4 c5 j3")
-	t.check(Access.evaluate(chapters, short).nodes["pz-test-z1"].lock == {"condition":"miles", "current":18, "required":20, "chapter":"ostasien"}, "KAMP-C miles lock names current and required value")
+		t.check(at_gate.nodes["pz-test-" + row[1]].state == "open" and at_gate.chapters[0].miles >= 16 and solved.size() + 1 == row[2], "KAMP-C route reaches the goal after %d puzzles" % row[2])
+	var short := walk(t, chapters, "s1 j1 a1 a2 a3 a4 j2 c1 c2 c3 c4")
+	var before := Access.evaluate(chapters, short)
+	t.check(before.nodes["pz-test-z1"].lock == {"condition":"miles", "current":14, "required":16, "chapter":"ostasien"}, "KAMP-C miles lock names current and required value")
+	t.check(before.nodes["pz-test-m1"].lock == {"condition":"path", "current":0, "required":1, "chapter":"ostasien"}, "KAMP-F a master names its unsolved goal first")
+	var ended := walk(t, chapters, "s1 j1 b1 b2 b3 j2 e1 e2 z3")
+	t.check(Access.evaluate(chapters, ended).nodes["pz-test-m3"].lock == {"condition":"miles", "current":18, "required":22, "chapter":"ostasien"}, "KAMP-F behind its goal a master names the missing miles")
+	for id: String in ["pz-test-d1", "pz-test-d2"]: ended[id] = 1
+	t.check(Access.evaluate(chapters, ended).nodes["pz-test-m3"].state == "open", "KAMP-F goal and miles open the master")
 	var all := Access.evaluate(chapters, regular)
-	t.check(all.chapters[0].miles == 42 and masters.size() == 4 and masters.all(func(id: String) -> bool: return all.nodes[id].state == "open"), "KAMP-C all regular puzzles open every master")
-	t.check(all.chapters[0].goal and all.chapters[0].stars == 26 and all.tour.completed and not all.tour.all_solved, "KAMP-C one star per puzzle is enough")
+	t.check(all.chapters[0].miles == 41 and masters.size() == 3 and masters.all(func(id: String) -> bool: return all.nodes[id].state == "open"), "KAMP-C all regular puzzles open every master")
+	t.check(all.chapters[0].goal and all.chapters[0].stars == 25 and all.tour.completed and not all.tour.all_solved, "KAMP-C one star per puzzle is enough")
 	t.check(Access.evaluate(chapters, null).is_empty() and Access.progress({}, false) == null, "KAMP-C unconfirmed slots yield no result")
 	# A blocked slot is unsolved, everything else keeps its state.
 	var states := {}
@@ -201,7 +207,7 @@ static func choices(t: SceneTree) -> void:
 	store.confirm(7)
 	t.check(store.record.junctions == {"test-first":"quiet"} and not store.pending(), "KAMP-C a recorded choice never changes")
 	# A new device or lost file: one solved entry is clear, several are not.
-	var clear := opened(folder("derived"), ["a1", "a2", "d1"], adapter)
+	var clear := opened(folder("derived"), ["a1", "a2", "e1"], adapter)
 	t.check(clear.record.junctions == {"test-first":"wide", "test-second":"quiet"}, "KAMP-C a single solved entry is derived")
 	var unknown := opened(folder("unknown"), ["a1", "b1"], adapter)
 	t.check(unknown.record.junctions.is_empty() and not FileAccess.file_exists(unknown.path), "KAMP-C several solved entries stay unknown")
@@ -214,8 +220,8 @@ static func choices(t: SceneTree) -> void:
 	answer(adapter, true)
 	# Unknown rows survive, another process's earlier record wins.
 	Cases.write(store.path, '{"format":"picross-campaign-choices/v1","progress_space":"core-test","junctions":{"later-junction":"arm","test-second":"quiet"},"bonus":null}')
-	var merged := opened(root, ["c1", "z1"], adapter)
-	t.check(merged.record.junctions == {"later-junction":"arm", "test-second":"quiet", "test-third":"west"}, "KAMP-C unknown junctions are kept")
+	var merged := opened(root, ["c1", "a1"], adapter)
+	t.check(merged.record.junctions == {"later-junction":"arm", "test-second":"quiet", "test-first":"wide"}, "KAMP-C unknown junctions are kept")
 	var other := opened(root, [], adapter)
 	Cases.write(store.path, FileAccess.get_file_as_string(store.path).replace("null", '"space"'))
 	other.stage(1, best(pz("a1")))

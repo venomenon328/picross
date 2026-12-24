@@ -117,6 +117,7 @@ func time_suite() -> void:
 	preload("res://tests/time_sync_cases.gd").run(self)
 	preload("res://tests/time_hardening_cases.gd").run(self)
 	preload("res://tests/time_stock_cases.gd").run(self)
+	preload("res://tests/time_transition_cases.gd").run(self)
 	await preload("res://tests/time_hardening_cases.gd").book(self)
 	print("TIME_TESTS_OK")
 
