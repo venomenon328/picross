@@ -806,6 +806,19 @@
       "revision": 1,
       "updated_at": "2026-12-24T16:02:48Z"
     },
+    "pz-david-lynch": {
+      "chapter_id": "nordamerika",
+      "last_operation": {
+        "id": "6bcd1661-bfa1-4ad4-9322-e20b5c470f72",
+        "payload_sha256": "e2fbe21625d63fecb6c2cdc86174f3138fcfcedbeecdd8ec1e72edfd78d399f4"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:02:54Z"
+    },
     "pz-dbbebc72556d4f0c9a37ab69275480e9": {
       "chapter_id": "afrika-suedlich-sahara",
       "last_operation": {
