@@ -2378,6 +2378,19 @@
       },
       "revision": 1,
       "updated_at": "2026-12-03T14:53:32Z"
+    },
+    "pz-zwergspitz": {
+      "chapter_id": "mitteleuropa",
+      "last_operation": {
+        "id": "b78cdd95-f89e-4a9d-8d20-f25cfafe0845",
+        "payload_sha256": "3537f40402d6aa78195e49550dd3cb7ecab5c1cd91758d831e71291f9dfdf669"
+      },
+      "report_context": {
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
+      },
+      "revision": 1,
+      "updated_at": "2026-12-24T16:12:04Z"
     }
   },
   "format": "picross-plan-web-reservations-v1",
