@@ -40,17 +40,17 @@
       "updated_at": "2026-12-03T11:53:20Z"
     },
     "pz-20219e14dbe242689b9ef06297828f34": {
-      "chapter_id": "ostasien",
+      "chapter_id": null,
       "last_operation": {
-        "id": "e5bcf58c-5b4e-4a8c-84f3-78ea753b6255",
-        "payload_sha256": "5cd8c8adc9275624b393bbb069a58364e3633f3deded6816821e1c584d743e50"
+        "id": "42327223-3b6d-4c28-bbb4-016797ac4b83",
+        "payload_sha256": "29cbc75b052da91421dfa4e55f3f0c8e83867e68e92f9c11dcfb4e4eb5d953ac"
       },
       "report_context": {
-        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
-        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-19T22:58:45Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:54:29Z"
     },
     "pz-25d245061b0c49c190788de8e5d0e45b": {
       "chapter_id": "suedamerika",
