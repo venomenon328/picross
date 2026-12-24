@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "KAMP-R",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "Editorial planning data for the pilot chapter Japan: familiarity for all visible puzzles and official ideas with a Japan assessment, plus two new official ideas with their assessments. tools.plan_web.data covers the loading, references and readers of this data class with small synthetic cases.",
+  "omitted": "No player build and no native modules: only inert planning data and the ideas document change. No tools.plan_web.generator: report code and rendering stay unchanged. The module does not check the delivered ideas and assessments; the complete report is built once at the head and recorded in the PR. The planned network is calculated once with tools/campaign_data.py and recorded in the issue. Editorial quality of the 28 places and the gap list is confirmed by review and the owner (KAMP-R-A01).",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -339,6 +339,7 @@ Formen, nicht die Definition des Motivs.
 | idee-tikal | Tempel von Tikal | 20 × 25 | monochrom | Eine steile, stufenförmige Pyramide mit zentraler Treppe und hohem Tempelaufsatz mit Dachkamm, die aus dem Blätterdach des Dschungels ragt. |
 | idee-cristo-redentor | Cristo Redentor | 25 × 20 | monochrom | Eine Statue mit weit ausgebreiteten Armen auf dem Gipfel eines steilen Berges, als heller Umriss vor dem Himmel. |
 | idee-zaubererturm | Zaubererturm | 15 × 30 | monochrom | Ein schiefer, schlanker Steinturm mit wenigen Fenstern, auskragendem Erker und spitzem Kegeldach mit Mondsichel auf der Spitze. |
+| idee-goryokaku | Goryōkaku | 28 × 28 | farbig | Die sternförmige Festung von schräg oben: fünf kräftige Zacken als grüne Fläche, umgeben von einem breiten blauen Wassergraben, mit wenigen rosa Baumgruppen auf den Wällen und einem kleinen Dach in der Mitte. Der Stern füllt das Bild. |
 
 ## Fahrzeuge & Verkehr
 
@@ -468,6 +469,7 @@ Formen, nicht die Definition des Motivs.
 | idee-klompen | Klompen | 20 × 15 | farbig | Ein Paar gelber Holzschuhe mit hochgezogener Spitze, das vordere schräg gestellt mit kleiner roter Tulpenbemalung. |
 | idee-goldmaske-tutanchamun | Goldmaske des Tutanchamun | 20 × 25 | farbig | Ein frontal gezeigtes goldenes Gesicht mit blau-gold gestreiftem Kopftuch, schwarz umrandeten Augen, Geierkopf und Kobra an der Stirn und langem Zeremonialbart. |
 | idee-cowboystiefel | Cowboystiefel | 15 × 20 | farbig | Ein einzelner brauner Stiefel mit spitzer Kappe, schrägem Absatz, Sporn und großen hellen Ziernähten am Schaft. |
+| idee-samuraihelm | Samuraihelm | 25 × 25 | farbig | Ein Kabuto in Frontalansicht mit runder dunkler Helmschale, zwei hohen goldenen Hörnern als Stirnzier und breitem, seitlich ausgestelltem Nackenschutz mit roten Schnürungen in wenigen breiten Reihen; ohne Gesicht und Rüstung. |
 
 ## Musik & Bühne
 
