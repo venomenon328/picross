@@ -1,0 +1,359 @@
+{
+  "added": {
+    "added_at": "2026-12-24T17:55:05Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T17:55:05Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 684164,
+      "file": "game/art/backgrounds/pz-mary-wollstonecraft.png",
+      "sha256": "b4130497e7bf94a6eb752be87f270aed46fbe8b8196ebf5d50f3087dcd250b88"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 5667,
+    "file": "game/data/content/pz-mary-wollstonecraft.json",
+    "sha256": "cc95096d81979918f573477d2d0f73ede4413d952f547bb1d0b257531c44d2e9"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "3c1ee859086d34fde5d12347c058ac8ea91bc45d3d32fac24276b3674928612d",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 8,
+        "pair_waves": 0,
+        "peak_strain": [
+          31349,
+          38225
+        ],
+        "spans": 347,
+        "strong_waves": 2,
+        "wave_count": 30
+      },
+      "reason": null,
+      "result_hash": "2a0c7fd52ce0f359b91da4b72b6041f9ef00ed4a76146276da0936416b09726e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 775,
+        "clue_length_histogram": {
+          "1": 11,
+          "10": 4,
+          "11": 5,
+          "12": 2,
+          "13": 1,
+          "14": 1,
+          "16": 2,
+          "17": 1,
+          "2": 30,
+          "21": 1,
+          "23": 3,
+          "3": 24,
+          "4": 13,
+          "5": 21,
+          "6": 14,
+          "7": 10,
+          "8": 5,
+          "9": 9
+        },
+        "colors": 1,
+        "geometric_slack": 589,
+        "height": 31,
+        "mandatory_gaps": 101,
+        "short_blocks": 41,
+        "total_clue_length": 860,
+        "total_clues": 157,
+        "width": 25
+      },
+      "trace_hash": "9607a1d7d7c0cc72b13fa3650fee6fd3d30b1d34cce2bf29b2ed5906383805e9"
+    },
+    "logic_binding": {
+      "matrix_hash": "c87b3bf4bc3327f9e13d69a46c95de56a40cb28f3d4d97bdb4e8cf7ade50863e"
+    },
+    "rating": {
+      "analysis_result_hash": "2a0c7fd52ce0f359b91da4b72b6041f9ef00ed4a76146276da0936416b09726e",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "9c425fbaccd979ccb5395177244562e7d7437ad6cf69e0cd6090cc7c0a41a1b0",
+      "result": {
+        "boundary_margin": [
+          5907870461,
+          243182595425
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1287,
+            3170
+          ],
+          "demand": [
+            8,
+            5
+          ],
+          "fragmentation_workload": [
+            237,
+            2135
+          ],
+          "geometry_workload": [
+            27,
+            188
+          ],
+          "repetition": [
+            1,
+            10
+          ],
+          "search": [
+            109337,
+            152900
+          ],
+          "search_peak": [
+            94047,
+            152900
+          ],
+          "search_recurrence": [
+            1,
+            10
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            84055323,
+            127237460
+          ]
+        },
+        "display_score": "2.975706",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 8,
+          "pair_waves": 0,
+          "peak_strain": [
+            31349,
+            38225
+          ],
+          "spans": 347,
+          "strong_waves": 2,
+          "wave_count": 30
+        },
+        "near_boundary": true,
+        "score": [
+          723639915814,
+          243182595425
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.975706",
+            "level": 3,
+            "score": [
+              723639915814,
+              243182595425
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.655706",
+            "level": 3,
+            "score": [
+              645821485278,
+              243182595425
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "3.295706",
+            "level": 4,
+            "score": [
+              32058333854,
+              9727303817
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.832688",
+            "level": 3,
+            "score": [
+              13777210208079,
+              4863651908500
+            ]
+          },
+          "search_plus20": {
+            "display_score": "3.118724",
+            "level": 4,
+            "score": [
+              15168386424481,
+              4863651908500
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.843582",
+            "level": 3,
+            "score": [
+              2766039074389,
+              972730381700
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "3.107830",
+            "level": 4,
+            "score": [
+              3023080252123,
+              972730381700
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          4
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 775,
+          "clue_length_histogram": {
+            "1": 11,
+            "10": 4,
+            "11": 5,
+            "12": 2,
+            "13": 1,
+            "14": 1,
+            "16": 2,
+            "17": 1,
+            "2": 30,
+            "21": 1,
+            "23": 3,
+            "3": 24,
+            "4": 13,
+            "5": 21,
+            "6": 14,
+            "7": 10,
+            "8": 5,
+            "9": 9
+          },
+          "colors": 1,
+          "geometric_slack": 589,
+          "height": 31,
+          "mandatory_gaps": 101,
+          "short_blocks": 41,
+          "total_clue_length": 860,
+          "total_clues": 157,
+          "width": 25
+        }
+      },
+      "source": {
+        "bytes": 5667,
+        "definition_id": "pz-mary-wollstonecraft",
+        "engine_logic_hash": "3c1ee859086d34fde5d12347c058ac8ea91bc45d3d32fac24276b3674928612d",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "cc95096d81979918f573477d2d0f73ede4413d952f547bb1d0b257531c44d2e9"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-mary-wollstonecraft",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-mary-wollstonecraft",
+        "image": {
+          "bytes": 2414896,
+          "file": "game/art/content/pz-mary-wollstonecraft.png",
+          "sha256": "ed9e0908e1962e9cc631e54a306afd68cc7db6cfc861d6a5bef61b23fec39a53"
+        },
+        "name": "Mary Wollstonecraft",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-mary-wollstonecraft",
+      "kind": "fact",
+      "revision": "3af5903966e81ad6e83b4fb3ed2f3a252bf07e3d0cba81db5393ca14690c530d",
+      "sources": [
+        {
+          "claim": "Schriftstellerin und Titel des 1792 erschienenen Werks.",
+          "locator": "https://plato.stanford.edu/entries/wollstonecraft/",
+          "title": "Stanford Encyclopedia of Philosophy – Mary Wollstonecraft"
+        },
+        {
+          "claim": "Wollstonecrafts zitierter Schulplan für fünf- bis neunjährige Kinder aller Schichten: gemeinsamer kostenloser Unterricht, höchstens eine Stunde sitzende Tätigkeit am Stück, Astronomie und Vorrang des Spiels im Freien.",
+          "locator": "https://www.gutenberg.org/files/22800/22800-h/22800-h.htm#:%7E:text=To%20render%20this",
+          "title": "Elizabeth Robins Pennell, Mary Wollstonecraft, Abschnitt zur nationalen Bildung"
+        }
+      ],
+      "version": "d989203c4e23c9af7584328d5f6e1d03ed7a03bc6744cbe717177596e0c5174c"
+    },
+    "player": {
+      "id": "pz-mary-wollstonecraft",
+      "revision": "3af5903966e81ad6e83b4fb3ed2f3a252bf07e3d0cba81db5393ca14690c530d",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-mary-wollstonecraft.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Wie lange sollten Kinder am Stück stillsitzen? Höchstens eine Stunde, fand die Schriftstellerin Mary Wollstonecraft. In ihrem Buch »A Vindication of the Rights of Woman« entwarf sie 1792 eine Schule, in der Mädchen und Jungen aus armen und reichen Familien gemeinsam lernen sollten. Für die Fünf- bis Neunjährigen sollte der Unterricht kostenlos sein. Und selbst für die Astronomie galt bei ihr eine Regel: Das Spielen im Freien durfte dafür nicht zu kurz kommen.",
+        "variables": []
+      },
+      "version": "d989203c4e23c9af7584328d5f6e1d03ed7a03bc6744cbe717177596e0c5174c"
+    }
+  },
+  "mode": "mono",
+  "name": "Mary Wollstonecraft",
+  "reveal": {
+    "asset": {
+      "bytes": 2414896,
+      "file": "game/art/content/pz-mary-wollstonecraft.png",
+      "sha256": "ed9e0908e1962e9cc631e54a306afd68cc7db6cfc861d6a5bef61b23fec39a53"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 20971,
+            "file": "game/art/catalog/pz-mary-wollstonecraft-ui100.png",
+            "sha256": "2ec9207f48aa10a6422d5e74b25b70c67db50358e2c11c370f78171b5ed1b35e"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 94
+        },
+        {
+          "asset": {
+            "bytes": 30850,
+            "file": "game/art/catalog/pz-mary-wollstonecraft-ui125.png",
+            "sha256": "0cdc0ff6f54a648b73ab08d37fac208176a8aab42c3c5290b83cee21244c7190"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 117
+        }
+      ],
+      "source_height": 1374,
+      "source_width": 1145
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-mary-wollstonecraft",
+  "visible": true
+}
