@@ -1,0 +1,367 @@
+{
+  "added": {
+    "added_at": "2026-12-24T20:07:45Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-24T20:07:45Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 466304,
+      "file": "game/art/backgrounds/pz-katsushika-hokusai.png",
+      "sha256": "5e2b5ca8dfc0e6e304d767e80374fc87dffaedf4502763abec604dc74961fb2e"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "menschen-berufe",
+  "definition": {
+    "bytes": 9520,
+    "file": "game/data/content/pz-katsushika-hokusai.json",
+    "sha256": "e3bb95677e527e36bb183b0b4e9191524affdb94a468abbe965556e3f65296ac"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "09446bb0f3d92810e3047d7478076d4da6f8d22c9e0ad545dd3f4203e5402a90",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          372,
+          1175
+        ],
+        "spans": 344,
+        "strong_waves": 1,
+        "wave_count": 14
+      },
+      "reason": null,
+      "result_hash": "a38d3e9dca9b3645438e01428b08599b5eb49e17027ddbb0735cee21e3c0a991",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 204,
+        "cells": 1230,
+        "clue_length_histogram": {
+          "1": 55,
+          "10": 10,
+          "11": 14,
+          "12": 11,
+          "13": 8,
+          "14": 5,
+          "15": 2,
+          "16": 2,
+          "17": 1,
+          "18": 3,
+          "19": 1,
+          "2": 31,
+          "20": 3,
+          "21": 1,
+          "23": 2,
+          "3": 32,
+          "4": 25,
+          "5": 20,
+          "6": 22,
+          "7": 13,
+          "8": 10,
+          "9": 5
+        },
+        "colors": 4,
+        "geometric_slack": 859,
+        "height": 41,
+        "mandatory_gaps": 1,
+        "short_blocks": 86,
+        "total_clue_length": 1600,
+        "total_clues": 276,
+        "width": 30
+      },
+      "trace_hash": "c889d32dc34efc6df0eb60fb66519edbcb2dd6eeb57df8cb44f992e63888559f"
+    },
+    "logic_binding": {
+      "matrix_hash": "2d7adc303822ea5a246b31f6a3bfd4d3d4dba0fe6eef47129032a73ac07e6ed2"
+    },
+    "rating": {
+      "analysis_result_hash": "a38d3e9dca9b3645438e01428b08599b5eb49e17027ddbb0735cee21e3c0a991",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "4d356eca5e9d60e7c7a8bf84140f43cc15925979d66dc956f0b45bf967e2a9de",
+      "result": {
+        "boundary_margin": [
+          13689195807,
+          35406077600
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            649,
+            1090
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            909,
+            8480
+          ],
+          "geometry_workload": [
+            113,
+            652
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            279,
+            1175
+          ],
+          "search_peak": [
+            279,
+            1175
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            131969619,
+            150664160
+          ]
+        },
+        "display_score": "2.613366",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            372,
+            1175
+          ],
+          "spans": 344,
+          "strong_waves": 1,
+          "wave_count": 14
+        },
+        "near_boundary": false,
+        "score": [
+          92529036993,
+          35406077600
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.613366",
+            "level": 3,
+            "score": [
+              92529036993,
+              35406077600
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.313366",
+            "level": 3,
+            "score": [
+              81907213713,
+              35406077600
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.913366",
+            "level": 3,
+            "score": [
+              103150860273,
+              35406077600
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.565877",
+            "level": 3,
+            "score": [
+              454238124837,
+              177030388000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.660855",
+            "level": 3,
+            "score": [
+              471052245093,
+              177030388000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.438182",
+            "level": 3,
+            "score": [
+              863264649,
+              354060776
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.788550",
+            "level": 3,
+            "score": [
+              49365804543,
+              17703038800
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 204,
+          "cells": 1230,
+          "clue_length_histogram": {
+            "1": 55,
+            "10": 10,
+            "11": 14,
+            "12": 11,
+            "13": 8,
+            "14": 5,
+            "15": 2,
+            "16": 2,
+            "17": 1,
+            "18": 3,
+            "19": 1,
+            "2": 31,
+            "20": 3,
+            "21": 1,
+            "23": 2,
+            "3": 32,
+            "4": 25,
+            "5": 20,
+            "6": 22,
+            "7": 13,
+            "8": 10,
+            "9": 5
+          },
+          "colors": 4,
+          "geometric_slack": 859,
+          "height": 41,
+          "mandatory_gaps": 1,
+          "short_blocks": 86,
+          "total_clue_length": 1600,
+          "total_clues": 276,
+          "width": 30
+        }
+      },
+      "source": {
+        "bytes": 9520,
+        "definition_id": "pz-katsushika-hokusai",
+        "engine_logic_hash": "09446bb0f3d92810e3047d7478076d4da6f8d22c9e0ad545dd3f4203e5402a90",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "e3bb95677e527e36bb183b0b4e9191524affdb94a468abbe965556e3f65296ac"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-katsushika-hokusai",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Menschen & Berufe",
+        "category_id": "menschen-berufe",
+        "id": "pz-katsushika-hokusai",
+        "image": {
+          "bytes": 2285351,
+          "file": "game/art/content/pz-katsushika-hokusai.png",
+          "sha256": "8853bce88e839d7e3192829ae7b06630c5538aaeffa87a7af91f7b35b47fb88b"
+        },
+        "name": "Katsushika Hokusai",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-katsushika-hokusai",
+      "kind": "fact",
+      "revision": "ead27c68c58401e012a26f05bda036511c097b56bd07293fbaf6eace76e9aded",
+      "sources": [
+        {
+          "claim": "Japanischer Künstler der Edo-Zeit und seine Serie mit Ansichten des Fuji.",
+          "locator": "https://hokusai-museum.jp/modules/Page/pages/view/401?lang=en",
+          "title": "The Sumida Hokusai Museum – Hokusai"
+        },
+        {
+          "claim": "Farbholzschnitt der Fuji-Serie, drei Fischerboote, krallenartige Welle und Lage des Fuji unter dem Wellenkamm.",
+          "locator": "https://www.metmuseum.org/art/collection/search/56353",
+          "title": "The Metropolitan Museum of Art – Under the Wave off Kanagawa"
+        }
+      ],
+      "version": "998ae8d26852f4356ee1ae98b368f508517655ab6797bc9d4f23e4a857710a8e"
+    },
+    "player": {
+      "id": "pz-katsushika-hokusai",
+      "revision": "ead27c68c58401e012a26f05bda036511c097b56bd07293fbaf6eace76e9aded",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-katsushika-hokusai.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der japanische Künstler Katsushika Hokusai widmete dem Berg Fuji eine ganze Serie von Farbholzschnitten. Auf einem davon muss man den Berg regelrecht suchen. In der „Großen Welle vor Kanagawa“ ragt er als kleines Dreieck unter dem gebogenen Wellenkamm auf. Im Vordergrund kämpfen drei Fischerboote mit der See. Die weiße Gischt über ihnen sieht aus wie die Krallen einer riesigen Hand.",
+        "variables": []
+      },
+      "version": "998ae8d26852f4356ee1ae98b368f508517655ab6797bc9d4f23e4a857710a8e"
+    }
+  },
+  "mode": "color",
+  "name": "Katsushika Hokusai",
+  "reveal": {
+    "asset": {
+      "bytes": 2285351,
+      "file": "game/art/content/pz-katsushika-hokusai.png",
+      "sha256": "8853bce88e839d7e3192829ae7b06630c5538aaeffa87a7af91f7b35b47fb88b"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 16105,
+            "file": "game/art/catalog/pz-katsushika-hokusai-ui100.png",
+            "sha256": "86db2d041e50c6c65906f1a5dabf5663083937ce8ca5fb56986379ca1812d17d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 84
+        },
+        {
+          "asset": {
+            "bytes": 23398,
+            "file": "game/art/catalog/pz-katsushika-hokusai-ui125.png",
+            "sha256": "edd50755257edf714693ff32f1d1fe66eb97eaf0e3ff2f2d5aae7e0b01b7e92f"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 105
+        }
+      ],
+      "source_height": 1448,
+      "source_width": 1086
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-katsushika-hokusai",
+  "visible": true
+}

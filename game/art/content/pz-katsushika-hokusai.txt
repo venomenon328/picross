@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag für Picross
+changes: Neu gezeichnetes farbiges Brustbild mit transparentem Grund. Linke Dreiviertelansicht, hoher Schädel, lange Nase und grüner Überwurf mit Kordel entsprechen Eisen im Brustbild.
+source: Keisai Eisen, Portrait of Hokusai, https://commons.wikimedia.org/wiki/File:Portrait_of_Hokusai_by_Keisai_Eisen.jpg
+usage_basis: Auftragsgenerierung auf Grundlage des gemeinfreien Porträts von Keisai Eisen (gestorben 1848).
