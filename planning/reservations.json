@@ -1457,17 +1457,17 @@
       "updated_at": "2026-12-08T16:15:48Z"
     },
     "pz-macaron": {
-      "chapter_id": null,
+      "chapter_id": "westeuropa",
       "last_operation": {
-        "id": "245ab223-9549-4e82-b97a-c5b5644e3660",
-        "payload_sha256": "d2580ef61b4c78676448a15aa024e7bfb880f19963b69ea655c9077e02fda436"
+        "id": "a872cf77-1ef2-48ab-8fd1-f836763b4eca",
+        "payload_sha256": "69361f34f0fad1b0448e649f2c1266e0400a5bbca38362a28e166cd5f3d5ba12"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:55:43Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:06:36Z"
     },
     "pz-makirolle": {
       "chapter_id": null,
