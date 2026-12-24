@@ -1444,17 +1444,17 @@
       "updated_at": "2026-12-06T23:30:17Z"
     },
     "pz-schweizer-taschenmesser": {
-      "chapter_id": "west-mitteleuropa",
+      "chapter_id": null,
       "last_operation": {
-        "id": "38aaccd3-8e21-4bb2-b6ed-24f18212c2d6",
-        "payload_sha256": "8fe0186d56ca181a4802420c993d95e224a7fba18ba40c381280883c22af7fc4"
+        "id": "c4a27a51-cadf-411d-9ac1-ca9f43b920c3",
+        "payload_sha256": "ab79a619501e392ccdd191c8db46ecb5fed0790a67ca6d109ff5a01f9a0e1732"
       },
       "report_context": {
-        "manifest_sha256": "7af92cd4833ae9eb38b0a97dc4213b39cdcd62e1f7c8621929c76d0ef96cf750",
-        "snapshot_id": "25-1-deec15583f0d5a8a4a8c8e4ec05f2bc85d9a09c0"
+        "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
+        "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 1,
-      "updated_at": "2026-12-19T23:01:37Z"
+      "revision": 2,
+      "updated_at": "2026-12-24T15:56:02Z"
     },
     "pz-sepak-takraw": {
       "chapter_id": "suedostasien-festland",
