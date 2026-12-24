@@ -2172,17 +2172,17 @@
       "updated_at": "2026-12-24T16:10:18Z"
     },
     "pz-taiyaki": {
-      "chapter_id": null,
+      "chapter_id": "japan",
       "last_operation": {
-        "id": "65c31202-d1e6-4283-953a-8d2bc0a9fd5e",
-        "payload_sha256": "e84561c146f0c3140fe940e1538bc707209bb7a422bef0c8d7469aea4d6effe9"
+        "id": "63cc71f8-63ff-4af1-ad81-a83b4bc4d836",
+        "payload_sha256": "00a624f75285e03eb6865287fbff8a63841a9e9a527f689199f8fc1b7f77d611"
       },
       "report_context": {
         "manifest_sha256": "79a4274e69ca5ad4eddbf6f5761591adf0ee447e9a938eaf40373b62842c9c10",
         "snapshot_id": "29-1-c03e2bd5fbdf572966172f1d104aac8843ce7256"
       },
-      "revision": 2,
-      "updated_at": "2026-12-24T15:56:11Z"
+      "revision": 3,
+      "updated_at": "2026-12-24T16:10:48Z"
     },
     "pz-tatra-t3": {
       "chapter_id": "osteuropa",
