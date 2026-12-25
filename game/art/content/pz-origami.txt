@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: Native Bildgenerierung in ChatGPT
+usage_basis: Für diesen Picross-Auftrag neu generierte Illustration aus eigener Texteingabe ohne Fremdvorlage.
