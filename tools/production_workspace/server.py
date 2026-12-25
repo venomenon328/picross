@@ -37,6 +37,7 @@ class Service:
     def __init__(self, repository):
         self.repository, self.secret = repository, secrets.token_urlsafe(32)
         self.snapshots, self.jobs, self.views = OrderedDict(), {}, LRU()
+        self.detail_facts = LRU(8 * 1024 * 1024)
         self.lock = threading.RLock()
         self.workers = threading.BoundedSemaphore(4)
         # Transport cancellation does not stop a running Python reader. Keep
@@ -263,16 +264,24 @@ class Service:
             job = self.jobs[jid]
         return job
 
-    def detail(self, jid):
+    def detail(self, jid, *, display=False):
         job = self.job(jid)
-        from tools.puzzle_production import current_qualification as qualification
-        from tools import work_refs
-        with qualification.operation():
-            if (job['ref'] == 'content/pw/' + job['puzzle_id'] and job['source'] == 'remote'
-                    and job.get('source_url') == f'https://github.com/{work_refs.REPOSITORY}/tree/{job["commit"]}'):
-                qualification._published(job['_record'])
-            facts = p.inspect(job['_source'], job['commit'], job['_projection'])
         projection = job['_projection']
+        # A job handle covers one listing generation. Writers always call
+        # without display and independently recheck the original bindings.
+        cached = self.detail_facts.get(jid) if display else None
+        if cached is None:
+            from tools.puzzle_production import current_qualification as qualification
+            from tools import work_refs
+            with qualification.operation():
+                if (job['ref'] == 'content/pw/' + job['puzzle_id'] and job['source'] == 'remote'
+                        and job.get('source_url') == f'https://github.com/{work_refs.REPOSITORY}/tree/{job["commit"]}'):
+                    qualification._published(job['_record'])
+                facts = p.inspect(job['_source'], job['commit'], projection)
+            if display:
+                self.detail_facts.put(jid, p.data(facts))
+        else:
+            facts = p.parse(cached, limit=self.detail_facts.limit)
         hidden = facts.get('hidden_assets', [])
         self.views.put(('validated', job['commit'], io.checksum(p.data(projection))),
                        p.data({'modes': facts.get('raster_modes', {}), 'hidden': hidden}))
@@ -515,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 ap.require(method == 'GET' and len(parts) in (3, 5) and parts[:2] == ['api', 'jobs'], 'Unbekannter API-Aufruf.')
                 if len(parts) == 3:
-                    value = service.detail(parts[2])
+                    value = service.detail(parts[2], display=True)
                 else:
                     ap.require(parts[3] == 'assets', 'Unbekannter Bildaufruf.')
                     raw, mime = service.picture(parts[2], parts[4])

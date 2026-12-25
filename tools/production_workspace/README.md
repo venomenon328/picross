@@ -342,8 +342,10 @@ wirksam. Aufheben hat Vorrang vor dem jeweiligen Feld. Leeren oder „Offen“ a
 sperrt den Auftrag, solange dadurch eine bestehende Vorgabe entfallen würde.
 Freigegebene Korridore werden über die Korrektur erneut zur Entscheidung vorgelegt.
 Eine Suche und das Öffnen derselben Quelle erhalten die Eingaben, auch bei
-ausdrücklicher Quellwahl zum Entfernen. Bei einem Wechsel zeigt PW die
-betroffenen Vormerkungen. Abbrechen erhält sie. Vergleiche ältere deutsche
+ausdrücklicher Quellwahl zum Entfernen. Beim Produktionswechsel fragt PW nach
+Vormerkungen, die noch ausschließlich im Formular stehen. Was im kopierten
+Auftrag oder gebundenen Empfang enthalten ist, löst erst nach einer Änderung
+wieder eine Rückfrage aus. Abbrechen erhält die Eingaben. Vergleiche ältere deutsche
 Eingaben samt Belegen mit der aktuellen Quelle vor der Übertragung.
 
 „Verwerfen rückgängig“ stellt den zuletzt verworfenen Motivtext wieder her.

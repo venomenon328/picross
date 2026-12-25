@@ -299,6 +299,75 @@ async function checkReceiptCompletion() {
     read('dispose()');
   }
 }
+async function checkProductionSwitch() {
+  const doc=makeDocument(),get=id=>doc.getElementById(id),calls=[],questions=[];
+  let canCopy=false,accept=false,finish;
+  const commit='a'.repeat(40);
+  const jobs=['a','b'].map(id=>({id,puzzle_id:'pz-'+id,commit,revision:'r01',source:'remote',ref:'main'}));
+  const value={...jobs[0],title:'Erstes Motiv',branch:'main',source_url:'https://github.com/venomenon328/picross/tree/'+commit,
+    record:{file:'content/authoring/pz-a/r01/record.json'},assets:[],offers:[{id:'a1',kind:'reveal',asset_ids:[]}],
+    facts:{state:'reveal_review',authoring_version:'0.8.0',blockers:[]}};
+  const motifs=jobs.map(job=>({puzzle_id:job.puzzle_id,current_job:job.id,title:job.id,notes:[],versions:[]}));
+  const ui=vm.createContext({...context,document:doc,value,source:{jobs,motifs,errors:[]},
+    navigator:{clipboard:{writeText:async text=>{if(!canCopy)throw Error('denied');copied=text;}}},
+    confirm:text=>{questions.push(text);return accept;},
+    fetch:path=>{
+      if(path==='/api/jobs/a')return {ok:true,json:async()=>value};
+      if(path!=='/api/jobs/b')return new Promise(()=>{});
+      calls.push(path);
+      return new Promise(resolve=>{finish=success=>resolve(success?
+        {ok:true,json:async()=>({...value,...jobs[1],title:'Zweites Motiv',offers:[]})}:
+        {ok:false,status:404,json:async()=>({error:'Zielquelle fehlt'})});});
+    }});
+  const read=code=>vm.runInContext(code,ui);
+  for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+  read('installListing(source)');
+  await read('open("a",false,value)');
+  read('personal.executors[2]="Codex";intent={selection:"a1",kind:"reveal",parameters:"Kontur erhalten"};updatePrompt()');
+  await get('copyOrder').onclick();
+  assert.match(get('orderStatus').textContent,/Kopieren fehlgeschlagen/);
+  await read('chooseMotif("pz-b")');
+  assert.match(questions.pop(),/Variante a1/);
+  assert.deepEqual(calls,[],'cancel before requesting target detail');
+  assert.equal(get('jobs').value,'pz-a');
+
+  canCopy=true;
+  await get('copyOrder').onclick();
+  assert.match(copied,/Abschlussbild a1/);
+  assert.match(copied,/Kontur erhalten/);
+  await read('open("a")');
+  assert.equal(read('intent.selection'),'a1','reopening the same binding keeps the form');
+  read('remember("parameters","Rand geschlossen halten")');
+  await read('chooseMotif("pz-b")');
+  const warning=questions.pop();
+  assert.match(warning,/Rand geschlossen halten/);
+  assert.doesNotMatch(warning,/Variante a1/);
+  assert.deepEqual(calls,[]);
+  accept=true;
+  const failedSwitch=read('chooseMotif("pz-b")');
+  assert.equal(questions.length,1);
+  finish(false);await failedSwitch;
+  assert.equal(read('selectedId()'),'pz-a');
+  assert.equal(read('intent.parameters'),'Rand geschlossen halten');
+  calls.length=0;questions.length=0;
+  read('remoteFresh=true;updatePrompt()');
+  canCopy=false;
+  await get('copyOrder').onclick();
+  const text=get('orderText');
+  const event={clipboardData:{setData:(type,value)=>{assert.equal(type,'text/plain');copied=value;}},preventDefault(){}};
+  text.selectionStart=0;text.selectionEnd=text.value.length-1;text.oncopy(event);
+  assert.match(read('losses().join()'),/Rand geschlossen halten/);
+  text.selectionEnd=text.value.length;text.oncopy(event);
+  assert.match(copied,/Rand geschlossen halten/);
+  const switching=read('chooseMotif("pz-b")');
+  assert.deepEqual(questions,[],'a copied order needs no discard confirmation');
+  assert.equal(read('selectedId()'),'pz-b','selection switches before detail is returned');
+  assert.equal(get('view').children[0].textContent,'b');
+  assert.deepEqual(calls,['/api/jobs/b']);
+  finish(true);await switching;
+  assert.equal(get('view').children[0].textContent,'Zweites Motiv');
+  read('dispose()');
+}
 (async () => {
   run(readFileSync(__dirname + '/ui/workflow.js', 'utf8'));
   run(readFileSync(__dirname + '/ui/app.js', 'utf8'));
@@ -322,6 +391,7 @@ async function checkReceiptCompletion() {
   assert.match(document.getElementById('finalFailure').textContent,/früheren Fehler/);
   assert.equal(document.getElementById('finalDiagnosis').textContent,'');
   run("localSelection=null;showFinal([])");copied='';
+  if(mode==='late')await checkProductionSwitch();
   if(mode==='inbox-resume'){
     const get=id=>document.getElementById(id);
     await until(()=>run('inboxState?.folder&&readyImages.has("one")&&detail')&&get('copyOrder').onclick);

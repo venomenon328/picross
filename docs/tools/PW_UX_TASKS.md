@@ -68,7 +68,7 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | N03 | Neuere Ergebnisse suchen → search without replacing active inputs, locked while busy | T2 UI A checkSources | K · preserves inspection |
 | N04 | Neueren Stand laden → adopt pending list | T2 UI A adopt | I · ordinary choices can disappear |
 | N05 | Empty list or finished job → start afresh or use first available entry | T1/T8 UI A selectAvailable | K · excludes completed work |
-| N06 | Offene Produktionen → switch by job, inspect full title and phase | T2 UI A chooseMotif, S homonyms | I · switching drops unsent decisions |
+| N06 | Offene Produktionen → switch by job, inspect full title and phase | T2 UI A chooseMotif, S homonyms | K · copied fields need no confirmation, unexported edits can cancel the switch |
 | N07 | Versionen & Quellen → inspect active commit, notes and origin | T2 UI A versionControls | K · explains provenance |
 | N08 | Version / Phase → choose revision, resolve ambiguous current job | T2 UI H version, S ambiguity | I · replacing view resets input |
 | N09 | Konkrete Quelle → select source explicitly, unlock eligible removal | T9 UI H jobSource, A open | I · even reselecting can reset input |

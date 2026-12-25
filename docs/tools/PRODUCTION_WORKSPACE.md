@@ -61,7 +61,7 @@ Git holds the production data. Browser and application settings hold only setup,
 **Published states.** Each puzzle ID has exactly one main entry and a separate version/source choice per the [current view handover](PRODUCTION_CURRENT_VIEW.md).
 - In configured remote mode, only the chosen remote sources lead, even with local lead or divergence. The valid tip of the assigned production branch takes precedence over main; actually open main-only work stays reachable. Normal continuation needs no version or source choice.
 - IDs with the same title stay distinguishable. Saved motif texts and their discarding stay secondary local inputs, not running productions. Without an active selection, an explained empty state starts; old texts never open automatically.
-- Passive search preserves the active view. Failed or pending updates block fresh dispatch from stale work. Compare production ID, revision, source, ref, commit, record and original bindings before replacing an edited view. Rotating list handles and explicitly choosing the same removal source preserve intentions. Name the lost fields before a real change. Cancel restores the selection and focus. A confirmed change clears ordinary intent and keeps German edits bound to their previous source for comparison. Ignore late replies.
+- Passive search preserves the active view. Failed or pending updates block fresh dispatch from stale work. Compare production ID, revision, source, ref, commit, record and original bindings before replacing an edited view. Rotating list handles and explicitly choosing the same removal source preserve intentions. Before opening a different production, ask about fields that would be lost and are still only in the form. Fields included in a successfully copied order or bound intake receipt need no warning until edited. Cancel restores the selection and focus. A confirmed change clears ordinary intent and keeps German edits bound to their previous source for comparison. Ignore late replies.
 
 ## 4. Source, synchronization and snapshot
 
@@ -102,6 +102,8 @@ Identical ID/revision bindings from different refs may be merged. Different byte
 A ref change while viewing leaves the active view unchanged. The interface reports a newer state and loads it fully on request. After a job or revision change, old image responses must not overwrite a new card. Historical image references are resolved from reachable Git objects when needed; missing objects are errors, not a request for a single image upload. There is no general archive browser for old WIP.
 
 The own cache fetches only the chosen branch tips, with shallow history and without image blobs. Explicitly bound historical commits and needed blobs are fetched selectively. Unchanged index and projection findings are reused, bound to the commit, in a bounded process cache. Status requests read only the last finished list state and start no new Git search.
+
+A repeated display request for the same job handle can reuse a successful detail inspection in bounded process memory. A new list generation gives its jobs new handles. Local write actions still check their bound originals independently.
 
 ### 4.4 P2: explicitly confirmed production removal
 
