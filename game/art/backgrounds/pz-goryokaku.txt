@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: Native Bildgenerierung für das Umfeld von Hakodate
+usage_basis: Für dieses Picross-Spiel im Auftrag neu erzeugte Kontextzeichnung.

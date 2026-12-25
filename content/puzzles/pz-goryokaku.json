@@ -1,0 +1,352 @@
+{
+  "added": {
+    "added_at": "2026-12-25T16:20:15Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-25T16:20:15Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 224707,
+      "file": "game/art/backgrounds/pz-goryokaku.png",
+      "sha256": "2285470f39e6f95267c6b5dc8e855050e427d4427f68cd21b00ef201aecfffe5"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 8067,
+    "file": "game/data/content/pz-goryokaku.json",
+    "sha256": "dd491d9503d42cd73f041153acf4e57733ee245da1a2cf41924f4a1b91138ea3"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "f380b17dd170c4d2236979289187e59ced10a548d48bd08bd48615c0612fc31d",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1485,
+          6752
+        ],
+        "spans": 335,
+        "strong_waves": 0,
+        "wave_count": 13
+      },
+      "reason": null,
+      "result_hash": "d92eb06ff01836659c45b4fd0fbb298bdba52f019d78e8b2ce141a0647fa8ee3",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 186,
+        "cells": 868,
+        "clue_length_histogram": {
+          "1": 34,
+          "10": 2,
+          "11": 3,
+          "12": 4,
+          "13": 1,
+          "15": 1,
+          "17": 4,
+          "19": 1,
+          "2": 73,
+          "26": 1,
+          "3": 49,
+          "4": 30,
+          "5": 23,
+          "6": 8,
+          "7": 9,
+          "8": 4,
+          "9": 3
+        },
+        "colors": 4,
+        "geometric_slack": 757,
+        "height": 28,
+        "mandatory_gaps": 5,
+        "short_blocks": 107,
+        "total_clue_length": 974,
+        "total_clues": 250,
+        "width": 31
+      },
+      "trace_hash": "4e625b743d6473543db508140c4effb3cc0aadbccf683774024e78c23c99f38c"
+    },
+    "logic_binding": {
+      "matrix_hash": "5c63d45a32af3609cbcc6165ba660ab3c737861d965b933e94695e31a1f0891f"
+    },
+    "rating": {
+      "analysis_result_hash": "d92eb06ff01836659c45b4fd0fbb298bdba52f019d78e8b2ce141a0647fa8ee3",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "6880a6c6899d2575e25176420a53cb466f37048358ef5ac5da9496e5ab8a62c0",
+      "result": {
+        "boundary_margin": [
+          210983951633,
+          728372675200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            231,
+            410
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            228,
+            2075
+          ],
+          "geometry_workload": [
+            48,
+            317
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            4455,
+            27008
+          ],
+          "search_peak": [
+            4455,
+            27008
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            44483037,
+            53937550
+          ]
+        },
+        "display_score": "1.239665",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1485,
+            6752
+          ],
+          "spans": 335,
+          "strong_waves": 0,
+          "wave_count": 13
+        },
+        "near_boundary": false,
+        "score": [
+          902937993073,
+          728372675200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.239665",
+            "level": 2,
+            "score": [
+              902937993073,
+              728372675200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.189665",
+            "level": 2,
+            "score": [
+              866519359313,
+              728372675200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.289665",
+            "level": 2,
+            "score": [
+              939356626833,
+              728372675200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.206675",
+            "level": 2,
+            "score": [
+              219727203637,
+              182093168800
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.272655",
+            "level": 2,
+            "score": [
+              463483585799,
+              364186337600
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.074722",
+            "level": 2,
+            "score": [
+              3913991033717,
+              3641863376000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.404608",
+            "level": 2,
+            "score": [
+              5115388897013,
+              3641863376000
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 186,
+          "cells": 868,
+          "clue_length_histogram": {
+            "1": 34,
+            "10": 2,
+            "11": 3,
+            "12": 4,
+            "13": 1,
+            "15": 1,
+            "17": 4,
+            "19": 1,
+            "2": 73,
+            "26": 1,
+            "3": 49,
+            "4": 30,
+            "5": 23,
+            "6": 8,
+            "7": 9,
+            "8": 4,
+            "9": 3
+          },
+          "colors": 4,
+          "geometric_slack": 757,
+          "height": 28,
+          "mandatory_gaps": 5,
+          "short_blocks": 107,
+          "total_clue_length": 974,
+          "total_clues": 250,
+          "width": 31
+        }
+      },
+      "source": {
+        "bytes": 8067,
+        "definition_id": "pz-goryokaku",
+        "engine_logic_hash": "f380b17dd170c4d2236979289187e59ced10a548d48bd08bd48615c0612fc31d",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "dd491d9503d42cd73f041153acf4e57733ee245da1a2cf41924f4a1b91138ea3"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-goryokaku",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-goryokaku",
+        "image": {
+          "bytes": 2234191,
+          "file": "game/art/content/pz-goryokaku.png",
+          "sha256": "c8183fd20fd6a7df292692e53522d27d45a9bab0d4db02eb53b9fbcc49ecaafb"
+        },
+        "name": "Goryōkaku",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-goryokaku",
+      "kind": "fact",
+      "revision": "c4cfc22fe56321f352d2c36464faa74dea17bd40f6bc2f970b2a57a78d568401",
+      "sources": [
+        {
+          "claim": "Sternfestung und Graben in Hakodate, Perspektivwechsel vom Rundgang zum Turm, Lage des Amtshauses und traditioneller Wiederaufbau des Hauptteils 2010 mit originalgetreu nachgebildeten Ziegeln.",
+          "locator": "https://www.hakodate.travel/en/more-about-hakodate/goryokaku/",
+          "title": "What to see in Goryokaku | Travel Hakodate"
+        }
+      ],
+      "version": "def8e6bb9d8703899070a5c807a4e44e08b390d24853b75b27850087ef9814f3"
+    },
+    "player": {
+      "id": "pz-goryokaku",
+      "revision": "c4cfc22fe56321f352d2c36464faa74dea17bd40f6bc2f970b2a57a78d568401",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-goryokaku.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "In der japanischen Stadt Hakodate liegt ein Stern, den man beim Spaziergang leicht übersieht. Erst vom Aussichtsturm nebenan erkennt man, wie der Wassergraben die Zacken der Festung Goryōkaku nachzeichnet. In ihrer Mitte stand einst das Amtshaus des Magistrats. 2010 baute man den Hauptteil des Gebäudes mit traditionellen Techniken wieder auf. Sogar die Dachziegel fertigte man nach historischem Vorbild.",
+        "variables": []
+      },
+      "version": "def8e6bb9d8703899070a5c807a4e44e08b390d24853b75b27850087ef9814f3"
+    }
+  },
+  "mode": "color",
+  "name": "Goryōkaku",
+  "reveal": {
+    "asset": {
+      "bytes": 2234191,
+      "file": "game/art/content/pz-goryokaku.png",
+      "sha256": "c8183fd20fd6a7df292692e53522d27d45a9bab0d4db02eb53b9fbcc49ecaafb"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 23911,
+            "file": "game/art/catalog/pz-goryokaku-ui100.png",
+            "sha256": "27d222c4bf2e0714cec5edf3825d177cc5bb95e1ebb5c61f48eee576b60ed1d8"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 119
+        },
+        {
+          "asset": {
+            "bytes": 35936,
+            "file": "game/art/catalog/pz-goryokaku-ui125.png",
+            "sha256": "efba8294baa3832f4538ccb43eb02fced8d263cdfb97e6dbe83f7871318799f2"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 149
+        }
+      ],
+      "source_height": 1217,
+      "source_width": 1293
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-goryokaku",
+  "visible": true
+}
