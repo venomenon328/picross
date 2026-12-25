@@ -1,0 +1,350 @@
+{
+  "added": {
+    "added_at": "2026-12-25T16:19:19Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-25T16:19:19Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 690100,
+      "file": "game/art/backgrounds/pz-origami.png",
+      "sha256": "8ead7bac5b2e14e68e28820ea640396e4cba60b27c66c686975ccc8b824d2762"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 3037,
+    "file": "game/data/content/pz-origami.json",
+    "sha256": "ffb7c736b6b7f97a5df8d7053fb2efcbcea7caf2a228dc3c71feff42a0e39030"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "8e0a6a8e211a0f7139bb35490c1b389ad13ec3662964a7f07b750188aaffb1cd",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 2,
+        "pair_waves": 0,
+        "peak_strain": [
+          57239,
+          125100
+        ],
+        "spans": 244,
+        "strong_waves": 1,
+        "wave_count": 23
+      },
+      "reason": null,
+      "result_hash": "162b5d311bf5f9d5b2ce87a7fa4b010e8c32c365337b4bbb6f4a09721de72f46",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 462,
+        "clue_length_histogram": {
+          "1": 7,
+          "10": 3,
+          "11": 3,
+          "12": 2,
+          "13": 4,
+          "14": 2,
+          "15": 3,
+          "16": 1,
+          "18": 1,
+          "2": 16,
+          "3": 8,
+          "4": 12,
+          "5": 4,
+          "6": 4,
+          "7": 1,
+          "8": 3
+        },
+        "colors": 1,
+        "geometric_slack": 461,
+        "height": 21,
+        "mandatory_gaps": 31,
+        "short_blocks": 23,
+        "total_clue_length": 432,
+        "total_clues": 74,
+        "width": 22
+      },
+      "trace_hash": "f82a733ec3b8fc2bbc20552b23aa3daf246f1ba183fa86f3600143674f6f8f1a"
+    },
+    "logic_binding": {
+      "matrix_hash": "3592ea5b226af804dbf04ce3ca32a596e6a3afeb76b17f5a36cc9c22e8d01c6b"
+    },
+    "rating": {
+      "analysis_result_hash": "162b5d311bf5f9d5b2ce87a7fa4b010e8c32c365337b4bbb6f4a09721de72f46",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "32ff6e9380fb708e61ee57e6fd6677090f096d71b17568ab6914b2719281decd",
+      "result": {
+        "boundary_margin": [
+          8762484607,
+          19626188400
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            187,
+            1170
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            37,
+            360
+          ],
+          "geometry_workload": [
+            181,
+            1724
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            442373,
+            1167600
+          ],
+          "search_peak": [
+            57239,
+            166800
+          ],
+          "search_recurrence": [
+            1,
+            28
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            741469,
+            2017080
+          ]
+        },
+        "display_score": "2.246469",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 2,
+          "pair_waves": 0,
+          "peak_strain": [
+            57239,
+            125100
+          ],
+          "spans": 244,
+          "strong_waves": 1,
+          "wave_count": 23
+        },
+        "near_boundary": false,
+        "score": [
+          44089623727,
+          19626188400
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.246469",
+            "level": 3,
+            "score": [
+              44089623727,
+              19626188400
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.946469",
+            "level": 3,
+            "score": [
+              38201767207,
+              19626188400
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.546469",
+            "level": 3,
+            "score": [
+              49977480247,
+              19626188400
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.170694",
+            "level": 3,
+            "score": [
+              106506135439,
+              49065471000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.322244",
+            "level": 3,
+            "score": [
+              28485495799,
+              12266367750
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.172950",
+            "level": 3,
+            "score": [
+              42646725053,
+              19626188400
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.319988",
+            "level": 3,
+            "score": [
+              15177507467,
+              6542062800
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 462,
+          "clue_length_histogram": {
+            "1": 7,
+            "10": 3,
+            "11": 3,
+            "12": 2,
+            "13": 4,
+            "14": 2,
+            "15": 3,
+            "16": 1,
+            "18": 1,
+            "2": 16,
+            "3": 8,
+            "4": 12,
+            "5": 4,
+            "6": 4,
+            "7": 1,
+            "8": 3
+          },
+          "colors": 1,
+          "geometric_slack": 461,
+          "height": 21,
+          "mandatory_gaps": 31,
+          "short_blocks": 23,
+          "total_clue_length": 432,
+          "total_clues": 74,
+          "width": 22
+        }
+      },
+      "source": {
+        "bytes": 3037,
+        "definition_id": "pz-origami",
+        "engine_logic_hash": "8e0a6a8e211a0f7139bb35490c1b389ad13ec3662964a7f07b750188aaffb1cd",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "ffb7c736b6b7f97a5df8d7053fb2efcbcea7caf2a228dc3c71feff42a0e39030"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-origami",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-origami",
+        "image": {
+          "bytes": 1728458,
+          "file": "game/art/content/pz-origami.png",
+          "sha256": "b4c181d12a723673096957bdcfbf3ff71994b1e69193ee7e4cf6b34e3118ee3e"
+        },
+        "name": "Origami",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-origami",
+      "kind": "fact",
+      "revision": "d4711d9c361d9d4dc3c00c73fea772cd5fdcd2ff1126e88c4535f7c445bacc98",
+      "sources": [
+        {
+          "claim": "Japanische Papierfaltkunst, Sadakos Erkrankung und Hoffnung auf Genesung, Spenden für das Denkmal, jährlich rund zehn Millionen Kraniche als Friedenswunsch.",
+          "locator": "https://www.city.hiroshima.lg.jp/english/peace/1033408/1009685.html",
+          "title": "Stadt Hiroshima: Paper Cranes and Children’s Peace Monument"
+        }
+      ],
+      "version": "b5e50bbca20b656d8d24b0570b7872ffa575404ab543469ed23caf18e09def7b"
+    },
+    "player": {
+      "id": "pz-origami",
+      "revision": "d4711d9c361d9d4dc3c00c73fea772cd5fdcd2ff1126e88c4535f7c445bacc98",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-origami.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Origami ist die japanische Kunst des Papierfaltens. Eine der Figuren hat in Hiroshima eine besondere Bedeutung. Als Sadako Sasaki an Leukämie erkrankte, faltete sie im Krankenhaus Kraniche und hoffte, wieder gesund zu werden. Nach ihrem Tod sammelten Menschen in ganz Japan Geld für ein Friedensdenkmal für Kinder. Heute bringen oder schicken Menschen jedes Jahr rund zehn Millionen Papierkraniche dorthin. Jeder steht für den Wunsch nach Frieden.",
+        "variables": []
+      },
+      "version": "b5e50bbca20b656d8d24b0570b7872ffa575404ab543469ed23caf18e09def7b"
+    }
+  },
+  "mode": "mono",
+  "name": "Origami",
+  "reveal": {
+    "asset": {
+      "bytes": 1728458,
+      "file": "game/art/content/pz-origami.png",
+      "sha256": "b4c181d12a723673096957bdcfbf3ff71994b1e69193ee7e4cf6b34e3118ee3e"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 18030,
+            "file": "game/art/catalog/pz-origami-ui100.png",
+            "sha256": "7320f3839527f39281a4343a6fe4c2fbe28c8b4074a8e37f3342338937a6488d"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 112
+        },
+        {
+          "asset": {
+            "bytes": 26064,
+            "file": "game/art/catalog/pz-origami-ui125.png",
+            "sha256": "7d25bf654310f55e3e511694e833b657c55fdbb6950c56c779a374e4fc11a695"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 140
+        }
+      ],
+      "source_height": 1254,
+      "source_width": 1254
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-origami",
+  "visible": true
+}
