@@ -284,6 +284,7 @@ SOURCE_GROUPS = {'tests/puzzle_production/background_catalog_fixtures.py': ('sol
  'tools/puzzle_production/quality.py': ('solver', 'images', 'adapter'),
  'tools/puzzle_production/raster_cli.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/raster_inputs.py': ('solver', 'images', 'adapter', 'catalog'),
+ 'tools/puzzle_production/raster_offers.py': ('adapter',),
  'tools/puzzle_production/raster_parameters.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/raster_sweep.py': ('solver', 'images', 'adapter', 'catalog'),
  'tools/puzzle_production/repair.py': ('solver', 'images', 'adapter', 'catalog'),
