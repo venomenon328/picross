@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: Native Bildgenerierung aus dem Motivbriefing
+usage_basis: Für dieses Picross-Motiv im Auftrag neu erzeugte Illustration zur Verwendung im Spiel.
