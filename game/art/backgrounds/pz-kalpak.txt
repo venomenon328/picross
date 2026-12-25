@@ -1,0 +1,4 @@
+author: OpenAI ImageGen im Auftrag durch Codex
+changes: Original unverändert, Spielbild durch HP-W2 aus der gesamten Leinwand abgeleitet.
+source: Eigenständige Bildgenerierung für das Rätsel
+usage_basis: Auftragsbezogen neu generiert für die Verwendung im Picross-Projekt ohne fremde Bildvorlagen.

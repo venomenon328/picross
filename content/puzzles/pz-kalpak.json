@@ -1,0 +1,355 @@
+{
+  "added": {
+    "added_at": "2026-12-25T16:18:38Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-25T16:18:38Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 752122,
+      "file": "game/art/backgrounds/pz-kalpak.png",
+      "sha256": "c59b699f00f687306f835f007e470d9030240fc3421f3d01b39fcb745f938a3a"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "kleidung-accessoires",
+  "definition": {
+    "bytes": 2557,
+    "file": "game/data/content/pz-kalpak.json",
+    "sha256": "c893ffaf3f85cedf856e4a9c1352b30cfd5efa62c006c75a452456731d1a4055"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "2738524a0f3f577fb9e10d1996d428a0ec97028e1fe878527aad0c0cb37cf158",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1113,
+          10846
+        ],
+        "spans": 120,
+        "strong_waves": 0,
+        "wave_count": 8
+      },
+      "reason": null,
+      "result_hash": "1ef656e9f0641316c2e44d945034eba9557b1d2bee5cc134f017322d7f30ee9e",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 336,
+        "clue_length_histogram": {
+          "1": 2,
+          "10": 1,
+          "12": 4,
+          "13": 1,
+          "14": 1,
+          "16": 4,
+          "17": 1,
+          "2": 18,
+          "21": 2,
+          "3": 8,
+          "4": 6,
+          "5": 3,
+          "6": 6,
+          "7": 3,
+          "8": 3,
+          "9": 2
+        },
+        "colors": 1,
+        "geometric_slack": 236,
+        "height": 21,
+        "mandatory_gaps": 28,
+        "short_blocks": 20,
+        "total_clue_length": 408,
+        "total_clues": 65,
+        "width": 16
+      },
+      "trace_hash": "d9e2c5100581435200f270145e5a751176562a2613e53aff3bf332137bbe9eb2"
+    },
+    "logic_binding": {
+      "matrix_hash": "c05306b7714fa030d3ce5a91faecac62bcc298faafe80c392b508655e1a547df"
+    },
+    "rating": {
+      "analysis_result_hash": "1ef656e9f0641316c2e44d945034eba9557b1d2bee5cc134f017322d7f30ee9e",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "46558b12dba6dbb8b1ec454126feb3d85064e88a2c842ae7dd106a706e9fb01d",
+      "result": {
+        "boundary_margin": [
+          777712229,
+          2245122000
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            11,
+            90
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            297,
+            4000
+          ],
+          "geometry_workload": [
+            59,
+            736
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            3339,
+            43384
+          ],
+          "search_peak": [
+            3339,
+            43384
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            114527,
+            414000
+          ]
+        },
+        "display_score": "0.603599",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 1,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1113,
+            10846
+          ],
+          "spans": 120,
+          "strong_waves": 0,
+          "wave_count": 8
+        },
+        "near_boundary": false,
+        "score": [
+          1355153671,
+          2245122000
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.603599",
+            "level": 1,
+            "score": [
+              1355153671,
+              2245122000
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.553599",
+            "level": 1,
+            "score": [
+              1242897571,
+              2245122000
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "0.653599",
+            "level": 1,
+            "score": [
+              1467409771,
+              2245122000
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.588206",
+            "level": 1,
+            "score": [
+              1320595021,
+              2245122000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.618992",
+            "level": 1,
+            "score": [
+              1389712321,
+              2245122000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.548272",
+            "level": 1,
+            "score": [
+              3077344217,
+              5612805000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "0.658926",
+            "level": 1,
+            "score": [
+              616404023,
+              935467500
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          1
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 336,
+          "clue_length_histogram": {
+            "1": 2,
+            "10": 1,
+            "12": 4,
+            "13": 1,
+            "14": 1,
+            "16": 4,
+            "17": 1,
+            "2": 18,
+            "21": 2,
+            "3": 8,
+            "4": 6,
+            "5": 3,
+            "6": 6,
+            "7": 3,
+            "8": 3,
+            "9": 2
+          },
+          "colors": 1,
+          "geometric_slack": 236,
+          "height": 21,
+          "mandatory_gaps": 28,
+          "short_blocks": 20,
+          "total_clue_length": 408,
+          "total_clues": 65,
+          "width": 16
+        }
+      },
+      "source": {
+        "bytes": 2557,
+        "definition_id": "pz-kalpak",
+        "engine_logic_hash": "2738524a0f3f577fb9e10d1996d428a0ec97028e1fe878527aad0c0cb37cf158",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "c893ffaf3f85cedf856e4a9c1352b30cfd5efa62c006c75a452456731d1a4055"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-kalpak",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Kleidung & Accessoires",
+        "category_id": "kleidung-accessoires",
+        "id": "pz-kalpak",
+        "image": {
+          "bytes": 2158205,
+          "file": "game/art/content/pz-kalpak.png",
+          "sha256": "4712f22c9c7135bb9f1eff278d8ab92e82f097622b22fe03f4929294d4b005a5"
+        },
+        "name": "Kalpak",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-kalpak",
+      "kind": "fact",
+      "revision": "5dd61dc929e81be721093c3de5f276a925ef81156610bebf5382a6886365fb21",
+      "sources": [
+        {
+          "claim": "Traditioneller kirgisischer Männerhut, Verarbeitung von Schafwolle zu Filz, vier zusammengenähte Filzteile, hochgeschlagene Krempe, Berggipfel-Silhouette, vier Elemente in traditioneller Symbolik; Handwerkerinnen geben Wissen weiter.",
+          "locator": "https://ichcourier.unesco-ichcap.org/board.es?act=view&b_list=12&bid=A102&list_no=1484&mid=a10802000000",
+          "title": "ICH Courier (ICHCAP), Ak-Kalpak Craftsmanship: Traditional Knowledge and Skills of Making and Wearing Traditional Kyrgyz Men’s Headwear, Vol. 66 (Spring 2026)"
+        },
+        {
+          "claim": "Eintragung der Ak-Kalpak-Handwerkskunst Kirgisistans in die Repräsentative Liste am 12. Dezember 2019; heller Filzhut für Männer, symbolische Ähnlichkeit mit Schneegipfel und vier Elementen sowie Weitergabe durch Handwerkerinnen.",
+          "locator": "https://www.unesco.org/en/articles/kyrgyz-ak-kalpak-craftsmanship-and-uzbek-khorazm-dance-are-intangible-cultural-heritage-humanity",
+          "title": "UNESCO, Kyrgyz Ak-kalpak craftsmanship and Uzbek Khorazm dance are the Intangible Cultural Heritage of Humanity (19 December 2019)"
+        }
+      ],
+      "version": "82c50c2057268fad6844fc4f8328bd6f65e30d5d0be37758eddee132123e342f"
+    },
+    "player": {
+      "id": "pz-kalpak",
+      "revision": "5dd61dc929e81be721093c3de5f276a925ef81156610bebf5382a6886365fb21",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-kalpak.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Ak-Kalpak ist eine traditionelle Kopfbedeckung kirgisischer Männer. Für seine Herstellung wird Schafwolle zu Filz verarbeitet. Vier Stoffteile werden zusammengenäht und die Krempe nach oben geschlagen. Seine Form erinnert an einen schneebedeckten Berggipfel. In der traditionellen Deutung stehen die vier Seiten für Luft, Wasser, Feuer und Erde. Das Handwerkswissen geben vor allem Frauen an die nächste Generation weiter. Seit 2019 zählt diese Handwerkskunst zum immateriellen Kulturerbe der UNESCO.",
+        "variables": []
+      },
+      "version": "82c50c2057268fad6844fc4f8328bd6f65e30d5d0be37758eddee132123e342f"
+    }
+  },
+  "mode": "mono",
+  "name": "Kalpak",
+  "reveal": {
+    "asset": {
+      "bytes": 2158205,
+      "file": "game/art/content/pz-kalpak.png",
+      "sha256": "4712f22c9c7135bb9f1eff278d8ab92e82f097622b22fe03f4929294d4b005a5"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 14151,
+            "file": "game/art/catalog/pz-kalpak-ui100.png",
+            "sha256": "ccaecb5b9c7e507819d1e9dce380919e76938a0a5a3abb85ed81e7808f82f45e"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 80
+        },
+        {
+          "asset": {
+            "bytes": 21431,
+            "file": "game/art/catalog/pz-kalpak-ui125.png",
+            "sha256": "6928ddd92f2922fb8e7152eedf24d369469c012d555531d0dbce4b5c492de838"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 100
+        }
+      ],
+      "source_height": 1484,
+      "source_width": 1060
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-kalpak",
+  "visible": true
+}
