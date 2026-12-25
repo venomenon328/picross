@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Original-PNG unverändert. Separate proportionale HG31-Ableitung.
+source: Auftragszeichnung ohne fremde Bildvorlage.
+usage_basis: Für dieses Picross-Rätsel im Auftrag neu erzeugt und zur Nutzung im Spiel vorgesehen.

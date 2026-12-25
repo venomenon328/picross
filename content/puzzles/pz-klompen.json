@@ -1,0 +1,340 @@
+{
+  "added": {
+    "added_at": "2026-12-25T12:37:51Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-25T12:37:51Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 1676970,
+      "file": "game/art/backgrounds/pz-klompen.png",
+      "sha256": "877842e0a60680bb78dd5b7ded0d14a973c265e20266fc988b4f8869c0e4bf88"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "kleidung-accessoires",
+  "definition": {
+    "bytes": 4812,
+    "file": "game/data/content/pz-klompen.json",
+    "sha256": "b7d6f09d3e1bf6f2f23d5c1ea81394e15ea2efdf2c1b5a63fadbded15ebc8c4c"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "4c37d96bb0c0b995e1b56a372a6136f270d2d73db0e0fa3a7c286adf06d07022",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          1,
+          5
+        ],
+        "spans": 116,
+        "strong_waves": 0,
+        "wave_count": 11
+      },
+      "reason": null,
+      "result_hash": "3e2b77de97889953eb1e56e9bcd0dd23a7e46109222b52f9ba3ac9f753e96450",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 126,
+        "cells": 280,
+        "clue_length_histogram": {
+          "1": 52,
+          "10": 2,
+          "12": 1,
+          "2": 51,
+          "3": 24,
+          "4": 18,
+          "5": 7,
+          "6": 3,
+          "7": 2,
+          "8": 3,
+          "9": 1
+        },
+        "colors": 4,
+        "geometric_slack": 126,
+        "height": 14,
+        "mandatory_gaps": 4,
+        "short_blocks": 103,
+        "total_clue_length": 430,
+        "total_clues": 164,
+        "width": 20
+      },
+      "trace_hash": "e6c819ced7c498d75e0d2c98aae947b4b28fbd6367e7d1b4ff0e28bfb2fc5bcd"
+    },
+    "logic_binding": {
+      "matrix_hash": "452e270ce8c49a1097f6c544e9df7f24e015b2b0c7d01ffae22774812fde89a4"
+    },
+    "rating": {
+      "analysis_result_hash": "3e2b77de97889953eb1e56e9bcd0dd23a7e46109222b52f9ba3ac9f753e96450",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "fce34ede9763e91b154457a88512d643a69113b93c93296f6745a748bcd95ab1",
+      "result": {
+        "boundary_margin": [
+          28699,
+          2698920
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            341,
+            810
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            18,
+            245
+          ],
+          "geometry_workload": [
+            9,
+            136
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            3,
+            20
+          ],
+          "search_peak": [
+            3,
+            20
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            302621,
+            539784
+          ]
+        },
+        "display_score": "0.960634",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            1,
+            5
+          ],
+          "spans": 116,
+          "strong_waves": 0,
+          "wave_count": 11
+        },
+        "near_boundary": true,
+        "score": [
+          2592673,
+          2698920
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "0.960634",
+            "level": 2,
+            "score": [
+              2592673,
+              2698920
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.910634",
+            "level": 1,
+            "score": [
+              2457727,
+              2698920
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.010634",
+            "level": 2,
+            "score": [
+              2727619,
+              2698920
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.930634",
+            "level": 1,
+            "score": [
+              12558527,
+              13494600
+            ]
+          },
+          "search_plus20": {
+            "display_score": "0.990634",
+            "level": 2,
+            "score": [
+              13368203,
+              13494600
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.848507",
+            "level": 1,
+            "score": [
+              572513,
+              674730
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.072760",
+            "level": 2,
+            "score": [
+              482549,
+              449820
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 126,
+          "cells": 280,
+          "clue_length_histogram": {
+            "1": 52,
+            "10": 2,
+            "12": 1,
+            "2": 51,
+            "3": 24,
+            "4": 18,
+            "5": 7,
+            "6": 3,
+            "7": 2,
+            "8": 3,
+            "9": 1
+          },
+          "colors": 4,
+          "geometric_slack": 126,
+          "height": 14,
+          "mandatory_gaps": 4,
+          "short_blocks": 103,
+          "total_clue_length": 430,
+          "total_clues": 164,
+          "width": 20
+        }
+      },
+      "source": {
+        "bytes": 4812,
+        "definition_id": "pz-klompen",
+        "engine_logic_hash": "4c37d96bb0c0b995e1b56a372a6136f270d2d73db0e0fa3a7c286adf06d07022",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "b7d6f09d3e1bf6f2f23d5c1ea81394e15ea2efdf2c1b5a63fadbded15ebc8c4c"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-klompen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Kleidung & Accessoires",
+        "category_id": "kleidung-accessoires",
+        "id": "pz-klompen",
+        "image": {
+          "bytes": 2137237,
+          "file": "game/art/content/pz-klompen.png",
+          "sha256": "732f751af41611653166a1a7590b5f8d8d5226fbd87fafb20eb17753d7f4a975"
+        },
+        "name": "Klompen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-klompen",
+      "kind": "fact",
+      "revision": "81f43dac2e4c228e158029c4ae8aa9ddf875648668965d3c8c07146ed2bbb94e",
+      "sources": [
+        {
+          "claim": "Brabanter Holzschuhe aus Pappelholz, Größenbestimmung beim Aufteilen in Blöcke und Loch innen am Spann zum paarweisen Zusammenbinden für den Verkauf.",
+          "locator": "https://brabantsdorpsleven.nl/verhalen/de-klompenmaker",
+          "title": "De klompenmaker | Brabants Dorpsleven"
+        }
+      ],
+      "version": "4ece9d7b855da5bdb9bf30b05d88c7e49f9fc6bbcb13db1fab8b16b31a48b637"
+    },
+    "player": {
+      "id": "pz-klompen",
+      "revision": "81f43dac2e4c228e158029c4ae8aa9ddf875648668965d3c8c07146ed2bbb94e",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-klompen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Klompen sind Holzschuhe. Im niederländischen Brabant schnitzten Holzschuhmacher sie früher aus Pappelholz. Schon beim Spalten des Stamms legten sie mit der Größe der Holzblöcke fest, wie groß die Schuhe werden sollten. Zum Schluss bekam jeder Schuh an der Innenseite des Spanns ein kleines Loch. Wozu? Mit einer Schnur ließen sich die beiden Schuhe für den Verkauf zusammenbinden.",
+        "variables": []
+      },
+      "version": "4ece9d7b855da5bdb9bf30b05d88c7e49f9fc6bbcb13db1fab8b16b31a48b637"
+    }
+  },
+  "mode": "color",
+  "name": "Klompen",
+  "reveal": {
+    "asset": {
+      "bytes": 2137237,
+      "file": "game/art/content/pz-klompen.png",
+      "sha256": "732f751af41611653166a1a7590b5f8d8d5226fbd87fafb20eb17753d7f4a975"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 28699,
+            "file": "game/art/catalog/pz-klompen-ui100.png",
+            "sha256": "5fba46654a2c198505ea8932df86f40cdfb13aedfe5128b7378016287cb867ea"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 150
+        },
+        {
+          "asset": {
+            "bytes": 42269,
+            "file": "game/art/catalog/pz-klompen-ui125.png",
+            "sha256": "fe748f2310759423de48288adcb8611497ab163836a92308a8046a0e724e29d0"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 187
+        }
+      ],
+      "source_height": 1086,
+      "source_width": 1448
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-klompen",
+  "visible": true
+}
