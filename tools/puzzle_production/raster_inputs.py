@@ -378,8 +378,12 @@ def screening_binding(job, row):
 
 
 def validate_screening(job, row):
-    from .authoring_package import sha, string, timestamp
     ap.require(active(job) and 'origin' in row, 'Screening requires an activated raster origin')
+    validate_screening_evidence(row)
+
+
+def validate_screening_evidence(row):
+    from .authoring_package import sha, string, timestamp
     value = exact_keys(row['screening'], {'format', 'outcome', 'binding', 'actor', 'timestamp_utc'} |
                        ({'invalidated'} & row['screening'].keys()))
     ap.require('invalidated' not in value or value['invalidated'] is True, 'Invalid screening invalidation')

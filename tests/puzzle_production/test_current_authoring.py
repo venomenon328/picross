@@ -1265,6 +1265,137 @@ with writer(Path(sys.argv[1])):
         self.job['rasters'].append(dict(id=result['id'], label=result['id'], origin=result['origin'],
                                         review={}, exceptions=[], **refs))
 
+    def test_initial_raster_offers(self):
+        from PIL import Image
+        from tools.puzzle_production import raster_inputs, raster_offers as offers
+        _, palette, draft = self.matrix_job(color=True)
+        job = self.job
+        job['selected']['motif'] = None
+        job.update(state='reveal_review', decisions=[d for d in job['decisions'] if d['scope'] == 'reveal'])
+        job['budgets']['limits']['raster_candidates'] = 10
+        job['budgets']['used']['raster_candidates'] = 10
+        Image.new('RGB', (80, 80), 'white').save(self.input/'other.png')
+        job['assets'].append(self.asset('other', 'motif', 'other.png'))
+        pair = ('template', 'other')
+        templates = {a['id']: dict(revision=1, binding=offers.template_binding(job, a, 1))
+                     for a in job['assets'][1:]}
+        origins, screenings = {}, {}
+        ids = ['d1', 'd2', 'a1', 'a2', 'b1', 'b2']
+
+        def bind(row, kind, source=None, roles=palette):
+            key = row['id']
+            data = offers.origin(job, row, kind, roles, draft['protected'] if kind == 'direct' else [], source)
+            origins[key] = data
+            screenings[key] = dict(format=raster_inputs.SCREENING, outcome='Geeignet', actor='Synthetic AI',
+                                   timestamp_utc='2026-12-25T10:00:00Z',
+                                   binding=raster_inputs.screening_binding(job, dict(row, origin=data)))
+
+        def check(selection=ids, decision=None):
+            return offers.evaluate(job, lambda name, limit: self.payload[name.split('/data/')[1]],
+                                   templates=templates, origins=origins, screenings=screenings,
+                                   pair=pair, shortlist=selection, decision=decision)
+
+        # Real proof, rating and preview for each small synthetic definition.
+        from tools.puzzle_production import current_tools, raster_sweep
+        design = dict(width=3, height=3, mode='color', palette=palette)
+        for i, key in enumerate(ids + ['extra', 'clone']):
+            cells = [[1, 1, 1], [1, 2, 1], [1, 1, 1]]
+            if i < 7:
+                x, y = [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)][i]
+                cells[y][x] = 0
+            else:
+                cells[0][0] = 0
+            matrix = [[['empty', 'ink', 'red'][v] for v in line] for line in cells]
+            definition = raster_sweep.definition_from_cells(job['puzzle_id'], job['title'], design, matrix)
+            roles = palette
+            if key == 'clone':
+                roles = [dict(p, rgb=q['rgb']) for p, q in zip(palette, reversed(palette))]
+                matrix = [[{'ink': 'red', 'red': 'ink'}.get(v, v) for v in line] for line in matrix]
+                definition = raster_sweep.definition_from_cells(job['puzzle_id'], job['title'],
+                                                              dict(design, palette=roles), matrix)
+            out = self.work/key
+            result = current_tools.raster(definition, out, mode='color')
+            refs = {k: self.file(key + '/' + v['file'], (out/v['file']).read_bytes())
+                    for k, v in result['files'].items()}
+            row = dict(id=key, label=key, review={}, exceptions=[], **refs)
+            job['rasters'].append(row)
+            if key.startswith('d'):
+                bind(row, 'direct')
+            elif key == 'a2':
+                bind(row, 'correction', ('a1', origins['a1']['binding']))
+            else:
+                parent = pair[int(key.startswith('b') or key == 'clone')]
+                bind(row, 'sweep', (parent, templates[parent]['binding']), roles)
+
+        full = check()
+        self.assertTrue(full['complete'], full)
+        self.assertEqual(len(full['eligible']), 8, full)
+        for selection in ([], ids[:-1] + ['extra'], ids[:-1] + ['clone'], ids[:-1] + ['b1'], ids + ['extra']):
+            with self.subTest(selection=selection):
+                result = check(selection)
+                self.assertFalse(result['complete'] or result['subset_binding'], result)
+        self.assertIn('clone', check(ids[:-1] + ['clone'])['conflicts'])
+        self.assertEqual(check(ids[:-1] + ['extra'])['missing']['B'], 1)
+        partial = ids[:-1]
+        offer = check(partial)
+        self.assertEqual(offer['missing'], dict(direct=0, A=0, B=1))
+        consent = dict(scope='accept-subset', actor='Synthetic owner', timestamp_utc='2026-12-25T11:00:00Z',
+                       statement='Use this subset', binding=offer['subset_binding'])
+        accepted = check(partial, consent)
+        self.assertTrue(accepted['subset_accepted'])
+        self.assertFalse(accepted['complete'] or check(ids[1:], consent)['subset_accepted'])
+        for target, field, value, rejected in [
+                (templates['template'], 'revision', 2, {'a1', 'a2', 'extra'}),
+                (origins['a1'], 'source', 'other', {'a1', 'a2'}),
+                (origins['a2'], 'source', 'a2', {'a2'}),
+                (origins['a2'], 'source', 'absent', {'a2'}),
+                (screenings['d2'], 'binding', '0'*64, {'d2'}),
+                (screenings['a1'], 'outcome', 'Korrekturbedarf', {'a1'}),
+                (job['rasters'][0], 'proof', None, {'d1'}),
+                (job['rasters'][0], 'difficulty', None, {'d1'}),
+                (job['budgets']['used'], 'raster_candidates', 9, set())]:
+            with self.subTest(field=field, value=value):
+                original = target[field]
+                target[field] = value
+                result = check()
+                self.assertEqual(set(full['eligible']) - set(result['eligible']), rejected, result)
+                self.assertEqual(result['complete'], not rejected)
+                self.assertFalse(check(partial, consent)['subset_accepted'])
+                target[field] = original
+
+        # Even with fresh origin and screening, a foreign proof cannot certify d1.
+        direct = job['rasters'][0]
+        proof = direct['proof']
+        direct['proof'] = job['rasters'][1]['proof']
+        bind(direct, 'direct')
+        self.assertIn('d1', check()['rejected'])
+        direct['proof'] = proof
+        bind(direct, 'direct')
+
+        # Reassess the template and all dependent offers. Old consent still expires.
+        template = job['assets'][1]
+        templates['template'] = dict(revision=2, binding=offers.template_binding(job, template, 2))
+        bind(job['rasters'][2], 'sweep', ('template', templates['template']['binding']))
+        bind(job['rasters'][3], 'correction', ('a1', origins['a1']['binding']))
+        renewed = check(partial, consent)
+        self.assertTrue(renewed['subset_binding'])
+        self.assertFalse(renewed['subset_accepted'])
+        template['review'].pop('Q-M02')
+        templates['template']['binding'] = offers.template_binding(job, template, 2)
+        self.assertIn('template', check()['template_errors'])
+        template['review'] = judgment(current.CRITERIA['motif'])
+        templates['template']['binding'] = offers.template_binding(job, template, 2)
+        self.assertTrue(check()['complete'])
+
+        # Same pixels under another ID cannot supply the second template slot.
+        other = job['assets'][2]
+        other['file'] = job['assets'][1]['file']
+        templates['other']['binding'] = offers.template_binding(job, other, 1)
+        for row in job['rasters'][4:6]:
+            bind(row, 'sweep', ('other', templates['other']['binding']))
+        self.assertFalse(check()['complete'])
+        self.assertEqual(check()['missing']['B'], 2)
+
     def test_matrix_records(self):
         from tools.puzzle_production import raster_inputs as inputs
         checked, palette, draft = self.matrix_job()

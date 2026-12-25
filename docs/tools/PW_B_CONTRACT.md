@@ -60,6 +60,33 @@ Authoring 0.8.0 uses exactly one current record per job. The five steps stay fin
 
 Use canonical JSON arrays for ordered digest inputs. Keep the origin immutable per ID. The builder checks predecessor identity for corrections. A correction requires a retained source with a bound origin, the same option and the same color roles. Check actual cell changes against `derivation.cell_edits`. Size changes require a verified [crop diagnosis](#pw-find-approved-extension-of-the-decision-data) for that source definition and option. Only permitted empty unprotected edges may be removed. Translate every retained feature anchor by the crop offset and preserve its value. A new revision needs its own result and ID. Check both routes together for duplicate dimensions, palette and cells, independent of numbering. Direct axes must satisfy the full corridor including minima. Require every color used, valid contrast, frame, current rights and full technical evidence. At most two direct rows and eight initial rows across both sources. Existing job budgets stay unchanged. See the [internal helper](../../tools/puzzle_production/README.md#synthetic-direct-rasters).
 
+### Isolated first-offer check (PW-RASTER-A2)
+
+[Package decision](https://github.com/venomenon328/picross/issues/1479#issuecomment-8071142898).
+Use [raster_offers](../../tools/puzzle_production/raster_offers.py) in memory only.
+No reader, writer or phase transition invokes it. Existing jobs keep their flow.
+
+Call `evaluate(job, read, *, templates, origins, screenings, pair, shortlist, decision=None)`.
+Use stable local originals via `read(path, byte_limit) -> bytes`. The inputs below
+are Python arguments. Never persist the side mappings in a PW-B record.
+
+| Argument | Required input |
+| --- | --- |
+| job | Local structured v3 production fields at `reveal_review`, no flow marker or blockers. Only the reveal is selected, with its decision. Supply one v2 corridor in `parameters.approved` including protected features, cumulative budgets, motif assets, plain raster rows, findings and instructions. No motif decision, historical bases or crop diagnoses. |
+| templates | Motif ID maps to `revision` (1 to 1,000,000) and `binding` from `template_binding(job, asset, revision)` at assessment of Q-M01 through Q-M03. The asset carries rights and judgments. The binding covers the original, review, reveal decision and common context. |
+| origins | Raster ID maps to `origin(job, row, kind, palette, protected, source)` at generation. Use the roles and anchors above. Direct takes `None`, sweep takes `(template_id, template_binding)` and may omit anchors with `[]`. Correction takes `(immediate_raster_id, origin_binding)` and retains roles, size and protection. Keep each basis. |
+| screenings | Raster ID maps to existing screening evidence. At inspection use `raster_inputs.screening_binding(job, dict(row, origin=origins[row['id']]))`. Reassess changed dependencies. Visual difference and actual inspection remain actor judgments. |
+| pair, shortlist | Two ordered motif IDs (A, B, each nullable) and an explicit list of raster IDs. Only these template slots participate. Identical template bytes count in the first slot only. |
+| decision | Absent or a PW-B human statement with `scope=accept-subset` and the returned `subset_binding`. Bind the exact ID set, revisions, sources and budget. |
+
+Invalid common inputs stop the call. Inspect `eligible` (ID to direct/A/B),
+`rejected` and `template_errors` (ID to reason) separately from shortlist
+`conflicts`. Repeated IDs and duplicate matrices get no automatic winner.
+`missing` reports unfilled slots by group. Only two per group yield `complete`.
+At zero `remaining` raster attempts a valid nonempty shortfall can return a
+`subset_binding`. Only matching explicit consent sets `subset_accepted`.
+Neither result selects a raster, changes budgets or replaces the detail review.
+
 ### Activated raster flow (PW-RASTER-B)
 
 [PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b) activates the internal origin for new production records only. The PW writes `raster_flow: "pw-raster/v1"` into the first record of a new order together with the limits 20/5/4 (raster attempts, repair rounds, image corrections). The value is immutable: it cannot be added to an existing record or removed. Records without it keep every rule above, including the internal-only meaning of an origin.

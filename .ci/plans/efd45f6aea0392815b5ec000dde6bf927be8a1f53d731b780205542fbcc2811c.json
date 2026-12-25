@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-A2",
+  "purpose": "Verify isolated initial offers against current authoring and builder gates, source lineage, quotas and exact subset consent.",
+  "omitted": "No changes to solver, image processing, PW runtime or game. No extra modules or live tests.",
+  "modules": [
+    "production.adapter"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Synthetic offers cover independent evidence, duplicates, correction chains and subset decisions."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
