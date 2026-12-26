@@ -156,6 +156,63 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_diagnosis_excludes_profile_writer(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from functools import partial
+        from tools import production_offer as offer
+        from tools.puzzle_production import authoring_builder as builder
+
+        report = self.case.execute_offer(self.root, direct=self.case.profile_input(self.root))
+        source = report['fixed_sources']['d1']
+        query = dict(source=source, uniqueness=False, max_nodes=0)
+        plan = dict(source=source, profile='paired', rationale='Resolve wing crossings')
+        call = self.prepare(diagnosis=query)
+        profile = self.prepare(profile_check=plan)
+        record = self.root / self.case.path
+        index = self.root / current.INDEX
+        journal = record.parent.parent / '.current-operation.json'
+        before = record.read_bytes(), index.read_bytes()
+        read = io.read
+
+        def compete(root, name, *args, **kwargs):
+            raw = read(root, name, *args, **kwargs)
+            if name == journal.relative_to(self.root).as_posix() and raw is None:
+                windows.append('journal')
+            elif name == self.case.path and windows == ['journal']:
+                windows.append('record')
+            else:
+                return raw
+            # A separate thread cannot inherit the reader's reentrant job ownership.
+            with self.assertRaisesRegex(builder.BuildError, 'publication lock'):
+                pool.submit(self.execute, *profile).result(timeout=30)
+            return raw
+
+        with ThreadPoolExecutor(max_workers=1) as pool, patch.object(
+                offer, 'authoring_writer', partial(builder.authoring_writer, wait=False)):
+            for remote_call in (False, True):
+                windows = []
+                with patch.object(io, 'read', compete):
+                    result = self.execute(*call) if remote_call else self.case.execute_offer(self.root, diagnosis=query)
+                self.assertEqual(windows, ['journal', 'record', 'journal'])
+                self.assertEqual(result['proof_status'], 'stalled')
+                self.assertEqual((record.read_bytes(), index.read_bytes()), before)
+                self.assertFalse(journal.exists())
+
+        def stop(name):
+            if name == 'journal':
+                raise InterruptedError
+
+        with patch.object(current, 'checkpoint', stop), self.assertRaises(InterruptedError):
+            self.execute(*profile)
+        pending = journal.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'Interrupted or stale'):
+            self.execute(*call)
+        self.assertEqual(journal.read_bytes(), pending)
+        self.assertEqual((record.read_bytes(), index.read_bytes()), before)
+        self.assertTrue(self.execute(*profile)['profile_check']['certified'])
+        with self.assertRaisesRegex(ValueError, 'Interrupted or stale'):
+            self.execute(*call)
+
     def test_worker_profile(self):
         from tools.puzzle_production import current_tools
         data = self.case.profile_input(self.root)

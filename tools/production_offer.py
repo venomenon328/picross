@@ -514,10 +514,12 @@ def _execute(order, predecessor, root, transport):
                             20 * current.LIMIT, missing=True) is None and io.checksum(read(path, current.LIMIT)) == pin,
                     'Interrupted or stale diagnosis source')
             recheck()
-        stable()
-        answer = _diagnose(checked, value)
-        stable()
-        return answer
+        # Keep the journal, record and originals in one publication interval.
+        with authoring_writer(io.external(root), [order['puzzle_id']]):
+            stable()
+            answer = _diagnose(checked, value)
+            stable()
+            return answer
     if op in ('design', 'sheet', 'status'):
         require(io.checksum(read(path, current.LIMIT)) == pin, 'Stale inspection')
         if op == 'status':
