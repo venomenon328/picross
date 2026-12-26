@@ -14,7 +14,7 @@
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Protect independent proofs and generate a new full shortlist after source replacement and reassessment."
+      "reason": "Check full and subset consent after failed corrections and dependent proof invalidation across negative and positive assessments."
     },
     {
       "path": "tools/test_production_inbox.py",
@@ -24,7 +24,7 @@
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Reject stale references and consent after a round trip through the other slot."
+      "reason": "Check hydrated intake, journal retries, stale consent and source changes on ready offers."
     }
   ],
   "core_change": null,

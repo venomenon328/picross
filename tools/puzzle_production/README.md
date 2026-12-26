@@ -365,10 +365,16 @@ uses the same pinned fixture and corridor. Read `status` for `templates` by ID
 2. To correct, also give `correction` (the immediate basis reference),
    the increased cumulative count including failed rounds, and exactly one
    new unassigned image labelled `Korrektur von <id> · <description>`.
-   Record only failed rounds with the same fields and `images=[]`.
+   Record failed rounds even on a ready offer with the same fields and
+   `images=[]`. Keep the pair and shortlist. A complete offer stays ready.
+   The new budget invalidates subset consent. Reopen with `status` and
+   obtain a fresh declaration on the new `subset_binding` before accepting.
    For a fresh assessment without editing, send only `reassess` with
    `previous` (reference), `review,findings,preview_sha256,binding`.
    Bind the next revision over the updated judgments and findings.
+   Report an open finding or revocation with its actual evidence. The
+   retained template then blocks dependent sweeps until a new qualified
+   assessment. Generate fresh sweeps and screenings for that revision.
 3. Inspect the actual abstractions and their target/minimum previews.
    The AI describes the design differences in `assessment`. Use two qualified
    originals with distinct hashes. For example, after adding C to replace A,
@@ -386,8 +392,8 @@ uses the same pinned fixture and corridor. Read `status` for `templates` by ID
    originals give their exact revision-one references. Use `local={}` for
    input without files or the bound delivery. Supply the synthetic release
    reader as `transport` for published inputs. Retry with the identical order,
-   delivery and files. A ready offer requires an explicit assignment or
-   reassessment of an assigned source to reopen.
+   delivery and files. Change sources on a ready offer only by explicit
+   assignment or reassessment of an assigned source.
 4. Check conflicts on the retained shortlist. Sweep the new slot, inspect and
    screen fresh results, then list the desired IDs explicitly. Returning to a
    prior pair cannot restore subset consent. A changed assessment also

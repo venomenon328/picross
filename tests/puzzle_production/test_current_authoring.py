@@ -400,6 +400,124 @@ class OfferIntakeTests(unittest.TestCase):
         from tools.production_remote_inspect import motif_raster
         return io.checksum(motif_raster(self.pixels[asset['id']], job['parameters']['approved'][0]))
 
+    def ready_offer(self, root, run, partial):
+        short = self.short_offer(root, run)
+        if partial:
+            consent = dict(shortlist=short['shortlist'], subset_binding=short['offer']['subset_binding'],
+                           declaration=self.owner('Accept the displayed five'))
+            return run(accept_subset=consent)
+        run(sweep=self.sweep_input(root, 'B', 1))
+        run(screening=self.screening(run(sheet={})))
+        return run(shortlist=short['shortlist'] + ['sweep_b-2'])
+
+    def negative_assessment(self, raw):
+        job = json.loads(raw)
+        asset = current.findings.subjects(job)['A']
+        row = dict(id='detail', target='A', content=current.findings.identity(job, 'A'),
+                   criterion='Q-M01', rule='secondary-detail', result='Warnung',
+                   properties='small feather', context='left wing', effect='lost at minimum',
+                   extent='one tip', description='Synthetic detail', method='Synthetic inspection',
+                   actor='Test', timestamp_utc='2026-12-26T08:01:00Z', decision=None)
+        asset['review']['Q-M01']['result'] = 'Warnung'
+        job['findings'].append(row)
+        return dict(self.reassessment(raw, 'A'), review=asset['review'], findings=[row],
+                    binding=self.offers.template_binding(job, asset, 2))
+
+    def test_ready_template_intake(self):
+        for partial in (False, True):
+            root = self.root('ready' + str(partial))
+            self.start_offer(root, limit=5 if partial else 8)
+            self.templates(root)
+            self.check_ready_changes(root, lambda **data: self.execute_offer(root, **data), partial, bound=False)
+
+    def check_ready_changes(self, root, run, partial, *, bound):
+        def intake(raw, **fields):
+            order = self.order(raw, **fields)
+            if bound:
+                published, get = self.transport(raw, root)
+                order['source']['published_sha256'] = io.checksum(published)
+                delivery = self.delivery(order, raw)
+
+                def submit():
+                    return self.build(order, self.stage, root, synthetic=True, predecessor=published, transport=get,
+                                      delivery=(current.encoded(delivery), delivery['delivery_id']+'.json'))
+            else:
+                def submit():
+                    return self.local(root, order, raw)
+
+            def interrupt(name):
+                if name == ('record' if bound else 'journal'):
+                    raise InterruptedError
+
+            with patch.object(current, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
+                submit()
+            saved = submit()
+            self.assertEqual(submit()['status'], 'reused')
+            report = run(status={})
+            self.assertEqual(report['offer'], saved['offer'])
+            return report
+
+        ready = self.ready_offer(root, run, partial)
+        self.assertTrue(ready['offer']['ready'])
+        raw = (root/self.path).read_bytes()
+        failed = dict(correction=ready['pair'][0], images=[], image_corrections=1)
+        for invalid in (dict(failed, image_corrections=0), dict(failed, correction=dict(ready['pair'][0], revision=2)),
+                        dict(failed, assignment=self.assignment(ready, 'B', 'A'))):
+            with self.assertRaises(ValueError):
+                self.local(root, self.order(raw, **invalid), raw)
+        charged = intake(raw, **failed)
+        self.assertEqual(charged['used'], dict(ready['used'], image_corrections=1))
+        for field in ('pair', 'templates', 'shortlist', 'valid', 'candidates'):
+            self.assertEqual(charged[field], ready[field])
+        self.assertEqual(charged['selection_revision'], ready['selection_revision'] + 1)
+        self.assertEqual(charged['offer']['ready'], not partial)
+        if partial:
+            consent = dict(shortlist=ready['shortlist'], subset_binding=ready['offer']['subset_binding'],
+                           declaration=self.owner('Accept five after correction'))
+            with self.assertRaises(ValueError):
+                run(accept_subset=consent)
+            consent['subset_binding'] = charged['offer']['subset_binding']
+            self.assertTrue(run(accept_subset=consent)['offer']['subset_accepted'])
+
+        raw = (root/self.path).read_bytes()
+        negative = self.negative_assessment(raw)
+        stale = dict(negative['findings'][0], content='0'*64)
+        for bad in (dict(negative, findings=[stale]), dict(negative, preview_sha256='0'*64),
+                    dict(negative, binding=ready['pair'][0]['binding'])):
+            with self.assertRaises(ValueError):
+                self.local(root, self.order(raw, reassess=bad), raw)
+        blocked = intake(raw, reassess=negative)
+        self.assertEqual(blocked['used'], charged['used'])
+        self.assertNotIn('sweep', blocked['actions'])
+        self.assertTrue(blocked['templates']['A']['blocker'])
+        self.assertEqual(blocked['pair'][0]['revision'], 2)
+        self.assertEqual(set(blocked['offer']['conflicts']), {'sweep_a-1', 'sweep_a-2'})
+        self.assertEqual(blocked['valid'], [k for k in ready['valid'] if not k.startswith('sweep_a')])
+        self.assertFalse(blocked['offer']['ready'])
+        raw = (root/self.path).read_bytes()
+        with self.assertRaises(ValueError):
+            self.local(root, self.order(raw, reassess=negative), raw)
+        job = json.loads(raw)
+        row, = job['findings']
+        current.findings.declare(row, expected=current.findings.binding(row), action='accept',
+                                 treatment='Keep feather', actor='Test owner',
+                                 timestamp_utc='2026-12-26T10:02:00Z', statement='Accept detail loss')
+        asset = current.findings.subjects(job)['A']
+        positive = dict(self.reassessment(raw, 'A'), findings=[row],
+                        binding=self.offers.template_binding(job, asset, 3))
+        restored = intake(raw, reassess=positive)
+        self.assertEqual(restored['pair'][0]['revision'], 3)
+        self.assertIsNone(restored['templates']['A']['blocker'])
+        self.assertEqual(restored['valid'], blocked['valid'])
+        self.assertEqual(restored['offer']['conflicts'].keys(), blocked['offer']['conflicts'].keys())
+        self.assertFalse(restored['offer']['ready'])
+        if partial:
+            with self.assertRaises(ValueError):
+                run(accept_subset=consent)
+        else:
+            fresh = run(sweep=self.sweep_input(root, 'A', 1))
+            self.assertIn('sweep_a-3', fresh['candidates'])
+
     def test_replace_swept_source(self):
         root = self.root('replace')
         self.start_offer(root)
@@ -408,10 +526,7 @@ class OfferIntakeTests(unittest.TestCase):
         def run(**data):
             return self.execute_offer(root, **data)
 
-        short = self.short_offer(root, run)
-        run(sweep=self.sweep_input(root, 'B', 1))
-        run(screening=self.screening(run(sheet={})))
-        full = run(shortlist=short['shortlist'] + ['sweep_b-2'])
+        full = self.ready_offer(root, run, partial=False)
         self.assertTrue(full['offer']['ready'])
         raw = (root/self.path).read_bytes()
         self.local(root, self.order(raw, images=[self.extra(raw)]), raw)

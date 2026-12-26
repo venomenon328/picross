@@ -159,6 +159,16 @@ class SyntheticOfferTests(unittest.TestCase):
     def test_worker_offer_recovery(self):
         fixtures.check_offer_recovery(self.case, self.root, self.prepare, self.execute)
 
+    def test_hydrated_ready_intake(self):
+        def run(**data):
+            return self.execute(*self.prepare(**data))
+
+        self.case.check_ready_changes(self.root, run, False, bound=True)
+        self.root = self.case.root('ready-partial')
+        self.case.start_offer(self.root, limit=5)
+        self.case.templates(self.root)
+        self.case.check_ready_changes(self.root, run, True, bound=True)
+
     def test_worker_changes_second_slot_after_consent(self):
         c = self.case
 

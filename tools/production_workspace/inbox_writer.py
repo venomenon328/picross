@@ -76,9 +76,11 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
     if previous:
         before = raster_offers._checked_result(prior, previous)
         if before['ready'] and raster_offers.selection_changed(previous, job):
-            require('assignment' in order or ('reassess' in order and
-                    order['reassess']['previous']['id'] in previous['offer']['pair']),
-                    'Ready offer requires explicit source change')
+            # A commissioned failure changes only the budget bound to subset consent.
+            failed = 'correction' in order and images == []
+            reassigned = 'assignment' in order
+            reassessed = 'reassess' in order and order['reassess']['previous']['id'] in previous['offer']['pair']
+            require(failed or reassigned or reassessed, 'Ready offer requires explicit source change or failed correction')
         if 'assignment' in order:
             require(all(checked.qualified(k) for k in job['offer']['pair']), 'Incomplete template evidence')
     assessments = list(images)
@@ -89,7 +91,12 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
         asset = image['asset']
         key = current.qualification.key(job, asset, asset['role'], [asset['file'], asset.get('profile')])
         require(checked.facts[key]['mime'] == 'image/png', 'Expected a PNG original')
-        require(checked.qualified(asset['id']), 'Incomplete image evidence')
+        if 'reassess' in order:
+            # Retained originals can lose approval. Still demand a complete
+            # inspection and technical evidence before recording the verdict.
+            require(not checked.candidates[asset['id']]['missing'], 'Incomplete reassessment')
+        else:
+            require(checked.qualified(asset['id']), 'Incomplete image evidence')
         if asset['role'] == 'motif':
             png = checked.bound(asset['file'], 32 * current.LIMIT)
             preview = motif_raster(png, job['parameters']['approved'][0])
