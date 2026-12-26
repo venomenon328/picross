@@ -63,10 +63,13 @@ class NewDraftPolicyTests(unittest.TestCase):
 
 
 def crash_offer_install(root, order, point):
+    import os
     # The child bypasses Python cleanup immediately after the real no-replace move.
+    # Keep its staging files within the parent fixture's cleanup scope.
+    env = dict(os.environ, TEMP=str(root.parent), TMP=str(root.parent), TMPDIR=str(root.parent))
     child = 'from tests.puzzle_production.test_current_authoring import install_and_exit; install_and_exit()'
     result = subprocess.run([sys.executable, '-c', child, str(root), point],
-                            input=json.dumps(order), text=True, cwd=Path(__file__).resolve().parents[2],
+                            input=json.dumps(order), text=True, env=env, cwd=Path(__file__).resolve().parents[2],
                             timeout=120)
     if result.returncode != 73:
         raise AssertionError(f'Expected process exit at {point} installation, got {result.returncode}')
@@ -409,7 +412,7 @@ class OfferIntakeTests(unittest.TestCase):
             result = self.execute_offer(root, sweep=sweep)
             self.assertEqual(result['candidates']['d1'], before['candidates']['d1'])
         with self.assertRaises(ValueError):
-            self.execute_offer(root, sweep=sweep)
+            self.execute_offer(root, sweep=dict(sweep, revision=2))
         self.assertEqual(len(result['candidates']), 8)
         self.assertEqual(len(result['offer']['eligible']), 2)
         ratings = self.screening(self.execute_offer(root, sheet={}))
@@ -426,6 +429,121 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertIsNone(result['selected']['raster'])
         with self.assertRaises(ValueError):
             production_offer.local(order, raw, root, synthetic=True)
+
+    def short_offer(self, root, run):
+        run(direct=self.direct_input(root))
+        for slot, count in [('A', 2), ('B', 1)]:
+            run(sweep=self.sweep_input(root, slot, count))
+        run(screening=self.screening(run(sheet={})))
+        report = run(shortlist=['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1'])
+        self.assertEqual(report['offer']['missing'], dict(direct=0, A=0, B=1))
+        return report
+
+    @staticmethod
+    def owner(statement):
+        return dict(actor='Synthetic owner', timestamp_utc='2026-12-26T10:00:00Z', statement=statement)
+
+    def test_continue_last_attempt(self):
+        root = self.root('last')
+        self.start_offer(root, limit=6)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        short = self.short_offer(root, run)
+        self.assertEqual(short['offer']['remaining'], 1)
+        self.assertNotIn('accept_subset', short['actions'])
+        with self.assertRaises(ValueError):
+            run(raise_budget=dict(previous=6, limit=7, declaration=self.owner('Raise to seven')))
+        before = json.loads((root/self.path).read_bytes())['rasters']
+        extra = run(sweep=self.sweep_input(root, 'B', 1))
+        self.assertIn('sweep_b-1', extra['sweep']['duplicates'])
+        self.assertEqual(extra['used']['raster_candidates'], 6)
+        self.assertEqual(json.loads((root/self.path).read_bytes())['rasters'][:-1], before)
+        self.assertEqual(extra['shortlist'], short['shortlist'])
+        self.assertEqual(extra['candidates']['sweep_b-2']['screening'], 'fehlt')
+        self.assertFalse(run(screening=self.screening(run(sheet={})))['offer']['ready'])
+        self.assertTrue(run(shortlist=short['shortlist'] + ['sweep_b-2'])['offer']['complete'])
+
+    def test_sweep_before_direct_conflict(self):
+        root = self.root('collision')
+        self.start_offer(root, limit=3)
+        self.templates(root)
+        sweep = self.sweep_input(root, 'A', 1)
+        self.execute_offer(root, sweep=sweep)
+        # Force an exact cross-source collision and occupy the next automatic ID.
+        row = json.loads((root/self.path).read_bytes())['rasters'][0]
+        cells = json.loads((root/row['definition']['file']).read_bytes())['solution']
+        data = self.direct_input(root)
+        direct = dict(data['drafts'][0], id='sweep_a-2', cells=cells)
+        data['drafts'] = [direct]
+        self.execute_offer(root, direct=data)
+        extra = self.execute_offer(root, sweep=sweep)
+        self.assertEqual(set(extra['candidates']), {'sweep_a-1', 'sweep_a-2', 'sweep_a-3'})
+        self.execute_offer(root, screening=self.screening(self.execute_offer(root, sheet={})))
+        result = self.execute_offer(root, shortlist=['sweep_a-2', 'sweep_a-1'])
+        self.assertEqual(result['offer']['conflicts'], dict.fromkeys(result['shortlist'], 'Duplicate matrix'))
+        self.assertNotIn('accept_subset', result['actions'])
+
+    def test_exhausted_subset_and_replay(self):
+        from tools import production_offer
+        root = self.root('subset')
+        self.start_offer(root, limit=5)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        short = self.short_offer(root, run)
+        ids = short['shortlist']
+        consent = dict(shortlist=ids, subset_binding=short['offer']['subset_binding'],
+                       declaration=self.owner('Accept these five'))
+        original = self.operation(root, accept_subset=consent)
+        for invalid in [dict(consent, shortlist=ids[:-1]), dict(consent, subset_binding='0'*64)]:
+            with self.assertRaises(ValueError):
+                run(accept_subset=invalid)
+        conflict = run(shortlist=ids + ['d1'])
+        self.assertTrue(conflict['valid'])
+        self.assertNotIn('accept_subset', conflict['actions'])
+        with self.assertRaises(ValueError):
+            run(accept_subset=dict(consent, shortlist=conflict['valid']))
+        restored = run(shortlist=ids)
+        with self.assertRaises(ValueError):
+            production_offer.local(*original, root, synthetic=True)
+        with self.assertRaises(ValueError):
+            run(accept_subset=consent)
+        consent['subset_binding'] = restored['offer']['subset_binding']
+        call = self.operation(root, accept_subset=consent)
+        accepted = production_offer.local(*call, root, synthetic=True)
+        self.assertEqual(production_offer.local(*call, root, synthetic=True)['status'], 'reused')
+        result = run(sheet={})
+        self.assertEqual(result['offer'], accepted['offer'])
+        self.assertTrue(result['offer']['ready'] and result['offer']['subset_accepted'])
+        self.assertFalse(result['offer']['complete'])
+        self.assertEqual(result['actions'], [])
+        self.assertIsNone(result['selected']['raster'])
+        self.assertEqual(result['state'], 'reveal_review')
+
+    def test_empty_offer_and_repeated_extension(self):
+        root = self.root('empty')
+        self.start_offer(root, limit=0)
+        empty = self.execute_offer(root, status={})
+        self.assertEqual(empty['actions'], ['raise_budget'])
+        self.assertIsNone(empty['offer']['subset_binding'])
+        data = self.direct_input(root)
+        one = data['drafts'][0]
+        for old, new in [(0, 1), (1, 21)]:
+            change = dict(previous=old, limit=new, declaration=self.owner(f'Raise to {new}'))
+            raised = self.execute_offer(root, raise_budget=change)
+            self.assertEqual(raised['limits'], dict(empty['limits'], raster_candidates=new))
+            self.assertEqual(raised['used']['raster_candidates'], old)
+            result = self.execute_offer(root, direct=dict(data, drafts=[dict(one, id=f'd{new}')]))
+        self.assertIn('Duplicate', result['direct'][0]['error'])
+        self.assertEqual(result['offer']['remaining'], 19)
+        saved = json.loads((root/self.path).read_bytes())
+        self.assertEqual([d['binding'] for d in saved['decisions'] if d['scope'] == 'budget'],
+                         [current.binding(saved, 'budget')])
 
     def test_direct_admission_and_exhaustion(self):
         root = self.root('budget')
