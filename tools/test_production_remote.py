@@ -159,6 +159,43 @@ class SyntheticOfferTests(unittest.TestCase):
     def test_worker_offer_recovery(self):
         fixtures.check_offer_recovery(self.case, self.root, self.prepare, self.execute)
 
+    def test_worker_changes_second_slot_after_consent(self):
+        c = self.case
+
+        def run(**data):
+            return self.execute(*self.prepare(**data))
+
+        root = self.root = c.root('partial')
+        c.start_offer(root, limit=5)
+        c.templates(root)
+        short = c.short_offer(root, run)
+        consent = dict(shortlist=short['shortlist'], subset_binding=short['offer']['subset_binding'],
+                       declaration=c.owner('Accept the displayed five'))
+        ready = run(accept_subset=consent)
+        raw = (root/c.path).read_bytes()
+        with self.assertRaises(ValueError):
+            c.local(root, c.order(raw, images=[c.extra(raw)], image_corrections=1), raw)
+        c.local(root, c.order(raw, images=[c.extra(raw)]), raw)
+        added = run(status={})
+        self.assertEqual(added['offer'], ready['offer'])
+        swap = c.assignment(added, 'A', 'C')
+        for field in ('revision', 'sha256', 'binding', 'id'):
+            stale = deepcopy(swap)
+            stale['pair'][1][field] = 2 if field == 'revision' else '0'*64
+            with self.assertRaises(ValueError):
+                run(assign=stale)
+        changed = run(assign=swap)
+        self.assertEqual(changed['valid'], short['shortlist'][:-1])
+        self.assertFalse(changed['offer']['ready'])
+        with self.assertRaises(ValueError):
+            run(sweep=c.sweep_input(root, 'B', 1))
+        restored = run(assign=c.assignment(changed, 'A', 'B'))
+        self.assertFalse(restored['offer']['subset_accepted'])
+        with self.assertRaises(ValueError):
+            run(accept_subset=consent)
+        consent.update(subset_binding=restored['offer']['subset_binding'], declaration=c.owner('Accept again'))
+        self.assertTrue(run(accept_subset=consent)['offer']['ready'])
+
     def test_worker_extend_and_resume(self):
         self.root = self.case.root('extension')
         self.case.start_offer(self.root, limit=5)

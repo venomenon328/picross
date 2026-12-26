@@ -305,10 +305,11 @@ from an interrupted save.
 | --- | --- |
 | design | Only `palette` in role order. Give the designer only the returned reveal identity, original bytes, corridor including protected features, palette and context digest. |
 | direct | As above, one or two fresh IDs per call. Check the full corridor and every anchor. Each started certification attempt costs one even on duplicate or failure. Add missing templates through B2a before sweeping. |
-| sweep | `slot` A or B, `candidate` motif ID, its `revision,binding,motif_sha256`, [sweep template](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate) under `template` and `count` 1–8 within remaining attempts. Use two qualified, visually distinct abstractions. Repeat with the same assessed originals. Each pass skips known hits before solving. Only retained certified rows cost attempts. IDs start at `sweep_a-1` and `sweep_b-1` and skip occupied names. Both generation routes use the line profile. |
+| sweep | `slot` A or B, `candidate` motif ID, its `revision,binding,motif_sha256`, [sweep template](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate) under `template` and `count` 1–8 within remaining attempts. Use two qualified, visually distinct abstractions. Repeat with the same assessed originals. Each pass skips known hits of that exact source revision before solving. Only retained certified rows cost attempts. IDs start at `sweep_a-1` and `sweep_b-1` and skip occupied names. Both generation routes use the line profile. |
 | sheet | Empty object. Inspect the returned PNG bytes in `sheet` and retain `sheet_sha256`. |
 | screening | `sheet_sha256,actor,timestamp_utc,verdicts`. For each inspected candidate supply `candidate,revision,definition_sha256,preview_sha256` from the card, next `screening_revision` (current + 1) and explicit `outcome` (Geeignet, Korrekturbedarf or Verwerfen). |
 | shortlist | Explicit list of IDs, for example `["d1","d2","sweep_a-1","sweep_a-2","sweep_b-1","sweep_b-2"]`. No automatic substitution, consent or choice. |
+| assign | The explicit source change below. Available even on a ready offer. |
 | status | Empty object. Reopen the pinned report even with no candidates or after consent. |
 | accept_subset | Exactly the displayed `shortlist`, its `subset_binding` and `declaration`. |
 | raise_budget | Integers `previous` (current raster limit), `limit` (higher, at most 1,000,000) and `declaration`. Only the raster limit changes. |
@@ -348,6 +349,49 @@ Acceptance returns `subset_accepted=true`, `ready=true`, `complete=false`
 inside `offer`. An extension restores remaining attempts and invalidates the
 old binding. Read ready offers with `status` or `sheet`. Both outcomes stay
 at `reveal_review` without raster choice or detail approval.
+
+#### Change internal templates
+
+[PW-RASTER-B2d](https://github.com/venomenon328/picross/issues/1479#issuecomment-8096865334)
+uses the same pinned fixture and corridor. Read `status` for `templates` by ID
+(reference and blocker), ordered `pair`, `selection_revision`, `source_actions`,
+`image_corrections_remaining` and `image_blocker`. Each reference contains
+`id,revision,binding,sha256`. Only a previous slot may be null.
+
+1. Add PNGs through the synthetic B2a motif order with `images`. Use
+   `slot=null` to leave a template available. A or B still fills an empty
+   slot. Keep distinct IDs and unused paths. Report actual cumulative
+   `image_corrections` on the order if any rounds were used.
+2. To correct, also give `correction` (the immediate basis reference),
+   the increased cumulative count including failed rounds, and exactly one
+   new unassigned image labelled `Korrektur von <id> · <description>`.
+   Record only failed rounds with the same fields and `images=[]`.
+   For a fresh assessment without editing, send only `reassess` with
+   `previous` (reference), `review,findings,preview_sha256,binding`.
+   Bind the next revision over the updated judgments and findings.
+3. Inspect the actual abstractions and their target/minimum previews.
+   The AI describes the design differences in `assessment`. Use two qualified
+   originals with distinct hashes. For example, after adding C to replace A,
+
+   ```python
+   change = dict(previous=report["pair"],
+                 pair=[report["templates"]["C"]["reference"], report["pair"][1]],
+                 assessment=dict(actor="Synthetic AI", timestamp_utc="2026-12-26T10:00:00Z",
+                                 statement="Wider body versus a deep wing cutout"))
+   trusted = order({"assign": change}, pin)
+   ```
+
+   Use the local or worker call above. Alternatively supply `assignment=change`
+   in the trusted motif order, alone or with unassigned images. For new
+   originals give their exact revision-one references. Use `local={}` for
+   input without files or the bound delivery. Supply the synthetic release
+   reader as `transport` for published inputs. Retry with the identical order,
+   delivery and files. A ready offer requires an explicit assignment or
+   reassessment of an assigned source to reopen.
+4. Check conflicts on the retained shortlist. Sweep the new slot, inspect and
+   screen fresh results, then list the desired IDs explicitly. Returning to a
+   prior pair cannot restore subset consent. A changed assessment also
+   invalidates the dependent sweeps even when the PNG bytes stay identical.
 
 ### Raster sweep (#1054)
 

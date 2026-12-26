@@ -40,6 +40,8 @@ def _order(order, synthetic, *, published):
         sha(value['context'])
         remote.validate_direct(dict(reveal_sha256=value['reveal_sha256'], palette=value['palette'],
                                     drafts=value['drafts'], option=0, profile='line'))
+    elif op == 'assign':
+        offers.check_assignment(value)
     elif op == 'sweep':
         exact_keys(value, {'slot', 'candidate', 'revision', 'binding', 'motif_sha256', 'template', 'count'})
         require(value['slot'] in ('A', 'B'), 'Expected template slot A or B')
@@ -197,7 +199,9 @@ def _sweep(checked, job, value, stage, files, sources):
     require(asset['template'] == dict(revision=value['revision'], binding=value['binding'])
             and asset['file']['sha256'] == value['motif_sha256'], 'Different template original or assessment')
     prior = {inputs.matrix_key(checked.rasters[r['id']]['definition']): r['id']
-             for r in job['rasters'] if r['origin']['kind'] == 'sweep' and r['origin']['source'] == key}
+             for r in job['rasters'] if r['origin']['kind'] == 'sweep' and r['origin']['source'] == key
+             and r['origin'] == offers.origin(job, r, 'sweep', r['origin']['palette'], [],
+                                              (key, asset['template']['binding']))}
     normal, _, _ = images.normalize_bytes(checked.bound(asset['file'], 32 * current.LIMIT),
                                           max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
                                           max_pixels=images.MAX_PIXELS)
@@ -278,10 +282,40 @@ def _report(checked, result):
                           definition_sha256=row['definition']['sha256'], preview_sha256=row['preview']['sha256'])
     shortlist = job['offer']['shortlist']
     valid = [key for key in shortlist if key in result['eligible'] and key not in result['conflicts']]
-    return dict(offer=result, candidates=cards, shortlist=shortlist, valid=valid, used=job['budgets']['used'],
-                limits=job['budgets']['limits'], actions=_actions(job, result),
+    return dict(**_source_report(checked), offer=result, candidates=cards, shortlist=shortlist,
+                valid=valid, used=job['budgets']['used'], limits=job['budgets']['limits'],
+                actions=_actions(job, result),
                 decision_needed=not job['blockers'] and not result['ready'] and result['remaining'] == 0,
                 state=job['state'], selected=job['selected'])
+
+
+def _source_report(checked):
+    job = checked.job
+    templates = {}
+    for asset in job['assets']:
+        if asset['role'] != 'motif':
+            continue
+        stamp = asset['template']
+        reason = None
+        if stamp['binding'] is None:
+            reason = 'Missing assessment'
+        elif stamp['binding'] != offers.template_binding(job, asset, stamp['revision']):
+            reason = 'Stale assessment'
+        elif not checked.qualified(asset['id']):
+            reason = 'Incomplete Q-M evidence'
+        templates[asset['id']] = dict(reference=offers.template_ref(asset), blocker=reason)
+    remaining = job['budgets']['limits']['image_corrections'] - job['budgets']['used']['image_corrections']
+    available = {t['reference']['sha256'] for t in templates.values() if not t['blocker']}
+    source_actions = ['add_template']
+    if templates:
+        source_actions.append('reassess')
+        if remaining:
+            source_actions.append('correct_template')
+    if len(available) >= 2:
+        source_actions.append('assign')
+    return dict(templates=templates, pair=offers.pair_refs(job), selection_revision=job['offer']['selection_revision'],
+                source_actions=[] if job['blockers'] else source_actions, image_corrections_remaining=remaining,
+                image_blocker=None if remaining else 'Image correction limit reached. New authority required.')
 
 
 def _execute(order, predecessor, root, transport):
@@ -317,7 +351,7 @@ def _execute(order, predecessor, root, transport):
         sheet = _sheet(checked)
         return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, result))
 
-    require(not job['blockers'] and not result['ready'], 'Blocked or ready offer')
+    require(not job['blockers'] and (not result['ready'] or op == 'assign'), 'Blocked or ready offer')
     root = io.external(root)
     with authoring_writer(root, [order['puzzle_id']]) as db:
         return _mutate(order, checked, result, root, db, read, recheck)
@@ -337,6 +371,9 @@ def _prepare(checked, result, op, value, stage):
             details['direct'] = _direct(checked, draft, value, stage, files)
         else:
             details['sweep'] = _sweep(checked, draft, value, stage, files, result['sources'])
+    elif op == 'assign':
+        offers.assign(job, draft, value)
+        require(all(checked.qualified(key) for key in draft['offer']['pair']), 'Incomplete template evidence')
     elif op in ('accept_subset', 'raise_budget'):
         _decide(draft, result, op, value)
     elif op == 'screening':
@@ -344,7 +381,7 @@ def _prepare(checked, result, op, value, stage):
     else:
         require(set(value) <= checked.rasters.keys(), 'Unknown shortlist ID')
         draft['offer']['shortlist'] = value
-    if offers._selection(draft) != offers._selection(job):
+    if offers.selection_changed(job, draft):
         draft['offer']['selection_revision'] += 1
     names([current.INDEX, path, *(r['file'] for r in current.references(draft))])
     current.check_transition(job, draft)
@@ -388,6 +425,9 @@ def _mutate(order, checked, result, root, db, read, recheck):
         if pending is not None:
             draft, files, recovery = _resume(pending, identity, checked.job, before, stage)
             details = recovery['receipt']['details']
+            if 'assign' in order['input']:
+                expected = _prepare(checked, result, 'assign', order['input']['assign'], stage)
+                require((draft, files, details) == expected, 'Different interrupted assignment')
         else:
             raw = io.read(db, current.offer_receipt(key), current.LIMIT, missing=True)
             receipt = io.json_bytes(raw, current.LIMIT) if raw is not None else None

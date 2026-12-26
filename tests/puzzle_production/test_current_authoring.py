@@ -242,6 +242,8 @@ class OfferIntakeTests(unittest.TestCase):
         from tools.production_remote_inspect import motif_raster
         png = Image.new('RGBA', (80, 80))
         ImageDraw.Draw(png).rectangle((10, 10, 60, 65), fill=color)
+        if key == 'C':
+            ImageDraw.Draw(png).rectangle((10, 48, 60, 65), fill=(0, 0, 0, 0))
         if notch:
             ImageDraw.Draw(png).rectangle((35, 10, 60, 33), fill=(0, 0, 0, 0))
         if jpeg:
@@ -362,11 +364,11 @@ class OfferIntakeTests(unittest.TestCase):
 
     def sweep_input(self, root, slot, count=3):
         job = json.loads((root/self.path).read_bytes())
-        asset = current.findings.subjects(job)[slot]
+        asset = current.findings.subjects(job)[job['offer']['pair']['AB'.index(slot)]]
         template = dict(source_id='bird-' + slot.lower(), origin='synthetic', rights='synthetic', briefing='test',
                         working_mode='faithful', background='#ffffff', alpha_below=128,
                         palette=[dict(id='ink', rgb='#202020')])
-        return dict(slot=slot, candidate=slot, **asset['template'], motif_sha256=asset['file']['sha256'],
+        return dict(slot=slot, candidate=asset['id'], **asset['template'], motif_sha256=asset['file']['sha256'],
                     template=template, count=count)
 
     def screening(self, report):
@@ -376,6 +378,71 @@ class OfferIntakeTests(unittest.TestCase):
                                    preview_sha256=row['preview_sha256'], screening_revision=row['screening_revision']+1,
                                    outcome='Geeignet') for key, row in sorted(report['candidates'].items())
                               if row['screening'] == 'fehlt'])
+
+    def extra(self, raw):
+        item = self.image('C', 'black', json.loads(raw), 'A')
+        item['slot'] = None
+        return item
+
+    def assignment(self, report, *ids):
+        return dict(previous=report['pair'], pair=[report['templates'][k]['reference'] for k in ids],
+                    assessment=dict(actor='Synthetic AI', timestamp_utc='2026-12-26T10:00:00Z',
+                                    statement='Different body proportions and wing cutouts'))
+
+    def reassessment(self, raw, key):
+        job = json.loads(raw)
+        asset = current.findings.subjects(job)[key]
+        return dict(previous=self.offers.template_ref(asset), review=asset['review'], findings=[],
+                    binding=self.offers.template_binding(job, asset, asset['template']['revision'] + 1),
+                    preview_sha256=self.image_preview(job, asset))
+
+    def image_preview(self, job, asset):
+        from tools.production_remote_inspect import motif_raster
+        return io.checksum(motif_raster(self.pixels[asset['id']], job['parameters']['approved'][0]))
+
+    def test_replace_swept_source(self):
+        root = self.root('replace')
+        self.start_offer(root)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        short = self.short_offer(root, run)
+        run(sweep=self.sweep_input(root, 'B', 1))
+        run(screening=self.screening(run(sheet={})))
+        full = run(shortlist=short['shortlist'] + ['sweep_b-2'])
+        self.assertTrue(full['offer']['ready'])
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.order(raw, images=[self.extra(raw)]), raw)
+        added = run(status={})
+        for field in ('offer', 'pair', 'selection_revision', 'used', 'candidates'):
+            self.assertEqual(full[field], added[field])
+        swap = self.assignment(added, 'C', 'B')
+        for bad in (dict(swap, previous=swap['pair']), dict(swap, assessment=True),
+                    self.assignment(added, 'B', 'B'), self.assignment(added, 'A', 'B')):
+            with self.assertRaises(ValueError):
+                run(assign=bad)
+        changed = run(assign=swap)
+        self.assertEqual(changed['shortlist'], full['shortlist'])
+        self.assertEqual(set(changed['offer']['conflicts']), {'sweep_a-1', 'sweep_a-2'})
+        self.assertEqual(changed['valid'], ['d1', 'd2', 'sweep_b-1', 'sweep_b-2'])
+        self.assertEqual(changed['candidates'], full['candidates'])
+        self.assertEqual(changed['used'], full['used'])
+        new = run(sweep=self.sweep_input(root, 'A', 2))
+        self.assertEqual(new['candidates']['sweep_a-3']['origin']['source'], 'C')
+        self.assertFalse(run(screening=self.screening(run(sheet={})))['offer']['ready'])
+        result = run(shortlist=changed['valid'] + ['sweep_a-3', 'sweep_a-4'])
+        self.assertTrue(result['offer']['complete'], result['offer'])
+        raw = (root/self.path).read_bytes()
+        update = self.reassessment(raw, 'C')
+        self.local(root, self.order(raw, reassess=update), raw)
+        stale = run(status={})
+        self.assertEqual(stale['valid'], changed['valid'])
+        self.assertEqual(stale['pair'][0]['revision'], 2)
+        again = run(sweep=self.sweep_input(root, 'A', 1))
+        self.assertEqual(again['candidates']['sweep_a-5']['screening'], 'fehlt')
+        self.assertFalse(again['sweep']['duplicates'])
 
     def test_local_offer_recovery(self):
         from tools import production_offer as offer

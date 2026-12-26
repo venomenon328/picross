@@ -25,7 +25,8 @@ COMPATIBLE_RULE_DIFFS = {b''} | {
 }
 
 
-def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=None, values=None, synthetic=False):
+def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=None, values=None, synthetic=False,
+                transport=None):
     """Isolated PW-IMPORT or local intake. The writer needs the confirmed builder mirror."""
     from tools.puzzle_production.authoring_build_contract import names
     from tools.puzzle_production import raster_offers
@@ -33,13 +34,14 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
 
     require(synthetic is True and order.get('test_only') is True and order.get('raster_flow') == current.OFFER_FLOW,
             'Explicit synthetic order required')
+    order = io.json_bytes(current.encoded(order), 4 * current.LIMIT)
     source = order['source']
-    previous = None
+    previous = prior = None
     if predecessor is not None:
-        checked = raster_offers.reopen_checked(predecessor, source['record_sha256'],
-                                               lambda n, limit: io.read(root, n, limit),
-                                               published_sha256=source['published_sha256'])
-        previous = checked.job
+        prior = raster_offers.reopen_checked(predecessor, source['record_sha256'],
+                                             lambda n, limit: io.read(root, n, limit),
+                                             published_sha256=source['published_sha256'], transport=transport)
+        previous = prior.job
     images = order.get('images', [])
     if delivery is not None:
         require(local is None and values is None, 'Choose one input route')
@@ -71,7 +73,19 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
 
     with current.qualification.operation(fresh=True):
         checked = current.Checked(job, read, synthetic=True)
-    for image in images:
+    if previous:
+        before = raster_offers._checked_result(prior, previous)
+        if before['ready'] and raster_offers.selection_changed(previous, job):
+            require('assignment' in order or ('reassess' in order and
+                    order['reassess']['previous']['id'] in previous['offer']['pair']),
+                    'Ready offer requires explicit source change')
+        if 'assignment' in order:
+            require(all(checked.qualified(k) for k in job['offer']['pair']), 'Incomplete template evidence')
+    assessments = list(images)
+    if 'reassess' in order:
+        item = order['reassess']
+        assessments.append(dict(item, asset=current.findings.subjects(job)[item['previous']['id']]))
+    for image in assessments:
         asset = image['asset']
         key = current.qualification.key(job, asset, asset['role'], [asset['file'], asset.get('profile')])
         require(checked.facts[key]['mime'] == 'image/png', 'Expected a PNG original')
@@ -82,7 +96,47 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
             require(io.checksum(preview) == image['preview_sha256'], 'Different template preview')
     checked.recheck()
     request['files'].sort(key=lambda f: f['path'])
-    return current.build(request, stage, root, synthetic=True)
+    return _save_intake(order, delivery, request, stage, root, checked, prior)
+
+
+def _save_intake(order, delivery, request, stage, root, checked, prior):
+    from tools.puzzle_production import raster_offers
+    from tools.puzzle_production.authoring_builder import authoring_writer, index_value
+    from tools.puzzle_production.contract import digest
+
+    job = request['record']
+    # Re-derive intake on every retry. Unlike generated sweeps the original
+    # delivery is available, so only its identity needs to enter the journal.
+    identity = digest(['intake', order, delivery and io.checksum(delivery[0]), request])
+    key = job['puzzle_id']
+    path = current.path(key)
+    root = io.external(root)
+
+    def saved(name, limit):
+        return io.read(root, name, limit)
+
+    with authoring_writer(root, [key]) as db:
+        checked.recheck()
+        if prior:
+            prior.recheck()
+        pending = io.read(root, f'content/authoring/{key}/.current-operation.json', 20 * current.LIMIT, missing=True)
+        built = None
+        if pending is None:
+            raw = io.read(db, current.offer_receipt(key), current.LIMIT, missing=True)
+            receipt = io.json_bytes(raw, current.LIMIT) if raw else None
+            if receipt and receipt['order_sha256'] == identity:
+                require(any(row['record'] == path for row in index_value(saved(current.INDEX, 8 * current.LIMIT))['entries']),
+                        'Missing saved offer index entry')
+                built = dict(format=job['format'], status='reused', record=path, record_sha256=receipt['record_sha256'])
+            else:
+                require(all(io.read(root, f['path'], 32 * current.LIMIT, missing=True) is None
+                            for f in request['files']), 'Expected unused image destinations')
+        if built is None:
+            recovery = dict(receipt=dict(order_sha256=identity, details={}))
+            built = current._build_locked(request, stage, root, synthetic=True, recovery=recovery, receipt_root=db)
+        fresh = raster_offers.reopen(saved(path, current.LIMIT), built['record_sha256'], saved)
+        require(fresh == built.get('offer', fresh), 'Different saved offer')
+        return dict(built, offer=fresh)
 
 
 class StaleBuild(ValueError):
