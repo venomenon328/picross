@@ -354,7 +354,11 @@ func restore_locked(reader: Recovery, data: Dictionary, pages: Dictionary, cp: D
 	if not reader.original.is_empty() and not reader.old_epoch and not reader.old_device and reader.original.seq == cp.last_request_seq+1:
 		var order := reader.order()
 		var path := reader.root.path_join("recovery-abandon.json")
-		if FileAccess.file_exists(path) and access.read(path) != order: return false
+		if FileAccess.file_exists(path):
+			# Match the v6 journal's integer decoding after a failed send or reload.
+			var saved := access.read(path)
+			if reader.timed: Profile.Journal.normalize_integers(saved)
+			if saved != order: return false
 		if not await access.publish(path,order) or not reader.current_source(): return false
 		var result := await transport.send(access.server,order.path,HTTPClient.METHOD_POST,order.body,data)
 		if result.status != 200 or result.generation != data.generation or not reader.verify_receipt(result.body): return false
