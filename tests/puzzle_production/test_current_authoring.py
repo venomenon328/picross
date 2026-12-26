@@ -1049,6 +1049,64 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(self.execute_offer(root, shortlist=['wing'])['valid'], ['wing'])
         self.assertEqual(result['used'], dict(raster_candidates=2, repair_rounds=1, image_corrections=0))
 
+    def test_repair_repriced_round(self):
+        for field, value, error in (('max_candidates', 65, 'candidate or proposal limit'),
+                                    ('max_steps', 513, 'candidate or proposal limit'),
+                                    ('max_changes', 3, 'extra edits')):
+            with self.subTest(field=field):
+                self.check_repriced_round(field, value, error)
+
+    def check_repriced_round(self, field, value, error):
+        from tools.puzzle_production import offer_repair, raster_offers
+
+        root = self.root(field)
+        self.start_offer(root)
+        data = self.profile_input(root)
+        report = self.execute_offer(root, direct=data)
+        plan = repair_plan(report, 'd1', data['drafts'][0]['cells'])
+        miss = dict(plan, config=dict(plan['config'], search_lines=1))
+        self.assertEqual(self.execute_offer(root, repair=miss)['repair']['outcome'], 'aborted')
+        second = dict(plan, config=dict(plan['config'], **{field: value}),
+                      extra_changes_reason='Smooth three points along the left edge')
+        hit = self.execute_offer(root, repair=second)
+        self.assertEqual(hit['repair']['candidate'], 'wing')
+        raw = (root/self.path).read_bytes()
+        child = json.loads(raw)['rasters'][-1]
+        duplicate = dict(plan, output='copy', hypothesis='Recheck the certified crossing within the edit region',
+                         region=[[e['x'], e['y']] for e in child['origin']['fixed']['edits']])
+        again = self.execute_offer(root, repair=duplicate)
+        self.assertEqual(again['repair']['outcome'], 'duplicate')
+
+        def read(name, limit):
+            return io.read(root, name, limit)
+
+        for record in (raw, (root/self.path).read_bytes()):
+            original = json.loads(record)
+            raster_offers.reopen_checked(record, io.checksum(record), read)
+            published, get = self.transport(record, root)
+            raster_offers.reopen_checked(published, io.checksum(record), read,
+                                         published_sha256=io.checksum(published), transport=get)
+            # Drop the miss and rebuild both commissions and counters. The
+            # installed definition, derivation, preview and proofs stay intact.
+            changed = json.loads(record)
+            summary = changed['offer']['repair']
+            pins = [offer_repair.fingerprints(second, [], 'wing')]
+            if len(summary['pins']) == 3:
+                pins.append(offer_repair.fingerprints(summary['order'], pins))
+            summary['pins'] = pins
+            used = changed['budgets']['used']
+            used['repair_rounds'] -= 1
+            used['raster_candidates'] -= 1
+            forged = current.encoded(changed)
+            published, get = self.transport(forged, root)
+            with self.assertRaisesRegex(ValueError, error):
+                raster_offers.reopen_checked(forged, io.checksum(forged), read)
+            with self.assertRaisesRegex(ValueError, error):
+                raster_offers.reopen_checked(published, io.checksum(forged), read,
+                                             published_sha256=io.checksum(published), transport=get)
+            with self.assertRaisesRegex(ValueError, error):
+                current.check_transition(original, changed)
+
     def test_repair_history(self):
         from tools.puzzle_production import raster_offers as offers
         root = self.root('history')
@@ -1157,6 +1215,20 @@ class OfferIntakeTests(unittest.TestCase):
             self.assertEqual(set(response['candidates']), {'d1'})
             with self.assertRaises(ValueError):
                 self.execute_offer(root, repair=dict(order, output='another'))
+
+        # With five misses only the reserve order survives in full. Retain
+        # enough evidence to reject a displaced or unjustified earlier miss.
+        from tools.puzzle_production import offer_repair
+        raw = (root/self.path).read_bytes()
+        for index, terms, error in ((0, dict(max_steps=513), 'candidate or proposal limit'),
+                                    (2, dict(motivated=False), 'extra edits')):
+            changed = json.loads(raw)
+            summary = changed['offer']['repair']
+            pins = summary['pins']
+            pins[index]['limits'].update(terms)
+            pins[-1] = offer_repair.fingerprints(summary['order'], pins[:-1])
+            with self.assertRaisesRegex(ValueError, error):
+                current.check_transition(changed, changed)
 
     def test_repair_miss_and_final_abort(self):
         root = self.root('miss')

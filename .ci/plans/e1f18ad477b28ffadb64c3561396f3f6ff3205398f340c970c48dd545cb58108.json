@@ -14,7 +14,7 @@
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Protect actual search, reference-relative edits, retry limits, fresh certification, charges, proof and template changes, protection after misses and forged round bindings."
+      "reason": "Protect actual search, reference-relative edits, retry limits, fresh certification, charges, proof and template changes, protection after misses and round limits after re-pinning local and hydrated records."
     },
     {
       "path": "tools/test_production_remote.py",

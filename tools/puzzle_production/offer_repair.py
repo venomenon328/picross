@@ -16,7 +16,11 @@ def fingerprints(plan, prior, candidate=None):
     # A renamed output, a fresh proof, prose, or a wider authorization alone
     # cannot turn the same search on the same definition into a new experiment.
     area = sorted(plan.get('region') or open_cells(plan))
-    return dict(source=plan['source'], mask=offers.mask_identity(plan), candidate=candidate,
+    # Retain the three ceilings and a justification marker even after a miss
+    # loses its full order. The next commission covers this evidence too.
+    limits = {key: plan['config'][key] for key in ('max_candidates', 'max_steps', 'max_changes')}
+    limits['motivated'] = bool((plan['extra_changes_reason'] or '').strip())
+    return dict(limits=limits, source=plan['source'], mask=offers.mask_identity(plan), candidate=candidate,
                 commission=digest([prior, plan, candidate]),
                 search=digest([plan['source']['definition_sha256'], plan['profile'], area, plan['config']]),
                 hypothesis=digest(' '.join(plan['hypothesis'].casefold().split())))
@@ -81,16 +85,27 @@ def check_successor(checked, parent, child, fixed):
     editor_raster.check_end(checked.rasters[child['id']]['definition'], proof)
 
 
+def check_round(job, number, pin, order):
+    # All hits and the last round retain their order. Only the last round
+    # can reach the reserve, and repeat checks use every hypothesis hash.
+    if order is not None:
+        inputs.check_round(job, order, number)
+    limits = exact_keys(pin['limits'], {'max_candidates', 'max_steps', 'max_changes', 'motivated'})
+    integer(limits['max_candidates'], 2, 128, 'candidate limit')
+    integer(limits['max_steps'], 1, 1024, 'proposal limit')
+    integer(limits['max_changes'], 1, 2500, 'edit limit')
+    require(type(limits['motivated']) is bool, 'Expected an edit justification marker')
+    require(number <= 5 and (number > 1 or limits['max_candidates'] <= 64 and limits['max_steps'] <= 512),
+            'Repair round exceeds its candidate or proposal limit')
+    require(limits['max_changes'] <= 2 or number > 1 and limits['motivated'],
+            'Motivate extra edits before a later search')
+
+
 def charge(job, plan, candidate=None):
     count = job['budgets']['used']['repair_rounds'] + 1
-    inputs.check_round(job, plan, count)
-    config = plan['config']
-    require(count <= 5 and (count > 1 or config['max_candidates'] <= 64 and config['max_steps'] <= 512),
-            'Repair round exceeds its candidate or proposal limit')
-    require(config['max_changes'] <= 2 or count > 1 and (plan['extra_changes_reason'] or '').strip(),
-            'Motivate extra edits before a later search')
     prior = job['offer'].get('repair', {}).get('pins', [])
     pin = fingerprints(plan, prior, candidate)
+    check_round(job, count, pin, plan)
     require(all(pin['search'] != old['search'] and (count < 3 or pin['hypothesis'] != old['hypothesis'])
                 for old in prior), 'Repeated search or hypothesis')
     job['budgets']['used'] = inputs.charge(job['budgets']['used'], 'rp5', reserve=plan.get('reserve', False),
@@ -130,7 +145,7 @@ def validate_summary(job):
             and summary['plan'] == digest(plan)
             and pins[-1] == fingerprints(plan, pins[:-1], result.get('candidate')), 'Wrong repair binding')
     for pin in pins:
-        exact_keys(pin, {'search', 'hypothesis', 'source', 'mask', 'commission', 'candidate'})
+        exact_keys(pin, {'limits', 'search', 'hypothesis', 'source', 'mask', 'commission', 'candidate'})
         offers.validate_source(pin['source'])
         current.ap.sha(pin['mask'])
         current.ap.sha(pin['commission'])
@@ -140,15 +155,18 @@ def validate_summary(job):
     children = [row for row in job['rasters'] if 'search' in row['origin'].get('fixed', {})]
     hits = [(i, pin) for i, pin in enumerate(pins, 1) if pin['candidate'] is not None]
     require(len(children) == len(hits), 'Uncharged or missing repair successor')
+    orders = {len(pins): plan}
     for child, (number, pin) in zip(children, hits):
         order = child['origin']['fixed']['search']
         offers.validate_repair(order)
+        orders[number] = order
         require(pin == fingerprints(order, pins[:number-1], child['id']) and child['id'] == order['output'],
                 'Different charged repair successor')
+    for number, pin in enumerate(pins, 1):
+        check_round(job, number, pin, orders.get(number))
     require(len({p['search'] for p in pins}) == len(pins)
             and all(pin['hypothesis'] not in {p['hypothesis'] for p in pins[:i]} for i, pin in enumerate(pins) if i >= 2),
             'Duplicate repair plan or hypothesis')
-    require(len(pins) <= 4 or plan.get('reserve') is True, 'Missing reserve commission')
     found = result.get('outcome') == 'found'
     exact_keys(result, {'outcome', 'reason', 'candidates', 'proposals', 'search', 'final', 'selected'}
                | ({'candidate'} if found else set()))
