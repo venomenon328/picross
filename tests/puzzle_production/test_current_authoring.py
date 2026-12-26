@@ -62,6 +62,22 @@ class NewDraftPolicyTests(unittest.TestCase):
             self.assertEqual(current.new_draft(empty), empty)
 
 
+def fixed_plan(report, key, output, matrix, edits, *, crop=None, point=(0, 0), feature='beak'):
+    from tools.puzzle_production import raster_offers as offers
+    source = report['fixed_sources'][key]
+    cells = [[False]*len(line) for line in matrix]
+    x, y = point
+    cells[y][x] = True
+    mapping = [dict(feature=feature, cells=[[x, y]])]
+    plan = dict(source=source, output=output, label='Wing', rationale='Refine wing or remove empty margin',
+                cells=cells, mask_sha256=offers.mask_hash(source, cells, mapping), feature_cells=mapping,
+                profile='line', crop=crop or [0, 0, len(matrix[0]), len(matrix)], max_changes=len(edits),
+                edits=[dict(x=x, y=y, before=matrix[y][x], after=1-matrix[y][x]) for x, y in edits])
+    if crop:
+        plan['protection'] = OfferIntakeTests.owner('Protect these cells during the requested crop')
+    return plan
+
+
 def crash_offer_install(root, order, point):
     import os
     # The child bypasses Python cleanup immediately after the real no-replace move.
@@ -583,6 +599,132 @@ class OfferIntakeTests(unittest.TestCase):
         again = run(sweep=self.sweep_input(root, 'A', 1))
         self.assertEqual(again['candidates']['sweep_a-5']['screening'], 'fehlt')
         self.assertFalse(again['sweep']['duplicates'])
+
+    def test_fixed_crop_and_replay(self):
+        from tools.puzzle_production import raster_inputs, current_tools
+
+        root = self.root('fixed')
+        self.start_offer(root, limit=6)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        direct = self.direct_input(root)
+        row = direct['drafts'][0]
+        matrix = [[0, 0] + [1]*6 for _ in range(6)]
+        row.update(cells=matrix, protected=[dict(feature='beak', x=2, y=0, value=1)])
+        report = run(direct=dict(direct, drafts=[row]))
+        plan = fixed_plan(report, 'd1', 'trim', matrix, [], crop=[1, 0, 8, 6], point=(2, 0))
+        original = (root/self.path).read_bytes()
+        for field in ('revision', 'definition_sha256', 'origin_sha256', 'matrix_sha256', 'proof_sha256',
+                      'parameters_sha256', 'reveal_sha256'):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                run(fixed=dict(plan, source=dict(plan['source'], **{field: 2 if field == 'revision' else '0'*64})))
+        edit = dict(x=1, y=1, before=0, after=1)
+        for changes in (dict(crop=[3, 0, 8, 6]), dict(feature_cells=[]), dict(mask_sha256='0'*64),
+                        dict(cells=[[False]]), dict(edits=[edit, edit], max_changes=2),
+                        dict(edits=[dict(edit, before=1, after=0)], max_changes=1),
+                        dict(edits=[dict(edit, x=0)], max_changes=1), dict(extra=True)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                run(fixed=dict(plan, **changes))
+        unanchored = deepcopy(plan)
+        unanchored['feature_cells'][0]['cells'] = [[3, 0]]
+        unanchored['cells'][0][3] = True
+        unanchored['mask_sha256'] = self.offers.mask_hash(plan['source'], unanchored['cells'], unanchored['feature_cells'])
+        with self.assertRaisesRegex(ValueError, 'anchor'):
+            run(fixed=unanchored)
+        with self.assertRaises(ValueError):
+            run(fixed={k: v for k, v in plan.items() if k != 'protection'})
+        locked = deepcopy(plan)
+        locked['cells'][2][0] = True
+        locked['mask_sha256'] = self.offers.mask_hash(locked['source'], locked['cells'], locked['feature_cells'])
+        with self.assertRaises(ValueError):
+            run(fixed=locked)
+        self.assertEqual((root/self.path).read_bytes(), original)
+        noop = run(fixed=dict(plan, crop=[0, 0, 8, 6]))
+        self.assertFalse(noop['fixed']['started'])
+        self.assertEqual((root/self.path).read_bytes(), original)
+        trimmed = run(fixed=plan)
+        card = trimmed['candidates']['trim']
+        self.assertEqual((card['width'], card['revision'], card['screening']), (7, 2, 'fehlt'))
+        self.assertEqual(card['origin']['protected'][0]['x'], 1)
+        self.assertTrue(card['certified'] and card['difficulty'])
+        with self.assertRaisesRegex(ValueError, 'freshly screened'):
+            run(shortlist=['trim'])
+        with self.assertRaises(ValueError):
+            run(fixed=dict(locked, output='other', crop=[0, 0, 8, 6]))
+        duplicate = run(fixed=dict(plan, output='other'))
+        self.assertEqual(duplicate['fixed']['duplicate'], 'trim')
+        self.assertEqual(duplicate['candidates'], trimmed['candidates'])
+        combined = fixed_plan(trimmed, 'trim', 'both', [line[1:] for line in matrix],
+                              [(6, 5)], crop=[1, 0, 7, 6], point=(1, 0))
+        with patch.object(current_tools, 'raster', side_effect=ValueError('Proof failed')):
+            failed = run(fixed=combined)
+        self.assertEqual(failed['fixed']['reason'], 'Proof failed')
+        self.assertEqual(failed['candidates'], trimmed['candidates'])
+        corrected = run(fixed=combined)
+        card = corrected['candidates']['both']
+        self.assertEqual((card['width'], card['revision'], card['origin']['source']), (6, 3, 'trim'))
+        self.assertEqual(card['origin']['protected'][0]['x'], 0)
+        self.assertEqual(corrected['used'], dict(raster_candidates=5, image_corrections=0, repair_rounds=0))
+        run(screening=self.screening(run(sheet={})))
+        self.assertEqual(run(shortlist=['both'])['valid'], ['both'])
+
+        # Even with fresh, internally consistent origin and screening hashes the edits must replay.
+        bad = json.loads((root/self.path).read_bytes())
+        successor = bad['rasters'][-1]
+        data = successor['origin']
+        data['fixed']['edits'][0]['y'] = 4
+        successor['origin'] = self.offers.origin(bad, successor, 'correction', data['palette'], data['protected'],
+                                                ('trim', card['origin']['fixed']['source']['origin_sha256']),
+                                                fixed=data['fixed'])
+        successor['screening']['binding'] = raster_inputs.screening_binding(bad, successor)
+        checked = current.Checked(bad, lambda n, limit: io.read(root, n, limit), synthetic=True)
+        self.assertIn('Different fixed successor', checked.offer_result['rejected']['both'])
+        bad['qualification']['facts'] = checked.facts
+        raw = current.encoded(bad)
+        self.assertIn('both', self.offers.reopen(raw, io.checksum(raw), lambda n, limit: io.read(root, n, limit))['rejected'])
+        with self.assertRaises(ValueError):
+            current.build(dict(format=current.REQUEST, expected=io.checksum((root/self.path).read_bytes()),
+                               record=bad, files=[]), self.stage, root, synthetic=True)
+
+    def test_fixed_exact_axis_and_edit_permission(self):
+        root = self.root('exact')
+        values = self.values()
+        values.update(width=dict(kind='exact', target=8, minimum=None, maximum=None), cell_edits=False)
+        with patch.object(self, 'values', return_value=values):
+            self.start_offer(root)
+        data = self.direct_input(root)
+        matrix = [[1]*7 + [0] for _ in range(6)]
+        data['drafts'] = [dict(data['drafts'][0], cells=matrix)]
+        report = self.execute_offer(root, direct=data)
+        for edits, crop in [([], [0, 0, 7, 6]), ([(2, 0)], None)]:
+            plan = fixed_plan(report, 'd1', 'wing', matrix, edits, crop=crop)
+            with self.assertRaisesRegex(ValueError, 'Unapproved empty-edge crop|Cell edits not approved'):
+                self.execute_offer(root, fixed=plan)
+        self.assertEqual(self.execute_offer(root, status={})['used'], report['used'])
+
+    def test_fixed_accepted_subset(self):
+        root = self.root('subset-fixed')
+        self.start_offer(root, limit=5)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        ready = self.ready_offer(root, run, True)
+        matrix = self.direct_input(root)['drafts'][0]['cells']
+        plan = fixed_plan(ready, 'd1', 'wing', matrix, [(1, 0)])
+        with self.assertRaisesRegex(ValueError, 'budget exhausted'):
+            run(fixed=plan)
+        self.assertEqual(run(status={})['offer'], ready['offer'])
+        raised = run(fixed_budget=dict(source=plan['source'], raise_budget=dict(
+            previous=5, limit=6, declaration=self.owner('One more attempt to fix the wing'))))
+        self.assertFalse(raised['offer']['ready'])
+        result = run(fixed=plan)
+        self.assertEqual(result['shortlist'], ready['shortlist'])
+        self.assertFalse(result['offer']['subset_accepted'])
+        self.assertNotEqual(result['offer']['subset_binding'], ready['offer']['subset_binding'])
 
     def test_local_offer_recovery(self):
         from tools import production_offer as offer
@@ -2210,9 +2352,30 @@ with writer(Path(sys.argv[1])):
             asset['template'] = dict(revision=1, binding=offers.template_binding(job, asset, 1))
         for i, key in enumerate(['d1', 'd2', 'a1', 'b1', 'b2', 'a2']):
             if key == 'a2':
+                # Build a real retained correction before fresh screening and listing.
+                from uuid import uuid4
+                from tools import production_offer as step
                 self.offer_build()
-                job = self.job
+                raw = current.encoded(self.job)
+
+                def run(**data):
+                    order = dict(request_id=str(uuid4()), puzzle_id=job['puzzle_id'], test_only=True,
+                                 raster_flow=current.OFFER_FLOW, input=data, source=dict(main_commit=job['source_commit'],
+                                 record_sha256=io.checksum(raw), published_sha256=None))
+                    return step.local(order, raw, self.root, synthetic=True)
+
+                matrix = json.loads(self.payload['a1-definition.json'])['solution']
+                report = run(fixed=fixed_plan(run(status={}), 'a1', key, matrix, [(2, 0), (0, 2)],
+                                              point=(1, 0), feature='tip'))
+                self.assertTrue(report['fixed'].get('certified'), report['fixed'])
+                self.job = job = json.loads((self.root/current.path(job['puzzle_id'])).read_bytes())
+                row = job['rasters'][-1]
+                row['screening_revision'] = 1
+                row['screening'] = dict(format=inputs.SCREENING, outcome='Geeignet', actor='Synthetic AI',
+                                        timestamp_utc='2026-12-25T10:00:00Z', binding=inputs.screening_binding(job, row))
+                job['offer']['shortlist'].append(key)
                 job['offer']['selection_revision'] += 1
+                break
             matrix = [[1]*3 for _ in range(3)]
             if i == 0:
                 matrix = [[0, 1, 0]] * 3
@@ -2230,9 +2393,6 @@ with writer(Path(sys.argv[1])):
                                           evidence=self.file('frame.txt', b'Allow margins for d1 revision 1'))]
             if key.startswith('d'):
                 row['origin'] = offers.origin(job, row, 'direct', palette, [dict(feature='tip', x=1, y=0, value=1)])
-            elif key == 'a2':
-                row['origin'] = offers.origin(job, row, 'correction', palette, [],
-                                               ('a1', job['rasters'][2]['origin']['binding']))
             else:
                 parent = current.findings.subjects(job)[key[0].upper()]
                 row['origin'] = offers.origin(job, row, 'sweep', palette, [],
@@ -2458,7 +2618,7 @@ with writer(Path(sys.argv[1])):
         self.job['offer']['decision'] = dict(self.job['decisions'][0], scope='accept-subset')
         with self.assertRaises(ValueError):
             self.offer_build()
-        self.job['offer'].update(shortlist=[], decision=None, selection_revision=5)
+        self.job['offer'].update(shortlist=[], decision=None, selection_revision=self.job['offer']['selection_revision']+1)
         self.job['budgets']['used']['raster_candidates'] = 7
         self.assertIsNone(self.offer_build()['subset_binding'])
         self.job['budgets']['limits']['raster_candidates'] += 1

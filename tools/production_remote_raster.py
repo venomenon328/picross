@@ -64,45 +64,7 @@ def validate(data):
             for source, mask in d['crop_protection'].items():
                 sha(source)
                 sha(mask)
-    if 'profile' in change:
-        require(change['profile'] in ('line', 'paired'), 'Invalid raster profile')
-        current.text(change['rationale'], 'operation rationale')
-    if op == 'palette':
-        exact_keys(change['target'], {'colors', 'mapping', 'cells', 'matrix'})
-        if change['plan_sha256'] is not None:
-            sha(change['plan_sha256'])
-    if op in ('repair', 'fixed', 'palette'):
-        current.identifier(change['output'])
-        current.text(change['label'], 'raster label', 512)
-        correction_label(change)
-        sha(change['mask_sha256'])
-        cells = change['cells']
-        require(isinstance(cells, list) and 0 < len(cells) <= 50 and all(
-            isinstance(row, list) and 0 < len(row) <= 50 and all(type(v) is bool for v in row) for row in cells),
-            'Expected a bounded boolean protection mask')
-        if 'feature_cells' in change:
-            features = change['feature_cells']
-            require(isinstance(features, list) and len(features) <= 64, 'Invalid feature mapping')
-            for feature in features:
-                exact_keys(feature, {'feature', 'cells'})
-                current.text(feature['feature'], 'protected feature')
-                require(isinstance(feature['cells'], list) and 0 < len(feature['cells']) <= 2500, 'Missing feature cells')
-                for point in feature['cells']:
-                    require(isinstance(point, list) and len(point) == 2, 'Invalid feature coordinate')
-                    for n in point:
-                        integer(n, 0, 49, 'feature coordinate')
-    if op == 'fixed':
-        if 'protection' in change:
-            current.human(exact_keys(change['protection'], DECLARATION))
-        integer(change['max_changes'], 0, 2500, 'max_changes')
-        require(isinstance(change['edits'], list) and len(change['edits']) <= change['max_changes'], 'Invalid fixed edits')
-        for edit in change['edits']:
-            exact_keys(edit, {'x', 'y', 'before', 'after'})
-            for k in edit:
-                integer(edit[k], 0, 49 if k in ('x', 'y') else 8, k)
-        require(isinstance(change['crop'], list) and len(change['crop']) == 4, 'Expected crop rectangle')
-        for n in change['crop']:
-            integer(n, 0, 50, 'crop')
+    validate_derivation(op, change)
     if op == 'repair':
         parameters.validate_search(change['config'], 50, 50)
         if 'region' in change:
@@ -145,6 +107,48 @@ def validate(data):
             sha(row['expected'])
             require(row['action'] in ('accept', 'revoke'), 'Expected a finding decision')
             current.text(row['treatment'], 'treatment')
+
+
+def validate_derivation(op, change):
+    if 'profile' in change:
+        require(change['profile'] in ('line', 'paired'), 'Invalid raster profile')
+        current.text(change['rationale'], 'operation rationale')
+    if op == 'palette':
+        exact_keys(change['target'], {'colors', 'mapping', 'cells', 'matrix'})
+        if change['plan_sha256'] is not None:
+            sha(change['plan_sha256'])
+    if op in ('repair', 'fixed', 'palette'):
+        current.identifier(change['output'])
+        current.text(change['label'], 'raster label', 512)
+        correction_label(change)
+        sha(change['mask_sha256'])
+        cells = change['cells']
+        require(isinstance(cells, list) and 0 < len(cells) <= 50 and all(
+            isinstance(row, list) and 0 < len(row) <= 50 and all(type(v) is bool for v in row) for row in cells),
+            'Expected a bounded boolean protection mask')
+        if 'feature_cells' in change:
+            features = change['feature_cells']
+            require(isinstance(features, list) and len(features) <= 64, 'Invalid feature mapping')
+            for feature in features:
+                exact_keys(feature, {'feature', 'cells'})
+                current.text(feature['feature'], 'protected feature')
+                require(isinstance(feature['cells'], list) and 0 < len(feature['cells']) <= 2500, 'Missing feature cells')
+                for point in feature['cells']:
+                    require(isinstance(point, list) and len(point) == 2, 'Invalid feature coordinate')
+                    for n in point:
+                        integer(n, 0, 49, 'feature coordinate')
+    if op == 'fixed':
+        if 'protection' in change:
+            current.human(exact_keys(change['protection'], DECLARATION))
+        integer(change['max_changes'], 0, 2500, 'max_changes')
+        require(isinstance(change['edits'], list) and len(change['edits']) <= change['max_changes'], 'Invalid fixed edits')
+        for edit in change['edits']:
+            exact_keys(edit, {'x', 'y', 'before', 'after'})
+            for k in edit:
+                integer(edit[k], 0, 49 if k in ('x', 'y') else 8, k)
+        require(isinstance(change['crop'], list) and len(change['crop']) == 4, 'Expected crop rectangle')
+        for n in change['crop']:
+            integer(n, 0, 50, 'crop')
 
 
 def bound_bytes(root, ref):

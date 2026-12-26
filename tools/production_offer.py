@@ -33,7 +33,14 @@ def _order(order, synthetic, *, published):
     data = order['input']
     require(isinstance(data, dict) and len(data) == 1, 'Expected a single operation')
     op, value = next(iter(data.items()))
-    if op == 'design':
+    if op == 'fixed':
+        offers.validate_fixed(value)
+    elif op in ('fixed_screening', 'fixed_shortlist', 'fixed_budget'):
+        action = {'fixed_screening': 'screening', 'fixed_shortlist': 'shortlist', 'fixed_budget': 'raise_budget'}[op]
+        exact_keys(value, {'source', action})
+        offers.validate_source(value['source'])
+        _order(dict(order, input={action: value[action]}), synthetic, published=published)
+    elif op == 'design':
         exact_keys(value, {'palette'})
     elif op == 'direct':
         exact_keys(value, {'context', 'reveal_sha256', 'palette', 'drafts'})
@@ -158,8 +165,7 @@ def _append(job, key, label, payload, stage, files, seal):
         if raw is None:
             row[field] = None
             continue
-        name = f'{key}/' + ('preview.png' if field == 'preview' else field + '.json')
-        path = f'content/authoring/{job["puzzle_id"]}/data/{name}'
+        path = offers.payload_path(job, key, field)
         source = f'payload-{len(files)}'
         (stage / source).write_bytes(raw)
         row[field] = current.content.ref(path, raw)
@@ -231,6 +237,82 @@ def _sweep(checked, job, value, stage, files, sources):
     return summary
 
 
+def _fixed_basis(checked, source):
+    key = source['candidate']
+    require(key in checked.offer_groups, 'Missing or stale correction source')
+    row = current.findings.subjects(checked.job)[key]
+    definition = checked.rasters[key]['definition']
+    require(source == offers.fixed_source(checked.job, row, definition), 'Different fixed source or corridor')
+    return row
+
+
+def _fixed(checked, draft, plan, stage, files, root):
+    from subprocess import TimeoutExpired
+    from .production_remote_raster import correction_label
+    from .puzzle_production import current_tools
+    from .puzzle_production.contract import Aborted
+
+    parent = _fixed_basis(checked, plan['source'])
+    key, data = plan['output'], parent['origin']
+    require(key not in current.findings.subjects(draft), 'Occupied correction ID')
+    directory = f'content/authoring/{draft["puzzle_id"]}/data/{key}'
+    names([*(r['file'] for r in current.references(draft)), directory + '/definition.json'])
+    require(not io.safe(root, directory).exists(), 'Occupied correction path')
+    for row in draft['rasters']:
+        other = row['origin'].get('fixed')
+        if other and other['source']['candidate'] == parent['id']:
+            require(other['mask_sha256'] == plan['mask_sha256'], 'Changed bound protection mask')
+    after, anchors = offers.fixed_definition(checked, parent, plan)
+    if after == checked.rasters[parent['id']]['definition']:
+        return dict(started=False, outcome='no-op')
+    require(checked.offer_result['remaining'], 'Raster budget exhausted. A shortfall needs a budget decision.')
+    _charge(draft, 'fixed')
+    identity = inputs.matrix_key(after)
+    for candidate, facts in checked.rasters.items():
+        if inputs.matrix_key(facts['definition']) == identity:
+            return dict(started=True, outcome='duplicate', duplicate=candidate)
+    output = stage / 'fixed'
+    try:
+        result = current_tools.raster(after, output, mode=checked.rasters[parent['id']]['mode'],
+                                      profile=plan['profile'])
+        if result['status'] not in ('solved', 'stalled'):
+            return dict(started=True, outcome='aborted', reason=result['status'])
+        payload = {field: ref and io.read(output, ref['file'], ref['bytes'])
+                   for field, ref in result['files'].items()}
+    except TimeoutExpired:
+        return dict(started=True, outcome='aborted', reason='Certification timed out')
+    except OSError as exc:
+        return dict(started=True, outcome='aborted', reason=f'Certification I/O failed ({type(exc).__name__})')
+    except (Aborted, ValueError) as exc:
+        return dict(started=True, outcome='aborted', reason=str(exc) or type(exc).__name__)
+    _append(draft, key, correction_label(plan), payload, stage, files,
+            lambda row: offers.origin(draft, row, 'correction', data['palette'], anchors,
+                                      (parent['id'], data['binding']), fixed=plan))
+    return dict(started=True, outcome=result['status'], candidate=key, certified=result['certified'])
+
+
+def _fixed_followup(checked, draft, op, value):
+    row = _fixed_basis(checked, value['source'])
+    key = row['id']
+    require('fixed' in row['origin'] and key not in draft['offer']['shortlist'],
+            'Expected an unlisted fixed successor')
+    if op == 'fixed_screening':
+        screening = value['screening']
+        require([v['candidate'] for v in screening['verdicts']] == [key], 'Inspect only this correction')
+        _screen(checked, draft, screening)
+        return
+    eligible = checked.offer_result['eligible']
+    old, new = draft['offer']['shortlist'], value['shortlist']
+    require(key in eligible and key in new and len(set(new)) == len(new) and set(new) - set(old) == {key},
+            'Expected one freshly qualified successor')
+    removed = set(old) - set(new)
+    require(len(removed) <= 1 and all(checked.offer_groups.get(k) == eligible[key] for k in removed),
+            'Replace only within the same source group')
+    if checked.offer_result['ready']:
+        require(len(removed) == 1, 'Keep the other ready candidates')
+    draft['offer']['shortlist'] = new
+
+
 def _actions(job, result):
     if result['ready'] or job['blockers']:
         return []
@@ -251,7 +333,7 @@ def _actions(job, result):
 
 
 def _decide(draft, result, op, value):
-    require(op in _actions(draft, result), 'Owner decision unavailable')
+    require(op in _actions(draft, result) or (op == 'fixed_budget' and result['subset_accepted']), 'Owner decision unavailable')
     if op == 'accept_subset':
         require(value['shortlist'] == draft['offer']['shortlist']
                 and value['subset_binding'] == result['subset_binding'], 'Different displayed subset')
@@ -280,9 +362,11 @@ def _report(checked, result):
                           screening=inputs.screening_state(job, row), revision=definition['revision'],
                           screening_revision=row['screening_revision'],
                           definition_sha256=row['definition']['sha256'], preview_sha256=row['preview']['sha256'])
+    sources = {r['id']: offers.fixed_source(job, r, checked.rasters[r['id']]['definition'])
+               for r in job['rasters'] if r['id'] in checked.offer_groups}
     shortlist = job['offer']['shortlist']
     valid = [key for key in shortlist if key in result['eligible'] and key not in result['conflicts']]
-    return dict(**_source_report(checked), offer=result, candidates=cards, shortlist=shortlist,
+    return dict(**_source_report(checked), offer=result, candidates=cards, fixed_sources=sources, shortlist=shortlist,
                 valid=valid, used=job['budgets']['used'], limits=job['budgets']['limits'],
                 actions=_actions(job, result),
                 decision_needed=not job['blockers'] and not result['ready'] and result['remaining'] == 0,
@@ -351,19 +435,28 @@ def _execute(order, predecessor, root, transport):
         sheet = _sheet(checked)
         return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, result))
 
-    require(not job['blockers'] and (not result['ready'] or op == 'assign'), 'Blocked or ready offer')
+    require(not job['blockers'] and (not result['ready'] or op in (
+            'assign', 'fixed', 'fixed_screening', 'fixed_shortlist', 'fixed_budget')), 'Blocked or ready offer')
     root = io.external(root)
     with authoring_writer(root, [order['puzzle_id']]) as db:
         return _mutate(order, checked, result, root, db, read, recheck)
 
 
-def _prepare(checked, result, op, value, stage):
+def _prepare(checked, result, op, value, stage, root=None):
     job = checked.job
     path = current.path(job['puzzle_id'])
     draft = deepcopy(job)
     del draft['qualification']
     files, details = [], {}
-    if op in ('direct', 'sweep'):
+    if op == 'fixed':
+        details['fixed'] = _fixed(checked, draft, value, stage, files, root)
+    elif op in ('fixed_screening', 'fixed_shortlist'):
+        _fixed_followup(checked, draft, op, value)
+    elif op == 'fixed_budget':
+        _fixed_basis(checked, value['source'])
+        require(result['subset_accepted'], 'Expected an exhausted accepted subset')
+        _decide(draft, result, op, value['raise_budget'])
+    elif op in ('direct', 'sweep'):
         count = len(value['drafts']) if op == 'direct' else value['count']
         require(count <= result['remaining'], 'Insufficient raster budget')
         if op == 'direct':
@@ -386,6 +479,27 @@ def _prepare(checked, result, op, value, stage):
     names([current.INDEX, path, *(r['file'] for r in current.references(draft))])
     current.check_transition(job, draft)
     return draft, files, details
+
+
+def _check_fixed_resume(checked, plan, draft, files, details):
+    """Only the ordered row and its single charge may differ after interruption."""
+    expected = deepcopy(checked.job)
+    del expected['qualification']
+    result = details['fixed']
+    if result['started']:
+        _charge(expected, 'fixed')
+        expected['offer']['selection_revision'] += 1
+    if 'candidate' in result:
+        row = draft['rasters'][-1]
+        require(result['started'] and result['candidate'] == row['id'] == plan['output']
+                and row['origin'].get('fixed') == plan and not row['review'] and not row['exceptions']
+                and not row['screening_revision'], 'Different interrupted correction')
+        expected['rasters'].append(row)
+        paths = {row[k]['file'] for k in ('definition', 'preview', 'proof', 'difficulty') if row[k]}
+        require(paths == {f['path'] for f in files}, 'Different interrupted correction files')
+    else:
+        require(not files, 'Unexpected correction payload')
+    require(digest(expected) == digest(draft), 'Different interrupted correction state')
 
 
 def _resume(pending, identity, job, before, stage):
@@ -425,9 +539,12 @@ def _mutate(order, checked, result, root, db, read, recheck):
         if pending is not None:
             draft, files, recovery = _resume(pending, identity, checked.job, before, stage)
             details = recovery['receipt']['details']
-            if 'assign' in order['input']:
-                expected = _prepare(checked, result, 'assign', order['input']['assign'], stage)
-                require((draft, files, details) == expected, 'Different interrupted assignment')
+            op, value = next(iter(order['input'].items()))
+            if op == 'fixed':
+                _check_fixed_resume(checked, value, draft, files, details)
+            elif op in ('assign', 'fixed_screening', 'fixed_shortlist', 'fixed_budget'):
+                expected = _prepare(checked, result, op, value, stage)
+                require((draft, files, details) == expected, 'Different interrupted ' + op)
         else:
             raw = io.read(db, current.offer_receipt(key), current.LIMIT, missing=True)
             receipt = io.json_bytes(raw, current.LIMIT) if raw is not None else None
@@ -440,14 +557,15 @@ def _mutate(order, checked, result, root, db, read, recheck):
                             **receipt['details'], **_report(saved, fresh))
             require(io.checksum(before) == pin, 'Stale offer order')
             op, value = next(iter(order['input'].items()))
-            draft, files, details = _prepare(checked, result, op, value, stage)
+            draft, files, details = _prepare(checked, result, op, value, stage, root)
             recovery = dict(receipt=dict(order_sha256=identity, details=details), files=files,
                             payload=[b64encode(io.read(stage, item['source'], item['bytes'])).decode('ascii')
                                      for item in files])
         recheck()
         require(read(path, current.LIMIT) == before, 'Offer record changed during preparation')
         built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
-                                      stage, root, synthetic=True, recovery=recovery, receipt_root=db)
+                                      stage, root, synthetic=True, recovery=recovery, receipt_root=db,
+                                      fixed_order=order['input'].get('fixed'))
     saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
     fresh = offers._checked_result(saved, saved.job)
     require(fresh == built['offer'], 'Different saved offer')

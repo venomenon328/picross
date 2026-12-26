@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-B2e",
+  "purpose": "Verify fixed derivation, protection and previews (images), checked lineage and shortlist eligibility (adapter), isolated hydrated requests and retry (remote).",
+  "omitted": "Unchanged solver and rating algorithms are exercised on actual outputs. No workspace, intake, publication, game, catalog or live changes. Process exits checked once on synthetic mirrors.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Retain small direct crop, protected edits, checked replay, fixed budget and consent regressions using real proof and rating."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Catch wrong hydrated sweep lineage, stale retries and unbound replacement on a complete offer."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -28,14 +28,130 @@ def template_binding(job, asset, revision):
     return digest(fields)
 
 
-def origin(job, row, kind, palette, protected, source=None):
+def origin(job, row, kind, palette, protected, source=None, *, fixed=None):
     """Source is None or (immediate ID, template binding or parent origin binding)."""
     reveal = next(a for a in job['assets'] if a['id'] == job['selected']['reveal'])
     data = dict(kind=kind, source=source and source[0], reveal=current.identity(reveal),
                 context=digest([_context(job), kind, source, protected]), option=0,
                 palette=palette, protected=protected)
+    if fixed is not None:
+        data['fixed'] = fixed
     refs = [row[k] and row[k]['sha256'] for k in ('definition', 'preview', 'proof', 'difficulty')]
     return dict(data, binding=digest([row['id'], data, refs]))
+
+
+def validate_source(source):
+    exact_keys(source, {'candidate', 'revision', 'definition_sha256', 'matrix_sha256',
+                        'proof_sha256', 'origin_sha256', 'parameters_sha256',
+                        'reveal_sha256', 'template'})
+    current.identifier(source['candidate'])
+    integer(source['revision'], 1, 1000000, 'revision')
+    for key in source:
+        if key.endswith('_sha256') and not (key == 'proof_sha256' and source[key] is None):
+            current.ap.sha(source[key])
+    stamp = source['template']
+    if stamp is not None:
+        exact_keys(stamp, {'id', 'revision', 'binding', 'sha256'})
+        current.identifier(stamp['id'])
+        integer(stamp['revision'], 1, 1000000, 'template revision')
+        current.ap.sha(stamp['binding'])
+        current.ap.sha(stamp['sha256'])
+
+
+def validate_fixed(plan):
+    from tools import production_remote_raster as operations
+
+    require(isinstance(plan, dict), 'Expected a fixed plan')
+    exact_keys(plan, operations.FIELDS['fixed'] | {'feature_cells'} | (plan.keys() & {'protection'}))
+    validate_source(plan['source'])
+    operations.validate_derivation('fixed', plan)
+    require(plan['rationale'].strip(), 'Describe the concrete fixed change')
+    if 'protection' in plan:
+        require(plan['protection']['actor'].strip() and plan['protection']['statement'].strip(),
+                'Explicit protection declaration required')
+
+
+def fixed_source(job, row, definition):
+    data = row['origin']
+    if data['kind'] == 'correction':
+        template = data['fixed']['source']['template']
+    elif data['kind'] == 'sweep':
+        template = template_ref(current.findings.subjects(job)[data['source']])
+    else:
+        template = None
+    return dict(candidate=row['id'], revision=definition['revision'], origin_sha256=data['binding'],
+                definition_sha256=row['definition']['sha256'], matrix_sha256=digest(definition['solution']),
+                proof_sha256=row['proof'] and row['proof']['sha256'], template=template,
+                reveal_sha256=data['reveal']['sha256'], parameters_sha256=digest(job['parameters']['approved']))
+
+
+def mask_hash(source, cells, feature_cells):
+    return current.io.checksum(current.encoded(dict(source=source, cells=cells, feature_cells=feature_cells)))
+
+
+def _protection(plan, before, parent, features):
+    cells, mapping = plan['cells'], plan['feature_cells']
+    require(plan['mask_sha256'] == mask_hash(plan['source'], cells, mapping), 'Different protection mask')
+    require([m['feature'] for m in mapping] == features, 'Map every approved feature in order')
+    anchors = parent['protected']
+    for i, item in enumerate(mapping):
+        points = item['cells']
+        require(all(x < before['width'] and y < before['height'] and cells[y][x] for x, y in points),
+                'Feature coordinate must be protected')
+        if anchors:
+            require([anchors[i]['x'], anchors[i]['y']] in points, 'Missing protected origin anchor')
+    if 'fixed' in parent:
+        # Keep the entire protected area, including additional empty cells, after translation.
+        prior = parent['fixed']
+        l, t, r, b = prior['crop']
+        require(all(not prior['cells'][y][x] or cells[y-t][x-l]
+                    for y in range(t, b) for x in range(l, r)), 'Lost inherited protection')
+        for old, new in zip(prior['feature_cells'], mapping):
+            require(all([x-l, y-t] in new['cells'] for x, y in old['cells']), 'Lost inherited feature')
+    if features and plan['crop'] != [0, 0, before['width'], before['height']]:
+        require('protection' in plan, 'Declare protection for this source and crop mask')
+
+
+def fixed_definition(checked, row, plan):
+    """Apply the exact same bounded transformation at admission and on checked originals."""
+    from . import editor_raster, raster_parameters as params
+
+    job = checked.job
+    before = checked.rasters[row['id']]['definition']
+    require(plan['source'] == fixed_source(job, row, before), 'Different fixed source or corridor')
+    option, = job['parameters']['approved']
+    permissions = params.permissions(option)
+    matrix = params.edit_rectangle(before['solution'], plan['cells'], plan['crop'], plan['edits'],
+                                   permissions, plan['max_changes'], {p['id'] for p in before['palette']}, empty=0)
+    _protection(plan, before, row['origin'], permissions['protected_features'])
+    require(params.used_foreground(matrix) == params.used_foreground(before['solution']), 'Lost palette role')
+    after = editor_raster.definition(before, matrix)
+    params.result(option, dict(after, mode=option['mode']), matrix, empty=0)
+    left, top, _, _ = plan['crop']
+    anchors = [dict(p, x=p['x']-left, y=p['y']-top) for p in row['origin']['protected']]
+    return after, anchors
+
+
+def payload_path(job, key, field):
+    name = 'preview.png' if field == 'preview' else field + '.json'
+    return f'content/authoring/{job["puzzle_id"]}/data/{key}/{name}'
+
+
+def check_fixed(checked, row, parent):
+    from tools.production_remote_raster import correction_label
+
+    plan = row['origin']['fixed']
+    expected, anchors = fixed_definition(checked, parent, plan)
+    require(plan['output'] == row['id'] and row['label'] == correction_label(plan)
+            and expected == checked.rasters[row['id']]['definition'] and anchors == row['origin']['protected'],
+            'Different fixed successor, edit plan or shifted protection')
+    for field in ('definition', 'preview', 'proof', 'difficulty'):
+        if row[field]:
+            require(row[field]['file'] == payload_path(checked.job, row['id'], field), 'Foreign fixed payload path')
+    if row['proof']:
+        proof = current.io.json_bytes(checked.bound(row['proof'], 64 * current.LIMIT), 64 * current.LIMIT)
+        require(plan['profile'] == 'paired' or not proof['profile']['id'].startswith('paired-'),
+                'Unexpected paired proof')
 
 
 def _check(job, read, reveal, *, asset=None, row=None):
@@ -131,13 +247,15 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
             require(kind == 'correction', 'Unknown source kind')
             group = resolve(parent, chain | {key})
             source = (parent, origins[parent]['binding'])
-        expected = origin(job, row, kind, data['palette'], data['protected'], source)
+        expected = origin(job, row, kind, data['palette'], data['protected'], source,
+                          fixed=data.get('fixed') if batch else None)
         require(digest(data) == digest(expected), 'Stale or swapped origin')
         checked = batch or _check(job, read, reveal, row=row)
         result = checked.rasters[key]
         definition = result['definition']
         inputs.check_cells(corridor, definition['solution'], data['palette'], data['protected'],
-                           direct=group == 'direct', anchors=group == 'direct', diagnostic=True)
+                           direct=group == 'direct' and (not batch or kind == 'direct'),
+                           anchors=group == 'direct', diagnostic=True)
         colors = {i: p['rgb'][1:].lower() for i, p in enumerate(data['palette'], 1)}
         require(colors == {p['id']: p['color'].lower() for p in definition['palette']}
                 and result['mode'] == corridor['mode'] and key not in checked.legacy_previews,
@@ -146,8 +264,10 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
             require(data['palette'] == origins[parent]['palette'], 'Changed correction palette')
             if batch is None:
                 checked.rasters[parent] = {'definition': definitions[parent]}
-            inputs.check_correction(checked, dict(row, origin=data),
-                                    dict(rows[parent], origin=origins[parent]), corridor)
+                inputs.check_correction(checked, dict(row, origin=data),
+                                        dict(rows[parent], origin=origins[parent]), corridor)
+            else:
+                check_fixed(checked, dict(row, origin=data), dict(rows[parent], origin=origins[parent]))
             require(inputs.matrix_key(definition) != inputs.matrix_key(definitions[parent]), 'Unchanged correction')
         # A retained basis needs no positive screening. Check each offer independently.
         groups[key] = group
@@ -171,6 +291,7 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
     result = _composition(batch.job if batch else job, eligible, errors, matrices, origins, pair, shortlist, decision)
     if batch is None:
         return dict(result, template_errors=template_errors)
+    batch.offer_groups = groups
     sources = {'direct': reveal['id']}
     for slot, key in zip(('A', 'B'), pair):
         if key in valid_templates and slots[valid_templates[key]] == slot:
@@ -290,11 +411,20 @@ def validate_record(job):
             if stamp['binding'] is not None:
                 current.ap.sha(stamp['binding'])
     require(job['budgets']['used']['raster_candidates'] >= len(job['rasters']), 'Uncharged raster candidates')
+    masks = {}
     for row in job['rasters']:
         require('origin' in row and not {'last_repair', 'crop_diagnosis', 'correction_basis'} & row.keys(),
                 'Expected a first-offer origin')
+        require(isinstance(row['origin'], dict), 'Expected a raster origin')
         data = exact_keys(row['origin'], {'kind', 'source', 'reveal', 'context', 'option',
-                                          'palette', 'protected', 'binding'})
+                                          'palette', 'protected', 'binding'} |
+                          ({'fixed'} if row['origin'].get('kind') == 'correction' else set()))
+        if data['kind'] == 'correction':
+            plan = data['fixed']
+            validate_fixed(plan)
+            current.identifier(data['source'])
+            mask = plan['mask_sha256']
+            require(masks.setdefault(data['source'], mask) == mask, 'Changed bound protection mask')
         require(data['kind'] in inputs.SOURCES, 'Unknown raster source')
         if data['kind'] == 'direct':
             require(data['source'] is None, 'Direct raster has a template')
@@ -465,8 +595,9 @@ def transition(previous, job):
             require('origin' in prior.get(data['source'], {}), 'Expected retained immediate correction basis')
 
 
-def _checked_result(checked, previous):
-    """Run only after current.check_transition, before committing the checked builder transaction."""
+def checked_offer(checked):
+    """Derive structural source groups and eligibility from this Checked batch only."""
+    checked.offer_groups = {}
     job = checked.job
     offer = job['offer']
     if not job['selected']['reveal'] or job['blockers']:
@@ -481,11 +612,23 @@ def _checked_result(checked, previous):
                        {r['id']: r['origin'] for r in rows},
                        {r['id']: r['screening'] for r in rows if 'screening' in r},
                        offer['pair'], offer['shortlist'], offer['decision'], batch=checked)
+    return dict(result, ready=result['complete'] or result['subset_accepted'], blockers=[])
+
+
+def _checked_result(checked, previous):
+    job, result = checked.job, checked.offer_result
+    offer = job['offer']
+    if previous:
+        newly_listed = set(offer['shortlist']) - set(previous['offer']['shortlist'])
+        for row in job['rasters']:
+            if row['id'] in newly_listed and 'fixed' in row['origin']:
+                require(row['id'] in result['eligible'] and row['id'] not in result['conflicts'],
+                        'List only a distinct, qualified and freshly screened correction')
     if offer['decision'] and offer['decision'] != previous['offer']['decision']:
         require(result['subset_accepted'] and previous['offer']['selection_revision'] == offer['selection_revision']
                 and _selection(previous) == _selection(job),
                 'Consent requires an exhausted, previously displayed valid subset')
-    return dict(result, ready=result['complete'] or result['subset_accepted'], blockers=[])
+    return result
 
 
 def reopen(raw, expected, read, *, published_sha256=None):
