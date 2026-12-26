@@ -1,0 +1,36 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-B2d",
+  "purpose": "Validate template and selection revisions (adapter), PNG previews and fresh sweeps (images), bound intake (workspace) and hydrated assignment retries (remote).",
+  "omitted": "No change to solver, rating, publication, game, stock or live workflows. Synthetic generation still certifies and rates actual results.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "tools.pw.workspace",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Check full and subset consent after failed corrections and dependent proof invalidation across negative and positive assessments."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Verify correction accounting, exact delivery replay and bound combined assignment."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Check hydrated intake, journal retries, stale consent and source changes on ready offers."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
