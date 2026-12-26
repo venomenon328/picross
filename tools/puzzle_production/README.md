@@ -253,6 +253,72 @@ Every output target must be new. [Example source](../../examples/rp3/README.md).
 4. **Screening (activated):** render the original reveal and every open raster with `current_tools screening-sheet --reveal REVEAL --raster ID DEFINITION … --output NEW.png`, compare, then call `raster_inputs.screen(draft, verdicts, actor=..., timestamp_utc=...)` with one `candidate,definition_sha256,preview_sha256,outcome` per revision before the builder. `screening_state` reads `Geeignet`, `Korrekturbedarf`, `Verwerfen`, `fehlt` or `veraltet`. After an approved context change call `raster_inputs.rebind(job, read_definition)`.
 5. For budget calculations call `charge(used, action, limits=job_limits)` once per admitted sweep row, started valid direct or fixed attempt, or executed RP-5 search (`sweep`, `direct`, `fixed`, `rp5`). Include failed attempts. RP-5 also consumes one round, with `reserve=True` required for round five; `check_round` requires a hypothesis from round three in activated jobs. `screen` costs nothing and `image` consumes one image correction. Carry the returned counters forward in the record.
 
+### Synthetic first offer from PNG originals
+
+[PW-RASTER-B2b](https://github.com/venomenon328/picross/issues/1479#issuecomment-8091309240)
+uses [B2a intake](../../docs/tools/PW_IMPORT.md#synthetic-image-intake-b2a)
+and the [v2 record](../../docs/tools/PW_B_CONTRACT.md#synthetic-first-offer-record-pw-rasterv2).
+Use only isolated Python fixtures with the image environment above and a
+confirmed local builder mirror. No CLI, live dispatch or publication.
+
+Each trusted order has the six fields in this example. Keep the UUID and input
+for retry. Take `pin` from the last successful builder response and `raw` from
+the corresponding record. The example assumes an 8×8 mono corridor with one
+protected feature named "tip".
+
+```python
+from uuid import uuid4
+from tools import production_offer as step
+
+def order(data, pin, published=None):
+    return dict(request_id=str(uuid4()), puzzle_id=job_id, test_only=True,
+                raster_flow="pw-raster/v2", input=data,
+                source=dict(main_commit=source_commit, record_sha256=pin,
+                            published_sha256=published))
+
+palette = [dict(id="ink", rgb="#202020")]
+ctx = step.local(order({"design": {"palette": palette}}, pin), raw, root, synthetic=True)
+drafts = [dict(id=key, label=key, cells=cells,
+               protected=[dict(feature="tip", x=0, y=0, value=1)])
+          for key, cells in (("d1", matrix1), ("d2", matrix2))]
+data = {"direct": dict(context=ctx["context"], reveal_sha256=ctx["reveal"]["sha256"],
+                       palette=palette, drafts=drafts)}
+trusted = order(data, pin)
+result = step.local(trusted, raw, root, synthetic=True)
+
+# Equivalent remote call on a separate fixture at the same predecessor.
+trusted_remote = order(data, pin, published_pin)
+wire = step.request(trusted_remote, synthetic=True)
+other = step.worker(trusted_remote, wire, published_raw, mirror,
+                    transport=fixture_get, synthetic=True)
+```
+
+The worker compares the entire canonical request with its independent order.
+Use the separate SHA-256 of the published v3 bytes and a synthetic transport
+with the signature of `work_assets.get` serving release metadata and originals.
+Each mutation builds and reopens locally. For the next worker call bind a new
+synthetic published representation of that result. On interruption repeat
+the identical call with the original inputs and mirror. Never infer a new pin
+from an interrupted save.
+
+| Single input key | Value and effect |
+| --- | --- |
+| design | Only `palette` in role order. Give the designer only the returned reveal identity, original bytes, corridor including protected features, palette and context digest. |
+| direct | As above, one or two fresh IDs per call. Check the full corridor and every anchor. Each started certification attempt costs one even on duplicate or failure. Add missing templates through B2a before sweeping. |
+| sweep | `slot` A or B, `candidate` motif ID, its `revision,binding,motif_sha256`, [sweep template](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate) under `template` and `count` 1–8 within remaining attempts. Use two qualified, visually distinct abstractions. Run each once. Only retained rows cost attempts. IDs start at `sweep_a-1` and `sweep_b-1`. Both generation routes use the line profile. |
+| sheet | Empty object. Inspect the returned PNG bytes in `sheet` and retain `sheet_sha256`. |
+| screening | `sheet_sha256,actor,timestamp_utc,verdicts`. For each inspected candidate supply `candidate,revision,definition_sha256,preview_sha256` from the card, next `screening_revision` (current + 1) and explicit `outcome` (Geeignet, Korrekturbedarf or Verwerfen). |
+| shortlist | Explicit list of IDs, for example `["d1","d2","sweep_a-1","sweep_a-2","sweep_b-1","sweep_b-2"]`. No automatic substitution, consent or choice. |
+
+Mutations return builder status, `record_sha256` and a fresh report. Generation
+adds per-draft results or sweep diagnostics. The report (also on `sheet`)
+includes candidate cards by ID with actual origin, dimensions, mode, colors,
+rating, certification and screening, the explicit shortlist, conflict-free
+IDs in `valid`, cumulative use, state and selection. Read `offer` for eligible
+groups, rejection reasons, conflicts, missing counts, remaining attempts and
+readiness. At exhaustion with no complete offer, `decision_needed` stays true.
+Even a complete offer leaves the job at reveal review.
+
 ### Raster sweep (#1054)
 
 `raster_sweep.run` replaces sequential single imports inside one approved v2 corridor; #1105 added `majority`, cleaned variants and the contact sheet. It is deterministic: the same motif bytes, corridor, template, count and prefix give the same candidates.

@@ -140,7 +140,7 @@ def authoring_writer(root, jobs, *, wait=True):
             locks.enter_context(job_writer(db, job, wait=wait))
         if not binding:
             locks.enter_context(writer(db / 'authoring-builder.lock', wait=wait))
-        yield
+        yield db
 
 
 def publish_directory(stage, target):

@@ -109,13 +109,17 @@ def local_originals(root, references):
 
 
 def read(ref, limit, *, releases=None):
+    return _read(ref, limit, get, releases=releases)
+
+
+def _read(ref, limit, transport, *, releases=None):
     ident = ref['asset']
     origin = None if ident['repository'] == REPOSITORY else work_refs.external_assets()
     validate(ref, ident['job'], limit, origin=origin)
     def fetch(path, budget, **options):
         if origin is not None:
             options['origin'] = origin
-        return get(path, budget, **options)
+        return transport(path, budget, **options)
     tag = 'work-prod-' + ident['job']
     releases = {} if releases is None else releases
     key = cache_key(tag, ident['release_id'], origin)

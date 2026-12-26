@@ -62,6 +62,145 @@ class NewDraftPolicyTests(unittest.TestCase):
             self.assertEqual(current.new_draft(empty), empty)
 
 
+def crash_offer_install(root, order, point):
+    # The child bypasses Python cleanup immediately after the real no-replace move.
+    child = 'from tests.puzzle_production.test_current_authoring import install_and_exit; install_and_exit()'
+    result = subprocess.run([sys.executable, '-c', child, str(root), point],
+                            input=json.dumps(order), text=True, cwd=Path(__file__).resolve().parents[2],
+                            timeout=120)
+    if result.returncode != 73:
+        raise AssertionError(f'Expected process exit at {point} installation, got {result.returncode}')
+
+
+def install_and_exit():
+    import os
+    from subprocess import TimeoutExpired
+    from tools import production_offer as offer
+    from tools.puzzle_production import catalog_publication, current_tools
+
+    root = Path(sys.argv[1])
+    point = sys.argv[2]
+    order = json.load(sys.stdin)
+    raw = (root / current.path(order['puzzle_id'])).read_bytes()
+    publish = catalog_publication.rename
+    certify = current_tools.raster
+
+    def interrupt(stage, target, *, replace):
+        publish(stage, target, replace=replace)
+        if target.is_relative_to(root / 'content/authoring'):
+            installed = 'journal' if target.name == '.current-operation.json' else 'payload'
+            if installed != point:
+                raise AssertionError(installed)
+            os._exit(73)
+
+    def mixed(*args, **kwargs):
+        if point != 'journal':
+            raise AssertionError('regenerated direct')
+        if attempt.call_count == 2:
+            raise TimeoutExpired('proof', 1)
+        return certify(*args, **kwargs)
+
+    with patch.object(catalog_publication, 'rename', interrupt), patch.object(current_tools, 'raster', side_effect=mixed) as attempt:
+        if order['source']['published_sha256']:
+            published, get = OfferIntakeTests().transport(raw, root)
+            offer.worker(order, offer.request(order, synthetic=True), published, root, transport=get, synthetic=True)
+        else:
+            offer.local(order, raw, root, synthetic=True)
+
+
+def check_offer_recovery(case, root, prepare, execute):
+    from subprocess import TimeoutExpired
+    from uuid import uuid4
+    from tools import production_offer as offer
+    from tools.puzzle_production import current_tools
+
+    def stop(point):
+        def interrupt(name):
+            if name == point:
+                raise InterruptedError
+        return patch.object(current, 'checkpoint', interrupt)
+
+    def foreign(call):
+        order, *args = call
+        other_id = dict(order, request_id=str(uuid4()))
+        other_input = deepcopy(order)
+        other_input['input']['direct']['drafts'][0]['id'] = 'another'
+        for changed in (other_id, other_input):
+            if len(args) == 1:
+                yield changed, *args
+            else:
+                yield changed, offer.request(changed, synthetic=True), *args[1:]
+        if order['source']['published_sha256']:
+            # Same hydrated record, independently pinned release bytes.
+            published = args[1] + b'\n'
+            source = dict(order['source'], published_sha256=io.checksum(published))
+            changed = dict(order, source=source)
+            yield changed, offer.request(changed, synthetic=True), published, args[2]
+
+    data = case.direct_input(root)
+    call = prepare(direct=data)
+    journal = (root / case.path).parent.parent / '.current-operation.json'
+    crash_offer_install(root, call[0], 'journal')
+    original = json.loads(io.read(root, journal.relative_to(root).as_posix(), 20 * current.LIMIT))
+    case.assertEqual(len(original['recovery']['receipt']['details']['direct']), 2)
+    for ref in original['writes']:
+        case.assertFalse((root / ref['file']).exists())
+    with patch.object(offer.inputs, '_certify_direct', side_effect=AssertionError('regenerated direct')):
+        with stop('journal'), case.assertRaises(InterruptedError):
+            execute(*call)
+        for other in foreign(call):
+            with case.assertRaises(ValueError):
+                execute(*other)
+        crash_offer_install(root, call[0], 'payload')
+        installed = [ref for ref in original['writes'] if (root / ref['file']).exists()]
+        case.assertEqual(len(installed), 1)
+        ref, = installed
+        payload = io.read(root, ref['file'], ref['bytes'])
+        case.assertEqual(io.checksum(payload), ref['sha256'])
+        case.assertFalse(list(root.rglob('.current-payload-*')))
+        target = root / ref['file']
+        with case.assertRaises(FileExistsError):
+            current._create(root, ref['file'], b'foreign')
+        case.assertEqual(target.read_bytes(), payload)
+        target.write_bytes(b'foreign')
+        with case.assertRaises(ValueError):
+            execute(*call)
+        case.assertEqual(target.read_bytes(), b'foreign')
+        target.write_bytes(payload)
+        for point in ('files', 'record'):
+            with stop(point), case.assertRaises(InterruptedError):
+                execute(*call)
+            case.assertEqual(json.loads(journal.read_bytes()), original)
+        result = execute(*call)
+        case.assertFalse(journal.exists())
+        case.assertEqual(result['used']['raster_candidates'], 2)
+        case.assertEqual(set(result['candidates']), {'d1'})
+        case.assertIn('timed out', result['direct'][1]['error'])
+        case.assertEqual((root / case.path).read_bytes(), current.encoded(original['after']))
+        case.assertEqual(execute(*call), dict(result, status='reused'))
+
+    # Distinct failed drafts have the same builder delta. Neither the UUID
+    # nor the input alone suffices to admit a retry.
+    data['drafts'] = data['drafts'][1:]
+    failed = prepare(direct=data)
+    with patch.object(current_tools, 'raster', side_effect=TimeoutExpired('proof', 1)):
+        with stop('journal'), case.assertRaises(InterruptedError):
+            execute(*failed)
+    with patch.object(offer.inputs, '_certify_direct', side_effect=AssertionError('unexpected certification')):
+        for pending in (True, False):
+            before = (root / case.path).read_bytes()
+            saved = journal.read_bytes() if pending else None
+            for other in foreign(failed):
+                with case.assertRaises(ValueError):
+                    execute(*other)
+                case.assertEqual((root / case.path).read_bytes(), before)
+                case.assertEqual(journal.read_bytes() if journal.exists() else None, saved)
+            result = execute(*failed)
+            case.assertEqual(result['used']['raster_candidates'], 3)
+            case.assertEqual(set(result['candidates']), {'d1'})
+            case.assertFalse(journal.exists())
+
+
 class OfferIntakeTests(unittest.TestCase):
     def setUp(self):
         from tools.production_workspace import inbox_contract, inbox_writer
@@ -95,11 +234,13 @@ class OfferIntakeTests(unittest.TestCase):
                     puzzle_id='pz-current', raster_flow=current.OFFER_FLOW, test_only=True,
                     source=dict(main_commit='a' * 40, record_sha256=io.checksum(raw), published_sha256=None), **inputs)
 
-    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False):
+    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False, notch=False):
         from PIL import Image, ImageDraw
         from tools.production_remote_inspect import motif_raster
         png = Image.new('RGBA', (80, 80))
         ImageDraw.Draw(png).rectangle((10, 10, 60, 65), fill=color)
+        if notch:
+            ImageDraw.Draw(png).rectangle((35, 10, 60, 33), fill=(0, 0, 0, 0))
         if jpeg:
             png.convert('RGB').save(self.stage / (key + '.png'), format='JPEG')
         else:
@@ -155,23 +296,25 @@ class OfferIntakeTests(unittest.TestCase):
         return self.build(order, self.stage, root, synthetic=True, predecessor=raw,
                           delivery=(current.encoded(delivery), delivery['delivery_id']+'.json'))
 
-    def transport(self, raw):
+    def transport(self, raw, root=None):
         from tools.puzzle_production import work_assets
         job = json.loads(raw)
         job.update(format=current.findings.PUBLISHED, work_release=dict(id=42, anchor='a'*40))
         assets, data = [], {}
-        for i, asset in enumerate(job['assets'], 1):
-            ref = asset['file']
+        images = {a['file']['file']: self.pixels[a['id']] for a in job['assets'] if root is None}
+        for i, ref in enumerate(current.references(job), 1):
             ref['asset'] = dict(job='pz-current', repository=work_assets.REPOSITORY, release_id=42, asset_id=i)
             name = 'original-' + ref['sha256']
             assets.append(dict(id=i, name=name, size=ref['bytes'], state='uploaded'))
-            data[name] = data[str(i)] = self.pixels[asset['id']]
+            data[name] = data[str(i)] = images[ref['file']] if root is None else (root/ref['file']).read_bytes()
 
         def get(path, limit, *, binary=False):
             if binary:
                 return data[path.split('/')[-1]]
             return current.encoded(dict(id=42, tag_name='work-prod-pz-current', prerelease=True, draft=False, assets=assets))
 
+        if root is not None:
+            return current.encoded(job), get
         self.enterContext(patch.object(work_assets, 'get', get))
         return current.encoded(job)
 
@@ -182,6 +325,134 @@ class OfferIntakeTests(unittest.TestCase):
         git(root, 'config', 'user.name', 'Synthetic test')
         commit(root, 'base')
         return root
+
+    def start_offer(self, root, *, limit=20):
+        self.initial['limits']['raster_candidates'] = limit
+        self.local(root, self.initial)
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.choice(raw), raw)
+
+    def templates(self, root):
+        raw = (root/self.path).read_bytes()
+        job = json.loads(raw)
+        images = [self.image(slot, 'black', job, slot, notch=slot == 'B') for slot in 'AB']
+        self.local(root, self.order(raw, images=images), raw)
+
+    def operation(self, root, **data):
+        raw = (root/self.path).read_bytes()
+        order = self.order(raw, input=data)
+        del order['phase']
+        return order, raw
+
+    def execute_offer(self, root, **data):
+        from tools import production_offer
+        return production_offer.local(*self.operation(root, **data), root, synthetic=True)
+
+    def direct_input(self, root):
+        palette = [dict(id='ink', rgb='#202020')]
+        design = self.execute_offer(root, design=dict(palette=palette))
+        self.assertEqual(set(design), {'reveal', 'original', 'corridor', 'palette', 'context'})
+        self.assertEqual(design['original'], self.pixels['blue'])
+        drafts = [dict(id=key, label=key, cells=[[int(x <= y or x == 7) for x in range(8)] for y in range(h)],
+                       protected=[dict(feature='beak', x=0, y=0, value=1)]) for key, h in [('d1', 6), ('d2', 7)]]
+        return dict(context=design['context'], palette=palette, reveal_sha256=design['reveal']['sha256'], drafts=drafts)
+
+    def sweep_input(self, root, slot, count=3):
+        job = json.loads((root/self.path).read_bytes())
+        asset = current.findings.subjects(job)[slot]
+        template = dict(source_id='bird-' + slot.lower(), origin='synthetic', rights='synthetic', briefing='test',
+                        working_mode='faithful', background='#ffffff', alpha_below=128,
+                        palette=[dict(id='ink', rgb='#202020')])
+        return dict(slot=slot, candidate=slot, **asset['template'], motif_sha256=asset['file']['sha256'],
+                    template=template, count=count)
+
+    def screening(self, report):
+        self.assertEqual(io.checksum(report['sheet']), report['sheet_sha256'])
+        return dict(actor='Synthetic AI', timestamp_utc='2026-12-26T09:00:00Z', sheet_sha256=report['sheet_sha256'],
+                    verdicts=[dict(candidate=key, revision=row['revision'], definition_sha256=row['definition_sha256'],
+                                   preview_sha256=row['preview_sha256'], screening_revision=row['screening_revision']+1,
+                                   outcome='Geeignet') for key, row in sorted(report['candidates'].items())
+                              if row['screening'] == 'fehlt'])
+
+    def test_local_offer_recovery(self):
+        from tools import production_offer as offer
+        root = self.root('retry')
+        self.start_offer(root)
+
+        def execute(order, raw):
+            return offer.local(order, raw, root, synthetic=True)
+
+        check_offer_recovery(self, root, lambda **data: self.operation(root, **data), execute)
+
+    def test_direct_before_templates_and_shortlist(self):
+        from tools import production_offer
+        root = self.root('direct')
+        self.start_offer(root)
+        data = self.direct_input(root)
+        order, raw = self.operation(root, direct=data)
+        with self.assertRaises(ValueError):
+            production_offer.local(order, raw, root)
+        result = production_offer.local(order, raw, root, synthetic=True)
+        self.assertEqual(result['offer']['missing'], dict(direct=2, A=2, B=2))
+        self.assertEqual(len(result['candidates']), 2, result['direct'])
+        self.assertEqual(production_offer.local(order, raw, root, synthetic=True)['status'], 'reused')
+        ratings = self.screening(self.execute_offer(root, sheet={}))
+        before = self.execute_offer(root, screening=ratings)
+        self.templates(root)
+        self.assertEqual(data, self.direct_input(root))
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, screening=ratings)
+        for slot in 'AB':
+            sweep = self.sweep_input(root, slot)
+            with self.assertRaises(ValueError):
+                self.execute_offer(root, sweep=dict(sweep, slot='B' if slot == 'A' else 'A'))
+            result = self.execute_offer(root, sweep=sweep)
+            self.assertEqual(result['candidates']['d1'], before['candidates']['d1'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, sweep=sweep)
+        self.assertEqual(len(result['candidates']), 8)
+        self.assertEqual(len(result['offer']['eligible']), 2)
+        ratings = self.screening(self.execute_offer(root, sheet={}))
+        ratings['verdicts'][2]['outcome'] = 'Verwerfen'
+        ratings['verdicts'][5]['outcome'] = 'Korrekturbedarf'
+        self.execute_offer(root, screening=ratings)
+        ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1', 'sweep_b-2']
+        for invalid in [ids[:-1], ids[:-1]+['d1'], ids[:-1]+['sweep_a-3'], ids[:-1]+['sweep_b-3']]:
+            self.assertFalse(self.execute_offer(root, shortlist=invalid)['offer']['ready'])
+        result = self.execute_offer(root, shortlist=ids)
+        self.assertTrue(result['offer']['ready'], result['offer'])
+        self.assertEqual(result['offer']['remaining'], 12)
+        self.assertEqual(result['state'], 'reveal_review')
+        self.assertIsNone(result['selected']['raster'])
+        with self.assertRaises(ValueError):
+            production_offer.local(order, raw, root, synthetic=True)
+
+    def test_direct_admission_and_exhaustion(self):
+        root = self.root('budget')
+        self.start_offer(root, limit=3)
+        data = self.direct_input(root)
+        one, two = data['drafts']
+        bad = dict(two, protected=[])
+        result = self.execute_offer(root, direct=dict(data, drafts=[bad]))
+        self.assertFalse(result['direct'][0]['started'])
+        self.assertEqual(result['offer']['remaining'], 3)
+        result = self.execute_offer(root, direct=dict(data, drafts=[one, dict(two, cells=one['cells'])]))
+        self.assertEqual(result['offer']['remaining'], 1)
+        self.assertIn('Duplicate', result['direct'][1]['error'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, direct=data)
+        stalled = dict(two, cells=[[int(x == y) for x in range(8)] for y in range(8)])
+        result = self.execute_offer(root, direct=dict(data, drafts=[stalled]))
+        self.assertEqual(result['offer']['remaining'], 0)
+        self.assertTrue(result['direct'][0]['started'])
+        self.assertFalse(result['valid'])
+        self.assertTrue(result['decision_needed'])
+        self.execute_offer(root, screening=self.screening(self.execute_offer(root, sheet={})))
+        result = self.execute_offer(root, shortlist=['d1'])
+        self.assertEqual(result['valid'], ['d1'])
+        self.assertTrue(result['offer']['subset_binding'])
+        self.assertTrue(result['decision_needed'])
+        self.assertFalse(result['offer']['ready'])
 
     def test_local_and_bound_intake(self):
         local, remote = self.root('local'), self.root('remote')

@@ -440,7 +440,7 @@ def reopen(raw, expected, read, *, published_sha256=None):
     return _checked_result(checked, checked.job)
 
 
-def reopen_checked(raw, expected, read, *, published_sha256=None):
+def reopen_checked(raw, expected, read, *, published_sha256=None, transport=None):
     """Return the same verified local inputs for a subsequent synthetic transition."""
     from tools.work_publish import local_record
     from . import catalog_io as io, work_assets, current_qualification as qualification
@@ -457,7 +457,8 @@ def reopen_checked(raw, expected, read, *, published_sha256=None):
         releases, originals = {}, {}
         for ref in current.references(published):
             if 'asset' in ref:
-                originals[ref['file']] = work_assets.read(ref, 64 * current.LIMIT, releases=releases)
+                originals[ref['file']] = work_assets._read(
+                    ref, 64 * current.LIMIT, work_assets.get if transport is None else transport, releases=releases)
         def hydrated(name, limit):
             return originals[name] if name in originals else read(name, limit)
     else:

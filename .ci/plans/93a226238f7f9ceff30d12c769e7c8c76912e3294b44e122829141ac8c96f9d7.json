@@ -1,0 +1,31 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-B2b",
+  "purpose": "Check builder transitions and shortlist (adapter), real raster generation (images), synthetic request and hydration (remote), continued intake and launcher (workspace).",
+  "omitted": "Exercise unchanged solver and rating via actual proof and assessment. No changes to Git publication, leases, game, stock or live workflows. No live operation or personal test.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "tools.pw.remote",
+    "tools.pw.workspace"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Protect direct-first generation across template intake, certification charges, screening and explicit shortlist."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Check independent transport pins and source rejection, interrupted worker save, exhausted shortfall and full first offer."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -940,6 +940,10 @@ def _atomic(root, name, raw):
         os.replace(stage,io.safe(root,name))
 
 
+def offer_receipt(identifier):
+    return 'synthetic-offer-' + digest(path(identifier)) + '.json'
+
+
 def build(request, source_root, root, *, correction=None, synthetic=False):
     from .authoring_builder import authoring_writer
     root = io.external(root)
@@ -948,7 +952,7 @@ def build(request, source_root, root, *, correction=None, synthetic=False):
 
 
 @io.bounded
-def _build_locked(request, source_root, root, *, correction=None, synthetic=False):
+def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -961,6 +965,8 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
 
     validate_request(request['record'])
     offers = request['record'].get('raster_flow') == OFFER_FLOW
+    if recovery is not None:
+        ap.require(offers and receipt_root is not None, 'Expected synthetic offer recovery under a writer')
     if offers:
         ap.require(request['record']['format'] == findings.LOCAL, 'Local offer draft required')
     if (request['expected'] is None and request['record']['format'] == findings.LOCAL
@@ -1011,6 +1017,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         previous = validate_request(io.json_bytes(before, LIMIT)) if before is not None else None
         if pending_raw is None and io.checksum(before) != request['expected']:
             # Only an exact retry may already have installed builder-owned facts.
+            ap.require(recovery is None, 'Stale offer predecessor')
             requested = {k: v for k, v in job.items() if k != 'qualification'}
             ap.require(previous and requested == {k: v for k, v in previous.items() if k != 'qualification'},
                        'Current record conflict')
@@ -1019,8 +1026,13 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             if not offers:
                 qualification._published(previous)
         journal = io.json_bytes(pending_raw, 20*LIMIT) if pending_raw is not None else None
+        request_hash = digest(request)
+        if recovery is not None:
+            # Bind the original order and diagnostics as well as the normalized delta.
+            request_hash = digest([request_hash, recovery['receipt']])
         if journal is not None:
-            ap.require(journal['request_sha256'] == digest(request), 'Another current operation requires its identical request')
+            ap.require(journal.get('recovery') == recovery and journal['request_sha256'] == request_hash,
+                       'Another current operation requires its identical request')
             if not offers:
                 qualification._published(validate(journal['after']))
         def read(n,limit): return payload[n] if n in payload else io.read(root,n,limit)
@@ -1038,8 +1050,9 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         next_index['entries'].sort(key=lambda r:(r['puzzle_id'],r['revision']))
         index_after=encoded(next_index)
         if pending_raw is not None:
-            exact_keys(journal, {'format','request_sha256','before','after','index_before','index_after','remove','writes'})
-            ap.require(journal['format']==operation_format(job) and journal['request_sha256']==digest(request) and journal['after']==job,
+            keys = {'format','request_sha256','before','after','index_before','index_after','remove','writes'}
+            exact_keys(journal, keys if recovery is None else keys | {'recovery'})
+            ap.require(journal['format']==operation_format(job) and journal['request_sha256']==request_hash and journal['after']==job,
                        'Another current operation requires its identical request')
             old=journal['before']; prior=encoded(old) if old is not None else None
             ap.require(io.checksum(prior)==request['expected'], 'Journal predecessor does not match request')
@@ -1071,7 +1084,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                 other_value=io.json_bytes(other_raw,LIMIT)
                 if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4, findings.LOCAL_V5):
                     for ref in references(validate(other_value)): remove.pop(ref['file'],None)
-            journal={'format':operation_format(job),'request_sha256':digest(request),'before':old,'after':job,
+            journal={'format':operation_format(job),'request_sha256':request_hash,'before':old,'after':job,
                      'index_before':index if index_raw is not None else None,'index_after':next_index,
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a
@@ -1090,12 +1103,17 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         for n,raw in payload.items():
             existing=io.read(root,n,64*LIMIT,missing=True)
             ap.require(existing is None or existing==raw, 'Existing current payload conflict')
-        if before==after and index_raw==index_after and pending_raw is None:
+        if before==after and index_raw==index_after and pending_raw is None and recovery is None:
             checked.recheck(); return {'format':FORMAT,'status':'reused','record':name, **result}
         checked.recheck()
         if pending_raw is None:
             target=io.safe(root,journal_name); target.parent.mkdir(parents=True,exist_ok=True)
-            pending_raw=encoded(journal); _create(root,journal_name,pending_raw)
+            if recovery is not None:
+                journal['recovery'] = recovery
+            pending_raw = encoded(journal)
+            if recovery is not None:
+                ap.require(len(pending_raw) <= 20*LIMIT, 'Offer exceeds journal recovery limit')
+            _create(root,journal_name,pending_raw)
         checkpoint('journal')
         for n,raw in payload.items():
             target=io.safe(root,n); existing=io.read(root,n,64*LIMIT,missing=True)
@@ -1123,6 +1141,9 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                 ap.require(content.ref(ref['file'],raw)==ref, 'Foreign discarded file'); io.safe(root,ref['file']).unlink()
         checkpoint('pruned')
         ap.require(io.read(root,journal_name,20*LIMIT)==pending_raw, 'Operation journal changed')
+        if recovery is not None:
+            receipt = encoded(dict(recovery['receipt'], record_sha256=result['record_sha256']))
+            _atomic(receipt_root, offer_receipt(job['puzzle_id']), receipt)
         io.safe(root,journal_name).unlink()
         return {'format':job['format'],'status':'built','record':name, **result}
 
@@ -1709,10 +1730,19 @@ def prepare_background(source, output, *, profile_id='picross-background-png2304
 
 def _create(root, name, raw):
     """Atomic no-replace payload publication; a partial write never becomes active."""
-    from .authoring_builder import write_new
-    target=io.safe(root,name)
-    with tempfile.TemporaryDirectory(prefix='.current-payload-',dir=target.parent) as temporary:
-        stage=Path(temporary)/'payload';write_new(stage,raw)
-        ap.require(stage.read_bytes()==raw,'Staged payload differs')
-        os.link(stage,io.safe(root,name),follow_symlinks=False)
-        stage.unlink()
+    from .catalog_publication import rename
+    target = io.safe(root, name)
+    # A link followed by unlink can leave both names live after process death.
+    # Move the stage itself so the installed file always has a single link.
+    stream = tempfile.NamedTemporaryFile(dir=target.parent, prefix='.current-payload-', delete=False)
+    stage = Path(stream.name)
+    try:
+        with stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        ap.require(stage.read_bytes() == raw, 'Staged payload differs')
+        rename(stage, io.safe(root, name), replace=False)
+    except BaseException:
+        stage.unlink(missing_ok=True)
+        raise
