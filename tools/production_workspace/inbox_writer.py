@@ -27,6 +27,7 @@ COMPATIBLE_RULE_DIFFS = {b''} | {
 
 def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=None, values=None, synthetic=False):
     """Isolated PW-IMPORT or local intake. The writer needs the confirmed builder mirror."""
+    from tools.puzzle_production.authoring_build_contract import names
     from tools.puzzle_production import raster_offers
     from tools.production_remote_inspect import motif_raster
 
@@ -60,6 +61,11 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
     require(len(files) == len(request['files']) == len(images)
             and set(files) == {i['asset']['file']['file'] for i in images}, 'Different new image inventory')
 
+    # Reserve metadata as files, even before the builder creates its journal.
+    require(not any(part.startswith('.') for path in files for part in path.split('/')),
+            'Hidden image destination')
+    names([current.INDEX, current.path(job['puzzle_id']), *(ref['file'] for ref in current.references(job))])
+
     def read(name, limit):
         return io.read(stage, files[name], limit) if name in files else io.read(root, name, limit)
 
@@ -67,6 +73,8 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
         checked = current.Checked(job, read, synthetic=True)
     for image in images:
         asset = image['asset']
+        key = current.qualification.key(job, asset, asset['role'], [asset['file'], asset.get('profile')])
+        require(checked.facts[key]['mime'] == 'image/png', 'Expected a PNG original')
         require(checked.qualified(asset['id']), 'Incomplete image evidence')
         if asset['role'] == 'motif':
             png = checked.bound(asset['file'], 32 * current.LIMIT)

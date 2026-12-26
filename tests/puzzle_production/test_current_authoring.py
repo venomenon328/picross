@@ -95,15 +95,18 @@ class OfferIntakeTests(unittest.TestCase):
                     puzzle_id='pz-current', raster_flow=current.OFFER_FLOW, test_only=True,
                     source=dict(main_commit='a' * 40, record_sha256=io.checksum(raw), published_sha256=None), **inputs)
 
-    def image(self, key, color, job=None, slot=None):
+    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False):
         from PIL import Image, ImageDraw
         from tools.production_remote_inspect import motif_raster
         png = Image.new('RGBA', (80, 80))
         ImageDraw.Draw(png).rectangle((10, 10, 60, 65), fill=color)
-        png.save(self.stage / (key + '.png'))
+        if jpeg:
+            png.convert('RGB').save(self.stage / (key + '.png'), format='JPEG')
+        else:
+            png.save(self.stage / (key + '.png'))
         raw = self.pixels[key] = (self.stage / (key + '.png')).read_bytes()
         role = 'motif' if slot else 'reveal'
-        asset = dict(id=key, label=key, role=role, file=content.ref('content/authoring/pz-current/data/'+key+'.png', raw),
+        asset = dict(id=key, label=key, role=role, file=content.ref(target or 'content/authoring/pz-current/data/'+key+'.png', raw),
                      review=judgment(current.CRITERIA[role]),
                      rights=dict(author='Test', usage_basis='Synthetic', source='Test', changes='None'))
         item = dict(asset=asset, findings=[])
@@ -294,6 +297,48 @@ class OfferIntakeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.receive(root, order, raw, delivery)
         self.assertEqual(advanced, (root/self.path).read_bytes())
+
+    def test_reject_invalid_originals_before_build(self):
+        for bound in (False, True):
+            root = self.root('bound' if bound else 'local')
+            self.local(root, self.initial)
+            raw = (root/self.path).read_bytes()
+            self.local(root, self.choice(raw), raw)
+            raw = (root/self.path).read_bytes()
+            job = json.loads(raw)
+            index = (root/current.INDEX).read_bytes()
+            folder = (root/self.path).parents[1]
+            before = set(folder.rglob('*'))
+            predecessor = self.transport(raw) if bound else raw
+
+            def submit(item):
+                order = self.order(raw, images=[item])
+                if bound:
+                    order['source']['published_sha256'] = io.checksum(predecessor)
+                    delivery = self.delivery(order, raw)
+                    return lambda: self.receive(root, order, predecessor, delivery)
+                return lambda: self.local(root, order, predecessor)
+
+            for name in ('.current-operation.json', 'current/record.json', 'current/RECORD.JSON', 'data/.hidden', 'jpeg'):
+                with self.subTest(bound=bound, name=name):
+                    jpeg = name == 'jpeg'
+                    target = None if jpeg else f'content/authoring/pz-current/{name}/child.png'
+                    item = self.image('bad', 'green', job, 'A', target=target, jpeg=jpeg)
+                    attempt = submit(item)
+                    with patch.object(current, 'build', wraps=current.build) as builder:
+                        for _ in range(2):
+                            with self.assertRaises(ValueError):
+                                attempt()
+                        builder.assert_not_called()
+                    self.assertEqual(raw, (root/self.path).read_bytes())
+                    self.assertEqual(index, (root/current.INDEX).read_bytes())
+                    self.assertEqual(before, set(folder.rglob('*')))
+            conflict = self.image('conflict', 'green', job, 'A', target='content/authoring/pz-current/data/blue.png/child.png')
+            with self.assertRaises(ValueError):
+                submit(conflict)()
+            valid = submit(self.image('valid', 'green', job, 'A'))
+            self.assertEqual(valid()['offer']['sources']['A'], 'valid')
+            self.assertEqual(valid()['status'], 'reused')
 
     def test_template_evidence(self):
         root = self.root('templates')
