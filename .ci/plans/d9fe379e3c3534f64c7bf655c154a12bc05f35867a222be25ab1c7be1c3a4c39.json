@@ -33,6 +33,11 @@
       "path": "game/tests/run_tests.gd",
       "disposition": "change-scoped",
       "reason": "Run book activation in the existing isolated time process before any fixture creates a regular root. No extra process or core workload."
+    },
+    {
+      "path": "game/tests/time_archive_store_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep explicit v5 archive binding and restart cases in a separate synthetic root after the regular startup probe migrates its own guest."
     }
   ],
   "core_change": null,
