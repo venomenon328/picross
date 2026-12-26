@@ -465,19 +465,43 @@ class OfferIntakeTests(unittest.TestCase):
                         dict(failed, assignment=self.assignment(ready, 'B', 'A'))):
             with self.assertRaises(ValueError):
                 self.local(root, self.order(raw, **invalid), raw)
-        charged = intake(raw, **failed)
-        self.assertEqual(charged['used'], dict(ready['used'], image_corrections=1))
-        for field in ('pair', 'templates', 'shortlist', 'valid', 'candidates'):
-            self.assertEqual(charged[field], ready[field])
-        self.assertEqual(charged['selection_revision'], ready['selection_revision'] + 1)
-        self.assertEqual(charged['offer']['ready'], not partial)
-        if partial:
-            consent = dict(shortlist=ready['shortlist'], subset_binding=ready['offer']['subset_binding'],
-                           declaration=self.owner('Accept five after correction'))
+
+        def check_correction(before, order):
+            saved = intake((root/self.path).read_bytes(), **order)
+            self.assertEqual(saved['used'], dict(before['used'], image_corrections=order['image_corrections']))
+            for field in ('pair', 'shortlist', 'valid', 'candidates'):
+                self.assertEqual(saved[field], before[field])
+            self.assertEqual(saved['selection_revision'], before['selection_revision'] + 1)
+            self.assertEqual(saved['offer']['ready'], not partial)
+            if partial:
+                consent = dict(shortlist=before['shortlist'], subset_binding=before['offer']['subset_binding'],
+                               declaration=self.owner('Accept five after correction'))
+                with self.assertRaises(ValueError):
+                    run(accept_subset=consent)
+                consent['subset_binding'] = saved['offer']['subset_binding']
+                saved = run(accept_subset=consent)
+                self.assertTrue(saved['offer']['subset_accepted'])
+            return saved
+
+        charged = check_correction(ready, failed)
+        self.assertEqual(charged['templates'], ready['templates'])
+        raw = (root/self.path).read_bytes()
+        image = self.extra(raw)
+        image['asset']['label'] = 'Korrektur von A · Wider bird'
+        success = dict(correction=charged['pair'][0], images=[image], image_corrections=2)
+        for invalid in (dict(images=[image], image_corrections=2),
+                        dict(success, correction=charged['pair'][1]),
+                        dict(success, images=[dict(image, preview_sha256='0'*64)])):
             with self.assertRaises(ValueError):
-                run(accept_subset=consent)
-            consent['subset_binding'] = charged['offer']['subset_binding']
-            self.assertTrue(run(accept_subset=consent)['offer']['subset_accepted'])
+                self.local(root, self.order(raw, **invalid), raw)
+        added = check_correction(charged, success)
+        ref = dict(id='C', revision=1, binding=image['binding'], sha256=io.checksum(self.pixels['C']))
+        self.assertEqual(added['templates'], dict(ready['templates'], C=dict(reference=ref, blocker=None)))
+        self.assertTrue(added['offer']['ready'])
+        changed = run(assign=self.assignment(added, 'C', 'B'))
+        self.assertEqual(changed['pair'], [ref, ready['pair'][1]])
+        self.assertEqual(changed['used'], added['used'])
+        run(assign=self.assignment(changed, 'A', 'B'))
 
         raw = (root/self.path).read_bytes()
         negative = self.negative_assessment(raw)
@@ -487,7 +511,7 @@ class OfferIntakeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.local(root, self.order(raw, reassess=bad), raw)
         blocked = intake(raw, reassess=negative)
-        self.assertEqual(blocked['used'], charged['used'])
+        self.assertEqual(blocked['used'], added['used'])
         self.assertNotIn('sweep', blocked['actions'])
         self.assertTrue(blocked['templates']['A']['blocker'])
         self.assertEqual(blocked['pair'][0]['revision'], 2)
@@ -513,7 +537,8 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertFalse(restored['offer']['ready'])
         if partial:
             with self.assertRaises(ValueError):
-                run(accept_subset=consent)
+                run(accept_subset=dict(shortlist=added['shortlist'], subset_binding=added['offer']['subset_binding'],
+                                       declaration=self.owner('Accept five after correction')))
         else:
             fresh = run(sweep=self.sweep_input(root, 'A', 1))
             self.assertIn('sweep_a-3', fresh['candidates'])

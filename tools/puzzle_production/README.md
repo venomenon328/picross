@@ -365,8 +365,9 @@ uses the same pinned fixture and corridor. Read `status` for `templates` by ID
 2. To correct, also give `correction` (the immediate basis reference),
    the increased cumulative count including failed rounds, and exactly one
    new unassigned image labelled `Korrektur von <id> · <description>`.
-   Record failed rounds even on a ready offer with the same fields and
-   `images=[]`. Keep the pair and shortlist. A complete offer stays ready.
+   A ready offer accepts the corrected image as an alternative. For failed
+   rounds use the same fields with `images=[]`. Both outcomes keep the pair
+   and shortlist. Use a separate assignment to switch sources. A complete offer stays ready.
    The new budget invalidates subset consent. Reopen with `status` and
    obtain a fresh declaration on the new `subset_binding` before accepting.
    For a fresh assessment without editing, send only `reassess` with

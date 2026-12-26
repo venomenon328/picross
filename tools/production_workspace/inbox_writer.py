@@ -76,11 +76,12 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
     if previous:
         before = raster_offers._checked_result(prior, previous)
         if before['ready'] and raster_offers.selection_changed(previous, job):
-            # A commissioned failure changes only the budget bound to subset consent.
-            failed = 'correction' in order and images == []
+            # The contract binds the basis and charge for either correction outcome.
+            commissioned = 'correction' in order
             reassigned = 'assignment' in order
             reassessed = 'reassess' in order and order['reassess']['previous']['id'] in previous['offer']['pair']
-            require(failed or reassigned or reassessed, 'Ready offer requires explicit source change or failed correction')
+            require(commissioned or reassigned or reassessed,
+                    'Ready offer requires explicit source change or commissioned correction')
         if 'assignment' in order:
             require(all(checked.qualified(k) for k in job['offer']['pair']), 'Incomplete template evidence')
     assessments = list(images)
