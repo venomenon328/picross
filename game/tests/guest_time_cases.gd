@@ -43,7 +43,7 @@ static func run(t: SceneTree) -> void:
 	t.check(J.open(p, true, false) and p.status().local == 0 and m.migrate(p) == "not_v5", "empty v6")
 	var real := Legacy.Local.new()
 	real.area = "real-profile"
-	t.check(J.open(real, false, true, null, false) and m.migrate(real) == "unsupported_profile", "only isolated roots")
+	t.check(J.open(real, false, true, null, false) and m.migrate(real) == "unsupported_profile", "reject an arbitrary profile base")
 	multiple(t)
 	invalid(t)
 	for stop: String in ["write", "before", "after"]: interruption(t, stop)

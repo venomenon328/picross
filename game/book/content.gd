@@ -14,7 +14,7 @@ signal scale_changing
 const AccountClient = preload("res://book/account_client.gd")
 var guest_profile: AccountProfile
 const TimeMigration = preload("res://model/time_migration.gd")
-## ZEIT-HÄRTUNG-B: the status of the test-mode guest migration at start.
+## ZEIT-HÄRTUNG-B: the status of the guest migration at start.
 var time_migration := ""
 const AccountMessages = preload("res://model/account_messages.gd")
 var title_sources: Dictionary[String, PackedByteArray] = {}
@@ -81,8 +81,7 @@ func create_store() -> SaveStore:
 	if not SaveStore.test_root_override.is_empty(): return super.create_store()
 	guest_profile = AccountProfile.new()
 	var space := AccountProfile.Protocol.PRECAMPAIGN
-	# Only the explicit time test mode opens the v6 guest, in its own profile root.
-	# There an existing v5 guest migrates first (ZEIT-HÄRTUNG-B).
+	# Migrate only the selected guest root before opening its timed journal.
 	var timed := AccountProfile.TimeTest.timed()
 	var root := guest_profile._profile_base().path_join("guest-spaces/v3").path_join(space)
 	account_profile = guest_profile

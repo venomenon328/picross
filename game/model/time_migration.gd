@@ -1,9 +1,7 @@
 extends RefCounted
 ## Explicit v5 -> v6 transaction for an idle guest or account profile of
-## precampaign-v1 (ZEIT-GASTMIGRATION-A, extended by ZEIT-HÄRTUNG-B). Never
-## invoked by an ordinary profile open or by recovery. Only isolated roots are
-## eligible: a native `user://migration-test-<name>` base or the root of the
-## explicit time test mode, natively and on the web. Real profiles stay on v5.
+## precampaign-v1 (ZEIT-GASTMIGRATION-A, extended by ZEIT-HÄRTUNG-B). The book
+## upgrades the selected profile before opening v6. Recovery never migrates.
 ## ZEIT-BESTAND-B: every profile that v5 opens migrates. A sheet whose files
 ## prove nothing on the current raster migrates without references; its files
 ## stay as they are and the v6 open settles it alone (time_settle.gd). Only
@@ -36,7 +34,7 @@ static func pending(root: String) -> bool:
 	journal.space = Protocol.PRECAMPAIGN
 	return not journal.read_image().is_empty()
 
-## Time test mode only: before a v6 open of root, migrate an existing v5
+## Before a v6 open of root, migrate an existing v5
 ## journal there. open_v5 opens the given unopened Profile on v5 in that root.
 ## Returns "" when nothing needed migration, else the migration status. The
 ## v5 journal stays untouched unless the status is "migrated".
@@ -46,10 +44,13 @@ static func upgrade(old: Profile, root: String, open_v5: Callable) -> String:
 		return old._blocked if not old._blocked.is_empty() else "unsupported_profile"
 	return new().migrate(old)
 
-static func _isolated(p: Profile) -> bool:
+static func _allowed_base(p: Profile) -> bool:
 	var base := p._profile_base()
 	if Protocol.matches(base, ISOLATED): return not OS.has_feature("web")
-	return TimeTest.active() and base == TimeTest.base()
+	if Profile.CampaignTest.problem() != "": return false
+	if Profile.CampaignTest.active(): return p._guest and base == Profile.CampaignTest.base()
+	if TimeTest.active(): return not TimeTest.legacy() and base == TimeTest.base()
+	return base == Profile.ROOT.get_base_dir()
 
 static func _expected_root(p: Profile) -> String:
 	var base := p._profile_base()
@@ -60,7 +61,7 @@ static func _expected_root(p: Profile) -> String:
 func migrate(p: Profile) -> String:
 	if p._timed: return "not_v5"
 	if p._space != Protocol.PRECAMPAIGN or p._journal == null or (p._adapter != p._journal and not p._adapter is Loaded) \
-			or not _isolated(p) or p._root != _expected_root(p) \
+			or not _allowed_base(p) or p._root != _expected_root(p) \
 			or p._store.root != p._root.path_join("saves") or p._journal.path != p._root.path_join("journal.json"):
 		return "unsupported_profile"
 	if not p._blocked.is_empty(): return p._blocked

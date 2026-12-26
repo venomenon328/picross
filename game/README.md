@@ -251,7 +251,7 @@ main-Player hat bewusst keinen solchen Prüfbericht; sein Link steht im Actions-
 Godot speichert im User-Data-Verzeichnis der App `picross · P1`.
 Der Gast verwendet `user://p1/guest-spaces/v3/precampaign-v1/saves/`,
 das Konto `user://p1/accounts/<Serverhash>/<Konto>/spaces/v3/precampaign-v1/saves/`.
-Das Journal v5 und der Fortsetzen-Merker liegen jeweils neben dem Ordner `saves/`.
+Das Journal v6 und der Fortsetzen-Merker liegen jeweils neben dem Ordner `saves/`.
 `user://p1/saves/` gehört zum früheren Gastprofil mit Schema 1. Slotdateien heißen
 `<slot>.json`, `<slot>.bak` und `<slot>.tmp`. Vorhandene alte `f01`…`f09`-Dateien
 bleiben unbenutzt auf Datenträger; sie werden weder migriert noch gelöscht.

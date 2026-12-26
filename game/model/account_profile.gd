@@ -639,7 +639,8 @@ func _accept_timed(session: Session, record: Dictionary, clock: Timing.Clock) ->
 	if record.server_revision < _state.revisions.get(id,{}).get("server",0) or not flush_confirmed(): return false
 	if not _pending_attempt.is_empty() or not _pending_help.is_empty(): return false
 	var writer := _time_writer()
-	if writer != null and not writer.allows_action(session): return false
+	# Inventory can update a different sheet while the bound writer is idle.
+	if writer != null and not writer.allows_sync(): return false
 	for entry: Dictionary in _state.entries.values():
 		if entry.id == id and entry.status != "request_abandoned": return false
 	var key := _store.key_for_definition(id)
@@ -1343,10 +1344,23 @@ func restart_error_slot(id: String) -> Session:
 	if fresh != null: _confirm(fresh.slot_generation)
 	return fresh
 
+## A readable envelope for a different sheet is never restartable damage.
+func _belongs_to_sheet(bytes: PackedByteArray, definition: Dictionary) -> bool:
+	var format := Protocol.scoped_format("save" if _guest else "account-save",_space)
+	var parser := JSON.new()
+	var raw := bytes.get_string_from_utf8() if Recent.valid_utf8(bytes) else ""
+	if parser.parse(raw) == OK and parser.data is Dictionary:
+		if not Journal.Registry.unique_keys(raw): return false
+		var envelope: Dictionary = parser.data
+		if envelope.get("definition_id", definition.id) != definition.id: return false
+		var revision: Variant = envelope.get("definition_revision", definition.revision)
+		if revision != definition.revision and not (_timed and Store.integer(revision) and revision < definition.revision): return false
+		if envelope.get("progress_space",_space) != _space or envelope.has("schema") or envelope.get("format",format) != format: return false
+	return true
+
 func _archive_error_slot(key: String, definition: Dictionary) -> bool:
 	var next := _state.duplicate(true)
 	var damaged := false
-	var format := Protocol.scoped_format("save" if _guest else "account-save",_space)
 	for suffix: String in Store.SaveRevision.SUFFIXES:
 		var path := _store.path_for(key,suffix)
 		var parsed := _store._parse(path,definition)
@@ -1360,13 +1374,7 @@ func _archive_error_slot(key: String, definition: Dictionary) -> bool:
 		hash.start(HashingContext.HASH_SHA256)
 		if not bytes.is_empty(): hash.update(bytes)
 		if hash.finish().hex_encode() != digest: return false
-		var parser := JSON.new()
-		var raw := bytes.get_string_from_utf8() if Recent.valid_utf8(bytes) else ""
-		if parser.parse(raw) == OK and parser.data is Dictionary:
-			if not Journal.Registry.unique_keys(raw): return false
-			var envelope: Dictionary = parser.data
-			if envelope.get("definition_id",definition.id) != definition.id or envelope.get("definition_revision",definition.revision) != definition.revision: return false
-			if envelope.get("progress_space",_space) != _space or envelope.has("schema") or envelope.get("format",format) != format: return false
+		if not _belongs_to_sheet(bytes, definition): return false
 		next.archive[digest] = {"id":definition.id,"suffix":suffix,"bytes":Marshalls.raw_to_base64(bytes)}
 		if suffix != ".tmp": damaged = true
 	return damaged and _publish(next)

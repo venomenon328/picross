@@ -1,8 +1,8 @@
 extends RefCounted
-## ZEIT-SYNC-B: explicit v6 test mode for synthetic accounts and guests.
+## ZEIT-SYNC-B: isolated test mode for synthetic accounts and guests.
 ## Off unless a launch argument (native) or a URL parameter (web) names an
 ## isolated profile. It never touches the regular profile root, and it only
-## opens accounts whose username starts with SYNTHETIC. Players stay on v5.
+## opens accounts whose username starts with SYNTHETIC. Players use v6.
 ## ZS-O2 (ZEIT-HÄRTUNG-B): only the editor binary (CI and local test runs) and
 ## test exports with the custom feature FEATURE read the switches. Release
 ## exports for Windows and the web ignore them.
@@ -72,9 +72,9 @@ static func base() -> String:
 static func legacy() -> bool:
 	return active() and _legacy
 
-## The isolated test profile opens on journal v6 over v4.
+## All book profiles use v6 except explicitly isolated v5 fixtures.
 static func timed() -> bool:
-	return active() and not _legacy
+	return not legacy()
 
 static func synthetic(username: String) -> bool:
 	return username.to_lower().begins_with(SYNTHETIC)

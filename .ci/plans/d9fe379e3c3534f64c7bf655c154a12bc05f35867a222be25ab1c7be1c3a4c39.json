@@ -1,0 +1,44 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-EINFÜHRUNG-B",
+  "purpose": "Activate journal v6 and v4. Core covers recovery and migration, history process restart, adapters browser persistence, full catalog all book starts and profile switches, completion solved attempts, sync.server mixed devices and delivery the regular web build.",
+  "omitted": "No rendering or export preset changes, production, tool or server changes. No duplicate catalog subsets. One-off Windows and same-origin browser migration, failure, retry and offline checks through review. Separate owner acceptance and operations.",
+  "modules": [
+    "native.core",
+    "native.history",
+    "native.adapters",
+    "native.catalog",
+    "native.completion",
+    "sync.server",
+    "delivery"
+  ],
+  "test_changes": [
+    {
+      "path": "game/tests/time_hardening_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Regular guest/account book start, migration, lock and retry, prepared v3 bytes, root separation, campaign and legacy switches."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Information mode on v4 inventory, first time read, timed receipts and repair. Keep isolated legacy guest coverage."
+    },
+    {
+      "path": "game/tests/guest_time_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The rejected synthetic base remains outside the allowed profile roots."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Run book activation in the existing isolated time process before any fixture creates a regular root. No extra process or core workload."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

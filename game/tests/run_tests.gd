@@ -106,6 +106,8 @@ func run() -> void:
 	finish()
 
 func time_suite() -> void:
+	# Before any model fixture can create the ordinary guest directory.
+	await preload("res://tests/time_hardening_cases.gd").player_start(self)
 	preload("res://tests/attempt_time_cases.gd").run(self)
 	preload("res://tests/time_archive_store_cases.gd").run(self)
 	preload("res://tests/time_journal_cases.gd").run(self)

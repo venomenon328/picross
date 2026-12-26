@@ -869,6 +869,114 @@ static func book(t: SceneTree) -> void:
 	await failed_retire(t)
 	await card_repairs(t)
 
+## The time suite runs with its own empty APPDATA/XDG tree. Exercise the
+## regular book routes without a profile switch or the slot-only test store.
+static func player_start(t: SceneTree) -> void:
+	var override := Profile.Store.test_root_override
+	var guest := Profile.new()
+	var user_dir := OS.get_user_data_dir().replace("\\", "/")
+	if not user_dir.contains("/time-user/") or DirAccess.dir_exists_absolute(Profile.ROOT.get_base_dir()):
+		t.check(false, "regular start requires an empty disposable profile")
+		return
+	Profile.Store.test_root_override = ""
+	if Profile.TimeTest.active() or not guest.open_guest(SPACE, true):
+		t.check(false, "regular v5 guest seed")
+		Profile.Store.test_root_override = override
+		return
+	var s := guest.new_session(t.fixture)
+	play(s, 0, 1)
+	t.check(guest.save(s, s.view_state) == 1 and guest.update_recent(s), "regular guest edit")
+	var path := guest._store.path_for(guest._store.key_for_definition(t.fixture.id))
+	var digest := FileAccess.get_sha256(path)
+	var marker := FileAccess.get_sha256(guest._recent.path)
+	var journal := guest._journal.digest
+	t.check(guest._journal.acquire(), "hold guest lock")
+	var app := Fixture.attach(t.root)
+	t.check(app.time_migration == "blocked.inventory" and not app.guest_problem().is_empty()
+		and FileAccess.get_sha256(guest._journal.path) == journal, "guest refuses locked migration")
+	Fixture.dispose(app)
+	guest._journal.release()
+	app = Fixture.attach(t.root)
+	await frames(t)
+	t.check(app.time_migration == "migrated" and app.guest_profile._timed and app.guest_profile._root == guest._root
+		and FileAccess.get_sha256(path) == digest and FileAccess.get_sha256(guest._recent.path) == marker
+		and app.guest_profile.new_session(t.fixture).timing.checkpoint().incomplete, "book migrates guest without changing progress")
+	Fixture.dispose(app)
+	app = Fixture.attach(t.root)
+	await frames(t)
+	t.check(app.time_migration.is_empty() and app.guest_profile._timed, "guest v6 restart")
+	var client: Node = app.accounts
+	client.set_process(false)
+	client.access.server = Sync.HOST
+	client.access.directory = Profile.ROOT.path_join(Sync.HOST.sha256_text())
+	var data := {"server":Sync.HOST, "account_id":Sync.ACCOUNT, "device_id":Sync.DEVICE, "generation":Sync.EPOCH,
+		"username":"ordinary", "token":"", "expires_at":"2026-01-01T00:00:00Z"}
+	var account := Profile.new()
+	t.check(account.open_space(SPACE, Sync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true)
+		and account.bind_checkpoint(v3_checkpoint(), Sync.EPOCH), "regular v5 account seed")
+	s = account.new_session(t.fixture)
+	play(s, 1, 1)
+	t.check(account.save(s, s.view_state) == 1, "legacy pending upload")
+	var request := account.prepare(1, 0)
+	t.check(request.path.begins_with("/v3/") and account._journal.acquire(), "lock prepared v3 request")
+	var prior := account._journal.digest
+	t.check(not await client.activate(data, false) and client.profile == null and app.account_profile == app.guest_profile
+		and not client.problem.is_empty() and FileAccess.get_sha256(account._journal.path) == prior, "failed upgrade keeps guest and account")
+	account._journal.release()
+	t.check(await client.activate(data, false) and client.time_migration == "migrated" and client.profile._timed
+		and client.profile.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH)
+		and client.profile.resume_request() == request and client.space_api() == "/v4/spaces/" + SPACE, "retry keeps exact prepared v3 request on v4 account")
+	client.bind(null, {})
+	data.account_id = Sync.OTHER
+	t.check(await client.activate(data, true) and client.profile._timed and client.time_migration.is_empty()
+		and client.profile.status().entries.is_empty(), "fresh account switch starts empty on v6")
+	Fixture.dispose(app)
+	await isolated_starts(t)
+	Profile.Store.test_root_override = override
+
+static func isolated_starts(t: SceneTree) -> void:
+	var campaign := Profile.CampaignTest
+	var map := preload("res://book/campaign.gd")
+	var original := map.source
+	map.source = "user://startup-campaign.json"
+	var file := FileAccess.open(map.source, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"format":map.Data.FORMAT,"chapters":[]}))
+	file.close()
+	for name: String in ["fresh", "upgrade"]:
+		campaign.configure("startup-" + name)
+		var root := campaign.base()
+		if name == "upgrade":
+			var old := Profile.new()
+			t.check(old.open_guest(SPACE, true), "campaign v5 seed")
+		var app := Fixture.attach(t.root)
+		await frames(t)
+		t.check(app.guest_profile._timed and app.guest_profile._guest and app.guest_profile._root.begins_with(root + "/")
+			and app.accounts.access.server.is_empty() and not app.accounts.can_authenticate("login")
+			and app.time_migration == ("migrated" if name == "upgrade" else ""), "campaign guest " + name)
+		Fixture.dispose(app)
+	campaign.configure("")
+	DirAccess.remove_absolute(map.source)
+	map.source = original
+	var test := Profile.TimeTest
+	test.configure("activation", true)
+	var legacy := Fixture.attach(t.root)
+	await frames(t)
+	t.check(not legacy.guest_profile._timed and legacy.accounts.space_api().begins_with("/v3/")
+		and legacy.guest_profile._root.begins_with(test.base() + "/"), "isolated legacy book fixture")
+	Fixture.dispose(legacy)
+	test.configure("activation")
+	var migrated := Fixture.attach(t.root)
+	await frames(t)
+	t.check(migrated.guest_profile._timed and migrated.time_migration == "migrated", "isolated fixture migrates")
+	Fixture.dispose(migrated)
+	test.configure("", true)
+	t.check(test.timed() and not test.active(), "legacy argument alone never downgrades")
+	var regular := Fixture.attach(t.root)
+	await frames(t)
+	t.check(regular.guest_profile._root.begins_with("user://p1/") and regular.guest_profile._timed
+		and regular.time_migration.is_empty(), "ordinary guest stays distinct after test switches")
+	Fixture.dispose(regular)
+
 static func frames(t: SceneTree, count: int = 4) -> void:
 	for _i: int in count: await t.process_frame
 

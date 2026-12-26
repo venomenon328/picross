@@ -44,7 +44,15 @@ func _bound() -> bool:
 # Help and attempt changes own their own tickets. They can take over only
 # between writes, on this session, without overtaking queued work.
 func allows_action(session: Session) -> bool:
-	return _bound() and session == _session and not _writing and not _requested and not _rejected and not _flush_pending
+	return _bound() and session == _session and _idle()
+
+## A confirmed remote replacement can invalidate the last page binding.
+## A subsequent inventory read may proceed while this writer has no work.
+func allows_sync() -> bool:
+	return _session != null and _idle() and not _session.gesture.active and (not _bound() or not _needed(true))
+
+func _idle() -> bool:
+	return not _writing and not _requested and not _rejected and not _flush_pending
 
 func _gate() -> Status:
 	if not _bound(): return Status.STALE

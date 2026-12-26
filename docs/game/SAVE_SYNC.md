@@ -17,7 +17,7 @@ Das bestehende lokale Saveformat und seine vollständige Validierung bleiben in
 in [WEB_HOSTING](../operations/WEB_HOSTING.md) maßgeblich. Dieser Vertrag ergänzt
 eine äußere Konten-/Übertragungsschicht.
 
-Der normale Spielstart verwendet den unten beschriebenen v3-Weg. Altclients verwenden v1. Der in KAMP-A ausdrücklich geöffnete
+Der normale Spielstart nutzt v4 mit der unten beschriebenen v3-Slotstruktur. Altclients verwenden v1. Der in KAMP-A ausdrücklich geöffnete
 Fortschrittsraum verwendet den unten beschriebenen v2-Weg. Hilfen, Wertung und die spätere
 Kampagneneinführung regelt [CAMPAIGN](CAMPAIGN.md).
 
@@ -26,7 +26,7 @@ Kampagneneinführung regelt [CAMPAIGN](CAMPAIGN.md).
 ### SYNC-G01: vollständiger Betrieb ohne Konto
 
 Der Gast in `picross · P1` speichert lokal im Raum
-`user://p1/guest-spaces/v3/precampaign-v1/` mit Gastsave v3 und Journal v5.
+`user://p1/guest-spaces/v3/precampaign-v1/` mit Gastsave v3 und Journal v6.
 Schema 1 unter `user://p1/saves/` gehört zum früheren Gastprofil. Windows und unterschiedliche
 Browserorigins/-profile bleiben getrennt. Kein Syncrequest, Registrierungszwang
 oder neues Onlinegate für Rätsel, Speichern und Wiederaufnahme.
@@ -689,7 +689,7 @@ Der Raum `precampaign-v1` beginnt leer. Der Client adressiert
 `/v3/spaces/precampaign-v1`. Alle Fortschritts-, Mutations-, Checkpoint- und
 Abandonformate tragen v3. Authentisierung bleibt auf v1. v2 und v3 besitzen
 auch bei identischem Raumnamen getrennte Daten und Gerätewasserstände.
-Das lokale Journal `picross-local-sync/v5` bewahrt Requestbytes und Quittung.
+Das frühere lokale Journal `picross-local-sync/v5` bewahrt Requestbytes und Quittung.
 
 Der Versuch in `picross-progress/v3` enthält genau `id`, `help_count`,
 `uses` und `completion_uses`. Jede Verwendung bildet eine UUIDv4 auf
@@ -738,8 +738,9 @@ All other results contain only `status`.
 
 ## Local time journal v6
 
-Only isolated tests in `precampaign-v1` opt in with the final `timed = true`
-argument of `AccountProfile.open_guest` or `open_space`. Initialization must
+The Windows and web book pass `timed = true` to `AccountProfile.open_guest`
+and `open_space` in `precampaign-v1`. The model default remains available for
+the migration reader and explicitly isolated legacy fixtures. Initialization must
 create the space directory exclusively. Reopening requires the same mode,
 profile and server generation. Opening either mode never converts the other. The
 [session contract](PROTOTYPE_P1.md#saving-and-resuming-timed-test-sessions)
@@ -801,7 +802,7 @@ Never break an abandoned lock or remove orphaned candidates during migration.
 The boundary covers process restart with a released lock. It gives no OS
 durability or power-loss guarantee. [Account migration and the web
 path](#zeit-härtung-b--hardening-the-time-test-profile) follow the same rules;
-player activation remains separate. The [stock table](#zeit-bestand-b--raster-changes-and-real-stocks)
+the book now uses these rules at startup. The [stock table](#zeit-bestand-b--raster-changes-and-real-stocks)
 records every former refusal.
 
 ### Settling sheets at the open
@@ -920,7 +921,7 @@ that window beyond 30 seconds. No platform durability guarantee follows
 from the polling interval.
 
 In the book the [page coordinator](PROTOTYPE_P1.md#book-save-coordination)
-is the only caller for an isolated v6 profile. It polls on every frame,
+is the sole caller for a v6 profile. It polls on every frame,
 sends regular saves, deferred view saves, undo, redo and the first
 completion through the same writer and lets a navigation pass only after
 `CONFIRMED` or an untouched `IDLE`. While a publication is pending,
@@ -1015,8 +1016,9 @@ This protocol makes no power-loss or IDBFS claim.
 ## ZEIT-SYNC-B · Attempt time over v4
 
 [Package decision](https://github.com/venomenon328/picross/issues/1178#issuecomment-7840398134).
-Only the explicit time test mode below uses it. The player stays on v5,
-natively and on the web. No real profile is migrated.
+The regular account client uses v4 on Windows and web, without a capability
+probe. Guests stay local. Existing v3 requests keep their original bytes and
+route. The service and wire formats are unchanged.
 
 ### Protocol
 
@@ -1087,7 +1089,7 @@ remove it and keeps its formats, receipts and sequence. Auth stays on v1.
 
 ### Client in time test mode
 
-The test mode is off by default. A native launch argument
+Only test builds and the editor enable profile isolation through these switches. A native launch argument
 `--picross-time-test=<name>` or a web URL parameter `picross-time-test=<name>`
 opens an isolated profile root `user://time-test-<name>` with its own access
 files. Only accounts whose username starts with `timetest` sign in there.
@@ -1123,16 +1125,14 @@ serialized IDBFS path. It confirms only after the real storage callback.
 Visibility and `leave_app` reach the clock through the existing event
 binding and page coordinator.
 
-Not included: automatic migration of real profiles, player activation,
-visible time and releases.
+That package preceded automatic migration. Time remains invisible.
 
 ## ZEIT-BESTAND-B · Raster changes and real stocks
 
 [ZEIT-BESTAND-B](https://github.com/venomenon328/picross/issues/1178#issuecomment-7997082718)
 makes every `precampaign-v1` profile that a v5 player opens migratable, for
 guest and account, native and web. A problem of one sheet stays with it. It
-activates nothing: only the time test mode uses it, the v5 path and the wire
-stay unchanged.
+shipped first in the isolated time test mode and now runs during ordinary startup.
 
 | Former refusal | Now |
 | --- | --- |
@@ -1163,16 +1163,21 @@ journal names for the same attempt, `incomplete` with the notice.
 ## ZEIT-HÄRTUNG-B · Hardening the time test profile
 
 [ZEIT-HÄRTUNG-B](https://github.com/venomenon328/picross/issues/1178#issuecomment-7874469447)
-closes the gaps of the v6 test profile before any player sees it. Everything
-here applies only in the time test mode. Players stay on v5, the wire stays
-v3/v4 unchanged.
+introduced the following safeguards in isolated profiles. They now apply to
+the regular Windows and web book. The service still accepts v3 and v4.
 
 ### Account and web migration
 
 [TimeMigration](../../game/model/time_migration.gd) migrates a v5 guest or
-account profile of the isolated test root to v6. `TimeMigration.upgrade(old,
-root, open_v5)` runs before the v6 open of that root, on native and web: the
-book's guest start and account activation call it when `TimeTest.timed()`.
+account profile before opening v6 on Windows or web. The book calls
+`TimeMigration.upgrade(old, root, open_v5)` for the selected guest at startup
+and the selected account at activation, including local re-entry. Only the
+exact guest or server-hash/account path of the active root qualifies. The
+campaign test root allows its guest alone. A combined start is refused.
+A fresh profile starts directly on v6 and a v6 reopen skips the exchange.
+Failure blocks opening until repair or retry. A v5 player cannot open a
+migrated root. Correct forward and never rewrite it as v5.
+
 `--picross-time-test-journal=v5` (web: `picross-time-test-journal=v5`) next to
 the test name opens the isolated root on v5 over v3 instead, as a fixture.
 

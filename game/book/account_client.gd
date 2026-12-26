@@ -32,10 +32,10 @@ var status_key := []
 ## grid revisions (0 when unknown). Kept in memory for this profile binding.
 var unresolved := {}
 var device_schedules := {}
-## ZEIT-SYNC-B: only the explicit time test mode syncs v6 accounts over v4.
+## ZEIT-SYNC-B: book accounts use v6 over v4 by default.
 ## Its legacy journal switch keeps a synthetic account on v5 over v3.
 var timed := Profile.TimeTest.timed()
-## ZEIT-HÄRTUNG-B: the last test-mode migration status of an activated account.
+## ZEIT-HÄRTUNG-B: the last migration status of an activated account.
 var time_migration := ""
 
 func space_api() -> String:
@@ -314,7 +314,7 @@ func inspect_recovery() -> void:
 	if changing or recovery_session.is_empty(): return
 	start_action("action.inspect")
 	var data := recovery_session.duplicate()
-	# ZEIT-HÄRTUNG-B: the time test mode rebuilds a journal v6.
+	# ZEIT-HÄRTUNG-B: the timed client rebuilds a journal v6.
 	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation,SPACE,timed)
 	var pages := await recover_inventory(data)
 	var cp := await recovery_checkpoint(data)

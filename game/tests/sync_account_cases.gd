@@ -24,11 +24,13 @@ class Replies extends Transport:
 			if not settled_inventory: return {"status":account_status,"retry_after":0,"generation":GENERATION,"body":{}}
 			return {"status":account_status,"retry_after":0,"generation":GENERATION,
 				"body":{"account_id":ACCOUNT,"device_id":DEVICE,"username":NAME}}
-		if settled_inventory and path == "/v3/spaces/precampaign-v1/puzzles": return {"status":200,"generation":GENERATION,"body":{"progress_space":"precampaign-v1","items":[],"next_cursor":null}}
-		if settled_inventory and path == "/v3/spaces/precampaign-v1/device/checkpoint":
-			return {"status":200,"generation":GENERATION,"body":{"format":"picross-device-checkpoint/v3","progress_space":"precampaign-v1",
+		if settled_inventory and path == "/v4/spaces/precampaign-v1/puzzles": return {"status":200,"generation":GENERATION,"body":{"progress_space":"precampaign-v1","items":[],"next_cursor":null}}
+		if settled_inventory and path == "/v4/spaces/precampaign-v1/device/checkpoint":
+			return {"status":200,"generation":GENERATION,"body":{"format":"picross-device-checkpoint/v4","progress_space":"precampaign-v1",
 				"account_id":ACCOUNT,"device_id":DEVICE,"last_request_seq":0,"last_request_hash":null,
 				"response_status":null,"response_body":null}}
+		if settled_inventory and path.begins_with("/v4/spaces/precampaign-v1/puzzles/"):
+			return {"status":404,"generation":GENERATION,"body":{}}
 		if not path.begins_with("/v1/auth/"): return {"status":0,"retry_after":0}
 		calls += 1
 		if delayed: await issued
@@ -38,8 +40,9 @@ class Replies extends Transport:
 ## local definition is listed only; reading it would count as an extra request.
 class Stock extends Transport:
 	const Protocol = preload("res://model/sync_protocol.gd")
-	const Cases = preload("res://tests/sync_cases.gd")
-	const SPACE := "/v3/spaces/precampaign-v1"
+	const Service = preload("res://tests/time_transition_cases.gd").Service
+	var service := Service.new()
+	const SPACE := "/v4/spaces/precampaign-v1"
 	var owner_client: Node
 	var order: Array[String] = []
 	var records := {}
@@ -48,7 +51,7 @@ class Stock extends Transport:
 	var broken := ""
 	var posts := 0
 	var paths: Array[String] = []
-	var checkpoint := {"format":"picross-device-checkpoint/v3","progress_space":"precampaign-v1",
+	var checkpoint := {"format":"picross-device-checkpoint/v4","progress_space":"precampaign-v1",
 		"account_id":ACCOUNT,"device_id":DEVICE,"last_request_seq":0,"last_request_hash":null,
 		"response_status":null,"response_body":null}
 
@@ -66,12 +69,10 @@ class Stock extends Transport:
 			posts += 1
 			var request: Dictionary = owner_client.profile.resume_request()
 			var body: Dictionary = JSON.parse_string(request.body)
-			var receipt: Dictionary = Cases.reply(request,"ok",2)
-			var score: Dictionary = body.save.attempt.duplicate(true)
-			score.performance = body.save.performance
-			receipt.merge({"format":"picross-sync/v3","progress_space":"precampaign-v1","achievement":score},true)
-			var record: Dictionary = records[body.save.definition_id]
-			record.merge({"server_revision":2,"save":body.save,"performance":body.save.performance},true)
+			service.revision = records[body.save.definition_id].server_revision
+			var receipt: Dictionary = service.post(request).body
+			assert(path.begins_with(SPACE + "/puzzles/") and body.format == "picross-sync/v4")
+			records[body.save.definition_id] = service.record()
 			checkpoint.merge({"last_request_seq":request.seq,"last_request_hash":Protocol.request_hash(request),
 				"response_status":200,"response_body":JSON.stringify(receipt)},true)
 			return answer(receipt)
@@ -571,7 +572,7 @@ static func recovery(r: SceneTree, profile: RefCounted) -> void:
 	var writer = preload("res://tests/sync_cases.gd")
 	writer.write(primary,"broken primary")
 	app.rebind_profile(profile)
-	r.check(app.slot_status[0] == "recovered","v3 recovered card")
+	r.check(app.slot_status[0] == "recovered","recovered card")
 	app.select_puzzle(0)
 	await r.frames()
 	r.check(app.actions["help-reveal"].disabled, "KR-C02 recovery blocks reveal availability")
@@ -684,6 +685,9 @@ static func pending_upload(r: SceneTree, fixture: Replies) -> void:
 	var client: Node = app.accounts
 	var panel: Control = client.dialog
 	client.schedule.due = INF
+	# The edits started offline. Confirm the missing service time first.
+	for row: Dictionary in client.profile.held_times():
+		r.check(await client.settle_times(),"v4 time basis confirmed before preparing "+str(row.id))
 	var request: Dictionary = client.next_request()
 	app.show_information("settings")
 	client.refresh_status()
@@ -761,7 +765,7 @@ static func stored(client: Node, item: RefCounted, revision: int) -> Dictionary:
 	copy.player.commit([filled(copy).front()])
 	var save: Dictionary = client.Protocol.progress(client.profile._store.slot_snapshot(copy,copy.view_state),"precampaign-v1")
 	save.definition_revision = revision
-	return {"save":save,"validation":"progress_structure_checked","progress_space":"precampaign-v1","performance":save.performance,
+	return {"save":save,"time":null,"completions":[],"validation":"progress_structure_checked","progress_space":"precampaign-v1","performance":save.performance,
 		"puzzle_id":item.definition.id,"definition_revision":revision,"server_revision":1,"kind":"snapshot",
 		"device_id":DEVICE,"device_name":"Test","updated_at":"2026-01-01T00:00:00Z"}
 
@@ -1269,8 +1273,10 @@ static func run(r: SceneTree) -> void:
 	await recovery(r,client.profile)
 	await pending_upload(r,fixture)
 	client.bind(null,{})
-	var guest := preload("res://model/account_profile.gd").new()
-	r.check(guest.open_guest(guest.Protocol.PRECAMPAIGN,true),"normal v3 guest space")
+	# The v5 guest directly injects a single-stage adapter below.
+	# Its two-slot recovery, help and deferred reopen remain legacy coverage.
+	var guest := Book.local("sync-account/legacy-guest")
+	r.check(guest.open_guest(guest.Protocol.PRECAMPAIGN,true),"isolated v5 guest for legacy slot recovery and deferred confirmation")
 	app.rebind_profile(guest)
 	await help_presentation(r)
 	await recovery(r,guest)
