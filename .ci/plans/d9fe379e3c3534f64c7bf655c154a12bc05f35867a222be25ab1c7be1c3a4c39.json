@@ -47,8 +47,14 @@
   ],
   "core_change": null,
   "evidence": {
-    "mode": "none",
-    "purpose": null,
-    "expires": null
+    "mode": "failure",
+    "purpose": "PR #1483 correction: collect the isolated EA native failure log and product report for the implementing reviewer; no change to assertions or module coverage.",
+    "expires": "2026-12-29",
+    "files": {
+      "native.completion": [
+        "native/technical/completion/logs/ea-native.log",
+        "native/technical/completion/product-report.json"
+      ]
+    }
   }
 }
