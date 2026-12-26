@@ -884,6 +884,100 @@ static func interrupt_exchange(t: SceneTree, source: Profile) -> String:
 		and FileAccess.file_exists(fault.path + ".held"), "unconfirmed pair after v6 exchange")
 	return fault.path
 
+# Stop before readback, with the lock released by migrate(). No in-memory
+# result or profile survives the writer process.
+class Interrupted extends Migration:
+	var before := false
+	func _exchange(journal: Journal, state: Dictionary, digest: String) -> bool:
+		return not before and super._exchange(journal, state, digest)
+	func _outcome(_p: Profile, _target: Profile, _digest: String, _reported: bool) -> String:
+		return "exchange_unknown"
+
+static func seed_exchange(t: SceneTree) -> void:
+	if not OS.get_user_data_dir().replace("\\", "/").contains("/time-user/"):
+		t.check(false, "disposable restart writer required")
+		return
+	Profile.Store.test_root_override = ""
+	Profile.TimeTest.configure("exchange")
+	for guest: bool in [true, false]:
+		var p := Profile.new()
+		var opened := p.open_guest(SPACE, true) if guest else p.open_space(SPACE, Sync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true)
+		if not opened:
+			t.check(false, "new restart writer")
+			return
+		var session := p.new_session(t.fixture)
+		play(session, 0, 1)
+		t.check(p.save(session, session.view_state) == 1, "restart writer saves")
+		if guest:
+			interrupt_exchange(t, p)
+		else:
+			t.check(Interrupted.new().migrate(p) == "exchange_unknown" and not Migration.pending(p._root), "stop immediately after exchange")
+			var path := p._store.path_for("t01")
+			t.check(DirAccess.rename_absolute(path, path + ".held") == OK, "withhold account pair")
+	Profile.TimeTest.configure("")
+	Profile.CampaignTest.configure("startup-upgrade")
+	var campaign := Profile.new()
+	var fault := Interrupted.new()
+	fault.before = true
+	t.check(campaign.open_guest(SPACE, true) and fault.migrate(campaign) == "exchange_unknown"
+		and Migration.pending(campaign._root), "stop immediately before campaign exchange")
+
+static func restart_exchange(t: SceneTree) -> void:
+	var output := []
+	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", "res://tests/run_tests.gd", "--", "--seed-exchange"], output, true)
+	var log := "".join(output)
+	if code != 0 or not log.contains("P1_TESTS_OK") or log.contains("ERROR:"):
+		t.check(false, "restart writer failed: " + log)
+		return
+	Profile.TimeTest.configure("exchange")
+	var base := Profile.TimeTest.base()
+	var guest := base.path_join("guest-spaces/v3").path_join(SPACE)
+	var directory := base.path_join("accounts").path_join(Sync.HOST.sha256_text())
+	var account := directory.path_join(Sync.ACCOUNT).path_join("spaces/v3").path_join(SPACE)
+	var path := Profile.Store.new(guest.path_join("saves")).path_for("t01")
+	var journal := guest.path_join("journal.json")
+	var digest := FileAccess.get_sha256(journal)
+	var app := Fixture.attach(t.root)
+	t.check(app.time_migration == "exchange_unknown" and app.guest_problem() == "blocked.journal"
+		and app.sessions.is_empty() and not FileAccess.file_exists(path) and FileAccess.get_sha256(journal) == digest,
+		"new process blocks incomplete guest before settlement")
+	Fixture.dispose(app)
+	t.check(DirAccess.rename_absolute(path + ".held", path) == OK, "restore guest after restart")
+	app = Fixture.attach(t.root)
+	await frames(t)
+	t.check(app.time_migration == "migrated" and app.guest_profile._timed and FileAccess.get_sha256(journal) == digest
+		and not FileAccess.file_exists(journal + ".migration"), "restart accepts exact guest once")
+	var client: Node = app.accounts
+	client.set_process(false)
+	client.access.server = Sync.HOST
+	client.access.directory = directory
+	var data := {"server":Sync.HOST, "account_id":Sync.ACCOUNT, "device_id":Sync.DEVICE, "generation":Sync.EPOCH,
+		"username":"timetest-restart", "token":"", "expires_at":"2026-01-01T00:00:00Z"}
+	path = Profile.Store.new(account.path_join("saves")).path_for("t01")
+	journal = account.path_join("journal.json")
+	digest = FileAccess.get_sha256(journal)
+	t.check(not await client.activate(data, false) and client.time_migration == "exchange_unknown"
+		and client.profile == null and app.account_profile == app.guest_profile and not FileAccess.file_exists(path)
+		and not FileAccess.file_exists(client.access.session_path(Sync.ACCOUNT)) and FileAccess.get_sha256(journal) == digest,
+		"new process refuses incomplete account before selection")
+	t.check(DirAccess.rename_absolute(path + ".held", path) == OK, "restore account after restart")
+	# Still a valid checksummed v6 envelope, but not the exchanged bytes.
+	var exact := FileAccess.get_file_as_string(journal)
+	Sync.write(journal, exact + "\n")
+	var reader := Profile.Journal.new(account)
+	reader.space = SPACE
+	reader.timed = true
+	t.check(not reader.read_image().is_empty() and not await client.activate(data, false)
+		and client.time_migration == "exchange_unknown" and client.profile == null
+		and FileAccess.get_sha256(journal) == reader.digest, "restart rejects a different readable v6 image")
+	Sync.write(journal, exact)
+	t.check(await client.activate(data, false) and client.time_migration == "migrated" and client.profile._timed
+		and FileAccess.get_sha256(journal) == digest and not FileAccess.file_exists(journal + ".migration"),
+		"restart accepts exact account once")
+	Fixture.dispose(app)
+	Profile.TimeTest.configure("")
+
 ## The time suite runs with its own empty APPDATA/XDG tree. Exercise the
 ## regular book routes without a profile switch or the slot-only test store.
 static func player_start(t: SceneTree) -> void:
@@ -962,6 +1056,7 @@ static func player_start(t: SceneTree) -> void:
 	t.check(await client.activate(data, true) and client.profile._timed and client.time_migration.is_empty()
 		and client.profile.status().entries.is_empty(), "fresh account switch starts empty on v6")
 	Fixture.dispose(app)
+	await restart_exchange(t)
 	await isolated_starts(t)
 	Profile.Store.test_root_override = override
 
@@ -977,8 +1072,16 @@ static func isolated_starts(t: SceneTree) -> void:
 		campaign.configure("startup-" + name)
 		var root := campaign.base()
 		if name == "upgrade":
-			var old := Profile.new()
-			t.check(old.open_guest(SPACE, true), "campaign v5 seed")
+			var old := root.path_join("guest-spaces/v3").path_join(SPACE)
+			var journal := old.path_join("journal.json")
+			t.check(Migration.pending(old) and FileAccess.file_exists(journal + ".migration"), "campaign v5 seed")
+			var v5_bytes := FileAccess.get_file_as_string(journal)
+			Sync.write(journal, v5_bytes + "\n")
+			var blocked := Fixture.attach(t.root)
+			t.check(blocked.time_migration == "exchange_unknown" and blocked.guest_problem() == "blocked.journal"
+				and Migration.pending(old), "campaign refuses a different v5 before retry")
+			Fixture.dispose(blocked)
+			Sync.write(journal, v5_bytes)
 		var app := Fixture.attach(t.root)
 		await frames(t)
 		t.check(app.guest_profile._timed and app.guest_profile._guest and app.guest_profile._root.begins_with(root + "/")

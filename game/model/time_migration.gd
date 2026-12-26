@@ -19,9 +19,34 @@ const DAMAGE: Array[Error] = Timed.DAMAGE
 
 var _steps := 0
 
-# Retain the exact candidate across a failed activation. A normal open can
-# settle damaged pairs, so it cannot establish the outcome of an exchange.
-static var _uncertain := {}
+# An immutable record is published before admitting the Windows publisher.
+# Both digests cover complete journal envelopes, including the final newline.
+static func _record(before: String, after: String) -> PackedByteArray:
+	var body := "migration-v5-v6 " + before + " " + after
+	return (body + " " + body.sha256_text()).to_utf8_buffer()
+
+static func _clear(path: String, record: PackedByteArray) -> bool:
+	return Timed._verify(path, record) == OK and DirAccess.remove_absolute(path) == OK
+
+# Called under the same lock and publisher fence as the open, before recovery,
+# generation changes, settlement or sweep. Never infer success from v6 alone.
+static func resume_locked(p: Profile, generation: String) -> String:
+	if not p._journal.locked: return "exchange_unknown"
+	var path := p._journal.path + ".migration"
+	var file := Timed._read(path)
+	if file.error == ERR_FILE_NOT_FOUND: return ""
+	if file.error != OK or not _allowed_base(p) or p._root != _expected_root(p): return "exchange_unknown"
+	var fields := (file.bytes as PackedByteArray).get_string_from_ascii().split(" ", true, 3)
+	if fields.size() != 4 or not Protocol.matches(fields[1] + fields[2], "\\A[0-9a-f]{128}\\z") or fields[1].length() != 64 \
+			or file.bytes != _record(fields[1], fields[2]): return "exchange_unknown"
+	var expected := fields[2] if p._timed else fields[1]
+	if p._journal.digest != expected or p._state.get("context") != p._context \
+			or p._state.get("generation") != generation or not p._valid_image(): return "exchange_unknown"
+	if p._timed:
+		var migration := new()
+		if migration._verify(migration._reader(p, p._state)) != "": return "exchange_unknown"
+	if not _clear(path, file.bytes): return "exchange_unknown"
+	return "migrated" if p._timed else ""
 
 ## Web: the v5 source opened for an upgrade at start was just read from the
 ## IndexedDB mirror and has no write of this page. Its reopen barrier would
@@ -43,19 +68,9 @@ static func pending(root: String) -> bool:
 ## Returns "" when nothing needed migration, else the migration status. The
 ## caller must stop on every other nonempty result, even with v6 on disk.
 static func upgrade(old: Profile, root: String, open_v5: Callable) -> String:
-	if _uncertain.has(root):
-		var retry: Dictionary = _uncertain[root]
-		var target: Profile = retry.target
-		# acquire also fences any outstanding Windows publisher.
-		if not target._journal.acquire(): return "exchange_unknown"
-		var migrated := target._journal.read_image() == target._state and new()._verify(target) == ""
-		var original: bool = FileAccess.get_sha256(target._journal.path) == retry.digest
-		target._journal.release()
-		if not migrated and not original: return "exchange_unknown"
-		_uncertain.erase(root)
-		if migrated: return "migrated"
 	if not TimeTest.timed() or not pending(root): return ""
 	if not open_v5.call(old, Loaded.new() if OS.has_feature("web") else null):
+		if old._migration_result != "": return old._migration_result
 		return old._blocked if not old._blocked.is_empty() else "unsupported_profile"
 	return new().migrate(old)
 
@@ -211,6 +226,7 @@ func _verify(target: Profile) -> String:
 		for role: String in ["primary", "backup"]:
 			var ref: Variant = target._state.slots[id][role]
 			if ref == null: continue
+			if key.is_empty() or not target._safe_slot(key): return "pair_changed"
 			var path := target._store.path_for(key, ".json" if role == "primary" else ".bak")
 			if not files._read_session(path, Profile.Definition.load_fixture(key), ref, Profile.Timing.Clock.new()).has("session"):
 				return "pair_changed"
@@ -270,10 +286,14 @@ func _locked(p: Profile) -> String:
 	source = p._legacy_source()
 	if source.status != "ready": return source.status
 	if not _step(p): return "exchange_failed"
+	var path := p._journal.path + ".migration"
+	var expected := p._journal.encoded_image(state, Journal.TIMED_FORMAT, true).sha256_text()
+	var record := _record(digest, expected)
+	if files._publish(path, record) != OK: return "archive_error"
 	var reported := _exchange(p._journal, state, digest)
 	var result := _outcome(p, target, digest, reported)
-	if result == "exchange_unknown":
-		_uncertain[p._root] = {"target": target, "digest": digest}
+	if result == "migrated" and target._journal.digest != expected: return "exchange_unknown"
+	if result != "exchange_unknown" and not _clear(path, record): return "exchange_unknown"
 	return result
 
 func _outcome(p: Profile, target: Profile, digest: String, reported: bool) -> String:

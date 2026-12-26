@@ -98,7 +98,9 @@ func create_store() -> SaveStore:
 		guest_profile._recent = AccountProfile.Recent.new(root.path_join("recent-puzzle.json"))
 		guest_profile._blocked = "blocked.journal"
 		return null
-	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed):
+	var opened := guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed)
+	if guest_profile._migration_result != "": time_migration = guest_profile._migration_result
+	if not opened:
 		return null
 	return guest_profile._store
 

@@ -17,7 +17,7 @@
     {
       "path": "game/tests/time_hardening_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Regular guest/account book start, migration, lock, uncertain exchange, pair verification and retry, prepared v3 bytes, root separation, campaign and legacy switches."
+      "reason": "Regular guest/account book start, migration, lock, uncertain exchange across processes, pair verification and retry, prepared v3 bytes, root separation, campaign and legacy switches."
     },
     {
       "path": "game/tests/sync_account_cases.gd",
@@ -32,7 +32,7 @@
     {
       "path": "game/tests/run_tests.gd",
       "disposition": "change-scoped",
-      "reason": "Run book activation in the existing isolated time process before any fixture creates a regular root. No extra process or core workload."
+      "reason": "Run book activation in the existing isolated time process before any fixture creates a regular root. A short child writer leaves interrupted exchanges for the reader in native.core."
     },
     {
       "path": "game/tests/time_archive_store_cases.gd",

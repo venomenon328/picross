@@ -92,14 +92,17 @@ func _publish_migration(state: Dictionary, expected: String) -> bool:
 	if FileAccess.file_exists(path + ".tmp"): return false
 	return _publish_image(state, TIMED_FORMAT, true)
 
+func encoded_image(state: Dictionary, format: String, as_timed: bool) -> String:
+	var payload := _payload(state, as_timed)
+	return JSON.stringify({"format":format, "payload":payload, "sha256":payload.sha256_text()}) + "\n"
+
 func _publish_image(state: Dictionary, format: String, as_timed: bool) -> bool:
 	if not locked or not Recent.safe_file(path) or not Recent.safe_file(path + ".tmp"):
 		return false
 	var exists := FileAccess.file_exists(path)
 	if exists != (digest != "") or (exists and FileAccess.get_sha256(path) != digest):
 		return false
-	var payload := _payload(state, as_timed)
-	var raw := JSON.stringify({"format":format, "payload":payload, "sha256":payload.sha256_text()}) + "\n"
+	var raw := encoded_image(state, format, as_timed)
 	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:

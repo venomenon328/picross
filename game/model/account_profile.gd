@@ -17,6 +17,7 @@ const TimeBasis = preload("res://model/time_basis.gd")
 const CampaignChoices = preload("res://model/campaign_choices.gd")
 const ROOT = "user://p1/accounts"
 var _timed := false
+var _migration_result := ""
 var _writer_ref: WeakRef
 # The verified Primary checkpoint, usable as a baseline only after confirmation.
 var _time_bases := {}
@@ -130,6 +131,11 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 			return false
 	else:
 		_state = _journal.read_image()
+		if _space == Protocol.PRECAMPAIGN:
+			_migration_result = load("res://model/time_migration.gd").resume_locked(self, generation)
+			if _migration_result == "exchange_unknown":
+				_blocked = "blocked.journal"
+				return false
 		if _journal.legacy:
 			_blocked = "blocked.legacy"
 			return false

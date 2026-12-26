@@ -783,9 +783,18 @@ generations above the v5 counter, Backup first if present, then Primary. A sheet
 with only a Backup keeps one further number for its unusable Primary.
 Prepare immutable archives, validate the v6 image and restore every referenced
 pair. Copy a leftover `journal.json.tmp` to `recovery/`, then remove it.
-Exchange only `journal.json` through SyncJournal against the original v5 digest.
-Read back the actual journal and pairs under lock, including after a lost
-reply. Never roll back by writing the old image.
+Before exchanging `journal.json`, publish and verify `journal.json.migration`
+beside it. The record binds the SHA-256 digests of the original v5 bytes and
+the exact v6 candidate. SyncJournal exchanges against the original digest.
+Read back the journal and all referenced pairs under lock, even after a lost
+reply. Clear the record only for a confirmed outcome. Never write back v5.
+
+On restart, check the record under the writer lock and Windows publisher
+fence before recovery, settlement, sweep or profile selection. Require the
+same context and generation. Only the exact original permits a fresh v5
+migration. Only the exact v6 target with every pair verified permits v6.
+A damaged record, mismatch or failed removal keeps the profile blocked.
+Established v6 profiles without a record follow the ordinary open path.
 
 | Status | Action |
 | --- | --- |
