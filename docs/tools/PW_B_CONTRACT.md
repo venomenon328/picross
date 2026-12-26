@@ -153,6 +153,22 @@ features. It carries no separate human parameter or motif approval.
   or accepted subset result without job blockers is ready. This grants no
   selection, detail approval, phase transition or publication.
 
+[B2a](https://github.com/venomenon328/picross/issues/1479#issuecomment-8089792934)
+adds [isolated image intake](PW_IMPORT.md#synthetic-image-intake-b2a).
+On the confirmed unchosen record, use `raster_offers.reveal_binding(job, id, commission)`
+for the actual declaration before filling open values. Save the choice and
+corridor together. A first internal template has revision one. Check the
+target and any smaller minimum on the same `motif_raster` sheet and supply
+its SHA-256 with the assessment. The writer regenerates that sheet from the
+verified original. Only the B1 stamp persists. Assess design differences
+visually. Missing evidence blocks intake without changing earlier evidence.
+
+The builder and `reopen` return `sources` mapping usable routes to candidate
+IDs. Expect an empty map before commission, then `direct` and optionally
+`A` and `B`. The first assigned slot in A/B order wins for identical bytes.
+No raster exists at this boundary. The state remains `reveal_review` with
+`ready=false`.
+
 ### Activated raster flow (PW-RASTER-B)
 
 [PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b) activates the internal origin for new production records only. The PW writes `raster_flow: "pw-raster/v1"` into the first record of a new order together with the limits 20/5/4 (raster attempts, repair rounds, image corrections). The value is immutable: it cannot be added to an existing record or removed. Records without it keep every rule above, including the internal-only meaning of an origin.

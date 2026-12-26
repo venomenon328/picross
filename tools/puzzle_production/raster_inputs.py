@@ -161,15 +161,9 @@ def validate_origins(job):
         lineage(job['rasters'], row['id'])
 
 
-def check_cells(corridor, cells, palette, protected, *, direct, anchors=True, diagnostic=False):
+def check_palette(corridor, palette, *, diagnostic=False):
     from .raster_sweep import palette_negative
-    ap.require(isinstance(cells, list) and 1 <= len(cells) <= 50 and isinstance(cells[0], list)
-               and 1 <= len(cells[0]) <= 50, 'Invalid matrix dimensions')
-    w, h = len(cells[0]), len(cells)
     constraints = corridor['constraints']
-    for axis, value in (('width', w), ('height', h)):
-        ap.require(params.accepts(constraints[axis], value) if direct else params.accepts_final(corridor, axis, value),
-                   'Outside approved size')
     ap.require(isinstance(palette, list) and 1 <= len(palette) <= 8, 'Invalid palette')
     names, colors = [], set()
     for entry in palette:
@@ -183,6 +177,18 @@ def check_cells(corridor, cells, palette, protected, *, direct, anchors=True, di
                and (corridor['mode'] != 'mono' or names == ['ink'])
                and params.accepts(constraints['foreground_colors'], len(names))
                and (diagnostic or not palette_negative({'palette': palette}, set(names))), 'Invalid palette roles or contrast')
+    return names
+
+
+def check_cells(corridor, cells, palette, protected, *, direct, anchors=True, diagnostic=False):
+    ap.require(isinstance(cells, list) and 1 <= len(cells) <= 50 and isinstance(cells[0], list)
+               and 1 <= len(cells[0]) <= 50, 'Invalid matrix dimensions')
+    w, h = len(cells[0]), len(cells)
+    constraints = corridor['constraints']
+    for axis, value in (('width', w), ('height', h)):
+        ap.require(params.accepts(constraints[axis], value) if direct else params.accepts_final(corridor, axis, value),
+                   'Outside approved size')
+    names = check_palette(corridor, palette, diagnostic=diagnostic)
     for line in cells:
         ap.require(isinstance(line, list) and len(line) == w, 'Expected rectangular matrix')
         for cell in line:
@@ -295,7 +301,6 @@ def direct(checked, option, palette, drafts, *, profile='line'):
     Each result names ``started``: true once the draft passed its input checks. A started
     attempt is charged once, even when it ends as a duplicate or without a certified proof.
     """
-    from . import current_authoring as current, current_tools, raster_sweep
     job = checked.job
     ctx = design_context(job, option, palette)
     ap.require(not job['blockers'] and isinstance(drafts, list) and 1 <= len(drafts) <= DIRECT,
@@ -305,8 +310,19 @@ def direct(checked, option, palette, drafts, *, profile='line'):
     ap.require(initial + len(drafts) <= FIRST_ROUND and len(job['rasters']) + len(drafts) <= 20,
                'Raster capacity exceeded')
     ap.require(existing + len(drafts) <= DIRECT, 'Too many direct drafts')
+    return _certify_direct(checked, ctx, drafts, profile,
+                           lambda row, points: origin(job, row, 'direct', option, palette, points))
+
+
+def _certify_direct(checked, ctx, drafts, profile, seal):
+    from . import current_authoring as current, current_tools, raster_sweep
+    job, palette = checked.job, ctx['palette']
     taken = set(current.findings.subjects(job))
-    seen = {matrix_key(r['definition']) for r in checked.rasters.values()}
+    # In v2 only the explicit shortlist arbitrates between different sources.
+    existing = checked.rasters.keys()
+    if job.get('raster_flow') == current.OFFER_FLOW:
+        existing = [r['id'] for r in job['rasters'] if r['origin']['kind'] == 'direct']
+    seen = {matrix_key(checked.rasters[k]['definition']) for k in existing}
     corridor = ctx['corridor']
     results = []
     checked.recheck()
@@ -338,7 +354,7 @@ def direct(checked, option, palette, drafts, *, profile='line'):
                 result = current_tools.raster(definition, output, mode=design['mode'], profile=profile)
                 ap.require(result['certified'] and result['files']['difficulty'], 'Incomplete proof or rating')
                 files = {k: (output / ref['file']).read_bytes() for k, ref in result['files'].items()}
-            data = origin(job, {'id': key, **result['files']}, 'direct', option, palette, draft['protected'])
+            data = seal({'id': key, **result['files']}, draft['protected'])
             results.append(dict(id=key, origin=data, files=files, started=True))
         except TimeoutExpired:
             results.append(dict(error='Raster certification timed out', started=started))
@@ -417,6 +433,10 @@ def screen(job, verdicts, *, actor, timestamp_utc):
     """Record one outcome per named revision. Costs no budget and never selects."""
     ap.require(active(job) and job['operation'] == 'production' and job['selected']['raster'] is None
                and job['state'] in ('raster_review', 'raster_ready'), 'Expected open activated raster offers')
+    return _screen(job, verdicts, actor, timestamp_utc)
+
+
+def _screen(job, verdicts, actor, timestamp_utc):
     ap.require(isinstance(verdicts, list) and 0 < len(verdicts) <= 20, 'Expected 1..20 screening outcomes')
     rows = {r['id']: r for r in job['rasters']}
     seen = set()
@@ -432,7 +452,7 @@ def screen(job, verdicts, *, actor, timestamp_utc):
         ap.require(verdict['outcome'] in OUTCOMES, 'Unknown screening outcome')
         row['screening'] = dict(format=SCREENING, outcome=verdict['outcome'], binding=screening_binding(job, row),
                                 actor=actor, timestamp_utc=timestamp_utc)
-        validate_screening(job, row)
+        validate_screening_evidence(row)
     return sorted(seen)
 
 

@@ -6,7 +6,7 @@ from uuid import UUID
 
 from tools.puzzle_production import catalog_io as io, current_authoring as current
 from tools.puzzle_production.authoring_package import require
-from tools.puzzle_production.contract import exact_keys
+from tools.puzzle_production.contract import digest, exact_keys
 
 FORMAT = 'picross-production-inbox-v1'
 REPOSITORY = 'venomenon328/picross'
@@ -93,9 +93,13 @@ def reference_binding(value):
             'Ungültige Bytebindung der Referenz.')
 
 
-def envelope(raw, filename, order):
+def envelope(raw, filename, order, *, synthetic=False):
     value = io.json_bytes(raw, 2 * current.LIMIT)
-    exact_keys(value, {'format', 'delivery_id', 'request_id', 'repository', 'puzzle_id', 'phase', 'source', 'request'})
+    keys = {'format', 'delivery_id', 'request_id', 'repository', 'puzzle_id', 'phase', 'source', 'request'}
+    exact_keys(value, keys | ({'order_sha256'} if synthetic else set()))
+    if synthetic:
+        require(synthetic is True and order.get('test_only') is True and value['order_sha256'] == digest(order)
+                and order.get('raster_flow') == current.OFFER_FLOW, 'Different synthetic order')
     delivery = uuid4_text(value['delivery_id'])
     require(filename == delivery + '.json' and value['format'] == FORMAT, 'Liefername oder Format weicht ab.')
     require(uuid4_text(value['request_id']) == order['request_id'] and value['repository'] == REPOSITORY and
@@ -108,7 +112,9 @@ def envelope(raw, filename, order):
     require(isinstance(record, dict) and record.get('format') in (current.findings.LOCAL, current.findings.LOCAL_V4, current.findings.LOCAL_V5) and
             record.get('puzzle_id') == order['puzzle_id'] and record.get('operation') == 'production' and
             record.get('integration') is None and 'qualification' not in record, 'Aktueller strukturierter Draft ohne fremde Prüfergebnisse erforderlich.')
-    current.validate(record)
+    current.validate(record, synthetic=synthetic)
+    if synthetic:
+        require(record.get('raster_flow') == current.OFFER_FLOW, 'Expected synthetic offer')
     require(isinstance(request['files'], list) and len(request['files']) <= 100, 'Dateiinventar ungültig.')
     by_path = {a['file']['file']: a for a in record['assets'] if a['role'] == order['phase']}
     reference = order.get('inputs', {}).get('reference')
@@ -193,12 +199,8 @@ def correction_options(order):
     return {}
 
 
-def delta(order, request, previous):
-    """Accept creative changes only on the declared role and selected correction base."""
-    job = request['record']
-    role, intent = order['phase'], order['intent']
-    require(job['state'] == PHASES[role] and job['test_only'] is order['test_only'], 'Unzulässiger Phasen- oder Geltungswechsel.')
-    prior = deepcopy(previous) if previous else {
+def _initial(order, job):
+    return {
         'format': current.findings.LOCAL, 'puzzle_id': order['puzzle_id'], 'revision': 'current',
         'source_commit': order['source']['main_commit'], 'operation': 'production', 'target': None,
         'brief': order['brief'], 'title': job['title'], 'category_id': job['category_id'],
@@ -207,6 +209,18 @@ def delta(order, request, previous):
         'instructions': {}, 'findings': [], 'blockers': [], 'test_only': order['test_only'], 'integration': None,
         'budgets': {'limits': order['limits'], 'used': dict.fromkeys(order['limits'], 0)},
         **({'raster_flow': order['raster_flow']} if order.get('raster_flow') else {})}
+
+
+def delta(order, request, previous, *, synthetic=False):
+    """Accept creative changes only on the declared role and selected correction base."""
+    job = request['record']
+    if synthetic:
+        require(synthetic is True, 'Explicit synthetic intake required')
+        return _offer_delta(order, request, previous)
+    require(job.get('raster_flow') != current.OFFER_FLOW, 'Synthetic intake required')
+    role, intent = order['phase'], order['intent']
+    require(job['state'] == PHASES[role] and job['test_only'] is order['test_only'], 'Unzulässiger Phasen- oder Geltungswechsel.')
+    prior = deepcopy(previous) if previous else _initial(order, job)
     if previous is None:
         prior = current.new_draft({**prior, 'state': 'brief_ready'})
     prior.pop('qualification', None)
@@ -326,3 +340,99 @@ def delta(order, request, previous):
     require({k: v for k, v in job.items() if k not in changed} == {k: v for k, v in prior.items() if k not in changed},
             'Recorddelta überschreitet die Auftragsbindung.')
     current.check_transition(previous, job, **correction_options(order))
+
+
+def _commission(job, choice, values):
+    exact_keys(choice, {'id', 'commission', 'decision'})
+    mandate = exact_keys(choice['commission'], {'revision', 'step', 'fixed', 'open'})
+    exact_keys(values, set(mandate['open']))
+    fields = {**mandate['fixed'], **values}
+    exact_keys(fields, {'width', 'height', 'foreground_colors', 'mode', 'methods', 'source_crop',
+                        'cell_edits', 'protected_features'})
+    corridor = dict(format=current.raster_parameters.FORMAT_V2,
+                    constraints={k: fields[k] for k in ('width', 'height', 'foreground_colors')},
+                    mode=fields['mode'], methods=fields['methods'], source_crop=fields['source_crop'],
+                    derivation=dict(cell_edits=fields['cell_edits'], protected_features=fields['protected_features']))
+    job['parameters']['approved'] = [corridor]
+    job['selected']['reveal'] = choice['id']
+    job['offer'].update(commission=mandate, context_revision=2, selection_revision=2)
+    require(choice['decision'].get('scope') == 'reveal', 'Expected bound reveal choice')
+    job['decisions'].append(choice['decision'])
+
+
+def _images(job, order):
+    from tools.puzzle_production import raster_offers
+    templates = order['phase'] == 'motif'
+    images = order['images']
+    require(isinstance(images, list) and 0 < len(images) <= (2 if templates else 100), 'Expected original images')
+    for item in sorted(images, key=lambda row: row['asset']['id']):
+        exact_keys(item, {'asset', 'findings'} | ({'slot', 'preview_sha256', 'binding'} if templates else set()))
+        asset = item['asset']
+        exact_keys(asset, {'id', 'role', 'label', 'file', 'rights', 'review'})
+        key = asset['id']
+        require(asset['role'] == order['phase'] and asset['file']['file'].endswith('.png')
+                and current.own(job['puzzle_id'], asset['file']['file'])
+                and key not in current.findings.subjects(job)
+                and all(a['file']['file'].casefold() != asset['file']['file'].casefold() for a in job['assets']),
+                'Expected a distinct new original')
+        require(isinstance(item['findings'], list) and all(f['target'] == key for f in item['findings']),
+                'Foreign assessment')
+        job['findings'].extend(item['findings'])
+        if templates:
+            slot = ('A', 'B').index(item['slot'])
+            require(job['offer']['pair'][slot] is None, 'Template slot occupied')
+            job['offer']['pair'][slot] = key
+            require(item['binding'] == raster_offers.template_binding(job, asset, 1), 'Foreign template evidence')
+            asset = dict(asset, template=dict(revision=1, binding=item['binding']))
+        job['assets'].append(asset)
+    if templates:
+        job['offer']['selection_revision'] += 1
+
+
+def offer_request(order, previous, files, *, values=None, synthetic=False):
+    """Derive a closed B1 request from trusted intake, never from a delivered decision."""
+    require(synthetic is True and order.get('test_only') is True
+            and order.get('raster_flow') == current.OFFER_FLOW, 'Synthetic intake required')
+    order = deepcopy(order)
+    uuid4_text(order['request_id'])
+    keys = {'request_id', 'source', 'raster_flow', 'test_only', 'puzzle_id', 'phase'}
+    source = exact_keys(order['source'], {'main_commit', 'record_sha256', 'published_sha256'})
+    expected = source['record_sha256']
+    if previous is None:
+        exact_keys(order, keys | {'brief', 'title', 'category_id', 'limits', 'images'})
+        require(expected is None and source['published_sha256'] is None and order['phase'] == 'reveal'
+                and values is None, 'Start with unchosen reveals')
+        job = _initial(order, order)
+        job.update(state='reveal_review', offer=dict(commission=None, context_revision=1, selection_revision=1,
+                                                     pair=[None, None], shortlist=[], decision=None))
+        _images(job, order)
+    else:
+        require(io.checksum(current.encoded(previous)) == expected and previous.get('raster_flow') == current.OFFER_FLOW
+                and previous['puzzle_id'] == order['puzzle_id'] and previous['source_commit'] == source['main_commit']
+                and all(r['origin']['kind'] == 'direct' for r in previous['rasters'])
+                and not previous['offer']['decision'] and not previous['blockers'] and order['phase'] == 'motif',
+                'Different offer predecessor')
+        job = deepcopy(previous)
+        del job['qualification']
+        if job['selected']['reveal'] is None:
+            exact_keys(order, keys | {'choice'})
+            _commission(job, order['choice'], values)
+        else:
+            exact_keys(order, keys | {'images'})
+            require(values is None, 'Corridor already commissioned')
+            _images(job, order)
+    current.validate(job, synthetic=True)
+    current.check_transition(previous, job)
+    return dict(format=current.REQUEST, expected=expected, files=files, record=job)
+
+
+def _offer_delta(order, request, previous):
+    values = None
+    if 'choice' in order:
+        corridor, = request['record']['parameters']['approved']
+        from tools.puzzle_production.raster_offers import corridor_fields
+        fields = corridor_fields(corridor)
+        values = {k: fields[k] for k in order['choice']['commission']['open']}
+    target = offer_request(order, previous, request['files'], values=values, synthetic=True)
+    require(digest(target) == digest(request), 'Unauthorized offer delta')
+    return target
