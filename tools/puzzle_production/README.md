@@ -350,6 +350,51 @@ inside `offer`. An extension restores remaining attempts and invalidates the
 old binding. Read ready offers with `status` or `sheet`. Both outcomes stay
 at `reveal_review` without raster choice or detail approval.
 
+#### Synthetic fixed correction
+
+Use the same isolated local or worker order with one `fixed` object.
+Take `source` verbatim from `status["fixed_sources"][candidate]`. It binds
+`candidate,revision,definition_sha256,matrix_sha256,proof_sha256,origin_sha256,parameters_sha256,reveal_sha256,template`.
+The proof hash can be null. The template is null for direct ancestry or the
+exact assessed `id,revision,binding,sha256` for sweep ancestry. Use the actual
+definition and commissioned changes. Stop for a decision on material changes
+or a change of mandate, corridor or palette.
+
+Example for an 8×8 draft with an empty left edge and protected tip at (1,0).
+
+```python
+from tools.puzzle_production.raster_offers import mask_hash
+
+source = report["fixed_sources"]["d1"]
+cells = [[False]*8 for _ in range(8)]
+cells[0][1] = True
+features = [dict(feature="tip", cells=[[1, 0]])]
+plan = dict(source=source, output="trim", label="Closer framing", profile="line",
+            rationale="Remove the empty column beside the tip",
+            cells=cells, feature_cells=features, mask_sha256=mask_hash(source, cells, features),
+            protection=declaration, edits=[], max_changes=0, crop=[1, 0, 8, 8])
+trusted = order({"fixed": plan}, pin)
+```
+
+Use [fixed geometry](../../docs/production/FIXED_RASTER.md#closed-plan)
+and the [v2 end limits](#raster-corridor-v2-automatic-crop-and-trim).
+Map every feature in corridor order, including all anchors and inherited
+coordinates. Protect empty cells too. Supply the actual `protection`
+(`actor,timestamp_utc,statement`) for a crop with features, otherwise optional.
+Use `line` or `paired`. Each started attempt costs one raster, including
+duplicates and aborts. Inspect `fixed.started`, `outcome` and the candidate,
+duplicate ID or reason. A stalled result is a draft. An unchanged full
+rectangle without edits costs zero.
+
+On a complete offer use `fixed_screening={source,screening}` with the **new**
+source and the usual sheet input for this successor alone. Then submit
+`fixed_shortlist={source,shortlist}` with the explicit replacement in the same
+group. The old offer stays intact until that change. An accepted subset has
+no remaining budget. To authorize further work on that basis use
+`fixed_budget={source,raise_budget}` with the existing budget declaration and
+limit fields. This expires consent. Review any later shortfall anew.
+Retry interruptions with the identical order and original pins.
+
 #### Change internal templates
 
 [PW-RASTER-B2d](https://github.com/venomenon328/picross/issues/1479#issuecomment-8096865334)

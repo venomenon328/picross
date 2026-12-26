@@ -156,6 +156,52 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_worker_fixed_ready(self):
+        def run(**data):
+            return self.execute(*self.prepare(**data))
+
+        ready = self.case.ready_offer(self.root, run, False)
+        key = 'sweep_a-1'
+        job = json.loads((self.root/self.case.path).read_bytes())
+        row = current.findings.subjects(job)[key]
+        matrix = json.loads((self.root/row['definition']['file']).read_bytes())['solution']
+        plan = fixtures.fixed_plan(ready, key, 'wing', matrix, [(1, 0)])
+        self.assertEqual(plan['source']['template'], ready['pair'][0])
+        wrong = dict(plan, source=dict(plan['source'], template=ready['pair'][1]))
+        call = self.prepare(fixed=plan)
+        with self.assertRaises(ValueError):
+            self.execute(call[0], self.prepare(fixed=wrong)[1], *call[2:])
+        with self.assertRaises(ValueError):
+            run(fixed=wrong)
+        result = self.execute(*call)
+        self.assertEqual(self.execute(*call)['status'], 'reused')
+        self.assertTrue(result['offer']['complete'])
+        self.assertEqual(result['shortlist'], ready['shortlist'])
+        self.assertIsNone(result['selected']['raster'])
+        self.assertTrue(result['candidates']['wing']['certified'], result['fixed'])
+        source = result['fixed_sources']['wing']
+        self.assertEqual(source['template'], ready['pair'][0])
+        updated = ['wing' if k == key else k for k in ready['shortlist']]
+        swap = dict(source=source, shortlist=updated)
+        with self.assertRaises(ValueError):
+            run(fixed_shortlist=swap)
+        screen = self.case.screening(run(sheet={}))
+        with self.assertRaises(ValueError):
+            run(screening=screen)
+        seen = run(fixed_screening=dict(source=source, screening=screen))
+        self.assertEqual(seen['offer']['eligible']['wing'], 'A')
+        with self.assertRaises(ValueError):
+            run(shortlist=updated)
+        with self.assertRaises(ValueError):
+            run(fixed_shortlist=dict(swap, shortlist=ready['shortlist'][1:] + ['wing']))
+        final = run(fixed_shortlist=swap)
+        self.assertEqual(final['valid'], updated)
+        self.assertTrue(final['offer']['complete'])
+        self.assertEqual(final['used']['raster_candidates'], 7)
+        self.assertEqual(final['candidates'][key], ready['candidates'][key])
+        with self.assertRaises(ValueError):
+            self.execute(*call)
+
     def test_worker_offer_recovery(self):
         fixtures.check_offer_recovery(self.case, self.root, self.prepare, self.execute)
 

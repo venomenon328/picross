@@ -132,7 +132,8 @@ features. It carries no separate human parameter or motif approval.
   v1 `screening`. Start at zero without screening or one with screening.
   Increment before replacing or dropping screening. Compute screening_binding
   with that revision and origin. Corrections cite a retained predecessor row.
-  No historical basis, repair summary or crop diagnosis. Every frame exception
+  Only corrections require the additional origin field `fixed` below.
+  No historical basis, repair summary or legacy crop diagnosis. Every frame exception
   needs explicit candidate ID, actual final revision and definition hash.
 - Use `current_authoring.build(request, source_root, root, synthetic=True)`
   in an isolated fixture checkout. Preserve the exact expected record hash
@@ -152,6 +153,22 @@ features. It carries no separate human parameter or motif approval.
   same evaluator. The result adds `blockers` and `ready` to A2. Only a complete
   or accepted subset result without job blockers is ready. This grants no
   selection, detail approval, phase transition or publication.
+
+**Fixed successors.** Persist only the immediate [fixed input](../../tools/puzzle_production/README.md#synthetic-fixed-correction)
+in `origin.fixed`. Include it in the origin binding alongside the existing
+fields and evidence hashes. The mask digest covers the canonical LF-terminated
+object `{source,cells,feature_cells}`. Keep this binding identical for the same
+source. A crop with features needs the explicit protection statement in this
+plan. The mandate and actual order govern, without a motif choice.
+
+Only the isolated order writer can introduce a correction. Checked resolves
+the parent's structural origin independently of its certification and screening,
+including the currently qualified template revision for a sweep. Replay the
+permitted rectangle and original-coordinate edits on the retained definition,
+preserve all roles and protected cells, translate anchors and compare the entire
+new definition at revision +1. Direct import minima apply only at import.
+Reassessed or unassigned templates can leave retained rows ineligible.
+Verify current evidence and screening independently for each successor.
 
 [B2a](https://github.com/venomenon328/picross/issues/1479#issuecomment-8089792934)
 adds [isolated image intake](PW_IMPORT.md#synthetic-image-intake-b2a).

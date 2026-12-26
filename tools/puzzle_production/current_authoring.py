@@ -418,7 +418,10 @@ class Checked:
                 self.current_raster(raster, technical, ready)
             else:
                 self.raster(raster, technical=technical, ready=ready)
-        if j.get('raster_flow') != OFFER_FLOW and any('origin' in r for r in j['rasters']):
+        if j.get('raster_flow') == OFFER_FLOW:
+            from . import raster_offers
+            self.offer_result = raster_offers.checked_offer(self)
+        elif any('origin' in r for r in j['rasters']):
             raster_inputs.check_results(self)
         if phase>=5 and j['operation']=='production': ap.require(j['rasters'], 'Qualified raster offer required')
         if structured and phase == 5:
@@ -952,7 +955,7 @@ def build(request, source_root, root, *, correction=None, synthetic=False):
 
 
 @io.bounded
-def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None):
+def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None, fixed_order=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -1094,6 +1097,11 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         result = {}
         if offers:
             from . import raster_offers
+            prior_ids = findings.subjects(old) if old else {}
+            for row in job['rasters']:
+                if row['id'] not in prior_ids and row['origin']['kind'] == 'correction':
+                    ap.require(fixed_order and digest(fixed_order) == digest(row['origin']['fixed'])
+                               and row['id'] in checked.offer_groups, 'Expected a checked commissioned correction')
             result['offer'] = raster_offers._checked_result(checked, old)
             result['record_sha256'] = io.checksum(after)
         for source,raw in observed.items(): ap.require(io.read(source_root,source,max(len(raw),1))==raw, 'Payload source changed')
