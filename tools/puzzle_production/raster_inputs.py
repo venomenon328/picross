@@ -373,8 +373,11 @@ def screening_binding(job, row):
     """Bind one screening to the exact raster, palette, reveal and approved context."""
     data = row['origin']
     preview = row['preview'] and row['preview']['sha256']
-    return digest([row['id'], row['definition']['sha256'], preview, data['palette'], data['reveal'],
-                   data['context'], data['option']])
+    fields = [row['id'], row['definition']['sha256'], preview, data['palette'], data['reveal'],
+              data['context'], data['option']]
+    if 'screening_revision' in row:
+        fields.extend([row['screening_revision'], data['binding']])
+    return digest(fields)
 
 
 def validate_screening(job, row):
