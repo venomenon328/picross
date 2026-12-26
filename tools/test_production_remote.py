@@ -156,6 +156,9 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_worker_offer_recovery(self):
+        fixtures.check_offer_recovery(self.case, self.root, self.prepare, self.execute)
+
     def test_worker_first_offer(self):
         order = self.prepare(direct=self.case.direct_input(self.root))
         result = self.execute(*order)
@@ -168,7 +171,11 @@ class SyntheticOfferTests(unittest.TestCase):
                         raise InterruptedError
                 with patch.object(current, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
                     self.execute(*op)
-            result = self.execute(*op)
+                with patch('tools.production_offer.raster_sweep.run', side_effect=AssertionError('repeated sweep')):
+                    result = self.execute(*op)
+                    self.assertEqual(self.execute(*op), dict(result, status='reused'))
+            else:
+                result = self.execute(*op)
         self.assertEqual(result['offer']['remaining'], 0)
         self.assertFalse(result['offer']['ready'])
         self.assertEqual(result['used']['raster_candidates'], 8)

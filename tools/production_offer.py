@@ -1,4 +1,5 @@
 """Isolated step 2 for synthetic PW-B v3 fixtures. No CLI, publisher or live dispatch."""
+from base64 import b64decode, b64encode
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,6 +8,7 @@ from . import production_remote as remote, production_remote_inspect as inspect
 from .production_workspace.inbox_contract import uuid4_text
 from .puzzle_production import catalog_io as io, current_authoring as current, images
 from .puzzle_production import raster_inputs as inputs, raster_offers as offers, raster_sweep
+from .puzzle_production.authoring_builder import authoring_writer, index_value
 from .puzzle_production.authoring_build_contract import names
 from .puzzle_production.authoring_package import require, sha
 from .puzzle_production.contract import digest, exact_keys, integer
@@ -141,11 +143,10 @@ def _append(job, key, label, payload, stage, files, seal):
             continue
         name = f'{key}/' + ('preview.png' if field == 'preview' else field + '.json')
         path = f'content/authoring/{job["puzzle_id"]}/data/{name}'
-        target = stage / name
-        target.parent.mkdir(exist_ok=True)
-        target.write_bytes(raw)
+        source = f'payload-{len(files)}'
+        (stage / source).write_bytes(raw)
         row[field] = current.content.ref(path, raw)
-        files.append(dict(path=path, source=name, bytes=len(raw), sha256=io.checksum(raw)))
+        files.append(dict(path=path, source=source, bytes=len(raw), sha256=io.checksum(raw)))
     row['origin'] = seal(row)
     job['rasters'].append(row)
 
@@ -253,31 +254,94 @@ def _execute(order, predecessor, root, transport):
         sheet = _sheet(checked)
         return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, result))
 
+    root = io.external(root)
+    with authoring_writer(root, [order['puzzle_id']]) as db:
+        return _mutate(order, checked, result, root, db, read, recheck)
+
+
+def _prepare(checked, result, op, value, stage):
+    job = checked.job
+    path = current.path(job['puzzle_id'])
     draft = deepcopy(job)
     del draft['qualification']
     files, details = [], {}
+    if op in ('direct', 'sweep'):
+        count = len(value['drafts']) if op == 'direct' else value['count']
+        require(count <= result['remaining'], 'Insufficient raster budget')
+        if op == 'direct':
+            names([d['id'] + '/definition.json' for d in value['drafts']])
+            details['direct'] = _direct(checked, draft, value, stage, files)
+        else:
+            details['sweep'] = _sweep(checked, draft, value, stage, files, result['sources'])
+    elif op == 'screening':
+        _screen(checked, draft, value)
+    else:
+        require(set(value) <= checked.rasters.keys(), 'Unknown shortlist ID')
+        draft['offer']['shortlist'] = value
+    if offers._selection(draft) != offers._selection(job):
+        draft['offer']['selection_revision'] += 1
+    names([current.INDEX, path, *(r['file'] for r in current.references(draft))])
+    current.check_transition(job, draft)
+    return draft, files, details
+
+
+def _resume(pending, identity, job, before, stage):
+    # Restore only numbered stage files. The builder checks their references,
+    # the complete request hash, transition, record and index before writing.
+    journal = io.json_bytes(pending, 20 * current.LIMIT)
+    recovery = journal.get('recovery')
+    require(recovery and recovery['receipt']['order_sha256'] == identity,
+            'Another current operation requires its identical order')
+    prior = current.encoded(job)
+    require(current.encoded(journal['before']) == prior and before in (prior, current.encoded(journal['after'])),
+            'Different offer predecessor or interrupted record')
+    draft = deepcopy(journal['after'])
+    del draft['qualification']
+    files = recovery['files']
+    require(len(files) == len(recovery['payload']), 'Incomplete offer recovery')
+    for i, (item, data) in enumerate(zip(files, recovery['payload'])):
+        require(item['source'] == f'payload-{i}', 'Unexpected recovery source')
+        raw = b64decode(data, validate=True)
+        require(io.checksum(raw) == item['sha256'], 'Changed offer recovery payload')
+        (stage / item['source']).write_bytes(raw)
+    return draft, files, recovery
+
+
+def _mutate(order, checked, result, root, db, read, recheck):
+    # Hold the builder writer from admission through readback. The journal wins
+    # even after the record or the completion receipt has already been installed.
+    key = order['puzzle_id']
+    pin = order['source']['record_sha256']
+    path = current.path(key)
+    identity = digest(order)
+    pending = io.read(root, f'content/authoring/{key}/.current-operation.json', 20 * current.LIMIT, missing=True)
+    before = read(path, current.LIMIT)
+    recheck()
     with TemporaryDirectory() as tmp:
         stage = Path(tmp)
-        if op in ('direct', 'sweep'):
-            count = len(value['drafts']) if op == 'direct' else value['count']
-            require(count <= result['remaining'], 'Insufficient raster budget')
-            if op == 'direct':
-                names([d['id'] + '/definition.json' for d in value['drafts']])
-                details['direct'] = _direct(checked, draft, value, stage, files)
-            else:
-                details['sweep'] = _sweep(checked, draft, value, stage, files, result['sources'])
-        elif op == 'screening':
-            _screen(checked, draft, value)
+        if pending is not None:
+            draft, files, recovery = _resume(pending, identity, checked.job, before, stage)
+            details = recovery['receipt']['details']
         else:
-            require(set(value) <= checked.rasters.keys(), 'Unknown shortlist ID')
-            draft['offer']['shortlist'] = value
-        if offers._selection(draft) != offers._selection(job):
-            draft['offer']['selection_revision'] += 1
-        names([current.INDEX, path, *(r['file'] for r in current.references(draft))])
-        current.check_transition(job, draft)
+            raw = io.read(db, current.offer_receipt(key), current.LIMIT, missing=True)
+            receipt = io.json_bytes(raw, current.LIMIT) if raw is not None else None
+            if receipt and receipt['order_sha256'] == identity:
+                index = index_value(read(current.INDEX, 8 * current.LIMIT))
+                require(any(row['record'] == path for row in index['entries']), 'Missing saved offer index entry')
+                saved = offers.reopen_checked(before, receipt['record_sha256'], read)
+                fresh = offers._checked_result(saved, saved.job)
+                return dict(status='reused', record_sha256=receipt['record_sha256'],
+                            **receipt['details'], **_report(saved, fresh))
+            require(io.checksum(before) == pin, 'Stale offer order')
+            op, value = next(iter(order['input'].items()))
+            draft, files, details = _prepare(checked, result, op, value, stage)
+            recovery = dict(receipt=dict(order_sha256=identity, details=details), files=files,
+                            payload=[b64encode(io.read(stage, item['source'], item['bytes'])).decode('ascii')
+                                     for item in files])
         recheck()
-        built = current.build(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
-                              stage, root, synthetic=True)
+        require(read(path, current.LIMIT) == before, 'Offer record changed during preparation')
+        built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
+                                      stage, root, synthetic=True, recovery=recovery, receipt_root=db)
     saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
     fresh = offers._checked_result(saved, saved.job)
     require(fresh == built['offer'], 'Different saved offer')

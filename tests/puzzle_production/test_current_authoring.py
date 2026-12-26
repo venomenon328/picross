@@ -62,6 +62,87 @@ class NewDraftPolicyTests(unittest.TestCase):
             self.assertEqual(current.new_draft(empty), empty)
 
 
+def check_offer_recovery(case, root, prepare, execute):
+    from subprocess import TimeoutExpired
+    from uuid import uuid4
+    from tools import production_offer as offer
+    from tools.puzzle_production import current_tools
+
+    def stop(point):
+        def interrupt(name):
+            if name == point:
+                raise InterruptedError
+        return patch.object(current, 'checkpoint', interrupt)
+
+    def foreign(call):
+        order, *args = call
+        other_id = dict(order, request_id=str(uuid4()))
+        other_input = deepcopy(order)
+        other_input['input']['direct']['drafts'][0]['id'] = 'another'
+        for changed in (other_id, other_input):
+            if len(args) == 1:
+                yield changed, *args
+            else:
+                yield changed, offer.request(changed, synthetic=True), *args[1:]
+        if order['source']['published_sha256']:
+            # Same hydrated record, independently pinned release bytes.
+            published = args[1] + b'\n'
+            source = dict(order['source'], published_sha256=io.checksum(published))
+            changed = dict(order, source=source)
+            yield changed, offer.request(changed, synthetic=True), published, args[2]
+
+    data = case.direct_input(root)
+    call = prepare(direct=data)
+    certify = current_tools.raster
+
+    def timeout_second(*args, **kwargs):
+        if attempt.call_count == 2:
+            raise TimeoutExpired('proof', 1)
+        return certify(*args, **kwargs)
+
+    journal = (root / case.path).parent.parent / '.current-operation.json'
+    with patch.object(current_tools, 'raster', side_effect=timeout_second) as attempt:
+        with stop('journal'), case.assertRaises(InterruptedError):
+            execute(*call)
+    case.assertEqual(attempt.call_count, 2)
+    original = json.loads(journal.read_bytes())
+    for ref in original['writes']:
+        case.assertFalse((root / ref['file']).exists())
+    with patch.object(offer.inputs, '_certify_direct', side_effect=AssertionError('regenerated direct')):
+        for point in ('files', 'record'):
+            with stop(point), case.assertRaises(InterruptedError):
+                execute(*call)
+            case.assertEqual(json.loads(journal.read_bytes()), original)
+        result = execute(*call)
+        case.assertFalse(journal.exists())
+        case.assertEqual(result['used']['raster_candidates'], 2)
+        case.assertEqual(set(result['candidates']), {'d1'})
+        case.assertIn('timed out', result['direct'][1]['error'])
+        case.assertEqual((root / case.path).read_bytes(), current.encoded(original['after']))
+        case.assertEqual(execute(*call), dict(result, status='reused'))
+
+    # Distinct failed drafts have the same builder delta. Neither the UUID
+    # nor the input alone suffices to admit a retry.
+    data['drafts'] = data['drafts'][1:]
+    failed = prepare(direct=data)
+    with patch.object(current_tools, 'raster', side_effect=TimeoutExpired('proof', 1)):
+        with stop('journal'), case.assertRaises(InterruptedError):
+            execute(*failed)
+    with patch.object(offer.inputs, '_certify_direct', side_effect=AssertionError('unexpected certification')):
+        for pending in (True, False):
+            before = (root / case.path).read_bytes()
+            saved = journal.read_bytes() if pending else None
+            for other in foreign(failed):
+                with case.assertRaises(ValueError):
+                    execute(*other)
+                case.assertEqual((root / case.path).read_bytes(), before)
+                case.assertEqual(journal.read_bytes() if journal.exists() else None, saved)
+            result = execute(*failed)
+            case.assertEqual(result['used']['raster_candidates'], 3)
+            case.assertEqual(set(result['candidates']), {'d1'})
+            case.assertFalse(journal.exists())
+
+
 class OfferIntakeTests(unittest.TestCase):
     def setUp(self):
         from tools.production_workspace import inbox_contract, inbox_writer
@@ -234,6 +315,16 @@ class OfferIntakeTests(unittest.TestCase):
                                    preview_sha256=row['preview_sha256'], screening_revision=row['screening_revision']+1,
                                    outcome='Geeignet') for key, row in sorted(report['candidates'].items())
                               if row['screening'] == 'fehlt'])
+
+    def test_local_offer_recovery(self):
+        from tools import production_offer as offer
+        root = self.root('retry')
+        self.start_offer(root)
+
+        def execute(order, raw):
+            return offer.local(order, raw, root, synthetic=True)
+
+        check_offer_recovery(self, root, lambda **data: self.operation(root, **data), execute)
 
     def test_direct_before_templates_and_shortlist(self):
         from tools import production_offer
