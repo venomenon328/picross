@@ -187,7 +187,8 @@ def validate(job, *, synthetic=False):
         for count in counters.values(): integer(count,0,1000000,'current budget counter')
     ap.require(all(job['budgets']['used'][k]<=v for k,v in job['budgets']['limits'].items()), 'Current operation budget exceeded')
     findings.validate_parameters(job['parameters'])
-    for key, maximum in (('assets',100),('rasters',20),('decisions',8),('blockers',64)):
+    raster_limit = job['budgets']['limits']['raster_candidates'] if offers else 20
+    for key, maximum in (('assets',100),('rasters',raster_limit),('decisions',8),('blockers',64)):
         ap.require(isinstance(job[key],list) and len(job[key])<=maximum, 'Too many '+key)
     for blocker in job['blockers']:
         if structured:
@@ -293,6 +294,8 @@ def validate(job, *, synthetic=False):
         ap.require(scope in SCOPES and scope not in seen, 'Invalid/duplicate decision scope')
         seen.add(scope); human(decision)
         ap.require(decision['binding']==binding(job,scope), 'Stale decision: '+scope)
+    if offers and raster_limit > raster_inputs.LIMITS['raster_candidates']:
+        ap.require('budget' in seen, 'Budget increase needs actual authorization')
     for role,selected in job['selected'].items():
         if selected is None or job['operation']=='background' and role=='reveal':continue
         ap.require(role in seen, 'Actual '+role+' choice required before selection')

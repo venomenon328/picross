@@ -105,7 +105,7 @@ Revision counters are integers through 1,000,000. Start at one unless stated.
 | commission | Null before reveal choice. Then exactly `step=2,revision,fixed,open`. The fixed object and the open list of distinct field names partition width, height, foreground_colors, mode, methods, source_crop, cell_edits and protected_features. Fixed values equal their complete v2 values. The actual reveal decision binds this mandate, reveal identity and rights, job, source, title and brief. Increment revision on a changed mandate or binding and obtain the new decision. |
 | context_revision | Advance once at commission and on each change of the common design context including the reveal statement or configured corridor. |
 | pair, shortlist | Ordered list of two nullable template IDs and an explicit list of up to 20 raster IDs. Never infer either. |
-| selection_revision | Advance once when the context revision, pair, budget, shortlist multiset or a listed origin, screening, review, exception or finding changes, or consent is withdrawn. See `_selection` for canonical inputs. |
+| selection_revision | Advance once when the context revision, pair, budget, shortlist multiset or a listed origin, screening, review, exception or finding changes, or consent is withdrawn. Include the current template stamp of each shortlisted sweep and its corrections. See `_selection` for canonical inputs. |
 | decision | Null or an actual A2 accept-subset statement on the previously displayed shortfall with its returned binding. A new statement requires an unblocked, exhausted, eligible nonempty subset. A retained stale statement grants nothing. |
 
 Start with unchosen originals and empty parameters, slots and shortlist.
@@ -115,12 +115,18 @@ Choose a previously assessed reveal. Only reveal and budget scopes exist in
 is the single configured v2 corridor in a one-element list, including protected
 features. It carries no separate human parameter or motif approval.
 
-- Each motif asset adds `template={revision,binding}`. Use A2 template_binding
-  on the current original, rights and Q-M judgments. Null binding means pending.
-  Advance revision on replacement or reassessment. Keep every candidate ID
-  and immediate correction basis until choice. Changed raster originals need
+- Each motif asset adds `template={revision,binding}`. For v2, template_binding
+  covers the original, rights, Q-M summaries and every concrete finding on
+  this template including its decision, independent of list order. Null binding
+  means pending. Advance revision on replacement or reassessment, including
+  withdrawal and renewed acceptance even with unchanged summaries.
+  Keep every candidate ID and immediate correction basis until choice.
+  Changed raster originals need
   new IDs. Charge every new raster against cumulative attempts. No counter or
   limit decreases. A limit increase requires the job-bound budget decision.
+  In v2 the cumulative raster budget also bounds retained raster count.
+  Above 20 attempts keep the matching decision in the record. The shortlist,
+  qualification inventory, record size and original file limits stay unchanged.
 - Each raster adds A2 `origin` (kind, source ID or null, reveal, context,
   option zero, palette, protected, binding), `screening_revision` and optional
   v1 `screening`. Start at zero without screening or one with screening.

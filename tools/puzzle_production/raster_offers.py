@@ -14,10 +14,18 @@ def _context(job):
                    current.identity(reveal), reveal['rights'], decision, job['parameters']['approved']])
 
 
+def _findings(job, key):
+    # Include the complete declaration as well as the observation, independent of list order.
+    return sorted(digest(f) for f in job['findings'] if f['target'] == key)
+
+
 def template_binding(job, asset, revision):
     """Bind the AI judgments to this template revision and design context."""
     integer(revision, 1, 1000000, 'template revision')
-    return digest([_context(job), current.identity(asset), revision, asset['rights'], asset['review']])
+    fields = [_context(job), current.identity(asset), revision, asset['rights'], asset['review']]
+    if job.get('raster_flow') == current.OFFER_FLOW:
+        fields.append(_findings(job, asset['id']))
+    return digest(fields)
 
 
 def origin(job, row, kind, palette, protected, source=None):
@@ -69,7 +77,8 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
     require(corridor.get('format') == current.raster_parameters.FORMAT_V2, 'Expected v2 corridor')
     current.raster_parameters.validate_v2(corridor)
     items = current.findings.subjects(job)
-    require(len(items) == len(job['assets']) + len(job['rasters']) and len(job['rasters']) <= 20,
+    # The checked v2 batch already enforces its authorized cumulative budget.
+    require(len(items) == len(job['assets']) + len(job['rasters']) and (batch is not None or len(job['rasters']) <= 20),
             'Ambiguous candidate IDs or too many rasters')
     reveal = items[job['selected']['reveal']]
     require(reveal['role'] == 'reveal', 'Wrong reveal role')
@@ -299,6 +308,18 @@ def validate_record(job):
                         'New frame exception requires explicit current candidate and definition')
 
 
+def _source_template(items, row):
+    # Follow the retained chain even for a rejected draft. Evaluation reports invalid origins.
+    seen = set()
+    while 'origin' in row and row['id'] not in seen:
+        seen.add(row['id'])
+        origin = row['origin']
+        row = items.get(origin['source'], {})
+        if origin['kind'] == 'sweep':
+            return row.get('template')
+    return None
+
+
 def _selection(job):
     offer = job['offer']
     items = current.findings.subjects(job)
@@ -307,7 +328,7 @@ def _selection(job):
         row = items.get(key, {})
         rows.append([key, row.get('origin'), row.get('screening'), row.get('review'),
                      current.qualification.content_identity(row.get('exceptions')),
-                     sorted(digest(f) for f in job['findings'] if f['target'] == key)])
+                     _findings(job, key), _source_template(items, row)])
     return digest([offer['context_revision'], offer['pair'], job['budgets'], rows])
 
 
@@ -354,7 +375,9 @@ def transition(previous, job):
         new = items[key]
         require(item.get('role') == new.get('role'), 'Changed candidate role')
         if item.get('role') == 'motif':
-            changed = any(item[k] != new[k] for k in ('review', 'rights')) or current.identity(item) != current.identity(new)
+            changed = (any(item[k] != new[k] for k in ('review', 'rights'))
+                       or current.identity(item) != current.identity(new)
+                       or _findings(previous, key) != _findings(job, key))
             _change(item['template'], new['template'], 'revision',
                     changed or item['template'] != new['template'])
         elif 'origin' in item:
