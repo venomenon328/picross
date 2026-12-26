@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-B2c",
+  "purpose": "Check offer transitions and consent (adapter), real repeat sweeps and duplicates (images), bound worker decisions and retries (remote).",
+  "omitted": "Unchanged intake and launcher need no workspace suite. Real proofs and ratings exercise unchanged algorithms. No publication, stock, game or live operation changes.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Protect repeat generation, explicit shortlist and exhausted subset or budget decisions through the builder."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise owner orders through synthetic hydration, stale pins and journal retry."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

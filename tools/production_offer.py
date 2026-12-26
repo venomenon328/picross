@@ -47,7 +47,22 @@ def _order(order, synthetic, *, published):
         integer(value['revision'], 1, 1000000, 'template revision')
         sha(value['binding'])
         remote.validate_sweep(_sweep_options(value))
-    elif op == 'sheet':
+    elif op in ('accept_subset', 'raise_budget'):
+        fields = {'shortlist', 'subset_binding'} if op == 'accept_subset' else {'previous', 'limit'}
+        exact_keys(value, fields | {'declaration'})
+        declaration = exact_keys(value['declaration'], {'actor', 'statement', 'timestamp_utc'})
+        current.human(declaration)
+        require(declaration['actor'].strip() and declaration['statement'].strip(), 'Explicit declaration required')
+        if op == 'accept_subset':
+            sha(value['subset_binding'])
+            require(isinstance(value['shortlist'], list) and 1 <= len(value['shortlist']) <= 6,
+                    'Expected displayed shortlist')
+            for key in value['shortlist']:
+                current.identifier(key)
+        else:
+            integer(value['previous'], 0, 1000000, 'previous limit')
+            integer(value['limit'], value['previous'] + 1, 1000000, 'approved higher limit')
+    elif op in ('sheet', 'status'):
         exact_keys(value, set())
     elif op == 'screening':
         exact_keys(value, {'verdicts', 'sheet_sha256', 'actor', 'timestamp_utc'})
@@ -181,7 +196,8 @@ def _sweep(checked, job, value, stage, files, sources):
     asset = current.findings.subjects(job)[key]
     require(asset['template'] == dict(revision=value['revision'], binding=value['binding'])
             and asset['file']['sha256'] == value['motif_sha256'], 'Different template original or assessment')
-    require(all(r['origin']['source'] != key for r in job['rasters']), 'Template already swept')
+    prior = {inputs.matrix_key(checked.rasters[r['id']]['definition']): r['id']
+             for r in job['rasters'] if r['origin']['kind'] == 'sweep' and r['origin']['source'] == key}
     normal, _, _ = images.normalize_bytes(checked.bound(asset['file'], 32 * current.LIMIT),
                                           max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
                                           max_pixels=images.MAX_PIXELS)
@@ -191,7 +207,16 @@ def _sweep(checked, job, value, stage, files, sources):
     # on the explicit shortlist, so A/B execution order cannot decide a winner.
     summary = raster_sweep.run(normal, job['parameters']['approved'][0], options['template'], output,
                                puzzle_id=job['puzzle_id'], name=job['title'], count=options['count'],
-                               prefix=options['prefix'], taken=current.findings.subjects(job))
+                               prefix=options['prefix'], taken=current.findings.subjects(job), prior_hits=prior)
+    if not summary['candidates']:
+        if summary['uncertified']:
+            summary['reason'] = 'New hits failed certification or rating'
+        elif summary['filtered'].get('time'):
+            summary['reason'] = 'Sweep deadline reached without a new certified hit'
+        elif summary['duplicates']:
+            summary['reason'] = 'No solved alternative beyond previous hits'
+        else:
+            summary['reason'] = 'No admissible solved raster'
     for candidate in summary.pop('candidates'):
         payload = {field: ref and io.read(output, candidate['id'] + '/' + ref['file'], ref['bytes'])
                    for field, ref in candidate['files'].items()}
@@ -200,6 +225,41 @@ def _sweep(checked, job, value, stage, files, sources):
                 lambda row: offers.origin(job, row, 'sweep', palette, [], (key, asset['template']['binding'])))
         _charge(job, 'sweep')
     return summary
+
+
+def _actions(job, result):
+    if result['ready'] or job['blockers']:
+        return []
+    actions = []
+    if result['remaining']:
+        actions.append('direct')
+        if {'A', 'B'} <= result['sources'].keys():
+            actions.append('sweep')
+    elif job['budgets']['limits']['raster_candidates'] < 1000000:
+        actions.append('raise_budget')
+    if job['rasters']:
+        actions.append('screening')
+    if result['eligible']:
+        actions.append('shortlist')
+    if result['subset_binding']:
+        actions.append('accept_subset')
+    return actions
+
+
+def _decide(draft, result, op, value):
+    require(op in _actions(draft, result), 'Owner decision unavailable')
+    if op == 'accept_subset':
+        require(value['shortlist'] == draft['offer']['shortlist']
+                and value['subset_binding'] == result['subset_binding'], 'Different displayed subset')
+        draft['offer']['decision'] = dict(scope='accept-subset', binding=value['subset_binding'],
+                                          **value['declaration'])
+    else:
+        limits = draft['budgets']['limits']
+        require(limits['raster_candidates'] == value['previous'], 'Different previous budget')
+        limits['raster_candidates'] = value['limit']
+        draft['decisions'] = [d for d in draft['decisions'] if d['scope'] != 'budget']
+        draft['decisions'].append(dict(scope='budget', binding=current.binding(draft, 'budget'),
+                                       **value['declaration']))
 
 
 def _report(checked, result):
@@ -217,9 +277,10 @@ def _report(checked, result):
                           screening_revision=row['screening_revision'],
                           definition_sha256=row['definition']['sha256'], preview_sha256=row['preview']['sha256'])
     shortlist = job['offer']['shortlist']
-    valid = [key for key in shortlist if key not in result['conflicts']]
+    valid = [key for key in shortlist if key in result['eligible'] and key not in result['conflicts']]
     return dict(offer=result, candidates=cards, shortlist=shortlist, valid=valid, used=job['budgets']['used'],
-                decision_needed=not result['ready'] and result['remaining'] == 0,
+                limits=job['budgets']['limits'], actions=_actions(job, result),
+                decision_needed=not job['blockers'] and not result['ready'] and result['remaining'] == 0,
                 state=job['state'], selected=job['selected'])
 
 
@@ -235,8 +296,7 @@ def _execute(order, predecessor, root, transport):
                                     transport=transport)
     job = checked.job
     require(job['puzzle_id'] == order['puzzle_id'] and job['source_commit'] == source['main_commit']
-            and job['offer']['commission'] and job['offer']['decision'] is None
-            and not job['blockers'], 'Expected the commissioned, unblocked first offer')
+            and job['offer']['commission'], 'Expected the commissioned first offer')
     result = offers._checked_result(checked, job)
     op, value = next(iter(order['input'].items()))
 
@@ -247,13 +307,17 @@ def _execute(order, predecessor, root, transport):
                 require(read(name, len(raw)) == raw, 'Different local mirror original')
 
     recheck()
-    if op in ('design', 'sheet'):
+    if op in ('design', 'sheet', 'status'):
         require(io.checksum(read(path, current.LIMIT)) == pin, 'Stale inspection')
+        if op == 'status':
+            return _report(checked, result)
+        require(not job['blockers'], 'Resolve job blockers before inspection')
         if op == 'design':
             return _design(checked, value['palette'])
         sheet = _sheet(checked)
         return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, result))
 
+    require(not job['blockers'] and not result['ready'], 'Blocked or ready offer')
     root = io.external(root)
     with authoring_writer(root, [order['puzzle_id']]) as db:
         return _mutate(order, checked, result, root, db, read, recheck)
@@ -273,6 +337,8 @@ def _prepare(checked, result, op, value, stage):
             details['direct'] = _direct(checked, draft, value, stage, files)
         else:
             details['sweep'] = _sweep(checked, draft, value, stage, files, result['sources'])
+    elif op in ('accept_subset', 'raise_budget'):
+        _decide(draft, result, op, value)
     elif op == 'screening':
         _screen(checked, draft, value)
     else:

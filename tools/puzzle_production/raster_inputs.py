@@ -318,7 +318,11 @@ def _certify_direct(checked, ctx, drafts, profile, seal):
     from . import current_authoring as current, current_tools, raster_sweep
     job, palette = checked.job, ctx['palette']
     taken = set(current.findings.subjects(job))
-    seen = {matrix_key(r['definition']) for r in checked.rasters.values()}
+    # In v2 only the explicit shortlist arbitrates between different sources.
+    existing = checked.rasters.keys()
+    if job.get('raster_flow') == current.OFFER_FLOW:
+        existing = [r['id'] for r in job['rasters'] if r['origin']['kind'] == 'direct']
+    seen = {matrix_key(checked.rasters[k]['definition']) for k in existing}
     corridor = ctx['corridor']
     results = []
     checked.recheck()

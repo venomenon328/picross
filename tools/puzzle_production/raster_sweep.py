@@ -197,7 +197,7 @@ def palette_negative(design, used):
     return False
 
 
-def screen(normalized, template, corridor, *, deadline):
+def screen(normalized, template, corridor, *, deadline, known=None):
     """All admissible imports and cleaned variants, filtered and solved with a small budget, best first."""
     box = images.content_box(normalized, template['background'], template['alpha_below'], corridor['source_crop'])
     trim = trim_axes(corridor)
@@ -251,6 +251,11 @@ def screen(normalized, template, corridor, *, deadline):
                 continue
             actual = {**design, 'width': len(matrix[0]), 'height': len(matrix),
                       'palette': [p for p in design['palette'] if p['id'] in used]}
+            # Exclude prior hits before solver work and before choosing the
+            # best variant per size/level, even for a one-row continuation.
+            if known is not None and known(actual, matrix):
+                skip('previous')
+                continue
             puzzle = validate_logic(images.logic_from_matrix(matrix, actual))
             status = solver.solve(puzzle, Budget(SOLVE_SECONDS, SOLVE_LINES))['status']
             if status not in RANK:
@@ -448,10 +453,12 @@ def definition_from_cells(puzzle_id, name, design, matrix):
 
 
 def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefix, profile='line',
-        existing_candidate=None, taken=(), sheet=None):
+        existing_candidate=None, taken=(), sheet=None, prior_hits=None):
     """Screen, rank and certify. Writes one current result directory per chosen candidate.
 
     ``sheet`` optionally names a contact-sheet PNG outside ``output``.
+    For synthetic v2 supply ``prior_hits`` (matrix key to ID, empty on first
+    pass) to skip earlier solutions, allocate free IDs and omit review drafts.
     """
     from . import current_tools
 
@@ -461,14 +468,32 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
             and len(prefix) <= 24, 'Invalid sweep count or prefix')
     template = {k: v for k, v in template_design(template, corridor).items() if k in TEMPLATE_KEYS | {'format', 'mode'}}
     started = monotonic()
-    screening = screen(normalized, template, corridor, deadline=started + SCREEN_SECONDS)
+    duplicates = []
+
+    def known(design, matrix):
+        from .raster_inputs import matrix_key
+        key = matrix_key(definition_from_cells(puzzle_id, name, design, matrix))
+        if key not in prior_hits:
+            return False
+        duplicates.append(prior_hits[key])
+        return True
+
+    screening = screen(normalized, template, corridor, deadline=started + SCREEN_SECONDS,
+                       known=known if prior_hits else None)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    candidates, duplicates, uncertified, chosen = [], [], 0, []
+    candidates, uncertified, chosen = [], 0, []
+    occupied = {key.lower() for key in taken} if prior_hits is not None else set()
+    rank = 1
     for row in choose(screening['ranked']):
         if len(candidates) == count:
             break
-        identifier = f'{prefix}-{len(candidates) + 1}'
+        if prior_hits is not None:
+            if row['status'] != 'solved':
+                break
+            while f'{prefix}-{rank}' in occupied:
+                rank += 1
+        identifier = f'{prefix}-{rank}'
         require(identifier not in taken, 'Sweep candidate ID already occupied: ' + identifier)
         definition = definition_from_cells(puzzle_id, name, row['actual'], row['matrix'])
         duplicate = existing_candidate(definition) if existing_candidate is not None else None
@@ -476,16 +501,17 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
             duplicates.append(duplicate)
             continue
         result = current_tools.raster(definition, output / identifier, mode=corridor['mode'], profile=profile)
-        if row['status'] == 'solved' and not result['certified']:
+        if row['status'] == 'solved' and (not result['certified'] or
+                                          (prior_hits is not None and not result['files']['difficulty'])):
             # #1105: an offer always has an independently verified complete proof.
             shutil.rmtree(output / identifier)
             uncertified += 1
             continue
-        rank = len(candidates) + 1
         candidates.append({'id': identifier, 'label': label(row, rank), 'width': row['width'], 'height': row['height'],
                            'import': row['import'], 'method': row['method'], 'threshold': row['threshold'],
                            'clean': row['clean'], 'specks': row['specks'], 'colors': len(row['actual']['palette']),
                            'score': row['score'], 'screen_status': row['status'], **result})
+        rank += 1
         chosen.append((definition, caption(identifier, definition, candidates[-1]['label'])))
     if sheet is not None and chosen:
         motif = normalized.crop(tuple(screening['box']))

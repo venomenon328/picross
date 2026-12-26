@@ -159,6 +159,46 @@ class SyntheticOfferTests(unittest.TestCase):
     def test_worker_offer_recovery(self):
         fixtures.check_offer_recovery(self.case, self.root, self.prepare, self.execute)
 
+    def test_worker_extend_and_resume(self):
+        self.root = self.case.root('extension')
+        self.case.start_offer(self.root, limit=5)
+        self.case.templates(self.root)
+
+        def run(**data):
+            return self.execute(*self.prepare(**data))
+
+        short = self.case.short_offer(self.root, run)
+        increase = dict(previous=5, limit=21, declaration=self.case.owner('Raise to 21'))
+        for invalid in [dict(previous=5, limit=6), dict(increase, previous=4), dict(increase, limit=5),
+                        dict(increase, declaration=self.case.owner('')), dict(increase, repair_rounds=6)]:
+            with self.assertRaises(ValueError):
+                run(raise_budget=invalid)
+        call = self.prepare(raise_budget=increase)
+
+        def interrupt(name):
+            if name == 'journal':
+                raise InterruptedError
+
+        with patch.object(current, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
+            self.execute(*call)
+        with self.assertRaises(ValueError):
+            run(raise_budget=increase)
+        with patch('tools.production_offer._decide', side_effect=AssertionError('repeated decision')):
+            raised = self.execute(*call)
+            self.assertEqual(self.execute(*call), dict(raised, status='reused'))
+        self.assertEqual(raised['used'], short['used'])
+        self.assertEqual(raised['candidates'], short['candidates'])
+        self.assertEqual(raised['offer']['remaining'], 16)
+        with self.assertRaises(ValueError):
+            run(accept_subset=dict(shortlist=short['shortlist'], subset_binding=short['offer']['subset_binding'],
+                                   declaration=self.case.owner('Accept these five')))
+        extra = run(sweep=self.case.sweep_input(self.root, 'B', 1))
+        self.assertEqual(extra['offer']['remaining'], 15)
+        run(screening=self.case.screening(run(sheet={})))
+        full = run(shortlist=short['shortlist'] + ['sweep_b-2'])
+        self.assertTrue(full['offer']['complete'])
+        self.assertEqual(run(status={})['offer'], full['offer'])
+
     def test_worker_first_offer(self):
         order = self.prepare(direct=self.case.direct_input(self.root))
         result = self.execute(*order)
