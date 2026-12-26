@@ -19,6 +19,54 @@ from tools.production_workspace.inbox import Inbox
 from tools.puzzle_production import current_authoring as current, current_content as content
 
 
+class TemplateIntakeTests(unittest.TestCase):
+    def test_bound_correction_and_assignment(self):
+        from tests.puzzle_production.test_current_authoring import OfferIntakeTests
+        c = OfferIntakeTests()
+        c.setUp()
+        self.addCleanup(c.doCleanups)
+        root = c.root('intake')
+        c.start_offer(root)
+        c.templates(root)
+        report = c.execute_offer(root, status={})
+        basis = report['pair'][0]
+        raw = (root/c.path).read_bytes()
+        failed = c.order(raw, correction=basis, images=[], image_corrections=2)
+        c.local(root, failed, raw)
+        raw = (root/c.path).read_bytes()
+        image = c.extra(raw)
+        image['asset']['label'] = 'Korrektur von A · Wider bird'
+        ref = dict(id='C', sha256=image['asset']['file']['sha256'], revision=1, binding=image['binding'])
+        assignment = dict(c.assignment(report, 'A', 'B'), pair=[ref, report['pair'][1]])
+        order = c.order(raw, correction=basis, images=[image], image_corrections=4, assignment=assignment)
+        for invalid in (dict(order, image_corrections=1), dict(order, image_corrections=5),
+                        dict(order, correction=dict(basis, revision=2)), dict(order, images=[dict(image, slot='A')])):
+            with self.assertRaises(ValueError):
+                c.local(root, invalid, raw)
+        delivery = c.delivery(order, raw)
+        forged = deepcopy(delivery)
+        forged['request']['record']['offer']['pair'].reverse()
+        with self.assertRaises(ValueError):
+            c.receive(root, order, raw, forged)
+        self.assertEqual(raw, (root/c.path).read_bytes())
+        c.receive(root, order, raw, delivery)
+        self.assertEqual(c.receive(root, order, raw, delivery)['status'], 'reused')
+        with self.assertRaises(ValueError):
+            c.receive(root, order, raw, c.delivery(order, raw))
+        saved = c.execute_offer(root, status={})
+        self.assertEqual(saved['pair'], assignment['pair'])
+        self.assertEqual(saved['templates']['A']['reference'], basis)
+        self.assertEqual(saved['used']['image_corrections'], 4)
+        self.assertTrue(saved['image_blocker'])
+        raw = (root/c.path).read_bytes()
+        with self.assertRaisesRegex(ValueError, 'limit reached'):
+            c.local(root, c.order(raw, correction=ref, images=[], image_corrections=4), raw)
+        update = c.reassessment(raw, 'C')
+        for field in ('binding', 'preview_sha256'):
+            with self.assertRaises(ValueError):
+                c.local(root, c.order(raw, reassess=dict(update, **{field: '0'*64})), raw)
+
+
 class InboxTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()

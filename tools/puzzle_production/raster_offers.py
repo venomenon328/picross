@@ -107,7 +107,9 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
     slots = {}
     for slot, key in zip(('A', 'B'), pair):
         if key in valid_templates:
-            slots.setdefault(valid_templates[key], slot)
+            first = slots.setdefault(valid_templates[key], slot)
+            if first != slot and batch is not None:
+                template_errors[key] = 'Duplicate original of slot ' + first
 
     def resolve(key, chain):
         if key in groups:
@@ -337,6 +339,58 @@ def _source_template(items, row):
     return None
 
 
+def template_ref(asset):
+    return dict(id=asset['id'], sha256=asset['file']['sha256'], **asset['template'])
+
+
+def pair_refs(job):
+    items = current.findings.subjects(job)
+    return [template_ref(items[key]) if 'template' in items.get(key, {}) else key
+            for key in job['offer']['pair']]
+
+
+def check_assignment(value):
+    exact_keys(value, {'previous', 'pair', 'assessment'})
+    for field in ('previous', 'pair'):
+        refs = value[field]
+        require(isinstance(refs, list) and len(refs) == 2, 'Expected ordered A/B references')
+        for ref in refs:
+            if ref is None and field == 'previous':
+                continue
+            exact_keys(ref, {'id', 'revision', 'binding', 'sha256'})
+            current.identifier(ref['id'])
+            integer(ref['revision'], 1, 1000000, 'template revision')
+            current.ap.sha(ref['sha256'])
+            if field == 'pair' or ref['binding'] is not None:
+                current.ap.sha(ref['binding'])
+    assessment = exact_keys(value['assessment'], {'actor', 'statement', 'timestamp_utc'})
+    current.human(assessment)
+    require(assessment['actor'].strip() and assessment['statement'].strip(),
+            'Describe the visual differences of the two abstractions')
+
+
+def assign(previous, job, value):
+    """The trusted AI comparison covers this ordered pair, never a choice of raster."""
+    check_assignment(value)
+    require(value['previous'] == pair_refs(previous), 'Different previous template pair')
+    pair = value['pair']
+    require(pair != value['previous'] and pair[0]['sha256'] != pair[1]['sha256'],
+            'Expected a changed pair of distinct originals')
+    items = current.findings.subjects(job)
+    for ref in pair:
+        asset = items.get(ref['id'])
+        require(asset and asset.get('role') == 'motif' and template_ref(asset) == ref
+                and template_binding(job, asset, ref['revision']) == ref['binding'],
+                'Foreign or stale template reference')
+    job['offer']['pair'] = [r['id'] for r in pair]
+
+
+def selection_changed(before, after):
+    # Keep existing B1 consent digests stable. A changed assigned stamp also
+    # expires consent when no raster from that slot made the shortlist.
+    return _selection(before) != _selection(after) or pair_refs(before) != pair_refs(after)
+
+
 def _selection(job):
     offer = job['offer']
     items = current.findings.subjects(job)
@@ -378,7 +432,7 @@ def transition(previous, job):
     if offer['decision'] and offer['decision'] != old['decision']:
         require(not previous['blockers'] and not job['blockers'], 'Resolve blockers before consent')
     withdrawn = old['decision'] is not None and offer['decision'] is None
-    _change(old, offer, 'selection_revision', withdrawn or _selection(previous) != _selection(job))
+    _change(old, offer, 'selection_revision', withdrawn or selection_changed(previous, job))
     before = previous['budgets']
     for key, used in before['used'].items():
         require(job['budgets']['used'][key] >= used and job['budgets']['limits'][key] >= before['limits'][key],
