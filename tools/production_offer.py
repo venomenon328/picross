@@ -33,7 +33,14 @@ def _order(order, synthetic, *, published):
     data = order['input']
     require(isinstance(data, dict) and len(data) == 1, 'Expected a single operation')
     op, value = next(iter(data.items()))
-    if op == 'fixed':
+    if op == 'diagnosis':
+        exact_keys(value, {'source', 'uniqueness', 'max_nodes'})
+        offers.validate_source(value['source'])
+        require(type(value['uniqueness']) is bool, 'Explicit uniqueness request required')
+        integer(value['max_nodes'], 0, 100000, 'diagnosis nodes')
+    elif op == 'profile_check':
+        offers.validate_profile(value)
+    elif op == 'fixed':
         offers.validate_fixed(value)
     elif op in ('fixed_screening', 'fixed_shortlist', 'fixed_budget'):
         action = {'fixed_screening': 'screening', 'fixed_shortlist': 'shortlist', 'fixed_budget': 'raise_budget'}[op]
@@ -159,6 +166,13 @@ def _charge(job, kind):
     budget['used'] = inputs.charge(budget['used'], kind, limits=budget['limits'])
 
 
+def _stage(path, raw, stage, files):
+    source = f'payload-{len(files)}'
+    (stage / source).write_bytes(raw)
+    files.append(dict(path=path, source=source, bytes=len(raw), sha256=io.checksum(raw)))
+    return current.content.ref(path, raw)
+
+
 def _append(job, key, label, payload, stage, files, seal):
     row = dict(id=key, label=label, review={}, exceptions=[], screening_revision=0)
     for field, raw in payload.items():
@@ -166,10 +180,7 @@ def _append(job, key, label, payload, stage, files, seal):
             row[field] = None
             continue
         path = offers.payload_path(job, key, field)
-        source = f'payload-{len(files)}'
-        (stage / source).write_bytes(raw)
-        row[field] = current.content.ref(path, raw)
-        files.append(dict(path=path, source=source, bytes=len(raw), sha256=io.checksum(raw)))
+        row[field] = _stage(path, raw, stage, files)
     row['origin'] = seal(row)
     job['rasters'].append(row)
 
@@ -246,6 +257,75 @@ def _fixed_basis(checked, source):
     return row
 
 
+def _diagnose(checked, value):
+    from .production_remote_derivation import diagnose
+    from .puzzle_production import catalog_rating
+
+    row = _fixed_basis(checked, value['source'])
+    proof = offers.proof_data(checked, row['proof'])
+    require(proof and proof['status'] != 'contradiction', 'Expected a consistent bound proof')
+    puzzle = catalog_rating.definition(checked.bound(row['definition'], 2 * current.LIMIT))[1]
+    result = diagnose(value, puzzle, proof)
+    search = result.get('uniqueness')
+    if search:
+        require(search['status'] != 'no_solution', 'Search contradicts the source matrix')
+        search.update(certified=False, witnesses_verified=len(search['witnesses']))
+    return result
+
+
+def _profile_result(plan, proof, outcome):
+    return dict(source=plan['source'], requested=plan['profile'], outcome=outcome,
+                proof_status=proof['status'], profile=proof['profile'], reason=proof['reason'],
+                certified=proof['status'] == 'solved')
+
+
+def _profile(checked, plan, stage, files):
+    from subprocess import TimeoutExpired
+    from .puzzle_production import current_tools
+    from .puzzle_production.contract import Aborted
+
+    row = _fixed_basis(checked, plan['source'])
+    old = offers.proof_data(checked, row['proof'])
+    if plan['profile'] == 'paired':
+        require(old and old['status'] in ('solved', 'stalled'), 'Confirm the line baseline first')
+    if old:
+        require(old['status'] != 'contradiction', 'Contradictory source proof')
+        if (old['status'] == 'solved' and row['difficulty'] or
+                old['status'] == 'stalled' and (plan['profile'] == 'line' or old['profile']['id'].startswith('paired-'))):
+            return None, _profile_result(plan, old, 'reused')
+    output = stage / 'profile'
+    raw = checked.bound(row['definition'], 2 * current.LIMIT)
+    try:
+        result = current_tools.raster(raw, output, mode=checked.rasters[row['id']]['mode'],
+                                      profile=plan['profile'], check_baseline=True)
+    except (Aborted, TimeoutExpired, OSError, ValueError) as exc:
+        reason = str(exc) if isinstance(exc, (Aborted, ValueError)) else type(exc).__name__
+        return None, dict(source=plan['source'], requested=plan['profile'], outcome='aborted',
+                          certified=False, reason=reason or type(exc).__name__)
+    require(result['status'] != 'contradiction', 'Profile contradicts the source matrix')
+    if result['status'] == 'aborted':
+        return None, _profile_result(plan, result, 'aborted')
+    refs = {}
+    for field in ('proof', 'difficulty'):
+        ref = result['files'][field]
+        if ref:
+            data = io.read(output, ref['file'], ref['bytes'])
+            require(io.checksum(data) == ref['sha256'], 'Changed profile output')
+            path = offers.profile_path(checked.job, plan, field)
+            refs[field] = _stage(path, data, stage, files)
+    draft = offers.profile_delta(checked.job, plan, refs['proof'], refs.get('difficulty'))
+    return draft, _profile_result(plan, result, 'updated')
+
+
+def _check_profile_result(checked, saved, plan, details):
+    old = _fixed_basis(checked, plan['source'])
+    row = current.findings.subjects(saved.job)[old['id']]
+    current.check_transition(checked.job, saved.job, profile_order=plan)
+    proof = offers.proof_data(saved, row['proof'])
+    require(old['id'] in saved.offer_groups and details == dict(profile_check=_profile_result(plan, proof, 'updated')),
+            'Different saved profile result')
+
+
 def _fixed(checked, draft, plan, stage, files, root):
     from subprocess import TimeoutExpired
     from .production_remote_raster import correction_label
@@ -261,7 +341,7 @@ def _fixed(checked, draft, plan, stage, files, root):
     for row in draft['rasters']:
         other = row['origin'].get('fixed')
         if other and other['source']['candidate'] == parent['id']:
-            require(other['mask_sha256'] == plan['mask_sha256'], 'Changed bound protection mask')
+            require(offers.mask_identity(other) == offers.mask_identity(plan), 'Changed bound protection mask')
     after, anchors = offers.fixed_definition(checked, parent, plan)
     if after == checked.rasters[parent['id']]['definition']:
         return dict(started=False, outcome='no-op')
@@ -355,7 +435,10 @@ def _report(checked, result):
         key = row['id']
         facts = checked.rasters[key]
         definition = facts['definition']
-        cards[key] = dict(origin=row['origin'], width=definition['width'], height=definition['height'],
+        proof = offers.proof_data(checked, row['proof'])
+        cards[key] = dict(proof_status=proof['status'] if proof else 'missing', profile=proof and proof['profile'],
+                          reason=proof and proof['reason'], technical=checked.candidates[key]['technical'],
+                          origin=row['origin'], width=definition['width'], height=definition['height'],
                           mode=facts['mode'], colors=len(definition['palette']),
                           difficulty=facts['difficulty'] and facts['difficulty']['rating'],
                           certified=facts['diagnostics']['qualification']['certified'],
@@ -425,6 +508,18 @@ def _execute(order, predecessor, root, transport):
                 require(read(name, len(raw)) == raw, 'Different local mirror original')
 
     recheck()
+    if op == 'diagnosis':
+        def stable():
+            require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
+                            20 * current.LIMIT, missing=True) is None and io.checksum(read(path, current.LIMIT)) == pin,
+                    'Interrupted or stale diagnosis source')
+            recheck()
+        # Keep the journal, record and originals in one publication interval.
+        with authoring_writer(io.external(root), [order['puzzle_id']]):
+            stable()
+            answer = _diagnose(checked, value)
+            stable()
+            return answer
     if op in ('design', 'sheet', 'status'):
         require(io.checksum(read(path, current.LIMIT)) == pin, 'Stale inspection')
         if op == 'status':
@@ -435,8 +530,13 @@ def _execute(order, predecessor, root, transport):
         sheet = _sheet(checked)
         return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, result))
 
-    require(not job['blockers'] and (not result['ready'] or op in (
-            'assign', 'fixed', 'fixed_screening', 'fixed_shortlist', 'fixed_budget')), 'Blocked or ready offer')
+    # Re-screen only the affected internal rows. Keep a ready shortlist intact.
+    refresh = op == 'screening' and all(
+        v['candidate'] not in job['offer']['shortlist'] and
+        'profile_check' in current.findings.subjects(job).get(v['candidate'], {})
+        for v in value['verdicts'])
+    require(not job['blockers'] and (not result['ready'] or refresh or op in (
+            'profile_check', 'assign', 'fixed', 'fixed_screening', 'fixed_shortlist', 'fixed_budget')), 'Blocked or ready offer')
     root = io.external(root)
     with authoring_writer(root, [order['puzzle_id']]) as db:
         return _mutate(order, checked, result, root, db, read, recheck)
@@ -448,6 +548,9 @@ def _prepare(checked, result, op, value, stage, root=None):
     draft = deepcopy(job)
     del draft['qualification']
     files, details = [], {}
+    if op == 'profile_check':
+        draft, details['profile_check'] = _profile(checked, value, stage, files)
+        return draft, files, details
     if op == 'fixed':
         details['fixed'] = _fixed(checked, draft, value, stage, files, root)
     elif op in ('fixed_screening', 'fixed_shortlist'):
@@ -531,12 +634,16 @@ def _mutate(order, checked, result, root, db, read, recheck):
     pin = order['source']['record_sha256']
     path = current.path(key)
     identity = digest(order)
+    profile = order['input'].get('profile_check')
     pending = io.read(root, f'content/authoring/{key}/.current-operation.json', 20 * current.LIMIT, missing=True)
     before = read(path, current.LIMIT)
     recheck()
     with TemporaryDirectory() as tmp:
         stage = Path(tmp)
         if pending is not None:
+            if profile:
+                seal = io.read(db, current.offer_receipt(key) + '.pending', current.LIMIT)
+                require(seal == current.encoded([identity, io.checksum(pending)]), 'Changed profile journal')
             draft, files, recovery = _resume(pending, identity, checked.job, before, stage)
             details = recovery['receipt']['details']
             op, value = next(iter(order['input'].items()))
@@ -552,12 +659,18 @@ def _mutate(order, checked, result, root, db, read, recheck):
                 index = index_value(read(current.INDEX, 8 * current.LIMIT))
                 require(any(row['record'] == path for row in index['entries']), 'Missing saved offer index entry')
                 saved = offers.reopen_checked(before, receipt['record_sha256'], read)
+                if profile:
+                    _check_profile_result(checked, saved, profile, receipt['details'])
                 fresh = offers._checked_result(saved, saved.job)
                 return dict(status='reused', record_sha256=receipt['record_sha256'],
                             **receipt['details'], **_report(saved, fresh))
             require(io.checksum(before) == pin, 'Stale offer order')
             op, value = next(iter(order['input'].items()))
             draft, files, details = _prepare(checked, result, op, value, stage, root)
+            if draft is None:
+                recheck()
+                require(read(path, current.LIMIT) == before, 'Stale profile result')
+                return dict(status='no-op', record_sha256=pin, **details, **_report(checked, result))
             recovery = dict(receipt=dict(order_sha256=identity, details=details), files=files,
                             payload=[b64encode(io.read(stage, item['source'], item['bytes'])).decode('ascii')
                                      for item in files])
@@ -565,7 +678,7 @@ def _mutate(order, checked, result, root, db, read, recheck):
         require(read(path, current.LIMIT) == before, 'Offer record changed during preparation')
         built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
                                       stage, root, synthetic=True, recovery=recovery, receipt_root=db,
-                                      fixed_order=order['input'].get('fixed'))
+                                      fixed_order=order['input'].get('fixed'), profile_order=profile)
     saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
     fresh = offers._checked_result(saved, saved.job)
     require(fresh == built['offer'], 'Different saved offer')

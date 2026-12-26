@@ -156,12 +156,106 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_diagnosis_excludes_profile_writer(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from functools import partial
+        from threading import get_ident
+        from tools import production_offer as offer
+        from tools.puzzle_production import authoring_builder as builder
+
+        report = self.case.execute_offer(self.root, direct=self.case.profile_input(self.root))
+        source = report['fixed_sources']['d1']
+        query = dict(source=source, uniqueness=False, max_nodes=0)
+        plan = dict(source=source, profile='paired', rationale='Resolve wing crossings')
+        call = self.prepare(diagnosis=query)
+        profile = self.prepare(profile_check=plan)
+        record = self.root / self.case.path
+        index = self.root / current.INDEX
+        journal = record.parent.parent / '.current-operation.json'
+        before = record.read_bytes(), index.read_bytes()
+        read = io.read
+
+        reader = get_ident()
+        journal_name = journal.relative_to(self.root).as_posix()
+
+        def compete(root, name, *args, **kwargs):
+            raw = read(root, name, *args, **kwargs)
+            if get_ident() != reader:
+                return raw
+            if name == journal_name and raw is None:
+                windows.append('journal')
+            elif name == self.case.path and windows == ['journal']:
+                windows.append('record')
+            else:
+                return raw
+            # A separate thread cannot inherit the reader's reentrant job ownership.
+            with self.assertRaisesRegex(builder.BuildError, 'publication lock'):
+                pool.submit(self.execute, *profile).result(timeout=30)
+            return raw
+
+        with ThreadPoolExecutor(max_workers=1) as pool, patch.object(
+                offer, 'authoring_writer', partial(builder.authoring_writer, wait=False)):
+            for remote_call in (False, True):
+                windows = []
+                with patch.object(io, 'read', compete):
+                    result = self.execute(*call) if remote_call else self.case.execute_offer(self.root, diagnosis=query)
+                self.assertEqual(windows, ['journal', 'record', 'journal'])
+                self.assertEqual(result['proof_status'], 'stalled')
+                self.assertEqual((record.read_bytes(), index.read_bytes()), before)
+                self.assertFalse(journal.exists())
+
+        def stop(name):
+            if name == 'journal':
+                raise InterruptedError
+
+        with patch.object(current, 'checkpoint', stop), self.assertRaises(InterruptedError):
+            self.execute(*profile)
+        pending = journal.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'Interrupted or stale'):
+            self.execute(*call)
+        self.assertEqual(journal.read_bytes(), pending)
+        self.assertEqual((record.read_bytes(), index.read_bytes()), before)
+        self.assertTrue(self.execute(*profile)['profile_check']['certified'])
+        with self.assertRaisesRegex(ValueError, 'Interrupted or stale'):
+            self.execute(*call)
+
+    def test_worker_profile(self):
+        from tools.puzzle_production import current_tools
+        data = self.case.profile_input(self.root)
+        report = self.execute(*self.prepare(direct=data))
+        source = report['fixed_sources']['d1']
+        query = dict(source=source, uniqueness=False, max_nodes=0)
+        call = self.prepare(diagnosis=query)
+        self.assertEqual(self.execute(*call)['proof_status'], 'stalled')
+        plan = dict(source=source, profile='paired', rationale='Check the unresolved wing crossings')
+        order, wire, published, get = self.prepare(profile_check=plan)
+        with self.assertRaises(ValueError):
+            self.execute(order, call[1], published, get)
+        with self.assertRaises(ValueError):
+            self.execute(order, wire, published + b' ', get)
+        result = self.execute(order, wire, published, get)
+        self.assertTrue(result['profile_check']['certified'])
+        with patch.object(current_tools, 'raster', side_effect=AssertionError('recomputed')):
+            self.assertEqual(self.execute(order, wire, published, get)['status'], 'reused')
+            with self.assertRaises(ValueError):
+                self.execute(*call)
+            with self.assertRaises(ValueError):
+                self.execute(*self.prepare(profile_check=plan))
+            current_source = result['fixed_sources']['d1']
+            self.assertEqual(self.execute(*self.prepare(profile_check=dict(plan, source=current_source)))['status'], 'no-op')
+            self.assertNotIn('uniqueness', self.execute(*self.prepare(
+                diagnosis=dict(query, source=current_source, uniqueness=True))))
+
     def test_worker_fixed_ready(self):
         def run(**data):
             return self.execute(*self.prepare(**data))
 
         ready = self.case.ready_offer(self.root, run, False)
         key = 'sweep_a-1'
+        query = dict(source=ready['fixed_sources'][key], uniqueness=True, max_nodes=100)
+        self.assertNotIn('uniqueness', run(diagnosis=query))
+        reuse = run(profile_check=dict(source=query['source'], profile='paired', rationale='Check the ready wing'))
+        self.assertEqual(reuse['record_sha256'], ready['record_sha256'])
         job = json.loads((self.root/self.case.path).read_bytes())
         row = current.findings.subjects(job)[key]
         matrix = json.loads((self.root/row['definition']['file']).read_bytes())['solution']

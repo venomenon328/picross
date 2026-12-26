@@ -305,7 +305,7 @@ from an interrupted save.
 | --- | --- |
 | design | Only `palette` in role order. Give the designer only the returned reveal identity, original bytes, corridor including protected features, palette and context digest. |
 | direct | As above, one or two fresh IDs per call. Check the full corridor and every anchor. Each started certification attempt costs one even on duplicate or failure. Add missing templates through B2a before sweeping. |
-| sweep | `slot` A or B, `candidate` motif ID, its `revision,binding,motif_sha256`, [sweep template](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate) under `template` and `count` 1–8 within remaining attempts. Use two qualified, visually distinct abstractions. Repeat with the same assessed originals. Each pass skips known hits of that exact source revision before solving. Only retained certified rows cost attempts. IDs start at `sweep_a-1` and `sweep_b-1` and skip occupied names. Both generation routes use the line profile. |
+| sweep | `slot` A or B, `candidate` motif ID, its `revision,binding,motif_sha256`, [sweep template](../../docs/tools/PW_REMOTE.md#step-3-on-the-published-candidate) under `template` and `count` 1–8 within remaining attempts. Use two qualified, visually distinct abstractions. Repeat with the same assessed originals. Each pass skips known hits of that exact source revision before solving. Each retained row costs one attempt. Without a certified hit keep at most the best stalled fallback. IDs start at `sweep_a-1` and `sweep_b-1` and skip occupied names. Both generation routes use the line profile. |
 | sheet | Empty object. Inspect the returned PNG bytes in `sheet` and retain `sheet_sha256`. |
 | screening | `sheet_sha256,actor,timestamp_utc,verdicts`. For each inspected candidate supply `candidate,revision,definition_sha256,preview_sha256` from the card, next `screening_revision` (current + 1) and explicit `outcome` (Geeignet, Korrekturbedarf or Verwerfen). |
 | shortlist | Explicit list of IDs, for example `["d1","d2","sweep_a-1","sweep_a-2","sweep_b-1","sweep_b-2"]`. No automatic substitution, consent or choice. |
@@ -349,6 +349,21 @@ Acceptance returns `subset_accepted=true`, `ready=true`, `complete=false`
 inside `offer`. An extension restores remaining attempts and invalidates the
 old binding. Read ready offers with `status` or `sheet`. Both outcomes stay
 at `reveal_review` without raster choice or detail approval.
+
+#### Synthetic diagnosis and profile check
+
+Use the [same isolated order](#synthetic-first-offer-from-png-originals) locally or on a hydrated worker mirror. Take `source` unchanged from the current `fixed_sources`, including for direct and sweep rows. See [evidence and replay](../../docs/tools/PW_B_CONTRACT.md#synthetic-first-offer-record-pw-rasterv2).
+
+```python
+source = report["fixed_sources"]["d1"]
+query = order({"diagnosis": dict(source=source, uniqueness=False, max_nodes=0)}, pin)
+check = order({"profile_check": dict(source=source, profile="paired",
+                                     rationale="Resolve the open wing crossings without moving cells")}, pin)
+```
+
+- Diagnosis needs the current proof. Read zero-based `open_domains` as x, y and remaining values, with crossing `rows` and `columns`. Request `uniqueness=True` and 0–100000 nodes only for an open question. Inspect the search status, reason, statistics, witnesses and differences separately. Even `unique` grants no certification.
+- Use `line` for missing evidence and `paired` on a visually viable line fixpoint before editing for logic. Read `profile_check.outcome` (updated, reused or aborted) and the actual reason. Retry interruptions with the identical order and original pins. After an update refresh the source and inspect the new screening revision explicitly.
+- Both operations can address a ready offer and cost zero. Candidate cards show `proof_status`, `profile`, `reason`, `technical` blockers and `certified`. Check `fixed_sources` for structurally bound IDs and `offer.eligible` for currently qualified IDs. A stalled or aborted draft remains internal even with Geeignet.
 
 #### Synthetic fixed correction
 

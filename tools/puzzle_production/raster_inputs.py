@@ -352,14 +352,25 @@ def _certify_direct(checked, ctx, drafts, profile, seal):
             with tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / 'result'
                 result = current_tools.raster(definition, output, mode=design['mode'], profile=profile)
-                ap.require(result['certified'] and result['files']['difficulty'], 'Incomplete proof or rating')
-                files = {k: (output / ref['file']).read_bytes() for k, ref in result['files'].items()}
+                if job.get('raster_flow') == current.OFFER_FLOW:
+                    status = result['status']
+                    ap.require(status in ('solved', 'stalled', 'aborted') and result['files']['proof']
+                               and result['certified'] == bool(result['files']['difficulty']) == (status == 'solved'),
+                               'Invalid direct proof or rating')
+                else:
+                    ap.require(result['certified'] and result['files']['difficulty'], 'Incomplete proof or rating')
+                files = {k: ref and (output / ref['file']).read_bytes() for k, ref in result['files'].items()}
             data = seal({'id': key, **result['files']}, draft['protected'])
             results.append(dict(id=key, origin=data, files=files, started=True))
         except TimeoutExpired:
             results.append(dict(error='Raster certification timed out', started=started))
-        except Aborted:
-            results.append(dict(error='Raster certification aborted', started=started))
+        except Aborted as exc:
+            reason = str(exc) if job.get('raster_flow') == current.OFFER_FLOW else ''
+            results.append(dict(error=reason or 'Raster certification aborted', started=started))
+        except OSError as exc:
+            if job.get('raster_flow') != current.OFFER_FLOW:
+                raise
+            results.append(dict(error='Certification I/O failed: ' + type(exc).__name__, started=started))
         except ValueError as exc:
             results.append(dict(error=str(exc), started=started))
     checked.recheck()
