@@ -63,8 +63,8 @@ Use canonical JSON arrays for ordered digest inputs. Keep the origin immutable p
 ### Isolated first-offer check (PW-RASTER-A2)
 
 [Package decision](https://github.com/venomenon328/picross/issues/1479#issuecomment-8071142898).
-Use [raster_offers](../../tools/puzzle_production/raster_offers.py) in memory only.
-No reader, writer or phase transition invokes it. Existing jobs keep their flow.
+Use [raster_offers](../../tools/puzzle_production/raster_offers.py) in memory.
+The [synthetic record](#synthetic-first-offer-record-pw-rasterv2) shares this evaluator.
 
 Call `evaluate(job, read, *, templates, origins, screenings, pair, shortlist, decision=None)`.
 Use stable local originals via `read(path, byte_limit) -> bytes`. The inputs below
@@ -86,6 +86,72 @@ Invalid common inputs stop the call. Inspect `eligible` (ID to direct/A/B),
 At zero `remaining` raster attempts a valid nonempty shortfall can return a
 `subset_binding`. Only matching explicit consent sets `subset_accepted`.
 Neither result selects a raster, changes budgets or replaces the detail review.
+
+### Synthetic first-offer record (pw-raster/v2)
+
+[PW-RASTER-B1](https://github.com/venomenon328/picross/issues/1479#issuecomment-8075859570)
+binds the [four-step target](https://github.com/venomenon328/picross/blob/112aa5331ca841b432e4460c39939768896bba99/docs/production/authoring/RASTER_OFFERS.md)
+only through first-offer readiness. Use structured v3 production records with
+`test_only=true`, immutable `raster_flow="pw-raster/v2"`, no info or background,
+and `state=reveal_review`. Only the synthetic Python entry accepts these records.
+The regular builder, worktree, publisher and view stay closed. Never change a
+job's flow. New regular jobs still follow [v1](#activated-raster-flow-pw-raster-b).
+
+The only extra top-level field is `offer`. Its complete shape follows.
+Revision counters are integers through 1,000,000. Start at one unless stated.
+
+| Field | Rule |
+| --- | --- |
+| commission | Null before reveal choice. Then exactly `step=2,revision,fixed,open`. The fixed object and the open list of distinct field names partition width, height, foreground_colors, mode, methods, source_crop, cell_edits and protected_features. Fixed values equal their complete v2 values. The actual reveal decision binds this mandate, reveal identity and rights, job, source, title and brief. Increment revision on a changed mandate or binding and obtain the new decision. |
+| context_revision | Advance once at commission and on each change of the common design context including the reveal statement or configured corridor. |
+| pair, shortlist | Ordered list of two nullable template IDs and an explicit list of up to 20 raster IDs. Never infer either. |
+| selection_revision | Advance once when the context revision, pair, budget, shortlist multiset or a listed origin, screening, review, exception or finding changes, or consent is withdrawn. Include the current template stamp of each shortlisted sweep and its corrections. See `_selection` for canonical inputs. |
+| decision | Null or an actual A2 accept-subset statement on the previously displayed shortfall with its returned binding. A new statement requires an unblocked, exhausted, eligible nonempty subset. A retained stale statement grants nothing. |
+
+Start with unchosen originals and empty parameters, slots and shortlist.
+Choose a previously assessed reveal. Only reveal and budget scopes exist in
+`decisions`. The mandate authorizes the AI to fill the named open values.
+`parameters.proposed` stays empty. For this flow alone `parameters.approved`
+is the single configured v2 corridor in a one-element list, including protected
+features. It carries no separate human parameter or motif approval.
+
+- Each motif asset adds `template={revision,binding}`. For v2, template_binding
+  covers the original, rights, Q-M summaries and every concrete finding on
+  this template including its decision, independent of list order. Null binding
+  means pending. Advance revision on replacement or reassessment, including
+  withdrawal and renewed acceptance even with unchanged summaries.
+  Keep every candidate ID and immediate correction basis until choice.
+  Changed raster originals need
+  new IDs. Charge every new raster against cumulative attempts. No counter or
+  limit decreases. A limit increase requires the job-bound budget decision.
+  In v2 the cumulative raster budget also bounds retained raster count.
+  Above 20 attempts keep the matching decision in the record. The shortlist,
+  qualification inventory, record size and original file limits stay unchanged.
+- Each raster adds A2 `origin` (kind, source ID or null, reveal, context,
+  option zero, palette, protected, binding), `screening_revision` and optional
+  v1 `screening`. Start at zero without screening or one with screening.
+  Increment before replacing or dropping screening. Compute screening_binding
+  with that revision and origin. Corrections cite a retained predecessor row.
+  No historical basis, repair summary or crop diagnosis. Every frame exception
+  needs explicit candidate ID, actual final revision and definition hash.
+- Use `current_authoring.build(request, source_root, root, synthetic=True)`
+  in an isolated fixture checkout. Preserve the exact expected record hash
+  and retry an interrupted journal with its identical request. Only a successful
+  build returns `record_sha256` and `offer`. Keep that digest outside the record
+  as the trusted read pin. No readiness flag or A2 side map is persisted.
+- Call `raster_offers.reopen(raw, expected, read)` with that pin and stable
+  originals. For synthetic published v3 bytes also pass the independently
+  bound `published_sha256` and supply a synthetic work_assets transport.
+  Validate release and asset refs, read and measure the originals, then use
+  work_publish.local_record to strip transport identity. The canonical local
+  record must match the builder pin. Never derive the expected pin from an
+  untrusted request or incomplete save.
+- Both paths use fresh Checked facts over the local originals. After transition
+  checks, project template stamps, origins and screenings by ID, strip origin
+  and screening from the transient A2 rows and reuse the checked batch in the
+  same evaluator. The result adds `blockers` and `ready` to A2. Only a complete
+  or accepted subset result without job blockers is ready. This grants no
+  selection, detail approval, phase transition or publication.
 
 ### Activated raster flow (PW-RASTER-B)
 

@@ -1,4 +1,5 @@
 """One current production job. No manufacturing archive is read or written."""
+from contextlib import nullcontext
 from copy import deepcopy
 from itertools import combinations
 from pathlib import Path
@@ -15,6 +16,7 @@ from . import finding_decisions as findings, raster_inputs, raster_parameters, w
 PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_V4, findings.PUBLISHED_V5)
 FORMATS = (FORMAT, work_assets.FORMAT, *findings.FORMATS)
 REQUEST = 'picross-authoring-current-request-v1'
+OFFER_FLOW = 'pw-raster/v2'
 CROP_DIAGNOSIS = 'picross-raster-crop-diagnosis-v1'
 CROP_REFS = ('before', 'preview', 'protection')
 LIMIT = 1024 * 1024
@@ -62,6 +64,9 @@ def identity(item):
 
 def binding(job, scope):
     """Content identity excludes paths, labels, publication bytes and other history."""
+    if job.get('raster_flow') == OFFER_FLOW:
+        from . import raster_offers
+        return raster_offers.decision_binding(job, scope)
     assets = {a['id']:a for a in job['assets']}
     rasters = {a['id']:a for a in job['rasters']}
     selected = job['selected']
@@ -131,7 +136,12 @@ def check_crop_protection(protection):
         ap.sha(before_sha); ap.sha(mask_sha)
 
 
-def validate(job):
+def validate(job, *, synthetic=False):
+    offers = job.get('raster_flow') == OFFER_FLOW
+    if offers:
+        ap.require(synthetic is True and job.get('test_only') is True and job.get('operation') == 'production'
+                   and job.get('format') in (findings.LOCAL, findings.PUBLISHED),
+                   'Raster offers require the synthetic v3 reader')
     structured = job.get('format') in findings.FORMATS
     published = job.get('format') in PUBLISHED_FORMATS
     qualified = structured and job['operation'] == 'production' and 'qualification' in job
@@ -139,9 +149,9 @@ def validate(job):
                              structured and job['operation'] == 'production' and 'info' in job
                              and not work_assets.work_refs.EXTERNAL_NEW_JOBS else set()) | ({'findings', 'instructions'} if structured else set()) | ({'work_release'} if published else set())
                | ({'asset_origin'} if job['format'] in (findings.LOCAL_V4, findings.LOCAL_V5) else set())
-               | ({'qualification'} if qualified else set())
+               | ({'qualification'} if qualified else set()) | ({'offer'} if offers else set())
                | ({'raster_flow'} if structured and job.get('operation') == 'production' and 'raster_flow' in job else set()))
-    ap.require(job.get('raster_flow', raster_inputs.FLOW) == raster_inputs.FLOW, 'Unknown raster flow')
+    ap.require(offers or job.get('raster_flow', raster_inputs.FLOW) == raster_inputs.FLOW, 'Unknown raster flow')
     origin = None
     if job['format'] in findings.V4:
         origin = work_assets.work_refs.external_assets()
@@ -177,7 +187,8 @@ def validate(job):
         for count in counters.values(): integer(count,0,1000000,'current budget counter')
     ap.require(all(job['budgets']['used'][k]<=v for k,v in job['budgets']['limits'].items()), 'Current operation budget exceeded')
     findings.validate_parameters(job['parameters'])
-    for key, maximum in (('assets',100),('rasters',20),('decisions',8),('blockers',64)):
+    raster_limit = job['budgets']['limits']['raster_candidates'] if offers else 20
+    for key, maximum in (('assets',100),('rasters',raster_limit),('decisions',8),('blockers',64)):
         ap.require(isinstance(job[key],list) and len(job[key])<=maximum, 'Too many '+key)
     for blocker in job['blockers']:
         if structured:
@@ -187,7 +198,8 @@ def validate(job):
         text(blocker, 'blocker')
     ids=set()
     for asset in job['assets']:
-        exact_keys(asset, {'id','role','label','file','rights','review'} | ({'profile', 'prepared'} if structured and asset.get('role')=='background' else set()))
+        exact_keys(asset, {'id','role','label','file','rights','review'}
+                   | ({'template'} if offers and asset.get('role') == 'motif' else set()) | ({'profile', 'prepared'} if structured and asset.get('role')=='background' else set()))
         if structured and asset['role']=='background':
             from .background_contract import PROFILES
             ap.require(asset['profile'] in PROFILES, 'Invalid background profile')
@@ -222,7 +234,8 @@ def validate(job):
     for raster in job['rasters']:
         optional = {'crop_diagnosis'} if structured and 'crop_diagnosis' in raster else set()
         repair_result = {'last_repair'} & raster.keys()
-        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result | ({'origin', 'screening', 'correction_basis'} & raster.keys()))
+        exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result
+                   | ({'screening_revision'} if offers else set()) | ({'origin', 'screening', 'correction_basis'} & raster.keys()))
         ap.require('origin' in raster or not raster_inputs.active(job), 'Activated raster flow requires a bound origin')
         ap.require(not ({'screening', 'correction_basis'} & raster.keys()) or 'origin' in raster, 'Screening or basis requires a bound origin')
         if repair_result:
@@ -268,6 +281,9 @@ def validate(job):
             ap.require(any(a['id']==selected and a['role']==role for a in job['assets']), 'Selected image missing or swapped')
     if structured:
         findings.validate(job, CRITERIA)
+    if offers:
+        from . import raster_offers
+        raster_offers.validate_record(job)
     seen=set()
     for decision in job['decisions']:
         scope = decision.get('scope')
@@ -278,10 +294,12 @@ def validate(job):
         ap.require(scope in SCOPES and scope not in seen, 'Invalid/duplicate decision scope')
         seen.add(scope); human(decision)
         ap.require(decision['binding']==binding(job,scope), 'Stale decision: '+scope)
+    if offers and raster_limit > raster_inputs.LIMITS['raster_candidates']:
+        ap.require('budget' in seen, 'Budget increase needs actual authorization')
     for role,selected in job['selected'].items():
         if selected is None or job['operation']=='background' and role=='reveal':continue
         ap.require(role in seen, 'Actual '+role+' choice required before selection')
-    if any('origin' in r for r in job['rasters']):
+    if not offers and any('origin' in r for r in job['rasters']):
         raster_inputs.validate_origins(job)
     if 'info' in job:
         notes.validate(job)
@@ -326,8 +344,10 @@ def review(value, criteria, *, ready, decisions=()):
 
 class Checked:
     """Fresh current files only. UI can omit proof execution but never byte checks."""
-    def __init__(self, job, read, *, technical=True):
-        self.job=validate(deepcopy(job)); self.read=read; self.raw={}; self.rasters={}; self.releases={}
+    def __init__(self, job, read, *, technical=True, synthetic=False):
+        self.job=validate(deepcopy(job), synthetic=synthetic); self.read=read; self.raw={}; self.rasters={}; self.releases={}
+        if job.get('raster_flow') == OFFER_FLOW:
+            ap.require(technical and job['format'] == findings.LOCAL, 'Hydrate synthetic originals first')
         self.legacy_previews = set()
         self.candidates = {}
         self.facts = {}
@@ -398,7 +418,7 @@ class Checked:
                 self.current_raster(raster, technical, ready)
             else:
                 self.raster(raster, technical=technical, ready=ready)
-        if any('origin' in r for r in j['rasters']):
+        if j.get('raster_flow') != OFFER_FLOW and any('origin' in r for r in j['rasters']):
             raster_inputs.check_results(self)
         if phase>=5 and j['operation']=='production': ap.require(j['rasters'], 'Qualified raster offer required')
         if structured and phase == 5:
@@ -451,6 +471,9 @@ class Checked:
         if row is not None and 'origin' in row and not (raster_inputs.active(self.job)
                                                        and raster_inputs.screening_state(self.job, row) == 'Geeignet'):
             return False
+        return self._before_detail(target)
+
+    def _before_detail(self, target):
         if self.qualified(target):
             return True
         card = self.candidates[target]
@@ -459,6 +482,8 @@ class Checked:
                 all(findings.effective(r) or findings.eligible(r) for r in card['findings']))
 
     def offerable(self, target):
+        if self.job.get('raster_flow') == OFFER_FLOW:
+            return False
         card = self.candidates[target]
         return not card['missing'] and all(findings.effective(r) or findings.eligible(r) for r in card['findings'])
 
@@ -764,6 +789,9 @@ def new_draft(empty):
 
 
 def check_transition(previous, job, *, correction=None):
+    if job.get('raster_flow') == OFFER_FLOW or previous and previous.get('raster_flow') == OFFER_FLOW:
+        from . import raster_offers
+        raster_offers.transition(previous, job)
     if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
         ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
                    work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
@@ -824,7 +852,7 @@ def check_transition(previous, job, *, correction=None):
                                'Historical basis changes require actual corridor approval')
             elif 'correction_basis' in raster:
                 raise ValueError('Historical correction basis requires a prior row')
-            elif raster.get('origin', {}).get('kind') == 'correction':
+            elif job.get('raster_flow') != OFFER_FLOW and raster.get('origin', {}).get('kind') == 'correction':
                 parent = raster['origin']['parent']
                 source = old_rasters.get(parent['id'])
                 ap.require(source and source['definition']['sha256'] == parent['definition_sha256'],
@@ -912,31 +940,38 @@ def _atomic(root, name, raw):
         os.replace(stage,io.safe(root,name))
 
 
-def build(request, source_root, root, *, correction=None):
+def build(request, source_root, root, *, correction=None, synthetic=False):
     from .authoring_builder import authoring_writer
     root = io.external(root)
     with authoring_writer(root, [request['record']['puzzle_id']]):
-        return _build_locked(request, source_root, root, correction=correction)
+        return _build_locked(request, source_root, root, correction=correction, synthetic=synthetic)
 
 
 @io.bounded
-def _build_locked(request, source_root, root, *, correction=None):
+def _build_locked(request, source_root, root, *, correction=None, synthetic=False):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
     ap.require(request['format']==REQUEST, 'Current publication request required')
     # Roundtrip rejects NaN, duplicate/schema surprises and caller mutation.
     request=io.json_bytes(encoded(request),4*LIMIT)
-    validate(request['record'])
+
+    def validate_request(value):
+        return validate(value, synthetic=synthetic)
+
+    validate_request(request['record'])
+    offers = request['record'].get('raster_flow') == OFFER_FLOW
+    if offers:
+        ap.require(request['record']['format'] == findings.LOCAL, 'Local offer draft required')
     if (request['expected'] is None and request['record']['format'] == findings.LOCAL
-            and not request['record']['assets'] and not request['record']['rasters']):
+            and not offers and not request['record']['assets'] and not request['record']['rasters']):
         request['record'] = new_draft(request['record'])
     ap.require(isinstance(request['files'],list) and len(request['files'])<=2048, 'Invalid current payload')
     for item in request['files']:exact_keys(item, {'path','source','sha256','bytes'})
     if request['expected'] is None:
         work_assets.work_refs.require_new_job(request['record']['puzzle_id'])
     original_refs={r['file'] for r in references(request['record'])}
-    job=validate(compact(request['record'])); request['record']=job
+    job=validate_request(compact(request['record'])); request['record']=job
     retained={r['file'] for r in references(job)}
     ap.require(all(i['path'] in original_refs for i in request['files']), 'Unreferenced current payload')
     request['files']=[i for i in request['files'] if i['path'] in retained]
@@ -959,6 +994,7 @@ def _build_locked(request, source_root, root, *, correction=None):
     with workspace.qualification(root, job['puzzle_id'], verify_parent=True):
         from tools.production_worktree_publish import JOURNAL
         worktree = workspace.read_binding(root)
+        ap.require(not offers or worktree is None, 'Synthetic offers cannot use a production worktree')
         if worktree is not None:
             ap.require(worktree['role'] == 'job' and worktree['job'] == job['puzzle_id'], 'Wrong builder worktree')
             workspace.check_resume_complete(root)
@@ -968,11 +1004,11 @@ def _build_locked(request, source_root, root, *, correction=None):
         journal_name='content/authoring/'+job['puzzle_id']+'/.current-operation.json'
         pending_raw=io.read(root,journal_name,20*LIMIT,missing=True)
         before=io.read(root,name,LIMIT,missing=True)
-        if before is None and pending_raw is None and request['expected'] is None:
+        if not offers and before is None and pending_raw is None and request['expected'] is None:
             origin = work_assets.work_refs.asset_role(job.get('asset_origin') or job.get('work_release'))
             ap.require(origin == work_assets.work_refs.new_asset_origin(job['puzzle_id']),
                        'Use the active new_draft origin for a new job')
-        previous = validate(io.json_bytes(before, LIMIT)) if before is not None else None
+        previous = validate_request(io.json_bytes(before, LIMIT)) if before is not None else None
         if pending_raw is None and io.checksum(before) != request['expected']:
             # Only an exact retry may already have installed builder-owned facts.
             requested = {k: v for k, v in job.items() if k != 'qualification'}
@@ -980,15 +1016,20 @@ def _build_locked(request, source_root, root, *, correction=None):
                        'Current record conflict')
         if previous:
             ap.require(previous['puzzle_id'] == job['puzzle_id'], 'Different current job')
-            qualification._published(previous)
+            if not offers:
+                qualification._published(previous)
         journal = io.json_bytes(pending_raw, 20*LIMIT) if pending_raw is not None else None
         if journal is not None:
             ap.require(journal['request_sha256'] == digest(request), 'Another current operation requires its identical request')
-            qualification._published(validate(journal['after']))
+            if not offers:
+                qualification._published(validate(journal['after']))
         def read(n,limit): return payload[n] if n in payload else io.read(root,n,limit)
-        checked=Checked(job,read)
+        with qualification.operation(fresh=True) if offers else nullcontext():
+            checked = Checked(job, read, synthetic=synthetic)
         if job['format'] in findings.FORMATS and job['operation'] == 'production':
             job = {**job, 'qualification': {'format': qualification.FORMAT, 'facts': checked.facts}}
+        if offers:
+            validate_request(job)
         after=encoded(job)
         index_raw=io.read(root,INDEX,8*LIMIT,missing=True)
         index=index_value(index_raw) if index_raw is not None else {'format':'picross-authoring-index-v1','entries':[]}
@@ -1002,8 +1043,8 @@ def _build_locked(request, source_root, root, *, correction=None):
                        'Another current operation requires its identical request')
             old=journal['before']; prior=encoded(old) if old is not None else None
             ap.require(io.checksum(prior)==request['expected'], 'Journal predecessor does not match request')
-            if old is not None: validate(old)
-            expected_remove={r['file']:r for r in references(old) if own(job['puzzle_id'],r['file']) and r['file'] not in wanted} if old else {}
+            if old is not None: validate_request(old)
+            expected_remove={r['file']:r for r in references(old) if own(job['puzzle_id'],r['file']) and r['file'] not in wanted} if old and not offers else {}
             ap.require(all(r==expected_remove.get(r['file']) for r in journal['remove']) and
                        journal['writes']==[wanted[n] for n in sorted(payload)], 'Foreign current journal paths')
             old_index=journal['index_before'] or {'format':'picross-authoring-index-v1','entries':[]}
@@ -1021,7 +1062,8 @@ def _build_locked(request, source_root, root, *, correction=None):
                 ap.require(old['operation']==job['operation'] and all(job['budgets']['used'][k]>=v for k,v in old['budgets']['used'].items()), 'Current job cannot reset consumed budgets')
                 if any(job['budgets']['limits'][k]>v for k,v in old['budgets']['limits'].items()):
                     ap.require(any(d['scope']=='budget' and d['binding']==binding(job,'budget') for d in job['decisions']), 'Budget increase needs actual authorization')
-            remove={ref['file']:ref for ref in references(old) if own(job['puzzle_id'],ref['file']) and 'asset' not in ref and ref['file'] not in wanted} if old else {}
+            # The synthetic route stops before any choice that authorizes pruning.
+            remove={ref['file']:ref for ref in references(old) if own(job['puzzle_id'],ref['file']) and 'asset' not in ref and ref['file'] not in wanted} if old and not offers else {}
             # Other current jobs may intentionally share an input; never delete their refs.
             for other in index['entries']:
                 if other['record']==name: continue
@@ -1036,6 +1078,11 @@ def _build_locked(request, source_root, root, *, correction=None):
         # retry, the journal above supplies the original predecessor.
         check_transition(old, job, correction=correction)
         checked.check_new_previews(old)
+        result = {}
+        if offers:
+            from . import raster_offers
+            result['offer'] = raster_offers._checked_result(checked, old)
+            result['record_sha256'] = io.checksum(after)
         for source,raw in observed.items(): ap.require(io.read(source_root,source,max(len(raw),1))==raw, 'Payload source changed')
         for ref in journal['remove']:
             raw=io.read(root,ref['file'],64*LIMIT,missing=True)
@@ -1044,7 +1091,7 @@ def _build_locked(request, source_root, root, *, correction=None):
             existing=io.read(root,n,64*LIMIT,missing=True)
             ap.require(existing is None or existing==raw, 'Existing current payload conflict')
         if before==after and index_raw==index_after and pending_raw is None:
-            checked.recheck(); return {'format':FORMAT,'status':'reused','record':name}
+            checked.recheck(); return {'format':FORMAT,'status':'reused','record':name, **result}
         checked.recheck()
         if pending_raw is None:
             target=io.safe(root,journal_name); target.parent.mkdir(parents=True,exist_ok=True)
@@ -1077,7 +1124,7 @@ def _build_locked(request, source_root, root, *, correction=None):
         checkpoint('pruned')
         ap.require(io.read(root,journal_name,20*LIMIT)==pending_raw, 'Operation journal changed')
         io.safe(root,journal_name).unlink()
-        return {'format':job['format'],'status':'built','record':name}
+        return {'format':job['format'],'status':'built','record':name, **result}
 
 
 def crop_asset_ids(job):
@@ -1211,6 +1258,8 @@ def detail(source, commit, value):
 def compact(job):
     """Retain offered alternatives until an actual choice, then just active inputs."""
     result=deepcopy(job)
+    if job.get('raster_flow') == OFFER_FLOW:
+        return result
     for role in ('reveal','motif','background'):
         selected=result['selected'][role]
         if selected is not None:

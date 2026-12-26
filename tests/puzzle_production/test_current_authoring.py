@@ -599,6 +599,12 @@ class CurrentAuthoringTests(unittest.TestCase):
         self.job = custom
         self.job['rasters'][2]['exceptions'] = [exception]
         self.publish()
+        legacy = deepcopy(self.job)
+        legacy['rasters'][2]['exceptions'] = [{k: v for k, v in exception.items()
+                                              if k not in ('candidate_id', 'revision')}]
+        current.check_transition(legacy, deepcopy(legacy))
+        with self.assertRaisesRegex(ValueError, 'New frame exception'):
+            current.check_transition(self.job, legacy)
         cards = self.read_diagnostics()
         self.assertTrue(cards['raster-frame']['qualified'])
         self.assertEqual(cards['raster-frame']['diagnostics']['frame']['result'], 'nicht erfüllt')
@@ -1264,6 +1270,354 @@ with writer(Path(sys.argv[1])):
                 for k, raw in result['files'].items()}
         self.job['rasters'].append(dict(id=result['id'], label=result['id'], origin=result['origin'],
                                         review={}, exceptions=[], **refs))
+
+    def offer_build(self, request=None):
+        result = current.build(request or self.request(), self.sources, self.root, synthetic=True)
+        self.job = json.loads((self.root/current.path('pz-current')).read_bytes())
+        self.saved_digest = result['record_sha256']
+        self.assertEqual(self.saved_digest, io.checksum(current.encoded(self.job)))
+        return result['offer']
+
+    def offer_job(self, *, limit=7, qm=False):
+        from PIL import Image
+        from tools.puzzle_production import raster_offers as offers, raster_inputs as inputs
+        image = Image.new('RGBA', (80, 80), 'black')
+        image.putpixel((0, 0), (0, 0, 0, 0))
+        image.save(self.input/'reveal.png')
+        self.job = current.upgrade(self.job)
+        self.job.update(raster_flow=current.OFFER_FLOW, state='reveal_review', test_only=True,
+                        assets=[self.asset('end', 'reveal')],
+                        offer=dict(commission=None, context_revision=1, selection_revision=1,
+                                   pair=[None, None], shortlist=[], decision=None))
+        self.job['budgets']['limits']['raster_candidates'] = limit
+        self.assertFalse(self.offer_build()['ready'])
+        job = self.job
+        job['selected']['reveal'] = 'end'
+        job['offer'].update(commission=dict(step=2, fixed={'mode': 'mono'}, revision=1,
+                                            open=['width', 'height', 'foreground_colors', 'methods', 'source_crop',
+                                                  'cell_edits', 'protected_features']),
+                            context_revision=2, selection_revision=2, pair=['A', 'B'])
+        constraints = {k: dict(kind='exact', target=n, minimum=None, maximum=None)
+                       for k, n in [('width', 3), ('height', 3), ('foreground_colors', 1)]}
+        job['parameters']['approved'] = [dict(format=current.raster_parameters.FORMAT_V2, constraints=constraints,
+                                             mode='mono', methods=['area'], source_crop=None,
+                                             derivation=dict(cell_edits=True, protected_features=['tip']))]
+        decide(job, 'reveal')
+        for key, color in zip('AB', ['white', 'green']):
+            Image.new('RGB', (80, 80), color).save(self.input/'motif.png')
+            asset = self.asset(key, 'motif', 'motif.png')
+            job['assets'].append(asset)
+            if qm and key == 'A':
+                self.accept(self.finding(key, 'detail', 'Q-M01', 'secondary-detail'))
+            asset['template'] = dict(revision=1, binding=offers.template_binding(job, asset, 1))
+        for i, key in enumerate(['d1', 'd2', 'a1', 'b1', 'b2', 'a2']):
+            if key == 'a2':
+                self.offer_build()
+                job = self.job
+                job['offer']['selection_revision'] += 1
+            matrix = [[1]*3 for _ in range(3)]
+            if i == 0:
+                matrix = [[0, 1, 0]] * 3
+            else:
+                x, y = [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2)][i-1]
+                matrix[y][x] = 0
+            row = self.diagnostic_raster(key, matrix, i + 1)
+            row['review'] = {}
+            definition = json.loads(self.payload[key+'-definition.json'])
+            palette = inputs.flow_palette(definition)
+            if i == 0:
+                row['exceptions'] = [dict(criterion='frame', candidate_id=key, revision=1,
+                                          definition_sha256=row['definition']['sha256'], actor='Synthetic owner',
+                                          timestamp_utc='2026-12-25T10:00:00Z', statement='Allow side margins',
+                                          evidence=self.file('frame.txt', b'Allow margins for d1 revision 1'))]
+            if key.startswith('d'):
+                row['origin'] = offers.origin(job, row, 'direct', palette, [dict(feature='tip', x=1, y=0, value=1)])
+            elif key == 'a2':
+                row['origin'] = offers.origin(job, row, 'correction', palette, [],
+                                               ('a1', job['rasters'][2]['origin']['binding']))
+            else:
+                parent = current.findings.subjects(job)[key[0].upper()]
+                row['origin'] = offers.origin(job, row, 'sweep', palette, [],
+                                               (parent['id'], parent['template']['binding']))
+            row['screening_revision'] = 1
+            row['screening'] = dict(format=inputs.SCREENING, outcome='Geeignet', actor='Synthetic AI',
+                                    timestamp_utc='2026-12-25T10:00:00Z', binding=inputs.screening_binding(job, row))
+            job['rasters'].append(row)
+            job['offer']['shortlist'].append(key)
+            job['budgets']['used']['raster_candidates'] += 1
+        return self.offer_build()
+
+    def offer_read(self, job, *, remote=False, corrupt=False):
+        from tools.puzzle_production import raster_offers as offers, work_assets
+        record = deepcopy(job)
+        files = {r['file']: io.read(self.root, r['file'], r['bytes']) for r in current.references(job)}
+        if corrupt:
+            files[job['rasters'][0]['proof']['file']] = b'wrong'
+        assets, data = [], {}
+        if remote:
+            record.update(format=current.findings.PUBLISHED, work_release=dict(id=42, anchor=self.base))
+            for i, ref in enumerate(current.references(record), 1):
+                ref['asset'] = dict(job='pz-current', repository=work_assets.REPOSITORY, release_id=42, asset_id=i)
+                name = 'original-' + ref['sha256']
+                assets.append(dict(id=i, name=name, size=ref['bytes'], state='uploaded'))
+                data[name] = files[ref['file']]
+                data[str(i)] = files[ref['file']]
+
+        def get(path, limit, *, binary=False):
+            if binary:
+                return data[path.split('/')[-1]]
+            return current.encoded(dict(id=42, tag_name='work-prod-pz-current', prerelease=True,
+                                        draft=False, assets=assets))
+
+        raw = current.encoded(record)
+        with patch.object(work_assets, 'get', get):
+            result = offers.reopen(raw, io.checksum(current.encoded(job)), lambda n, limit: files[n],
+                                   published_sha256=io.checksum(raw) if remote else None)
+        if remote:
+            from tools.work_publish import local_record
+            request = dict(self.request(), expected=self.saved_digest, record=local_record(record))
+            self.assertEqual(result, self.offer_build(request))
+        return result
+
+    def test_offer_record_authorized_continuation(self):
+        from tools.puzzle_production import raster_inputs as inputs, raster_offers as offers
+        self.offer_job(limit=20)
+        job = self.job
+        job['offer']['shortlist'].remove('b2')
+        # Retain earlier attempts with distinct IDs and paths, outside the shortlist.
+        base = job['rasters'][1]
+        for i in range(14):
+            key = 'draft' + str(i)
+            row = dict(id=key, label=key, proof=None, difficulty=None, review={}, exceptions=[], screening_revision=0)
+            for field in ('definition', 'preview'):
+                name = base[field]['file'].split('/data/')[1]
+                row[field] = self.file(key + '/' + name, self.payload[name])
+            row['origin'] = offers.origin(job, row, 'direct', base['origin']['palette'], base['origin']['protected'])
+            job['rasters'].append(row)
+        retained = {r['id'] for r in job['rasters']}
+        self.assertEqual(len(retained), 20)
+        job['budgets']['used']['raster_candidates'] = 20
+        job['offer']['selection_revision'] += 1
+        exhausted = self.offer_build()
+        self.assertEqual(exhausted['remaining'], 0)
+        self.assertIsNotNone(exhausted['subset_binding'])
+        self.job['budgets']['limits']['raster_candidates'] = 21
+        self.job['offer']['selection_revision'] += 1
+        with self.assertRaisesRegex(ValueError, 'Budget increase'):
+            self.offer_build()
+        decide(self.job, 'budget')
+        continued = self.offer_build()
+        self.assertEqual(continued['remaining'], 1)
+        self.assertFalse(continued['ready'] or continued['subset_binding'])
+
+        row = self.diagnostic_raster('b3', [[1, 1, 1], [1, 1, 1], [1, 1, 0]], 21)
+        template = current.findings.subjects(self.job)['B']
+        row['origin'] = offers.origin(self.job, row, 'sweep', base['origin']['palette'], [],
+                                      ('B', template['template']['binding']))
+        row['screening_revision'] = 1
+        row['screening'] = dict(format=inputs.SCREENING, outcome='Geeignet', actor='Synthetic AI',
+                                timestamp_utc='2026-12-26T10:00:00Z', binding=inputs.screening_binding(self.job, row))
+        self.job['rasters'].append(row)
+        self.job['offer']['shortlist'].append('b3')
+        self.job['offer']['selection_revision'] += 1
+        self.job['budgets']['used']['raster_candidates'] = 21
+        result = self.offer_build()
+        self.assertTrue(result['ready'] and result['complete'], result)
+        self.assertEqual((result['remaining'], result['eligible']['b3']), (0, 'B'))
+        for remote in (False, True):
+            self.assertEqual(self.offer_read(self.job, remote=remote), result)
+            self.assertEqual({r['id'] for r in self.job['rasters']}, retained | {'b3'})
+
+    def test_offer_record_template_finding_revision(self):
+        from tools.puzzle_production import raster_offers as offers
+        self.offer_job(qm=True)
+        self.job['offer']['shortlist'].remove('a1')  # A is represented through its correction only.
+        self.job['offer']['selection_revision'] += 1
+        self.job['budgets']['used']['raster_candidates'] = 7
+        subset = self.offer_build()
+        consent = dict(self.job['decisions'][0], scope='accept-subset', binding=subset['subset_binding'],
+                       statement='Accept these five including the correction')
+        self.job['offer']['decision'] = consent
+        self.assertTrue(self.offer_build()['subset_accepted'])
+        changed = deepcopy(self.job)
+        changed['findings'][0]['description'] = 'Different detail with the same summary'
+        self.accept(changed['findings'][0])
+        with self.assertRaisesRegex(ValueError, 'Expected revision'):
+            self.offer_build(dict(self.request(), record=changed))
+        for revision, action in [(2, 'revoke'), (3, 'accept')]:
+            finding = self.job['findings'][0]
+            self.accept(finding, action=action)
+            finding['decision']['timestamp_utc'] = f'2026-11-22T1{revision}:00:00Z'
+            asset = current.findings.subjects(self.job)['A']
+            stamp = asset['template']
+            self.assertNotEqual(stamp['binding'], offers.template_binding(self.job, asset, revision - 1))
+            with self.assertRaisesRegex(ValueError, 'Expected revision'):
+                self.offer_build()
+            stamp.update(revision=revision, binding=offers.template_binding(self.job, asset, revision))
+            with self.assertRaisesRegex(ValueError, 'Expected selection_revision'):
+                self.offer_build()
+            self.job['offer']['selection_revision'] += 1
+            result = self.offer_build()
+            self.assertFalse(result['ready'] or result['subset_accepted'] or result['subset_binding'])
+            self.assertEqual(result['eligible'], dict(d1='direct', d2='direct', b1='B', b2='B'))
+            self.assertEqual(set(result['rejected']), {'a1', 'a2'})
+            self.assertEqual('A' in result['template_errors'], action == 'revoke')
+            self.assertEqual(self.job['offer']['decision'], consent)
+            for remote in (False, True):
+                self.assertEqual(self.offer_read(self.job, remote=remote), result)
+
+    def test_offer_record_frame_and_transport(self):
+        full = self.offer_job()
+        self.assertTrue(full['complete'] and full['ready'], full)
+        self.assertEqual(full['eligible'], dict(d1='direct', d2='direct', a1='A', a2='A', b1='B', b2='B'))
+        for partial in (False, True):
+            if partial:
+                self.job['offer']['shortlist'].pop()
+                self.job['offer']['selection_revision'] += 1
+                self.job['budgets']['used']['raster_candidates'] = 7
+                result = self.offer_build()
+                self.job['offer']['decision'] = dict(self.job['decisions'][0], scope='accept-subset',
+                                                     binding=result['subset_binding'], statement='Accept these five')
+                result = self.offer_build()
+                self.assertTrue(result['subset_accepted'] and result['ready'], result)
+            else:
+                result = full
+            for remote in (False, True):
+                self.assertEqual(self.offer_read(self.job, remote=remote), result)
+                with self.assertRaises(ValueError):
+                    self.offer_read(self.job, remote=remote, corrupt=True)
+            for field, value in [('legacy', None), ('candidate_id', 'b1'), ('revision', 2), ('definition_sha256', '0'*64)]:
+                bad = deepcopy(self.job)
+                exc = bad['rasters'][0]['exceptions'][0]
+                if field == 'legacy':
+                    del exc['candidate_id'], exc['revision']
+                else:
+                    exc[field] = value
+                with self.subTest(field=field, partial=partial):
+                    with self.assertRaisesRegex(ValueError, 'frame exception'):
+                        self.offer_build(dict(self.request(), record=bad))
+                    for remote in (False, True):
+                        with self.assertRaisesRegex(ValueError, 'frame exception'):
+                            self.offer_read(bad, remote=remote)
+
+        # Replacing and then restoring the same shortlist cannot revive the decision.
+        key = self.job['offer']['shortlist'].pop()
+        self.job['offer']['selection_revision'] += 1
+        self.assertFalse(self.offer_build()['ready'])
+        self.job['offer']['shortlist'].append(key)
+        self.job['offer']['selection_revision'] += 1
+        stale = self.offer_build()
+        self.assertFalse(stale['subset_accepted'])
+        self.assertNotEqual(stale['subset_binding'], self.job['offer']['decision']['binding'])
+
+    def test_offer_record_state_budget_and_retry(self):
+        from tools.puzzle_production import raster_offers as offers
+        full = self.offer_job()
+        job = self.job
+        with self.assertRaises(ValueError):
+            current.validate(job)
+        wrong = deepcopy(job)
+        wrong['offer']['commission']['fixed']['mode'] = 'color'
+        decide(wrong, 'reveal')
+        for bad in [wrong, dict(job, test_only=False), dict(job, state='raster_ready'),
+                    dict(job, raster_flow=current.raster_inputs.FLOW)]:
+            with self.assertRaises(ValueError):
+                self.offer_build(dict(self.request(), record=bad))
+        with self.assertRaises(ValueError):
+            offers.reopen(current.encoded(job), '0'*64, None)
+        for marker in (None, current.raster_inputs.FLOW):
+            old = dict(job)
+            if marker is None:
+                del old['raster_flow']
+            else:
+                old['raster_flow'] = marker
+            for before, after in [(old, job), (job, old)]:
+                with self.assertRaisesRegex(ValueError, 'raster flow'):
+                    current.check_transition(before, after)
+        job['rasters'].reverse()
+        job['assets'].reverse()
+        job['offer']['shortlist'].reverse()
+        self.assertEqual(full, self.offer_build())
+        job = self.job
+        job['offer']['shortlist'].pop()
+        job['offer']['selection_revision'] += 1
+        request = self.request()
+        with self.assertRaises(ValueError):
+            self.offer_build(dict(request, expected='0'*64))
+
+        def interrupt(name):
+            if name == 'record':
+                raise RuntimeError()
+
+        with patch.object(current, 'checkpoint', interrupt), self.assertRaises(RuntimeError):
+            self.offer_build(request)
+        with self.assertRaises(ValueError):
+            offers.reopen((self.root/current.path('pz-current')).read_bytes(), self.saved_digest, None)
+        early = self.offer_build(request)
+        self.assertIsNone(early['subset_binding'])
+        self.assertFalse(early['ready'])
+        self.assertEqual(early, self.offer_build(request))
+        self.job['offer']['decision'] = dict(self.job['decisions'][0], scope='accept-subset')
+        with self.assertRaises(ValueError):
+            self.offer_build()
+        self.job['offer'].update(shortlist=[], decision=None, selection_revision=5)
+        self.job['budgets']['used']['raster_candidates'] = 7
+        self.assertIsNone(self.offer_build()['subset_binding'])
+        self.job['budgets']['limits']['raster_candidates'] += 1
+        self.job['offer']['selection_revision'] += 1
+        with self.assertRaises(ValueError):
+            self.offer_build()
+        decide(self.job, 'budget')
+        self.assertEqual(self.offer_build()['remaining'], 1)
+        self.job['budgets']['used']['raster_candidates'] -= 1
+        with self.assertRaises(ValueError):
+            self.offer_build()
+
+    def test_offer_record_dependencies(self):
+        self.offer_job()
+        self.job['blockers'] = [dict(scope='job', message='Resolve the brief')]
+        self.assertFalse(self.offer_build()['ready'])
+        self.job['blockers'] = []
+        screening = self.job['rasters'][0].pop('screening')
+        self.job['rasters'][0]['screening_revision'] += 1
+        self.job['offer']['selection_revision'] += 1
+        self.assertIn('fehlt', self.offer_build()['rejected']['d1'])
+        self.job['rasters'][0]['screening'] = screening
+        self.job['rasters'][0]['screening_revision'] += 1
+        self.job['offer']['selection_revision'] += 1
+        self.assertIn('veraltet', self.offer_build()['rejected']['d1'])
+        row = self.job['rasters'][0]
+        row['screening_revision'] += 1
+        row['screening']['binding'] = current.raster_inputs.screening_binding(self.job, row)
+        self.job['offer']['selection_revision'] += 1
+        self.assertTrue(self.offer_build()['ready'])
+        template = self.job['assets'][1]
+        old = deepcopy(template)
+        template['file'] = self.job['assets'][2]['file']
+        with self.assertRaises(ValueError):
+            self.offer_build()
+        template['template']['revision'] += 1
+        self.job['offer']['selection_revision'] += 1
+        result = self.offer_build()
+        self.assertFalse(result['ready'])
+        self.assertEqual(set(result['rejected']), {'a1', 'a2'})
+        self.assertTrue((self.root/old['file']['file']).is_file())
+        self.job['assets'][1].update(old, template=dict(old['template'], revision=3))
+        self.job['offer']['selection_revision'] += 1
+        self.assertEqual(set(self.offer_build()['rejected']), {'a1', 'a2'})
+        for edits in (False, True):
+            self.job['parameters']['approved'][0]['derivation']['cell_edits'] = edits
+            self.job['offer']['context_revision'] += 1
+            self.job['offer']['selection_revision'] += 1
+            self.assertFalse(self.offer_build()['eligible'])
+        self.job['brief'] += ' revised'
+        with self.assertRaises(ValueError):
+            self.offer_build()
+        self.job['offer']['commission']['revision'] += 1
+        self.job['offer']['context_revision'] += 1
+        self.job['offer']['selection_revision'] += 1
+        decide(self.job, 'reveal')
+        self.assertFalse(self.offer_build()['eligible'])
 
     def test_initial_raster_offers(self):
         from PIL import Image

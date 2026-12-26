@@ -90,9 +90,9 @@ def documented(row):
 
 
 @contextmanager
-def operation():
+def operation(*, fresh=False):
     """Share only results obtained within this invocation or from its verified publication."""
-    if _current.get() is not None:
+    if not fresh and _current.get() is not None:
         yield
         return
     token = _current.set({})

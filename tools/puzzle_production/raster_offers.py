@@ -1,4 +1,4 @@
-"""Isolated initial-offer check. No record extension or production entry point."""
+"""Initial offers, isolated evaluation and synthetic PW-B record binding."""
 from collections import Counter, defaultdict
 
 from . import current_authoring as current, raster_inputs as inputs
@@ -9,14 +9,23 @@ from .contract import Aborted, digest, exact_keys, integer
 def _context(job):
     reveal = next(a for a in job['assets'] if a['id'] == job['selected']['reveal'])
     decision = next(d for d in job['decisions'] if d['scope'] == 'reveal')
-    return digest([job['puzzle_id'], job['source_commit'], job['title'], job['brief'],
+    revision = [job['offer']['context_revision']] if job.get('raster_flow') == current.OFFER_FLOW else []
+    return digest([*revision, job['puzzle_id'], job['source_commit'], job['title'], job['brief'],
                    current.identity(reveal), reveal['rights'], decision, job['parameters']['approved']])
+
+
+def _findings(job, key):
+    # Include the complete declaration as well as the observation, independent of list order.
+    return sorted(digest(f) for f in job['findings'] if f['target'] == key)
 
 
 def template_binding(job, asset, revision):
     """Bind the AI judgments to this template revision and design context."""
     integer(revision, 1, 1000000, 'template revision')
-    return digest([_context(job), current.identity(asset), revision, asset['rights'], asset['review']])
+    fields = [_context(job), current.identity(asset), revision, asset['rights'], asset['review']]
+    if job.get('raster_flow') == current.OFFER_FLOW:
+        fields.append(_findings(job, asset['id']))
+    return digest(fields)
 
 
 def origin(job, row, kind, palette, protected, source=None):
@@ -54,9 +63,13 @@ _ERRORS = (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError,
 
 def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, decision=None):
     """Check explicit source slots and candidate IDs. See PW-B for the input contract."""
+    require('raster_flow' not in job, 'Use the checked record reader for versioned offers')
+    return _evaluate(job, read, templates, origins, screenings, pair, shortlist, decision)
+
+
+def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decision, batch=None):
     require(job['format'] == current.findings.LOCAL and job['operation'] == 'production'
-            and job['state'] == 'reveal_review' and 'raster_flow' not in job
-            and not job['blockers'] and job['selected']['reveal']
+            and job['state'] == 'reveal_review' and not job['blockers'] and job['selected']['reveal']
             and not any(job['selected'][k] for k in ('motif', 'raster', 'background')),
             'Expected an open local reveal context')
     require(len(job['parameters']['approved']) == 1, 'Expected one common corridor')
@@ -64,11 +77,13 @@ def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, deci
     require(corridor.get('format') == current.raster_parameters.FORMAT_V2, 'Expected v2 corridor')
     current.raster_parameters.validate_v2(corridor)
     items = current.findings.subjects(job)
-    require(len(items) == len(job['assets']) + len(job['rasters']) and len(job['rasters']) <= 20,
+    # The checked v2 batch already enforces its authorized cumulative budget.
+    require(len(items) == len(job['assets']) + len(job['rasters']) and (batch is not None or len(job['rasters']) <= 20),
             'Ambiguous candidate IDs or too many rasters')
     reveal = items[job['selected']['reveal']]
     require(reveal['role'] == 'reveal', 'Wrong reveal role')
-    _check(job, read, reveal)
+    if batch is None:
+        _check(job, read, reveal)
     require(isinstance(pair, (list, tuple)) and len(pair) == 2, 'Expected two explicit template slots')
     require(isinstance(shortlist, (list, tuple)), 'Expected explicit shortlist')
     for key in [*shortlist, *(k for k in pair if k is not None)]:
@@ -82,7 +97,7 @@ def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, deci
             require(asset['role'] == 'motif', 'Wrong template role')
             stamp = exact_keys(templates[key], {'revision', 'binding'})
             require(stamp['binding'] == template_binding(job, asset, stamp['revision']), 'Stale template evidence')
-            checked = _check(job, read, reveal, asset=asset)
+            checked = batch or _check(job, read, reveal, asset=asset)
             require(checked.qualified(key), 'Missing template qualification or Q-M evidence')
             valid_templates[key] = asset['file']['sha256']
         except _ERRORS as exc:
@@ -116,7 +131,7 @@ def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, deci
             source = (parent, origins[parent]['binding'])
         expected = origin(job, row, kind, data['palette'], data['protected'], source)
         require(digest(data) == digest(expected), 'Stale or swapped origin')
-        checked = _check(job, read, reveal, row=row)
+        checked = batch or _check(job, read, reveal, row=row)
         result = checked.rasters[key]
         definition = result['definition']
         inputs.check_cells(corridor, definition['solution'], data['palette'], data['protected'],
@@ -127,7 +142,8 @@ def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, deci
                 'Wrong palette, mode or preview')
         if kind == 'correction':
             require(data['palette'] == origins[parent]['palette'], 'Changed correction palette')
-            checked.rasters[parent] = {'definition': definitions[parent]}
+            if batch is None:
+                checked.rasters[parent] = {'definition': definitions[parent]}
             inputs.check_correction(checked, dict(row, origin=data),
                                     dict(rows[parent], origin=origins[parent]), corridor)
             require(inputs.matrix_key(definition) != inputs.matrix_key(definitions[parent]), 'Unchanged correction')
@@ -138,7 +154,7 @@ def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, deci
         card = checked.candidates[key]
         try:
             require(not card['technical'], ', '.join(card['technical']))
-            require(checked.choosable(key), 'Blocking finding or missing certification')
+            require(checked._before_detail(key), 'Blocking finding or missing certification')
             _screen(row, data, screenings.get(key))
         except _ERRORS as exc:
             errors[key] = str(exc)
@@ -150,7 +166,7 @@ def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, deci
         except _ERRORS as exc:
             errors[key] = str(exc)
     eligible = {k: groups[k] for k in sorted(rows) if k not in errors}
-    result = _composition(job, eligible, errors, matrices, origins, pair, shortlist, decision)
+    result = _composition(batch.job if batch else job, eligible, errors, matrices, origins, pair, shortlist, decision)
     return dict(result, template_errors=template_errors)
 
 
@@ -182,6 +198,8 @@ def _composition(job, eligible, errors, matrices, origins, pair, shortlist, deci
     accepted = False
     if valid and not complete and remaining == 0:
         binding = digest(['accept-subset', pair, budget, [[k, origins[k]['binding']] for k in sorted(shortlist)]])
+        if job.get('raster_flow') == current.OFFER_FLOW:
+            binding = digest([binding, job['offer']['selection_revision'], _selection(job)])
         if decision is not None:
             try:
                 exact_keys(decision, {'scope', 'binding', 'actor', 'statement', 'timestamp_utc'})
@@ -191,3 +209,240 @@ def _composition(job, eligible, errors, matrices, origins, pair, shortlist, deci
                 pass
     return dict(eligible=eligible, rejected=errors, conflicts=conflicts, missing=missing,
                 remaining=remaining, complete=complete, subset_binding=binding, subset_accepted=accepted)
+
+
+def decision_binding(job, scope):
+    offer = job['offer']
+    key = [current.OFFER_FLOW, job['puzzle_id'], job['source_commit'], scope]
+    if scope == 'budget':
+        return digest([*key, job['budgets']['limits']])
+    require(scope == 'reveal' and job['selected']['reveal'], 'Only reveal and budget decisions are allowed')
+    asset = current.findings.subjects(job)[job['selected']['reveal']]
+    return digest([*key, job['title'], job['brief'], current.identity(asset), asset['rights'], offer['commission']])
+
+
+def _commission(job, corridor):
+    mandate = exact_keys(job['offer']['commission'], {'step', 'fixed', 'open', 'revision'})
+    integer(mandate['step'], 2, 2, 'commissioned step')
+    integer(mandate['revision'], 1, 1000000, 'commission revision')
+    fixed, free = mandate['fixed'], mandate['open']
+    actual = dict(corridor['constraints'], mode=corridor['mode'], methods=corridor['methods'],
+                  source_crop=corridor['source_crop'], **corridor['derivation'])
+    require(isinstance(fixed, dict) and isinstance(free, list) and all(isinstance(k, str) for k in free)
+            and len(set(free)) == len(free) and not set(free).intersection(fixed)
+            and set(free).union(fixed) == set(actual), 'Identify each fixed and open parameter once')
+    require(all(digest(v) == digest(actual[k]) for k, v in fixed.items()), 'Changed fixed parameter')
+
+
+def validate_record(job):
+    """Additional closed fields on synthetic v3 only. All references remain standard PW-B refs."""
+    offer = exact_keys(job['offer'], {'commission', 'context_revision', 'selection_revision',
+                                      'pair', 'shortlist', 'decision'})
+    for field in ('context_revision', 'selection_revision'):
+        integer(offer[field], 1, 1000000, field)
+    require(job['state'] == 'reveal_review' and 'info' not in job
+            and not any(job['selected'][k] for k in ('motif', 'raster', 'background'))
+            and not job['parameters']['proposed'], 'Synthetic offers stop before raster choice')
+    pair, shortlist = offer['pair'], offer['shortlist']
+    require(isinstance(pair, list) and len(pair) == 2 and isinstance(shortlist, list)
+            and len(shortlist) <= 20, 'Expected explicit slots A/B and shortlist')
+    for key in [*shortlist, *(k for k in pair if k is not None)]:
+        current.identifier(key)
+    decision = offer['decision']
+    if decision is not None:
+        exact_keys(decision, {'scope', 'binding', 'actor', 'statement', 'timestamp_utc'})
+        current.human(decision)
+        current.ap.sha(decision['binding'])
+        require(decision['scope'] == 'accept-subset', 'Expected subset statement')
+    options = job['parameters']['approved']
+    if job['selected']['reveal'] is None:
+        require(not options and offer['commission'] is None and not job['rasters']
+                and not shortlist and pair == [None, None] and decision is None
+                and all(a['role'] != 'motif' for a in job['assets']), 'Reveal choice and commission required')
+    else:
+        require(len(options) == 1 and options[0].get('format') == current.raster_parameters.FORMAT_V2,
+                'One configured v2 corridor required')
+        _commission(job, options[0])
+    for asset in job['assets']:
+        require(asset['role'] != 'background', 'No background phase in synthetic offers')
+        if asset['role'] == 'motif':
+            stamp = exact_keys(asset['template'], {'revision', 'binding'})
+            integer(stamp['revision'], 1, 1000000, 'template revision')
+            if stamp['binding'] is not None:
+                current.ap.sha(stamp['binding'])
+    require(job['budgets']['used']['raster_candidates'] >= len(job['rasters']), 'Uncharged raster candidates')
+    for row in job['rasters']:
+        require('origin' in row and not {'last_repair', 'crop_diagnosis', 'correction_basis'} & row.keys(),
+                'Expected a first-offer origin')
+        data = exact_keys(row['origin'], {'kind', 'source', 'reveal', 'context', 'option',
+                                          'palette', 'protected', 'binding'})
+        require(data['kind'] in inputs.SOURCES, 'Unknown raster source')
+        if data['kind'] == 'direct':
+            require(data['source'] is None, 'Direct raster has a template')
+        else:
+            current.identifier(data['source'])
+        integer(data['option'], 0, 0, 'common corridor')
+        reveal = exact_keys(data['reveal'], {'id', 'bytes', 'sha256'})
+        current.identifier(reveal['id'])
+        integer(reveal['bytes'], 1, 32 * current.LIMIT, 'reveal bytes')
+        for value in (reveal['sha256'], data['binding'], data['context']):
+            current.ap.sha(value)
+        for field, keys, maximum in [('palette', {'id', 'rgb'}, 8), ('protected', {'feature', 'x', 'y', 'value'}, 64)]:
+            require(isinstance(data[field], list) and len(data[field]) <= maximum, 'Invalid ' + field)
+            for entry in data[field]:
+                exact_keys(entry, keys)
+                if field == 'palette':
+                    current.text(entry['id'], 'palette role', 64)
+                    current.text(entry['rgb'], 'palette color', 7)
+                else:
+                    current.text(entry['feature'], 'protected feature')
+                    for key in ('x', 'y', 'value'):
+                        integer(entry[key], 0, 49 if key != 'value' else 8, key)
+        integer(row['screening_revision'], int('screening' in row), 1000000, 'screening revision')
+        if 'screening' in row:
+            inputs.validate_screening_evidence(row)
+        for exception in row['exceptions']:
+            if exception['criterion'] == 'frame':
+                require(exception.get('candidate_id') == row['id']
+                        and exception['definition_sha256'] == row['definition']['sha256'],
+                        'New frame exception requires explicit current candidate and definition')
+
+
+def _source_template(items, row):
+    # Follow the retained chain even for a rejected draft. Evaluation reports invalid origins.
+    seen = set()
+    while 'origin' in row and row['id'] not in seen:
+        seen.add(row['id'])
+        origin = row['origin']
+        row = items.get(origin['source'], {})
+        if origin['kind'] == 'sweep':
+            return row.get('template')
+    return None
+
+
+def _selection(job):
+    offer = job['offer']
+    items = current.findings.subjects(job)
+    rows = []
+    for key in sorted(offer['shortlist']):
+        row = items.get(key, {})
+        rows.append([key, row.get('origin'), row.get('screening'), row.get('review'),
+                     current.qualification.content_identity(row.get('exceptions')),
+                     _findings(job, key), _source_template(items, row)])
+    return digest([offer['context_revision'], offer['pair'], job['budgets'], rows])
+
+
+def _change(previous, job, field, changed):
+    expected = previous[field] + int(changed)
+    require(job[field] == expected, 'Expected ' + field + ' ' + str(expected))
+
+
+def transition(previous, job):
+    require(job.get('raster_flow') == current.OFFER_FLOW and (not previous or
+            previous.get('raster_flow') == current.OFFER_FLOW), 'Cannot change raster flow')
+    offer = job['offer']
+    if not previous:
+        require(not job['selected']['reveal'] and offer['context_revision'] == offer['selection_revision'] == 1,
+                'Start with unchosen reveal originals')
+        return
+    require(previous['puzzle_id'] == job['puzzle_id'] and previous['source_commit'] == job['source_commit']
+            and job['test_only'] is previous['test_only'] is True, 'Changed synthetic job identity')
+    old = previous['offer']
+    require(not old['commission'] or offer['commission'], 'Cannot discard the commissioned step')
+    if offer['commission']:
+        if old['commission']:
+            changed = decision_binding(previous, 'reveal') != decision_binding(job, 'reveal')
+            _change(old['commission'], offer['commission'], 'revision', changed)
+        else:
+            require(offer['commission']['revision'] == 1, 'Expected initial commission')
+        _change(old, offer, 'context_revision', not old['commission'] or _context(previous) != _context(job))
+    else:
+        require(offer['context_revision'] == 1, 'Unexpected context revision')
+    if offer['decision'] and offer['decision'] != old['decision']:
+        require(not previous['blockers'] and not job['blockers'], 'Resolve blockers before consent')
+    withdrawn = old['decision'] is not None and offer['decision'] is None
+    _change(old, offer, 'selection_revision', withdrawn or _selection(previous) != _selection(job))
+    before = previous['budgets']
+    for key, used in before['used'].items():
+        require(job['budgets']['used'][key] >= used and job['budgets']['limits'][key] >= before['limits'][key],
+                'Cannot reset or shorten offer budget')
+    if before['limits'] != job['budgets']['limits']:
+        require(any(d['scope'] == 'budget' for d in job['decisions']), 'Budget increase needs authorization')
+    prior = current.findings.subjects(previous)
+    items = current.findings.subjects(job)
+    require(prior.keys() <= items.keys(), 'Retain originals until choice')
+    for key, item in prior.items():
+        new = items[key]
+        require(item.get('role') == new.get('role'), 'Changed candidate role')
+        if item.get('role') == 'motif':
+            changed = (any(item[k] != new[k] for k in ('review', 'rights'))
+                       or current.identity(item) != current.identity(new)
+                       or _findings(previous, key) != _findings(job, key))
+            _change(item['template'], new['template'], 'revision',
+                    changed or item['template'] != new['template'])
+        elif 'origin' in item:
+            _change(item, new, 'screening_revision', item.get('screening') != new.get('screening'))
+            require(all(current.qualification.content_identity(item[k]) == current.qualification.content_identity(new[k])
+                        for k in ('definition', 'preview', 'proof', 'difficulty')), 'New raster revision needs a new ID')
+    added = [r for r in job['rasters'] if r['id'] not in prior]
+    require(job['budgets']['used']['raster_candidates'] >= before['used']['raster_candidates'] + len(added),
+            'Charge each new attempt')
+    for row in added:
+        require(row['screening_revision'] == int('screening' in row), 'Expected initial screening revision')
+        data = row['origin']
+        if data['kind'] == 'correction':
+            require('origin' in prior.get(data['source'], {}), 'Expected retained immediate correction basis')
+
+
+def _checked_result(checked, previous):
+    """Run only after current.check_transition, before committing the checked builder transaction."""
+    job = checked.job
+    offer = job['offer']
+    if not job['selected']['reveal'] or job['blockers']:
+        return dict(ready=False, complete=False, subset_accepted=False, subset_binding=None,
+                    eligible={}, rejected={}, conflicts={}, template_errors={}, missing=dict(direct=2, A=2, B=2),
+                    remaining=job['budgets']['limits']['raster_candidates'] - job['budgets']['used']['raster_candidates'],
+                    blockers=job['blockers'] or ['Reveal choice and commission required'])
+    rows = job['rasters']
+    plain = [{k: v for k, v in r.items() if k not in ('origin', 'screening')} for r in rows]
+    result = _evaluate(dict(job, rasters=plain), checked.read,
+                       {a['id']: a['template'] for a in job['assets'] if a['role'] == 'motif'},
+                       {r['id']: r['origin'] for r in rows},
+                       {r['id']: r['screening'] for r in rows if 'screening' in r},
+                       offer['pair'], offer['shortlist'], offer['decision'], batch=checked)
+    if offer['decision'] and offer['decision'] != previous['offer']['decision']:
+        require(result['subset_accepted'] and previous['offer']['selection_revision'] == offer['selection_revision']
+                and _selection(previous) == _selection(job),
+                'Consent requires an exhausted, previously displayed valid subset')
+    return dict(result, ready=result['complete'] or result['subset_accepted'], blockers=[])
+
+
+def reopen(raw, expected, read, *, published_sha256=None):
+    """Recheck a pinned builder result, including synthetic published originals."""
+    from tools.work_publish import local_record
+    from . import catalog_io as io, work_assets, current_qualification as qualification
+
+    require(io.checksum(raw) == (expected if published_sha256 is None else published_sha256),
+            'Different saved record')
+    job = current.validate(io.json_bytes(raw, current.LIMIT), synthetic=True)
+    require(job.get('raster_flow') == current.OFFER_FLOW and 'qualification' in job, 'Expected saved synthetic record')
+    if job['format'] == current.findings.PUBLISHED:
+        require(published_sha256 is not None, 'Pin both published and builder records')
+        published = job
+        job = local_record(published)
+        require(io.checksum(current.encoded(job)) == expected, 'Different hydrated record')
+        releases, originals = {}, {}
+        for ref in current.references(published):
+            if 'asset' in ref:
+                originals[ref['file']] = work_assets.read(ref, 64 * current.LIMIT, releases=releases)
+        def hydrated(name, limit):
+            return originals[name] if name in originals else read(name, limit)
+    else:
+        require(published_sha256 is None, 'Expected published transport')
+        hydrated = read
+    with qualification.operation(fresh=True):
+        checked = current.Checked(job, hydrated, synthetic=True)
+    require(digest(checked.facts) == digest(job['qualification']['facts']), 'Different saved qualification')
+    current.check_transition(job, job)
+    checked.recheck()
+    return _checked_result(checked, job)
