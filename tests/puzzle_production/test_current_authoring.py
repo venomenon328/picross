@@ -253,11 +253,15 @@ class OfferIntakeTests(unittest.TestCase):
                     puzzle_id='pz-current', raster_flow=current.OFFER_FLOW, test_only=True,
                     source=dict(main_commit='a' * 40, record_sha256=io.checksum(raw), published_sha256=None), **inputs)
 
-    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False, notch=False):
+    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False, notch=False, diagonal=False):
         from PIL import Image, ImageDraw
         from tools.production_remote_inspect import motif_raster
         png = Image.new('RGBA', (80, 80))
         ImageDraw.Draw(png).rectangle((10, 10, 60, 65), fill=color)
+        if diagonal:
+            png = Image.new('RGBA', (80, 80))
+            for i in range(0, 80, 10):
+                ImageDraw.Draw(png).rectangle((i, i, i+9, i+9), fill=color)
         if key == 'C':
             ImageDraw.Draw(png).rectangle((10, 48, 60, 65), fill=(0, 0, 0, 0))
         if notch:
@@ -894,6 +898,158 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual([d['binding'] for d in saved['decisions'] if d['scope'] == 'budget'],
                          [current.binding(saved, 'budget')])
 
+    def profile_input(self, root):
+        data = self.direct_input(root)
+        cells = [list(map(int, row)) for row in ('11000011', '10010000', '01001110', '00110000',
+                                                '11011100', '00100001', '11111010', '10110101')]
+        return dict(data, drafts=[dict(data['drafts'][0], cells=cells)])
+
+    def test_sweep_diagnostic_fallback(self):
+        root = self.root('fallback')
+        axis = dict(kind='exact', target=8, minimum=None, maximum=None)
+        with patch.object(self, 'values', return_value=dict(self.values(), width=axis, height=axis, cell_edits=False)):
+            self.start_offer(root)
+        raw = (root/self.path).read_bytes()
+        job = json.loads(raw)
+        images = [self.image('A', 'black', job, 'A', diagonal=True), self.image('B', 'black', job, 'B')]
+        self.local(root, self.order(raw, images=images), raw)
+        sweep = self.sweep_input(root, 'A')
+        report = self.execute_offer(root, sweep=sweep)
+        self.assertEqual(list(report['candidates']), ['sweep_a-1'])
+        self.assertEqual(report['candidates']['sweep_a-1']['proof_status'], 'stalled')
+        self.assertFalse(report['offer']['eligible'])
+        again = self.execute_offer(root, sweep=sweep)
+        self.assertEqual(again['sweep']['duplicates'], ['sweep_a-1'])
+        self.assertEqual(again['used']['raster_candidates'], 1)
+        source = report['fixed_sources']['sweep_a-1']
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, diagnosis=dict(source=dict(source, template=report['pair'][1]),
+                                                    uniqueness=True, max_nodes=10))
+
+    def test_profile_fixed_lineage(self):
+        root = self.root('lineage')
+        self.start_offer(root, limit=3)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        data = self.profile_input(root)
+        matrix = data['drafts'][0]['cells']
+        padded = [line + [0] for line in matrix]
+        data['drafts'][0]['cells'] = padded
+        initial = run(direct=data)
+        trim = fixed_plan(initial, 'd1', 'crop', padded, [], crop=[0, 0, 8, 8])
+        cropped = run(fixed=trim)
+        child = fixed_plan(cropped, 'crop', 'wing', matrix, [(2, 0)])
+        run(fixed=child)
+        run(screening=self.screening(run(sheet={})))
+        short = run(shortlist=['wing'])
+        accepted = run(accept_subset=dict(shortlist=['wing'], subset_binding=short['offer']['subset_binding'],
+                                          declaration=self.owner('Keep this corrected wing')))
+        before = json.loads((root/self.path).read_bytes())
+        for key in ('d1', 'crop'):
+            source = short['fixed_sources'][key]
+            result = run(profile_check=dict(source=source, profile='paired', rationale='Check the wing crossings'))
+            self.assertTrue(result['offer']['subset_accepted'])
+            self.assertEqual(result['valid'], ['wing'])
+            self.assertEqual(result['candidates']['wing'], accepted['candidates']['wing'])
+            self.assertEqual(result['used'], accepted['used'])
+            self.assertEqual(result['candidates'][key]['screening'], 'fehlt')
+            with self.assertRaises(ValueError):
+                run(diagnosis=dict(source=source, uniqueness=False, max_nodes=0))
+        job = json.loads((root/self.path).read_bytes())
+        for old, new in zip(before['rasters'][:2], job['rasters']):
+            self.assertEqual(new['basis_proofs'], [old['proof']])
+            for field in ('definition', 'preview'):
+                self.assertEqual(new[field], old[field])
+            self.assertEqual(new['origin'].get('fixed'), old['origin'].get('fixed'))
+        source = result['fixed_sources']['crop']
+        self.assertEqual(run(diagnosis=dict(source=source, uniqueness=False, max_nodes=0))['proof_status'], 'solved')
+        refreshed = run(screening=self.screening(run(sheet={})))
+        self.assertTrue(refreshed['offer']['subset_accepted'])
+        proof = root/job['rasters'][0]['basis_proofs'][0]['file']
+        proof.write_bytes(b'{}')
+        with self.assertRaises(ValueError):
+            run(status={})
+
+    def test_profile_limits(self):
+        from tools.puzzle_production import current_tools
+        root = self.root('limits')
+        self.start_offer(root)
+        report = self.execute_offer(root, direct=self.profile_input(root))
+        plan = dict(source=report['fixed_sources']['d1'], profile='paired', rationale='Check crossings')
+        certify = current_tools.raster
+        for option, reason in [('solve_lines', 'work_limit'), ('max_pair_work', 'pair_work'), ('solve_seconds', 'time')]:
+            with patch.object(current_tools, 'raster', side_effect=lambda *a, **k: certify(*a, **k, **{option: 0})):
+                result = self.execute_offer(root, profile_check=plan)
+            self.assertEqual(result['status'], 'no-op')
+            self.assertIn(reason, result['profile_check']['reason'])
+            self.assertEqual(report['record_sha256'], result['record_sha256'])
+
+    def test_missing_profile_proof(self):
+        from tools import production_offer as step
+        root = self.root('missing')
+        self.start_offer(root)
+        data = self.profile_input(root)
+        raw = (root/self.path).read_bytes()
+        checked = self.offers.reopen_checked(raw, io.checksum(raw), lambda n, limit: io.read(root, n, limit))
+        draft, files, _ = step._prepare(checked, checked.offer_result, 'direct', data, self.stage)
+        row, = draft['rasters']
+        proof, row['proof'] = row['proof'], None
+        origin = row['origin']
+        row['origin'] = self.offers.origin(draft, row, 'direct', origin['palette'], origin['protected'])
+        current.build(dict(format=current.REQUEST, record=draft, expected=io.checksum(raw),
+                           files=[f for f in files if f['path'] != proof['file']]), self.stage, root, synthetic=True)
+        source = self.execute_offer(root, status={})['fixed_sources']['d1']
+        self.assertIsNone(source['proof_sha256'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, diagnosis=dict(source=source, uniqueness=True, max_nodes=10))
+        plan = dict(source=source, profile='line', rationale='Supply the missing line baseline')
+        result = self.execute_offer(root, profile_check=plan)
+        self.assertEqual(result['profile_check']['proof_status'], 'stalled')
+        self.assertFalse(result['offer']['eligible'])
+
+    def test_profile(self):
+        root = self.root('profile')
+        self.start_offer(root)
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        report = run(direct=self.profile_input(root))
+        source = report['fixed_sources']['d1']
+        self.assertEqual(report['candidates']['d1']['proof_status'], 'stalled')
+        original = self.screening(run(sheet={}))
+        run(screening=original)
+        short = run(shortlist=['d1'])
+        self.assertIn('d1', short['offer']['conflicts'])
+        before = json.loads((root/self.path).read_bytes())
+        with self.assertRaises(ValueError):
+            run(profile_check=dict(source=source, profile='paired', rationale=' '))
+        diagnostic = run(diagnosis=dict(source=source, uniqueness=True, max_nodes=1000))
+        self.assertEqual(diagnostic['uniqueness']['status'], 'unique')
+        plan = dict(source=source, profile='paired', rationale='Resolve crossing wing edges without edits')
+        result = run(profile_check=plan)
+        self.assertTrue(result['profile_check']['certified'])
+        self.assertEqual(report['used'], result['used'])
+        card = result['candidates']['d1']
+        self.assertTrue(card['difficulty'])
+        self.assertFalse(card['eligible'])
+        self.assertEqual(card['screening'], 'fehlt')
+        self.assertEqual(card['preview_sha256'], report['candidates']['d1']['preview_sha256'])
+        after = json.loads((root/self.path).read_bytes())
+        with self.assertRaises(ValueError):
+            current.check_transition(before, after)
+        changed = deepcopy(after)
+        changed['rasters'][0]['label'] = 'Unordered replacement'
+        with self.assertRaises(ValueError):
+            current.check_transition(before, changed, profile_order=plan)
+        with self.assertRaises(ValueError):
+            run(screening=original)
+        screened = run(screening=self.screening(run(sheet={})))
+        self.assertEqual(screened['offer']['eligible'], {'d1': 'direct'})
+        self.assertEqual(screened['shortlist'], ['d1'])
+        self.assertIsNone(screened['selected']['raster'])
+
     def test_direct_admission_and_exhaustion(self):
         root = self.root('budget')
         self.start_offer(root, limit=3)
@@ -913,6 +1069,24 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(result['offer']['remaining'], 0)
         self.assertTrue(result['direct'][0]['started'])
         self.assertFalse(result['valid'])
+        source = result['fixed_sources']['d2']
+        query = dict(source=source, uniqueness=False, max_nodes=1000)
+        with patch('tools.puzzle_production.diagnosis.diagnose', side_effect=AssertionError('unexpected search')):
+            report = self.execute_offer(root, diagnosis=query)
+        self.assertEqual(report['rows'], list(range(8)))
+        self.assertEqual(report['columns'], list(range(8)))
+        unknown = self.execute_offer(root, diagnosis=dict(query, uniqueness=True, max_nodes=0))
+        self.assertEqual(unknown['uniqueness']['status'], 'unknown')
+        multiple = self.execute_offer(root, diagnosis=dict(query, uniqueness=True))['uniqueness']
+        self.assertEqual(multiple['status'], 'multiple')
+        paired = self.execute_offer(root, profile_check=dict(source=source, profile='paired',
+                                                             rationale='Check unresolved diagonal pairs'))
+        self.assertEqual(paired['profile_check']['proof_status'], 'stalled')
+        self.assertIsNone(paired['candidates']['d2']['difficulty'])
+        first, second = multiple['witnesses']
+        self.assertEqual(multiple['differences'], [[x, y] for y in range(8) for x in range(8)
+                                                   if first[y][x] != second[y][x]])
+        self.assertEqual(paired['record_sha256'], io.checksum((root/self.path).read_bytes()))
         self.assertTrue(result['decision_needed'])
         self.execute_offer(root, screening=self.screening(self.execute_offer(root, sheet={})))
         result = self.execute_offer(root, shortlist=['d1'])

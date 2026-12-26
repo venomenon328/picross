@@ -156,12 +156,43 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_worker_profile(self):
+        from tools.puzzle_production import current_tools
+        data = self.case.profile_input(self.root)
+        report = self.execute(*self.prepare(direct=data))
+        source = report['fixed_sources']['d1']
+        query = dict(source=source, uniqueness=False, max_nodes=0)
+        call = self.prepare(diagnosis=query)
+        self.assertEqual(self.execute(*call)['proof_status'], 'stalled')
+        plan = dict(source=source, profile='paired', rationale='Check the unresolved wing crossings')
+        order, wire, published, get = self.prepare(profile_check=plan)
+        with self.assertRaises(ValueError):
+            self.execute(order, call[1], published, get)
+        with self.assertRaises(ValueError):
+            self.execute(order, wire, published + b' ', get)
+        result = self.execute(order, wire, published, get)
+        self.assertTrue(result['profile_check']['certified'])
+        with patch.object(current_tools, 'raster', side_effect=AssertionError('recomputed')):
+            self.assertEqual(self.execute(order, wire, published, get)['status'], 'reused')
+            with self.assertRaises(ValueError):
+                self.execute(*call)
+            with self.assertRaises(ValueError):
+                self.execute(*self.prepare(profile_check=plan))
+            current_source = result['fixed_sources']['d1']
+            self.assertEqual(self.execute(*self.prepare(profile_check=dict(plan, source=current_source)))['status'], 'no-op')
+            self.assertNotIn('uniqueness', self.execute(*self.prepare(
+                diagnosis=dict(query, source=current_source, uniqueness=True))))
+
     def test_worker_fixed_ready(self):
         def run(**data):
             return self.execute(*self.prepare(**data))
 
         ready = self.case.ready_offer(self.root, run, False)
         key = 'sweep_a-1'
+        query = dict(source=ready['fixed_sources'][key], uniqueness=True, max_nodes=100)
+        self.assertNotIn('uniqueness', run(diagnosis=query))
+        reuse = run(profile_check=dict(source=query['source'], profile='paired', rationale='Check the ready wing'))
+        self.assertEqual(reuse['record_sha256'], ready['record_sha256'])
         job = json.loads((self.root/self.case.path).read_bytes())
         row = current.findings.subjects(job)[key]
         matrix = json.loads((self.root/row['definition']['file']).read_bytes())['solution']

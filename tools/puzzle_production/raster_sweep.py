@@ -13,10 +13,11 @@ from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 from time import monotonic
+from subprocess import TimeoutExpired
 
 from . import authoring_inspection, images, palette_quality, solver
 from .authoring_package import require
-from .contract import Budget, validate_logic
+from .contract import Aborted, Budget, validate_logic
 from .image_design import ID
 from .raster_parameters import (FORMAT_V2, accepts, covers_import, frame_edges, frame_failures,
                                 trim_axes, used_foreground, validate)
@@ -257,7 +258,10 @@ def screen(normalized, template, corridor, *, deadline, known=None):
                 skip('previous')
                 continue
             puzzle = validate_logic(images.logic_from_matrix(matrix, actual))
-            status = solver.solve(puzzle, Budget(SOLVE_SECONDS, SOLVE_LINES))['status']
+            proof = solver.solve(puzzle, Budget(SOLVE_SECONDS, SOLVE_LINES))
+            status = proof['status']
+            if known is not None and status == 'aborted':
+                skip(proof['reason'])
             if status not in RANK:
                 skip(status)
                 continue
@@ -458,7 +462,7 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
 
     ``sheet`` optionally names a contact-sheet PNG outside ``output``.
     For synthetic v2 supply ``prior_hits`` (matrix key to ID, empty on first
-    pass) to skip earlier solutions, allocate free IDs and omit review drafts.
+    pass) to skip known matrices and keep at most one diagnostic fallback.
     """
     from . import current_tools
 
@@ -479,17 +483,21 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
         return True
 
     screening = screen(normalized, template, corridor, deadline=started + SCREEN_SECONDS,
-                       known=known if prior_hits else None)
+                       known=known if prior_hits is not None else None)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     candidates, uncertified, chosen = [], 0, []
     occupied = {key.lower() for key in taken} if prior_hits is not None else set()
     rank = 1
-    for row in choose(screening['ranked']):
+    choices = choose(screening['ranked'])
+    failures = []
+    if prior_hits is not None and screening['solved']:
+        choices.extend([r for r in screening['ranked'] if r['status'] == 'stalled'][:1])
+    for row in choices:
         if len(candidates) == count:
             break
         if prior_hits is not None:
-            if row['status'] != 'solved':
+            if row['status'] != 'solved' and (candidates or row['status'] != 'stalled'):
                 break
             while f'{prefix}-{rank}' in occupied:
                 rank += 1
@@ -500,7 +508,20 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
         if duplicate is not None:
             duplicates.append(duplicate)
             continue
-        result = current_tools.raster(definition, output / identifier, mode=corridor['mode'], profile=profile)
+        try:
+            result = current_tools.raster(definition, output / identifier, mode=corridor['mode'], profile=profile,
+                                          **({'check_baseline': True} if prior_hits is not None else {}))
+        except (Aborted, ValueError, OSError, TimeoutExpired) as exc:
+            if prior_hits is None:
+                raise
+            failures.append(str(exc) if isinstance(exc, (Aborted, ValueError)) else type(exc).__name__)
+            uncertified += 1
+            continue
+        if prior_hits is not None and result['status'] != row['status']:
+            failures.append(result.get('reason') or result['status'])
+            uncertified += 1
+            shutil.rmtree(output / identifier)
+            continue
         if row['status'] == 'solved' and (not result['certified'] or
                                           (prior_hits is not None and not result['files']['difficulty'])):
             # #1105: an offer always has an independently verified complete proof.
@@ -524,4 +545,6 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
                                               'status', 'score')}
                            for r in screening['ranked'][:12]],
                'candidates': candidates}
+    if prior_hits is not None:
+        summary['failures'] = failures
     return summary

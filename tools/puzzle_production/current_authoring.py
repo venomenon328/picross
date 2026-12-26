@@ -122,6 +122,8 @@ def references(job, *, include_diagnostics=True):
     if job['target'] is not None: refs.extend(job['target'][k] for k in ('definition','reveal'))
     for raster in job['rasters']:
         refs.extend(raster[k] for k in ('definition','proof','difficulty','preview') if raster[k] is not None)
+        if job.get('raster_flow') == OFFER_FLOW:
+            refs.extend(ref for ref in raster.get('basis_proofs', []) if ref is not None)
         refs.extend(e['evidence'] for e in raster['exceptions']
                     if include_diagnostics or 'candidate_id' not in e)
         if include_diagnostics and 'crop_diagnosis' in raster:
@@ -234,8 +236,10 @@ def validate(job, *, synthetic=False):
     for raster in job['rasters']:
         optional = {'crop_diagnosis'} if structured and 'crop_diagnosis' in raster else set()
         repair_result = {'last_repair'} & raster.keys()
+        if offers:
+            optional |= {'screening_revision'} | ({'profile_check', 'basis_proofs'} & raster.keys())
         exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result
-                   | ({'screening_revision'} if offers else set()) | ({'origin', 'screening', 'correction_basis'} & raster.keys()))
+                   | ({'origin', 'screening', 'correction_basis'} & raster.keys()))
         ap.require('origin' in raster or not raster_inputs.active(job), 'Activated raster flow requires a bound origin')
         ap.require(not ({'screening', 'correction_basis'} & raster.keys()) or 'origin' in raster, 'Screening or basis requires a bound origin')
         if repair_result:
@@ -247,7 +251,7 @@ def validate(job, *, synthetic=False):
             integer(last['proposals'], 0, 1024, 'repair proposals')
             if last['reason'] is not None:
                 text(last['reason'], 'repair end reason')
-        if optional:
+        if 'crop_diagnosis' in optional:
             crop = raster['crop_diagnosis']
             exact_keys(crop, {'format', 'parameters_sha256', 'rectangle', *CROP_REFS} | ({'edits'} & crop.keys()))
             ap.require(crop['format'] == CROP_DIAGNOSIS and PHASES.index(job['state']) >= 4,
@@ -791,10 +795,10 @@ def new_draft(empty):
     return validate({**empty, 'format': findings.LOCAL_V5 if 'info' in empty else findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
 
 
-def check_transition(previous, job, *, correction=None):
+def check_transition(previous, job, *, correction=None, profile_order=None):
     if job.get('raster_flow') == OFFER_FLOW or previous and previous.get('raster_flow') == OFFER_FLOW:
         from . import raster_offers
-        raster_offers.transition(previous, job)
+        raster_offers.transition(previous, job, profile_order=profile_order)
     if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
         ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
                    work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
@@ -843,7 +847,9 @@ def check_transition(previous, job, *, correction=None):
                 # B: a profile check may re-seal the evidence hashes of unchanged cells.
                 resealed = (raster_inputs.active(job) and prior['definition'] == raster['definition']
                             and prior['preview'] == raster['preview'] and raster_inputs.resealed(old, new))
-                ap.require(old == new or resealed, 'Cannot replace raster origin')
+                profiled = (job.get('raster_flow') == OFFER_FLOW and profile_order is not None
+                            and raster['id'] == profile_order['source']['candidate'])
+                ap.require(old == new or resealed or profiled, 'Cannot replace raster origin')
                 if raster_inputs.active(job) and prior.get('screening') and old['context'] != new['context']:
                     ap.require(not raster.get('screening') or raster['screening'].get('invalidated') is True,
                                'Context transition must invalidate the previous screening')
@@ -955,7 +961,8 @@ def build(request, source_root, root, *, correction=None, synthetic=False):
 
 
 @io.bounded
-def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None, fixed_order=None):
+def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None, fixed_order=None,
+                  profile_order=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -1092,11 +1099,20 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a
         # retry, the journal above supplies the original predecessor.
-        check_transition(old, job, correction=correction)
+        check_transition(old, job, correction=correction, profile_order=profile_order)
         checked.check_new_previews(old)
         result = {}
         if offers:
             from . import raster_offers
+            if profile_order is not None:
+                key = profile_order['source']['candidate']
+                row = findings.subjects(job)[key]
+                paths = {row[k]['file'] for k in ('proof', 'difficulty') if row[k]}
+                ap.require(recovery and key in checked.offer_groups and set(payload) == paths,
+                           'Expected only commissioned profile evidence')
+                if pending_raw is None:
+                    ap.require(all(io.read(root, n, 64*LIMIT, missing=True) is None for n in paths),
+                               'Occupied profile path')
             prior_ids = findings.subjects(old) if old else {}
             for row in job['rasters']:
                 if row['id'] not in prior_ids and row['origin']['kind'] == 'correction':
@@ -1121,6 +1137,9 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             pending_raw = encoded(journal)
             if recovery is not None:
                 ap.require(len(pending_raw) <= 20*LIMIT, 'Offer exceeds journal recovery limit')
+            if profile_order:
+                _atomic(receipt_root, offer_receipt(job['puzzle_id']) + '.pending',
+                        encoded([recovery['receipt']['order_sha256'], io.checksum(pending_raw)]))
             _create(root,journal_name,pending_raw)
         checkpoint('journal')
         for n,raw in payload.items():
@@ -1153,6 +1172,8 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             receipt = encoded(dict(recovery['receipt'], record_sha256=result['record_sha256']))
             _atomic(receipt_root, offer_receipt(job['puzzle_id']), receipt)
         io.safe(root,journal_name).unlink()
+        if profile_order:
+            io.safe(receipt_root, offer_receipt(job['puzzle_id']) + '.pending').unlink()
         return {'format':job['format'],'status':'built','record':name, **result}
 
 

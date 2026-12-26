@@ -154,6 +154,10 @@ features. It carries no separate human parameter or motif approval.
   or accepted subset result without job blockers is ready. This grants no
   selection, detail approval, phase transition or publication.
 
+**Diagnostic evidence.** Direct and sweep generation may retain independently checked line fixpoints without difficulty. A verified partial trace remains aborted. The [isolated operations](../../tools/puzzle_production/README.md#synthetic-diagnosis-and-profile-check) bind the exact current fixed source. Diagnosis is read-only. A changed proof on an existing ID requires the commissioned `profile_check={source,profile,rationale}` on that row. Its digest names fresh proof and optional difficulty paths. Only these refs, the resulting origin binding and dependent checks change. Clear Q-H03 and any screening, advancing its revision on removal. Apply the usual selection revision rule. Preserve visual findings, exceptions, shortlist, geometry and counters.
+
+For a fixed child still citing earlier evidence, keep only the necessary predecessor proof refs in the parent's optional `basis_proofs` (one or two entries, null for a missing proof). Rebuild the old origin binding from the same definition, preview, origin fields and that evidence without difficulty. Verify the originals and replay the unchanged fixed plan including its original profile and mask. Across evidence changes, sibling plans must protect the same cells and feature mapping. Historical pins authorize no new operation.
+
 **Fixed successors.** Persist only the immediate [fixed input](../../tools/puzzle_production/README.md#synthetic-fixed-correction)
 in `origin.fixed`. Include it in the origin binding alongside the existing
 fields and evidence hashes. The mask digest covers the canonical LF-terminated

@@ -36,6 +36,10 @@ def origin(job, row, kind, palette, protected, source=None, *, fixed=None):
                 palette=palette, protected=protected)
     if fixed is not None:
         data['fixed'] = fixed
+    return _seal(row, data)
+
+
+def _seal(row, data):
     refs = [row[k] and row[k]['sha256'] for k in ('definition', 'preview', 'proof', 'difficulty')]
     return dict(data, binding=digest([row['id'], data, refs]))
 
@@ -137,6 +141,109 @@ def payload_path(job, key, field):
     return f'content/authoring/{job["puzzle_id"]}/data/{key}/{name}'
 
 
+def validate_profile(plan):
+    exact_keys(plan, {'source', 'profile', 'rationale'})
+    validate_source(plan['source'])
+    current.text(plan['rationale'], 'profile rationale')
+    require(plan['profile'] in ('line', 'paired') and plan['rationale'].strip(),
+            'Expected a profile and concrete rationale')
+
+
+def proof_data(checked, ref):
+    if ref is not None:
+        return current.io.json_bytes(checked.bound(ref, 64 * current.LIMIT), 64 * current.LIMIT)
+
+
+def profile_path(job, plan, field):
+    return payload_path(job, plan['source']['candidate'], 'profile-' + digest(plan) + '-' + field)
+
+
+def _with_proof(row, proof, difficulty=None):
+    updated = dict(row, proof=proof, difficulty=difficulty)
+    data = dict(row['origin'])
+    del data['binding']
+    updated['origin'] = _seal(updated, data)
+    return updated
+
+
+def profile_delta(previous, plan, proof, difficulty):
+    """The entire allowed delta, also reconstructed for interrupted writes."""
+    from copy import deepcopy
+
+    draft = deepcopy(previous)
+    draft.pop('qualification', None)
+    source = plan['source']
+    key = source['candidate']
+    row = current.findings.subjects(draft)[key]
+    require(not row['difficulty'] and source['origin_sha256'] == row['origin']['binding']
+            and source['proof_sha256'] == (row['proof'] and row['proof']['sha256']),
+            'Stale or already rated profile source')
+    require(proof and proof['file'] == profile_path(previous, plan, 'proof')
+            and (not difficulty or difficulty['file'] == profile_path(previous, plan, 'difficulty')),
+            'Unbound profile output')
+    if any(r['origin'].get('fixed', {}).get('source') == source for r in draft['rasters']):
+        row.setdefault('basis_proofs', []).append(row['proof'])
+    row.update(_with_proof(row, proof, difficulty), profile_check=plan)
+    require(row['origin']['binding'] != source['origin_sha256'], 'Unchanged evidence')
+    row['review'].pop('Q-H03', None)
+    draft['findings'] = [f for f in draft['findings'] if (f['target'], f['criterion']) != (key, 'Q-H03')]
+    if row.pop('screening', None):
+        row['screening_revision'] += 1
+    if selection_changed(previous, draft):
+        draft['offer']['selection_revision'] += 1
+    return draft
+
+
+def check_profile(checked, row):
+    """Replay only historical originals still referenced by an immediate child."""
+    from . import catalog_rating, verifier
+    from .contract import Budget
+
+    job = checked.job
+    key = row['id']
+    definition = checked.rasters[key]['definition']
+    plan = row['profile_check']
+    source = plan['source']
+    old = _with_proof(row, {'sha256': source['proof_sha256']} if source['proof_sha256'] else None)
+    require(source == fixed_source(job, old, definition), 'Different profile basis')
+    proof = proof_data(checked, row['proof'])
+    require(proof and proof['status'] in ('solved', 'stalled')
+            and (proof['status'] == 'solved') == bool(row['difficulty'])
+            and (proof['profile']['id'] == 'paired-lines-color' if plan['profile'] == 'paired'
+                 else proof['profile']['id'] == 'full-line-color'),
+            'Profile result differs from the commissioned check')
+    for field in ('proof', 'difficulty'):
+        if row[field]:
+            require(row[field]['file'] == profile_path(job, plan, field), 'Different profile path')
+    for ref in row.get('basis_proofs', []):
+        historical = _with_proof(row, ref)
+        pin = fixed_source(job, historical, definition)
+        require(any(r['origin'].get('fixed', {}).get('source') == pin for r in job['rasters']),
+                'Unreferenced historical evidence')
+        if ref:
+            puzzle = catalog_rating.definition(checked.bound(row['definition'], 2 * current.LIMIT))[1]
+            original = proof_data(checked, ref)
+            require(original['status'] in ('stalled', 'aborted')
+                    and verifier.verify(puzzle, original, Budget(300, 1000000))['proof_verified'],
+                    'Invalid historical proof')
+
+
+def fixed_basis(parent, source):
+    if parent['origin']['binding'] == source['origin_sha256']:
+        return parent
+    for ref in parent.get('basis_proofs', []):
+        historical = _with_proof(parent, ref)
+        if historical['origin']['binding'] == source['origin_sha256']:
+            return historical
+    raise ValueError('Missing fixed derivation basis')
+
+
+def mask_identity(plan):
+    # The plan hash still binds the exact source at execution. Siblings may
+    # cite different proofs but must protect precisely the same cells.
+    return digest([plan['cells'], plan['feature_cells']])
+
+
 def check_fixed(checked, row, parent):
     from tools.production_remote_raster import correction_label
 
@@ -145,10 +252,11 @@ def check_fixed(checked, row, parent):
     require(plan['output'] == row['id'] and row['label'] == correction_label(plan)
             and expected == checked.rasters[row['id']]['definition'] and anchors == row['origin']['protected'],
             'Different fixed successor, edit plan or shifted protection')
-    for field in ('definition', 'preview', 'proof', 'difficulty'):
+    fields = ('definition', 'preview') if 'profile_check' in row else ('definition', 'preview', 'proof', 'difficulty')
+    for field in fields:
         if row[field]:
             require(row[field]['file'] == payload_path(checked.job, row['id'], field), 'Foreign fixed payload path')
-    if row['proof']:
+    if row['proof'] and 'profile_check' not in row:
         proof = current.io.json_bytes(checked.bound(row['proof'], 64 * current.LIMIT), 64 * current.LIMIT)
         require(plan['profile'] == 'paired' or not proof['profile']['id'].startswith('paired-'),
                 'Unexpected paired proof')
@@ -246,7 +354,10 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
         else:
             require(kind == 'correction', 'Unknown source kind')
             group = resolve(parent, chain | {key})
-            source = (parent, origins[parent]['binding'])
+            basis = dict(rows[parent], origin=origins[parent])
+            if batch:
+                basis = fixed_basis(basis, data['fixed']['source'])
+            source = (parent, basis['origin']['binding'])
         expected = origin(job, row, kind, data['palette'], data['protected'], source,
                           fixed=data.get('fixed') if batch else None)
         require(digest(data) == digest(expected), 'Stale or swapped origin')
@@ -267,8 +378,15 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
                 inputs.check_correction(checked, dict(row, origin=data),
                                         dict(rows[parent], origin=origins[parent]), corridor)
             else:
-                check_fixed(checked, dict(row, origin=data), dict(rows[parent], origin=origins[parent]))
+                check_fixed(checked, dict(row, origin=data), basis)
             require(inputs.matrix_key(definition) != inputs.matrix_key(definitions[parent]), 'Unchanged correction')
+        if batch:
+            if 'profile_check' in row:
+                check_profile(checked, dict(row, origin=data))
+            elif kind != 'correction' and row['proof']:
+                proof = proof_data(checked, row['proof'])
+                require(proof['profile']['id'] == 'full-line-color' and proof['status'] != 'contradiction',
+                        'Expected initial line evidence')
         # A retained basis needs no positive screening. Check each offer independently.
         groups[key] = group
         definitions[key] = definition
@@ -423,8 +541,14 @@ def validate_record(job):
             plan = data['fixed']
             validate_fixed(plan)
             current.identifier(data['source'])
-            mask = plan['mask_sha256']
+            mask = mask_identity(plan)
             require(masks.setdefault(data['source'], mask) == mask, 'Changed bound protection mask')
+        if 'profile_check' in row:
+            validate_profile(row['profile_check'])
+        if 'basis_proofs' in row:
+            refs = row['basis_proofs']
+            require('profile_check' in row and isinstance(refs, list) and 1 <= len(refs) <= 2
+                    and len({digest(ref) for ref in refs}) == len(refs), 'Invalid fixed evidence')
         require(data['kind'] in inputs.SOURCES, 'Unknown raster source')
         if data['kind'] == 'direct':
             require(data['source'] is None, 'Direct raster has a template')
@@ -538,7 +662,7 @@ def _change(previous, job, field, changed):
     require(job[field] == expected, 'Expected ' + field + ' ' + str(expected))
 
 
-def transition(previous, job):
+def transition(previous, job, *, profile_order=None):
     require(job.get('raster_flow') == current.OFFER_FLOW and (not previous or
             previous.get('raster_flow') == current.OFFER_FLOW), 'Cannot change raster flow')
     offer = job['offer']
@@ -548,6 +672,12 @@ def transition(previous, job):
         return
     require(previous['puzzle_id'] == job['puzzle_id'] and previous['source_commit'] == job['source_commit']
             and job['test_only'] is previous['test_only'] is True, 'Changed synthetic job identity')
+    if profile_order is not None:
+        validate_profile(profile_order)
+        target = current.findings.subjects(job)[profile_order['source']['candidate']]
+        expected = profile_delta(previous, profile_order, target['proof'], target['difficulty'])
+        require(digest(expected) == digest({k: v for k, v in job.items() if k != 'qualification'}),
+                'Different commissioned profile transition')
     old = previous['offer']
     require(not old['commission'] or offer['commission'], 'Cannot discard the commissioned step')
     if offer['commission']:
@@ -583,12 +713,17 @@ def transition(previous, job):
                     changed or item['template'] != new['template'])
         elif 'origin' in item:
             _change(item, new, 'screening_revision', item.get('screening') != new.get('screening'))
+            if profile_order and key == profile_order['source']['candidate']:
+                continue
+            require(all(item.get(k) == new.get(k) for k in ('profile_check', 'basis_proofs')),
+                    'Uncommissioned profile evidence')
             require(all(current.qualification.content_identity(item[k]) == current.qualification.content_identity(new[k])
                         for k in ('definition', 'preview', 'proof', 'difficulty')), 'New raster revision needs a new ID')
     added = [r for r in job['rasters'] if r['id'] not in prior]
     require(job['budgets']['used']['raster_candidates'] >= before['used']['raster_candidates'] + len(added),
             'Charge each new attempt')
     for row in added:
+        require('profile_check' not in row and 'basis_proofs' not in row, 'Profile requires a predecessor')
         require(row['screening_revision'] == int('screening' in row), 'Expected initial screening revision')
         data = row['origin']
         if data['kind'] == 'correction':

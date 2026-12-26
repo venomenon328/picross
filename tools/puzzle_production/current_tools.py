@@ -34,7 +34,7 @@ def independent_verification(logic, proof, seconds, lines, pair_work, pair_recor
     current.encoded(checked)
     if shared is not None and process.returncode == 4 and checked.get('status') == 'aborted':
         raise Aborted('verifier_' + (checked.get('message') or checked.get('reason') or 'aborted'))
-    require(checked.get('proof_verified') is True, 'Independent current proof not checked')
+    require(checked.get('proof_verified') is True, 'Independent current proof not checked: ' + str(checked.get('message') or checked.get('reason')))
     if shared is not None:
         shared.lines += checked['line_evaluations']
         shared.pair_work += checked.get('pair_work', 0)
@@ -46,7 +46,7 @@ def independent_verification(logic, proof, seconds, lines, pair_work, pair_recor
 @io.bounded
 def raster(definition, output, *, mode, profile='line', method=METHOD_ID,
            solve_seconds=120, solve_lines=100000, verify_seconds=120, verify_lines=100000,
-           max_pair_work=20000000, max_pair_records=250000, final_budget=None):
+           max_pair_work=20000000, max_pair_records=250000, final_budget=None, check_baseline=False):
     """Certify a current definition without import, repair or producer history."""
     from . import catalog_analysis, catalog_method, catalog_rating, current_rating, solver
     from .editor_raster import check_end
@@ -73,7 +73,7 @@ def raster(definition, output, *, mode, profile='line', method=METHOD_ID,
         (work/'logic.json').write_bytes(current.encoded(puzzle.to_wire()))
         if use_pair:
             (work/'baseline.json').write_bytes(current.encoded(baseline))
-            if final_budget is not None:
+            if final_budget is not None or check_baseline:
                 independent_verification(work/'logic.json', work/'baseline.json', verify_seconds, verify_lines,
                                          max_pair_work, max_pair_records, final_budget)
         checked = independent_verification(work/'logic.json', stage/'proof.json', verify_seconds, verify_lines,
@@ -107,6 +107,9 @@ def raster(definition, output, *, mode, profile='line', method=METHOD_ID,
         refs['difficulty']=rating_ref
         from .catalog_publication import rename
         rename(stage,output,replace=False)
+    if check_baseline:
+        return dict(status=proof['status'], reason=proof['reason'], profile=proof['profile'],
+                    certified=bool(checked.get('certified')), files=refs)
     return {'status':checked['status'],'certified':bool(checked.get('certified')),'files':refs}
 
 
