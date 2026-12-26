@@ -7,7 +7,7 @@ from tools.production_worktree_publish import previous_operation
 from tools.puzzle_production import catalog_io as io, current_authoring as current, writer_wait
 from tools.puzzle_production.authoring_package import require
 from . import deliveries
-from .inbox_contract import REPOSITORY, correction_options, delta
+from .inbox_contract import REPOSITORY, correction_options, delta, envelope, offer_request
 from .sources import GitSource, check_commit
 
 
@@ -23,6 +23,58 @@ COMPATIBLE_RULE_DIFFS = {b''} | {
     b':100644 100644 ' + old + b' ' + new + b' M\0docs/tools/PW_IMPORT.md\0'
     for old, new in ((IMPORT_913, IMPORT_914), (IMPORT_913, IMPORT_917), (IMPORT_914, IMPORT_917))
 }
+
+
+def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=None, values=None, synthetic=False):
+    """Isolated PW-IMPORT or local intake. The writer needs the confirmed builder mirror."""
+    from tools.puzzle_production import raster_offers
+    from tools.production_remote_inspect import motif_raster
+
+    require(synthetic is True and order.get('test_only') is True and order.get('raster_flow') == current.OFFER_FLOW,
+            'Explicit synthetic order required')
+    source = order['source']
+    previous = None
+    if predecessor is not None:
+        checked = raster_offers.reopen_checked(predecessor, source['record_sha256'],
+                                               lambda n, limit: io.read(root, n, limit),
+                                               published_sha256=source['published_sha256'])
+        previous = checked.job
+    images = order.get('images', [])
+    if delivery is not None:
+        require(local is None and values is None, 'Choose one input route')
+        raw, filename = delivery
+        request = envelope(raw, filename, order, synthetic=True)['request']
+        request = delta(order, request, previous, synthetic=True)
+    else:
+        require(isinstance(local, dict) and set(local) == {i['asset']['id'] for i in images},
+                'Expected local sources by ID')
+        files = []
+        for image in images:
+            asset = image['asset']
+            ref = asset['file']
+            files.append(dict(path=ref['file'], source=local[asset['id']], bytes=ref['bytes'], sha256=ref['sha256']))
+        request = offer_request(order, previous, files, values=values, synthetic=True)
+
+    job = request['record']
+    files = {f['path']: f['source'] for f in request['files']}
+    require(len(files) == len(request['files']) == len(images)
+            and set(files) == {i['asset']['file']['file'] for i in images}, 'Different new image inventory')
+
+    def read(name, limit):
+        return io.read(stage, files[name], limit) if name in files else io.read(root, name, limit)
+
+    with current.qualification.operation(fresh=True):
+        checked = current.Checked(job, read, synthetic=True)
+    for image in images:
+        asset = image['asset']
+        require(checked.qualified(asset['id']), 'Incomplete image evidence')
+        if asset['role'] == 'motif':
+            png = checked.bound(asset['file'], 32 * current.LIMIT)
+            preview = motif_raster(png, job['parameters']['approved'][0])
+            require(io.checksum(preview) == image['preview_sha256'], 'Different template preview')
+    checked.recheck()
+    request['files'].sort(key=lambda f: f['path'])
+    return current.build(request, stage, root, synthetic=True)
 
 
 class StaleBuild(ValueError):
@@ -77,6 +129,9 @@ class Writer:
                          'Auftrag widerrufen, Quellen aktualisieren und neu binden.')
 
     def publish(self, order, request, stage, save):
+        require(order.get('raster_flow') != current.OFFER_FLOW and (request is None or
+                request.get('record', {}).get('raster_flow') != current.OFFER_FLOW),
+                'Synthetic offers cannot publish')
         require(publisher.REPO == self.repository and git.REMOTE == 'https://github.com/' + self.repository + '.git',
                 'Abweichender Writer oder Git-Zielort.')
         job = order['puzzle_id']
