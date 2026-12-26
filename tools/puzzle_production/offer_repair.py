@@ -1,5 +1,5 @@
 """Bounded RP-5 admission, execution and derivation replay for synthetic offers."""
-from copy import deepcopy
+from copy import copy, deepcopy
 from subprocess import TimeoutExpired
 from time import monotonic
 
@@ -12,11 +12,13 @@ from .contract import Aborted, Budget, digest, exact_keys, integer
 COMMISSION = object()
 
 
-def fingerprints(plan):
+def fingerprints(plan, prior, candidate=None):
     # A renamed output, a fresh proof, prose, or a wider authorization alone
     # cannot turn the same search on the same definition into a new experiment.
     area = sorted(plan.get('region') or open_cells(plan))
-    return dict(search=digest([plan['source']['definition_sha256'], plan['profile'], area, plan['config']]),
+    return dict(source=plan['source'], mask=offers.mask_identity(plan), candidate=candidate,
+                commission=digest([prior, plan, candidate]),
+                search=digest([plan['source']['definition_sha256'], plan['profile'], area, plan['config']]),
                 hypothesis=digest(' '.join(plan['hypothesis'].casefold().split())))
 
 
@@ -38,7 +40,14 @@ def check_basis(checked, parent, plan):
     proof = offers.proof_data(checked, parent['proof'])
     require(proof and proof['status'] in ('stalled', 'aborted'), 'Expected unresolved proof')
     # Unsolved proof and absent difficulty are the only expected technical gaps.
-    require(len(checked.candidates[parent['id']]['technical']) == 2 and not parent['difficulty'],
+    gaps = checked.candidates[parent['id']]['technical']
+    if parent['proof'] != current.findings.subjects(checked.job)[parent['id']]['proof']:
+        # Re-evaluate the retained original without replacing the live card.
+        historical = copy(checked)
+        historical.candidates = {}
+        historical.rasters = {}
+        gaps = historical.raster(parent, technical=True, ready=False)['missing']
+    require(len(gaps) == 2 and not parent['difficulty'],
             'Resolve technical source issues first')
     require(plan['profile'] == 'paired' or not proof['profile']['id'].startswith('paired-'), 'Keep the paired source profile')
     config = params.validate_search(plan['config'], definition['width'], definition['height'])
@@ -72,7 +81,7 @@ def check_successor(checked, parent, child, fixed):
     editor_raster.check_end(checked.rasters[child['id']]['definition'], proof)
 
 
-def charge(job, plan):
+def charge(job, plan, candidate=None):
     count = job['budgets']['used']['repair_rounds'] + 1
     inputs.check_round(job, plan, count)
     config = plan['config']
@@ -81,7 +90,7 @@ def charge(job, plan):
     require(config['max_changes'] <= 2 or count > 1 and (plan['extra_changes_reason'] or '').strip(),
             'Motivate extra edits before a later search')
     prior = job['offer'].get('repair', {}).get('pins', [])
-    pin = fingerprints(plan)
+    pin = fingerprints(plan, prior, candidate)
     require(all(pin['search'] != old['search'] and (count < 3 or pin['hypothesis'] != old['hypothesis'])
                 for old in prior), 'Repeated search or hypothesis')
     job['budgets']['used'] = inputs.charge(job['budgets']['used'], 'rp5', reserve=plan.get('reserve', False),
@@ -95,8 +104,8 @@ def check_delta(previous, job, commission):
     expected = deepcopy(previous)
     expected.pop('qualification', None)
     summary = job['offer']['repair']
-    charge(expected, summary['order'])
     result = summary['result']
+    charge(expected, summary['order'], result.get('candidate'))
     expected['offer']['repair']['result'] = result
     if 'candidate' in result:
         require(len(job['rasters']) == len(previous['rasters']) + 1, 'Expected one new repair')
@@ -115,18 +124,31 @@ def validate_summary(job):
     plan = summary['order']
     offers.validate_repair(plan)
     pins = summary['pins']
+    result = summary['result']
+    require(isinstance(result, dict), 'Expected a repair result')
     require(isinstance(pins, list) and 1 <= len(pins) <= 5 and len(pins) == job['budgets']['used']['repair_rounds']
-            and summary['plan'] == digest(plan) and pins[-1] == fingerprints(plan), 'Wrong repair binding')
+            and summary['plan'] == digest(plan)
+            and pins[-1] == fingerprints(plan, pins[:-1], result.get('candidate')), 'Wrong repair binding')
     for pin in pins:
-        exact_keys(pin, {'search', 'hypothesis'})
+        exact_keys(pin, {'search', 'hypothesis', 'source', 'mask', 'commission', 'candidate'})
+        offers.validate_source(pin['source'])
+        current.ap.sha(pin['mask'])
+        current.ap.sha(pin['commission'])
         current.ap.sha(pin['search'])
         current.ap.sha(pin['hypothesis'])
+    # Successors are appended in charge order. Misses have no row.
+    children = [row for row in job['rasters'] if 'search' in row['origin'].get('fixed', {})]
+    hits = [(i, pin) for i, pin in enumerate(pins, 1) if pin['candidate'] is not None]
+    require(len(children) == len(hits), 'Uncharged or missing repair successor')
+    for child, (number, pin) in zip(children, hits):
+        order = child['origin']['fixed']['search']
+        offers.validate_repair(order)
+        require(pin == fingerprints(order, pins[:number-1], child['id']) and child['id'] == order['output'],
+                'Different charged repair successor')
     require(len({p['search'] for p in pins}) == len(pins)
             and all(pin['hypothesis'] not in {p['hypothesis'] for p in pins[:i]} for i, pin in enumerate(pins) if i >= 2),
             'Duplicate repair plan or hypothesis')
     require(len(pins) <= 4 or plan.get('reserve') is True, 'Missing reserve commission')
-    result = summary['result']
-    require(isinstance(result, dict), 'Expected a repair result')
     found = result.get('outcome') == 'found'
     exact_keys(result, {'outcome', 'reason', 'candidates', 'proposals', 'search', 'final', 'selected'}
                | ({'candidate'} if found else set()))
@@ -156,18 +178,18 @@ def validate_summary(job):
 def check_summary(checked):
     job = checked.job
     summary = job['offer']['repair']
-    plan = summary['order']
     items = current.findings.subjects(job)
+    for pin in summary['pins'][:-1]:
+        source = pin['source']
+        key = source['candidate']
+        require(key in checked.rasters, 'Missing search basis')
+        parent = offers.fixed_basis(items[key], source)
+        definition = checked.rasters[key]['definition']
+        require(source == offers.fixed_source(job, parent, definition, stamp=source['template']),
+                'Different charged repair basis')
+    plan = summary['order']
     source = plan['source']
-    require(source['candidate'] in checked.rasters, 'Missing search basis')
-    parent = offers.fixed_basis(items[source['candidate']], source)
-    check_basis(checked, parent, plan)
-    require(parent['id'] in checked.offer_groups, 'Invalid repair parent')
-    if 'candidate' in summary['result']:
-        child = items.get(plan['output'])
-        require(child and 'fixed' in child.get('origin', {}), 'Missing repair child')
-        require(child['origin']['fixed']['search'] == plan and child['id'] in checked.offer_groups,
-                'Missing checked repair successor')
+    check_basis(checked, offers.fixed_basis(items[source['candidate']], source), plan)
 
 
 def usage(budget, started):
@@ -185,10 +207,7 @@ def run(checked, draft, plan, stage, files, root):
     directory = f'content/authoring/{draft["puzzle_id"]}/data/{key}'
     names([*(r['file'] for r in current.references(draft)), directory + '/definition.json'])
     require(not current.io.safe(root, directory).exists(), 'Occupied repair directory')
-    for row in draft['rasters']:
-        sibling = row['origin'].get('fixed')
-        if sibling and sibling['source']['candidate'] == parent['id']:
-            require(offers.mask_identity(sibling) == offers.mask_identity(plan), 'Different bound protection')
+    offers.check_mask(draft, plan)
     definition, proof = check_basis(checked, parent, plan)
     puzzle = catalog_rating.definition(checked.bound(parent['definition'], 2 * current.LIMIT))[1]
     require(verifier.verify(puzzle, proof, Budget(300, 1000000))['proof_verified'], 'Invalid source proof')
@@ -252,6 +271,8 @@ def run(checked, draft, plan, stage, files, root):
             lambda row: offers.origin(draft, row, 'correction', data['palette'], anchors,
                                       (parent['id'], data['binding']), fixed=fixed))
     result['candidate'] = key
+    pins = draft['offer']['repair']['pins']
+    pins[-1] = fingerprints(plan, pins[:-1], key)
     return result
 
 

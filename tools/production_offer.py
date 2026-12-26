@@ -340,10 +340,7 @@ def _fixed(checked, draft, plan, stage, files, root):
     directory = f'content/authoring/{draft["puzzle_id"]}/data/{key}'
     names([*(r['file'] for r in current.references(draft)), directory + '/definition.json'])
     require(not io.safe(root, directory).exists(), 'Occupied correction path')
-    for row in draft['rasters']:
-        other = row['origin'].get('fixed')
-        if other and other['source']['candidate'] == parent['id']:
-            require(offers.mask_identity(other) == offers.mask_identity(plan), 'Changed bound protection mask')
+    offers.check_mask(draft, plan)
     after, anchors = offers.fixed_definition(checked, parent, plan)
     if after == checked.rasters[parent['id']]['definition']:
         return dict(started=False, outcome='no-op')

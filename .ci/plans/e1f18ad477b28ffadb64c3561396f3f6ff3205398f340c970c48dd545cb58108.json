@@ -14,12 +14,12 @@
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Protect actual search, reference-relative edits, retry limits, fresh certification and charge on negative results."
+      "reason": "Protect actual search, reference-relative edits, retry limits, fresh certification, charges, proof and template changes, protection after misses and forged round bindings."
     },
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Exercise a pinned synthetic repair and receipt retry without another search."
+      "reason": "Exercise a pinned synthetic repair and receipt retry, inactive template history and forged pins on hydration."
     }
   ],
   "core_change": null,

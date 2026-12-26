@@ -1049,6 +1049,81 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(self.execute_offer(root, shortlist=['wing'])['valid'], ['wing'])
         self.assertEqual(result['used'], dict(raster_candidates=2, repair_rounds=1, image_corrections=0))
 
+    def test_repair_history(self):
+        from tools.puzzle_production import raster_offers as offers
+        root = self.root('history')
+        self.start_offer(root)
+        data = self.profile_input(root)
+        matrix = data['drafts'][0]['cells']
+        report = self.execute_offer(root, direct=data)
+        plan = repair_plan(report, 'd1', matrix)
+        miss = dict(plan, config=dict(plan['config'], search_lines=1))
+        self.assertEqual(self.execute_offer(root, repair=miss)['repair']['outcome'], 'aborted')
+        raw = (root/self.path).read_bytes()
+        for order in (plan, fixed_plan(report, 'd1', 'other', matrix, [(2, 0)])):
+            changed = json.loads(json.dumps(order))
+            changed['cells'][0][1] = True
+            changed['mask_sha256'] = offers.mask_hash(order['source'], changed['cells'], changed['feature_cells'])
+            with self.assertRaisesRegex(ValueError, 'protection'):
+                self.execute_offer(root, **{'repair' if 'config' in order else 'fixed': changed})
+            self.assertEqual(raw, (root/self.path).read_bytes())
+        hit = self.execute_offer(root, repair=plan)
+        self.assertEqual(hit['repair']['candidate'], 'wing')
+        paired = self.execute_offer(root, profile_check=dict(source=plan['source'], profile='paired',
+                                                            rationale='Resolve wing crossings'))
+        self.assertTrue(paired['profile_check']['certified'])
+        self.assertIn('wing', paired['fixed_sources'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, repair=dict(plan, output='stale'))
+        raw = (root/self.path).read_bytes()
+        job = json.loads(raw)
+        self.assertEqual(len(job['rasters'][0]['basis_proofs']), 1)
+        for mutation in ('drop', 'swap', 'reuse', 'mask', 'rounds', 'cost'):
+            changed = json.loads(raw)
+            pins = changed['offer']['repair']['pins']
+            if mutation == 'drop':
+                del changed['offer']['repair']
+                changed['budgets']['used']['repair_rounds'] = 0
+            elif mutation == 'rounds':
+                changed['budgets']['used']['repair_rounds'] -= 1
+            elif mutation == 'cost':
+                changed['budgets']['used']['raster_candidates'] -= 1
+            elif mutation == 'swap':
+                pins[0]['candidate'], pins[1]['candidate'] = 'wing', None
+            elif mutation == 'reuse':
+                pins[0]['candidate'] = 'wing'
+            else:
+                pins[0]['mask'] = '0'*64
+            forged = current.encoded(changed)
+            with self.assertRaises(ValueError):
+                offers.reopen_checked(forged, current.io.checksum(forged),
+                                      lambda name, limit: current.io.read(root, name, limit))
+            with self.assertRaises(ValueError):
+                current.check_transition(job, changed)
+
+    def test_repair_after_crop_and_profile(self):
+        root = self.root('history-crop')
+        self.start_offer(root)
+        data = self.profile_input(root)
+        matrix = data['drafts'][0]['cells']
+        padded = [line + [0] for line in matrix]
+        data['drafts'][0]['cells'] = padded
+        initial = self.execute_offer(root, direct=data)
+        trim = fixed_plan(initial, 'd1', 'crop', padded, [], crop=[0, 0, 8, 8])
+        cropped = self.execute_offer(root, fixed=trim)
+        plan = repair_plan(cropped, 'crop', matrix)
+        self.execute_offer(root, repair=dict(plan, config=dict(plan['config'], search_lines=1)))
+        checked = self.execute_offer(root, profile_check=dict(source=plan['source'], profile='paired',
+                                                             rationale='Resolve cropped crossings'))
+        self.assertTrue(checked['profile_check']['certified'])
+        other = repair_plan(checked, 'd1', padded, 'longwing')
+        hit = self.execute_offer(root, repair=other)
+        self.assertEqual(hit['used']['repair_rounds'], 2)
+        self.assertEqual(hit['repair']['outcome'], 'found')
+        job = json.loads((root/self.path).read_bytes())
+        self.assertEqual([ref['sha256'] for ref in job['rasters'][1]['basis_proofs']], [plan['source']['proof_sha256']])
+        self.assertNotIn('basis_proofs', job['rasters'][0])
+
     def test_repair_limits(self):
         root = self.root('limits')
         self.start_offer(root, limit=6)
@@ -1133,6 +1208,17 @@ class OfferIntakeTests(unittest.TestCase):
         result = self.execute_offer(root, repair=plan)
         self.assertEqual(result['repair']['candidate'], 'wing')
         self.assertEqual(result['fixed_sources']['wing']['template'], plan['source']['template'])
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.order(raw, images=[self.extra(raw)]), raw)
+        added = self.execute_offer(root, status={})
+        switched = self.execute_offer(root, assign=self.assignment(added, 'C', 'B'))
+        self.assertNotIn('wing', switched['fixed_sources'])
+        self.assertNotIn('sweep_a-1', switched['fixed_sources'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, repair=dict(plan, output='old'))
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.order(raw, reassess=self.reassessment(raw, 'A')), raw)
+        self.assertNotIn('wing', self.execute_offer(root, status={})['fixed_sources'])
 
     def test_repair_with_accepted_subset(self):
         root = self.root('accepted-repair')

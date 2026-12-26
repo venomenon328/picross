@@ -190,6 +190,37 @@ class SyntheticOfferTests(unittest.TestCase):
         with patch.object(repair, 'explore', side_effect=AssertionError('second search')):
             self.assertEqual(self.execute(*call), dict(result, status='reused'))
 
+    def test_worker_repair_after_template_change(self):
+        from tools.puzzle_production import raster_offers
+        root = self.case.root('worker-sweep')
+        axis = dict(kind='exact', target=8, minimum=None, maximum=None)
+        with patch.object(self.case, 'values', return_value=dict(self.case.values(), width=axis, height=axis)):
+            self.case.start_offer(root)
+        self.root = root
+        raw = (root/self.case.path).read_bytes()
+        job = json.loads(raw)
+        matrix = [[int((x < 4) == (y < 4)) for x in range(8)] for y in range(8)]
+        images = [self.case.image('A', 'black', job, 'A', pattern=matrix), self.case.image('B', 'black', job, 'B')]
+        self.case.local(root, self.case.order(raw, images=images), raw)
+        report = self.execute(*self.prepare(sweep=self.case.sweep_input(root, 'A', 1)))
+        plan = fixtures.repair_plan(report, 'sweep_a-1', matrix)
+        self.execute(*self.prepare(repair=dict(plan, config=dict(plan['config'], search_lines=1))))
+        raw = (root/self.case.path).read_bytes()
+        self.case.local(root, self.case.order(raw, reassess=self.case.reassessment(raw, 'A')), raw)
+        status = self.execute(*self.prepare(status={}))
+        self.assertNotIn('sweep_a-1', status['fixed_sources'])
+        with self.assertRaises(ValueError):
+            self.execute(*self.prepare(repair=plan))
+        raw = (root/self.case.path).read_bytes()
+        self.assertEqual(json.loads(raw)['budgets']['used']['repair_rounds'], 1)
+        bad = json.loads(raw)
+        bad['offer']['repair']['pins'][0]['mask'] = '0'*64
+        forged = current.encoded(bad)
+        published, get = self.case.transport(forged, root)
+        with self.assertRaisesRegex(ValueError, 'repair binding'):
+            raster_offers.reopen_checked(published, io.checksum(forged), lambda n, limit: io.read(root, n, limit),
+                                         published_sha256=io.checksum(published), transport=get)
+
     def test_diagnosis_excludes_profile_writer(self):
         from concurrent.futures import ThreadPoolExecutor
         from functools import partial

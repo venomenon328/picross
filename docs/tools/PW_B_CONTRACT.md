@@ -193,9 +193,14 @@ No raster exists at this boundary. The state remains `reveal_review` with
 **Protected search (B2g).** The isolated [repair order](../../tools/puzzle_production/README.md#synthetic-protected-repair)
 works on an independently verified stalled or partial aborted source. Bind
 the latest order, canonical digest, bounded repeat fingerprints and actual
-result in optional `offer.repair`. Each started search advances selection
-revision and costs one raster and one round even without a payload. Reconfirm
-any shortfall against the new display. Preserve the shortlist and earlier rows.
+result in optional `offer.repair`. Each of at most five pins retains its
+source, protection identity and order digest even on a miss. Match successful
+pins one-to-one in charge order to the installed search children. Replay the
+bound proof and template revision independently of live source eligibility.
+Only current group members and fresh source tokens authorize new operations.
+Each started search advances selection revision and costs one raster and one
+round even without a payload. Reconfirm any shortfall against the new display.
+Preserve the shortlist and earlier rows.
 
 A solved, distinct, changed result needs fresh independent certification,
 rating and preview within a separate final budget. Replay its source-relative
