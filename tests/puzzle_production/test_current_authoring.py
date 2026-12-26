@@ -62,6 +62,52 @@ class NewDraftPolicyTests(unittest.TestCase):
             self.assertEqual(current.new_draft(empty), empty)
 
 
+def crash_offer_install(root, order, point):
+    # The child bypasses Python cleanup immediately after the real no-replace move.
+    child = 'from tests.puzzle_production.test_current_authoring import install_and_exit; install_and_exit()'
+    result = subprocess.run([sys.executable, '-c', child, str(root), point],
+                            input=json.dumps(order), text=True, cwd=Path(__file__).resolve().parents[2],
+                            timeout=120)
+    if result.returncode != 73:
+        raise AssertionError(f'Expected process exit at {point} installation, got {result.returncode}')
+
+
+def install_and_exit():
+    import os
+    from subprocess import TimeoutExpired
+    from tools import production_offer as offer
+    from tools.puzzle_production import catalog_publication, current_tools
+
+    root = Path(sys.argv[1])
+    point = sys.argv[2]
+    order = json.load(sys.stdin)
+    raw = (root / current.path(order['puzzle_id'])).read_bytes()
+    publish = catalog_publication.rename
+    certify = current_tools.raster
+
+    def interrupt(stage, target, *, replace):
+        publish(stage, target, replace=replace)
+        if target.is_relative_to(root / 'content/authoring'):
+            installed = 'journal' if target.name == '.current-operation.json' else 'payload'
+            if installed != point:
+                raise AssertionError(installed)
+            os._exit(73)
+
+    def mixed(*args, **kwargs):
+        if point != 'journal':
+            raise AssertionError('regenerated direct')
+        if attempt.call_count == 2:
+            raise TimeoutExpired('proof', 1)
+        return certify(*args, **kwargs)
+
+    with patch.object(catalog_publication, 'rename', interrupt), patch.object(current_tools, 'raster', side_effect=mixed) as attempt:
+        if order['source']['published_sha256']:
+            published, get = OfferIntakeTests().transport(raw, root)
+            offer.worker(order, offer.request(order, synthetic=True), published, root, transport=get, synthetic=True)
+        else:
+            offer.local(order, raw, root, synthetic=True)
+
+
 def check_offer_recovery(case, root, prepare, execute):
     from subprocess import TimeoutExpired
     from uuid import uuid4
@@ -93,22 +139,34 @@ def check_offer_recovery(case, root, prepare, execute):
 
     data = case.direct_input(root)
     call = prepare(direct=data)
-    certify = current_tools.raster
-
-    def timeout_second(*args, **kwargs):
-        if attempt.call_count == 2:
-            raise TimeoutExpired('proof', 1)
-        return certify(*args, **kwargs)
-
     journal = (root / case.path).parent.parent / '.current-operation.json'
-    with patch.object(current_tools, 'raster', side_effect=timeout_second) as attempt:
-        with stop('journal'), case.assertRaises(InterruptedError):
-            execute(*call)
-    case.assertEqual(attempt.call_count, 2)
-    original = json.loads(journal.read_bytes())
+    crash_offer_install(root, call[0], 'journal')
+    original = json.loads(io.read(root, journal.relative_to(root).as_posix(), 20 * current.LIMIT))
+    case.assertEqual(len(original['recovery']['receipt']['details']['direct']), 2)
     for ref in original['writes']:
         case.assertFalse((root / ref['file']).exists())
     with patch.object(offer.inputs, '_certify_direct', side_effect=AssertionError('regenerated direct')):
+        with stop('journal'), case.assertRaises(InterruptedError):
+            execute(*call)
+        for other in foreign(call):
+            with case.assertRaises(ValueError):
+                execute(*other)
+        crash_offer_install(root, call[0], 'payload')
+        installed = [ref for ref in original['writes'] if (root / ref['file']).exists()]
+        case.assertEqual(len(installed), 1)
+        ref, = installed
+        payload = io.read(root, ref['file'], ref['bytes'])
+        case.assertEqual(io.checksum(payload), ref['sha256'])
+        case.assertFalse(list(root.rglob('.current-payload-*')))
+        target = root / ref['file']
+        with case.assertRaises(FileExistsError):
+            current._create(root, ref['file'], b'foreign')
+        case.assertEqual(target.read_bytes(), payload)
+        target.write_bytes(b'foreign')
+        with case.assertRaises(ValueError):
+            execute(*call)
+        case.assertEqual(target.read_bytes(), b'foreign')
+        target.write_bytes(payload)
         for point in ('files', 'record'):
             with stop(point), case.assertRaises(InterruptedError):
                 execute(*call)
@@ -243,7 +301,7 @@ class OfferIntakeTests(unittest.TestCase):
         job = json.loads(raw)
         job.update(format=current.findings.PUBLISHED, work_release=dict(id=42, anchor='a'*40))
         assets, data = [], {}
-        images = {a['file']['file']: self.pixels[a['id']] for a in job['assets']}
+        images = {a['file']['file']: self.pixels[a['id']] for a in job['assets'] if root is None}
         for i, ref in enumerate(current.references(job), 1):
             ref['asset'] = dict(job='pz-current', repository=work_assets.REPOSITORY, release_id=42, asset_id=i)
             name = 'original-' + ref['sha256']

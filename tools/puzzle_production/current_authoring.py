@@ -1730,10 +1730,19 @@ def prepare_background(source, output, *, profile_id='picross-background-png2304
 
 def _create(root, name, raw):
     """Atomic no-replace payload publication; a partial write never becomes active."""
-    from .authoring_builder import write_new
-    target=io.safe(root,name)
-    with tempfile.TemporaryDirectory(prefix='.current-payload-',dir=target.parent) as temporary:
-        stage=Path(temporary)/'payload';write_new(stage,raw)
-        ap.require(stage.read_bytes()==raw,'Staged payload differs')
-        os.link(stage,io.safe(root,name),follow_symlinks=False)
-        stage.unlink()
+    from .catalog_publication import rename
+    target = io.safe(root, name)
+    # A link followed by unlink can leave both names live after process death.
+    # Move the stage itself so the installed file always has a single link.
+    stream = tempfile.NamedTemporaryFile(dir=target.parent, prefix='.current-payload-', delete=False)
+    stage = Path(stream.name)
+    try:
+        with stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        ap.require(stage.read_bytes() == raw, 'Staged payload differs')
+        rename(stage, io.safe(root, name), replace=False)
+    except BaseException:
+        stage.unlink(missing_ok=True)
+        raise
