@@ -363,7 +363,7 @@ check = order({"profile_check": dict(source=source, profile="paired",
 
 - Diagnosis needs the current proof. Read zero-based `open_domains` as x, y and remaining values, with crossing `rows` and `columns`. Request `uniqueness=True` and 0–100000 nodes only for an open question. Inspect the search status, reason, statistics, witnesses and differences separately. Even `unique` grants no certification.
 - Use `line` for missing evidence and `paired` on a visually viable line fixpoint before editing for logic. Read `profile_check.outcome` (updated, reused or aborted) and the actual reason. Retry interruptions with the identical order and original pins. After an update refresh the source and inspect the new screening revision explicitly.
-- Both operations can address a ready offer and cost zero. Candidate cards distinguish `structurally_bound`, `proof_status`, `profile`, `reason`, `technical` blockers, `certified` and `eligible`. A stalled or aborted draft remains internal even with Geeignet.
+- Both operations can address a ready offer and cost zero. Candidate cards show `proof_status`, `profile`, `reason`, `technical` blockers and `certified`. Check `fixed_sources` for structurally bound IDs and `offer.eligible` for currently qualified IDs. A stalled or aborted draft remains internal even with Geeignet.
 
 #### Synthetic fixed correction
 

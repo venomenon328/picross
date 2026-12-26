@@ -1033,7 +1033,8 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(report['used'], result['used'])
         card = result['candidates']['d1']
         self.assertTrue(card['difficulty'])
-        self.assertFalse(card['eligible'])
+        self.assertIn('d1', result['fixed_sources'])
+        self.assertNotIn('d1', result['offer']['eligible'])
         self.assertEqual(card['screening'], 'fehlt')
         self.assertEqual(card['preview_sha256'], report['candidates']['d1']['preview_sha256'])
         after = json.loads((root/self.path).read_bytes())

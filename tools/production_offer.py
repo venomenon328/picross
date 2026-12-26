@@ -436,8 +436,7 @@ def _report(checked, result):
         facts = checked.rasters[key]
         definition = facts['definition']
         proof = offers.proof_data(checked, row['proof'])
-        cards[key] = dict(structurally_bound=key in checked.offer_groups, eligible=key in result['eligible'],
-                          proof_status=proof['status'] if proof else 'missing', profile=proof and proof['profile'],
+        cards[key] = dict(proof_status=proof['status'] if proof else 'missing', profile=proof and proof['profile'],
                           reason=proof and proof['reason'], technical=checked.candidates[key]['technical'],
                           origin=row['origin'], width=definition['width'], height=definition['height'],
                           mode=facts['mode'], colors=len(definition['palette']),
