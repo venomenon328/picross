@@ -271,15 +271,16 @@ eigenen Reset werden Marker und eigener Temp entfernt. Webpersistenz erhält
 den Abschluss über die bestehende Bridge. Der sachliche deutsche Hinweis wird
 nur nach abgeschlossenem automatischem Reset gezeigt, nie aufgrund alter Bytes.
 
-Zeitprofile (Journal v6, bisher nur im isolierten Zeittest) folgen denselben
-Schutzregeln und zeigen denselben Hinweis. Der Neustart geschieht dort
-[beim Öffnen des Profils](../game/SAVE_SYNC.md#settling-sheets-at-the-open) und
-ohne Slotmarker: Alte Slotdateien werden vor jeder Änderung bytegleich unter
-`recovery/` gesichert, die Journalreferenz auf das alte Raster macht jeden
-Abbruch wiederholbar. Bestwertung und Hilfestand bleiben, alle gemessenen
-Abschlüsse früherer Revisionen behalten ihre eigene Revision und bleiben lesbar.
-Beschädigte Dateien und Dateien einer höheren Revision bleiben unverändert.
-Ein aus dem Katalog entferntes Rätsel behält alle Dateien bis zu seiner Rückkehr.
+The regular Windows and web book uses journal v6 for guests and accounts.
+It migrates v5 once before opening the profile. Only isolated legacy fixtures
+still run on v5. The same safeguards and notice apply to v6. The reset runs
+[when the profile opens](../game/SAVE_SYNC.md#settling-sheets-at-the-open)
+without creating a new slot marker. Before any change, the book preserves
+the exact old slot bytes under `recovery/`. The journal reference to the old
+grid makes each interrupted step repeatable. Best scores and help history
+survive. Measured completions remain readable under their original revisions.
+Damaged files and newer revisions stay untouched. Removed puzzles retain
+all their files until they return.
 
 ## 10. Lieferung und Abnahme
 

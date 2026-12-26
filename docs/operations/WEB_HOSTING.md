@@ -284,6 +284,18 @@ einen lokalen Fehler mit Wiederholung oder ein gesperrtes Profil getrennt an.
 Ein erfolgreicher Engine- oder Präferenzauftrag gibt keine Gaststände frei.
 Nur eine bewusste Wiederholung startet fehlgeschlagene Gasttickets erneut.
 
+## Regular journal upgrade
+
+The regular web player opens journal v6 for guests and accounts at the
+existing origin. Account sync uses v4. Guests stay local. The first open
+of a v5 profile exchanges its journal in place. Wait for the IDBFS callback
+before continuing. On a failed confirmation use the existing retry, then
+reload at the same origin. A v5 build cannot reopen the upgraded profile.
+Ship fixes forward. For isolated acceptance, seed v5 with the preceding
+regular build at the same scheme, host and port before serving the PR build.
+Bind both builds to their own manifests. A live origin change requires a
+separate operations order.
+
 ## Time test mode
 
 [ZS-O2](../game/SAVE_SYNC.md#release-lock-zs-o2): the regular export ignores

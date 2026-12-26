@@ -110,6 +110,7 @@ static func refused(r: SceneTree) -> void:
 	r.check(r.app.album == null and r.app.account_profile == null and message.text.contains("time test mode") and not DirAccess.dir_exists_absolute("user://campaign-test-karte"), "KAMP-D a combined start is refused with a reason and opens no profile")
 
 static func solve(r: SceneTree) -> void:
+	r.app._time_action(r.app.TimeAction.CELL)
 	Archive.solve(r.app.session)
 	r.app._on_commit()
 	if r.app.reveal_view.active: r.app.reveal_view.finish()
@@ -148,7 +149,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	var first: String = node.call(0)
 	var junction: String = node.call(3)
 	var rare: String = node.call(6)
-	r.check(app.account_profile._guest and app.account_profile._root.begins_with("user://campaign-test-%s/" % NAME) and app.accounts.access.server.is_empty()
+	r.check(app.account_profile._guest and app.account_profile._timed and app.account_profile._root.begins_with("user://campaign-test-%s/" % NAME) and app.accounts.access.server.is_empty()
 		and not app.accounts.can_authenticate("login") and not app.accounts.can_authenticate("register") and app.accounts.access.accounts().is_empty(), "KAMP-D the test profile is an isolated guest without sign-in")
 	r.check(app.album.map_shown() and map.visible and not app.album.spread.visible and map.nodes.size() == 13 and app.choices.is_empty() and app.campaign.chapter_id == "example-coast", "KAMP-D the map is the first view and opens the first chapter")
 	r.check(app.album.items.keys() == [first, node.call(1), node.call(2)], "KAMP-D the catalog holds only the open starts")
@@ -177,6 +178,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	r.click_at(map.node_of(first).get_global_rect().get_center())
 	await r.frames()
 	r.check(app.book.state == app.book.State.WORK and str(app.session.definition.id) == first and map.nodes.is_empty(), "KAMP-D an open node opens its puzzle and releases the map")
+	app._time_action(app.TimeAction.CELL)
 	app.session.player.commit([{"index":0, "before":-1, "after":0}])
 	app._on_commit()
 	await back(r)
@@ -269,6 +271,7 @@ static func play(r: SceneTree, value: Array) -> void:
 	# Completion clears the recent marker. Start another puzzle to leave a real one.
 	r.check(app.book.request_open(node.call(1)), "KAMP-D open another start")
 	await r.frames()
+	app._time_action(app.TimeAction.CELL)
 	app.session.player.commit([{"index":0, "before":-1, "after":0}])
 	app._on_commit()
 	await back(r)

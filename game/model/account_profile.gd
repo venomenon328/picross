@@ -17,6 +17,7 @@ const TimeBasis = preload("res://model/time_basis.gd")
 const CampaignChoices = preload("res://model/campaign_choices.gd")
 const ROOT = "user://p1/accounts"
 var _timed := false
+var _migration_result := ""
 var _writer_ref: WeakRef
 # The verified Primary checkpoint, usable as a baseline only after confirmation.
 var _time_bases := {}
@@ -130,6 +131,11 @@ func _open_locked(generation: String, initialize: bool) -> bool:
 			return false
 	else:
 		_state = _journal.read_image()
+		if _space == Protocol.PRECAMPAIGN:
+			_migration_result = load("res://model/time_migration.gd").resume_locked(self, generation)
+			if _migration_result == "exchange_unknown":
+				_blocked = "blocked.journal"
+				return false
 		if _journal.legacy:
 			_blocked = "blocked.legacy"
 			return false
@@ -634,20 +640,29 @@ func accept_record(session: Session, record: Dictionary, clock: Timing.Clock = n
 ## generation. The live session changes only after local confirmation, paused (Z2).
 func _accept_timed(session: Session, record: Dictionary, clock: Timing.Clock) -> bool:
 	var id: String = session.definition.id
-	if _guest or not _current_session(session) or session.gesture.active or record.get("kind") != "snapshot": return false
+	if _guest or not _current_session(session) or session.gesture.active: return false
 	if not valid_space_record(record, id) or record.definition_revision != session.definition.revision: return false
 	if record.server_revision < _state.revisions.get(id,{}).get("server",0) or not flush_confirmed(): return false
 	if not _pending_attempt.is_empty() or not _pending_help.is_empty(): return false
 	var writer := _time_writer()
-	if writer != null and not writer.allows_action(session): return false
+	# Inventory can update a different sheet while the bound writer is idle.
+	if writer != null and not writer.allows_sync(): return false
 	for entry: Dictionary in _state.entries.values():
 		if entry.id == id and entry.status != "request_abandoned": return false
 	var key := _store.key_for_definition(id)
 	if key.is_empty() or session.definition != Definition.load_fixture(key): return false
-	var received := _store.received(record.save, session)
-	if received.is_empty(): return false
 	var adopted := Session.new(session.definition)
-	Store.apply(received, adopted)
+	if record.kind == "reset":
+		# The service has no attempt ID for a reset. Keep the local one on replay.
+		var known: Dictionary = _state.revisions.get(id, {})
+		if record.server_revision == known.get("server", 0) and session.slot_generation == known.confirmed_local:
+			return true
+		adopted.start_attempt(_space)
+		adopted.best_stars = maxi(session.best_stars, int(record.performance.best_stars))
+	else:
+		var received := _store.received(record.save, session)
+		if received.is_empty(): return false
+		Store.apply(received, adopted)
 	adopted._profile_binding = _session_binding
 	var data := _store.slot_snapshot(adopted, adopted.view_state)
 	Timed.normalize_snapshot(data, session.definition)
@@ -1343,10 +1358,23 @@ func restart_error_slot(id: String) -> Session:
 	if fresh != null: _confirm(fresh.slot_generation)
 	return fresh
 
+## A readable envelope for a different sheet is never restartable damage.
+func _belongs_to_sheet(bytes: PackedByteArray, definition: Dictionary) -> bool:
+	var format := Protocol.scoped_format("save" if _guest else "account-save",_space)
+	var parser := JSON.new()
+	var raw := bytes.get_string_from_utf8() if Recent.valid_utf8(bytes) else ""
+	if parser.parse(raw) == OK and parser.data is Dictionary:
+		if not Journal.Registry.unique_keys(raw): return false
+		var envelope: Dictionary = parser.data
+		if envelope.get("definition_id", definition.id) != definition.id: return false
+		var revision: Variant = envelope.get("definition_revision", definition.revision)
+		if revision != definition.revision and not (_timed and Store.integer(revision) and revision < definition.revision): return false
+		if envelope.get("progress_space",_space) != _space or envelope.has("schema") or envelope.get("format",format) != format: return false
+	return true
+
 func _archive_error_slot(key: String, definition: Dictionary) -> bool:
 	var next := _state.duplicate(true)
 	var damaged := false
-	var format := Protocol.scoped_format("save" if _guest else "account-save",_space)
 	for suffix: String in Store.SaveRevision.SUFFIXES:
 		var path := _store.path_for(key,suffix)
 		var parsed := _store._parse(path,definition)
@@ -1360,13 +1388,7 @@ func _archive_error_slot(key: String, definition: Dictionary) -> bool:
 		hash.start(HashingContext.HASH_SHA256)
 		if not bytes.is_empty(): hash.update(bytes)
 		if hash.finish().hex_encode() != digest: return false
-		var parser := JSON.new()
-		var raw := bytes.get_string_from_utf8() if Recent.valid_utf8(bytes) else ""
-		if parser.parse(raw) == OK and parser.data is Dictionary:
-			if not Journal.Registry.unique_keys(raw): return false
-			var envelope: Dictionary = parser.data
-			if envelope.get("definition_id",definition.id) != definition.id or envelope.get("definition_revision",definition.revision) != definition.revision: return false
-			if envelope.get("progress_space",_space) != _space or envelope.has("schema") or envelope.get("format",format) != format: return false
+		if not _belongs_to_sheet(bytes, definition): return false
 		next.archive[digest] = {"id":definition.id,"suffix":suffix,"bytes":Marshalls.raw_to_base64(bytes)}
 		if suffix != ".tmp": damaged = true
 	return damaged and _publish(next)

@@ -1,9 +1,7 @@
 extends RefCounted
 ## Explicit v5 -> v6 transaction for an idle guest or account profile of
-## precampaign-v1 (ZEIT-GASTMIGRATION-A, extended by ZEIT-HÄRTUNG-B). Never
-## invoked by an ordinary profile open or by recovery. Only isolated roots are
-## eligible: a native `user://migration-test-<name>` base or the root of the
-## explicit time test mode, natively and on the web. Real profiles stay on v5.
+## precampaign-v1 (ZEIT-GASTMIGRATION-A, extended by ZEIT-HÄRTUNG-B). The book
+## upgrades the selected profile before opening v6. Recovery never migrates.
 ## ZEIT-BESTAND-B: every profile that v5 opens migrates. A sheet whose files
 ## prove nothing on the current raster migrates without references; its files
 ## stay as they are and the v6 open settles it alone (time_settle.gd). Only
@@ -21,6 +19,35 @@ const DAMAGE: Array[Error] = Timed.DAMAGE
 
 var _steps := 0
 
+# An immutable record is published before admitting the Windows publisher.
+# Both digests cover complete journal envelopes, including the final newline.
+static func _record(before: String, after: String) -> PackedByteArray:
+	var body := "migration-v5-v6 " + before + " " + after
+	return (body + " " + body.sha256_text()).to_utf8_buffer()
+
+static func _clear(path: String, record: PackedByteArray) -> bool:
+	return Timed._verify(path, record) == OK and DirAccess.remove_absolute(path) == OK
+
+# Called under the same lock and publisher fence as the open, before recovery,
+# generation changes, settlement or sweep. Never infer success from v6 alone.
+static func resume_locked(p: Profile, generation: String) -> String:
+	if not p._journal.locked: return "exchange_unknown"
+	var path := p._journal.path + ".migration"
+	var file := Timed._read(path)
+	if file.error == ERR_FILE_NOT_FOUND: return ""
+	if file.error != OK or not _allowed_base(p) or p._root != _expected_root(p): return "exchange_unknown"
+	var fields := (file.bytes as PackedByteArray).get_string_from_ascii().split(" ", true, 3)
+	if fields.size() != 4 or not Protocol.matches(fields[1] + fields[2], "\\A[0-9a-f]{128}\\z") or fields[1].length() != 64 \
+			or file.bytes != _record(fields[1], fields[2]): return "exchange_unknown"
+	var expected := fields[2] if p._timed else fields[1]
+	if p._journal.digest != expected or p._state.get("context") != p._context \
+			or p._state.get("generation") != generation or not p._valid_image(): return "exchange_unknown"
+	if p._timed:
+		var migration := new()
+		if migration._verify(migration._reader(p, p._state)) != "": return "exchange_unknown"
+	if not _clear(path, file.bytes): return "exchange_unknown"
+	return "migrated" if p._timed else ""
+
 ## Web: the v5 source opened for an upgrade at start was just read from the
 ## IndexedDB mirror and has no write of this page. Its reopen barrier would
 ## only persist the same bytes again, so it counts as confirmed. The v6 open
@@ -36,20 +63,24 @@ static func pending(root: String) -> bool:
 	journal.space = Protocol.PRECAMPAIGN
 	return not journal.read_image().is_empty()
 
-## Time test mode only: before a v6 open of root, migrate an existing v5
+## Before a v6 open of root, migrate an existing v5
 ## journal there. open_v5 opens the given unopened Profile on v5 in that root.
 ## Returns "" when nothing needed migration, else the migration status. The
-## v5 journal stays untouched unless the status is "migrated".
+## caller must stop on every other nonempty result, even with v6 on disk.
 static func upgrade(old: Profile, root: String, open_v5: Callable) -> String:
 	if not TimeTest.timed() or not pending(root): return ""
 	if not open_v5.call(old, Loaded.new() if OS.has_feature("web") else null):
+		if old._migration_result != "": return old._migration_result
 		return old._blocked if not old._blocked.is_empty() else "unsupported_profile"
 	return new().migrate(old)
 
-static func _isolated(p: Profile) -> bool:
+static func _allowed_base(p: Profile) -> bool:
 	var base := p._profile_base()
 	if Protocol.matches(base, ISOLATED): return not OS.has_feature("web")
-	return TimeTest.active() and base == TimeTest.base()
+	if Profile.CampaignTest.problem() != "": return false
+	if Profile.CampaignTest.active(): return p._guest and base == Profile.CampaignTest.base()
+	if TimeTest.active(): return not TimeTest.legacy() and base == TimeTest.base()
+	return base == Profile.ROOT.get_base_dir()
 
 static func _expected_root(p: Profile) -> String:
 	var base := p._profile_base()
@@ -60,7 +91,7 @@ static func _expected_root(p: Profile) -> String:
 func migrate(p: Profile) -> String:
 	if p._timed: return "not_v5"
 	if p._space != Protocol.PRECAMPAIGN or p._journal == null or (p._adapter != p._journal and not p._adapter is Loaded) \
-			or not _isolated(p) or p._root != _expected_root(p) \
+			or not _allowed_base(p) or p._root != _expected_root(p) \
 			or p._store.root != p._root.path_join("saves") or p._journal.path != p._root.path_join("journal.json"):
 		return "unsupported_profile"
 	if not p._blocked.is_empty(): return p._blocked
@@ -195,6 +226,7 @@ func _verify(target: Profile) -> String:
 		for role: String in ["primary", "backup"]:
 			var ref: Variant = target._state.slots[id][role]
 			if ref == null: continue
+			if key.is_empty() or not target._safe_slot(key): return "pair_changed"
 			var path := target._store.path_for(key, ".json" if role == "primary" else ".bak")
 			if not files._read_session(path, Profile.Definition.load_fixture(key), ref, Profile.Timing.Clock.new()).has("session"):
 				return "pair_changed"
@@ -254,14 +286,24 @@ func _locked(p: Profile) -> String:
 	source = p._legacy_source()
 	if source.status != "ready": return source.status
 	if not _step(p): return "exchange_failed"
+	var path := p._journal.path + ".migration"
+	var expected := p._journal.encoded_image(state, Journal.TIMED_FORMAT, true).sha256_text()
+	var record := _record(digest, expected)
+	if files._publish(path, record) != OK: return "archive_error"
 	var reported := _exchange(p._journal, state, digest)
+	var result := _outcome(p, target, digest, reported)
+	if result == "migrated" and target._journal.digest != expected: return "exchange_unknown"
+	if result != "exchange_unknown" and not _clear(path, record): return "exchange_unknown"
+	return result
+
+func _outcome(p: Profile, target: Profile, digest: String, reported: bool) -> String:
 	# Even a lost response must never let this v5 instance publish on v6.
 	p._blocked = "blocked.journal"
 	if not reported and OS.get_name() == "Windows":
 		var publisher := Recent.windows_publisher()
 		if publisher == null or not publisher.fence(): return "exchange_unknown"
 	var actual := target._journal.read_image()
-	if actual == state and _verify(target) == "":
+	if actual == target._state and _verify(target) == "":
 		return "migrated"
 	if FileAccess.get_sha256(p._journal.path) == digest:
 		return "exchange_failed"

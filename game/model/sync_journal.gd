@@ -16,11 +16,18 @@ var locked := false
 func _init(root: String) -> void:
 	path = root.path_join("journal.json")
 
+func _lock_path() -> String:
+	# The shell holds the origin's Web Lock across hydration and play.
+	# Keep the per-journal directory in MEMFS: syncfs snapshots all of /userfs
+	# even while recovery is awaiting the server or a storage ticket.
+	if OS.has_feature("web"):
+		return "/tmp/picross-journal-" + ProjectSettings.globalize_path(path).sha256_text()
+	return path + ".lock"
+
 func acquire() -> bool:
-	var lock_path := path + ".lock"
 	if locked or not Recent.safe_file(path) or not Recent.safe_file(path + ".tmp"):
 		return false
-	locked = DirAccess.make_dir_absolute(lock_path) == OK
+	locked = DirAccess.make_dir_absolute(_lock_path()) == OK
 	if locked and OS.get_name() == "Windows":
 		# Start profile I/O only after any previously admitted Windows exchange
 		# has finished. A closed client pipe precludes any later admission.
@@ -30,7 +37,7 @@ func acquire() -> bool:
 
 func release() -> void:
 	if locked:
-		DirAccess.remove_absolute(path + ".lock")
+		DirAccess.remove_absolute(_lock_path())
 		locked = false
 
 func _format() -> String:
@@ -92,14 +99,17 @@ func _publish_migration(state: Dictionary, expected: String) -> bool:
 	if FileAccess.file_exists(path + ".tmp"): return false
 	return _publish_image(state, TIMED_FORMAT, true)
 
+func encoded_image(state: Dictionary, format: String, as_timed: bool) -> String:
+	var payload := _payload(state, as_timed)
+	return JSON.stringify({"format":format, "payload":payload, "sha256":payload.sha256_text()}) + "\n"
+
 func _publish_image(state: Dictionary, format: String, as_timed: bool) -> bool:
 	if not locked or not Recent.safe_file(path) or not Recent.safe_file(path + ".tmp"):
 		return false
 	var exists := FileAccess.file_exists(path)
 	if exists != (digest != "") or (exists and FileAccess.get_sha256(path) != digest):
 		return false
-	var payload := _payload(state, as_timed)
-	var raw := JSON.stringify({"format":format, "payload":payload, "sha256":payload.sha256_text()}) + "\n"
+	var raw := encoded_image(state, format, as_timed)
 	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:

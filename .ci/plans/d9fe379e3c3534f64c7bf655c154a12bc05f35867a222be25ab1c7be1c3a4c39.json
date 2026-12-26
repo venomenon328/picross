@@ -1,0 +1,64 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1178",
+  "package": "ZEIT-EINFÜHRUNG-B",
+  "purpose": "Activate journal v6 and v4. Core covers recovery and migration, history process restart, adapters browser persistence, full catalog all book starts and profile switches, completion solved attempts, sync.server mixed devices and delivery the regular web build.",
+  "omitted": "No rendering or export preset changes, production, tool or server changes. No duplicate catalog subsets. One-off Windows and same-origin browser migration, failure, retry and offline checks through review. Separate owner acceptance and operations.",
+  "modules": [
+    "native.core",
+    "native.history",
+    "native.adapters",
+    "native.catalog",
+    "native.completion",
+    "sync.server",
+    "delivery"
+  ],
+  "test_changes": [
+    {
+      "path": "game/tests/time_hardening_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Regular guest/account book start, migration, lock, uncertain exchange across processes, pair verification and retry, prepared v3 bytes, root separation, campaign and legacy switches."
+    },
+    {
+      "path": "game/tests/sync_account_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Information mode on v4 inventory, first time read, timed receipts, repeated reset alongside pending work and repair. Keep isolated legacy guest coverage."
+    },
+    {
+      "path": "game/tests/guest_time_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "The rejected synthetic base remains outside the allowed profile roots."
+    },
+    {
+      "path": "game/tests/run_tests.gd",
+      "disposition": "change-scoped",
+      "reason": "Run book activation in the existing isolated time process before any fixture creates a regular root. A short child writer leaves interrupted exchanges for the reader in native.core."
+    },
+    {
+      "path": "game/tests/time_archive_store_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Keep explicit v5 archive binding and restart cases in a separate synthetic root after the regular startup probe migrates its own guest."
+    },
+    {
+      "path": "game/tests/campaign_map_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Campaign guest starts timed. Synthetic sheet commits now deliver the cell action that real board input delivers. Keep all navigation, focus and persistence checks."
+    },
+    {
+      "path": "game/tests/ea_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the existing native completion pixel assertions against freshly rendered frames after the inherited on-demand viewport change (#1449); retain all motion, save and restart checks."
+    },
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Request a fresh native viewport frame for each before/after raster, line and review-original capture; retain all pixel oracles, tolerances and replay checks."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

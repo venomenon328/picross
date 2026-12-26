@@ -32,10 +32,10 @@ var status_key := []
 ## grid revisions (0 when unknown). Kept in memory for this profile binding.
 var unresolved := {}
 var device_schedules := {}
-## ZEIT-SYNC-B: only the explicit time test mode syncs v6 accounts over v4.
+## ZEIT-SYNC-B: book accounts use v6 over v4 by default.
 ## Its legacy journal switch keeps a synthetic account on v5 over v3.
 var timed := Profile.TimeTest.timed()
-## ZEIT-HÄRTUNG-B: the last test-mode migration status of an activated account.
+## ZEIT-HÄRTUNG-B: the last migration status of an activated account.
 var time_migration := ""
 
 func space_api() -> String:
@@ -87,7 +87,12 @@ func activate(data: Dictionary, _fresh: bool) -> bool:
 		return false
 	time_migration = Migration.upgrade(Profile.new(), root, func(old: Profile, adapter: RefCounted) -> bool:
 		return old.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,false,adapter,false))
-	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root),null,timed):
+	if time_migration not in ["", "migrated"]:
+		problem = "blocked.journal"
+		return false
+	var opened := target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root),null,timed)
+	if target._migration_result != "": time_migration = target._migration_result
+	if not opened:
 		# A fresh open can only fail with a profile block, never a slot write.
 		problem = target._blocked if not target._blocked.is_empty() else "sync.error"
 		return false
@@ -227,7 +232,8 @@ func authenticate(action: String, username: String, password: String, code: Stri
 		if await activate(data,fresh):
 			feedback = "action.created" if action == "register" else "action.signed_in"
 		else:
-			recovery_session = data
+			var root := access.directory.path_join(data.account_id).path_join("spaces/v3").path_join(SPACE)
+			recovery_session = data if Recovery.migration_absent(root.path_join("journal.json")) else {}
 			recovery_device = replace_lost
 	if feedback.is_empty():
 		if action == "register":
@@ -314,7 +320,7 @@ func inspect_recovery() -> void:
 	if changing or recovery_session.is_empty(): return
 	start_action("action.inspect")
 	var data := recovery_session.duplicate()
-	# ZEIT-HÄRTUNG-B: the time test mode rebuilds a journal v6.
+	# ZEIT-HÄRTUNG-B: the timed client rebuilds a journal v6.
 	var reader := Recovery.new(access.server,data.account_id,data.device_id,data.generation,SPACE,timed)
 	var pages := await recover_inventory(data)
 	var cp := await recovery_checkpoint(data)
@@ -337,16 +343,27 @@ func finish_recovery(reader: Recovery, data: Dictionary) -> void:
 func recover_bound(reader: Recovery, data: Dictionary) -> bool:
 	var pages := await recover_inventory(data)
 	var cp := await recovery_checkpoint(data)
-	if pages.is_empty() or cp.is_empty() or not reader.current_source(): return false
+	if pages.is_empty() or cp.is_empty() or not reader.journal.acquire(): return false
+	# Keep the writer fence from confirmation through abandon and receipt.
+	var ok := await restore_locked(reader,data,pages,cp)
+	reader.journal.release()
+	return ok
+
+func restore_locked(reader: Recovery, data: Dictionary, pages: Dictionary, cp: Dictionary) -> bool:
+	if not reader.migration_clear() or not reader.current_source(): return false
 	if not reader.original.is_empty() and not reader.old_epoch and not reader.old_device and reader.original.seq == cp.last_request_seq+1:
 		var order := reader.order()
 		var path := reader.root.path_join("recovery-abandon.json")
-		if FileAccess.file_exists(path) and access.read(path) != order: return false
+		if FileAccess.file_exists(path):
+			# Match the v6 journal's integer decoding after a failed send or reload.
+			var saved := access.read(path)
+			if reader.timed: Profile.Journal.normalize_integers(saved)
+			if saved != order: return false
 		if not await access.publish(path,order) or not reader.current_source(): return false
 		var result := await transport.send(access.server,order.path,HTTPClient.METHOD_POST,order.body,data)
 		if result.status != 200 or result.generation != data.generation or not reader.verify_receipt(result.body): return false
 		cp = result.body
-	if not reader.finish(cp,{"progress_space":SPACE,"generation":data.generation,"items":pages.listing}): return false
+	if not reader.finish_locked(cp,{"progress_space":SPACE,"generation":data.generation,"items":pages.listing}): return false
 	# Publishing the exact receipt and new sequence precedes reopening the sender.
 	return await access.publish(reader.root.path_join("recovery-receipt.json"),{"generation":data.generation,"checkpoint":cp,"source_hash":reader.source_hash})
 

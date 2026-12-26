@@ -408,7 +408,7 @@ flush and retry routes retain ownership of saving.
 
 ## 6. Speicherung und Wiederaufnahme
 
-Der Buchspieler öffnet `precampaign-v1` mit v3-Slots und Journal v5. Der Gast
+Der Buchspieler öffnet `precampaign-v1` mit v3-Slots und Journal v6. Der Gast
 speichert unter `user://p1/guest-spaces/v3/precampaign-v1/`, das Konto unter
 `user://p1/accounts/<Serverhash>/<Konto>/spaces/v3/precampaign-v1/`.
 Jeder Raum führt seine eigenen Slots in `saves/`, sein Journal und seinen
@@ -673,7 +673,7 @@ Ein bestätigter Abschluss bewahrt Bild, Motivname und beste Sternwertung.
 
 `picross-save/v3` und `picross-account-save/v3` verwenden den bisherigen
 Raster-, History-, Ansichts- und Basisvertrag. Der typisierte Versuch und das
-Journal v5 folgen dem [Syncvertrag](SAVE_SYNC.md). Ein Hilfeergebnis wird erst
+Journal v6 folgen dem [Syncvertrag](SAVE_SYNC.md). Ein Hilfeergebnis wird erst
 nach der zum lokalen Slot gehörenden Speicherquittung freigegeben.
 
 ## Active attempt time in memory
@@ -775,12 +775,12 @@ already checks this round trip. It grants no profile write binding.
 
 ### Migrating an isolated guest
 
-Use [TimeMigration](../../game/model/time_migration.gd) only in a
-disposable native test environment. Override `AccountProfile._profile_base()`
-with `user://migration-test-<name>` (lowercase ASCII letters, digits and hyphens).
-Open the idle guest with `open_guest("precampaign-v1")`, then call
-`TimeMigration.new().migrate(profile)`. No player root is eligible.
-Opening a profile never invokes this operation. Damaged, changed and removed
+The book calls [TimeMigration](../../game/model/time_migration.gd) before
+opening the selected guest or account. It checks the exact profile root and
+context. For isolated native model tests, override `_profile_base()` with
+`user://migration-test-<name>` (lowercase ASCII letters, digits and hyphens).
+Open the idle v5 guest, then call `TimeMigration.new().migrate(profile)`.
+Damaged, changed and removed
 sheets migrate too, see the [stock table](SAVE_SYNC.md#zeit-bestand-b--raster-changes-and-real-stocks).
 
 Only `migrated` confirms the whole profile. Discard the old instance and open a
@@ -822,13 +822,13 @@ frozen help, and uses `AccountProfile.time_profile()` for identity.
   Path and I/O errors also fail without installing any state. No fallback,
   legacy classification or selection by age occurs.
 
-Preparation never commits a generation. In [isolated v6 sessions](SAVE_SYNC.md#transaction-and-recovery),
+Preparation never commits a generation. In [regular v6 sessions](SAVE_SYNC.md#transaction-and-recovery),
 successful saves and cleanup from a fresh start leave one time file for
 Primary and one for Backup when present, per sheet. Each archive still
 contains every measured completion through its generation. Its byte size
 can grow. Interruptions and failed cleanup can leave additional files.
-Reopening preserves them. Orphan handling and storage limits remain open
-before activation.
+The confirmed v6 open checks for orphan files. Isolated v5 fixtures
+do not create time archives.
 
 `AccountProfile.last_time_cleanup_failure()` returns an empty dictionary
 until a cleanup fails, then a copy of the latest failure on this instance
@@ -837,8 +837,8 @@ the Godot error code). This diagnostic calls for no save or ticket retry.
 
 ### Saving and resuming timed test sessions
 
-[Journal v6](SAVE_SYNC.md#local-time-journal-v6) is opt-in. Use an isolated
-user directory and the ordinary guest or account space paths. On a fresh
+[Journal v6](SAVE_SYNC.md#local-time-journal-v6) is the book default in the
+existing guest and account directories. On a fresh
 sheet call `new_session(definition)`, then bind a fresh clock with
 `bind_time(profile.time_profile(), Timing.Origin.FRESH, clock)`. For an
 existing slot, `new_session(definition, {}, clock)` restores the clock with
@@ -909,8 +909,8 @@ statuses, the `backup_invalid` finding and all checks are the same on both ways.
 
 ### Coordinating timed saves
 
-Use [TimeSaving](../../game/model/time_saving.gd) only for the isolated v6
-sessions above. Keep one writer alive per profile. After fresh clock binding
+Use [TimeSaving](../../game/model/time_saving.gd) for v6 sessions. Keep one
+writer alive per profile. After fresh clock binding
 or confirmed Primary load, call `bind(profile, session)`. A recovered Backup
 is read-only. Keep the final view in `session.view_state`.
 
@@ -937,16 +937,15 @@ is read-only. Keep the final view in `session.view_state`.
 
 The [confirmation boundary](SAVE_SYNC.md#periodic-local-publication)
 determines the possible loss window. The page uses this coordinator as
-described in [book save coordination](#book-save-coordination). The player
-still opens v5. Account migration, other slot mutations, real browser
-confirmation, transport and final account attribution remain separate work.
+described in [book save coordination](#book-save-coordination). A browser
+open waits for the storage callback before it permits play.
 
 ### Attempt time events
 
 [ZEIT-EREIGNIS-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7828036523)
 maps the real page onto the bound clock of the active session through
 [AttemptTimeEvents](../../game/ui/attempt_time_events.gd). It owns no time,
-counter, pause button or display. A session without a clock (the v5 player)
+counter, pause button or display. A session without a clock (the legacy fixture)
 receives no call, and no slot, journal or marker byte changes.
 
 | Page event | Clock |
@@ -996,9 +995,8 @@ receives no call, and no slot, journal or marker byte changes.
 
 [ZEIT-BUCHSICHERUNG-A](https://github.com/venomenon328/picross/issues/1178#issuecomment-7838540864)
 connects [TimeSaving](../../game/model/time_saving.gd) to the real book. It
-applies only to an explicitly bound isolated v6 guest or synthetic v6 account
-in `precampaign-v1`. The player still starts v5; a v5 profile gets no writer
-and keeps its save, journal and marker behaviour.
+applies to guests and accounts in `precampaign-v1`. A v5 fixture has no
+writer and keeps its save, journal and marker behaviour.
 
 - **Clocks.** When the page loads the profile it gives each fresh sheet one
   `FRESH` clock from its clock source (`time_clock`, the system clock unless a
@@ -1072,10 +1070,10 @@ orphans and storage limits stay separate work.
 ### Synchronizing timed test sessions
 
 [ZEIT-SYNC-B](SAVE_SYNC.md#zeit-sync-b--attempt-time-over-v4) syncs v6
-accounts over v4 in the explicit time test mode only (native launch argument
-`--picross-time-test=<name>`, web URL parameter `picross-time-test=<name>`).
-It opens an isolated profile root, accepts only synthetic `timetest` accounts
-and leaves the player on v5.
+accounts over v4 by default. The optional time test mode (native launch
+argument `--picross-time-test=<name>`, web parameter `picross-time-test=<name>`)
+uses a separate root and accepts only synthetic `timetest` accounts. Only
+this mode accepts the v5 fixture switch. Release builds ignore both switches.
 
 - Every confirmed save of an account session queues the absolute time of its
   generation with the progress. A device adds only the time it measured
@@ -1098,7 +1096,7 @@ and leaves the player on v5.
 - Conflicts show the affected version as before; each version carries its
   own time. An older service without v4 keeps the work locally pending.
 - [ZEIT-HÄRTUNG-B](SAVE_SYNC.md#zeit-härtung-b--hardening-the-time-test-profile)
-  migrates v5 guests and accounts of the test root before the v6 open, removes
+  migrates v5 guests and accounts in the selected root before the v6 open, removes
   proven orphans only at confirmed opens, and makes repairs and device recovery
   work for v6. Release exports ignore the test switches.
 - [ZEIT-BESTAND-B](SAVE_SYNC.md#zeit-bestand-b--raster-changes-and-real-stocks)

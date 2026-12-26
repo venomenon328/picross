@@ -14,7 +14,7 @@ signal scale_changing
 const AccountClient = preload("res://book/account_client.gd")
 var guest_profile: AccountProfile
 const TimeMigration = preload("res://model/time_migration.gd")
-## ZEIT-HÄRTUNG-B: the status of the test-mode guest migration at start.
+## ZEIT-HÄRTUNG-B: the status of the guest migration at start.
 var time_migration := ""
 const AccountMessages = preload("res://model/account_messages.gd")
 var title_sources: Dictionary[String, PackedByteArray] = {}
@@ -81,8 +81,7 @@ func create_store() -> SaveStore:
 	if not SaveStore.test_root_override.is_empty(): return super.create_store()
 	guest_profile = AccountProfile.new()
 	var space := AccountProfile.Protocol.PRECAMPAIGN
-	# Only the explicit time test mode opens the v6 guest, in its own profile root.
-	# There an existing v5 guest migrates first (ZEIT-HÄRTUNG-B).
+	# Migrate only the selected guest root before opening its timed journal.
 	var timed := AccountProfile.TimeTest.timed()
 	var root := guest_profile._profile_base().path_join("guest-spaces/v3").path_join(space)
 	account_profile = guest_profile
@@ -91,7 +90,17 @@ func create_store() -> SaveStore:
 		return null
 	time_migration = TimeMigration.upgrade(AccountProfile.new(), root,
 		func(old: AccountProfile, adapter: RefCounted) -> bool: return old.open_guest(space,false,adapter,false))
-	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed):
+	if time_migration not in ["", "migrated"]:
+		# The blocked inventory still needs its guest identity and marker handle.
+		guest_profile._guest = true
+		guest_profile._space = space
+		guest_profile._root = root
+		guest_profile._recent = AccountProfile.Recent.new(root.path_join("recent-puzzle.json"))
+		guest_profile._blocked = "blocked.journal"
+		return null
+	var opened := guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed)
+	if guest_profile._migration_result != "": time_migration = guest_profile._migration_result
+	if not opened:
 		return null
 	return guest_profile._store
 

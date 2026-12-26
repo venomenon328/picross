@@ -25,14 +25,16 @@ static func reload_sheet(profile: Profile, definition: Dictionary, bytes: Packed
 		return null
 	return profile.new_session(definition, {"status": "loaded", "data": parsed.data})
 
+## The ordinary book in the same process now owns a v6 guest. These v5
+## model fixtures need their own guest and server contexts across reopens.
+class ArchiveProfile extends Profile:
+	func _profile_base() -> String:
+		return "user://archive-store-cases"
+
 static func run(t: SceneTree) -> void:
-	var account := Profile.new()
-	var guest := Profile.new()
-	# Sync.typed_help already made the isolated v3 guest if the other core
-	# process ran before in the same user directory.
-	if not guest.open_guest(Protocol.PRECAMPAIGN, true):
-		guest = Profile.new()
-		guest.open_guest(Protocol.PRECAMPAIGN)
+	var account := ArchiveProfile.new()
+	var guest := ArchiveProfile.new()
+	t.check(guest.open_guest(Protocol.PRECAMPAIGN, true, null, false), "isolated v5 archive guest")
 	if guest.status().has("error") or not account.open_space(
 			Protocol.PRECAMPAIGN, SERVER, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, true):
 		t.check(false, "open isolated archive contexts")
@@ -84,7 +86,7 @@ static func run(t: SceneTree) -> void:
 		and FileAccess.get_file_as_bytes(old_path) == old, "reused generation keeps both candidates")
 	s.timing.set_playable(false)
 	var second: Dictionary = next.reference
-	var restarted := Profile.new()
+	var restarted := ArchiveProfile.new()
 	t.check(restarted.open_space(Protocol.PRECAMPAIGN, SERVER, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH), "reopen account")
 	var reader := ArchiveStore.new(restarted._root, restarted)
 	var a := reload_sheet(restarted, t.fixture, bytes)

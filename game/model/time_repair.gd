@@ -17,7 +17,7 @@ const Session = Profile.Session
 const Definition = Profile.Definition
 const Timing = Profile.Timing
 const TimeArchive = Timed.TimeArchive
-## Shown through the slot's error message. Test mode only, so German only.
+## Shown through the slot error message.
 const NOTICE_BACKUP := "Zeitarchiv beschädigt: Zeit aus der Sicherung übernommen und als unvollständig markiert."
 const NOTICE_PRIMARY := "Zeitarchiv der Sicherung fehlt oder ist beschädigt: Zeit aus dem letzten gültigen Archiv übernommen und als unvollständig markiert."
 const NOTICE_UNKNOWN := "Zeitarchiv fehlt oder ist beschädigt: Zeit dieses Versuchs unbekannt und als unvollständig markiert."
@@ -452,19 +452,15 @@ func drop_backup(key: String, definition: Dictionary, clock: Timing.Clock) -> bo
 ## Card reset of an unreadable sheet. A fresh attempt that keeps the best and
 ## every readable completion record of the sheet. Never over a valid Primary.
 func restart(key: String, definition: Dictionary, clock: Timing.Clock) -> Session:
-	if not _p._state.intent.is_empty(): return null
+	if not _p._state.intent.is_empty() or Store.SaveRevision.pending(_p._store, key): return null
 	var slot: Dictionary = _p._state.slots.get(definition.id, {})
 	if slot.get("primary") != null:
 		if _files._read_session(_p._store.path_for(key), definition, slot.primary, clock).has("session"): return null
 	elif not slot.is_empty() and look(key, ".json", definition).status == "valid": return null
-	# A newer raster than this player knows is not damage (PE 9.3).
-	for suffix: String in [".json", ".bak"]:
-		var file := Timed._read(_p._store.path_for(key, suffix))
-		if file.error != OK or not Store.SaveRevision.Recent.valid_utf8(file.bytes): continue
-		var parser := JSON.new()
-		if parser.parse(file.bytes.get_string_from_utf8()) == OK and parser.data is Dictionary and parser.data.get("definition_id") == definition.id \
-				and Store.integer(parser.data.get("definition_revision")) and parser.data.definition_revision > definition.revision:
-			return null
+	# Reject a foreign slot before staging or replacing either copy.
+	for suffix: String in Store.SaveRevision.SUFFIXES:
+		var candidate := Timed._read(_p._store.path_for(key, suffix))
+		if candidate.error == OK and not _p._belongs_to_sheet(candidate.bytes, definition): return null
 	var fresh := Session.new(definition)
 	fresh.start_attempt(_p._space)
 	fresh._profile_binding = _p._session_binding

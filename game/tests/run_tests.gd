@@ -33,6 +33,10 @@ func run() -> void:
 	SaveStore.test_root_override = temporary.path_join("picross-p1-tests-%d" % Time.get_ticks_usec())
 	root.size = Vector2i(1280, 720)
 	fixture = Definition.load_fixture("t01")
+	if OS.get_cmdline_user_args().has("--seed-exchange"):
+		preload("res://tests/time_hardening_cases.gd").seed_exchange(self)
+		finish()
+		return
 	# Two processes of native.core cover all cases (ZH-O3): this one and the
 	# attempt time cases with "-- --suite=time".
 	for argument: String in OS.get_cmdline_user_args():
@@ -106,6 +110,8 @@ func run() -> void:
 	finish()
 
 func time_suite() -> void:
+	# Before any model fixture can create the ordinary guest directory.
+	await preload("res://tests/time_hardening_cases.gd").player_start(self)
 	preload("res://tests/attempt_time_cases.gd").run(self)
 	preload("res://tests/time_archive_store_cases.gd").run(self)
 	preload("res://tests/time_journal_cases.gd").run(self)
