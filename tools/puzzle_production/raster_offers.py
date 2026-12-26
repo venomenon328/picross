@@ -167,7 +167,13 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
             errors[key] = str(exc)
     eligible = {k: groups[k] for k in sorted(rows) if k not in errors}
     result = _composition(batch.job if batch else job, eligible, errors, matrices, origins, pair, shortlist, decision)
-    return dict(result, template_errors=template_errors)
+    if batch is None:
+        return dict(result, template_errors=template_errors)
+    sources = {'direct': reveal['id']}
+    for slot, key in zip(('A', 'B'), pair):
+        if key in valid_templates and slots[valid_templates[key]] == slot:
+            sources[slot] = key
+    return dict(result, template_errors=template_errors, sources=sources)
 
 
 def _composition(job, eligible, errors, matrices, origins, pair, shortlist, decision):
@@ -217,8 +223,20 @@ def decision_binding(job, scope):
     if scope == 'budget':
         return digest([*key, job['budgets']['limits']])
     require(scope == 'reveal' and job['selected']['reveal'], 'Only reveal and budget decisions are allowed')
-    asset = current.findings.subjects(job)[job['selected']['reveal']]
-    return digest([*key, job['title'], job['brief'], current.identity(asset), asset['rights'], offer['commission']])
+    return reveal_binding(job, job['selected']['reveal'], offer['commission'])
+
+
+def reveal_binding(job, key, commission):
+    """The owner can bind the choice on the unchosen record before AI configuration."""
+    asset = current.findings.subjects(job).get(key)
+    require(asset and asset['role'] == 'reveal', 'Unknown reveal original')
+    return digest([current.OFFER_FLOW, job['puzzle_id'], job['source_commit'], 'reveal', job['title'],
+                   job['brief'], current.identity(asset), asset['rights'], commission])
+
+
+def corridor_fields(corridor):
+    return dict(corridor['constraints'], mode=corridor['mode'], methods=corridor['methods'],
+                source_crop=corridor['source_crop'], **corridor['derivation'])
 
 
 def _commission(job, corridor):
@@ -226,8 +244,7 @@ def _commission(job, corridor):
     integer(mandate['step'], 2, 2, 'commissioned step')
     integer(mandate['revision'], 1, 1000000, 'commission revision')
     fixed, free = mandate['fixed'], mandate['open']
-    actual = dict(corridor['constraints'], mode=corridor['mode'], methods=corridor['methods'],
-                  source_crop=corridor['source_crop'], **corridor['derivation'])
+    actual = corridor_fields(corridor)
     require(isinstance(fixed, dict) and isinstance(free, list) and all(isinstance(k, str) for k in free)
             and len(set(free)) == len(free) and not set(free).intersection(fixed)
             and set(free).union(fixed) == set(actual), 'Identify each fixed and open parameter once')
@@ -400,7 +417,7 @@ def _checked_result(checked, previous):
     offer = job['offer']
     if not job['selected']['reveal'] or job['blockers']:
         return dict(ready=False, complete=False, subset_accepted=False, subset_binding=None,
-                    eligible={}, rejected={}, conflicts={}, template_errors={}, missing=dict(direct=2, A=2, B=2),
+                    eligible={}, rejected={}, conflicts={}, sources={}, template_errors={}, missing=dict(direct=2, A=2, B=2),
                     remaining=job['budgets']['limits']['raster_candidates'] - job['budgets']['used']['raster_candidates'],
                     blockers=job['blockers'] or ['Reveal choice and commission required'])
     rows = job['rasters']
@@ -419,6 +436,12 @@ def _checked_result(checked, previous):
 
 def reopen(raw, expected, read, *, published_sha256=None):
     """Recheck a pinned builder result, including synthetic published originals."""
+    checked = reopen_checked(raw, expected, read, published_sha256=published_sha256)
+    return _checked_result(checked, checked.job)
+
+
+def reopen_checked(raw, expected, read, *, published_sha256=None):
+    """Return the same verified local inputs for a subsequent synthetic transition."""
     from tools.work_publish import local_record
     from . import catalog_io as io, work_assets, current_qualification as qualification
 
@@ -445,4 +468,4 @@ def reopen(raw, expected, read, *, published_sha256=None):
     require(digest(checked.facts) == digest(job['qualification']['facts']), 'Different saved qualification')
     current.check_transition(job, job)
     checked.recheck()
-    return _checked_result(checked, job)
+    return checked

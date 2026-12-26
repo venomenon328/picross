@@ -62,6 +62,308 @@ class NewDraftPolicyTests(unittest.TestCase):
             self.assertEqual(current.new_draft(empty), empty)
 
 
+class OfferIntakeTests(unittest.TestCase):
+    def setUp(self):
+        from tools.production_workspace import inbox_contract, inbox_writer
+        from tools.puzzle_production import raster_offers
+        self.contract, self.build, self.offers = inbox_contract, inbox_writer.build_offer, raster_offers
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.cleanup_stage, temp)
+        self.stage = Path(temp.name)
+        self.path = current.path('pz-current')
+        self.pixels = {}
+        self.initial = self.order(None, brief='A bird', title='Bird', category_id='test',
+                                  limits=dict(raster_candidates=20, repair_rounds=5, image_corrections=4),
+                                  images=[self.image('red', 'red'), self.image('blue', 'blue')])
+
+    @staticmethod
+    def cleanup_stage(temp):
+        # A Git subprocess can briefly hold the checkout directory on Windows.
+        from time import sleep
+        for attempt in range(10):
+            try:
+                temp.cleanup()
+                return
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) != 32 or attempt == 9:
+                    raise
+                sleep(0.1)
+
+    def order(self, raw, **inputs):
+        from uuid import uuid4
+        return dict(request_id=str(uuid4()), phase='reveal' if raw is None else 'motif',
+                    puzzle_id='pz-current', raster_flow=current.OFFER_FLOW, test_only=True,
+                    source=dict(main_commit='a' * 40, record_sha256=io.checksum(raw), published_sha256=None), **inputs)
+
+    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False):
+        from PIL import Image, ImageDraw
+        from tools.production_remote_inspect import motif_raster
+        png = Image.new('RGBA', (80, 80))
+        ImageDraw.Draw(png).rectangle((10, 10, 60, 65), fill=color)
+        if jpeg:
+            png.convert('RGB').save(self.stage / (key + '.png'), format='JPEG')
+        else:
+            png.save(self.stage / (key + '.png'))
+        raw = self.pixels[key] = (self.stage / (key + '.png')).read_bytes()
+        role = 'motif' if slot else 'reveal'
+        asset = dict(id=key, label=key, role=role, file=content.ref(target or 'content/authoring/pz-current/data/'+key+'.png', raw),
+                     review=judgment(current.CRITERIA[role]),
+                     rights=dict(author='Test', usage_basis='Synthetic', source='Test', changes='None'))
+        item = dict(asset=asset, findings=[])
+        if slot:
+            preview = motif_raster(raw, job['parameters']['approved'][0])
+            item.update(slot=slot, binding=self.offers.template_binding(job, asset, 1),
+                        preview_sha256=io.checksum(preview))
+        return item
+
+    def choice(self, raw):
+        mandate = dict(step=2, revision=1, fixed=dict(mode='mono', protected_features=['beak']),
+                       open=['width', 'height', 'foreground_colors', 'methods', 'source_crop', 'cell_edits'])
+        decision = dict(scope='reveal', actor='Test owner', timestamp_utc='2026-12-26T08:00:00Z',
+                        statement='Blue bird, proceed with step 2 using the bound constraints',
+                        binding=self.offers.reveal_binding(json.loads(raw), 'blue', mandate))
+        return self.order(raw, choice=dict(id='blue', commission=mandate, decision=decision))
+
+    def values(self):
+        return dict(width=dict(kind='approximate', target=12, minimum=8, maximum=15),
+                    height=dict(kind='open', target=None, minimum=None, maximum=None),
+                    foreground_colors=dict(kind='exact', target=1, minimum=None, maximum=None),
+                    methods=['area'], source_crop=None, cell_edits=True)
+
+    def local(self, root, order, raw=None):
+        files = {i['asset']['id']: i['asset']['id']+'.png' for i in order.get('images', [])}
+        return self.build(order, self.stage, root, synthetic=True, predecessor=raw, local=files,
+                          values=self.values() if 'choice' in order else None)
+
+    def delivery(self, order, raw):
+        from uuid import uuid4
+        from tools.puzzle_production.contract import digest
+        key = str(uuid4())
+        files = []
+        for i, item in enumerate(reversed(order.get('images', [])), 1):
+            ref = item['asset']['file']
+            name = f'{key}--{i}.png'
+            (self.stage/name).write_bytes(self.pixels[item['asset']['id']])
+            files.append(dict(path=ref['file'], source=name, bytes=ref['bytes'], sha256=ref['sha256']))
+        request = self.contract.offer_request(order, json.loads(raw) if raw else None, files, synthetic=True,
+                                              values=self.values() if 'choice' in order else None)
+        return dict(format=self.contract.FORMAT, repository=self.contract.REPOSITORY, delivery_id=key,
+                    order_sha256=digest(order), request=request,
+                    **{k: order[k] for k in ('request_id', 'source', 'phase', 'puzzle_id')})
+
+    def receive(self, root, order, raw, delivery):
+        return self.build(order, self.stage, root, synthetic=True, predecessor=raw,
+                          delivery=(current.encoded(delivery), delivery['delivery_id']+'.json'))
+
+    def transport(self, raw):
+        from tools.puzzle_production import work_assets
+        job = json.loads(raw)
+        job.update(format=current.findings.PUBLISHED, work_release=dict(id=42, anchor='a'*40))
+        assets, data = [], {}
+        for i, asset in enumerate(job['assets'], 1):
+            ref = asset['file']
+            ref['asset'] = dict(job='pz-current', repository=work_assets.REPOSITORY, release_id=42, asset_id=i)
+            name = 'original-' + ref['sha256']
+            assets.append(dict(id=i, name=name, size=ref['bytes'], state='uploaded'))
+            data[name] = data[str(i)] = self.pixels[asset['id']]
+
+        def get(path, limit, *, binary=False):
+            if binary:
+                return data[path.split('/')[-1]]
+            return current.encoded(dict(id=42, tag_name='work-prod-pz-current', prerelease=True, draft=False, assets=assets))
+
+        self.enterContext(patch.object(work_assets, 'get', get))
+        return current.encoded(job)
+
+    def root(self, name):
+        root = checkout(self.stage/name)
+        git(root, 'init', '-q', '-b', 'main')
+        git(root, 'config', 'user.email', 'test@example.invalid')
+        git(root, 'config', 'user.name', 'Synthetic test')
+        commit(root, 'base')
+        return root
+
+    def test_local_and_bound_intake(self):
+        local, remote = self.root('local'), self.root('remote')
+        raw = published = None
+        sources = {}
+        for step in ('start', 'choose', 'A', 'B'):
+            if step == 'start':
+                order = self.initial
+            elif step == 'choose':
+                order = self.choice(raw)
+                sources['direct'] = 'blue'
+            else:
+                sources[step] = step
+                image = self.image(step, 'black' if step == 'A' else 'green', json.loads(raw), step)
+                if step == 'A':
+                    job = json.loads(raw)
+                    asset = image['asset']
+                    job['assets'].append(asset)
+                    row = dict(id='detail', target='A', content=current.findings.identity(job, 'A'),
+                               criterion='Q-M01', rule='secondary-detail', result='Warnung',
+                               properties='small feather', context='left wing', effect='lost at minimum',
+                               extent='one tip', description='Synthetic detail', method='Synthetic inspection',
+                               actor='Test', timestamp_utc='2026-12-26T08:01:00Z', decision=None)
+                    current.findings.declare(row, expected=current.findings.binding(row), action='accept',
+                                             treatment='Keep feather', actor='Test owner',
+                                             timestamp_utc='2026-12-26T08:02:00Z', statement='Accept detail loss')
+                    asset['review']['Q-M01']['result'] = 'Warnung'
+                    job['findings'].append(row)
+                    image.update(findings=[row], binding=self.offers.template_binding(job, asset, 1))
+                    stale = deepcopy(image)
+                    stale['findings'][0]['decision'] = None
+                    with self.assertRaises(ValueError):
+                        self.local(local, self.order(raw, images=[stale]), raw)
+                order = self.order(raw, images=[image])
+            result = self.local(local, order, raw)
+            bound = deepcopy(order)
+            bound['source']['published_sha256'] = io.checksum(published)
+            delivery = self.delivery(bound, raw)
+            if step == 'A':
+                def interrupt(name):
+                    if name == 'record':
+                        raise InterruptedError
+                with patch.object(current, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
+                    self.receive(remote, bound, published, delivery)
+            received = self.receive(remote, bound, published, delivery)
+            self.assertEqual(received['offer'], result['offer'])
+            self.assertEqual('reused', self.receive(remote, bound, published, delivery)['status'])
+            raw = (local/self.path).read_bytes()
+            self.assertEqual(raw, (remote/self.path).read_bytes())
+            self.assertEqual(io.checksum(raw), result['record_sha256'])
+            self.assertEqual(result['offer']['sources'], sources)
+            self.assertFalse(result['offer']['ready'])
+            self.assertEqual(json.loads(raw)['state'], 'reveal_review')
+            published = self.transport(raw)
+            self.assertEqual(self.offers.reopen(published, result['record_sha256'], None,
+                                                published_sha256=io.checksum(published)), result['offer'])
+        self.assertEqual(json.loads(raw)['offer']['selection_revision'], 4)
+        self.assertEqual(json.loads(raw)['offer']['pair'], ['A', 'B'])
+        self.assertEqual(json.loads(raw)['findings'], [row])
+        self.assertIsNone(json.loads(raw)['selected']['motif'])
+        self.assertEqual(len(json.loads(raw)['decisions']), 1)
+
+    def test_order_and_predecessor_guards(self):
+        from tools.production_workspace.inbox_writer import Writer
+        root = self.root('guard')
+        start = self.delivery(self.initial, None)
+        with self.assertRaises(ValueError):
+            self.build(self.initial, self.stage, root, local={})
+        with self.assertRaises(ValueError):
+            Writer(self.stage).publish(self.initial, start['request'], self.stage, None)
+        with self.assertRaises(ValueError):
+            self.contract.envelope(current.encoded(start), start['delivery_id']+'.json', self.initial)
+        files = start['request']['files']
+        first, second = [self.stage/f['source'] for f in files]
+        first.write_bytes(second.read_bytes())
+        with self.assertRaises(ValueError):
+            self.receive(root, self.initial, None, start)
+        self.assertFalse((root/self.path).exists())
+        self.local(root, self.initial)
+        raw = (root/self.path).read_bytes()
+        order = self.choice(raw)
+        delivery = self.delivery(order, raw)
+        for change in (lambda j: j.update(test_only=False), lambda j: j.update(brief='different'),
+                       lambda j: j['decisions'][0].update(statement='invented'),
+                       lambda j: j['budgets']['used'].update(image_corrections=1),
+                       lambda j: j['parameters']['approved'][0]['derivation'].update(protected_features=[])):
+            other = deepcopy(delivery)
+            change(other['request']['record'])
+            with self.assertRaises(ValueError):
+                self.receive(root, order, raw, other)
+        for change in (lambda c: c.update(id='red'), lambda c: c['commission']['open'].pop(),
+                       lambda c: c['commission']['open'].append('mode'),
+                       lambda c: c['commission']['fixed'].update(protected_features=['tail']),
+                       lambda c: c['decision'].update(binding='0'*64)):
+            altered = deepcopy(order)
+            change(altered['choice'])
+            with self.assertRaises(ValueError):
+                self.local(root, altered, raw)
+            with self.assertRaises(ValueError):
+                self.receive(root, altered, raw, delivery)
+        self.assertEqual(raw, (root/self.path).read_bytes())
+        published = self.transport(raw)
+        for record_pin, transport_pin in [('0'*64, io.checksum(published)), (io.checksum(raw), '0'*64)]:
+            altered = deepcopy(order)
+            altered['source'].update(record_sha256=record_pin, published_sha256=transport_pin)
+            with self.assertRaises(ValueError):
+                self.local(root, altered, published)
+        self.local(root, order, raw)
+        chosen = (root/self.path).read_bytes()
+        item = self.image('one', 'black', json.loads(chosen), 'A')
+        self.local(root, self.order(chosen, images=[item]), chosen)
+        advanced = (root/self.path).read_bytes()
+        with self.assertRaises(ValueError):
+            self.receive(root, order, raw, delivery)
+        self.assertEqual(advanced, (root/self.path).read_bytes())
+
+    def test_reject_invalid_originals_before_build(self):
+        for bound in (False, True):
+            root = self.root('bound' if bound else 'local')
+            self.local(root, self.initial)
+            raw = (root/self.path).read_bytes()
+            self.local(root, self.choice(raw), raw)
+            raw = (root/self.path).read_bytes()
+            job = json.loads(raw)
+            index = (root/current.INDEX).read_bytes()
+            folder = (root/self.path).parents[1]
+            before = set(folder.rglob('*'))
+            predecessor = self.transport(raw) if bound else raw
+
+            def submit(item):
+                order = self.order(raw, images=[item])
+                if bound:
+                    order['source']['published_sha256'] = io.checksum(predecessor)
+                    delivery = self.delivery(order, raw)
+                    return lambda: self.receive(root, order, predecessor, delivery)
+                return lambda: self.local(root, order, predecessor)
+
+            for name in ('.current-operation.json', 'current/record.json', 'current/RECORD.JSON', 'data/.hidden', 'jpeg'):
+                with self.subTest(bound=bound, name=name):
+                    jpeg = name == 'jpeg'
+                    target = None if jpeg else f'content/authoring/pz-current/{name}/child.png'
+                    item = self.image('bad', 'green', job, 'A', target=target, jpeg=jpeg)
+                    attempt = submit(item)
+                    with patch.object(current, 'build', wraps=current.build) as builder:
+                        for _ in range(2):
+                            with self.assertRaises(ValueError):
+                                attempt()
+                        builder.assert_not_called()
+                    self.assertEqual(raw, (root/self.path).read_bytes())
+                    self.assertEqual(index, (root/current.INDEX).read_bytes())
+                    self.assertEqual(before, set(folder.rglob('*')))
+            conflict = self.image('conflict', 'green', job, 'A', target='content/authoring/pz-current/data/blue.png/child.png')
+            with self.assertRaises(ValueError):
+                submit(conflict)()
+            valid = submit(self.image('valid', 'green', job, 'A'))
+            self.assertEqual(valid()['offer']['sources']['A'], 'valid')
+            self.assertEqual(valid()['status'], 'reused')
+
+    def test_template_evidence(self):
+        root = self.root('templates')
+        self.local(root, self.initial)
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.choice(raw), raw)
+        raw = (root/self.path).read_bytes()
+        job = json.loads(raw)
+        item = self.image('one', 'black', job, 'A')
+        for change in (lambda i: i.update(binding='0'*64), lambda i: i.update(preview_sha256='0'*64),
+                       lambda i: i['asset'].update(rights=None), lambda i: i['asset']['review'].pop('Q-M02')):
+            other = deepcopy(item)
+            change(other)
+            if other['binding'] == item['binding']:
+                other['binding'] = self.offers.template_binding(job, other['asset'], 1)
+            with self.assertRaises(ValueError):
+                self.local(root, self.order(raw, images=[other]), raw)
+            self.assertEqual(raw, (root/self.path).read_bytes())
+        self.local(root, self.order(raw, images=[item]), raw)
+        raw = (root/self.path).read_bytes()
+        renamed = self.image('copy', 'black', json.loads(raw), 'B')
+        result = self.local(root, self.order(raw, images=[renamed]), raw)
+        self.assertEqual(result['offer']['sources'], dict(direct='blue', A='one'))
+
+
 class CurrentAuthoringTests(unittest.TestCase):
     def setUp(self):
         # The existing lifecycle fixtures model legacy records and their continuation.

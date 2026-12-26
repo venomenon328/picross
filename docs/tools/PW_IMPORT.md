@@ -146,6 +146,32 @@ Publication success and cleanup remnant are separate. A local deletion proves no
 
 The existing authorized removal of discarded work release alternatives stays with the publisher. Removing a whole production, release/tag retirement and general workspace cleanup are never derived from the intake order. App stop and update wait for a safe boundary or leave a concretely resumable own state.
 
+### Synthetic image intake (B2a)
+
+Only isolated Python tests call `inbox_writer.build_offer(..., synthetic=True)`
+with a trusted `test_only=true` [v2 order](PW_B_CONTRACT.md#synthetic-first-offer-record-pw-rasterv2).
+Bind request UUID, puzzle, flow, phase and source (main commit, local record
+SHA-256 and separate published SHA-256 where applicable) outside the delivery.
+Start with null pins, reveal phase, title, category ID, brief, limits and
+images. Then use motif phase with either the pre-existing choice (ID, mandate
+and bound decision) or additional images. Each trusted image entry carries
+the asset and its findings. Templates also specify slot, preview SHA-256 and
+template binding over the assessment including its concrete findings.
+
+Supply local filenames by ID and only the commissioned open values, or
+send the existing envelope with one extra synthetic field `order_sha256`
+(canonical digest of that trusted order). Use `inbox_contract.offer_request`
+with explicit synthetic mode to derive the request. The receiver reconstructs
+it independently, checks new PNGs and rejects any other delta before writing.
+No live order, upload, publication or UI path accepts this extension.
+
+Resume from the confirmed predecessor bytes and matching local builder
+mirror. For remote continuation, supply the published bytes and synthetic
+release reader as well as both independent pins. Reopen and verify hydrated
+originals before deriving the next request. An upload alone grants nothing.
+Keep the original order, pins, predecessor and files for identical journal
+retry. Stop on foreign progress.
+
 ## IMPORT-08 · Delivery scope and shared further development
 
 `PW-IMPORT-A` covers order binding, producer contract, local intake, builder/publisher connection, display, errors and resume, and the actual Windows packaging. A folder watcher or an isolated JSON parser alone does not meet the package. Needed writers and resources belong in the checked frozen/MSI payload; code from a user checkout does not replace them.
