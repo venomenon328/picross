@@ -409,7 +409,8 @@ def offer_request(order, previous, files, *, values=None, synthetic=False):
     else:
         require(io.checksum(current.encoded(previous)) == expected and previous.get('raster_flow') == current.OFFER_FLOW
                 and previous['puzzle_id'] == order['puzzle_id'] and previous['source_commit'] == source['main_commit']
-                and not previous['rasters'] and not previous['blockers'] and order['phase'] == 'motif',
+                and all(r['origin']['kind'] == 'direct' for r in previous['rasters'])
+                and not previous['offer']['decision'] and not previous['blockers'] and order['phase'] == 'motif',
                 'Different offer predecessor')
         job = deepcopy(previous)
         del job['qualification']

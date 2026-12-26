@@ -95,11 +95,13 @@ class OfferIntakeTests(unittest.TestCase):
                     puzzle_id='pz-current', raster_flow=current.OFFER_FLOW, test_only=True,
                     source=dict(main_commit='a' * 40, record_sha256=io.checksum(raw), published_sha256=None), **inputs)
 
-    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False):
+    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False, notch=False):
         from PIL import Image, ImageDraw
         from tools.production_remote_inspect import motif_raster
         png = Image.new('RGBA', (80, 80))
         ImageDraw.Draw(png).rectangle((10, 10, 60, 65), fill=color)
+        if notch:
+            ImageDraw.Draw(png).rectangle((35, 10, 60, 33), fill=(0, 0, 0, 0))
         if jpeg:
             png.convert('RGB').save(self.stage / (key + '.png'), format='JPEG')
         else:
@@ -155,23 +157,25 @@ class OfferIntakeTests(unittest.TestCase):
         return self.build(order, self.stage, root, synthetic=True, predecessor=raw,
                           delivery=(current.encoded(delivery), delivery['delivery_id']+'.json'))
 
-    def transport(self, raw):
+    def transport(self, raw, root=None):
         from tools.puzzle_production import work_assets
         job = json.loads(raw)
         job.update(format=current.findings.PUBLISHED, work_release=dict(id=42, anchor='a'*40))
         assets, data = [], {}
-        for i, asset in enumerate(job['assets'], 1):
-            ref = asset['file']
+        images = {a['file']['file']: self.pixels[a['id']] for a in job['assets']}
+        for i, ref in enumerate(current.references(job), 1):
             ref['asset'] = dict(job='pz-current', repository=work_assets.REPOSITORY, release_id=42, asset_id=i)
             name = 'original-' + ref['sha256']
             assets.append(dict(id=i, name=name, size=ref['bytes'], state='uploaded'))
-            data[name] = data[str(i)] = self.pixels[asset['id']]
+            data[name] = data[str(i)] = images[ref['file']] if root is None else (root/ref['file']).read_bytes()
 
         def get(path, limit, *, binary=False):
             if binary:
                 return data[path.split('/')[-1]]
             return current.encoded(dict(id=42, tag_name='work-prod-pz-current', prerelease=True, draft=False, assets=assets))
 
+        if root is not None:
+            return current.encoded(job), get
         self.enterContext(patch.object(work_assets, 'get', get))
         return current.encoded(job)
 
@@ -182,6 +186,124 @@ class OfferIntakeTests(unittest.TestCase):
         git(root, 'config', 'user.name', 'Synthetic test')
         commit(root, 'base')
         return root
+
+    def start_offer(self, root, *, limit=20):
+        self.initial['limits']['raster_candidates'] = limit
+        self.local(root, self.initial)
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.choice(raw), raw)
+
+    def templates(self, root):
+        raw = (root/self.path).read_bytes()
+        job = json.loads(raw)
+        images = [self.image(slot, 'black', job, slot, notch=slot == 'B') for slot in 'AB']
+        self.local(root, self.order(raw, images=images), raw)
+
+    def operation(self, root, **data):
+        raw = (root/self.path).read_bytes()
+        order = self.order(raw, input=data)
+        del order['phase']
+        return order, raw
+
+    def execute_offer(self, root, **data):
+        from tools import production_offer
+        return production_offer.local(*self.operation(root, **data), root, synthetic=True)
+
+    def direct_input(self, root):
+        palette = [dict(id='ink', rgb='#202020')]
+        design = self.execute_offer(root, design=dict(palette=palette))
+        self.assertEqual(set(design), {'reveal', 'original', 'corridor', 'palette', 'context'})
+        self.assertEqual(design['original'], self.pixels['blue'])
+        drafts = [dict(id=key, label=key, cells=[[int(x <= y or x == 7) for x in range(8)] for y in range(h)],
+                       protected=[dict(feature='beak', x=0, y=0, value=1)]) for key, h in [('d1', 6), ('d2', 7)]]
+        return dict(context=design['context'], palette=palette, reveal_sha256=design['reveal']['sha256'], drafts=drafts)
+
+    def sweep_input(self, root, slot, count=3):
+        job = json.loads((root/self.path).read_bytes())
+        asset = current.findings.subjects(job)[slot]
+        template = dict(source_id='bird-' + slot.lower(), origin='synthetic', rights='synthetic', briefing='test',
+                        working_mode='faithful', background='#ffffff', alpha_below=128,
+                        palette=[dict(id='ink', rgb='#202020')])
+        return dict(slot=slot, candidate=slot, **asset['template'], motif_sha256=asset['file']['sha256'],
+                    template=template, count=count)
+
+    def screening(self, report):
+        self.assertEqual(io.checksum(report['sheet']), report['sheet_sha256'])
+        return dict(actor='Synthetic AI', timestamp_utc='2026-12-26T09:00:00Z', sheet_sha256=report['sheet_sha256'],
+                    verdicts=[dict(candidate=key, revision=row['revision'], definition_sha256=row['definition_sha256'],
+                                   preview_sha256=row['preview_sha256'], screening_revision=row['screening_revision']+1,
+                                   outcome='Geeignet') for key, row in sorted(report['candidates'].items())
+                              if row['screening'] == 'fehlt'])
+
+    def test_direct_before_templates_and_shortlist(self):
+        from tools import production_offer
+        root = self.root('direct')
+        self.start_offer(root)
+        data = self.direct_input(root)
+        order, raw = self.operation(root, direct=data)
+        with self.assertRaises(ValueError):
+            production_offer.local(order, raw, root)
+        result = production_offer.local(order, raw, root, synthetic=True)
+        self.assertEqual(result['offer']['missing'], dict(direct=2, A=2, B=2))
+        self.assertEqual(len(result['candidates']), 2, result['direct'])
+        self.assertEqual(production_offer.local(order, raw, root, synthetic=True)['status'], 'reused')
+        ratings = self.screening(self.execute_offer(root, sheet={}))
+        before = self.execute_offer(root, screening=ratings)
+        self.templates(root)
+        self.assertEqual(data, self.direct_input(root))
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, screening=ratings)
+        for slot in 'AB':
+            sweep = self.sweep_input(root, slot)
+            with self.assertRaises(ValueError):
+                self.execute_offer(root, sweep=dict(sweep, slot='B' if slot == 'A' else 'A'))
+            result = self.execute_offer(root, sweep=sweep)
+            self.assertEqual(result['candidates']['d1'], before['candidates']['d1'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, sweep=sweep)
+        self.assertEqual(len(result['candidates']), 8)
+        self.assertEqual(len(result['offer']['eligible']), 2)
+        ratings = self.screening(self.execute_offer(root, sheet={}))
+        ratings['verdicts'][2]['outcome'] = 'Verwerfen'
+        ratings['verdicts'][5]['outcome'] = 'Korrekturbedarf'
+        self.execute_offer(root, screening=ratings)
+        ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1', 'sweep_b-2']
+        for invalid in [ids[:-1], ids[:-1]+['d1'], ids[:-1]+['sweep_a-3'], ids[:-1]+['sweep_b-3']]:
+            self.assertFalse(self.execute_offer(root, shortlist=invalid)['offer']['ready'])
+        result = self.execute_offer(root, shortlist=ids)
+        self.assertTrue(result['offer']['ready'], result['offer'])
+        self.assertEqual(result['offer']['remaining'], 12)
+        self.assertEqual(result['state'], 'reveal_review')
+        self.assertIsNone(result['selected']['raster'])
+        with self.assertRaises(ValueError):
+            production_offer.local(order, raw, root, synthetic=True)
+
+    def test_direct_admission_and_exhaustion(self):
+        root = self.root('budget')
+        self.start_offer(root, limit=3)
+        data = self.direct_input(root)
+        one, two = data['drafts']
+        bad = dict(two, protected=[])
+        result = self.execute_offer(root, direct=dict(data, drafts=[bad]))
+        self.assertFalse(result['direct'][0]['started'])
+        self.assertEqual(result['offer']['remaining'], 3)
+        result = self.execute_offer(root, direct=dict(data, drafts=[one, dict(two, cells=one['cells'])]))
+        self.assertEqual(result['offer']['remaining'], 1)
+        self.assertIn('Duplicate', result['direct'][1]['error'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, direct=data)
+        stalled = dict(two, cells=[[int(x == y) for x in range(8)] for y in range(8)])
+        result = self.execute_offer(root, direct=dict(data, drafts=[stalled]))
+        self.assertEqual(result['offer']['remaining'], 0)
+        self.assertTrue(result['direct'][0]['started'])
+        self.assertFalse(result['valid'])
+        self.assertTrue(result['decision_needed'])
+        self.execute_offer(root, screening=self.screening(self.execute_offer(root, sheet={})))
+        result = self.execute_offer(root, shortlist=['d1'])
+        self.assertEqual(result['valid'], ['d1'])
+        self.assertTrue(result['offer']['subset_binding'])
+        self.assertTrue(result['decision_needed'])
+        self.assertFalse(result['offer']['ready'])
 
     def test_local_and_bound_intake(self):
         local, remote = self.root('local'), self.root('remote')

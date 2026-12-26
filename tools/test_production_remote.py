@@ -133,6 +133,91 @@ def color_repair_fixture(job, directory, *, paired_gap=False):
     return files, defined, cells, mask_hash
 
 
+class SyntheticOfferTests(unittest.TestCase):
+    def setUp(self):
+        self.case = fixtures.OfferIntakeTests()
+        self.case.setUp()
+        self.addCleanup(self.case.doCleanups)
+        self.root = self.case.root('worker')
+        self.case.start_offer(self.root, limit=8)
+        self.case.templates(self.root)
+
+    def prepare(self, **data):
+        from tools import production_offer as offer
+        order, raw = self.case.operation(self.root, **data)
+        published, get = self.case.transport(raw, self.root)
+        order['source']['published_sha256'] = io.checksum(published)
+        envelope = offer.request(order, synthetic=True)
+        with self.assertRaises(ValueError):
+            remote.request(json.loads(envelope))
+        return order, envelope, published, get
+
+    def execute(self, order, envelope, published, get):
+        from tools import production_offer as offer
+        return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
+
+    def test_worker_first_offer(self):
+        order = self.prepare(direct=self.case.direct_input(self.root))
+        result = self.execute(*order)
+        self.assertEqual(len(result['candidates']), 2)
+        for slot in 'BA':
+            op = self.prepare(sweep=self.case.sweep_input(self.root, slot))
+            if slot == 'B':
+                def interrupt(name):
+                    if name == 'record':
+                        raise InterruptedError
+                with patch.object(current, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
+                    self.execute(*op)
+            result = self.execute(*op)
+        self.assertEqual(result['offer']['remaining'], 0)
+        self.assertFalse(result['offer']['ready'])
+        self.assertEqual(result['used']['raster_candidates'], 8)
+        with self.assertRaises(ValueError):
+            self.execute(*order)
+        sheet = self.execute(*self.prepare(sheet={}))
+        ratings = self.case.screening(sheet)
+        stale = deepcopy(ratings)
+        stale['verdicts'][0]['preview_sha256'] = stale['verdicts'][1]['preview_sha256']
+        with self.assertRaises(ValueError):
+            self.execute(*self.prepare(screening=stale))
+        self.execute(*self.prepare(screening=ratings))
+        ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1', 'sweep_b-2']
+        short = self.execute(*self.prepare(shortlist=ids[:-1]))
+        self.assertEqual(short['valid'], ids[:-1])
+        self.assertTrue(short['decision_needed'])
+        self.assertFalse(short['offer']['subset_accepted'])
+        unbalanced = self.execute(*self.prepare(shortlist=ids[:-1]+['sweep_a-3']))
+        self.assertFalse(unbalanced['offer']['ready'])
+        self.assertEqual(unbalanced['offer']['missing']['B'], 1)
+        result = self.execute(*self.prepare(shortlist=ids))
+        self.assertTrue(result['offer']['ready'], result['offer'])
+        self.assertEqual(result['state'], 'reveal_review')
+        self.assertEqual(result['selected'], dict(reveal='blue', motif=None, raster=None, background=None))
+        self.assertEqual(result['used']['raster_candidates'], 8)
+        self.assertTrue(all(c['certified'] and c['difficulty'] for c in result['candidates'].values()))
+        self.assertEqual(self.execute(*self.prepare(sheet={}))['offer'], result['offer'])
+
+    def test_worker_binding(self):
+        from tools import production_offer as offer
+        sweep = self.case.sweep_input(self.root, 'A')
+        order, envelope, published, get = self.prepare(sweep=sweep)
+        before = (self.root/self.case.path).read_bytes()
+        for field in ('record_sha256', 'published_sha256'):
+            wrong = deepcopy(order)
+            wrong['source'][field] = '0'*64
+            with self.assertRaises(ValueError):
+                self.execute(wrong, offer.request(wrong, synthetic=True), published, get)
+        with self.assertRaises(ValueError):
+            self.execute(order, envelope + b' ', published, get)
+        with self.assertRaises(ValueError):
+            self.execute(order, envelope, published, lambda *a, **k: b'changed' if k.get('binary') else get(*a, **k))
+        for changed in [dict(slot='B'), dict(binding='0'*64), dict(revision=2), dict(motif_sha256='0'*64),
+                        dict(candidate='blue'), dict(record={})]:
+            with self.assertRaises(ValueError):
+                self.execute(*self.prepare(sweep={**sweep, **changed}))
+        self.assertEqual((self.root/self.case.path).read_bytes(), before)
+
+
 class RemoteTests(unittest.TestCase):
     def setUp(self):
         fixture = publication.WorkPublicationTests()
