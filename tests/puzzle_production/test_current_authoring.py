@@ -78,6 +78,16 @@ def fixed_plan(report, key, output, matrix, edits, *, crop=None, point=(0, 0), f
     return plan
 
 
+def repair_plan(report, key, matrix, output='wing'):
+    plan = fixed_plan(report, key, output, matrix, [])
+    for field in ('max_changes', 'edits', 'crop'):
+        del plan[field]
+    return dict(plan, hypothesis='Close an open crossing near the left wing', extra_changes_reason=None,
+                config=dict(max_changes=2, max_steps=512, max_candidates=64, search_seconds=30,
+                            search_lines=100000, final_seconds=60, final_lines=100000, seed=7,
+                            order='seeded-frontier-v1', operators=['single-cell']))
+
+
 def crash_offer_install(root, order, point):
     import os
     # The child bypasses Python cleanup immediately after the real no-replace move.
@@ -253,11 +263,17 @@ class OfferIntakeTests(unittest.TestCase):
                     puzzle_id='pz-current', raster_flow=current.OFFER_FLOW, test_only=True,
                     source=dict(main_commit='a' * 40, record_sha256=io.checksum(raw), published_sha256=None), **inputs)
 
-    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False, notch=False, diagonal=False):
+    def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False, notch=False, diagonal=False, pattern=None):
         from PIL import Image, ImageDraw
         from tools.production_remote_inspect import motif_raster
         png = Image.new('RGBA', (80, 80))
         ImageDraw.Draw(png).rectangle((10, 10, 60, 65), fill=color)
+        if pattern:
+            png = Image.new('RGBA', (80, 80))
+            for y, row in enumerate(pattern):
+                for x, value in enumerate(row):
+                    if value:
+                        ImageDraw.Draw(png).rectangle((10*x, 10*y, 10*x+9, 10*y+9), fill=color)
         if diagonal:
             png = Image.new('RGBA', (80, 80))
             for i in range(0, 80, 10):
@@ -1008,6 +1024,150 @@ class OfferIntakeTests(unittest.TestCase):
         result = self.execute_offer(root, profile_check=plan)
         self.assertEqual(result['profile_check']['proof_status'], 'stalled')
         self.assertFalse(result['offer']['eligible'])
+
+    def test_repair(self):
+        root = self.root('repair')
+        self.start_offer(root)
+        data = self.profile_input(root)
+        report = self.execute_offer(root, direct=data)
+        plan = repair_plan(report, 'd1', data['drafts'][0]['cells'])
+        result = self.execute_offer(root, repair=plan)
+        self.assertEqual(result['repair']['outcome'], 'found', result['repair'])
+        self.assertTrue(result['candidates']['wing']['certified'])
+        self.assertEqual(result['candidates']['wing']['screening'], 'fehlt')
+        self.assertIsNone(result['selected']['raster'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, shortlist=['wing'])
+        saved = json.loads((root/self.path).read_bytes())
+        child = saved['rasters'][-1]
+        duplicate = dict(plan, output='copy', region=[[e['x'], e['y']] for e in child['origin']['fixed']['edits']])
+        again = self.execute_offer(root, repair=duplicate)
+        self.assertEqual(again['repair']['outcome'], 'duplicate')
+        self.assertEqual(again['candidates'], result['candidates'])
+        screened = self.execute_offer(root, screening=self.screening(self.execute_offer(root, sheet={})))
+        self.assertIn('wing', screened['offer']['eligible'])
+        self.assertEqual(self.execute_offer(root, shortlist=['wing'])['valid'], ['wing'])
+        self.assertEqual(result['used'], dict(raster_candidates=2, repair_rounds=1, image_corrections=0))
+
+    def test_repair_limits(self):
+        root = self.root('limits')
+        self.start_offer(root, limit=6)
+        data = self.profile_input(root)
+        report = self.execute_offer(root, direct=data)
+        plan = repair_plan(report, 'd1', data['drafts'][0]['cells'])
+        raw = (root/self.path).read_bytes()
+        for bad in (dict(plan, region=[[0, 0]]), dict(plan, config=dict(plan['config'], max_candidates=65)),
+                    dict(plan, config=dict(plan['config'], max_steps=513)), dict(plan, hypothesis=' '),
+                    dict(plan, output='d1'), dict(plan, mask_sha256='0'*64),
+                    dict(plan, source=dict(plan['source'], proof_sha256=None))):
+            with self.assertRaises(ValueError):
+                self.execute_offer(root, repair=bad)
+            self.assertEqual(raw, (root/self.path).read_bytes())
+        for n in range(1, 6):
+            order = dict(plan, config=dict(plan['config'], seed=n, search_lines=1))
+            if n > 2:
+                with self.assertRaises(ValueError):
+                    self.execute_offer(root, repair=order)
+                order.update(hypothesis=f'Open the crossing near wing row {n}', extra_changes_reason='Smooth three edge points')
+                order['config']['max_changes'] = 3
+            if n == 5:
+                with self.assertRaises(ValueError):
+                    self.execute_offer(root, repair=order)
+                order['reserve'] = True
+            response = self.execute_offer(root, repair=order)
+            self.assertEqual(response['repair']['outcome'], 'aborted')
+            self.assertEqual(response['repair']['candidates'], 1)
+            self.assertEqual(response['used']['repair_rounds'], n)
+            self.assertEqual(response['used']['raster_candidates'], n+1)
+            self.assertEqual(set(response['candidates']), {'d1'})
+            with self.assertRaises(ValueError):
+                self.execute_offer(root, repair=dict(order, output='another'))
+
+    def test_repair_miss_and_final_abort(self):
+        root = self.root('miss')
+        self.start_offer(root)
+        data = self.profile_input(root)
+        report = self.execute_offer(root, direct=data)
+        plan = repair_plan(report, 'd1', data['drafts'][0]['cells'])
+        for config, reason in ((dict(max_candidates=2), 'candidate_limit'), (dict(final_lines=1), 'final_')):
+            order = dict(plan, config=dict(plan['config'], **config))
+            if reason == 'candidate_limit':
+                order['region'] = [[1, 0]]
+            outcome = self.execute_offer(root, repair=order)['repair']
+            self.assertIn(reason, outcome['reason'])
+            self.assertNotIn('candidate', outcome)
+            self.assertEqual(outcome['selected'], reason == 'final_')
+
+    def test_repair_paired_lineage(self):
+        root = self.root('paired-repair')
+        self.start_offer(root)
+        data = self.profile_input(root)
+        matrix = [list(map(int, row)) for row in ('10101010', '01000000', '10100000', '10100000',
+                                                 '01000101', '00000100', '00000001', '00001011')]
+        data['drafts'][0]['cells'] = matrix
+        report = self.execute_offer(root, direct=data)
+        paired = self.execute_offer(root, profile_check=dict(source=report['fixed_sources']['d1'], profile='paired',
+                                                             rationale='Test diagonal crossings first'))
+        plan = repair_plan(paired, 'd1', data['drafts'][0]['cells'])
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, repair=plan)
+        plan.update(profile='paired', region=[[1, 2]])
+        result = self.execute_offer(root, repair=plan)
+        self.assertGreater(result['repair']['search']['pair_work'], 0)
+        self.assertTrue(result['candidates']['wing']['certified'])
+
+    def test_sweep_repair(self):
+        root = self.root('sweep-repair')
+        axis = dict(kind='exact', target=8, minimum=None, maximum=None)
+        with patch.object(self, 'values', return_value=dict(self.values(), width=axis, height=axis)):
+            self.start_offer(root)
+        raw = (root/self.path).read_bytes()
+        job = json.loads(raw)
+        matrix = [[int((x < 4) == (y < 4)) for x in range(8)] for y in range(8)]
+        images = [self.image('A', 'black', job, 'A', pattern=matrix), self.image('B', 'black', job, 'B')]
+        self.local(root, self.order(raw, images=images), raw)
+        report = self.execute_offer(root, sweep=self.sweep_input(root, 'A', 1))
+        plan = repair_plan(report, 'sweep_a-1', matrix)
+        with self.assertRaises(ValueError):
+            self.execute_offer(root, repair=dict(plan, source=dict(plan['source'], template=None)))
+        result = self.execute_offer(root, repair=plan)
+        self.assertEqual(result['repair']['candidate'], 'wing')
+        self.assertEqual(result['fixed_sources']['wing']['template'], plan['source']['template'])
+
+    def test_repair_with_accepted_subset(self):
+        root = self.root('accepted-repair')
+        self.start_offer(root, limit=6)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        data = self.direct_input(root)
+        source = self.profile_input(root)['drafts'][0]
+        source['id'] = 'openwing'
+        run(direct=dict(data, drafts=[source]))
+        ready = self.ready_offer(root, run, True)
+        plan = repair_plan(ready, 'openwing', source['cells'])
+        with self.assertRaises(ValueError):
+            run(repair=plan)
+        self.assertTrue(run(status={})['offer']['subset_accepted'])
+        run(fixed_budget=dict(source=plan['source'], raise_budget=dict(
+            previous=6, limit=7, declaration=self.owner('One more attempt to repair the wing'))))
+        repaired = run(repair=plan)
+        self.assertEqual(repaired['shortlist'], ready['shortlist'])
+        self.assertEqual(repaired['repair']['candidate'], 'wing')
+        self.assertFalse(repaired['offer']['subset_accepted'])
+        self.assertNotEqual(repaired['offer']['subset_binding'], ready['offer']['subset_binding'])
+        source = repaired['fixed_sources']['wing']
+        verdicts = self.screening(run(sheet={}))
+        verdicts['verdicts'] = [v for v in verdicts['verdicts'] if v['candidate'] == 'wing']
+        run(fixed_screening=dict(source=source, screening=verdicts))
+        replacement = ['wing' if key == 'd2' else key for key in ready['shortlist']]
+        offered = run(fixed_shortlist=dict(source=source, shortlist=replacement))
+        self.assertEqual(offered['valid'], replacement)
+        accepted = run(accept_subset=dict(shortlist=replacement, subset_binding=offered['offer']['subset_binding'],
+                                          declaration=self.owner('Use these five after wing repair')))
+        self.assertTrue(accepted['offer']['subset_accepted'])
 
     def test_profile(self):
         root = self.root('profile')

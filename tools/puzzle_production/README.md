@@ -410,6 +410,51 @@ no remaining budget. To authorize further work on that basis use
 limit fields. This expires consent. Review any later shortfall anew.
 Retry interruptions with the identical order and original pins.
 
+#### Synthetic protected repair
+
+Use the [same isolated order](#synthetic-first-offer-from-png-originals) with
+`synthetic=True`, a current unresolved proof and an approved cell-edit
+corridor. Inspect the diagnosis and consider a paired check first. Use the
+actual feature map and a visually viable source. Stop for a material change
+or a change of mandate. This example assumes the same protected tip as above.
+
+```python
+source = report["fixed_sources"]["d1"]
+cells = [[False]*8 for _ in range(8)]
+cells[0][1] = True
+features = [dict(feature="tip", cells=[[1, 0]])]
+config = dict(max_changes=2, max_candidates=64, max_steps=512,
+              search_seconds=60, search_lines=100000, final_seconds=120,
+              final_lines=100000, seed=7, order="seeded-frontier-v1",
+              operators=["single-cell"])
+plan = dict(source=source, output="wing", label="Wing", profile="line",
+            hypothesis="Closing the gap at the left wing resolves the open crossings",
+            rationale="Preserve the empty space around the tip and vary the inner edge",
+            cells=cells, feature_cells=features, mask_sha256=mask_hash(source, cells, features),
+            region=[[2, 1], [3, 1]], config=config, extra_changes_reason=None)
+trusted = order({"repair": plan}, pin)
+```
+
+Use `line` or `paired`. Retain the paired profile once bound. An optional
+`region` lists distinct unprotected zero-based source coordinates. Omit it
+to search all open mask positions. Bind every feature and inherited cell
+including protected empties. A hypothesis, rationale and real search and
+final budgets are mandatory. Round one allows 2 changed positions, 64
+evaluations and 512 proposals. Later ceilings are 128 and 1024 with a concrete
+`extra_changes_reason` above two edits. After two rounds reassess the motif.
+Rounds 3–5 need a new hypothesis and round 5 also needs `reserve=True`.
+Respect the job limits. Output and request renaming cannot buy another run.
+
+Read `repair.outcome`, `reason`, `selected` (search hit), `candidates`,
+`proposals`, and measured `search` and `final` use. Timings are cooperative.
+Each admitted execution consumes one raster and one round, including
+`budget_exhausted`, `duplicate` and `aborted`. Only `found` has a new
+`candidate`. Check the changed view afresh and use the explicit fixed
+screening and same-group shortlist operations above. On a miss inspect the
+remaining limits and change the region or basis with a new justification,
+or request a specific fixed edit. For a final limit failure reassess resources.
+Use the [record retry rules](../../docs/tools/PW_B_CONTRACT.md#synthetic-first-offer-record-pw-rasterv2).
+
 #### Change internal templates
 
 [PW-RASTER-B2d](https://github.com/venomenon328/picross/issues/1479#issuecomment-8096865334)

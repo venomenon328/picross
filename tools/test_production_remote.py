@@ -156,6 +156,40 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_worker_repair_retry(self):
+        from tools.puzzle_production import repair
+        data = self.case.profile_input(self.root)
+        report = self.case.execute_offer(self.root, direct=data)
+        plan = fixtures.repair_plan(report, 'd1', data['drafts'][0]['cells'])
+        call = self.prepare(repair=plan)
+        from tools.puzzle_production import current_authoring as authoring
+        from copy import deepcopy
+
+        def stop(phase):
+            if phase == 'journal':
+                raise InterruptedError
+
+        with patch.object(authoring, 'checkpoint', stop), self.assertRaises(InterruptedError):
+            self.execute(*call)
+        journal = (self.root / self.case.path).parent.parent / '.current-operation.json'
+        prepared = journal.read_bytes()
+        modified = json.loads(prepared)
+        modified['after']['offer']['repair']['result']['proposals'] += 1
+        journal.write_bytes(authoring.encoded(modified))
+        with self.assertRaises(ValueError):
+            self.execute(*call)
+        journal.write_bytes(prepared)
+        other = deepcopy(call[0])
+        other['input']['repair']['hypothesis'] += ' extra'
+        from tools import production_offer as offer
+        with self.assertRaises(ValueError):
+            self.execute(other, offer.request(other, synthetic=True), *call[2:])
+        with patch.object(repair, 'explore', side_effect=AssertionError('second search')):
+            result = self.execute(*call)
+        self.assertEqual(result['repair']['candidate'], 'wing')
+        with patch.object(repair, 'explore', side_effect=AssertionError('second search')):
+            self.assertEqual(self.execute(*call), dict(result, status='reused'))
+
     def test_diagnosis_excludes_profile_writer(self):
         from concurrent.futures import ThreadPoolExecutor
         from functools import partial

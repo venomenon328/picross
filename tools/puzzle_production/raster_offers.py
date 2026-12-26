@@ -62,6 +62,32 @@ def validate_source(source):
         current.ap.sha(stamp['sha256'])
 
 
+def validate_repair(plan):
+    from tools import production_remote_raster as operations
+
+    require(isinstance(plan, dict), 'Expected a repair plan')
+    validate_source(plan['source'])
+    exact_keys(plan, operations.FIELDS['repair'] | {'feature_cells', 'hypothesis'} | (plan.keys() & {'region', 'reserve'}))
+    operations.validate_derivation('repair', plan)
+    from . import raster_parameters
+    raster_parameters.validate_search(plan['config'], 50, 50)
+    current.text(plan['hypothesis'], 'hypothesis', 1024)
+    if 'reserve' in plan:
+        require(plan['reserve'] is True, 'Explicit reserve required')
+    if plan['extra_changes_reason'] is not None:
+        current.text(plan['extra_changes_reason'], 'additional changes rationale')
+    if 'region' in plan:
+        points = plan['region']
+        require(isinstance(points, list) and 0 < len(points) <= 2500, 'Invalid repair region')
+        for point in points:
+            require(isinstance(point, list) and len(point) == 2, 'Invalid repair coordinate')
+            for n in point:
+                integer(n, 0, 49, 'repair coordinate')
+        require(len(set(map(tuple, points))) == len(points), 'Duplicate repair coordinate')
+    require('feature_cells' in plan and plan['rationale'].strip() and plan.get('hypothesis', '').strip(),
+            'Map all features and state a concrete repair hypothesis and rationale')
+
+
 def validate_fixed(plan):
     from tools import production_remote_raster as operations
 
@@ -166,6 +192,11 @@ def _with_proof(row, proof, difficulty=None):
     return updated
 
 
+def needs_basis(job, source):
+    return (any(r['origin'].get('fixed', {}).get('source') == source for r in job['rasters'])
+            or job['offer'].get('repair', {}).get('order', {}).get('source') == source)
+
+
 def profile_delta(previous, plan, proof, difficulty):
     """The entire allowed delta, also reconstructed for interrupted writes."""
     from copy import deepcopy
@@ -181,7 +212,7 @@ def profile_delta(previous, plan, proof, difficulty):
     require(proof and proof['file'] == profile_path(previous, plan, 'proof')
             and (not difficulty or difficulty['file'] == profile_path(previous, plan, 'difficulty')),
             'Unbound profile output')
-    if any(r['origin'].get('fixed', {}).get('source') == source for r in draft['rasters']):
+    if needs_basis(draft, source):
         row.setdefault('basis_proofs', []).append(row['proof'])
     row.update(_with_proof(row, proof, difficulty), profile_check=plan)
     require(row['origin']['binding'] != source['origin_sha256'], 'Unchanged evidence')
@@ -218,7 +249,7 @@ def check_profile(checked, row):
     for ref in row.get('basis_proofs', []):
         historical = _with_proof(row, ref)
         pin = fixed_source(job, historical, definition)
-        require(any(r['origin'].get('fixed', {}).get('source') == pin for r in job['rasters']),
+        require(needs_basis(job, pin),
                 'Unreferenced historical evidence')
         if ref:
             puzzle = catalog_rating.definition(checked.bound(row['definition'], 2 * current.LIMIT))[1]
@@ -248,6 +279,9 @@ def check_fixed(checked, row, parent):
     from tools.production_remote_raster import correction_label
 
     plan = row['origin']['fixed']
+    if 'search' in plan:
+        from . import offer_repair
+        offer_repair.check_successor(checked, parent, row, plan)
     expected, anchors = fixed_definition(checked, parent, plan)
     require(plan['output'] == row['id'] and row['label'] == correction_label(plan)
             and expected == checked.rasters[row['id']]['definition'] and anchors == row['origin']['protected'],
@@ -404,6 +438,8 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
         try:
             resolve(key, set())
         except _ERRORS as exc:
+            if origins[key].get('fixed', {}).get('search'):
+                raise
             errors[key] = str(exc)
     eligible = {k: groups[k] for k in sorted(rows) if k not in errors}
     result = _composition(batch.job if batch else job, eligible, errors, matrices, origins, pair, shortlist, decision)
@@ -495,7 +531,10 @@ def _commission(job, corridor):
 def validate_record(job):
     """Additional closed fields on synthetic v3 only. All references remain standard PW-B refs."""
     offer = exact_keys(job['offer'], {'commission', 'context_revision', 'selection_revision',
-                                      'pair', 'shortlist', 'decision'})
+                                      'pair', 'shortlist', 'decision'} | ({'repair'} & job['offer'].keys()))
+    if 'repair' in offer:
+        from . import offer_repair
+        offer_repair.validate_summary(job)
     for field in ('context_revision', 'selection_revision'):
         integer(offer[field], 1, 1000000, field)
     require(job['state'] == 'reveal_review' and 'info' not in job
@@ -528,6 +567,9 @@ def validate_record(job):
             integer(stamp['revision'], 1, 1000000, 'template revision')
             if stamp['binding'] is not None:
                 current.ap.sha(stamp['binding'])
+    require('repair' in offer or job['budgets']['used']['repair_rounds'] == 0, 'Unbound repair charge')
+    require(job['budgets']['used']['repair_rounds'] <= job['budgets']['used']['raster_candidates'],
+            'Missing repair raster charge')
     require(job['budgets']['used']['raster_candidates'] >= len(job['rasters']), 'Uncharged raster candidates')
     masks = {}
     for row in job['rasters']:
@@ -539,7 +581,11 @@ def validate_record(job):
                           ({'fixed'} if row['origin'].get('kind') == 'correction' else set()))
         if data['kind'] == 'correction':
             plan = data['fixed']
-            validate_fixed(plan)
+            if 'search' in plan:
+                validate_repair(plan['search'])
+                validate_fixed({k: v for k, v in plan.items() if k != 'search'})
+            else:
+                validate_fixed(plan)
             current.identifier(data['source'])
             mask = mask_identity(plan)
             require(masks.setdefault(data['source'], mask) == mask, 'Changed bound protection mask')
@@ -662,10 +708,17 @@ def _change(previous, job, field, changed):
     require(job[field] == expected, 'Expected ' + field + ' ' + str(expected))
 
 
-def transition(previous, job, *, profile_order=None):
+def transition(previous, job, *, profile_order=None, repair_order=None):
     require(job.get('raster_flow') == current.OFFER_FLOW and (not previous or
             previous.get('raster_flow') == current.OFFER_FLOW), 'Cannot change raster flow')
     offer = job['offer']
+    if repair_order is None:
+        require(offer.get('repair') == (previous and previous['offer'].get('repair'))
+                and job['budgets']['used']['repair_rounds'] == (previous['budgets']['used']['repair_rounds'] if previous else 0),
+                'Uncommissioned repair or changed rounds')
+    else:
+        from . import offer_repair
+        offer_repair.check_delta(previous, job, repair_order)
     if not previous:
         require(not job['selected']['reveal'] and offer['context_revision'] == offer['selection_revision'] == 1,
                 'Start with unchosen reveal originals')
@@ -727,6 +780,7 @@ def transition(previous, job, *, profile_order=None):
         require(row['screening_revision'] == int('screening' in row), 'Expected initial screening revision')
         data = row['origin']
         if data['kind'] == 'correction':
+            require(('search' in data['fixed']) == (repair_order is not None), 'Different correction operation')
             require('origin' in prior.get(data['source'], {}), 'Expected retained immediate correction basis')
 
 
@@ -747,6 +801,9 @@ def checked_offer(checked):
                        {r['id']: r['origin'] for r in rows},
                        {r['id']: r['screening'] for r in rows if 'screening' in r},
                        offer['pair'], offer['shortlist'], offer['decision'], batch=checked)
+    if 'repair' in offer:
+        from . import offer_repair
+        offer_repair.check_summary(checked)
     return dict(result, ready=result['complete'] or result['subset_accepted'], blockers=[])
 
 
