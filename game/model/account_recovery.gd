@@ -1,5 +1,6 @@
 extends RefCounted
 ## Recovery is scoped to the freshly authenticated account and its exclusive journal.
+const Timed = preload("res://model/time_archive_store.gd")
 const Messages = preload("res://model/account_messages.gd")
 const Protocol = preload("res://model/sync_protocol.gd")
 const Store = preload("res://model/account_save_store.gd")
@@ -40,8 +41,18 @@ func _init(server: String, account: String, device: String, gen: String, progres
 	store = Store.new(root.path_join("saves"))
 	store.space = space
 
+# Only the normal profile open can verify and clear an interrupted exchange.
+static func migration_absent(path: String) -> bool:
+	return Timed._read(path + ".migration").error == ERR_FILE_NOT_FOUND
+
+func migration_clear() -> bool:
+	return journal.locked and migration_absent(journal.path)
+
 func inspect(checkpoint: Dictionary, new_device: bool) -> bool:
 	if journal == null or not valid_checkpoint(checkpoint) or not journal.acquire(): return false
+	if not migration_clear():
+		journal.release()
+		return false
 	image = journal.read_image()
 	source_hash = FileAccess.get_sha256(journal.path) if FileAccess.file_exists(journal.path) else ""
 	journal.release()
@@ -123,16 +134,22 @@ func order() -> Dictionary:
 
 func finish(cp: Dictionary, listings: Dictionary) -> bool:
 	if journal == null: return false
+	if not journal.acquire(): return false
+	var ok := finish_locked(cp,listings)
+	journal.release()
+	return ok
+
+func finish_locked(cp: Dictionary, listings: Dictionary) -> bool:
+	if not migration_clear(): return false
 	if not space.is_empty():
 		if listings.size() != 3 or listings.get("progress_space") != space or listings.get("generation") != generation or not listings.get("items") is Dictionary: return false
 		listings = listings.items
 		for id: Variant in listings:
 			var row: Variant = listings[id]
 			if not row is Dictionary or row.size() != 3 or row.get("puzzle_id") != id or not Protocol.count(row.get("server_revision")) or not Protocol.count(row.get("conflict_count")): return false
-	if not valid_checkpoint(cp) or not journal.acquire(): return false
+	if not valid_checkpoint(cp): return false
 	var ok := current_source() and archive(journal.path) and archive(journal.path+".tmp")
 	if ok: ok = publish_recovery(cp,listings)
-	journal.release()
 	return ok
 
 func publish_recovery(cp: Dictionary, listings: Dictionary) -> bool:

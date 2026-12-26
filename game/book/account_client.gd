@@ -232,7 +232,8 @@ func authenticate(action: String, username: String, password: String, code: Stri
 		if await activate(data,fresh):
 			feedback = "action.created" if action == "register" else "action.signed_in"
 		else:
-			recovery_session = data
+			var root := access.directory.path_join(data.account_id).path_join("spaces/v3").path_join(SPACE)
+			recovery_session = data if Recovery.migration_absent(root.path_join("journal.json")) else {}
 			recovery_device = replace_lost
 	if feedback.is_empty():
 		if action == "register":
@@ -342,7 +343,14 @@ func finish_recovery(reader: Recovery, data: Dictionary) -> void:
 func recover_bound(reader: Recovery, data: Dictionary) -> bool:
 	var pages := await recover_inventory(data)
 	var cp := await recovery_checkpoint(data)
-	if pages.is_empty() or cp.is_empty() or not reader.current_source(): return false
+	if pages.is_empty() or cp.is_empty() or not reader.journal.acquire(): return false
+	# Keep the writer fence from confirmation through abandon and receipt.
+	var ok := await restore_locked(reader,data,pages,cp)
+	reader.journal.release()
+	return ok
+
+func restore_locked(reader: Recovery, data: Dictionary, pages: Dictionary, cp: Dictionary) -> bool:
+	if not reader.migration_clear() or not reader.current_source(): return false
 	if not reader.original.is_empty() and not reader.old_epoch and not reader.old_device and reader.original.seq == cp.last_request_seq+1:
 		var order := reader.order()
 		var path := reader.root.path_join("recovery-abandon.json")
@@ -351,7 +359,7 @@ func recover_bound(reader: Recovery, data: Dictionary) -> bool:
 		var result := await transport.send(access.server,order.path,HTTPClient.METHOD_POST,order.body,data)
 		if result.status != 200 or result.generation != data.generation or not reader.verify_receipt(result.body): return false
 		cp = result.body
-	if not reader.finish(cp,{"progress_space":SPACE,"generation":data.generation,"items":pages.listing}): return false
+	if not reader.finish_locked(cp,{"progress_space":SPACE,"generation":data.generation,"items":pages.listing}): return false
 	# Publishing the exact receipt and new sequence precedes reopening the sender.
 	return await access.publish(reader.root.path_join("recovery-receipt.json"),{"generation":data.generation,"checkpoint":cp,"source_hash":reader.source_hash})
 

@@ -922,6 +922,58 @@ static func seed_exchange(t: SceneTree) -> void:
 	t.check(campaign.open_guest(SPACE, true) and fault.migrate(campaign) == "exchange_unknown"
 		and Migration.pending(campaign._root), "stop immediately before campaign exchange")
 
+class RecoveryService extends "res://model/sync_transport.gd":
+	var checkpoint := {}
+	var login := {}
+	var abandons := 0
+
+	func send(_server: String, path: String, _method: int, _raw: String, _session: Dictionary) -> Dictionary:
+		var body := {}
+		if path == "/v1/auth/login":
+			body = login
+		elif path.ends_with("/puzzles"):
+			body = {"progress_space":SPACE, "items":[], "next_cursor":null}
+		elif path.ends_with("/device/checkpoint"):
+			body = checkpoint
+		else:
+			abandons += 1
+			return {"status":503}
+		return {"status":200, "generation":Sync.EPOCH, "body":body}
+
+static func blocked_recovery(t: SceneTree, client: Node, data: Dictionary, journal: String, prepared: bool) -> void:
+	var service := RecoveryService.new()
+	service.checkpoint = v3_checkpoint()
+	service.login = {"account_id":Sync.ACCOUNT, "device_id":Sync.DEVICE, "username":data.username,
+		"token":"a".repeat(43), "expires_at":"2099-01-01T00:00:00Z", "last_request_seq":0, "recovery_code":null}
+	var previous: Node = client.transport
+	client.transport = service
+	# The synthetic login has no device binding outside its scoped journal.
+	await client.authenticate("login", data.username, "synthetic-pass", "", true)
+	t.check(client.feedback_key == "action.activate_retry" and client.recovery_session.is_empty()
+		and client.profile == null, "login offers retry only during uncertain exchange: " + client.feedback_key + "/" + client.time_migration)
+	# A stale dialog may still have the same source hash when a marker appears.
+	client.recovery_session = data
+	await client.inspect_recovery()
+	t.check(client.feedback_key == "action.mismatch", "no recovery confirmation for interrupted exchange")
+	var marker := journal + ".migration"
+	var digest := FileAccess.get_sha256(marker)
+	t.check(DirAccess.rename_absolute(marker, marker + ".held") == OK, "simulate earlier unmarked inspection")
+	var reader := preload("res://model/account_recovery.gd").new(Sync.HOST, Sync.ACCOUNT, Sync.DEVICE, Sync.EPOCH, SPACE, true)
+	t.check(reader.inspect(v3_checkpoint(), false) and reader.original.is_empty() != prepared, "ordinary recovery can inspect")
+	t.check(DirAccess.rename_absolute(marker + ".held", marker) == OK, "marker returns before confirmation")
+	t.check(not reader.finish(v3_checkpoint(), {"progress_space":SPACE, "generation":Sync.EPOCH, "items":{}}),
+		"standalone recovery rechecks marker under writer lock")
+	await client.finish_recovery(reader, data)
+	var root := journal.get_base_dir()
+	t.check(client.feedback_key == "action.pending" and service.abandons == 0 and not reader.journal.locked
+		and not FileAccess.file_exists(root.path_join("recovery-abandon.json"))
+		and not FileAccess.file_exists(root.path_join("recovery-receipt.json"))
+		and not DirAccess.dir_exists_absolute(root.path_join("recovery"))
+		and FileAccess.get_sha256(marker) == digest and FileAccess.get_sha256(journal) == reader.source_hash
+		and not FileAccess.file_exists(client.access.session_path(Sync.ACCOUNT)), "confirmation cannot abandon, archive or replace migration")
+	client.transport = previous
+	service.free()
+
 static func restart_exchange(t: SceneTree) -> void:
 	var output := []
 	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
@@ -961,6 +1013,8 @@ static func restart_exchange(t: SceneTree) -> void:
 		and client.profile == null and app.account_profile == app.guest_profile and not FileAccess.file_exists(path)
 		and not FileAccess.file_exists(client.access.session_path(Sync.ACCOUNT)) and FileAccess.get_sha256(journal) == digest,
 		"new process refuses incomplete account before selection")
+	await blocked_recovery(t, client, data, journal, false)
+	t.check(not FileAccess.file_exists(path), "recovery leaves missing Primary untouched")
 	t.check(DirAccess.rename_absolute(path + ".held", path) == OK, "restore account after restart")
 	# Still a valid checksummed v6 envelope, but not the exchanged bytes.
 	var exact := FileAccess.get_file_as_string(journal)
@@ -1047,6 +1101,7 @@ static func player_start(t: SceneTree) -> void:
 		and not FileAccess.file_exists(client.access.session_path(data.account_id))
 		and FileAccess.get_sha256(account._journal.path) == exchanged and not FileAccess.file_exists(hidden),
 		"account leaves guest selected and v6 files untouched until verification")
+	await blocked_recovery(t, client, data, account._journal.path, true)
 	t.check(DirAccess.rename_absolute(hidden + ".held", hidden) == OK, "restore exact account pair")
 	t.check(await client.activate(data, false) and client.time_migration == "migrated" and client.profile._timed
 		and client.profile.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH)
