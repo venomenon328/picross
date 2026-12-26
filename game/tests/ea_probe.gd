@@ -148,12 +148,10 @@ func run() -> void:
 		app.reveal_view.apply_time()
 		check(app.reveal_view.raster.modulate.a == 1 and app.reveal_view.art.modulate.a == 0, "EA gapless raster holds before artwork")
 		check(is_equal_approx(app.reveal_view.raster_rect().size.aspect(),50.0/30.0), "EA rectangular raster keeps square cells")
-		var before_raster: Image
-		await RenderingServer.frame_post_draw
-		before_raster = surface.get_texture().get_image()
+		# The shared probe draws on demand; capture every visibility state explicitly.
+		var before_raster: Image = await picture()
 		app.reveal_view.raster.hide()
-		await RenderingServer.frame_post_draw
-		var paper_only: Image = surface.get_texture().get_image()
+		var paper_only: Image = await picture()
 		app.reveal_view.raster.show()
 		var rect: Rect2 = app.reveal_view.raster_rect()
 		var step: float = rect.size.x / app.session.player.width
@@ -184,10 +182,9 @@ func run() -> void:
 		check(face.base_font.get_font_name() == "Dancing Script" and caption.get_line_count() > 1, "VIS-A long title wraps in the original font")
 		for symbol: String in "ÄÖÜäöüßÉĐđẵượ":
 			check(face.base_font.has_char(symbol.unicode_at(0)), "VIS-A original glyph "+symbol)
-		var with_title: Image = surface.get_texture().get_image()
+		var with_title: Image = await picture()
 		caption.hide()
-		await RenderingServer.frame_post_draw
-		var without_title := surface.get_texture().get_image()
+		var without_title: Image = await picture()
 		caption.show()
 		var region := Rect2i(caption.get_global_rect()).grow(5)
 		var ink_bounds := Rect2i()

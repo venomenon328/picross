@@ -120,8 +120,8 @@ static func run(p: SceneTree) -> Array:
 				check_ratings(p,app)
 			if original_case and not row.has("grid_file" if selected else "image_file"):
 				var name: String = "ar-%d-%s.png" % [result.size(),"raster" if selected else "bild"]
-				await RenderingServer.frame_post_draw
-				p.check(preload("res://tests/native_png.gd").write(p.surface.get_texture().get_image(),original_dir.path_join(name)) == OK,"AR review original written")
+				var original: Image = await p.picture()
+				p.check(preload("res://tests/native_png.gd").write(original,original_dir.path_join(name)) == OK,"AR review original written")
 				row["grid_file" if selected else "image_file"] = name
 		var rect: Rect2 = view.raster_rect()
 		var step: float = rect.size.x/app.session.player.width
@@ -145,8 +145,7 @@ static func run(p: SceneTree) -> Array:
 			ordinal += 1
 			p.check(command[3] == app.board.cell_color(value) and command[0].resource_path.ends_with("fill-"+Atlas.level(step)+".png"),"AR original palette and correct atlas detail")
 			p.check(command[2] == Atlas.region(Atlas.level(step),Atlas.variant(str(app.session.definition.id),int(app.session.definition.revision),Vector2i(i%app.session.player.width,i/app.session.player.width)),23),"AR original stable atlas variant")
-		await RenderingServer.frame_post_draw
-		var rendered: Image = p.surface.get_texture().get_image()
+		var rendered: Image = await p.picture()
 		var track: Rect2 = app.completion_switch.track_rect()
 		track.position += app.completion_switch.global_position
 		var dark := 0
@@ -160,8 +159,7 @@ static func run(p: SceneTree) -> Array:
 		row.hatch_pixels = [dark,light]
 		view.stable_ink.hide()
 		view.stable_lines.hide()
-		await RenderingServer.frame_post_draw
-		var paper: Image = p.surface.get_texture().get_image()
+		var paper: Image = await p.picture()
 		view.stable_ink.show()
 		view.stable_lines.show()
 		# Pixels from every foreground colour, unknown background and marked X.
@@ -183,11 +181,9 @@ static func run(p: SceneTree) -> Array:
 		row.fill_count = commands.size()
 		row.line_count = view.strokes.size()
 		# Compare actual framebuffer strokes with the same cells and no lines.
-		await RenderingServer.frame_post_draw
-		var with_lines: Image = p.surface.get_texture().get_image()
+		var with_lines: Image = await p.picture()
 		view.stable_lines.hide()
-		await RenderingServer.frame_post_draw
-		var no_lines: Image = p.surface.get_texture().get_image()
+		var no_lines: Image = await p.picture()
 		view.stable_lines.show()
 		row.line_pixels = []
 		for index: int in [0,1,mini(5,app.session.player.height),app.session.player.height,

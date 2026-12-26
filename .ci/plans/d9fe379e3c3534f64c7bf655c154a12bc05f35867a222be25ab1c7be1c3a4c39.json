@@ -43,18 +43,22 @@
       "path": "game/tests/campaign_map_cases.gd",
       "disposition": "change-scoped",
       "reason": "Campaign guest starts timed. Synthetic sheet commits now deliver the cell action that real board input delivers. Keep all navigation, focus and persistence checks."
+    },
+    {
+      "path": "game/tests/ea_probe.gd",
+      "disposition": "change-scoped",
+      "reason": "Run the existing native completion pixel assertions against freshly rendered frames after the inherited on-demand viewport change (#1449); retain all motion, save and restart checks."
+    },
+    {
+      "path": "game/tests/completion_cases.gd",
+      "disposition": "change-scoped",
+      "reason": "Request a fresh native viewport frame for each before/after raster, line and review-original capture; retain all pixel oracles, tolerances and replay checks."
     }
   ],
   "core_change": null,
   "evidence": {
-    "mode": "failure",
-    "purpose": "PR #1483 correction: collect the isolated EA native failure log and product report for the implementing reviewer; no change to assertions or module coverage.",
-    "expires": "2026-12-29",
-    "files": {
-      "native.completion": [
-        "native/technical/completion/logs/ea-native.log",
-        "native/technical/completion/product-report.json"
-      ]
-    }
+    "mode": "none",
+    "purpose": null,
+    "expires": null
   }
 }
