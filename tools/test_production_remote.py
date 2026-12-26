@@ -159,6 +159,7 @@ class SyntheticOfferTests(unittest.TestCase):
     def test_diagnosis_excludes_profile_writer(self):
         from concurrent.futures import ThreadPoolExecutor
         from functools import partial
+        from threading import get_ident
         from tools import production_offer as offer
         from tools.puzzle_production import authoring_builder as builder
 
@@ -174,9 +175,14 @@ class SyntheticOfferTests(unittest.TestCase):
         before = record.read_bytes(), index.read_bytes()
         read = io.read
 
+        reader = get_ident()
+        journal_name = journal.relative_to(self.root).as_posix()
+
         def compete(root, name, *args, **kwargs):
             raw = read(root, name, *args, **kwargs)
-            if name == journal.relative_to(self.root).as_posix() and raw is None:
+            if get_ident() != reader:
+                return raw
+            if name == journal_name and raw is None:
                 windows.append('journal')
             elif name == self.case.path and windows == ['journal']:
                 windows.append('record')
