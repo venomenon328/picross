@@ -822,13 +822,13 @@ frozen help, and uses `AccountProfile.time_profile()` for identity.
   Path and I/O errors also fail without installing any state. No fallback,
   legacy classification or selection by age occurs.
 
-Preparation never commits a generation. In [isolated v6 sessions](SAVE_SYNC.md#transaction-and-recovery),
+Preparation never commits a generation. In [regular v6 sessions](SAVE_SYNC.md#transaction-and-recovery),
 successful saves and cleanup from a fresh start leave one time file for
 Primary and one for Backup when present, per sheet. Each archive still
 contains every measured completion through its generation. Its byte size
 can grow. Interruptions and failed cleanup can leave additional files.
-Reopening preserves them. Orphan handling and storage limits remain open
-before activation.
+The confirmed v6 open checks for orphan files. Isolated v5 fixtures
+do not create time archives.
 
 `AccountProfile.last_time_cleanup_failure()` returns an empty dictionary
 until a cleanup fails, then a copy of the latest failure on this instance

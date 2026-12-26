@@ -634,7 +634,7 @@ func accept_record(session: Session, record: Dictionary, clock: Timing.Clock = n
 ## generation. The live session changes only after local confirmation, paused (Z2).
 func _accept_timed(session: Session, record: Dictionary, clock: Timing.Clock) -> bool:
 	var id: String = session.definition.id
-	if _guest or not _current_session(session) or session.gesture.active or record.get("kind") != "snapshot": return false
+	if _guest or not _current_session(session) or session.gesture.active: return false
 	if not valid_space_record(record, id) or record.definition_revision != session.definition.revision: return false
 	if record.server_revision < _state.revisions.get(id,{}).get("server",0) or not flush_confirmed(): return false
 	if not _pending_attempt.is_empty() or not _pending_help.is_empty(): return false
@@ -645,10 +645,18 @@ func _accept_timed(session: Session, record: Dictionary, clock: Timing.Clock) ->
 		if entry.id == id and entry.status != "request_abandoned": return false
 	var key := _store.key_for_definition(id)
 	if key.is_empty() or session.definition != Definition.load_fixture(key): return false
-	var received := _store.received(record.save, session)
-	if received.is_empty(): return false
 	var adopted := Session.new(session.definition)
-	Store.apply(received, adopted)
+	if record.kind == "reset":
+		# The service has no attempt ID for a reset. Keep the local one on replay.
+		var known: Dictionary = _state.revisions.get(id, {})
+		if record.server_revision == known.get("server", 0) and session.slot_generation == known.confirmed_local:
+			return true
+		adopted.start_attempt(_space)
+		adopted.best_stars = maxi(session.best_stars, int(record.performance.best_stars))
+	else:
+		var received := _store.received(record.save, session)
+		if received.is_empty(): return false
+		Store.apply(received, adopted)
 	adopted._profile_binding = _session_binding
 	var data := _store.slot_snapshot(adopted, adopted.view_state)
 	Timed.normalize_snapshot(data, session.definition)

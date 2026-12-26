@@ -19,6 +19,10 @@ const DAMAGE: Array[Error] = Timed.DAMAGE
 
 var _steps := 0
 
+# Retain the exact candidate across a failed activation. A normal open can
+# settle damaged pairs, so it cannot establish the outcome of an exchange.
+static var _uncertain := {}
+
 ## Web: the v5 source opened for an upgrade at start was just read from the
 ## IndexedDB mirror and has no write of this page. Its reopen barrier would
 ## only persist the same bytes again, so it counts as confirmed. The v6 open
@@ -37,8 +41,19 @@ static func pending(root: String) -> bool:
 ## Before a v6 open of root, migrate an existing v5
 ## journal there. open_v5 opens the given unopened Profile on v5 in that root.
 ## Returns "" when nothing needed migration, else the migration status. The
-## v5 journal stays untouched unless the status is "migrated".
+## caller must stop on every other nonempty result, even with v6 on disk.
 static func upgrade(old: Profile, root: String, open_v5: Callable) -> String:
+	if _uncertain.has(root):
+		var retry: Dictionary = _uncertain[root]
+		var target: Profile = retry.target
+		# acquire also fences any outstanding Windows publisher.
+		if not target._journal.acquire(): return "exchange_unknown"
+		var migrated := target._journal.read_image() == target._state and new()._verify(target) == ""
+		var original: bool = FileAccess.get_sha256(target._journal.path) == retry.digest
+		target._journal.release()
+		if not migrated and not original: return "exchange_unknown"
+		_uncertain.erase(root)
+		if migrated: return "migrated"
 	if not TimeTest.timed() or not pending(root): return ""
 	if not open_v5.call(old, Loaded.new() if OS.has_feature("web") else null):
 		return old._blocked if not old._blocked.is_empty() else "unsupported_profile"
@@ -256,13 +271,19 @@ func _locked(p: Profile) -> String:
 	if source.status != "ready": return source.status
 	if not _step(p): return "exchange_failed"
 	var reported := _exchange(p._journal, state, digest)
+	var result := _outcome(p, target, digest, reported)
+	if result == "exchange_unknown":
+		_uncertain[p._root] = {"target": target, "digest": digest}
+	return result
+
+func _outcome(p: Profile, target: Profile, digest: String, reported: bool) -> String:
 	# Even a lost response must never let this v5 instance publish on v6.
 	p._blocked = "blocked.journal"
 	if not reported and OS.get_name() == "Windows":
 		var publisher := Recent.windows_publisher()
 		if publisher == null or not publisher.fence(): return "exchange_unknown"
 	var actual := target._journal.read_image()
-	if actual == state and _verify(target) == "":
+	if actual == target._state and _verify(target) == "":
 		return "migrated"
 	if FileAccess.get_sha256(p._journal.path) == digest:
 		return "exchange_failed"

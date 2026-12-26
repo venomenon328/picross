@@ -90,6 +90,14 @@ func create_store() -> SaveStore:
 		return null
 	time_migration = TimeMigration.upgrade(AccountProfile.new(), root,
 		func(old: AccountProfile, adapter: RefCounted) -> bool: return old.open_guest(space,false,adapter,false))
+	if time_migration not in ["", "migrated"]:
+		# The blocked inventory still needs its guest identity and marker handle.
+		guest_profile._guest = true
+		guest_profile._space = space
+		guest_profile._root = root
+		guest_profile._recent = AccountProfile.Recent.new(root.path_join("recent-puzzle.json"))
+		guest_profile._blocked = "blocked.journal"
+		return null
 	if not guest_profile.open_guest(space,not DirAccess.dir_exists_absolute(root),null,timed):
 		return null
 	return guest_profile._store

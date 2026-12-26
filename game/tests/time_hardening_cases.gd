@@ -869,6 +869,21 @@ static func book(t: SceneTree) -> void:
 	await failed_retire(t)
 	await card_repairs(t)
 
+# Leave the checksummed v6 journal in place but hide its Primary until
+# the synthetic fault is removed. An ordinary open would settle this slot.
+class Uncertain extends Migration:
+	var path: String
+	func _exchange(journal: Journal, state: Dictionary, digest: String) -> bool:
+		if not super._exchange(journal, state, digest): return false
+		return DirAccess.rename_absolute(path, path + ".held") == OK
+
+static func interrupt_exchange(t: SceneTree, source: Profile) -> String:
+	var fault := Uncertain.new()
+	fault.path = source._store.path_for(source._store.key_for_definition(t.fixture.id))
+	t.check(fault.migrate(source) == "exchange_unknown" and not Migration.pending(source._root)
+		and FileAccess.file_exists(fault.path + ".held"), "unconfirmed pair after v6 exchange")
+	return fault.path
+
 ## The time suite runs with its own empty APPDATA/XDG tree. Exercise the
 ## regular book routes without a profile switch or the slot-only test store.
 static func player_start(t: SceneTree) -> void:
@@ -896,6 +911,14 @@ static func player_start(t: SceneTree) -> void:
 		and FileAccess.get_sha256(guest._journal.path) == journal, "guest refuses locked migration")
 	Fixture.dispose(app)
 	guest._journal.release()
+	var hidden := interrupt_exchange(t, guest)
+	var exchanged := FileAccess.get_sha256(guest._journal.path)
+	app = Fixture.attach(t.root)
+	t.check(app.time_migration == "exchange_unknown" and app.guest_problem() == "blocked.journal" and app.sessions.is_empty()
+		and FileAccess.get_sha256(guest._journal.path) == exchanged and not FileAccess.file_exists(hidden),
+		"guest refuses settlement of an unconfirmed v6 exchange")
+	Fixture.dispose(app)
+	t.check(DirAccess.rename_absolute(hidden + ".held", hidden) == OK, "restore exact guest pair")
 	app = Fixture.attach(t.root)
 	await frames(t)
 	t.check(app.time_migration == "migrated" and app.guest_profile._timed and app.guest_profile._root == guest._root
@@ -923,6 +946,14 @@ static func player_start(t: SceneTree) -> void:
 	t.check(not await client.activate(data, false) and client.profile == null and app.account_profile == app.guest_profile
 		and not client.problem.is_empty() and FileAccess.get_sha256(account._journal.path) == prior, "failed upgrade keeps guest and account")
 	account._journal.release()
+	hidden = interrupt_exchange(t, account)
+	exchanged = FileAccess.get_sha256(account._journal.path)
+	t.check(not await client.activate(data, false) and client.time_migration == "exchange_unknown"
+		and client.problem == "blocked.journal" and client.profile == null and app.account_profile == app.guest_profile
+		and not FileAccess.file_exists(client.access.session_path(data.account_id))
+		and FileAccess.get_sha256(account._journal.path) == exchanged and not FileAccess.file_exists(hidden),
+		"account leaves guest selected and v6 files untouched until verification")
+	t.check(DirAccess.rename_absolute(hidden + ".held", hidden) == OK, "restore exact account pair")
 	t.check(await client.activate(data, false) and client.time_migration == "migrated" and client.profile._timed
 		and client.profile.bind_checkpoint(TimeSync.checkpoint(Sync.DEVICE), Sync.EPOCH)
 		and client.profile.resume_request() == request and client.space_api() == "/v4/spaces/" + SPACE, "retry keeps exact prepared v3 request on v4 account")

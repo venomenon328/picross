@@ -17,12 +17,12 @@
     {
       "path": "game/tests/time_hardening_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Regular guest/account book start, migration, lock and retry, prepared v3 bytes, root separation, campaign and legacy switches."
+      "reason": "Regular guest/account book start, migration, lock, uncertain exchange, pair verification and retry, prepared v3 bytes, root separation, campaign and legacy switches."
     },
     {
       "path": "game/tests/sync_account_cases.gd",
       "disposition": "change-scoped",
-      "reason": "Information mode on v4 inventory, first time read, timed receipts and repair. Keep isolated legacy guest coverage."
+      "reason": "Information mode on v4 inventory, first time read, timed receipts, repeated reset alongside pending work and repair. Keep isolated legacy guest coverage."
     },
     {
       "path": "game/tests/guest_time_cases.gd",

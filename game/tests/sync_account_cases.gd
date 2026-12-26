@@ -41,7 +41,7 @@ class Replies extends Transport:
 class Stock extends Transport:
 	const Protocol = preload("res://model/sync_protocol.gd")
 	const Service = preload("res://tests/time_transition_cases.gd").Service
-	var service := Service.new()
+	var services := {}
 	const SPACE := "/v4/spaces/precampaign-v1"
 	var owner_client: Node
 	var order: Array[String] = []
@@ -69,6 +69,7 @@ class Stock extends Transport:
 			posts += 1
 			var request: Dictionary = owner_client.profile.resume_request()
 			var body: Dictionary = JSON.parse_string(request.body)
+			var service: Service = services.get_or_add(body.save.definition_id, Service.new())
 			service.revision = records[body.save.definition_id].server_revision
 			var receipt: Dictionary = service.post(request).body
 			assert(path.begins_with(SPACE + "/puzzles/") and body.format == "picross-sync/v4")
@@ -950,6 +951,34 @@ static func diagnoses(r: SceneTree) -> void:
 	await r.frames()
 	r.check(client.unresolved.is_empty() and not panel.cases.visible and app.account_status.text == NAME+" · Synchronisiert"
 		and app.sessions[0].player.cells == Array(stock.records[first].save.cells),"SYNC-DIAG S04 full settlement reports success again")
+
+	# A v3 reset appears in v4 with null time and the retained completions.
+	var reset: Dictionary = stock.records[second].duplicate(true)
+	reset.merge({"kind":"reset", "server_revision":3, "save":null, "validation":null, "time":null}, true)
+	stock.records[second] = reset
+	var solved: String = b.attempt_id
+	var best: int = b.best_stars
+	app.show_album()
+	app.select_puzzle(0)
+	a.player.commit(filled(a))
+	a.evaluate()
+	app._on_commit()
+	app.show_album()
+	await r.frames()
+	r.check(not client.profile.status().entries.is_empty(), "another sheet awaits upload")
+	await inventory_pass(client)
+	await r.frames()
+	r.check(client.inventory_ready and stock.posts == 2 and client.profile.status().entries.is_empty(),
+		"reset permits inventory and pending upload with v4 checkpoint")
+	r.check(not b.completed and b.attempt_id != solved and not b.timing.checkpoint().get("started", true)
+		and b._records.has(solved) and best > 0 and b.best_stars == best, "reset preserves completion and best")
+	var fresh_id: String = b.attempt_id
+	var generation: int = b.slot_generation
+	await inventory_pass(client)
+	r.check(client.inventory_ready and b.attempt_id == fresh_id and b.slot_generation == generation
+		and stock.posts == 2, "repeated reset keeps the fresh attempt and generation")
+	app.show_information("settings")
+	await r.frames()
 
 	# No binding inherits a diagnosis or the visible IDs of another one.
 	stock.order.append(FOREIGN)

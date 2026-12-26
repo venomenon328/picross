@@ -87,6 +87,9 @@ func activate(data: Dictionary, _fresh: bool) -> bool:
 		return false
 	time_migration = Migration.upgrade(Profile.new(), root, func(old: Profile, adapter: RefCounted) -> bool:
 		return old.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,false,adapter,false))
+	if time_migration not in ["", "migrated"]:
+		problem = "blocked.journal"
+		return false
 	if not target.open_space(SPACE,access.server,data.account_id,data.device_id,data.generation,not DirAccess.dir_exists_absolute(root),null,timed):
 		# A fresh open can only fail with a profile block, never a slot write.
 		problem = target._blocked if not target._blocked.is_empty() else "sync.error"
