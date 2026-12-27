@@ -469,7 +469,8 @@ def _screen(job, verdicts, actor, timestamp_utc):
 
 def check_round(job, change, round_number):
     """B: rounds 3 and 4 need a new hypothesis, round 5 the explicit reserve."""
-    if not active(job):
+    from . import current_authoring as current
+    if not active(job) and job.get('raster_flow') != current.OFFER_FLOW:
         ap.require('hypothesis' not in change and 'reserve' not in change, 'Round fields require an activated job')
         return
     # Round two ceilings (tool maxima, motivated extra changes) keep applying unchanged.

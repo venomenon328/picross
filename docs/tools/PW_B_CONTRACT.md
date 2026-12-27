@@ -190,6 +190,35 @@ IDs. Expect an empty map before commission, then `direct` and optionally
 No raster exists at this boundary. The state remains `reveal_review` with
 `ready=false`.
 
+**Protected search (B2g).** The isolated [repair order](../../tools/puzzle_production/README.md#synthetic-protected-repair)
+works on an independently verified stalled or partial aborted source. Bind
+the latest order, canonical digest, bounded repeat fingerprints and actual
+result in optional `offer.repair`. Each of at most five pins retains its
+source, protection identity, order digest, candidate, proposal and edit limits
+and whether extra edits were justified. Recheck these limits by charged
+position, counting misses. Bind the latest order and every retained successful
+order to their respective pins. Match successful pins one-to-one to children
+in charge order. Replay the bound proof and template revision independently
+of live source eligibility.
+Only current group members and fresh source tokens authorize new operations.
+Each started search advances selection revision and costs one raster and one
+round even without a payload. Reconfirm any shortfall against the new display.
+Preserve the shortlist and earlier rows.
+
+A solved, distinct, changed result needs fresh independent certification,
+rating and preview within a separate final budget. Replay its source-relative
+edits in `origin.fixed` with the commissioned `search`, full rectangle and
+existing protection checks. Keep necessary historical basis proofs. Reading
+checks the edits and evidence without rerunning the time-limited frontier.
+Only the ordered search writer may add that derivation or charge the round.
+
+Under the writer lock an independent pending seal binds order and staged
+journal even for zero files. Retry with identical pins and UUID after journal,
+payload or record installation to restore those bytes and charges. The receipt
+binds the outcome to the saved record. A hard exit before the durable journal
+leaves no committed attempt or success. Retrying there starts fresh search.
+The synthetic path grants no production authority or implicit screening.
+
 ### Activated raster flow (PW-RASTER-B)
 
 [PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b) activates the internal origin for new production records only. The PW writes `raster_flow: "pw-raster/v1"` into the first record of a new order together with the limits 20/5/4 (raster attempts, repair rounds, image corrections). The value is immutable: it cannot be added to an existing record or removed. Records without it keep every rule above, including the internal-only meaning of an origin.

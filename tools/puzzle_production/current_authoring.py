@@ -795,10 +795,10 @@ def new_draft(empty):
     return validate({**empty, 'format': findings.LOCAL_V5 if 'info' in empty else findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
 
 
-def check_transition(previous, job, *, correction=None, profile_order=None):
+def check_transition(previous, job, *, correction=None, profile_order=None, repair_order=None):
     if job.get('raster_flow') == OFFER_FLOW or previous and previous.get('raster_flow') == OFFER_FLOW:
         from . import raster_offers
-        raster_offers.transition(previous, job, profile_order=profile_order)
+        raster_offers.transition(previous, job, profile_order=profile_order, repair_order=repair_order)
     if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
         ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
                    work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
@@ -962,7 +962,7 @@ def build(request, source_root, root, *, correction=None, synthetic=False):
 
 @io.bounded
 def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None, fixed_order=None,
-                  profile_order=None):
+                  profile_order=None, repair_order=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -1099,7 +1099,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a
         # retry, the journal above supplies the original predecessor.
-        check_transition(old, job, correction=correction, profile_order=profile_order)
+        check_transition(old, job, correction=correction, profile_order=profile_order, repair_order=repair_order)
         checked.check_new_previews(old)
         result = {}
         if offers:
@@ -1113,10 +1113,20 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                 if pending_raw is None:
                     ap.require(all(io.read(root, n, 64*LIMIT, missing=True) is None for n in paths),
                                'Occupied profile path')
+            if repair_order is not None:
+                from . import offer_repair
+                ap.require(recovery and repair_order is offer_repair.COMMISSION
+                           and recovery['receipt']['details'] == {'repair': job['offer']['repair']['result']},
+                           'Expected authorized repair receipt')
+                candidate = job['offer']['repair']['result'].get('candidate')
+                paths = {r[k]['file'] for r in job['rasters'] if r['id'] == candidate
+                         for k in ('definition', 'preview', 'proof', 'difficulty')}
+                ap.require(set(payload) == paths and (not candidate or candidate in checked.offer_groups),
+                           'Different repair payload')
             prior_ids = findings.subjects(old) if old else {}
             for row in job['rasters']:
                 if row['id'] not in prior_ids and row['origin']['kind'] == 'correction':
-                    ap.require(fixed_order and digest(fixed_order) == digest(row['origin']['fixed'])
+                    ap.require((repair_order is not None or fixed_order and digest(fixed_order) == digest(row['origin']['fixed']))
                                and row['id'] in checked.offer_groups, 'Expected a checked commissioned correction')
             result['offer'] = raster_offers._checked_result(checked, old)
             result['record_sha256'] = io.checksum(after)
@@ -1137,7 +1147,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             pending_raw = encoded(journal)
             if recovery is not None:
                 ap.require(len(pending_raw) <= 20*LIMIT, 'Offer exceeds journal recovery limit')
-            if profile_order:
+            if profile_order or repair_order:
                 _atomic(receipt_root, offer_receipt(job['puzzle_id']) + '.pending',
                         encoded([recovery['receipt']['order_sha256'], io.checksum(pending_raw)]))
             _create(root,journal_name,pending_raw)
@@ -1172,7 +1182,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             receipt = encoded(dict(recovery['receipt'], record_sha256=result['record_sha256']))
             _atomic(receipt_root, offer_receipt(job['puzzle_id']), receipt)
         io.safe(root,journal_name).unlink()
-        if profile_order:
+        if profile_order or repair_order:
             io.safe(receipt_root, offer_receipt(job['puzzle_id']) + '.pending').unlink()
         return {'format':job['format'],'status':'built','record':name, **result}
 

@@ -1,0 +1,31 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-B2g",
+  "purpose": "Check protected search admission, charges and replay (adapter), image fidelity and fixed lineage (images), bounded line/paired solving and independent final proof (solver), pinned hydration and recovery (remote).",
+  "omitted": "Synthetic orders only. No live dispatch, inbox, workspace, git publication, player behavior or catalog changes. Exercise process death on isolated fixtures once.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "production.solver",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Protect actual search, reference-relative edits, retry limits, fresh certification, charges, proof and template changes, protection after misses and round limits after re-pinning local and hydrated records."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise a pinned synthetic repair and receipt retry, inactive template history and forged pins on hydration."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
