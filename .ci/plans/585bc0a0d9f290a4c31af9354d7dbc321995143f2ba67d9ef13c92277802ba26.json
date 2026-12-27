@@ -1,0 +1,31 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-B2h",
+  "purpose": "Verify owner amendments and historical derivations (adapter), palette, masks and exact previews (images), fresh and historical proofs (solver), independent synthetic hydration and recovery (remote).",
+  "omitted": "No changes to live writers, inbox, workspace, git publication, editor, game behavior or stock. Process interruption and mirror comparisons run once in private fixtures.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "production.solver",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Reject free corridor edits and replay real crop, repair, profile, RGB and mapping chains across mandate changes."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Verify preview and apply on pinned template ancestry, changed orders and interrupted synthetic writes."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -620,6 +620,192 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(again['candidates']['sweep_a-5']['screening'], 'fehlt')
         self.assertFalse(again['sweep']['duplicates'])
 
+    def amendment(self, report, count):
+        option = deepcopy(report['corridor'])
+        mode = 'mono' if count == 1 else 'color'
+        amendments = {}
+        if mode != option['mode']:
+            amendments['mode'] = dict(before=option['mode'], after=mode)
+        option['mode'] = mode
+        option['constraints']['foreground_colors']['target'] = count
+        return dict(source=report['parameter_source'], approved=option, amendments=amendments,
+                    declaration=self.owner(f'Change the fixed mode to {mode} with exactly {count} colors'))
+
+    def palette_plan(self, root, report, key, output, colors, mapping, cells):
+        job = json.loads((root/self.path).read_bytes())
+        row = current.findings.subjects(job)[key]
+        definition = json.loads((root / row['definition']['file']).read_bytes())
+        plan = fixed_plan(dict(fixed_sources=report['palette_sources']), key, output, definition['solution'], [])
+        for field in ('crop', 'edits', 'max_changes'):
+            del plan[field]
+        return dict(plan, expected_palette=definition['palette'], plan_sha256=None,
+                    target=dict(colors=colors, mapping=mapping, cells=cells, matrix=None))
+
+    def test_palette_repair_and_profile(self):
+        from tools import production_offer as step
+        root = self.root('palette-repair')
+        self.start_offer(root)
+        data = self.profile_input(root)
+        matrix = data['drafts'][0]['cells']
+        report = self.execute_offer(root, direct=data)
+        plan = self.palette_plan(root, report, 'd1', 'dark', ['#222244'], [1], [])
+        order, raw = self.operation(root, palette=plan)
+        plan['plan_sha256'] = step.local(order, raw, root, synthetic=True)['palette']['plan_hash']
+        stalled = step.local(order, raw, root, synthetic=True)
+        self.assertEqual(stalled['palette']['outcome'], 'stalled')
+        self.assertNotIn('dark', stalled['offer']['eligible'])
+        hit = self.execute_offer(root, repair=repair_plan(stalled, 'dark', matrix))
+        self.assertEqual(hit['repair']['outcome'], 'found')
+        profile = dict(source=hit['fixed_sources']['dark'], profile='paired', rationale='Check the dark wing')
+        solved = self.execute_offer(root, profile_check=profile)
+        self.assertTrue(solved['profile_check']['certified'])
+        self.assertIn('wing', solved['fixed_sources'])
+        color = self.execute_offer(root, parameters=self.amendment(solved, 2))
+        self.assertIn('wing', color['palette_sources'])
+        self.assertNotIn('dark', color['fixed_sources'])
+
+    def test_palette_on_partial_and_protected_crop(self):
+        from tools import production_offer as step
+        root = self.root('partial-palette')
+        self.start_offer(root, limit=3)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        data = self.direct_input(root)
+        row = data['drafts'][0]
+        matrix = [[0] + [1]*7 for _ in range(6)]
+        row.update(cells=matrix, protected=[dict(feature='beak', x=1, y=0, value=1)])
+        report = run(direct=dict(data, drafts=[row]))
+        plan = self.palette_plan(root, report, 'd1', 'lighter', ['#bb7733'], [1], [])
+        plan['cells'][0][1] = True
+        plan['feature_cells'][0]['cells'] = [[0, 0], [1, 0]]
+        plan['mask_sha256'] = self.offers.mask_hash(plan['source'], plan['cells'], plan['feature_cells'])
+        with self.assertRaisesRegex(ValueError, 'Protected'):
+            run(palette=dict(plan, target=dict(plan['target'], cells=[dict(row=1, column=1, id=1)])))
+        order, raw = self.operation(root, palette=plan)
+        plan['plan_sha256'] = step.local(order, raw, root, synthetic=True)['palette']['plan_hash']
+        changed = step.local(order, raw, root, synthetic=True)
+        crop = fixed_plan(changed, 'lighter', 'trim', matrix, [], crop=[1, 0, 8, 6], point=(1, 0))
+        with self.assertRaisesRegex(ValueError, 'inherited'):
+            run(fixed=crop)
+        fixed = fixed_plan(changed, 'lighter', 'corner', matrix, [(0, 5)], point=(1, 0))
+        for field in ('cells', 'feature_cells'):
+            fixed[field] = plan[field]
+        fixed['mask_sha256'] = self.offers.mask_hash(fixed['source'], fixed['cells'], fixed['feature_cells'])
+        run(fixed=fixed)
+        run(screening=self.single_screen(run(sheet={}), 'corner'))
+        short = run(shortlist=['corner'])
+        consent = dict(shortlist=['corner'], subset_binding=short['offer']['subset_binding'],
+                       declaration=self.owner('Accept the corner alone'))
+        self.assertTrue(run(accept_subset=consent)['offer']['ready'])
+        update = self.amendment(short, 1)
+        update['approved']['constraints']['width'] = dict(kind='exact', target=8, minimum=None, maximum=None)
+        updated = run(parameters=update)
+        self.assertFalse(updated['offer']['ready'])
+        with self.assertRaises(ValueError):
+            run(palette=self.palette_plan(root, updated, 'corner', 'exhausted', ['#332211'], [1], []))
+        run(screening=self.single_screen(run(sheet={}), 'corner'))
+        fresh = run(shortlist=['corner'])
+        with self.assertRaises(ValueError):
+            run(accept_subset=consent)
+        self.assertTrue(run(accept_subset=dict(consent, subset_binding=fresh['offer']['subset_binding'],
+                                              declaration=self.owner('Accept the new display')))['offer']['ready'])
+
+    def test_palette_amendment(self):
+        from tools import production_offer as step
+        from tools.puzzle_production import editor_cli
+        root = self.root('changes')
+        self.start_offer(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        def apply(plan):
+            original = (root/self.path).read_bytes()
+            order, raw = self.operation(root, palette=plan)
+            preview = step.local(order, raw, root, synthetic=True)['palette']
+            self.assertIn(preview['plan_hash'], editor_cli.palette_paper(preview))
+            self.assertEqual((root/self.path).read_bytes(), original)
+            plan['plan_sha256'] = preview['plan_hash']
+            with self.assertRaises(ValueError):
+                run(palette=plan)  # different request ID
+            result = step.local(order, raw, root, synthetic=True)
+            retry = result if result['status'] == 'no-op' else dict(result, status='reused')
+            self.assertEqual(step.local(order, raw, root, synthetic=True), retry)
+            return result, preview
+
+        initial = run(direct=self.direct_input(root))
+        plan = self.palette_plan(root, initial, 'd1', 'ruby', ['#882211'], [1], [])
+        for invalid in (dict(expected_palette=[]), dict(target=dict(plan['target'], mapping=[2])),
+                        dict(target=dict(plan['target'], colors=['#ff000080'])), dict(output='d2')):
+            with self.assertRaises(ValueError):
+                run(palette=dict(plan, **invalid))
+        rgb, preview = apply(plan)
+        self.assertEqual(rgb['palette']['outcome'], 'solved', rgb['palette'])
+        self.assertEqual(preview['before']['definition']['rows'], preview['after']['definition']['rows'])
+        self.assertEqual(rgb['candidates']['ruby']['revision'], 2)
+        self.assertTrue(rgb['candidates']['ruby']['certified'])
+        self.assertEqual(rgb['used']['raster_candidates'], 3)
+        duplicate, _ = apply(dict(plan, output='copy', plan_sha256=None))
+        self.assertEqual(duplicate['palette']['duplicate'], 'ruby')
+        noop, _ = apply(dict(plan, output='same', plan_sha256=None,
+                             target=dict(plan['target'], colors=['#202020'])))
+        self.assertEqual(noop['used'], duplicate['used'])
+        run(screening=self.screening(run(sheet={})))
+        change = self.amendment(initial, 2)
+        for invalid in (dict(amendments={}), dict(source=dict(change['source'], previous='0'*64)),
+                        dict(approved=dict(change['approved'], mode='mono'))):
+            with self.assertRaises(ValueError):
+                run(parameters=dict(change, **invalid))
+        color = run(parameters=change)
+        self.assertFalse(color['fixed_sources'])
+        self.assertEqual(color['used'], duplicate['used'])
+        self.assertFalse(color['offer']['eligible'])
+        with self.assertRaises(ValueError):
+            run(parameters=change)
+        with self.assertRaises(ValueError):
+            run(screening=self.screening(run(sheet={})))
+        plan = self.palette_plan(root, color, 'ruby', 'split', ['#882211', '#00ccff'], [1],
+                                 [dict(row=1, column=8, id=2)])
+        for cells in ([], [dict(row=1, column=1, id=2)], [dict(row=0, column=1, id=2)]):
+            with self.assertRaises(ValueError):
+                run(palette=dict(plan, target=dict(plan['target'], cells=cells)))
+        split, views = apply(plan)
+        self.assertEqual(split['candidates']['split']['mode'], 'color')
+        self.assertNotEqual(views['before']['definition']['rows'], views['after']['definition']['rows'])
+        self.assertEqual(len(views['after']['assessment']['pairs']), 1)
+        full = self.palette_plan(root, split, 'split', 'close', ['#882211', '#882212'], None, None)
+        full['target']['matrix'] = views['after']['definition']['solution']
+        negative, warned = apply(full)
+        self.assertEqual(warned['after']['assessment']['status'], 'negative')
+        self.assertIn('palette', negative['offer']['rejected']['close'])
+        self.assertNotIn('close', negative['offer']['eligible'])
+        forged = json.loads((root/self.path).read_bytes())
+        forged['rasters'][-1]['origin']['fixed']['target']['colors'][0] = '#abcdef'
+        with self.assertRaises(ValueError):
+            current.check_transition(json.loads((root/self.path).read_bytes()), forged)
+        forged = json.loads((root/self.path).read_bytes())
+        next(iter(forged['offer']['history'].values()))['corridor']['mode'] = 'color'
+        with self.assertRaises(ValueError):
+            current.validate(forged, synthetic=True)
+        self.assertEqual(run(screening=self.single_screen(run(sheet={}), 'split'))['offer']['eligible'],
+                         {'split': 'direct'})
+        self.assertEqual(run(shortlist=['split'])['valid'], ['split'])
+        back = run(parameters=self.amendment(split, 1))
+        self.assertFalse(back['valid'])
+        self.assertNotEqual(initial['fixed_sources']['d1'], back['fixed_sources']['d1'])
+        self.assertEqual(back['candidates']['d1']['origin'], initial['candidates']['d1']['origin'])
+        merged, _ = apply(self.palette_plan(root, back, 'split', 'merged', ['#334455'], [1, 1], []))
+        self.assertEqual(merged['candidates']['merged']['revision'], 4)
+        self.assertIsNone(merged['selected']['raster'])
+        self.assertIn('d1', run(screening=self.single_screen(run(sheet={}), 'd1'))['offer']['eligible'])
+
+    def single_screen(self, report, key):
+        data = self.screening(report)
+        data['verdicts'] = [v for v in data['verdicts'] if v['candidate'] == key]
+        return data
+
     def test_fixed_crop_and_replay(self):
         from tools.puzzle_production import raster_inputs, current_tools
 
@@ -1181,6 +1367,11 @@ class OfferIntakeTests(unittest.TestCase):
         job = json.loads((root/self.path).read_bytes())
         self.assertEqual([ref['sha256'] for ref in job['rasters'][1]['basis_proofs']], [plan['source']['proof_sha256']])
         self.assertNotIn('basis_proofs', job['rasters'][0])
+        color = self.execute_offer(root, parameters=self.amendment(hit, 2))
+        self.assertFalse(color['fixed_sources'])
+        restored = self.execute_offer(root, parameters=self.amendment(color, 1))
+        self.assertEqual(restored['used'], hit['used'])
+        self.assertEqual(set(restored['fixed_sources']), set(hit['fixed_sources']))
 
     def test_repair_limits(self):
         root = self.root('limits')
@@ -3156,19 +3347,12 @@ with writer(Path(sys.argv[1])):
         self.job['assets'][1].update(old, template=dict(old['template'], revision=3))
         self.job['offer']['selection_revision'] += 1
         self.assertEqual(set(self.offer_build()['rejected']), {'a1', 'a2'})
-        for edits in (False, True):
-            self.job['parameters']['approved'][0]['derivation']['cell_edits'] = edits
-            self.job['offer']['context_revision'] += 1
-            self.job['offer']['selection_revision'] += 1
-            self.assertFalse(self.offer_build()['eligible'])
-        self.job['brief'] += ' revised'
-        with self.assertRaises(ValueError):
-            self.offer_build()
-        self.job['offer']['commission']['revision'] += 1
+        # A free builder edit can no longer replace the commissioned corridor.
+        self.job['parameters']['approved'][0]['derivation']['cell_edits'] = False
         self.job['offer']['context_revision'] += 1
         self.job['offer']['selection_revision'] += 1
-        decide(self.job, 'reveal')
-        self.assertFalse(self.offer_build()['eligible'])
+        with self.assertRaisesRegex(ValueError, 'owner order'):
+            self.offer_build()
 
     def test_initial_raster_offers(self):
         from PIL import Image

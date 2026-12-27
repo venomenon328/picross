@@ -45,7 +45,7 @@ def check_basis(checked, parent, plan):
     require(proof and proof['status'] in ('stalled', 'aborted'), 'Expected unresolved proof')
     # Unsolved proof and absent difficulty are the only expected technical gaps.
     gaps = checked.candidates[parent['id']]['technical']
-    if parent['proof'] != current.findings.subjects(checked.job)[parent['id']]['proof']:
+    if not checked.rasters[parent['id']]['diagnostics']['qualification']['parameter_match'] or parent['proof'] != current.findings.subjects(checked.job)[parent['id']]['proof']:
         # Re-evaluate the retained original without replacing the live card.
         historical = copy(checked)
         historical.candidates = {}
@@ -67,9 +67,14 @@ def check_basis(checked, parent, plan):
 def check_successor(checked, parent, child, fixed):
     plan = fixed['search']
     definition, _ = check_basis(checked, parent, plan)
+    technical = checked.candidates[child['id']]['technical']
+    if not checked.rasters[child['id']]['diagnostics']['qualification']['parameter_match']:
+        historical = copy(checked)
+        historical.candidates, historical.rasters = {}, {}
+        technical = historical.raster(child, technical=True, ready=False)['missing']
     require(fixed == derivation(plan, definition, fixed['edits']) and fixed['edits']
             and child['proof'] and child['difficulty'] and 'profile_check' not in child
-            and not checked.candidates[child['id']]['technical'],
+            and not technical,
             'Expected a changed, certified repair')
     require(not params.frame_failures(params.frame_edges(checked.rasters[child['id']]['definition']['solution'])),
             'Repair needs a clean frame')
@@ -194,6 +199,7 @@ def validate_summary(job):
 
 
 def check_summary(checked):
+    from .offer_changes import at_source, replay
     job = checked.job
     summary = job['offer']['repair']
     items = current.findings.subjects(job)
@@ -203,11 +209,11 @@ def check_summary(checked):
         require(key in checked.rasters, 'Missing search basis')
         parent = offers.fixed_basis(items[key], source)
         definition = checked.rasters[key]['definition']
-        require(source == offers.fixed_source(job, parent, definition, stamp=source['template']),
+        require(source == offers.fixed_source(at_source(job, source), parent, definition, stamp=source['template']),
                 'Different charged repair basis')
     plan = summary['order']
     source = plan['source']
-    check_basis(checked, offers.fixed_basis(items[source['candidate']], source), plan)
+    check_basis(replay(checked, at_source(job, source)), offers.fixed_basis(items[source['candidate']], source), plan)
 
 
 def usage(budget, started):

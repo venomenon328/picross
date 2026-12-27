@@ -10,6 +10,8 @@ def _context(job):
     reveal = next(a for a in job['assets'] if a['id'] == job['selected']['reveal'])
     decision = next(d for d in job['decisions'] if d['scope'] == 'reveal')
     revision = [job['offer']['context_revision']] if job.get('raster_flow') == current.OFFER_FLOW else []
+    if job.get('offer', {}).get('approval'):
+        revision.append(job['offer']['approval'])
     return digest([*revision, job['puzzle_id'], job['source_commit'], job['title'], job['brief'],
                    current.identity(reveal), reveal['rights'], decision, job['parameters']['approved']])
 
@@ -28,7 +30,7 @@ def template_binding(job, asset, revision):
     return digest(fields)
 
 
-def origin(job, row, kind, palette, protected, source=None, *, fixed=None):
+def origin(job, row, kind, palette, protected, source=None, *, fixed=None, stamp=None):
     """Source is None or (immediate ID, template binding or parent origin binding)."""
     reveal = next(a for a in job['assets'] if a['id'] == job['selected']['reveal'])
     data = dict(kind=kind, source=source and source[0], reveal=current.identity(reveal),
@@ -36,6 +38,8 @@ def origin(job, row, kind, palette, protected, source=None, *, fixed=None):
                 palette=palette, protected=protected)
     if fixed is not None:
         data['fixed'] = fixed
+    if stamp is not None:
+        data['stamp'] = stamp
     return _seal(row, data)
 
 
@@ -47,7 +51,7 @@ def _seal(row, data):
 def validate_source(source):
     exact_keys(source, {'candidate', 'revision', 'definition_sha256', 'matrix_sha256',
                         'proof_sha256', 'origin_sha256', 'parameters_sha256',
-                        'reveal_sha256', 'template'})
+                        'reveal_sha256', 'template'} | (source.keys() & {'context_sha256', 'basis_sha256'}))
     current.identifier(source['candidate'])
     integer(source['revision'], 1, 1000000, 'revision')
     for key in source:
@@ -103,22 +107,26 @@ def validate_fixed(plan):
 
 def fixed_source(job, row, definition, *, stamp=None):
     data = row['origin']
+    template = None
     if data['kind'] == 'correction':
         template = data['fixed']['source']['template']
     elif data['kind'] == 'sweep':
-        asset = current.findings.subjects(job)[data['source']]
-        template = template_ref(asset)
-        if stamp is not None:
-            # An old revision is evidence only when the original sweep itself
-            # binds that assessment and the retained image still matches.
-            require(stamp['id'] == asset['id'] and stamp['sha256'] == asset['file']['sha256']
-                    and (stamp == template or stamp['revision'] < template['revision'])
-                    and data['context'] == digest([_context(job), 'sweep', (asset['id'], stamp['binding']), data['protected']]),
-                    'Different historical template')
-            template = stamp
-    else:
-        template = None
-    return dict(candidate=row['id'], revision=definition['revision'], origin_sha256=data['binding'],
+        template = template_ref(current.findings.subjects(job)[data['source']])
+    if template:
+        asset = current.findings.subjects(job)[template['id']]
+        if stamp and data['kind'] == 'sweep':
+            from .offer_changes import original
+            context = original(job, row['id'])
+            if _context(context) == _context(job):
+                require(data['context'] == digest([_context(job), 'sweep', (asset['id'], stamp['binding']),
+                                                   data['protected']]), 'Different historical template')
+        live = template_ref(asset)
+        template = stamp or live
+        require(template['id'] == live['id'] and template['sha256'] == live['sha256']
+                and (template == live or template['revision'] < live['revision']),
+                'Different historical template')
+    authority = {'context_sha256': _context(job)} if job['offer'].get('approval') else {}
+    return dict(**authority, candidate=row['id'], revision=definition['revision'], origin_sha256=data['binding'],
                 definition_sha256=row['definition']['sha256'], matrix_sha256=digest(definition['solution']),
                 proof_sha256=row['proof'] and row['proof']['sha256'], template=template,
                 reveal_sha256=data['reveal']['sha256'], parameters_sha256=digest(job['parameters']['approved']))
@@ -142,7 +150,7 @@ def _protection(plan, before, parent, features):
     if 'fixed' in parent:
         # Keep the entire protected area, including additional empty cells, after translation.
         prior = parent['fixed']
-        l, t, r, b = prior['crop']
+        l, t, r, b = prior.get('crop', [0, 0, before['width'], before['height']])
         require(all(not prior['cells'][y][x] or cells[y-t][x-l]
                     for y in range(t, b) for x in range(l, r)), 'Lost inherited protection')
         for old, new in zip(prior['feature_cells'], mapping):
@@ -203,8 +211,10 @@ def _with_proof(row, proof, difficulty=None):
 
 
 def needs_basis(job, source):
-    return (any(r['origin'].get('fixed', {}).get('source') == source for r in job['rasters'])
-            or any(pin['source'] == source for pin in job['offer'].get('repair', {}).get('pins', [])))
+    def references(token):
+        return all(token[k] == source[k] for k in ('candidate', 'origin_sha256', 'proof_sha256'))
+    return (any(references(r['origin']['fixed']['source']) for r in job['rasters'] if 'fixed' in r['origin'])
+            or any(references(pin['source']) for pin in job['offer'].get('repair', {}).get('pins', [])))
 
 
 def profile_delta(previous, plan, proof, difficulty):
@@ -246,7 +256,8 @@ def check_profile(checked, row):
     plan = row['profile_check']
     source = plan['source']
     old = _with_proof(row, {'sha256': source['proof_sha256']} if source['proof_sha256'] else None)
-    require(source == fixed_source(job, old, definition, stamp=source['template']), 'Different profile basis')
+    from .offer_changes import at_source
+    require(source == fixed_source(at_source(job, source), old, definition, stamp=source['template']), 'Different profile basis')
     proof = proof_data(checked, row['proof'])
     require(proof and proof['status'] in ('solved', 'stalled')
             and (proof['status'] == 'solved') == bool(row['difficulty'])
@@ -304,7 +315,18 @@ def check_fixed(checked, row, parent):
     if 'search' in plan:
         from . import offer_repair
         offer_repair.check_successor(checked, parent, row, plan)
-    expected, anchors = fixed_definition(checked, parent, plan)
+    if 'target' in plan:
+        from .offer_changes import comparison
+        expected = comparison(checked, parent, plan, plan['order_pin'])['after']['definition']
+        anchors = parent['origin']['protected']
+        require(row['origin']['palette'] == inputs.flow_palette(expected) and row['proof'],
+                'Missing palette roles or proof')
+        if 'profile_check' not in row:
+            proof = proof_data(checked, row['proof'])
+            require(proof['status'] in ('solved', 'stalled') and (proof['status'] == 'solved') == bool(row['difficulty']),
+                    'Inconsistent palette result')
+    else:
+        expected, anchors = fixed_definition(checked, parent, plan)
     require(plan['output'] == row['id'] and row['label'] == correction_label(plan)
             and expected == checked.rasters[row['id']]['definition'] and anchors == row['origin']['protected'],
             'Different fixed successor, edit plan or shifted protection')
@@ -329,12 +351,12 @@ def _check(job, read, reveal, *, asset=None, row=None):
     return current.Checked(part, read)
 
 
-def _screen(row, data, screening):
+def _screen(row, data, screening, job):
     item = dict(row, origin=data)
     if screening is not None:
         item['screening'] = screening
         inputs.validate_screening_evidence(item)
-    state = inputs.screening_state(None, item)
+    state = inputs.screening_state(job, item)
     require(state == 'Geeignet', 'Screening: ' + state)
 
 
@@ -391,58 +413,67 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
             if first != slot and batch is not None:
                 template_errors[key] = 'Duplicate original of slot ' + first
 
-    # Replay retained searches even after their original left the active pair.
-    # A historical traversal must never populate the live operation groups.
-    def resolve(key, chain, history=None):
-        if history is None and key in groups:
-            return groups[key]
+    from . import offer_changes as changes
+    ancestry, palette_groups, checks = {}, {}, {}
+
+    def resolve(key, chain):
+        if key in ancestry:
+            return ancestry[key]
         require(key in rows and key not in chain, 'Missing or cyclic correction source')
         require(key in origins, 'Missing raster origin')
         row, data = rows[key], origins[key]
         require(not {'origin', 'screening', 'correction_basis', 'crop_diagnosis'} & row.keys(),
                 'Expected a plain raster')
         kind, parent = data['kind'], data['source']
+        basis_job = changes.original(batch.job, key) if batch else job
+        option, = basis_job['parameters']['approved']
         source = None
         if kind == 'direct':
-            group = 'direct'
+            group = None
         elif kind == 'sweep':
-            if history is None:
-                require(parent in valid_templates, 'Template: ' + template_errors.get(parent, 'Missing or foreign source'))
-                group = slots[valid_templates[parent]]
-                source = (parent, templates[parent]['binding'])
-            else:
-                stamp = history['template']
-                require(stamp and stamp['id'] == parent and parent in templates, 'Missing historical template')
-                group = 'sweep'
-                source = (parent, stamp['binding'])
+            require(parent in templates, 'Missing template')
+            asset = items[parent]
+            stamp = data.get('stamp') if batch else None
+            if batch and not stamp and basis_job is not batch.job:
+                stamp = batch.job['offer']['history'][_context(basis_job)]['stamps'][key]
+            if stamp:
+                exact_keys(stamp, {'id', 'revision', 'sha256', 'binding'})
+                integer(stamp['revision'], 1, templates[parent]['revision'], 'source template revision')
+                require(stamp['id'] == parent and stamp['sha256'] == asset['file']['sha256']
+                        and (stamp == template_ref(asset) or stamp['revision'] < templates[parent]['revision']),
+                        'Different template original')
+            group = parent
+            source = (parent, (stamp or templates[parent])['binding'])
         else:
             require(kind == 'correction', 'Unknown source kind')
-            group = resolve(parent, chain | {key}, history)
+            group = resolve(parent, chain | {key})
             basis = dict(rows[parent], origin=origins[parent])
             if batch:
-                basis = fixed_basis(basis, data['fixed']['source'])
+                pin = data['fixed']['source']
+                require((pin['template']['id'] if pin['template'] else None) == group, 'Wrong template ancestry')
+                basis = fixed_basis(basis, pin)
             source = (parent, basis['origin']['binding'])
-        expected = origin(job, row, kind, data['palette'], data['protected'], source,
-                          fixed=data.get('fixed') if batch else None)
+        expected = origin(basis_job, row, kind, data['palette'], data['protected'], source,
+                          fixed=data.get('fixed') if batch else None, stamp=data.get('stamp') if batch else None)
         require(digest(data) == digest(expected), 'Stale or swapped origin')
         checked = batch or _check(job, read, reveal, row=row)
         result = checked.rasters[key]
         definition = result['definition']
-        inputs.check_cells(corridor, definition['solution'], data['palette'], data['protected'],
-                           direct=group == 'direct' and (not batch or kind == 'direct'),
-                           anchors=group == 'direct', diagnostic=True)
+        inputs.check_cells(option, definition['solution'], data['palette'], data['protected'],
+                           direct=group is None and (not batch or kind == 'direct'),
+                           anchors=group is None, diagnostic=True)
         colors = {i: p['rgb'][1:].lower() for i, p in enumerate(data['palette'], 1)}
         require(colors == {p['id']: p['color'].lower() for p in definition['palette']}
-                and result['mode'] == corridor['mode'] and key not in checked.legacy_previews,
+                and result['mode'] == option['mode'] and key not in checked.legacy_previews,
                 'Wrong palette, mode or preview')
         if kind == 'correction':
-            require(data['palette'] == origins[parent]['palette'], 'Changed correction palette')
+            require(batch and 'target' in data['fixed'] or data['palette'] == origins[parent]['palette'], 'Changed correction palette')
             if batch is None:
                 checked.rasters[parent] = {'definition': definitions[parent]}
                 inputs.check_correction(checked, dict(row, origin=data),
                                         dict(rows[parent], origin=origins[parent]), corridor)
             else:
-                check_fixed(checked, dict(row, origin=data), basis)
+                check_fixed(changes.replay(checked, basis_job), dict(row, origin=data), basis)
             require(inputs.matrix_key(definition) != inputs.matrix_key(definitions[parent]), 'Unchanged correction')
         if batch:
             if 'profile_check' in row:
@@ -453,30 +484,63 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
                         'Expected initial line evidence')
         # A retained basis needs no positive screening. Check each offer independently.
         definitions[key] = definition
-        if history is not None:
-            return group
+        checks[key] = checked
+        ancestry[key] = group
+        return group
+
+    def qualify(key):
+        parent = resolve(key, set())
+        row, data = rows[key], origins[key]
+        definition = definitions[key]
+        checked = checks[key]
+        group = 'direct'
+        if parent is not None:
+            require(parent in valid_templates, 'Template: ' + template_errors.get(parent, 'Missing or foreign source'))
+            group = slots[valid_templates[parent]]
+            require(not batch or pair['AB'.index(group)] == parent, 'Unassigned template')
+        if batch:
+            prior, = changes.original(batch.job, key)['parameters']['approved']
+            require(prior['derivation']['protected_features'] == corridor['derivation']['protected_features'],
+                    'Different protected features')
+            if parent is not None:
+                root_id, root = key, data
+                while root['kind'] == 'correction':
+                    root_id = root['source']
+                    root = origins[root_id]
+                if 'stamp' in root and changes.original(batch.job, root_id) is batch.job:
+                    require(root['stamp'] == template_ref(items[parent]), 'Stale template evidence')
+                require(prior['source_crop'] == corridor['source_crop']
+                        and set(prior['methods']) <= set(corridor['methods']), 'Different sweep permissions')
+            direct = data['kind'] == 'direct'
+            for axis in ('width', 'height'):
+                constraint = corridor['constraints'][axis]
+                require(current.raster_parameters.accepts(constraint, definition[axis]) if direct else
+                        current.raster_parameters.accepts_final(corridor, axis, definition[axis]), 'Outside current size')
+            palette_groups[key] = group
+            inputs.check_cells(corridor, definition['solution'], data['palette'], data['protected'],
+                               direct=direct, anchors=group == 'direct', diagnostic=True)
         groups[key] = group
         matrices[key] = inputs.matrix_key(definition)
         card = checked.candidates[key]
         try:
             require(not card['technical'], ', '.join(card['technical']))
             require(checked._before_detail(key), 'Blocking finding or missing certification')
-            _screen(row, data, screenings.get(key))
+            _screen(row, data, screenings.get(key), batch.job if batch else None)
         except _ERRORS as exc:
             errors[key] = str(exc)
         return group
 
     for key in sorted(rows):
         try:
-            resolve(key, set())
+            qualify(key)
         except _ERRORS as exc:
             errors[key] = str(exc)
     if batch:
         for pin in job['offer'].get('repair', {}).get('pins', []):
             source = pin['source']
             key = pin['candidate'] or source['candidate']
-            if key not in groups:
-                resolve(key, set(), source)
+            resolve(key, set())
+        batch.palette_groups = palette_groups
     eligible = {k: groups[k] for k in sorted(rows) if k not in errors}
     result = _composition(batch.job if batch else job, eligible, errors, matrices, origins, pair, shortlist, decision)
     if batch is None:
@@ -561,13 +625,18 @@ def _commission(job, corridor):
     require(isinstance(fixed, dict) and isinstance(free, list) and all(isinstance(k, str) for k in free)
             and len(set(free)) == len(free) and not set(free).intersection(fixed)
             and set(free).union(fixed) == set(actual), 'Identify each fixed and open parameter once')
+    if 'approval' in job['offer']:
+        from .offer_changes import validate_history
+        validate_history(job)
+        return
     require(all(digest(v) == digest(actual[k]) for k, v in fixed.items()), 'Changed fixed parameter')
 
 
 def validate_record(job):
     """Additional closed fields on synthetic v3 only. All references remain standard PW-B refs."""
     offer = exact_keys(job['offer'], {'commission', 'context_revision', 'selection_revision',
-                                      'pair', 'shortlist', 'decision'} | ({'repair'} & job['offer'].keys()))
+                                      'pair', 'shortlist', 'decision'} | ({'repair'} & job['offer'].keys())
+                                      | ({'approval', 'amendment', 'history'} if 'approval' in job['offer'] else set()))
     for field in ('context_revision', 'selection_revision'):
         integer(offer[field], 1, 1000000, field)
     require(job['state'] == 'reveal_review' and 'info' not in job
@@ -586,7 +655,7 @@ def validate_record(job):
         require(decision['scope'] == 'accept-subset', 'Expected subset statement')
     options = job['parameters']['approved']
     if job['selected']['reveal'] is None:
-        require(not options and offer['commission'] is None and not job['rasters']
+        require('approval' not in offer and not options and offer['commission'] is None and not job['rasters']
                 and not shortlist and pair == [None, None] and decision is None
                 and all(a['role'] != 'motif' for a in job['assets']), 'Reveal choice and commission required')
     else:
@@ -607,10 +676,14 @@ def validate_record(job):
         require(isinstance(row['origin'], dict), 'Expected a raster origin')
         data = exact_keys(row['origin'], {'kind', 'source', 'reveal', 'context', 'option',
                                           'palette', 'protected', 'binding'} |
-                          ({'fixed'} if row['origin'].get('kind') == 'correction' else set()))
+                          ({'fixed'} if row['origin'].get('kind') == 'correction' else set()) |
+                          ({'stamp'} if row['origin'].get('kind') == 'sweep' and 'stamp' in row['origin'] else set()))
         if data['kind'] == 'correction':
             plan = data['fixed']
-            if 'search' in plan:
+            if 'target' in plan:
+                from .offer_changes import validate_palette
+                validate_palette(plan, stored=True)
+            elif 'search' in plan:
                 validate_repair(plan['search'])
                 validate_fixed({k: v for k, v in plan.items() if k != 'search'})
             else:
@@ -650,10 +723,11 @@ def validate_record(job):
         if 'screening' in row:
             inputs.validate_screening_evidence(row)
         for exception in row['exceptions']:
-            if exception['criterion'] == 'frame':
+            if exception['criterion'] == 'frame' or exception['criterion'].startswith('palette:'):
                 require(exception.get('candidate_id') == row['id']
                         and exception['definition_sha256'] == row['definition']['sha256'],
-                        'New frame exception requires explicit current candidate and definition')
+                        'New frame exception requires explicit current candidate and definition' if exception['criterion'] == 'frame'
+                        else 'Palette exception requires explicit current candidate and definition')
 
     if 'repair' in offer:
         from . import offer_repair
@@ -752,7 +826,7 @@ def _change(previous, job, field, changed):
     require(job[field] == expected, 'Expected ' + field + ' ' + str(expected))
 
 
-def transition(previous, job, *, profile_order=None, repair_order=None):
+def transition(previous, job, *, profile_order=None, repair_order=None, change_order=None):
     require(job.get('raster_flow') == current.OFFER_FLOW and (not previous or
             previous.get('raster_flow') == current.OFFER_FLOW), 'Cannot change raster flow')
     offer = job['offer']
@@ -777,6 +851,15 @@ def transition(previous, job, *, profile_order=None, repair_order=None):
         require(digest(expected) == digest({k: v for k, v in job.items() if k != 'qualification'}),
                 'Different commissioned profile transition')
     old = previous['offer']
+    if change_order is not None:
+        from .offer_changes import check_delta
+        require(not repair_order and not profile_order, 'Single operation only')
+        check_delta(previous, job, change_order)
+    else:
+        require(all(offer.get(k) == old.get(k) for k in ('approval', 'amendment', 'history'))
+                and (not old['commission'] or (job['parameters'] == previous['parameters']
+                     and offer['context_revision'] == old['context_revision'])),
+                'Corridor change requires explicit owner order')
     require(not old['commission'] or offer['commission'], 'Cannot discard the commissioned step')
     if offer['commission']:
         if old['commission']:
@@ -825,6 +908,7 @@ def transition(previous, job, *, profile_order=None, repair_order=None):
         require(row['screening_revision'] == int('screening' in row), 'Expected initial screening revision')
         data = row['origin']
         if data['kind'] == 'correction':
+            require(('target' in data['fixed']) == (change_order is not None), 'Uncommissioned palette change')
             require(('search' in data['fixed']) == (repair_order is not None), 'Different correction operation')
             require('origin' in prior.get(data['source'], {}), 'Expected retained immediate correction basis')
 
@@ -832,6 +916,7 @@ def transition(previous, job, *, profile_order=None, repair_order=None):
 def checked_offer(checked):
     """Derive structural source groups and eligibility from this Checked batch only."""
     checked.offer_groups = {}
+    checked.palette_groups = {}
     job = checked.job
     offer = job['offer']
     if not job['selected']['reveal'] or job['blockers']:
@@ -856,9 +941,16 @@ def _checked_result(checked, previous):
     job, result = checked.job, checked.offer_result
     offer = job['offer']
     if previous:
+        if job['offer'].get('approval'):
+            prior = current.findings.subjects(previous)
+            for row in job['rasters']:
+                key = row['id']
+                if row.get('screening') and row['screening'] != prior.get(key, {}).get('screening'):
+                    require(key in checked.offer_groups and inputs.screening_state(job, row) != 'veraltet',
+                            'Stale or incompatible screening')
         newly_listed = set(offer['shortlist']) - set(previous['offer']['shortlist'])
         for row in job['rasters']:
-            if row['id'] in newly_listed and 'fixed' in row['origin']:
+            if row['id'] in newly_listed and ('fixed' in row['origin'] or job['offer'].get('approval')):
                 require(row['id'] in result['eligible'] and row['id'] not in result['conflicts'],
                         'List only a distinct, qualified and freshly screened correction')
     if offer['decision'] and offer['decision'] != previous['offer']['decision']:
