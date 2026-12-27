@@ -147,6 +147,17 @@ class GitHubRestTests(unittest.TestCase):
             self.assertEqual(update_client.Transport().read(catalog, *args), b'[]')
         self.assertEqual(self.requests, [(catalog, 'Bearer ' + TOKEN), (download, None), (CDN, None), (catalog, None)])
 
+    def test_asset_redirect_budget_never_forwards_workspace_credentials(self):
+        from urllib.error import HTTPError
+
+        download = update_client.DOWNLOAD + 'pw-v0.1.4/manifest.json'
+        redirects = [(302, {'Location': CDN + str(i)}, b'') for i in range(3)]
+        transport = update_client.Transport(use_workspace_token=True)
+        with self.responses(*redirects, (200, {}, b'{}')), self.assertRaises(HTTPError) as failure:
+            transport.read(download, 100, threading.Event(), time.monotonic() + 5)
+        failure.exception.close()
+        self.assertEqual(self.requests, [(download, None), (CDN + '0', None), (CDN + '1', None)])
+
     def test_update_tag_lookup_uses_supported_pw_build_lines(self):
         transport = update_client.Transport(use_workspace_token=True)
         args = (100, threading.Event(), time.monotonic() + 5)
@@ -156,6 +167,19 @@ class GitHubRestTests(unittest.TestCase):
             with self.subTest(tag=tag), self.responses((200, {}, b'{}')):
                 self.assertEqual(transport.read(url, *args), b'{}')
                 self.assertEqual(self.requests[-1], (url, 'Bearer ' + TOKEN))
+
+    def test_certificate_failure_only_classified_on_bound_update_reads(self):
+        import ssl
+
+        error = URLError(ssl.SSLCertVerificationError(TOKEN + '?secret'))
+        for update, expected in ((True, 'certificate'), (False, 'network')):
+            url = update_client.API + '?page=1' if update else rest.API + '/releases'
+            with (self.subTest(update=update), patch.object(HTTPSHandler, 'https_open', side_effect=error),
+                  self.assertRaises(rest.Failure) as failure):
+                with rest.open_api(url, {}, timeout=1, app_update=update):
+                    self.fail('unexpected response')
+            self.assertEqual(failure.exception.kind, expected)
+            self.assertNotIn(TOKEN, str(failure.exception))
 
     def test_update_tag_lookup_rejects_unbound_routes(self):
         base = update_client.API.removesuffix('/releases')

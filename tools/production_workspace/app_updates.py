@@ -150,7 +150,7 @@ class Updates:
         self.progress = (phase, received, total)
 
     def _run(self, offer=None):
-        phase = None  # Which step failed; only PG reports it.
+        phase = None
         try:
             if offer is None:
                 if self.app == PG and self.preferences.read() is not True:
@@ -210,11 +210,22 @@ class Updates:
         except Exception as exc:
             self.cancel()
             self.status = game_failure(exc, phase) if self.app == PG else FAILURE
+            certificate = client.certificate_error(exc)
             if self.app == PW:
                 from tools.puzzle_production import github_rest
 
                 if isinstance(exc, github_rest.Failure):
                     self.status = 'App-Updateprüfung fehlgeschlagen. ' + str(exc) + ' Vorhandene App bleibt verfügbar.'
+                    certificate = exc.kind == 'certificate'
+            if phase in ('channel', 'download'):
+                step = 'Update-Suche' if phase == 'channel' else 'Update-Download'
+                if certificate:
+                    self.status = (step + ' nicht möglich: TLS-Zertifikatsprüfung fehlgeschlagen. '
+                                   'Systemzeit und Windows-Vertrauensspeicher prüfen. Vorhandene App bleibt verfügbar.')
+                elif isinstance(exc, urllib.error.HTTPError) and exc.code in (403, 429):
+                    self.status = f'{step} nicht möglich: Zugriff verweigert oder Anfragelimit erreicht (HTTP {exc.code}).'
+                elif self.app != PG and isinstance(exc, NETWORK) and not isinstance(exc, urllib.error.HTTPError):
+                    self.status = step + ' nicht möglich: Netzwerkfehler oder Zeitlimit erreicht.'
         finally:
             self.progress = None
             # A started helper owns its lifetime. Pending staging is recovered only

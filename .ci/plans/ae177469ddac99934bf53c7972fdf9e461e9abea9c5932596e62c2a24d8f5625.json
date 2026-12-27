@@ -1,0 +1,34 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1491",
+  "package": "APP-UPDATE-TLS-A",
+  "purpose": "Exercise shared update TLS and packaging on PG/PE/PW, plus authenticator, redirect and error boundaries of PW metadata.",
+  "omitted": "No gameplay, production order, browser or sync changes. Inspect each MSI and probe its frozen client separately on Windows dispatch. Installation belongs to owner acceptance.",
+  "modules": [
+    "tools.updates",
+    "tools.pw.workspace"
+  ],
+  "test_changes": [
+    {
+      "path": "tools/test_app_updates.py",
+      "disposition": "change-scoped",
+      "reason": "Loopback alternate issuers, invalid chains, phase status and cancellation across three products."
+    },
+    {
+      "path": "tools/test_pw_github_rest.py",
+      "disposition": "change-scoped",
+      "reason": "Certificate failure classification stays restricted to bound PW update metadata."
+    },
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Enforce PE/PW exclusion of synthetic producer dependencies detected by the two real Windows Analysis audits."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
