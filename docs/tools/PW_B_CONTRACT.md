@@ -102,7 +102,7 @@ Revision counters are integers through 1,000,000. Start at one unless stated.
 
 | Field | Rule |
 | --- | --- |
-| commission | Null before reveal choice. Then exactly `step=2,revision,fixed,open`. The fixed object and the open list of distinct field names partition width, height, foreground_colors, mode, methods, source_crop, cell_edits and protected_features. Fixed values equal their complete v2 values. The actual reveal decision binds this mandate, reveal identity and rights, job, source, title and brief. Increment revision on a changed mandate or binding and obtain the new decision. |
+| commission | Null before reveal choice. Then exactly `step=2,revision,fixed,open`. The fixed object and the open list of distinct field names partition width, height, foreground_colors, mode, methods, source_crop, cell_edits and protected_features. Fixed values equal their complete initial v2 values. Later owner amendments are separate. The actual reveal decision binds this mandate, reveal identity and rights, job, source, title and brief. Increment revision on a changed mandate or binding and obtain the new decision. |
 | context_revision | Advance once at commission and on each change of the common design context including the reveal statement or configured corridor. |
 | pair, shortlist | Ordered list of two nullable template IDs and an explicit list of up to 20 raster IDs. Never infer either. |
 | selection_revision | Advance once when the context revision, pair, budget, shortlist multiset or a listed origin, screening, review, exception or finding changes, or consent is withdrawn. Include the current template stamp of each shortlisted sweep and its corrections. See `_selection` for canonical inputs. |
@@ -133,7 +133,7 @@ features. It carries no separate human parameter or motif approval.
   Increment before replacing or dropping screening. Compute screening_binding
   with that revision and origin. Corrections cite a retained predecessor row.
   Only corrections require the additional origin field `fixed` below.
-  No historical basis, repair summary or legacy crop diagnosis. Every frame exception
+  No legacy correction basis, per-row repair summary or legacy crop diagnosis. Every frame exception
   needs explicit candidate ID, actual final revision and definition hash.
 - Use `current_authoring.build(request, source_root, root, synthetic=True)`
   in an isolated fixture checkout. Preserve the exact expected record hash
@@ -218,6 +218,42 @@ payload or record installation to restore those bytes and charges. The receipt
 binds the outcome to the saved record. A hard exit before the durable journal
 leaves no committed attempt or success. Retrying there starts fresh search.
 The synthetic path grants no production authority or implicit screening.
+
+#### Owner amendments and palette replay
+
+[PW-RASTER-B2h](https://github.com/venomenon328/picross/issues/1479#issuecomment-8119379650)
+uses the [isolated writer](../../tools/puzzle_production/README.md#synthetic-corridor-and-palette-changes).
+The original commission and reveal decision stay immutable. After configuration
+only a separate owner order may change the corridor. The optional offer fields
+`amendment,approval,history` appear together. The amendment holds the current
+order digest (header without transport), previous mandate reference, declaration
+and explicit before/after values for every changed fixed or protection field.
+Approval binds this statement, the complete current option and retained contexts.
+Advance context and selection once, clear shortlist, subset decision and screenings,
+advance removed screening revisions and require current Q-M evidence again.
+No budget change.
+
+History maps old context hashes to revision, approval digest (initially null),
+corridor and the IDs originally made there. Keep only contexts referenced by
+rows, profile checks or search pins. New sweep origins include the assessed
+template reference as `stamp`. Replay each origin and its immediate operation
+in its own context. Separately check present dimensions, permissions, features,
+template original, current slot and assessment before allowing new work.
+After amendment source tokens add `context_sha256`. Palette tokens also bind
+the original context as `basis_sha256`. An incompatible color count or mode
+can leave a palette source without a fixed source. Neither grants a choice.
+
+A palette successor stores its closed palette input in `origin.fixed` instead
+of edits and crop. Bind the order header and the measured comparison there.
+The external preview hash also covers the independent published pin. The
+writer verifies both under lock. Preserve numeric protection and the full
+rectangle. Recompute final roles, revision, clues, proof, rating when solved,
+preview and pair findings. Require explicit candidate ID, revision, definition
+and evidence on palette exceptions. No approval or screening transfers.
+Preview and no-op cost zero. Each started change costs one raster even on
+duplicate or abort. Neither operation consumes repair or image budget.
+The pending seal, exact retry and receipt rules above apply to both operations,
+including zero payloads.
 
 ### Activated raster flow (PW-RASTER-B)
 

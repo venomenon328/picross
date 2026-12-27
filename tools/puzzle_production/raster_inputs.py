@@ -404,6 +404,9 @@ def screening_binding(job, row):
               data['context'], data['option']]
     if 'screening_revision' in row:
         fields.extend([row['screening_revision'], data['binding']])
+        if job and job.get('offer', {}).get('approval'):
+            from .raster_offers import _context, _source_template, current
+            fields.extend([_context(job), _source_template(current.findings.subjects(job), row)])
     return digest(fields)
 
 

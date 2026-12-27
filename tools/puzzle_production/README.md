@@ -350,6 +350,48 @@ inside `offer`. An extension restores remaining attempts and invalidates the
 old binding. Read ready offers with `status` or `sheet`. Both outcomes stay
 at `reveal_review` without raster choice or detail approval.
 
+#### Synthetic corridor and palette changes
+
+Use one [isolated order](#synthetic-first-offer-from-png-originals) at a time,
+including for a ready offer. See [retention and charges](../../docs/tools/PW_B_CONTRACT.md#owner-amendments-and-palette-replay).
+For `parameters` supply `source=report["parameter_source"]`, the complete
+new v2 option as `approved`, and the actual owner's `declaration` with
+actor, timestamp_utc and statement. Supply `amendments={}` unless changing
+a fixed field or protected_features. For each such change supply its exact
+values, e.g. `{"mode":{"before":"mono","after":"color"}}`. Change the
+foreground constraint in the same option. An unchanged corridor is rejected.
+Reopen and reassess templates against the new previews before using them.
+
+For a palette comparison take the exact immediate definition and the
+[fixed protection fields](#synthetic-fixed-correction) including protected
+empty areas. Use the [target format](../../docs/tools/PW_B_CONTRACT.md#palette-corrections).
+For example, on an eligible mono source with the mask and mapping already
+prepared and the current record in `raw`:
+
+```python
+from tools.puzzle_production import editor_cli
+from tools.puzzle_production.raster_offers import mask_hash
+
+source = report["palette_sources"]["d1"]
+plan = dict(source=source, output="umber", label="Umber", profile="line",
+            rationale="Darken the wing against paper", expected_palette=definition["palette"],
+            cells=cells, feature_cells=features, mask_sha256=mask_hash(source, cells, features),
+            target=dict(colors=["#552211"], mapping=[1], cells=[], matrix=None), plan_sha256=None)
+trusted = order({"palette": plan}, pin)
+comparison = step.local(trusted, raw, root, synthetic=True)["palette"]
+html = editor_cli.palette_paper(comparison)
+```
+
+Inspect the actual views, warnings, negative pairs, hints and protected RGB.
+Preview is read-only. Only on a separate explicit apply order set
+`plan["plan_sha256"] = comparison["plan_hash"]` and call again with the same
+UUID, pins and otherwise identical inputs. On a worker regenerate the wire
+from that trusted order. For incompatible targets obtain the separate
+parameter decision first and plan again. Inspect `palette.outcome` and the
+current cards. Use fresh screening and an explicit shortlist, or the fixed
+follow-up operations below on a complete offer. Incompatible historical
+rows cannot be screened. Never infer consent from a comparison.
+
 #### Synthetic diagnosis and profile check
 
 Use the [same isolated order](#synthetic-first-offer-from-png-originals) locally or on a hydrated worker mirror. Take `source` unchanged from the current `fixed_sources`, including for direct and sweep rows. See [evidence and replay](../../docs/tools/PW_B_CONTRACT.md#synthetic-first-offer-record-pw-rasterv2).

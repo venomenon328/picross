@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from . import production_remote as remote, production_remote_inspect as inspect
 from .production_workspace.inbox_contract import uuid4_text
 from .puzzle_production import catalog_io as io, current_authoring as current, images
+from .puzzle_production import offer_changes as changes
 from .puzzle_production import raster_inputs as inputs, raster_offers as offers, raster_sweep
 from .puzzle_production.authoring_builder import authoring_writer, index_value
 from .puzzle_production.authoring_build_contract import names
@@ -33,7 +34,11 @@ def _order(order, synthetic, *, published):
     data = order['input']
     require(isinstance(data, dict) and len(data) == 1, 'Expected a single operation')
     op, value = next(iter(data.items()))
-    if op == 'diagnosis':
+    if op == 'parameters':
+        changes.validate_parameters(value)
+    elif op == 'palette':
+        changes.validate_palette(value)
+    elif op == 'diagnosis':
         exact_keys(value, {'source', 'uniqueness', 'max_nodes'})
         offers.validate_source(value['source'])
         require(type(value['uniqueness']) is bool, 'Explicit uniqueness request required')
@@ -156,7 +161,7 @@ def _screen(checked, draft, value):
     rows = {r['id']: r for r in draft['rasters']}
     for verdict in value['verdicts']:
         key = verdict['candidate']
-        require(key in rows and verdict['revision'] == checked.rasters[key]['definition']['revision']
+        require(key in checked.offer_groups and key in rows and verdict['revision'] == checked.rasters[key]['definition']['revision']
                 and verdict['screening_revision'] == rows[key]['screening_revision'] + 1,
                 'Different screening revision')
         rows[key]['screening_revision'] += 1
@@ -220,7 +225,7 @@ def _sweep(checked, job, value, stage, files, sources):
     prior = {inputs.matrix_key(checked.rasters[r['id']]['definition']): r['id']
              for r in job['rasters'] if r['origin']['kind'] == 'sweep' and r['origin']['source'] == key
              and r['origin'] == offers.origin(job, r, 'sweep', r['origin']['palette'], [],
-                                              (key, asset['template']['binding']))}
+                                              (key, asset['template']['binding']), stamp=r['origin'].get('stamp'))}
     normal, _, _ = images.normalize_bytes(checked.bound(asset['file'], 32 * current.LIMIT),
                                           max_bytes=images.MAX_BYTES, max_axis=images.MAX_AXIS,
                                           max_pixels=images.MAX_PIXELS)
@@ -245,7 +250,8 @@ def _sweep(checked, job, value, stage, files, sources):
                    for field, ref in candidate['files'].items()}
         palette = inputs.flow_palette(io.json_bytes(payload['definition'], 2 * current.LIMIT))
         _append(job, candidate['id'], candidate['label'], payload, stage, files,
-                lambda row: offers.origin(job, row, 'sweep', palette, [], (key, asset['template']['binding'])))
+                lambda row: offers.origin(job, row, 'sweep', palette, [], (key, asset['template']['binding']),
+                                           stamp=offers.template_ref(asset)))
         _charge(job, 'sweep')
     return summary
 
@@ -328,46 +334,116 @@ def _check_profile_result(checked, saved, plan, details):
             'Different saved profile result')
 
 
-def _fixed(checked, draft, plan, stage, files, root):
+def _preview(checked, plan, root, order, *, retry=False):
+    key = plan['source']['candidate']
+    require(key in checked.palette_groups, 'Invalid palette basis')
+    row = current.findings.subjects(checked.job)[key]
+    require(plan['source'] == changes.palette_source(checked.job, row, checked.rasters[key]['definition']),
+            'Stale palette source')
+    view = changes.comparison(checked, row, plan, changes.order_pin(order))
+    expected = changes.preview_pin(order, view['plan_hash'])
+    require(plan['plan_sha256'] in (None, expected), 'Stale palette preview')
+    if plan['plan_sha256'] is None:
+        view['plan_hash'] = expected
+    if not retry:
+        _free_output(checked.job, plan['output'], root)
+    if view['before']['definition'] != view['after']['definition']:
+        require(checked.offer_result['remaining'], 'Raster budget exhausted')
+        require(checked.job['offer']['selection_revision'] < 1000000, 'Selection revision exhausted')
+        require(len(current.encoded(checked.job)) + len(current.encoded(plan)) < current.LIMIT,
+                'Insufficient record capacity for palette plan')
+        require(len(checked.facts) < current.qualification.MAX_FACTS, 'No capacity for palette qualification')
+        refs = list(current.references(checked.job))
+        require(len(refs) + 4 <= 2048 and sum(r['bytes'] for r in refs)
+                + len(current.encoded(view['after']['definition'])) < current.DATA_LIMIT,
+                'No capacity for palette result')
+    return view
+
+
+def _free_output(draft, key, root):
+    require(key not in current.findings.subjects(draft), 'Occupied correction ID')
+    directory = f'content/authoring/{draft["puzzle_id"]}/data/{key}'
+    names([*(r['file'] for r in current.references(draft)),
+           *(offers.payload_path(draft, key, field) for field in ('definition', 'preview', 'proof', 'difficulty'))])
+    require(not io.safe(root, directory).exists(), 'Occupied correction path')
+
+
+def _fixed(checked, draft, plan, stage, files, root, *, preview=None):
     from subprocess import TimeoutExpired
     from .production_remote_raster import correction_label
     from .puzzle_production import current_tools
     from .puzzle_production.contract import Aborted
 
-    parent = _fixed_basis(checked, plan['source'])
-    key, data = plan['output'], parent['origin']
-    require(key not in current.findings.subjects(draft), 'Occupied correction ID')
-    directory = f'content/authoring/{draft["puzzle_id"]}/data/{key}'
-    names([*(r['file'] for r in current.references(draft)), directory + '/definition.json'])
-    require(not io.safe(root, directory).exists(), 'Occupied correction path')
-    offers.check_mask(draft, plan)
-    after, anchors = offers.fixed_definition(checked, parent, plan)
+    key = plan['output']
+    if preview:
+        parent = current.findings.subjects(draft)[plan['source']['candidate']]
+        after = preview['after']['definition']
+        anchors = parent['origin']['protected']
+        palette = inputs.flow_palette(after)
+    else:
+        parent = _fixed_basis(checked, plan['source'])
+        _free_output(draft, key, root)
+        offers.check_mask(draft, plan)
+        after, anchors = offers.fixed_definition(checked, parent, plan)
+        palette = parent['origin']['palette']
+    data = parent['origin']
     if after == checked.rasters[parent['id']]['definition']:
         return dict(started=False, outcome='no-op')
     require(checked.offer_result['remaining'], 'Raster budget exhausted. A shortfall needs a budget decision.')
     _charge(draft, 'fixed')
+    if preview:
+        draft['offer']['decision'] = None
     identity = inputs.matrix_key(after)
     for candidate, facts in checked.rasters.items():
         if inputs.matrix_key(facts['definition']) == identity:
             return dict(started=True, outcome='duplicate', duplicate=candidate)
     output = stage / 'fixed'
     try:
-        result = current_tools.raster(after, output, mode=checked.rasters[parent['id']]['mode'],
-                                      profile=plan['profile'])
+        result = current_tools.raster(after, output, mode=draft['parameters']['approved'][0]['mode'],
+                                      profile=plan['profile'], check_baseline=True)
         if result['status'] not in ('solved', 'stalled'):
             return dict(started=True, outcome='aborted', reason=result['status'])
         payload = {field: ref and io.read(output, ref['file'], ref['bytes'])
                    for field, ref in result['files'].items()}
+        if preview:
+            _check_palette_files(draft, after, plan, result, payload)
     except TimeoutExpired:
         return dict(started=True, outcome='aborted', reason='Certification timed out')
     except OSError as exc:
         return dict(started=True, outcome='aborted', reason=f'Certification I/O failed ({type(exc).__name__})')
-    except (Aborted, ValueError) as exc:
+    except (Aborted, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
         return dict(started=True, outcome='aborted', reason=str(exc) or type(exc).__name__)
     _append(draft, key, correction_label(plan), payload, stage, files,
-            lambda row: offers.origin(draft, row, 'correction', data['palette'], anchors,
+            lambda row: offers.origin(draft, row, 'correction', palette, anchors,
                                       (parent['id'], data['binding']), fixed=plan))
     return dict(started=True, outcome=result['status'], candidate=key, certified=result['certified'])
+
+
+def _check_palette_files(job, after, plan, result, payload):
+    from .puzzle_production import catalog_rating, current_rating, editor_raster, verifier
+    from .puzzle_production.contract import Budget
+
+    exact_keys(payload, {'definition', 'preview', 'proof', 'difficulty'})
+    for field, raw_file in payload.items():
+        ref = result['files'][field]
+        require((ref is None and field == 'difficulty') or ref == current.content.ref(ref['file'], raw_file),
+                'Different generated palette payload')
+    mode = job['parameters']['approved'][0]['mode']
+    raw = current.encoded(after)
+    require(payload['definition'] == raw and payload['preview'] == current.raster_preview(after, mode=mode),
+            'Different palette definition or preview')
+    proof = io.json_bytes(payload['proof'], 64 * current.LIMIT)
+    solved = result['status'] == 'solved'
+    verified = verifier.verify(catalog_rating.definition(raw)[1], proof, Budget(300, 1000000))
+    require(proof['status'] == result['status'] and verified['proof_verified']
+            and verified['certified'] is result['certified'] is solved and bool(payload['difficulty']) == solved
+            and (plan['profile'] == 'paired' or proof['profile']['id'] == 'full-line-color'),
+            'Inconsistent palette evidence')
+    if solved:
+        editor_raster.check_end(after, proof)
+        rating = io.json_bytes(payload['difficulty'], 8 * current.LIMIT, integer_digits=io.RATING_INTEGER_DIGITS)
+        require(current_rating.validate(rating, definition_bytes=raw, active=True)['production_mode'] == mode,
+                'Invalid palette rating')
 
 
 def _fixed_followup(checked, draft, op, value):
@@ -449,7 +525,11 @@ def _report(checked, result):
     shortlist = job['offer']['shortlist']
     valid = [key for key in shortlist if key in result['eligible'] and key not in result['conflicts']]
     recent = job['offer'].get('repair')
-    return dict(**_source_report(checked), offer=result, candidates=cards, fixed_sources=sources, shortlist=shortlist,
+    palette_sources = {r['id']: changes.palette_source(job, r, checked.rasters[r['id']]['definition'])
+                       for r in job['rasters'] if r['id'] in checked.palette_groups}
+    return dict(**_source_report(checked), parameter_source=changes.mandate(job),
+                corridor=job['parameters']['approved'][0], palette_sources=palette_sources, offer=result,
+                candidates=cards, fixed_sources=sources, shortlist=shortlist,
                 **({'last_search': recent['result']} if recent else {}),
                 valid=valid, used=job['budgets']['used'], limits=job['budgets']['limits'],
                 actions=_actions(job, result),
@@ -509,29 +589,35 @@ def _execute(order, predecessor, root, transport):
                 require(read(name, len(raw)) == raw, 'Different local mirror original')
 
     recheck()
-    if op == 'diagnosis':
+    if op == 'diagnosis' or op == 'palette' and value['plan_sha256'] is None:
         def stable():
             require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
-                            20 * current.LIMIT, missing=True) is None and io.checksum(read(path, current.LIMIT)) == pin,
+                            current.JOURNAL_LIMIT, missing=True) is None and io.checksum(read(path, current.LIMIT)) == pin,
                     'Interrupted or stale diagnosis source')
             recheck()
         # Keep the journal, record and originals in one publication interval.
         with authoring_writer(io.external(root), [order['puzzle_id']]):
             stable()
-            answer = _diagnose(checked, value)
+            if op == 'palette':
+                require(not job['blockers'], 'Blocked offer')
+                answer = dict(status='diagnosed', palette=_preview(checked, value, root, order))
+            else:
+                answer = _diagnose(checked, value)
             stable()
             return answer
     if op in ('design', 'sheet', 'status'):
-        require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
-                        20 * current.LIMIT, missing=True) is None
-                and io.checksum(read(path, current.LIMIT)) == pin, 'Pending or stale inspection')
-        if op == 'status':
-            return _report(checked, result)
-        require(not job['blockers'], 'Resolve job blockers before inspection')
-        if op == 'design':
-            return _design(checked, value['palette'])
-        sheet = _sheet(checked)
-        return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, result))
+        with authoring_writer(io.external(root), [order['puzzle_id']]):
+            recheck()
+            require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
+                            current.JOURNAL_LIMIT, missing=True) is None
+                    and io.checksum(read(path, current.LIMIT)) == pin, 'Pending or stale inspection')
+            if op == 'status':
+                return _report(checked, result)
+            require(not job['blockers'], 'Resolve job blockers before inspection')
+            if op == 'design':
+                return _design(checked, value['palette'])
+            sheet = _sheet(checked)
+            return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, result))
 
     # Re-screen only the affected internal rows. Keep a ready shortlist intact.
     refresh = op == 'screening' and all(
@@ -539,7 +625,7 @@ def _execute(order, predecessor, root, transport):
         'profile_check' in current.findings.subjects(job).get(v['candidate'], {})
         for v in value['verdicts'])
     require(not job['blockers'] and (not result['ready'] or refresh or op in (
-            'profile_check', 'repair', 'assign', 'fixed', 'fixed_screening', 'fixed_shortlist', 'fixed_budget')), 'Blocked or ready offer')
+            'parameters', 'palette', 'profile_check', 'repair', 'assign', 'fixed', 'fixed_screening', 'fixed_shortlist', 'fixed_budget')), 'Blocked or ready offer')
     root = io.external(root)
     with authoring_writer(root, [order['puzzle_id']]) as db:
         return _mutate(order, checked, result, root, db, read, recheck)
@@ -583,7 +669,7 @@ def _prepare(checked, result, op, value, stage, root=None):
     elif op == 'screening':
         _screen(checked, draft, value)
     else:
-        require(set(value) <= checked.rasters.keys(), 'Unknown shortlist ID')
+        require(set(value) <= checked.offer_groups.keys(), 'Unknown or incompatible shortlist ID')
         draft['offer']['shortlist'] = value
     if offers.selection_changed(job, draft):
         draft['offer']['selection_revision'] += 1
@@ -616,7 +702,7 @@ def _check_fixed_resume(checked, plan, draft, files, details):
 def _resume(pending, identity, job, before, stage):
     # Restore only numbered stage files. The builder checks their references,
     # the complete request hash, transition, record and index before writing.
-    journal = io.json_bytes(pending, 20 * current.LIMIT)
+    journal = io.json_bytes(pending, current.JOURNAL_LIMIT)
     recovery = journal.get('recovery')
     require(recovery and recovery['receipt']['order_sha256'] == identity,
             'Another current operation requires its identical order')
@@ -635,6 +721,26 @@ def _resume(pending, identity, job, before, stage):
     return draft, files, recovery
 
 
+def _verify_change(checked, draft, order, details, root):
+    changes.check_delta(checked.job, draft, (changes.COMMISSION, order, details))
+    if 'palette' in order['input']:
+        plan = order['input']['palette']
+        view = _preview(checked, plan, root, order, retry=True)
+        target = view['after']['definition']
+        require(target != view['before']['definition'], 'Unchanged palette charge')
+        duplicate = next((k for k, r in checked.rasters.items()
+                          if inputs.matrix_key(r['definition']) == inputs.matrix_key(target)), None)
+        result = details['palette']
+        if duplicate:
+            require(result == dict(started=True, outcome='duplicate', duplicate=duplicate), 'Different duplicate')
+        elif result['outcome'] == 'aborted':
+            exact_keys(result, {'started', 'outcome', 'reason'})
+            current.text(result['reason'], 'abort reason')
+        else:
+            require(result == dict(started=True, outcome=result['outcome'], candidate=plan['output'],
+                                   certified=result['outcome'] == 'solved'), 'Different palette receipt')
+
+
 def _mutate(order, checked, result, root, db, read, recheck):
     # Hold the builder writer from admission through readback. The journal wins
     # even after the record or the completion receipt has already been installed.
@@ -643,20 +749,21 @@ def _mutate(order, checked, result, root, db, read, recheck):
     path = current.path(key)
     identity = digest(order)
     from .puzzle_production import offer_repair
+    op, value = next(iter(order['input'].items()))
+    change = op in ('palette', 'parameters')
     repair = order['input'].get('repair')
     profile = order['input'].get('profile_check')
-    pending = io.read(root, f'content/authoring/{key}/.current-operation.json', 20 * current.LIMIT, missing=True)
+    pending = io.read(root, f'content/authoring/{key}/.current-operation.json', current.JOURNAL_LIMIT, missing=True)
     before = read(path, current.LIMIT)
     recheck()
     with TemporaryDirectory() as tmp:
         stage = Path(tmp)
         if pending is not None:
-            if profile or repair:
+            if profile or repair or change:
                 seal = io.read(db, current.offer_receipt(key) + '.pending', current.LIMIT)
                 require(seal == current.encoded([identity, io.checksum(pending)]), 'Changed commissioned journal')
             draft, files, recovery = _resume(pending, identity, checked.job, before, stage)
             details = recovery['receipt']['details']
-            op, value = next(iter(order['input'].items()))
             if op == 'fixed':
                 _check_fixed_resume(checked, value, draft, files, details)
             elif op in ('assign', 'fixed_screening', 'fixed_shortlist', 'fixed_budget'):
@@ -665,10 +772,19 @@ def _mutate(order, checked, result, root, db, read, recheck):
         else:
             raw = io.read(db, current.offer_receipt(key), current.LIMIT, missing=True)
             receipt = io.json_bytes(raw, current.LIMIT) if raw is not None else None
+            if receipt and ('request_id' in receipt or 'binding' in receipt):
+                exact_keys(receipt, {'request_id', 'order_sha256', 'record_sha256', 'details', 'binding'})
+                require(receipt['binding'] == digest({k: v for k, v in receipt.items() if k != 'binding'}),
+                        'Changed offer receipt')
+                require(receipt['request_id'] != order['request_id'] or receipt['order_sha256'] == identity,
+                        'Request ID already used')
             if receipt and receipt['order_sha256'] == identity:
                 index = index_value(read(current.INDEX, 8 * current.LIMIT))
                 require(any(row['record'] == path for row in index['entries']), 'Missing saved offer index entry')
                 saved = offers.reopen_checked(before, receipt['record_sha256'], read)
+                if change:
+                    require(receipt.get('request_id') == order['request_id'], 'Missing change receipt binding')
+                    _verify_change(checked, saved.job, order, receipt['details'], root)
                 if repair:
                     exact_keys(receipt, {'order_sha256', 'record_sha256', 'details'})
                     offer_repair.check_delta(checked.job, saved.job, offer_repair.COMMISSION)
@@ -683,8 +799,25 @@ def _mutate(order, checked, result, root, db, read, recheck):
             require(io.checksum(before) == pin, 'Stale offer order')
             if repair:
                 require(not receipt or receipt['order_sha256'] != identity, 'Stale repair receipt')
-            op, value = next(iter(order['input'].items()))
-            draft, files, details = _prepare(checked, result, op, value, stage, root)
+            if change:
+                files = []
+                pin_header = changes.order_pin(order)
+                if op == 'parameters':
+                    draft = changes.change_parameters(checked.job, value, pin_header)
+                    details = dict(parameters=changes.mandate(draft))
+                else:
+                    preview = _preview(checked, value, root, order)
+                    draft = deepcopy(checked.job)
+                    del draft['qualification']
+                    stored = dict(value, order_pin=pin_header, plan_sha256=preview['plan_hash'])
+                    outcome = _fixed(checked, draft, stored, stage, files, root, preview=preview)
+                    details = dict(palette=outcome)
+                    if not outcome['started']:
+                        draft = None
+                    else:
+                        draft['offer']['selection_revision'] += 1
+            else:
+                draft, files, details = _prepare(checked, result, op, value, stage, root)
             if draft is None:
                 recheck()
                 require(read(path, current.LIMIT) == before, 'Stale profile result')
@@ -692,14 +825,32 @@ def _mutate(order, checked, result, root, db, read, recheck):
             recovery = dict(receipt=dict(order_sha256=identity, details=details), files=files,
                             payload=[b64encode(io.read(stage, item['source'], item['bytes'])).decode('ascii')
                                      for item in files])
+        if change and pending is not None:
+            _verify_change(checked, draft, order, details, root)
         if repair:
             require(draft['offer']['repair']['order'] == repair, 'Different prepared repair')
         recheck()
         require(read(path, current.LIMIT) == before, 'Offer record changed during preparation')
-        built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
-                                      stage, root, synthetic=True, recovery=recovery, receipt_root=db,
-                                      fixed_order=order['input'].get('fixed'), profile_order=profile,
-                                      repair_order=offer_repair.COMMISSION if repair else None)
+
+        def publish():
+            return current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
+                                         stage, root, synthetic=True, recovery=recovery, receipt_root=db,
+                                         fixed_order=order['input'].get('fixed'), profile_order=profile,
+                                         repair_order=offer_repair.COMMISSION if repair else None,
+                                         change_order=(changes.COMMISSION, order, details) if change else None)
+
+        try:
+            built = publish()
+        except current.OfferCapacityError as exc:
+            # Only a fresh result can be discarded. The builder checks the full
+            # qualification, original bytes and encoded journal before any write.
+            if pending is not None or op != 'palette' or 'candidate' not in details['palette']:
+                raise
+            draft['rasters'].pop()
+            files = []
+            details = dict(palette=dict(started=True, outcome='aborted', reason=str(exc)))
+            recovery = dict(receipt=dict(order_sha256=identity, details=details), files=[], payload=[])
+            built = publish()
     saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
     fresh = offers._checked_result(saved, saved.job)
     require(fresh == built['offer'], 'Different saved offer')
