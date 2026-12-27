@@ -150,7 +150,7 @@ def _http_failure(error, *, api, authenticated):
 
 
 @contextmanager
-def transport_errors(*, api=False, authenticated=False):
+def transport_errors(*, api=False, authenticated=False, app_update=False):
     try:
         yield
     except HTTPError as error:
@@ -159,7 +159,12 @@ def transport_errors(*, api=False, authenticated=False):
         finally:
             error.close()
         raise failure from None
-    except (OSError, http.client.HTTPException):
+    except (OSError, http.client.HTTPException) as error:
+        if app_update:
+            from tools.production_workspace.update_client import certificate_error
+
+            if certificate_error(error):
+                raise Failure('certificate', 'TLS-Zertifikatsprüfung fehlgeschlagen.') from None
         raise Failure('network', 'GitHub ist derzeit nicht erreichbar. Verbindung prüfen und erneut versuchen.') from None
 
 
@@ -237,9 +242,16 @@ def open_api(url, headers, *, timeout, use_workspace_token=True, token=None,
             raise Failure('auth', 'GitHub-Token hat ein ungültiges Format. Windows-Umgebungsvariable prüfen und neu starten.')
         # Defense in depth: urllib never copies this header to a redirect request.
         request.add_unredirected_header('Authorization', 'Bearer ' + token)
-    with transport_errors(api=True, authenticated=bool(token)):
-        opener = build_opener(ProxyHandler({}), redirect or NoRedirect())
-        if _final.get() and publisher_token() and method == 'GET' and data is None and redirect is None:
+    with transport_errors(api=True, authenticated=bool(token), app_update=app_update):
+        if app_update:
+            from tools.production_workspace.update_client import update_https
+
+            opener = build_opener(ProxyHandler({}), NoRedirect(), update_https())
+        else:
+            opener = build_opener(ProxyHandler({}), redirect or NoRedirect())
+        if app_update:
+            response = opener.open(request, timeout=timeout)
+        elif _final.get() and publisher_token() and method == 'GET' and data is None and redirect is None:
             response = _publisher_read(opener, request, timeout)
         elif not _final.get():
             response = opener.open(request, timeout=timeout)

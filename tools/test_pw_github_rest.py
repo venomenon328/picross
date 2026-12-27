@@ -157,6 +157,19 @@ class GitHubRestTests(unittest.TestCase):
                 self.assertEqual(transport.read(url, *args), b'{}')
                 self.assertEqual(self.requests[-1], (url, 'Bearer ' + TOKEN))
 
+    def test_certificate_failure_only_classified_on_bound_update_reads(self):
+        import ssl
+
+        error = URLError(ssl.SSLCertVerificationError(TOKEN + '?secret'))
+        for update, expected in ((True, 'certificate'), (False, 'network')):
+            url = update_client.API + '?page=1' if update else rest.API + '/releases'
+            with (self.subTest(update=update), patch.object(HTTPSHandler, 'https_open', side_effect=error),
+                  self.assertRaises(rest.Failure) as failure):
+                with rest.open_api(url, {}, timeout=1, app_update=update):
+                    self.fail('unexpected response')
+            self.assertEqual(failure.exception.kind, expected)
+            self.assertNotIn(TOKEN, str(failure.exception))
+
     def test_update_tag_lookup_rejects_unbound_routes(self):
         base = update_client.API.removesuffix('/releases')
         prefix = base + '/git/ref/tags/'

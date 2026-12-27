@@ -364,3 +364,23 @@ Beide Builds inventarisieren und inspizieren ihren tatsächlichen UpdateHelper,
 Client, Trust und Lizenzen. PE sammelt nur die benötigten gemeinsamen Hilfsmodule.
 Der vorhandene synthetische Helferdiagnosetreiber bleibt aus beiden Paketen
 entfernt; reale Installation und Eigentümerprobe bleiben gesonderte Releasegates.
+
+## APP-UPDATE-TLS-A · Windows-Diagnose
+
+Am PR-Head die drei Installer-Dispatches für PG, PE und PW starten. Nach der
+Inspektion und zusätzlich zum echten Programmstart führt jeder Dispatch
+[den TLS-Adapter](../frozen_update_tls.py) in einer temporären Kopie aus.
+Nur der Einstieg wechselt von der GUI zur Probe. Der Adapter vergleicht die
+eingebetteten PYZ-Bytes und verwendet Bootloader, private Python-Laufzeit,
+SSL-Bibliotheken und Updateclient des jeweiligen Kandidaten. Der Testprozess
+erhält ausschließlich synthetische Zertifikate im Speicher und verbindet den
+festen API-Host mit einem Loopbackserver. Der PW-Test verwendet ein Testtoken.
+Der Prüftreiber und die dynamische Test-PKI liegen außerhalb des Produktbaus.
+
+Für die unabhängige Prüfung die Datei `<app>-tls.json` aus dem jeweiligen
+Reviewartefakt innerhalb von sieben Tagen mit Run, Versuch, Head, EXE-Hash,
+MSI-Inspektion und Startprobe abgleichen. Nur die gültige Kette mit veraltetem
+lokalem Alternativpfad darf HTTP erreichen. Abgelaufene Ketten und Endzertifikate,
+falscher Name oder Einsatzzweck, fehlendes Vertrauen und defekte Ketten müssen
+vor dem HTTP-Request scheitern. Die isolierte Probe belegt weder eine Änderung am
+Windows-Speicher noch eine reale Installation.
