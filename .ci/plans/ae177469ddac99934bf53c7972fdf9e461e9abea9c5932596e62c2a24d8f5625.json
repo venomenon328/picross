@@ -18,6 +18,11 @@
       "path": "tools/test_pw_github_rest.py",
       "disposition": "change-scoped",
       "reason": "Certificate failure classification stays restricted to bound PW update metadata."
+    },
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Enforce PE/PW exclusion of synthetic producer dependencies detected by the two real Windows Analysis audits."
     }
   ],
   "core_change": null,
