@@ -35,12 +35,14 @@ PRODUCTION_WRITER_EXCLUDES = (
     'tools.publish_git', 'tools.work_publish', 'tools.production_remote',
     'tools.production_remote_pr', 'tools.production_remote_steps', 'tools.production_final_prepare',
     'tools.production_remote_basis',
+    # Lazy synthetic offer/repair imports in shared readers are visible to Analysis.
+    'tools.production_offer', 'tools.production_remote_raster',
 )
 
 
 def frozen_excludes(app):
     if app == PW:
-        return FROZEN_EXCLUDES + ('work_ref_check', 'tools.work_ref_check', 'tools.production_remote_raster',
+        return FROZEN_EXCLUDES + ('work_ref_check', 'tools.work_ref_check',
                                   'tools.production_remote_view', 'tools.production_remote_checkpoint',
                                   'tools.production_remote_inspect', 'tools.production_remote_derivation',
                                   'tools.production_remote_status', 'ci_modular', 'tools.ci_modular') + tuple(

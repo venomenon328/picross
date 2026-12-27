@@ -403,14 +403,14 @@ class ChannelTests(unittest.TestCase):
         helper.stdin.write.assert_called_once_with(('GO ' + 'a' * 48 + '\n').encode())
 
     def test_failure_and_version_decisions_release_work_once(self):
-        for failure in ('offline', '429', 'timeout', 'signature', 'empty', 'same', 'old'):
+        for failure in ('offline', '429', 'timeout', 'certificate', 'signature', 'empty', 'same', 'old'):
             with self.subTest(failure=failure):
                 flow = self.startup(version={'same': '0.1.1', 'old': '0.1.2'}.get(failure, '0.1.0'))
                 transport = MemoryTransport(self.raw, self.signature, self.files)
                 if failure == 'signature': transport.files['manifest.sig.json'] = b'invalid'
                 if failure == 'empty': transport.rows = []
                 errors = {'offline': OSError('offline'), '429': urllib.error.HTTPError(client.API, 429, '', {}, None),
-                          'timeout': TimeoutError()}
+                          'timeout': TimeoutError(), 'certificate': client.ssl.SSLCertVerificationError('private')}
                 def discover(version, cancel, **kwargs):
                     if failure in errors: raise errors[failure]
                     # Deliberately omit identity: the original same-version
@@ -687,6 +687,68 @@ assert updates.status.startswith('App-Update nicht')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+class UpdateTLSTests(unittest.TestCase):
+    def test_empty_or_wrong_root_usage_fails_closed(self):
+        import ssl
+
+        with (patch.object(client.sys, 'platform', 'win32'),
+              patch.object(ssl, 'enum_certificates', return_value=[
+                  (b'not a root', 'x509_asn', {ssl.Purpose.CLIENT_AUTH.oid}),
+                  (b'not x509', 'pkcs_7_asn', True)], create=True),
+              self.assertRaises(ssl.SSLCertVerificationError)):
+            client.update_https()
+
+    def test_isolated_chains(self):
+        from tools.update_tls_probe import laboratory, loopback
+
+        with laboratory() as (certs, servers):
+            root, other, stale, fresh = certs
+            for case, server in servers.items():
+                with self.subTest(case=case):
+                    anchors = [other] if case == 'unknown' else [root, other]
+                    self.handshake(loopback, server, anchors, [stale, fresh], case == 'valid')
+            for cache in ([], [stale], [fresh, stale]):
+                self.handshake(loopback, servers['valid'], [root, other], cache, True)
+            # Recreate the old Windows CA + ROOT selection in memory.
+            # A stale local issuer without its parent preempts the usable peer chain.
+            self.handshake(loopback, servers['valid'], [root], [stale], False, legacy=True)
+            self.handshake(loopback, servers['valid'], [root], [stale], True)
+            self.handshake(loopback, servers['expired-only'], [root, other], [stale], False, legacy=True)
+
+    def handshake(self, loopback, server, anchors, cache, success, *, legacy=False):
+        import socket
+        import ssl
+
+        def enumerate_store(name):
+            return [(der, 'x509_asn', True) for der in (anchors if name == 'ROOT' else cache)]
+
+        if legacy:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            context.verify_flags |= ssl.VERIFY_X509_STRICT
+            context.load_verify_locations(cadata=''.join(ssl.DER_cert_to_PEM_cert(der) for der in cache + anchors))
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context))
+        else:
+            with (patch.object(client.sys, 'platform', 'win32'),
+                  patch.object(ssl, 'enum_certificates', side_effect=enumerate_store, create=True) as stores):
+                opener = client.Transport(app=PG).opener
+                stores.assert_called_once_with('ROOT')
+
+        connect = socket.create_connection
+        with loopback(server) as (address, result), patch.object(
+                socket, 'create_connection', side_effect=lambda _, *args, **kwargs: connect(address, *args, **kwargs)):
+            if success:
+                with opener.open(client.API, timeout=5) as response:
+                    self.assertEqual(response.read(), b'[]')
+                self.assertTrue(result.result())
+            else:
+                with self.assertRaises(urllib.error.URLError) as error:
+                    opener.open(client.API, timeout=5)
+                self.assertIsInstance(error.exception.reason, ssl.SSLCertVerificationError)
+                if legacy:
+                    self.assertEqual(error.exception.reason.verify_code, 2 if len(anchors) == 1 else 10)
+                self.assertFalse(result.result())
+
+
 class TransportTests(unittest.TestCase):
     class Response(BytesIO):
         status = 200
@@ -838,6 +900,50 @@ class LifecycleTests(unittest.TestCase):
         with (patch.object(windows,'installation',return_value=Mock(version='0.1.0',executable=self.root/'program'/'Picross-Start.exe')),
               patch.object(app_updates,'production_trust',return_value={'accepted':{'test':'test'}})):
             return app_updates.Updates(runtime)
+
+    def test_http_and_timeout_stay_distinct_from_untrusted_certificates(self):
+        for app in (PG, PE, PW):
+            for code, expected in ((403, '403'), (429, '429'), (None, 'Zeitlimit')):
+                with self.subTest(app=app.key, code=code):
+                    updates = self.controller()
+                    updates.app = app
+                    error = (urllib.error.HTTPError(client.API + '?secret', code, 'private', {}, None)
+                             if code else TimeoutError('private'))
+                    with (patch.object(client, 'discover', side_effect=error),
+                          patch.object(client, 'download') as fetch,
+                          patch.object(windows, 'prepare') as prepare):
+                        updates._run()
+                        self.assertIn(expected, updates.status)
+                        self.assertNotIn('Zertifikat', updates.status)
+                        self.assertNotIn('private', updates.status)
+                        self.assertNotIn('secret', updates.status)
+                        fetch.assert_not_called()
+                        prepare.assert_not_called()
+
+    def test_certificate_failure_closes_both_phases_without_handoff(self):
+        import ssl
+
+        for app in (PG, PE, PW):
+            for download in (False, True):
+                with self.subTest(app=app.key, download=download):
+                    updates = self.controller()
+                    updates.app = app
+                    error = urllib.error.URLError(ssl.SSLCertVerificationError('private?token=secret'))
+                    if app == PW and not download:
+                        error = github_rest.Failure('certificate', 'synthetic')
+                    with (patch.object(client, 'discover', side_effect=error) as discover,
+                          patch.object(windows, 'installation', return_value=updates.identity),
+                          patch.object(client, 'download', side_effect=error) as fetch,
+                          patch.object(windows, 'prepare') as prepare):
+                        updates._run((Mock(), {}) if download else None)
+                        self.assertIn('Update-Download' if download else 'Update-Suche', updates.status)
+                        self.assertIn('TLS-Zertifikatsprüfung', updates.status)
+                        self.assertNotIn('secret', updates.status)
+                        self.assertTrue(updates.cancelled.is_set())
+                        self.assertIsNone(updates.take())
+                        self.assertEqual(discover.call_count, int(not download))
+                        self.assertEqual(fetch.call_count, int(download))
+                        prepare.assert_not_called()
 
     def test_no_optin_no_download_and_once_per_instance(self):
         updates=self.controller(False)

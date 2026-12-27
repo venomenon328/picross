@@ -121,6 +121,8 @@ jobs:
         run: |
           & "$env:RUNNER_TEMP\pw-env\Scripts\python.exe" -m tools.production_workspace.smoke_windows --method-build "$env:RUNNER_TEMP\pw-product" --inspection "$env:RUNNER_TEMP\pw-inspection" --output "$env:RUNNER_TEMP\pw-method-review"
           if ($LASTEXITCODE -ne 0) { throw 'Frozen PW method diagnosis failed' }
+          & "$env:RUNNER_TEMP\pw-env\Scripts\python.exe" -m tools.frozen_update_tls pw "$env:RUNNER_TEMP\pw-product" "$env:RUNNER_TEMP\pw-tls.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen TLS probe failed' }
       - name: Technical originals for independent PW review (no private key)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -129,6 +131,7 @@ jobs:
           path: |
             ${{ runner.temp }}/pw-b1-review/*
             ${{ runner.temp }}/pw-b2-review/*
+            ${{ runner.temp }}/pw-tls.json
             ${{ runner.temp }}/pw-product/input-audit.json
             ${{ runner.temp }}/pw-product/dist/Picross-Start/components.json
             ${{ runner.temp }}/pw-product/dist/Picross-Start/inventory.json

@@ -747,6 +747,40 @@ Technische Grundlagen: [Prozess-Wait](https://learn.microsoft.com/en-us/windows/
 [per-user MSI-Abfrage](https://learn.microsoft.com/en-us/windows/win32/api/msi/nf-msi-msigetproductinfoexw),
 [explizite Handlevererbung](https://docs.python.org/3.13/library/subprocess.html#subprocess.STARTUPINFO).
 
+### APP-UPDATE-TLS-A
+
+Der gemeinsame Client für PG, PE und PW verwendet bei der Suche und bei allen
+Downloads einschließlich erlaubter Weiterleitungen unter Windows einen eigenen
+OpenSSL-Clientkontext. Die gebundene PW-Metadatenabfrage verwendet ihn auch mit
+Benutzertoken. Der Client übernimmt nur X.509-Einträge aus Windows ROOT, die
+Serverauthentifizierung erlauben. Er prüft die vom Server gelieferte Kette bis
+zur vertrauten Wurzel, Gültigkeit, Einsatzzweck und Hostnamen. Er lädt keine
+lokalen Zwischenzertifikate aus CA. Sonst kann OpenSSL bei gleichem Namen und
+Schlüssel ein altes lokales Zertifikat vor dem verwendbaren Serverpfad wählen.
+Der Transport bricht bei fehlender Wurzel oder unvollständiger Serverkette ab.
+Ein lokaler CA-Cache kann eine unvollständige Serverkette damit nicht mehr ergänzen.
+
+Die Auswahl nutzt die vorhandene Python-Laufzeit. Je Kontext fallen die lokale
+ROOT-Aufzählung und der Aufbau des OpenSSL-Speichers an. Es gibt keinen zweiten
+Abruf, keinen AIA-Nachabruf und keine zusätzliche Online-Sperrprüfung. Wie bisher
+prüft OpenSSL die Zertifikate ohne die vollständige native Windows-Kettenengine
+und deren dynamische Richtlinien. Außerhalb von Windows gilt der Python-Standard.
+Die unabhängigen Signatur-, Produkt-, Versions- und Dateiprüfungen folgen erst
+nach erfolgreicher HTTPS-Prüfung. Der gemeinsame Client ändert die Fingerprints
+aller drei Apps. Nach erfolgreicher Main-CI können die drei freigegebenen
+Publisher getrennt reguläre Versionen bauen. Veröffentlichung und Versionen
+je Produkt koordinieren.
+
+Bei einem Zertifikatsfehler zuerst Systemzeit und Windows-Vertrauensspeicher prüfen.
+Wenn der alte Client regulär aktualisieren kann, diesen Weg verwenden. Andernfalls
+nach regulärer Veröffentlichung eine höhere signierte Version aus dem festen
+Releasekanal der jeweiligen App beziehen. Signiertes Manifest und MSI-Bindung
+prüfen, die App schließen und das offizielle MSI einmal über die vorhandene
+Installation installieren. Nicht deinstallieren, keine ältere Version verwenden.
+Nach dem Start Version, Daten, Einstellungen und Updatezustimmung kontrollieren.
+Das nächste reguläre Update bei aktivierter Suche über die App prüfen.
+Feste Kanäle: [PG](https://github.com/venomenon328/picross/releases), [PE](https://github.com/venomenon328/picross-pe/releases), [PW](https://github.com/venomenon328/picross-pw/releases).
+
 
 ## PE-APP-B · feste zweite Clientidentität
 

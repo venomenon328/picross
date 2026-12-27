@@ -4,8 +4,11 @@ from tools import app_products
 from tools.app_products import PG, PW
 import hashlib
 import re
+import ssl
+import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -85,12 +88,34 @@ class Redirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, msg, headers, newurl)
 
 
+def update_https():
+    """Only Windows ROOT anchors. Never promote cached CA intermediates to trust anchors."""
+    if sys.platform != 'win32':
+        return urllib.request.HTTPSHandler(context=ssl.create_default_context())
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    # Keep the strict validation enabled by the packaged Python 3.13 default.
+    context.verify_flags |= ssl.VERIFY_X509_STRICT
+    purpose = ssl.Purpose.SERVER_AUTH.oid
+    roots = [ssl.DER_cert_to_PEM_cert(der) for der, encoding, trust in ssl.enum_certificates('ROOT')
+             if encoding == 'x509_asn' and (trust is True or purpose in trust)]
+    if not roots:
+        raise ssl.SSLCertVerificationError('No server authentication roots')
+    context.load_verify_locations(cadata=''.join(roots))
+    context.set_alpn_protocols(['http/1.1'])
+    return urllib.request.HTTPSHandler(context=context)
+
+
+def certificate_error(error):
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    return isinstance(reason, ssl.SSLCertVerificationError)
+
+
 class Transport:
     def __init__(self, *, app=PW, use_workspace_token=False):
         self.app = app
         self.use_workspace_token = app == PW and use_workspace_token
         # PG/PE catalog reads and all downloads use the credential-free opener.
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), Redirects(app))
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), Redirects(app), update_https())
 
     def transfer(self, url, output, limit, cancel, deadline, *, expected=None, received=None):
         repo = repository_url(self.app)
