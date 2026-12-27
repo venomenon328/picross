@@ -901,6 +901,25 @@ class LifecycleTests(unittest.TestCase):
               patch.object(app_updates,'production_trust',return_value={'accepted':{'test':'test'}})):
             return app_updates.Updates(runtime)
 
+    def test_http_and_timeout_stay_distinct_from_untrusted_certificates(self):
+        for app in (PG, PE, PW):
+            for code, expected in ((403, '403'), (429, '429'), (None, 'Zeitlimit')):
+                with self.subTest(app=app.key, code=code):
+                    updates = self.controller()
+                    updates.app = app
+                    error = (urllib.error.HTTPError(client.API + '?secret', code, 'private', {}, None)
+                             if code else TimeoutError('private'))
+                    with (patch.object(client, 'discover', side_effect=error),
+                          patch.object(client, 'download') as fetch,
+                          patch.object(windows, 'prepare') as prepare):
+                        updates._run()
+                        self.assertIn(expected, updates.status)
+                        self.assertNotIn('Zertifikat', updates.status)
+                        self.assertNotIn('private', updates.status)
+                        self.assertNotIn('secret', updates.status)
+                        fetch.assert_not_called()
+                        prepare.assert_not_called()
+
     def test_certificate_failure_closes_both_phases_without_handoff(self):
         import ssl
 

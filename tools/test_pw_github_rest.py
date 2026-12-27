@@ -147,6 +147,17 @@ class GitHubRestTests(unittest.TestCase):
             self.assertEqual(update_client.Transport().read(catalog, *args), b'[]')
         self.assertEqual(self.requests, [(catalog, 'Bearer ' + TOKEN), (download, None), (CDN, None), (catalog, None)])
 
+    def test_asset_redirect_budget_never_forwards_workspace_credentials(self):
+        from urllib.error import HTTPError
+
+        download = update_client.DOWNLOAD + 'pw-v0.1.4/manifest.json'
+        redirects = [(302, {'Location': CDN + str(i)}, b'') for i in range(3)]
+        transport = update_client.Transport(use_workspace_token=True)
+        with self.responses(*redirects, (200, {}, b'{}')), self.assertRaises(HTTPError) as failure:
+            transport.read(download, 100, threading.Event(), time.monotonic() + 5)
+        failure.exception.close()
+        self.assertEqual(self.requests, [(download, None), (CDN + '0', None), (CDN + '1', None)])
+
     def test_update_tag_lookup_uses_supported_pw_build_lines(self):
         transport = update_client.Transport(use_workspace_token=True)
         args = (100, threading.Event(), time.monotonic() + 5)
