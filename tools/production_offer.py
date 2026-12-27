@@ -352,9 +352,10 @@ def _preview(checked, plan, root, order, *, retry=False):
         require(checked.job['offer']['selection_revision'] < 1000000, 'Selection revision exhausted')
         require(len(current.encoded(checked.job)) + len(current.encoded(plan)) < current.LIMIT,
                 'Insufficient record capacity for palette plan')
+        require(len(checked.facts) < current.qualification.MAX_FACTS, 'No capacity for palette qualification')
         refs = list(current.references(checked.job))
         require(len(refs) + 4 <= 2048 and sum(r['bytes'] for r in refs)
-                + len(current.encoded(view['after']['definition'])) < 512 * current.LIMIT,
+                + len(current.encoded(view['after']['definition'])) < current.DATA_LIMIT,
                 'No capacity for palette result')
     return view
 
@@ -591,7 +592,7 @@ def _execute(order, predecessor, root, transport):
     if op == 'diagnosis' or op == 'palette' and value['plan_sha256'] is None:
         def stable():
             require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
-                            20 * current.LIMIT, missing=True) is None and io.checksum(read(path, current.LIMIT)) == pin,
+                            current.JOURNAL_LIMIT, missing=True) is None and io.checksum(read(path, current.LIMIT)) == pin,
                     'Interrupted or stale diagnosis source')
             recheck()
         # Keep the journal, record and originals in one publication interval.
@@ -608,7 +609,7 @@ def _execute(order, predecessor, root, transport):
         with authoring_writer(io.external(root), [order['puzzle_id']]):
             recheck()
             require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
-                            20 * current.LIMIT, missing=True) is None
+                            current.JOURNAL_LIMIT, missing=True) is None
                     and io.checksum(read(path, current.LIMIT)) == pin, 'Pending or stale inspection')
             if op == 'status':
                 return _report(checked, result)
@@ -701,7 +702,7 @@ def _check_fixed_resume(checked, plan, draft, files, details):
 def _resume(pending, identity, job, before, stage):
     # Restore only numbered stage files. The builder checks their references,
     # the complete request hash, transition, record and index before writing.
-    journal = io.json_bytes(pending, 20 * current.LIMIT)
+    journal = io.json_bytes(pending, current.JOURNAL_LIMIT)
     recovery = journal.get('recovery')
     require(recovery and recovery['receipt']['order_sha256'] == identity,
             'Another current operation requires its identical order')
@@ -752,7 +753,7 @@ def _mutate(order, checked, result, root, db, read, recheck):
     change = op in ('palette', 'parameters')
     repair = order['input'].get('repair')
     profile = order['input'].get('profile_check')
-    pending = io.read(root, f'content/authoring/{key}/.current-operation.json', 20 * current.LIMIT, missing=True)
+    pending = io.read(root, f'content/authoring/{key}/.current-operation.json', current.JOURNAL_LIMIT, missing=True)
     before = read(path, current.LIMIT)
     recheck()
     with TemporaryDirectory() as tmp:
@@ -830,11 +831,26 @@ def _mutate(order, checked, result, root, db, read, recheck):
             require(draft['offer']['repair']['order'] == repair, 'Different prepared repair')
         recheck()
         require(read(path, current.LIMIT) == before, 'Offer record changed during preparation')
-        built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
-                                      stage, root, synthetic=True, recovery=recovery, receipt_root=db,
-                                      fixed_order=order['input'].get('fixed'), profile_order=profile,
-                                      repair_order=offer_repair.COMMISSION if repair else None,
-                                      change_order=(changes.COMMISSION, order, details) if change else None)
+
+        def publish():
+            return current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
+                                         stage, root, synthetic=True, recovery=recovery, receipt_root=db,
+                                         fixed_order=order['input'].get('fixed'), profile_order=profile,
+                                         repair_order=offer_repair.COMMISSION if repair else None,
+                                         change_order=(changes.COMMISSION, order, details) if change else None)
+
+        try:
+            built = publish()
+        except current.OfferCapacityError as exc:
+            # Only a fresh result can be discarded. The builder checks the full
+            # qualification, original bytes and encoded journal before any write.
+            if pending is not None or op != 'palette' or 'candidate' not in details['palette']:
+                raise
+            draft['rasters'].pop()
+            files = []
+            details = dict(palette=dict(started=True, outcome='aborted', reason=str(exc)))
+            recovery = dict(receipt=dict(order_sha256=identity, details=details), files=[], payload=[])
+            built = publish()
     saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
     fresh = offers._checked_result(saved, saved.job)
     require(fresh == built['offer'], 'Different saved offer')

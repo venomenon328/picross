@@ -20,6 +20,8 @@ OFFER_FLOW = 'pw-raster/v2'
 CROP_DIAGNOSIS = 'picross-raster-crop-diagnosis-v1'
 CROP_REFS = ('before', 'preview', 'protection')
 LIMIT = 1024 * 1024
+DATA_LIMIT = 512 * LIMIT
+JOURNAL_LIMIT = 20 * LIMIT
 INDEX = 'content/authoring/index.json'
 FIELDS = set('format puzzle_id revision source_commit operation target title category_id state brief parameters assets rasters selected decisions budgets blockers test_only integration'.split())
 PHASES = ('brief_ready', 'reveal_review', 'motif_review', 'motif_approved', 'raster_review',
@@ -136,6 +138,16 @@ def check_crop_protection(protection):
                'Invalid motif crop protection bindings')
     for before_sha, mask_sha in protection.items():
         ap.sha(before_sha); ap.sha(mask_sha)
+
+
+class OfferCapacityError(ap.InvalidInput):
+    """A synthetic result exceeds a hard size bound before journal installation."""
+
+
+def _capacity(fits, message, offers):
+    if offers and not fits:
+        raise OfferCapacityError(message)
+    ap.require(fits, message)
 
 
 def validate(job, *, synthetic=False):
@@ -324,8 +336,9 @@ def validate(job, *, synthetic=False):
                        'Crop comparison must use current own originals')
     from .authoring_build_contract import names
     names(list(all_refs))
-    ap.require(len(all_refs)<=2048 and sum(r['bytes'] for r in all_refs.values())<=512*LIMIT, 'Current data exceeds resources')
-    ap.require(len(encoded(job))<=LIMIT, 'Current metadata exceeds 1 MiB')
+    _capacity(len(all_refs) <= 2048 and sum(r['bytes'] for r in all_refs.values()) <= DATA_LIMIT,
+              'Current data exceeds resources', offers)
+    _capacity(len(encoded(job)) <= LIMIT, 'Current metadata exceeds 1 MiB', offers)
     if job['integration'] is not None:
         exact_keys(job['integration'], {'commit','result'})
         ap.require(isinstance(job['integration']['commit'],str) and re.fullmatch('[0-9a-f]{40}',job['integration']['commit']), 'Invalid registration commit')
@@ -1018,7 +1031,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             if not io.safe(root, 'content/authoring/'+job['puzzle_id']+'/.current-operation.json').exists():
                 workspace.check_work(root, job['puzzle_id'])
         journal_name='content/authoring/'+job['puzzle_id']+'/.current-operation.json'
-        pending_raw=io.read(root,journal_name,20*LIMIT,missing=True)
+        pending_raw=io.read(root,journal_name,JOURNAL_LIMIT,missing=True)
         before=io.read(root,name,LIMIT,missing=True)
         if not offers and before is None and pending_raw is None and request['expected'] is None:
             origin = work_assets.work_refs.asset_role(job.get('asset_origin') or job.get('work_release'))
@@ -1035,7 +1048,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             ap.require(previous['puzzle_id'] == job['puzzle_id'], 'Different current job')
             if not offers:
                 qualification._published(previous)
-        journal = io.json_bytes(pending_raw, 20*LIMIT) if pending_raw is not None else None
+        journal = io.json_bytes(pending_raw, JOURNAL_LIMIT) if pending_raw is not None else None
         request_hash = digest(request)
         if recovery is not None:
             # Bind the original order and diagnostics as well as the normalized delta.
@@ -1159,7 +1172,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                 journal['recovery'] = recovery
             pending_raw = encoded(journal)
             if recovery is not None:
-                ap.require(len(pending_raw) <= 20*LIMIT, 'Offer exceeds journal recovery limit')
+                _capacity(len(pending_raw) <= JOURNAL_LIMIT, 'Offer exceeds journal recovery limit', offers)
             if profile_order or repair_order or change_order:
                 _atomic(receipt_root, offer_receipt(job['puzzle_id']) + '.pending',
                         encoded([recovery['receipt']['order_sha256'], io.checksum(pending_raw)]))
@@ -1190,7 +1203,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             if raw is not None:
                 ap.require(content.ref(ref['file'],raw)==ref, 'Foreign discarded file'); io.safe(root,ref['file']).unlink()
         checkpoint('pruned')
-        ap.require(io.read(root,journal_name,20*LIMIT)==pending_raw, 'Operation journal changed')
+        ap.require(io.read(root,journal_name,JOURNAL_LIMIT)==pending_raw, 'Operation journal changed')
         if recovery is not None:
             completed = dict(recovery['receipt'], record_sha256=result['record_sha256'])
             if change_order:

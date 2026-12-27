@@ -414,7 +414,7 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
                 template_errors[key] = 'Duplicate original of slot ' + first
 
     from . import offer_changes as changes
-    ancestry, palette_groups, checks = {}, {}, {}
+    ancestry, palette_groups, checks, sweep_stamps = {}, {}, {}, {}
 
     def resolve(key, chain):
         if key in ancestry:
@@ -434,9 +434,12 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
             require(parent in templates, 'Missing template')
             asset = items[parent]
             stamp = data.get('stamp') if batch else None
-            if batch and not stamp and basis_job is not batch.job:
-                stamp = batch.job['offer']['history'][_context(basis_job)]['stamps'][key]
-            if stamp:
+            if batch:
+                if 'stamp' not in data:
+                    stamp = (changes.legacy_stamp(basis_job, data, asset) if basis_job is batch.job else
+                             batch.job['offer']['history'][_context(basis_job)]['stamps'][key])
+                require(stamp, 'Missing original template evidence')
+                sweep_stamps[key] = stamp
                 exact_keys(stamp, {'id', 'revision', 'sha256', 'binding'})
                 integer(stamp['revision'], 1, templates[parent]['revision'], 'source template revision')
                 require(stamp['id'] == parent and stamp['sha256'] == asset['file']['sha256']
@@ -507,8 +510,8 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
                 while root['kind'] == 'correction':
                     root_id = root['source']
                     root = origins[root_id]
-                if 'stamp' in root and changes.original(batch.job, root_id) is batch.job:
-                    require(root['stamp'] == template_ref(items[parent]), 'Stale template evidence')
+                if changes.original(batch.job, root_id) is batch.job:
+                    require(sweep_stamps[root_id] == template_ref(items[parent]), 'Stale template evidence')
                 require(prior['source_crop'] == corridor['source_crop']
                         and set(prior['methods']) <= set(corridor['methods']), 'Different sweep permissions')
             direct = data['kind'] == 'direct'

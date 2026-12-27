@@ -156,6 +156,9 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_worker_palette_capacity(self):
+        self.case.palette_capacity(self.root, worker=True)
+
     def test_worker_palette(self):
         from tools import production_offer as step
         from tools.puzzle_production import current_authoring as authoring, current_tools
@@ -249,16 +252,28 @@ class SyntheticOfferTests(unittest.TestCase):
         matrix = [[int((x < 4) == (y < 4)) for x in range(8)] for y in range(8)]
         images = [self.case.image('A', 'black', job, 'A', pattern=matrix), self.case.image('B', 'black', job, 'B')]
         self.case.local(root, self.case.order(raw, images=images), raw)
-        report = self.execute(*self.prepare(sweep=self.case.sweep_input(root, 'A', 1)))
+
+        def run(**data):
+            return self.execute(*self.prepare(**data))
+
+        report = self.case.legacy_sweep(run, root)
         plan = fixtures.repair_plan(report, 'sweep_a-1', matrix)
         self.execute(*self.prepare(repair=dict(plan, config=dict(plan['config'], search_lines=1))))
         raw = (root/self.case.path).read_bytes()
-        self.case.local(root, self.case.order(raw, reassess=self.case.reassessment(raw, 'A')), raw)
+        asset = current.findings.subjects(json.loads(raw))['A']
+        asset['review']['Q-M01']['reason'] = 'Fresh inspection of the wing silhouette'
+        update = dict(self.case.reassessment(raw, 'A'), review=asset['review'],
+                      binding=raster_offers.template_binding(json.loads(raw), asset, 2))
+        self.case.local(root, self.case.order(raw, reassess=update), raw)
         status = self.execute(*self.prepare(status={}))
         self.assertNotIn('sweep_a-1', status['fixed_sources'])
         with self.assertRaises(ValueError):
             self.execute(*self.prepare(repair=plan))
         raw = (root/self.case.path).read_bytes()
+        self.case.replay_legacy_sweep(run, root, plan['source']['template'], worker=True)
+        screened = run(screening=self.case.screening(run(sheet={})))
+        self.assertEqual(screened['candidates']['sweep_a-1']['screening'], 'Geeignet')
+        self.assertNotIn('sweep_a-1', screened['offer']['eligible'])
         self.assertEqual(json.loads(raw)['budgets']['used']['repair_rounds'], 1)
         bad = json.loads(raw)
         bad['offer']['repair']['pins'][0]['mask'] = '0'*64

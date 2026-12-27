@@ -712,6 +712,69 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertTrue(run(accept_subset=dict(consent, subset_binding=fresh['offer']['subset_binding'],
                                               declaration=self.owner('Accept the new display')))['offer']['ready'])
 
+    def test_palette_capacity(self):
+        root = self.root('capacity')
+        self.start_offer(root)
+        self.palette_capacity(root, worker=False)
+
+    def palette_capacity(self, root, *, worker):
+        from tools import production_offer as step
+        from tools.puzzle_production import current_tools
+        report = self.execute_offer(root, direct=self.direct_input(root))
+        path = root/self.path
+        for limit in ('LIMIT', 'DATA_LIMIT', 'JOURNAL_LIMIT', None):
+            plan = self.palette_plan(root, report, 'd1', 'ruby', ['#882211'], [1], [])
+            order, raw = self.operation(root, palette=plan)
+            previous = json.loads(raw)
+            if worker:
+                published, get = self.transport(raw, root)
+                order['source']['published_sha256'] = io.checksum(published)
+
+            def call():
+                if worker:
+                    return step.worker(order, step.request(order, synthetic=True), published,
+                                       root, transport=get, synthetic=True)
+                return step.local(order, raw, root, synthetic=True)
+
+            # Move one real resource boundary close to the valid predecessor.
+            # Leave space for the plan or definition alone and for a zero-file abort.
+            preview = call()['palette']
+            plan['plan_sha256'] = preview['plan_hash']
+            bounds = {'LIMIT': len(raw) + len(current.encoded(plan)) + 128,
+                      'DATA_LIMIT': sum(r['bytes'] for r in current.references(previous))
+                                    + len(current.encoded(preview['after']['definition'])) + 1,
+                      'JOURNAL_LIMIT': 2 * len(raw) + 2048}
+            self.assertEqual(path.read_bytes(), raw)
+
+            def interrupt(phase):
+                if phase == 'journal':
+                    raise InterruptedError
+
+            with patch.object(current, limit or 'LIMIT', bounds.get(limit, current.LIMIT)):
+                with patch.object(current_tools, 'raster', wraps=current_tools.raster) as certify:
+                    if limit == 'JOURNAL_LIMIT':
+                        with patch.object(current, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
+                            call()
+                        self.assertEqual(path.read_bytes(), raw)
+                    result = call()
+                    certify.assert_called_once()
+                saved = path.read_bytes()
+                self.assertEqual(io.checksum(saved), result['record_sha256'])
+                with patch.object(current_tools, 'raster', side_effect=AssertionError('second charge')):
+                    self.assertEqual(call(), dict(result, status='reused'))
+                self.assertEqual(path.read_bytes(), saved)
+            used = report['used']
+            self.assertEqual(result['used'], dict(used, raster_candidates=used['raster_candidates'] + 1))
+            self.assertEqual(result['palette']['outcome'], 'aborted' if limit else 'solved', result['palette'])
+            if limit:
+                reason = {'LIMIT': 'metadata', 'DATA_LIMIT': 'resources', 'JOURNAL_LIMIT': 'journal'}
+                self.assertIn(reason[limit], result['palette']['reason'])
+                self.assertEqual(json.loads(saved)['rasters'], previous['rasters'])
+                self.assertFalse((path.parent.parent/'data'/'ruby').exists())
+            else:
+                self.assertTrue(result['candidates']['ruby']['certified'])
+            report = result
+
     def test_palette_amendment(self):
         from tools import production_offer as step
         from tools.puzzle_production import editor_cli
@@ -1454,6 +1517,69 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertGreater(result['repair']['search']['pair_work'], 0)
         self.assertTrue(result['candidates']['wing']['certified'])
 
+    def legacy_sweep(self, run, root):
+        # Use the B2g call signature when sealing real sweep output.
+        origin = self.offers.origin
+
+        def b2g(job, row, kind, palette, protected, source, **kwargs):
+            return origin(job, row, kind, palette, protected, source)
+
+        with patch.object(self.offers, 'origin', b2g):
+            report = run(sweep=self.sweep_input(root, 'A', 1))
+        self.assertNotIn('stamp', report['candidates']['sweep_a-1']['origin'])
+        return report
+
+    def replay_legacy_sweep(self, run, root, stamp, *, worker=False):
+        before = json.loads((root/self.path).read_bytes())
+        report = run(status={})
+        self.assertNotIn('sweep_a-1', report['fixed_sources'])
+        changed = run(parameters=self.amendment(report, 2))
+        restored = run(parameters=self.amendment(changed, 1))
+        self.assertNotIn('sweep_a-1', restored['fixed_sources'])
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.order(raw, reassess=self.reassessment(raw, 'A')), raw)
+        fresh = run(status={})
+        self.assertIn('sweep_a-1', fresh['fixed_sources'])
+        self.assertFalse(fresh['offer']['eligible'])
+        after = json.loads((root/self.path).read_bytes())
+        self.assertEqual(after['rasters'], before['rasters'])
+        self.assertEqual(after['offer'].get('repair'), before['offer'].get('repair'))
+        self.assertEqual(after['budgets'], before['budgets'])
+        history, = after['offer']['history'].values()
+        self.assertEqual(history['stamps']['sweep_a-1'], stamp)
+        history['stamps']['sweep_a-1']['binding'] = '0'*64
+        offer = after['offer']
+        offer['approval'] = current.digest([offer['amendment'], after['parameters']['approved'][0], offer['history']])
+        forged = current.encoded(after)
+
+        def read(n, limit):
+            return io.read(root, n, limit)
+
+        if 'repair' in before['offer']:
+            with self.assertRaisesRegex(ValueError, 'Stale or swapped origin'):
+                if worker:
+                    published, get = self.transport(forged, root)
+                    self.offers.reopen_checked(published, io.checksum(forged), read,
+                                               published_sha256=io.checksum(published), transport=get)
+                else:
+                    self.offers.reopen(forged, io.checksum(forged), read)
+        else:
+            checked = self.offers.reopen_checked(forged, io.checksum(forged), read)
+            self.assertNotIn('sweep_a-1', checked.offer_groups)
+
+    def test_legacy_sweep_without_repair(self):
+        root = self.root('legacy-sweep')
+        self.start_offer(root)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        report = self.legacy_sweep(run, root)
+        raw = (root/self.path).read_bytes()
+        self.local(root, self.order(raw, reassess=self.reassessment(raw, 'A')), raw)
+        self.replay_legacy_sweep(run, root, report['pair'][0])
+
     def test_sweep_repair(self):
         root = self.root('sweep-repair')
         axis = dict(kind='exact', target=8, minimum=None, maximum=None)
@@ -1464,7 +1590,11 @@ class OfferIntakeTests(unittest.TestCase):
         matrix = [[int((x < 4) == (y < 4)) for x in range(8)] for y in range(8)]
         images = [self.image('A', 'black', job, 'A', pattern=matrix), self.image('B', 'black', job, 'B')]
         self.local(root, self.order(raw, images=images), raw)
-        report = self.execute_offer(root, sweep=self.sweep_input(root, 'A', 1))
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        report = self.legacy_sweep(run, root)
         plan = repair_plan(report, 'sweep_a-1', matrix)
         with self.assertRaises(ValueError):
             self.execute_offer(root, repair=dict(plan, source=dict(plan['source'], template=None)))
@@ -1481,7 +1611,14 @@ class OfferIntakeTests(unittest.TestCase):
             self.execute_offer(root, repair=dict(plan, output='old'))
         raw = (root/self.path).read_bytes()
         self.local(root, self.order(raw, reassess=self.reassessment(raw, 'A')), raw)
-        self.assertNotIn('wing', self.execute_offer(root, status={})['fixed_sources'])
+        status = run(status={})
+        self.assertNotIn('wing', status['fixed_sources'])
+        run(assign=self.assignment(status, 'A', 'B'))
+        self.replay_legacy_sweep(run, root, plan['source']['template'])
+        sheet = run(sheet={})
+        self.assertIn('wing', sheet['fixed_sources'])
+        screened = run(screening=self.screening(sheet))
+        self.assertEqual(screened['offer']['eligible']['wing'], 'A')
 
     def test_repair_with_accepted_subset(self):
         root = self.root('accepted-repair')

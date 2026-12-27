@@ -8,6 +8,7 @@ from .authoring_package import require, sha
 from .contract import digest, exact_keys
 
 FORMAT = 'picross-candidate-qualification-v1'
+MAX_FACTS = 220
 _current = ContextVar('pw_qualification_operation', default=None)
 
 
@@ -49,7 +50,7 @@ def inventory(job):
 def validate(value):
     exact_keys(value, {'format', 'facts'})
     facts = value['facts']
-    require(value['format'] == FORMAT and isinstance(facts, dict) and len(facts) <= 220, 'Invalid qualification inventory')
+    require(value['format'] == FORMAT and isinstance(facts, dict) and len(facts) <= MAX_FACTS, 'Invalid qualification inventory')
     for binding, result in facts.items():
         sha(binding)
         require(isinstance(result, dict), 'Invalid candidate qualification')

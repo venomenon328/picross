@@ -39,6 +39,40 @@ def validate_parameters(value):
     require(len(features) == len(set(features)) and all(f.strip() for f in features), 'Distinct features required')
 
 
+def legacy_stamp(job, data, asset):
+    """Match a B2g sweep to evidence in its original corridor, never by ID alone."""
+    token = offers._context(job)
+
+    def matches(ref):
+        return (ref and ref['id'] == data['source'] and ref['sha256'] == asset['file']['sha256']
+                and ref['binding'] and data['context'] == digest(
+                    [token, 'sweep', (ref['id'], ref['binding']), data['protected']]))
+
+    live = offers.template_ref(asset)
+    if matches(live):
+        return live
+    # Sibling rows from the same assessment can share the same evidence.
+    plans = list(job['offer'].get('repair', {}).get('pins', []))
+    for row in job['rasters']:
+        if 'fixed' in row['origin']:
+            plans.append(row['origin']['fixed'])
+        if 'profile_check' in row:
+            plans.append(row['profile_check'])
+    for plan in plans:
+        ref = plan['source']['template']
+        if matches(ref):
+            return ref
+    # A reassessment may have changed only the revision. Check the original
+    # and preceding revisions without scanning an unbounded revision range.
+    for revision in {1, live['revision'] - 1}:
+        if 0 < revision < live['revision']:
+            ref = dict(live, revision=revision, binding=offers.template_binding(job, asset, revision))
+            if matches(ref):
+                return ref
+    # No surviving evidence. Preserve the row as unavailable, never relabel it.
+    return None
+
+
 def change_parameters(job, value, order_pin):
     validate_parameters(value)
     require(digest(value['source']) == digest(mandate(job)), 'Stale or foreign mandate')
@@ -62,7 +96,7 @@ def change_parameters(job, value, order_pin):
         # Earlier synthetic sweep rows have only the assessment digest in
         # their origin. Keep its explicit reference before reassessment.
         items = current.findings.subjects(job)
-        stamps = {key: offers.template_ref(items[items[key]['origin']['source']]) for key in rows
+        stamps = {key: legacy_stamp(job, items[key]['origin'], items[items[key]['origin']['source']]) for key in rows
                   if items[key]['origin']['kind'] == 'sweep' and 'stamp' not in items[key]['origin']}
         history[token] = dict(rows=rows, stamps=stamps, revision=offer['context_revision'],
                               approval=offer.get('approval'), corridor=job['parameters']['approved'][0])
