@@ -273,11 +273,11 @@ class InboxTests(unittest.TestCase):
                 job = self.inbox.action('start', body)['started']
                 order = self.inbox.data['orders'][job]
                 projected = self.assert_producer_binding(order)
-                # PW-RASTER-B: new orders activate 6+2 with screening and the larger raster budget.
+                # New jobs bind v2 and the regular limits before the first record.
                 self.assertEqual(set(projected), {'request_id', 'puzzle_id', 'phase', 'intent', 'source', 'brief', 'limits',
                                                   'raster_flow'})
                 self.assertEqual(order['limits'], {'raster_candidates': 20, 'repair_rounds': 5, 'image_corrections': 4})
-                self.assertEqual(projected['raster_flow'], current.raster_inputs.FLOW)
+                self.assertEqual(projected['raster_flow'], current.OFFER_FLOW)
                 self.assertEqual(projected['brief'], order['brief'])
                 self.assertEqual(projected['source']['work_head'], None)
                 if supplied:
@@ -308,11 +308,49 @@ class InboxTests(unittest.TestCase):
         self.assert_producer_binding(order)
 
     def test_v2_local_copy_through_loopback(self):
-        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
+        self.test_normal_copy_handshake_through_loopback()
+        order, = Inbox(self.service).data['orders'].values()
+        self.assertEqual(order['raster_flow'], current.OFFER_FLOW)
+        self.assertIn('V2_1.md', order['prompt'])
+
+    def test_local_v2_context_receipt_and_restart(self):
+        self.prepare_service()
+        self.inbox.data.update(folder=None, orders={})
+        job, head = 'pz-current', 'b' * 40
+        record = deepcopy(self.value['request']['record'])
+        record.update(format=current.findings.PUBLISHED_V5, test_only=False, state='background_review',
+                      source_commit='a' * 40, raster_flow=current.OFFER_FLOW,
+                      offer=dict(handover=dict(display=dict(candidate='skyline', revision=2))))
+        record['selected'].update(reveal='blue', raster='skyline')
+        self.service.selected = Mock(return_value=dict(puzzle_id=job, commit=head, _record=record,
+                                     _projection=dict(record=dict(sha256='c' * 64))))
+        self.service.removal.remote_head.return_value = head
+        body = self.new_start()
+        body.update(transport='local', action='resume', jid='row', draft_id='')
+        body['inputs'].update(brief='', notes='', grid=[], context='Wolken')
+        with patch.dict(record['offer'], context={}):
+            with self.assertRaisesRegex(ValueError, 'Rasterrevision'):
+                self.inbox.action('start', body)
+        self.inbox.action('start', body)
+        restarted = Inbox(self.service)
+        order = restarted.data['orders'][job]
+        self.assertIn('Raster skyline, Revision 2', order['prompt'])
+        self.assertIn('Wolken', order['prompt'])
+        self.assertIn(str(restarted.root / 'inbox-local' / order['request_id'] / job), order['prompt'])
+        self.assertNotIn('Drive-Eingang:', order['prompt'])
+        self.assertEqual(restarted.action('start', body)['started'], job)
+        self.assertEqual(restarted.data['orders'][job], order)
+        restarted.data['folder'] = dict(id='remote')
+        del body['transport']
+        with self.assertRaisesRegex(ValueError, 'gebundenen Eingang'):
+            restarted.action('start', body)
+
+    def test_legacy_copy_through_loopback(self):
+        with patch.object(current, 'NEW_RASTER_FLOW', current.raster_inputs.FLOW):
             self.test_normal_copy_handshake_through_loopback()
             order, = Inbox(self.service).data['orders'].values()
-            self.assertEqual(order['raster_flow'], current.OFFER_FLOW)
-            self.assertIn('V2_1.md', order['prompt'])
+            self.assertEqual(order['raster_flow'], current.raster_inputs.FLOW)
+            self.assertIn('SCHRITT_1.md', order['prompt'])
 
     def test_producer_prompt_keeps_complete_new_choice_and_finding_declaration(self):
         self.prepare_service()
@@ -480,7 +518,8 @@ class InboxTests(unittest.TestCase):
         self.prepare_service()
         body = self.new_start()
         request = dict(draft_id=body['draft_id'], brief='Fuchs', snapshot=body['snapshot'])
-        result = self.inbox.action('bind', request)
+        with patch.object(current, 'NEW_RASTER_FLOW', current.raster_inputs.FLOW):
+            result = self.inbox.action('bind', request)
         job = result['drafts'][body['draft_id']]
         self.inbox = Inbox(self.service)
         self.inbox.writer.check_access = Mock()
@@ -495,9 +534,10 @@ class InboxTests(unittest.TestCase):
 
     def test_first_binding_survives_replacement_cancel_and_restart(self):
         self.prepare_service()
-        for marker in (None, current.raster_inputs.FLOW):
+        for marker in (None, current.raster_inputs.FLOW, current.OFFER_FLOW):
             body = self.new_start()
-            job = self.inbox.action('start', body)['started']
+            with patch.object(current, 'NEW_RASTER_FLOW', marker or current.raster_inputs.FLOW):
+                job = self.inbox.action('start', body)['started']
             order = self.inbox.data['orders'][job]
             if marker is None:
                 del order['raster_flow']

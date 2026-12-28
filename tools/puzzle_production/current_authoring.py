@@ -17,8 +17,7 @@ PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_
 FORMATS = (FORMAT, work_assets.FORMAT, *findings.FORMATS)
 REQUEST = 'picross-authoring-current-request-v1'
 OFFER_FLOW = 'pw-raster/v2'
-# Switch only after the paired writer/worker rollout checks.
-NEW_RASTER_FLOW = raster_inputs.FLOW
+NEW_RASTER_FLOW = OFFER_FLOW
 CROP_DIAGNOSIS = 'picross-raster-crop-diagnosis-v1'
 CROP_REFS = ('before', 'preview', 'protection')
 LIMIT = 1024 * 1024

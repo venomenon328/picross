@@ -137,7 +137,7 @@ function updatePrompt(){
  const route=PW.orderTarget(detail,intent),executor=personal.executors[route.step];
  $('executor').value=executor||'';
  $('executor').disabled=!executor;
- $('workrootField').hidden=executor!=='Codex';
+ $('workrootField').hidden=executor!=='Codex'||localImageOrder();
  $('executorHint').textContent=executor==='ChatGPT'
   ?'Auftrag in einem neuen ChatGPT-Chat senden. Bei Unterbrechung den zuletzt veröffentlichten Stand laden und wieder aufnehmen.'
   :executor==='Codex'?'Auftrag in Codex senden.':'';
@@ -595,7 +595,7 @@ function orderControls(view,panel){
   let order=currentOrder();
   if(order?.result){await loadResult(order,true);return;}
   if(!order&&usesInbox()){
-   if(!inboxState?.folder){
+   if(!localImageOrder()&&!inboxState?.folder){
     $('inbox').open=true;$('inboxFolder').focus();
     status.textContent='Zuerst den privaten Drive-Stammordner speichern. Deine Eingaben bleiben hier erhalten.';return;
    }
@@ -1449,9 +1449,13 @@ function currentOrder(){
  return orderById(selectedId());
 }
 function orderById(id){return inboxState?.orders.find(order=>order.puzzle_id===id);}
+function localImageOrder(){
+ const route=PW.orderTarget(detail,intent);
+ return route.four&&route.inbox&&personal.executors[route.step]==='Codex';
+}
 function usesInbox(){
  const route=PW.orderTarget(detail,intent);
- return !route.error&&route.inbox&&personal.executors[route.step]==='ChatGPT';
+ return !route.error&&route.inbox&&(personal.executors[route.step]==='ChatGPT'||localImageOrder());
 }
 function startBody(){
  if(!listing||pending)throw Error('Zuerst den aktuellen Quellenstand laden.');
@@ -1470,7 +1474,7 @@ function startBody(){
  const job=active?.puzzle_id||inboxState?.drafts?.[draft?.id];
  const inputs=PW.inboxInputs(detail,intent,action==='rework'?'correction':action);
 
- return {snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
+ return {...(localImageOrder()?{transport:'local'}:{}),snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
   findings:JSON.stringify(PW.inboxFindings(detail,intent)),expected:currentOrder()?.request_id||inboxState?.generations?.[job]||''};
 }
 function orderTitle(order){
@@ -1541,14 +1545,14 @@ function showOrder(order){
  const preview=$('orderPreview');preview.hidden=Boolean(order.result||order.phase==='info');
  if($('orderText').value!==order.prompt)$('orderText').value=order.prompt||'';
  setText($('executorHint'),order.phase==='info'&&!order.result?'Die bisherige Fassung bleibt bis zur bestätigten Veröffentlichung gültig.':order.result?(loaded?'Der bestätigte Gitstand ist geöffnet.':'Quellen aktualisieren. Bleibt die Zuordnung offen, den bestätigten Import prüfen und den Produktionsbranch mit der zuständigen Person klären.'):
-  order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):'Der Auftrag ist für ChatGPT gespeichert. Du kannst ihn erneut kopieren.');
+  order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):order.local?'Lokaler Auftrag für Codex. Den privaten Pfad nur lokal verwenden.':'Der Auftrag ist für ChatGPT gespeichert. Du kannst ihn erneut kopieren.');
  $('orderSecondary').hidden=!cancel&&!retry;
  const recovery=$('receiptRetry');recovery.hidden=!retry;recovery.disabled=copy.disabled;
  setText(recovery,order.result?'Bereinigung fortsetzen':'Übernahme fortsetzen');
  recovery.className=copy.hidden?'primary':'';
  const stop=$('receiptCancel');stop.hidden=!cancel;stop.disabled=copy.disabled;
  $('cancelHint').hidden=!cancel;
- setText($('cancelHint'),'Ein Abbruch beendet den Empfang in PW. Chat, Originale und Gitstand bleiben erhalten. Anschließend kannst du Vorgaben ändern oder zu Codex wechseln.');
+ setText($('cancelHint'),'Ein Abbruch beendet den Empfang in PW. Chat, Originale und Gitstand bleiben erhalten. Anschließend kannst du Vorgaben oder Ausführungsweg ändern.');
 }
 let busyReceipt=null;
 function receiptBinding(order){return {request_id:order.request_id,puzzle_id:order.puzzle_id};}

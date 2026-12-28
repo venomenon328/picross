@@ -66,7 +66,7 @@ class Inbox:
                          'text_receipts': dict(self.data.get('text_receipts', {})),
                          'generations': dict(self.data['generations']), 'orders': [
                 {**{k: order.get(k) for k in ('puzzle_id', 'request_id', 'draft_id', 'phase', 'step', 'status',
-                                              'paused', 'result', 'prompt', 'brief', 'inputs', 'intent')},
+                                              'paused', 'result', 'prompt', 'brief', 'inputs', 'intent', 'local')},
                  **({'edit': order['edit']} if 'edit' in order else {}),
                  'work_head': order['source']['work_head']}
                 for order in self.data['orders'].values()]}
@@ -315,10 +315,13 @@ class Inbox:
             raise
 
     def start_order(self, body):
-        exact_keys(body, {'snapshot', 'jid', 'draft_id', 'action', 'candidate', 'inputs', 'findings', 'expected'})
+        local = body.get('transport') == 'local'
+        exact_keys(body, {'snapshot', 'jid', 'draft_id', 'action', 'candidate', 'inputs', 'findings', 'expected'}
+                   | ({'transport'} if local else set()))
+        require(not local or body['jid'], 'Lokaler Bildeingang braucht einen veröffentlichten v2-Auftrag.')
         status = self.service.status()
         require(status.get('remote_confirmed') and status['snapshot'] == body['snapshot'], 'Aktuelle Remotequellen laden.')
-        require(self.data['folder'], 'Privaten Drive-Stammordner in den Einstellungen speichern.')
+        require(local or self.data['folder'], 'Privaten Drive-Stammordner in den Einstellungen speichern.')
         require(github_identity(self.service.repository.remote), 'Produktionsremote einrichten.')
         require(isinstance(body['inputs'].get('brief'), str), 'Motivbriefing erforderlich.')
         draft = body['draft_id']
@@ -334,6 +337,8 @@ class Inbox:
                     'Aktuelle veröffentlichte strukturierte Quelle erforderlich.')
             job, record = row['puzzle_id'], row['_record']
             head = row['commit']
+            require(not local or record.get('raster_flow') == current.OFFER_FLOW,
+                    'Lokaler Bildeingang braucht einen veröffentlichten v2-Auftrag.')
         else:
             contract.uuid4_text(draft)
             require(action in ('continue', 'resume') and not candidate, 'Neuer Entwurf beginnt mit dem Abschlussbild.')
@@ -353,6 +358,9 @@ class Inbox:
                         'Für diesen Auftrag den passenden v2-Client und Worker laden.')
         generation = prior['request_id'] if prior else self.data['generations'].get(job, '')
         signature = io.checksum(current.encoded([head, action, candidate, body['inputs'], findings]))
+        if prior:
+            require(bool(prior.get('local')) == local,
+                    'Erst den gebundenen Eingang abschließen oder den Auftrag widerrufen.')
         if prior and action == 'resume' and prior['step'] != 'done':
             require(prior['source']['work_head'] == head, 'Quelle des offenen Auftrags hat sich geändert. Gebundenen Auftrag prüfen.')
             return job
@@ -393,7 +401,7 @@ class Inbox:
         self.writer.check_access()
         self.activate({'snapshot': body['snapshot'], 'jid': body['jid'], 'puzzle_id': job,
                        'phase': role, 'intent': intent, 'selection': selection, 'target': target,
-                       'inputs': body['inputs'], 'findings': findings})
+                       'inputs': body['inputs'], 'findings': findings}, local=local)
         order = self.data['orders'][job]
         order.update(signature=signature, draft_id=draft or None)
         if draft:
@@ -415,7 +423,7 @@ class Inbox:
                     return job
             job = 'pz-' + stem + '-' + uuid4().hex[:8]
 
-    def activate(self, body):
+    def activate(self, body, *, local=False):
         exact_keys(body, {'snapshot', 'jid', 'puzzle_id', 'phase', 'intent', 'target', 'inputs', 'selection', 'findings'})
         folder = self.data['folder']
         status = self.service.status()
@@ -450,6 +458,12 @@ class Inbox:
                         and phase == ('background' if record['selected']['raster'] else
                                       'motif' if record['selected']['reveal'] else 'reveal'),
                         'Erst die gebundene Wahl sichern und den aktuellen v2-Bildauftrag öffnen.')
+                if phase == 'background':
+                    display = record['offer'].get('handover', {}).get('display', {})
+                    require(display.get('candidate') == record['selected']['raster']
+                            and type(display.get('revision')) is int
+                            and (intent != 'offer' or 'context' not in record['offer']),
+                            'Bestätigte Rasterrevision laden und bestehende Kontextzeichnungen fortsetzen.')
             source_hash = row['_projection']['record']['sha256']
             limits = record['budgets']['limits']
             for finding in record['findings']:
@@ -505,14 +519,21 @@ class Inbox:
             order['raster_flow'] = current.OFFER_FLOW
         binding = {k: order[k] for k in ('request_id', 'puzzle_id', 'phase', 'intent', 'target', 'source', 'brief', 'choice',
                                          'declarations', 'limits', 'raster_flow') if k in order}
-        # The prompt contains only the remote folder binding.
+        if local:
+            directory = io.safe(self.root, 'inbox-local/' + order['request_id'])
+            folder = {'id': None, 'directory': str(directory)}
+            order['local'] = True
         order['folder'] = dict(folder)
         order['child'] = job
         if job in self.data['abandoned_work']:
             order['abandoned_work'] = self.data['abandoned_work'][job]
         key = choice['id'] if choice else target
         candidate = current.findings.subjects(record)[key] if key else None
-        order['prompt'] = contract.producer_prompt(folder['id'], binding, body['inputs']['reference'], candidate=candidate)
+        order['prompt'] = contract.producer_prompt(
+            folder['id'], binding, body['inputs']['reference'], candidate=candidate,
+            local_directory=folder['directory'] if local else None)
+        if order.get('raster_flow') == current.OFFER_FLOW and phase == 'background':
+            order['prompt'] += f"\n\nBestätigtes Raster {display['candidate']}, Revision {display['revision']}."
         self.data['orders'][job] = order
 
     def stage(self, order):

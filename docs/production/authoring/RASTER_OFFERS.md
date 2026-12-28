@@ -9,10 +9,15 @@ Only `pw-raster/v2` uses these cards. The first order owns the flow and limits. 
 | Confirmed raster | [3 · Context drawings](../cards/V2_3.md) — choose a drawing, none or standard |
 | Final combination | [4 · Completion and integration](../cards/V2_4.md) — final acceptance and integration order |
 
+## Execution
+
+- For a new local reveal use the managed job workspace, check publisher access before generating, build the bound draft there and run `python -m tools.work_publish publish <id> --expected new`. Verify the published record and separate originals. For ChatGPT and for subsequent v2 images on either path, start the bound [image intake](../../tools/PW_IMPORT.md#four-step-originals) in PW.
+- For operations on a published record read [Call and bindings](../../tools/PW_REMOTE.md#call-and-bindings) and [Four-step wire](../../tools/PW_REMOTE.md#four-step-wire). Locally pass the same bound JSON on stdin to `python -m tools.production_remote preflight --root <workspace>` then `execute` in place of `preflight`. Use `submit` for Actions. Confirm the published successor before proceeding.
+
 ## Changes and resume
 
 Read the saved record and its bound originals before continuing. Preserve cumulative use, independent checks and valid decisions. Keep every correction source until choice, then the active chain while needed under [retention](PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme). On a changed input apply [dependency checks](PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen). Returning to previous bytes never revives a superseded judgment. Re-screen and choose the changed candidate again.
 
 ## Rollout
 
-The four cards govern the v2 route. Production creation remains on v1 until local and remote publication, registration and retirement pass together in isolated mirrors. Do not send a v2 operation to a five-step worker. Before switching, inventory published and local jobs with the owner, pause new orders, update the worker and PW together, then have the owner apply both ChatGPT instruction templates manually. Rebind old orders to current rules with their original generation and limits before publication. A Git change cannot update external settings.
+The four cards govern the v2 route. This version creates regular v5 jobs with v2 and limits 20/5/4. Verify local and remote publication, registration and retirement together in isolated mirrors before deployment. Do not send a v2 operation to a five-step worker. Before switching, inventory published and local jobs with the owner, pause new orders, update the worker and PW together, then have the owner apply both ChatGPT instruction templates manually. Rebind old orders to current rules with their original generation and limits before publication. A Git change cannot update external settings.

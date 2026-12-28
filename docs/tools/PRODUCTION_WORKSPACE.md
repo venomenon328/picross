@@ -1,6 +1,6 @@
 # PW: production assistant
 
-**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. Production creation and writes stay on the earlier route pending rollout. Stop on a mismatched client or worker and resume with the pinned generation.
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 at first activation or local copy. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
 
 In the selection, the assistant shows the bound offers. For background offers, the image shows the prepared PNG file. Missing prerequisites and concrete findings are shown at the candidate. The combined final decision uses the revision on display.
 

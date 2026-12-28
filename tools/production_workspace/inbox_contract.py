@@ -1,7 +1,7 @@
 """Validate a single Drive delivery against the locally activated production order."""
 from copy import deepcopy
 import re
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from uuid import UUID
 
 from tools.puzzle_production import catalog_io as io, current_authoring as current
@@ -21,7 +21,7 @@ def uuid4_text(value):
     return value
 
 
-def producer_prompt(root_id, binding, reference, *, candidate=None):
+def producer_prompt(root_id, binding, reference, *, candidate=None, local_directory=None):
     import json
     job = binding['puzzle_id']
     role, intent = binding['phase'], binding['intent']
@@ -80,12 +80,29 @@ def producer_prompt(root_id, binding, reference, *, candidate=None):
                      'nach docs/tools/MOTIF_INFO.md liefern. In Schritt 2 am gewählten Reveal prüfen und '
                      'präzisieren. Bei info im Record current.notes.suggest(job, draft) verwenden.')
     delivery = 'tatsächliche Urteile und Manifest' if intent == 'assessment' else 'Originale, tatsächliche Urteile und Manifest'
-    lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang; das PW prüft, veröffentlicht und zeigt sie zur Wahl.')
+    if card == 'V2':
+        lines.append('PW_IMPORT „Four-step originals“ beachten. Erst nach bestätigtem Import am Nachfolger fortsetzen.')
+        if role == 'background' and intent == 'correction':
+            lines.append('In images[].label nur die Beschreibung eintragen. Der Writer ergänzt den Korrekturpräfix.')
+    if local_directory:
+        require(card == 'V2' and source['work_head'] and root_id is None, 'Lokale v2-Folgeauftragsbindung fehlt.')
+        lines.append(f'Nur für Codex lokal. Liefere {delivery} im folgenden privaten Eingangsordner. '
+                     'Ordner bei Bedarf anlegen, Manifest zuletzt schreiben. Kein Drive-Upload und kein eigener Push.')
+    elif card == 'V2':
+        lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang. PW prüft und veröffentlicht den Eingang.')
+    else:
+        lines.append(f'Liefere {delivery} über den gebundenen Drive-Eingang; das PW prüft, veröffentlicht und zeigt sie zur Wahl.')
     lines.append('Auftragsbindung: ' + json.dumps(projected, ensure_ascii=False))
-    lines.append('Drive-Eingang: ' + json.dumps({'root_id': root_id, 'child': job}, ensure_ascii=False))
+    if local_directory:
+        lines.append('Lokaler Eingang: ' + str(Path(local_directory) / job))
+    else:
+        lines.append('Drive-Eingang: ' + json.dumps({'root_id': root_id, 'child': job}, ensure_ascii=False))
     if reference:
         lines.append('Native Referenzanlage: ' + json.dumps(reference, ensure_ascii=False))
-    if role == 'background':
+    if role == 'background' and local_directory:
+        lines.append('Am bestätigten Nachfolger nach PW_REMOTE „Four-step wire“ lokal aufbereiten, Original '
+                     'und Ausgabe prüfen und erst nach Bewertung zur Wahl stellen.')
+    elif role == 'background':
         lines.append('Nach bestätigtem Import am veröffentlichten Nachfolger über '
                      f'{rules}/docs/tools/PW_REMOTE.md#reviewing-originals-in-chatgpt fortsetzen: aufbereiten, '
                      'Original und fertige Ausgabe tatsächlich sichten, Bewertung sichern und das '

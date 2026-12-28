@@ -276,7 +276,7 @@ const PW = (()=>{
  function orderEffect(value,form,personal){
   const intent=orderIntent(value,form),route=orderTarget(value,intent);
   if(route.error)return route.error;
-  const n=route.step,executor=personal.executors[n],bind=route.inbox&&executor==='ChatGPT';
+  const n=route.step,executor=personal.executors[n],bind=route.inbox&&(route.four||executor==='ChatGPT');
   const action=intent.action||'continue',final=closing(value,intent);
   const items=[],local=[];
   if(action==='assessment')items.push(intent.selection+' unverändert neu bewerten');
@@ -306,7 +306,8 @@ const PW = (()=>{
    ['context',n===(four(value)?3:4)],['feedback',['rework','background_change'].includes(action)]]){
    if(form[key]?.trim())(used&&intent[key]?items:local).push('„'+form[key].trim()+'“');
   }
-  const impact=bind?'Start bindet den Auftrag vor der Kopie. Im Chat selbst senden.':
+  const impact=bind&&executor==='Codex'?'Start bindet einen privaten lokalen Eingang. Nur an Codex übergeben.':
+   bind?'Start bindet den Auftrag vor der Kopie. Im Chat selbst senden.':
    'Kopieren allein erteilt keine Freigabe.'+(action==='continue'&&intent.selection?' Erst Senden erklärt die Wahl.':'');
   return ['Schritt '+n+' · '+executor,...items,local.length?'Bleibt lokal · '+local.join(', '):'',impact].filter(Boolean).join(' · ');
  }
@@ -507,7 +508,7 @@ const PW = (()=>{
    lines.push(...rasterOrder(value.facts.comparison,intent));
   }else if(route.four&&value.facts.state==='reveal_review'){
    if(selected?.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
-   lines.push(`Ich gebe Abschlussbild ${selected.id} frei und beauftrage Schritt 2. Meine festen Vorgaben gelten. Alle übrigen Parameter sind innerhalb des Briefings offen. Konflikte vorab klären. Erzeuge zwei direkte und je zwei Raster aus zwei unterschiedlichen internen Vorlagen. Nur zertifizierte und als „Geeignet“ gesichtete Raster anbieten.`);
+   lines.push(`Ich gebe Abschlussbild ${selected.id} frei und beauftrage Schritt 2. Meine festen Vorgaben gelten. Alle übrigen Parameter sind innerhalb des Briefings offen. Konflikte vorab klären. Erzeuge zwei direkte Raster. Nach deren Veröffentlichung den gebundenen Bildeingang für zwei interne Vorlagen in PW starten. Je zwei Raster pro Vorlage erzeugen. Nur zertifizierte und als „Geeignet“ gesichtete Raster anbieten.`);
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
    lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
@@ -561,7 +562,7 @@ const PW = (()=>{
   else if(isClosing)lines.push('Commit, Push und Draft-PR nach Authoring Schritt 5 §§8–9; kein Merge.');
   return lines.join('\n\n');
  }
- // PW-RASTER-B: only records of new orders carry the activation marker.
+ // Legacy orders with the explicit 6+2 marker.
  function flow(value){return value?.facts?.originals?.record?.raster_flow==='pw-raster/v1';}
  function firstRound(value){
   const reveal=value.facts.originals.record.selected.reveal;

@@ -752,6 +752,7 @@ delete value.facts.comparison;
 const resume={action:'resume',context:'Morgendämmerung'};
 assert.ok(PW.needsContext(value));
 assert.equal(PW.orderTarget(value,resume).inbox,true);
+assert.match(PW.orderEffect(value,resume,{executors:{3:'Codex'}}),/privaten lokalen Eingang/);
 assert.equal(PW.inboxInputs(value,resume,'resume').context,resume.context);
 const context=PW.prompt(value,resume,{executors:{3:'Codex'}});
 assert.match(context,/V2_3.md/);

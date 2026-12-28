@@ -124,6 +124,8 @@ Die Sichtprüfung bewertet die tatsächlichen Konturen und Aussparungen.
 
 ### 3.4 Hinweisansicht und Spielstruktur
 
+Bei [v2](cards/V2_2.md) gilt für alle drei Zeilen der Zeitpunkt vor der Auswahl der konkret angeforderten Revision. Die Zeitangaben vor dem Angebot gelten für die älteren Abläufe.
+
 | ID / Kriterium | Herkunft | Methode und Zeitpunkt |
 | --- | --- | --- |
 | Q-H01 · Farb- und Zelllesbarkeit auf Papier | [Zeichenstil ZS-D02/03/05](../game/UI_DRAWING_STYLE.md); Design §§2/4.4; #488 | Vor dem Rasterangebot die tatsächliche Rasterpalette in repräsentativer Zell-/Hinweisgröße einschließlich kleiner Darstellung auf dem aktuellen Papier unter vorhandener Kontur und Schraffur beurteilen. Vordergrundfarben, Leergrund, Nachbarzellen und Fünferlinien müssen erkennbar bleiben. Große isolierte Farbfelder reichen nicht. Farbsinnsimulation, soweit verfügbar, nur ergänzend mit Methode/Grenzen angeben. Auch eine positive Diagnose nach §8 ersetzt dieses Sichturteil nicht. |

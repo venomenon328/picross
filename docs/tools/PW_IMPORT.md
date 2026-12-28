@@ -1,6 +1,6 @@
 # PW-IMPORT: bound intake for production files
 
-**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. Production creation and writes stay on the earlier route pending rollout. Stop on a mismatched client or worker and resume with the pinned generation.
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 at first activation or local copy. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
 
 Document ID: `pw-import`
 Status: `approved-specification`
@@ -12,10 +12,12 @@ UI labels are quoted in German as they appear in the app.
 
 ## Four-step originals
 
-Keep the existing inbox envelope, filename, declared paths, hashes and source pins. Start with a v5 reveal draft and the order limits. Resume after a published commission for internal templates or after a confirmed raster for context originals. Return the exact local draft without qualification. The writer derives the image delta again and compares every field. Do not supply choices or acceptance decisions.
+For a published v2 job start the image order in PW after choosing the executor. Codex receives a private local path bound to that request. Create only that directory as needed, write the declared originals there, then the manifest last. Never send this path to a cloud actor. ChatGPT uses the saved Drive binding. Both use the same validation, writer, readback and cleanup. Finish or cancel the open receipt before changing transport. These rules replace the Drive setup and upload instructions for a local receipt.
+
+Keep the existing inbox envelope, filename, declared paths, hashes and source pins. Start with a v5 reveal draft and the order limits. Resume after a published commission for internal templates or after a confirmed raster for context originals. Return the exact local draft without qualification. The writer derives the image delta again and compares every field. Do not supply choices or acceptance decisions. For v2 motif and background intake preserve the record brief. Apply the bound wishes to the new images, with the background correction request in `correction.change`.
 
 - For motif deliveries add `request.intake` containing `images` with asset, findings, slot, preview_sha256 and binding per row. Use [template assessment](#synthetic-image-intake-b2a) data only. Bind the immediate correction and cumulative image_corrections when requested, or send reassess alone for the named retained original.
-- For background deliveries use `request.intake` with images, policy, correction and rounds as checked by [context intake](../../tools/production_offer_context.py). The inner file reference names `<id>.png`, the target is `content/authoring/<job>/data/context/<id>.png`. Keep the inbox source filename. Prepare and inspect the published output separately.
+- For background deliveries use `request.intake` with images, policy, correction and rounds as checked by [context intake](../../tools/production_offer_context.py). The inner file reference names `<id>.png`, the target is `content/authoring/<job>/data/context/<id>.png`. Keep the inbox source filename. For a correction send one image, `policy=null`, `correction={basis,change,continuing}` and one or two rounds within the remaining budget. Supply only the description in `images[].label`. The writer adds the source prefix. Prepare all published offer IDs and assess each unjudged output before offering a choice.
 
 ## IMPORT-01 · Purpose and responsibilities
 
@@ -75,7 +77,7 @@ Only a new activation creates and saves the text. Display, copy and restart use 
 
 **New inputs and the reference image.**
 - The receiver binds new motif hints, raster wishes per axis, explicitly cancelled requirements, motif template wishes, correction text and context wish to the chosen image role and action.
-- For a new job, the fully bound briefing is taken over unchanged. For existing jobs, the previous briefing stays unchanged; only a non-empty bound addition is appended with exactly two LF characters (`\n\n`). An empty addition does not change the briefing.
+- For a new job, the fully bound briefing is taken over unchanged. For existing jobs except [v2 motif and background](#four-step-originals), the previous briefing stays unchanged; only a non-empty bound addition is appended with exactly two LF characters (`\n\n`). An empty addition does not change the briefing.
 - The normal order path binds name, byte count and SHA-256 of the chosen PNG/JPEG reference. The user attaches the file natively in ChatGPT when sending. Before generating, the actor opens the actual attachment, checks all three values and documents the required origin. A missing or ambiguous attachment blocks the dependent generation.
 - In the first reveal delivery, exactly this reference is allowed and required as an extra `input` asset. Follow-up orders use the active published sources.
 
@@ -94,7 +96,7 @@ Format `picross-production-inbox-v1`, with exactly these fields:
 | `puzzle_id` | Closed current PW-B ID, already bound by the order, also for a new job. |
 | `phase` | Exactly `reveal`, `motif` or `background`. |
 | `source` | Exactly `main_commit,work_head,record_sha256`: full lowercase 40-digit commit SHAs and a 64-digit SHA-256. `work_head` and `record_sha256` are null together only for a new job, otherwise both are set. |
-| `request` | The full `picross-authoring-current-request-v1` request per PW-B with `format,record,expected,files`; the local draft of the bound predecessor. For a new order, first create the empty structured draft with `current_authoring.new_draft()` and then add the originals. The regular first creation binds the external v5 production draft with the v4 asset role; inbox delta and writer check the same first-draft binding. `expected` equals `source.record_sha256`. |
+| `request` | The full `picross-authoring-current-request-v1` request per PW-B with `format,record,expected,files` plus `intake` exactly for [v2 motif and background](#four-step-originals) deliveries. Use the local draft of the bound predecessor. For a new order, first create the empty structured draft with `current_authoring.new_draft()` and then add the originals. The regular first creation binds the external v5 production draft with the v4 asset role; inbox delta and writer check the same first-draft binding. `expected` equals `source.record_sha256`. |
 
 `source.main_commit` binds the rule and catalog base read; work head and record hash bind the job being edited. All values must match the saved local order; a matching UUID alone is not enough. The receiver checks the actual record delta against phase, intent, new inputs and declared decisions. No arbitrary fields, authority or foreign IDs may be smuggled in by replacing a whole record.
 
