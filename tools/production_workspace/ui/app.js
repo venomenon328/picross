@@ -1451,7 +1451,7 @@ function currentOrder(){
 function orderById(id){return inboxState?.orders.find(order=>order.puzzle_id===id);}
 function localImageOrder(){
  const route=PW.orderTarget(detail,intent);
- return route.four&&route.inbox&&personal.executors[route.step]==='Codex';
+ return route.four===true&&route.inbox&&personal.executors[route.step]==='Codex';
 }
 function usesInbox(){
  const route=PW.orderTarget(detail,intent);
