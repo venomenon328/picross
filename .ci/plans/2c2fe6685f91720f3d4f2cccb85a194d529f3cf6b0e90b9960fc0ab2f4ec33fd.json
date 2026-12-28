@@ -17,6 +17,11 @@
   ],
   "test_changes": [
     {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Keep the decision worker's pinned sparse checkout and editor setup sufficient for real clue views."
+    },
+    {
       "path": "tools/test_production_installer.py",
       "disposition": "change-scoped",
       "reason": "Include the offer writer, context, detail and original inspection modules in the PW inventory."

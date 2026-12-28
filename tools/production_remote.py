@@ -1075,6 +1075,20 @@ def event_request(root, *, report_invocation=False, with_execution=False):
     result = req, mode, ref, source
     return (*result, execution) if with_execution else result
 
+
+def worker_setup(req, mode, result):
+    images = (mode == 'execute' and req['operation'] != 'status'
+              and not (('delivery' in req or req['operation'] == 'step5'
+                        and req['format'] == delivery.WIRE_V2)
+                       and result['work_head'] != req['expected']))
+    setup = {'images': str(images).lower()}
+    if (images and req['operation'] == 'step3' and req['input'].get('raster_flow') == current.OFFER_FLOW
+            and 'decide' in req['input']['action']):
+        from .production_remote_view import cache_key
+        setup['editor_key'] = cache_key(req['repository'])
+    return setup
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('preflight', 'execute', 'recover', 'submit', 'worker', 'worker-preflight',
@@ -1175,11 +1189,7 @@ def main():
                 result = run(root, req, args.auth, token, diagnose=diagnose, check_invocation=check_invocation,
                              checkpoint=checkpoint, execution=execution)
                 if args.action == 'worker-preflight':
-                    images = (mode == 'execute' and req['operation'] != 'status'
-                              and not (('delivery' in req or req['operation'] == 'step5'
-                                        and req['format'] == delivery.WIRE_V2)
-                                       and result['work_head'] != req['expected']))
-                    outputs({'images': str(images).lower()})
+                    outputs(worker_setup(req, mode, result))
                 elif result.get('status') == 'timeout':
                     outputs({'checkpoint': result['checkpoint']})
                 else:

@@ -191,6 +191,21 @@ jobs:
             /content/difficulty-method.json
             /content/categories.json
             /docs/difficulty/
+            /game/ui/scribble.gd
+            /game/ui/clue_typography.gd
+            /game/ui/clue_font.tres
+            /game/ui/cell_atlas.gd
+            /game/ui/atlas_mask.gdshader
+            /game/art/book/PlexSans.ttf
+            /game/art/drawing/DelightCoffee-Regular.ttf
+            /game/art/drawing/balsamiq-sans/BalsamiqSans-Regular.ttf
+            /game/art/drawing/patrick-hand/PatrickHand-Regular.ttf
+            /game/book/paper.png
+            /game/book/paper.png.import
+            /game/art/cells/fill-small.png
+            /game/art/cells/fill-small.png.import
+            /game/art/cells/fill-medium.png
+            /game/art/cells/fill-medium.png.import
       - name: Authorize the bound asset repository
         if: needs.request.outputs.external == 'true'
         id: asset
@@ -222,9 +237,16 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/pw-venv"
           "$RUNNER_TEMP/pw-venv/bin/pip" install --only-binary=:all: -r tools/puzzle_production/requirements-image.txt
           echo "$RUNNER_TEMP/pw-venv/bin" >> "$GITHUB_PATH"
+      - name: Restore the pinned editor for raster decisions
+        if: steps.gate.outputs.editor_key != ''
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/pw-editor.zip
+          key: ${{ steps.gate.outputs.editor_key }}
       - name: Execute and acknowledge bound operation
         id: work
         env:
+          PW_EDITOR_CACHE: ${{ steps.gate.outputs.editor_key != '' && format('{0}/pw-editor.zip', runner.temp) || '' }}
           PW_ASSET_TOKEN: ${{ steps.asset.outputs.token }}
           GH_TOKEN: ${{ steps.installation.outputs.token || github.token }}
           PW_REMOTE_AUTH_KIND: ${{ steps.installation.outputs.token && 'installation' || 'workflow-token' }}
