@@ -156,8 +156,8 @@ function updatePrompt(){
   $('orderEffect').textContent=PW.orderEffect(detail,intent,personal);
   if(detail&&pendingNotes.has(detail.puzzle_id))throw Error('Motivtext zuerst speichern oder Eingaben verwerfen.');
   if(route.error)throw Error(route.error);
-  if(intent.acceptSubset&&detail?.facts.comparison?.members.some(id=>!readyImages.has(id)))
-   throw Error('Alle Ansichten der Teilmenge zuerst vollständig laden.');
+  if((intent.acceptSubset||intent.kind==='raster')&&detail?.facts.comparison?.members.some(id=>!readyImages.has(id)))
+   throw Error('Alle Ansichten des Angebots zuerst vollständig laden.');
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor dem Auftrag die Quellen erfolgreich aktualisieren.');
   if(final){
    if(categoryPending&&!$('finalCategory').value)throw Error('Kategorie vor der Endabnahme wählen.');
@@ -666,6 +666,9 @@ function choose(id,kind,button){
  viewEdited++;
  if(intent.action==='raster_diagnosis'){
   const mode=$('nextActionMode');mode.value='continue';mode.onchange();
+ }
+ if(detail?.facts.comparison&&(intent.action||'continue')==='continue'&&intent.selection===id){
+  intent.selection=null;intent.kind=null;button.setAttribute('aria-pressed','false');updatePrompt();return;
  }
  intent.selection=id;intent.kind=kind;if($('correctionBase'))$('correctionBase').value=id;
  document.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===id)));

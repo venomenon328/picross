@@ -26,7 +26,7 @@ const PW = (()=>{
    const n=four(value)?fourRole[asset.role]:roleStep[asset.role],role=asset.role==='raster_draft'?'raster':asset.role;
    if(!n||value.facts.candidates&&!Object.hasOwn(value.facts.candidates,asset.id))return false;
    if(action==='assessment')return ['reveal','motif'].includes(role)&&
-    value.facts.state===role+'_review'&&!selected[role];
+    (four(value)?current===n:value.facts.state===role+'_review')&&!selected[role];
    return selected[role]===asset.id||!selected[role]&&current<=n;
   });
  }
@@ -382,7 +382,8 @@ const PW = (()=>{
     throw Error('Der gebundene Beschnittvorschlag fehlt oder ist veraltet.');
    const dimensions=d=>`${d.width} × ${d.height}`;
    return [
-    `Schritt 3: Für ${identity} genehmige ich die konkrete Parameter-/Korridorneufreigabe der Alternative ${crop.parameter+1} (bisheriger SHA-256 ${crop.parameters_sha256}): ${cropChanges(crop).join(', ')}. Alle übrigen Werte dieser Alternative und die übrigen Alternativen bleiben gültig. Der belegte Zuschnitt führt von ${dimensions(crop.before)} auf ${dimensions(crop.after)} Zellen.`,
+    `Schritt ${four(value)?2:3}: Für ${identity} genehmige ich die konkrete Parameter-/Korridorneufreigabe der Alternative ${crop.parameter+1} (bisheriger SHA-256 ${crop.parameters_sha256}): ${cropChanges(crop).join(', ')}. Alle übrigen Werte dieser Alternative und die übrigen Alternativen bleiben gültig. Der belegte Zuschnitt führt von ${dimensions(crop.before)} auf ${dimensions(crop.after)} Zellen.`,
+    four(value)?'Schritt 2: Nach dem Beschnitt neu sichten und die Revision erneut zur Wahl stellen. Keine Auswahl vorwegnehmen.':
     `Ich beabsichtige die Rasterwahl ${decision.target} und die Fortsetzung in Schritt 4 nach erfolgreicher Qualifikation mit dieser neuen Parameterbindung. Andernfalls den offenen Befund in Schritt 3 melden.`
    ];
   }

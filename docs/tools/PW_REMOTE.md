@@ -2,6 +2,16 @@
 
 **Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. Production creation and writes stay on the earlier route pending rollout. Stop on a mismatched client or worker and resume with the pinned generation.
 
+For external v4 jobs, routing, worker, delivery, checkpoint, continuation and confirmed removal read the origin from the bound record. The work credential stays with the game repository. The worker gets the separate asset app token only in its private process context. Rollout, the stop for new jobs and responsibility on interruption are in the [B operating plan](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
+
+PW-REMOTE-A uses the [portable workspace](PRODUCTION_GIT_WORKSPACE.md), the [publisher](PW_B_CONTRACT.md) and exactly one [Actions worker](../../.github/workflows/pw-remote.yml) bound to main. The production actor translates the short order and the actual choices into the closed call. The result names the saved work state and the next step.
+
+The worker holds the qualified input and the catalog profiles for plan and registration in one call. For separate local execution, the adapter binds the same selection through the [job worktree](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume).
+
+The approved target of the asset/write-area split is in [PW-ISOLATION](PRODUCTION_ISOLATION.md). The v4/v5 asset role covers release, tag and original bytes; work ref, product ref, PR and CI are bound to the game repository. Historical evidence uses, among others, pw-remote-delivery-v3, pw-remote-continuation-v4 and pw-remote-timeout-v2. New workers deliver pw-remote-delivery-v4, pw-remote-continuation-v5 or v6 and pw-remote-timeout-v3 with a separate execution binding. The existing request binding covers the full record hash.
+
+[PW-IMPORT](PW_IMPORT.md) describes the bound path for new native originals in the automatically bound puzzle folder. After a background import, the resume uses the published record for prepare, original delivery and assessment. The remote operations here keep using actually published job and file bindings. After a confirmed import, step 3 in particular, and step 4 preparation and original review, can continue on the same domain core; an upload confirmation alone is not enough.
+
 ## Four-step wire
 
 Use the pinned `pw-remote-v2` envelope and exact published record SHA-256. The operations here are transport names. Only the explicit marker in both the record and request selects this matrix. For the first two rows, `input` contains exactly `raster_flow="pw-raster/v2"`, a fresh UUIDv4 `request_id` and `action` with one key. Keep the entire request unchanged on retry. Inspect the confirmed successor before starting another operation.
@@ -13,16 +23,6 @@ Use the pinned `pw-remote-v2` envelope and exact published record SHA-256. The o
 | 4 after approval | `step5` | Exact `input={"raster_flow":"pw-raster/v2","action":"integrate"}` with the approved predecessor. Keep the issue field and the existing publication, product and PR checks. No merge authority. |
 
 Use [image intake](PW_IMPORT.md#four-step-originals) for new originals. Read existing originals with `inspect` and explicit roles and IDs. For output delivery bind planned IDs, including `sweep_a-N` and `sweep_b-N`. Verify returned files against the successor. A screening sheet uses the selected reveal and sorted candidate IDs. Use [tool inspection](../../tools/puzzle_production/README.md#four-step-inspection) for revision-specific checks.
-
-For external v4 jobs, routing, worker, delivery, checkpoint, continuation and confirmed removal read the origin from the bound record. The work credential stays with the game repository. The worker gets the separate asset app token only in its private process context. Rollout, the stop for new jobs and responsibility on interruption are in the [B operating plan](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
-
-PW-REMOTE-A uses the [portable workspace](PRODUCTION_GIT_WORKSPACE.md), the [publisher](PW_B_CONTRACT.md) and exactly one [Actions worker](../../.github/workflows/pw-remote.yml) bound to main. The production actor translates the short order and the actual choices into the closed call. The result names the saved work state and the next step.
-
-The worker holds the qualified input and the catalog profiles for plan and registration in one call. For separate local execution, the adapter binds the same selection through the [job worktree](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume).
-
-The approved target of the asset/write-area split is in [PW-ISOLATION](PRODUCTION_ISOLATION.md). The v4/v5 asset role covers release, tag and original bytes; work ref, product ref, PR and CI are bound to the game repository. Historical evidence uses, among others, pw-remote-delivery-v3, pw-remote-continuation-v4 and pw-remote-timeout-v2. New workers deliver pw-remote-delivery-v4, pw-remote-continuation-v5 or v6 and pw-remote-timeout-v3 with a separate execution binding. The existing request binding covers the full record hash.
-
-[PW-IMPORT](PW_IMPORT.md) describes the bound path for new native originals in the automatically bound puzzle folder. After a background import, the resume uses the published record for prepare, original delivery and assessment. The remote operations here keep using actually published job and file bindings. After a confirmed import, step 3 in particular, and step 4 preparation and original review, can continue on the same domain core; an upload confirmation alone is not enough.
 
 ## Reviewing originals in ChatGPT
 

@@ -8,7 +8,8 @@ Check the order before the first record, then its unchanged generation. For v2 f
 
 - Only the actual order/owner statements grant authority. Clicks, copies, recommendations and silence are no choice. A correction chooses no future bytes; choices bind IDs and unchanged bytes.
 - Read only the commissioned route's entry: ChatGPT steps 3–5: [PW_REMOTE](../../tools/PW_REMOTE.md), “Call and bindings” and the step section; image intake: [PW_IMPORT](../../tools/PW_IMPORT.md) IMPORT-02/03/04/07; Codex: [PW-LOCAL](../../tools/PRODUCTION_GIT_WORKSPACE.md), “Entry and resume”.
-- **Codex backup:** publisher preflight before originals/finalizer; save each phase via `python -m tools.work_publish publish <id> --expected <SHA>` ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unsaved local files are no source.
+- v2 after image intake: [Four-step wire](../../tools/PW_REMOTE.md#four-step-wire). Locally pass the same bound JSON on stdin to `python -m tools.production_remote preflight --root <workspace>` then `execute` in place of `preflight`. Use `submit` for Actions. Confirm the published successor before proceeding.
+- **Five-step Codex backup:** publisher preflight before originals/finalizer; save each phase via `python -m tools.work_publish publish <id> --expected <SHA>` ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unsaved local files are no source.
 - One current record per job. Builder/reader check form, bindings, proof and phase; invent no fields/limits.
 - No main writes, foreign changes, secrets/private data, stored prompts/seeds or attempt/correction history. Report missing capabilities.
 
