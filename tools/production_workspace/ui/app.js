@@ -185,9 +185,11 @@ function updatePrompt(){
    $('orderPreview').hidden=true;
    $('executorHint').textContent='Der genaue Auftrag entsteht beim Start. PW bindet deine Vorgaben, prüft die eingehenden Originale und veröffentlicht den passenden Arbeitsstand.';
   }else{
+   if(!detail&&(!listing||pending||!inboxState?.new_flow||!inboxState.bindings))
+    throw Error('Aktuelle Quellen und Auftragsbindung laden. Bei fehlender Bindung PW aktualisieren.');
    const job=!detail&&inboxState?.drafts?.[draft?.id];
    const binding=job&&inboxState?.bindings?.[job];
-   if(job&&inboxState?.bindings&&!binding)throw Error('Ursprüngliche Auftragsbindung fehlt. Altauftrag wiederherstellen.');
+   if(job&&!binding)throw Error('Ursprüngliche Auftragsbindung fehlt. Altauftrag wiederherstellen.');
    const flow=job?binding?.raster_flow:inboxState?.new_flow;
    box.value=PW.prompt(detail,intent,personal,flow);
    if(binding)box.value+='\nErstbindung einschließlich ursprünglicher Limits: '+JSON.stringify(binding);
@@ -623,14 +625,23 @@ function orderControls(view,panel){
    }
    $('copyOrder').focus();
   }
-  if(!order&&!detail&&draft&&inboxState?.new_flow==='pw-raster/v2'){
+  if(!order&&!detail&&draft){
    const before=generation,id=draft.id;
    starting=true;copy.disabled=true;
+   const view=$('view');view.inert=true;
    try{
     await inboxAction('bind',{draft_id:id,brief:intent.brief||'',snapshot:listing.snapshot},false);
-   }catch(exc){status.textContent=exc.message;return;}
-   finally{starting=false;updatePrompt();}
-   if(before!==generation||draft?.id!==id||copy.disabled||!inboxState.bindings?.[inboxState.drafts[id]])return;
+   }catch(exc){
+    if(before===generation)status.textContent=exc.message;
+    return;
+   }finally{
+    starting=false;view.inert=false;
+    if(before===generation)copy.disabled=false;
+    else if($('copyOrder'))updatePrompt();
+   }
+   if(before!==generation||draft?.id!==id)return;
+   updatePrompt();
+   if(copy.disabled||!inboxState.bindings?.[inboxState.drafts[id]])return;
   }
   const target=$('orderText'),message=$('orderStatus'),shown=$('orderPreview'),epoch=generation;
   const stillSelected=()=>epoch===generation&&order?.request_id===currentOrder()?.request_id;
@@ -1582,7 +1593,7 @@ async function inboxAction(action,body,navigate=true){
  }finally{++inboxEpoch;}
 }
 function showInbox(value,navigate=true){
- const previous=currentOrder();
+ const previous=currentOrder(),previousInbox=inboxState;
  const unresolved=previous&&uncertain.has(previous.request_id);
  for(const {order,action} of uncertain.values()){
   if(!readbackMatches(order,value,action))return;
@@ -1607,7 +1618,7 @@ function showInbox(value,navigate=true){
   else if(previous.result||!recoverDraft(previous))selectAvailable(rows);
  }else if(reconcileSelection(rows)){
   // The last real remainder disappeared; keep the currently adopted Git snapshot.
- }else if(unresolved||JSON.stringify(previous)!==JSON.stringify(order)){
+ }else if(unresolved||draft&&!previousInbox||JSON.stringify(previous)!==JSON.stringify(order)){
   if(order&&localSelection&&!currentMotif()&&previous?.request_id!==order.request_id){
    chooseMotif(localSelection);return;
   }

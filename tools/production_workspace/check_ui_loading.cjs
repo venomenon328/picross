@@ -451,6 +451,10 @@ async function checkReceiptCompletion() {
     assert.equal(boundReference.bytes,4);assert.equal(boundReference.name,'referenz.png');
     await get('copyOrder').onclick();
     assert.equal(copied,get('orderText').value);
+    assert.match(copied,/Noch unveröffentlichte Produktions-ID: pz-fuchs/);
+    const binding=run("inboxState.bindings['pz-fuchs']");
+    assert.equal(binding.raster_flow,run('inboxState.new_flow'));
+    assert(copied.includes(JSON.stringify(binding)));
     assert(copied.includes(boundReference.sha256));assert.match(copied,/"bytes":4/);
     reference.files=[{name:'zu-gross.png',size:33*1024*1024}];await reference.onchange();
     assert.equal(get('copyOrder').disabled,true,'reference errors block Codex without dropping the attachment');

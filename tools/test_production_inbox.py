@@ -307,6 +307,13 @@ class InboxTests(unittest.TestCase):
         self.assertNotIn(str(self.folder), order['prompt'])
         self.assert_producer_binding(order)
 
+    def test_v2_local_copy_through_loopback(self):
+        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
+            self.test_normal_copy_handshake_through_loopback()
+            order, = Inbox(self.service).data['orders'].values()
+            self.assertEqual(order['raster_flow'], current.OFFER_FLOW)
+            self.assertIn('V2_1.md', order['prompt'])
+
     def test_producer_prompt_keeps_complete_new_choice_and_finding_declaration(self):
         self.prepare_service()
         self.inbox.data['orders'].clear()
@@ -475,6 +482,12 @@ class InboxTests(unittest.TestCase):
         request = dict(draft_id=body['draft_id'], brief='Fuchs', snapshot=body['snapshot'])
         result = self.inbox.action('bind', request)
         job = result['drafts'][body['draft_id']]
+        self.inbox = Inbox(self.service)
+        self.inbox.writer.check_access = Mock()
+        self.service.removal.remote_head.return_value = 'c' * 40
+        with self.assertRaisesRegex(ValueError, 'bereits veröffentlicht'):
+            self.inbox.action('bind', request)
+        self.service.removal.remote_head.return_value = None
         with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
             self.assertEqual(self.inbox.action('bind', request)['bindings'][job]['raster_flow'], current.raster_inputs.FLOW)
             self.assertEqual(self.inbox.action('start', body)['started'], job)
