@@ -421,7 +421,7 @@ const PW = (()=>{
   if(intent.selection){
    if(!members.includes(intent.selection)||!displays[intent.selection])throw Error('Veraltete Rasterwahl. Neu laden.');
    lines.push('Mein Rasterwunsch: '+JSON.stringify(displays[intent.selection]),
-    'Q-R01–04 und Q-H01–03 an Originalansichten und Proof prüfen. Bei Ablehnung Gründe und Folgeaktionen melden, sonst select und erst danach Schritt 3 beauftragungsgemäß ausführen.');
+    'Q-R01–04 und Q-H01–03 an Originalansichten und Proof prüfen. Das Ergebnis mit decide sichern. Bei Ablehnung Gründe und Folgeaktionen melden. Nur nach bestätigter Wahl und Auftrag mit Schritt 3 fortfahren.');
   }else if(offer.ready)throw Error('Bitte ein Raster wählen.');
   return lines;
  }

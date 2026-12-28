@@ -735,6 +735,7 @@ assert.throws(()=>PW.prompt(value,{...choice,acceptSubset:'stale'}));
 const text=PW.prompt(value,{...choice,acceptSubset:hash});
 assert.match(text,/V2_2.md/);
 assert.match(text,/Q-R01/);
+assert.match(text,/mit decide sichern/);
 assert.match(text,/"revision":3/);
 assert.match(PW.prompt(value,{newLimit:'24'}),/20 auf 24/);
 comparison.offer.remaining=1;

@@ -186,7 +186,8 @@ The [remote operation contract](../../tools/PW_REMOTE.md#step-3-on-the-published
 limits reopening a selected raster before registration; other operations keep
 their existing guards and budgets. Implementation/evidence remain in the issue.
 
-Im Remoteweg den Kandidaten am aktuellen Arbeitsref über `diagnosis`,
+Bei `pw-raster/v2` gilt für Korrektur und Wahl die [Vier-Schritt-Matrix](../../tools/PW_REMOTE.md#four-step-wire) mit `decide`.
+Für frühere Aufträge im Remoteweg den Kandidaten am aktuellen Arbeitsref über `diagnosis`,
 `profile_check`, `fixed` oder `repair` adressieren. Für die erklärte
 Wahl nach der Sichtung `select` mit den konkreten Befundentscheidungen
 verwenden. Felder und Zählwirkung stehen im [Workervertrag](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate).
