@@ -65,6 +65,7 @@ const PW = (()=>{
    else if(target)n=fourRole[role];
    else role=({1:'reveal',2:'raster',3:'background'})[n]||null;
    if(action==='resume'&&n===2&&!record.offer?.pair?.every(Boolean))role='motif';
+   if(action==='resume'&&n===3&&record.offer?.context)role=null;
    inbox=['rework','assessment','resume'].includes(action)&&['reveal','motif','background'].includes(role);
    return {step:n,role,target,inbox,four:true,error:null};
   }
@@ -441,6 +442,7 @@ const PW = (()=>{
   if(route.four){
    if(!/^[a-f0-9]{64}$/.test(value.record.sha256))throw Error('Recordbindung fehlt. Quellen neu laden.');
    lines.push('pw-raster/v2 · Record SHA-256 '+value.record.sha256+'. Bei abweichendem Worker oder Vorgänger stoppen und neu binden.');
+   lines.push('Ausführung nach docs/tools/PW_REMOTE.md#four-step-wire. Nur den benannten Auftrag auf diesem Vorgänger ausführen. Für jeden Folgeauftrag den bestätigten Nachfolger neu binden.');
   }
   const selected=value?.offers.find(o=>o.id===intent.selection&&o.kind===intent.kind);
   const cards=value?.facts.candidates;

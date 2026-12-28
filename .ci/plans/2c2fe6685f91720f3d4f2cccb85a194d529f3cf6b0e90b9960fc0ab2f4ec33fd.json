@@ -17,6 +17,11 @@
   ],
   "test_changes": [
     {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Include the offer writer, context, detail and original inspection modules in the PW inventory."
+    },
+    {
       "path": "tools/test_production_inbox.py",
       "disposition": "change-scoped",
       "reason": "Preserve generation and limits across replacement, cancellation and restart."

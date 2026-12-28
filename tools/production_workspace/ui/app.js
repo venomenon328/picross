@@ -150,7 +150,7 @@ function updatePrompt(){
  if(local){
   local.disabled=true;
   local.textContent=intent.replaceFinal?'Neuen Schlussauftrag verbindlich erteilen':detail?.facts.state==='editorially_approved'?
-   (personal.merge?'Abgenommene Lieferung integrieren und abschließen':'Draft-PR für abgenommene Lieferung vorbereiten'):personal.merge?'Endabnahme erteilen, integrieren und abschließen':'Endabnahme erteilen und Draft-PR vorbereiten';
+   (personal.merge&&!PW.four(detail)?'Abgenommene Lieferung integrieren und abschließen':'Draft-PR für abgenommene Lieferung vorbereiten'):personal.merge?'Endabnahme erteilen, integrieren und abschließen':'Endabnahme erteilen und Draft-PR vorbereiten';
  }
  try{
   $('orderEffect').textContent=PW.orderEffect(detail,intent,personal);
@@ -195,7 +195,7 @@ function updatePrompt(){
    button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
   }
   button.disabled=starting||categoryPending||Boolean(intent.replaceFinal);
-  if(local)local.disabled=PW.four(detail)||boundFinal(finalRows.find(row=>row.job===selectedId()))||!final||starting||!$('finalAuth').value;
+  if(local)local.disabled=boundFinal(finalRows.find(row=>row.job===selectedId()))||!final||starting||!$('finalAuth').value;
   status.textContent=final?(personal.merge&&!PW.four(detail)?'Auftrag bis main und Produktionsabschluss – nach erfüllten Pflichtgates.':'Auftrag bis Draft-PR – kein Merge.'):'';
   status.className='hint';
  }catch(exc){
@@ -513,14 +513,14 @@ function workflow(view,value){
    const field=node('label','Kategorie für die Endabnahme');field.append(category);scope.append(field,
     node('p','Fehlende Kategorie ergänzen. Die bisherige Bild- und Rasterauswahl bleibt erhalten. Lokale Endabnahme erforderlich.','hint'));
   }
-  if(value.facts.state!=='registered'&&finalRecord?.info){
+  if(value.facts.state!=='registered'&&finalRecord?.info&&!(PW.four(value)&&value.facts.state==='editorially_approved')){
    const approval=node('label'),check=node('input');
    check.type='checkbox';check.id='approveGerman';check.onchange=updatePrompt;
    approval.append(check,node('span',' Bild, Name, Kategorie, Text und Belege geprüft · diese deutsche Fassung freigeben'));
    scope.append(approval);
   }
-  scope.append(label);
-  if(value.facts.state!=='registered'&&value.source==='remote'&&value.branch==='content/pw/'+value.puzzle_id){
+  if(!PW.four(value))scope.append(label);
+  if((!PW.four(value)||value.facts.state==='editorially_approved')&&value.facts.state!=='registered'&&value.source==='remote'&&value.branch==='content/pw/'+value.puzzle_id){
    const auth=node('select');auth.id='finalAuth';
    for(const [id,title] of [['env','Windows-Umgebungstoken'],['gh','GitHub-CLI-Anmeldung']]){
     const option=node('option',title);option.value=id;auth.append(option);
@@ -536,7 +536,7 @@ function workflow(view,value){
     starting=true;updatePrompt();
     try{
      await finalAction('start',{jid:source.id,...(detail.facts.originals?.record?.info?{editorial:detail.record.sha256}:{}),snapshot:listing.snapshot,background,
-      scope:personal.merge?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{}),
+      scope:personal.merge&&!PW.four(detail)?'integrate':'draft',auth:auth.value,findings:JSON.stringify(intent.findings||{}),
       ...(finalRecord?.category_id===null?{category_id:$('finalCategory').value}:{}),
       ...(intent.replaceFinal?{replace:true}:{})});
     }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}

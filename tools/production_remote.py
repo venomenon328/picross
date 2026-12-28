@@ -437,7 +437,7 @@ def local_step5(root, req, auth, token, check_invocation=None):
     from . import production_final_prepare as preparation
     with preparation.writer(root, req):
         return _execute(root, req, auth, token, diagnose=False, recover_delivery=False,
-                        check_invocation=check, checkpoint=None, shared_workspace=True)
+                        check_invocation=check, checkpoint=None, shared_workspace='raster_flow' not in req['input'])
 
 
 def validate_private_intent(intent, req, execution):
