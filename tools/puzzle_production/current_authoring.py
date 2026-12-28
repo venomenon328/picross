@@ -17,6 +17,7 @@ PUBLISHED_FORMATS = (work_assets.FORMAT, findings.PUBLISHED, findings.PUBLISHED_
 FORMATS = (FORMAT, work_assets.FORMAT, *findings.FORMATS)
 REQUEST = 'picross-authoring-current-request-v1'
 OFFER_FLOW = 'pw-raster/v2'
+NEW_RASTER_FLOW = OFFER_FLOW
 CROP_DIAGNOSIS = 'picross-raster-crop-diagnosis-v1'
 CROP_REFS = ('before', 'preview', 'protection')
 LIMIT = 1024 * 1024
@@ -150,12 +151,20 @@ def _capacity(fits, message, offers):
     ap.require(fits, message)
 
 
-def validate(job, *, synthetic=False):
+def validate(job, *, synthetic=False, offer_reader=False, offer_intake=False, offer_writer=False):
     offers = job.get('raster_flow') == OFFER_FLOW
     if offers:
-        ap.require(synthetic is True and job.get('test_only') is True and job.get('operation') == 'production'
-                   and job.get('format') in (findings.LOCAL, findings.PUBLISHED, *findings.V5),
-                   'Raster offers require the synthetic v3 or v5 reader')
+        fixture = (synthetic is True and job.get('test_only') is True
+                   and job.get('format') in (findings.LOCAL, findings.PUBLISHED, *findings.V5))
+        regular = (offer_reader is True and synthetic is False and job.get('test_only') is False
+                   and job.get('format') in findings.V5 and 'qualification' in job)
+        intake = (offer_intake is True and synthetic is False and job.get('test_only') is False
+                  and job.get('format') == findings.LOCAL_V5 and job.get('state') == 'reveal_review'
+                  and job.get('selected', {}).get('reveal') is None and not job.get('integration'))
+        writing = (offer_writer is True and NEW_RASTER_FLOW == OFFER_FLOW and synthetic is False
+                   and job.get('test_only') is False and job.get('format') == findings.LOCAL_V5)
+        ap.require(job.get('operation') == 'production' and (fixture or regular or intake or writing),
+                   'Raster offers require a qualified v5 reader or the synthetic v3 or v5 reader')
     structured = job.get('format') in findings.FORMATS
     published = job.get('format') in PUBLISHED_FORMATS
     qualified = structured and job['operation'] == 'production' and 'qualification' in job
@@ -361,8 +370,10 @@ def review(value, criteria, *, ready, decisions=()):
 
 class Checked:
     """Fresh current files only. UI can omit proof execution but never byte checks."""
-    def __init__(self, job, read, *, technical=True, synthetic=False):
-        self.job=validate(deepcopy(job), synthetic=synthetic); self.read=read; self.raw={}; self.rasters={}; self.releases={}
+    def __init__(self, job, read, *, technical=True, synthetic=False, offer_reader=False, offer_intake=False, offer_writer=False):
+        self.job = validate(deepcopy(job), synthetic=synthetic, offer_reader=offer_reader,
+                            offer_intake=offer_intake, offer_writer=offer_writer)
+        self.read=read; self.raw={}; self.rasters={}; self.releases={}
         if job.get('raster_flow') == OFFER_FLOW:
             ap.require(technical and job['format'] in (findings.LOCAL, findings.LOCAL_V5), 'Hydrate synthetic originals first')
         self.legacy_previews = set()
@@ -487,6 +498,9 @@ class Checked:
         Only a technically complete raster with an independently certified proof
         qualifies; its judgments follow for exactly the chosen one before select.
         """
+        if self.job.get('raster_flow') == OFFER_FLOW:
+            return (self.offer_result['ready'] and target in self.job['offer']['shortlist']
+                    and target in self.offer_result['eligible'])
         row = next((r for r in self.job['rasters'] if r['id'] == target), None)
         if row is not None and 'origin' in row and not (raster_inputs.active(self.job)
                                                        and raster_inputs.screening_state(self.job, row) == 'Geeignet'):
@@ -803,6 +817,14 @@ def new_draft(empty):
     ap.require(empty.get('format') == findings.LOCAL and not empty['assets'] and not empty['rasters'],
                'Expected an empty new v3 draft')
     origin = work_assets.work_refs.new_asset_origin(empty['puzzle_id'])
+    if empty.get('raster_flow') == OFFER_FLOW:
+        ap.require(origin and empty['operation'] == 'production' and empty['test_only'] is False
+                   and empty['state'] == 'brief_ready' and empty['budgets']['limits'] == raster_inputs.LIMITS
+                   and not any(empty['budgets']['used'].values()), 'Expected a fresh regular v5 order')
+        return validate(dict(empty, format=findings.LOCAL_V5, asset_origin=origin.binding(),
+                             info=notes.empty(empty), state='reveal_review',
+                             offer=dict(commission=None, context_revision=1, selection_revision=1,
+                                        pair=[None, None], shortlist=[], decision=None)), offer_intake=True)
     if origin and empty['operation'] == 'production':
         empty = dict(empty, info=notes.empty(empty))
     return validate({**empty, 'format': findings.LOCAL_V5 if 'info' in empty else findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
@@ -985,8 +1007,12 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
     # Roundtrip rejects NaN, duplicate/schema surprises and caller mutation.
     request=io.json_bytes(encoded(request),4*LIMIT)
 
+    intake = (synthetic is False and request['record'].get('raster_flow') == OFFER_FLOW
+              and NEW_RASTER_FLOW == OFFER_FLOW and request['expected'] is None)
+    writing = (synthetic is False and request['record'].get('raster_flow') == OFFER_FLOW
+               and request['expected'] is not None and recovery is not None and receipt_root is not None)
     def validate_request(value):
-        return validate(value, synthetic=synthetic)
+        return validate(value, synthetic=synthetic, offer_intake=intake, offer_writer=writing)
 
     validate_request(request['record'])
     offers = request['record'].get('raster_flow') == OFFER_FLOW
@@ -994,7 +1020,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         ap.require(offers and receipt_root is not None, 'Expected synthetic offer recovery under a writer')
     if offers:
         ap.require(request['record']['format'] in (findings.LOCAL, findings.LOCAL_V5), 'Local offer draft required')
-        if request['record']['format'] == findings.LOCAL_V5:
+        if synthetic and request['record']['format'] == findings.LOCAL_V5:
             from .offer_delivery import fixture
             fixture(root, request['record'])
     if (request['expected'] is None and request['record']['format'] == findings.LOCAL
@@ -1028,7 +1054,16 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
     with workspace.qualification(root, job['puzzle_id'], verify_parent=True):
         from tools.production_worktree_publish import JOURNAL
         worktree = workspace.read_binding(root)
-        ap.require(not offers or worktree is None, 'Synthetic offers cannot use a production worktree')
+        if writing:
+            ap.require(worktree and Path(worktree['store']) == receipt_root,
+                       'Use the owned worktree and its writer for a regular offer')
+        elif intake:
+            ap.require(worktree and job['budgets']['limits'] == raster_inputs.LIMITS and job['assets']
+                       and not recovery and not job['budgets']['used']['raster_candidates']
+                       and job['source_commit'] == workspace.git(root, 'rev-parse', 'HEAD'),
+                       'Expected bound first intake on the managed job worktree')
+        else:
+            ap.require(not offers or worktree is None, 'Synthetic offers cannot use a production worktree')
         if worktree is not None:
             ap.require(worktree['role'] == 'job' and worktree['job'] == job['puzzle_id'], 'Wrong builder worktree')
             workspace.check_resume_complete(root)
@@ -1038,7 +1073,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         journal_name='content/authoring/'+job['puzzle_id']+'/.current-operation.json'
         pending_raw=io.read(root,journal_name,JOURNAL_LIMIT,missing=True)
         before=io.read(root,name,LIMIT,missing=True)
-        if not offers and before is None and pending_raw is None and request['expected'] is None:
+        if (not offers or intake) and before is None and pending_raw is None and request['expected'] is None:
             origin = work_assets.work_refs.asset_role(job.get('asset_origin') or job.get('work_release'))
             ap.require(origin == work_assets.work_refs.new_asset_origin(job['puzzle_id']),
                        'Use the active new_draft origin for a new job')
@@ -1065,7 +1100,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                 qualification._published(validate(journal['after']))
         def read(n,limit): return payload[n] if n in payload else io.read(root,n,limit)
         with qualification.operation(fresh=True) if offers else nullcontext():
-            checked = Checked(job, read, synthetic=synthetic)
+            checked = Checked(job, read, synthetic=synthetic, offer_intake=intake, offer_writer=writing)
         if job['format'] in findings.FORMATS and job['operation'] == 'production':
             job = {**job, 'qualification': {'format': qualification.FORMAT, 'facts': checked.facts}}
         if offers:
@@ -1087,7 +1122,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                     continue
                 other_value = io.json_bytes(io.read(root, other['record'], LIMIT), LIMIT)
                 if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4, findings.LOCAL_V5):
-                    for ref in references(validate(other_value, synthetic=offers)):
+                    for ref in references(validate(other_value, synthetic=synthetic, offer_reader=writing)):
                         remove.pop(ref['file'], None)
                 elif offers:
                     ap.require(not remove, 'Unknown shared record')
@@ -1256,7 +1291,7 @@ def crop_asset_ids(job):
 
 def projection(job, record_raw):
     """Transient view only: no workspace or pointer file, no second data authority."""
-    validate(job)
+    validate(job, offer_reader=True)
     from tools.production_workspace import presentation as p
     ref={'commit':None,**content.ref(path(job['puzzle_id']),record_raw)}
     structured = job['format'] in findings.FORMATS
@@ -1297,12 +1332,37 @@ def projection(job, record_raw):
             'title':job['title'],'assets':assets,'offers':offers}
 
 
+def saved(job):
+    """Writer and resume admission for records, never for incoming drafts."""
+    return validate(job, offer_reader=NEW_RASTER_FLOW == OFFER_FLOW)
+
+
+def checked_saved(job, read, *, technical=True):
+    if job.get('raster_flow') == OFFER_FLOW:
+        from . import raster_offers
+        saved(job)
+        return raster_offers.read_current(job, read)
+    return Checked(job, read, technical=technical)
+
+
+def phase_label(job, labels):
+    if job.get('raster_flow') == OFFER_FLOW and job['selected']['reveal'] and not job['selected']['raster']:
+        return 'Motivabstraktion und Rasterangebote'
+    return labels.get(job['state'], job['state'])
+
+
 def detail(source, commit, value):
     raw=source.read(commit,value['record']['file'],LIMIT)
     ap.require(content.ref(value['record']['file'],raw)=={k:value['record'][k] for k in ('file','sha256','bytes')}, 'Current view changed')
     job=io.json_bytes(raw,LIMIT)
     ap.require(projection(job,raw)==value, 'View does not match current offers')
-    checked=Checked(job,lambda n,limit:source.read(commit,n,limit),technical=False)
+    def read(name, limit):
+        return source.read(commit, name, limit)
+    if job.get('raster_flow') == OFFER_FLOW:
+        from . import raster_offers
+        checked = raster_offers.read_current(job, read)
+    else:
+        checked = Checked(job, read, technical=False)
     selected=job['selected']; raster=checked.rasters.get(selected['raster'])
     if raster is None and len(checked.rasters)==1: raster=next(iter(checked.rasters.values()))
     from . import catalog_rating
@@ -1351,6 +1411,9 @@ def detail(source, commit, value):
                 'revision': end['definition']['revision'],
                 'width': end['definition']['width'], 'height': end['definition']['height'],
             })
+    if job.get('raster_flow') == OFFER_FLOW and selected['reveal'] and not selected['raster']:
+        from tools.production_offer import comparison
+        finding_view['comparison'] = comparison(checked)
     if raster_inputs.active(job):
         finding_view['raster_sources'] = {**raster_inputs.sources(job),
                                           'targets': {'sweep': raster_inputs.SWEEP, 'direct': raster_inputs.DIRECT}}
@@ -1364,7 +1427,7 @@ def detail(source, commit, value):
                          'approved':job['parameters']['approved'],'proposed':job['parameters']['proposed']},
             'metadata':metadata,'composition':composition,'originals':{'record':job},'authoring_version':'0.8.0',
             'background_status':'pending' if selected['background'] is None else 'ready',
-            'background_choice':selected['background'],'next_step':labels[job['state']],
+            'background_choice':selected['background'],'next_step':phase_label(job, labels),
             'test_only':job['test_only'],'verification':'Aktuelle Datei-/Angebotsbindungen geprüft; keine neue Bildfreigabe.'}
 
 
@@ -1420,7 +1483,12 @@ def _prepare_input(root, record_path, output, raw, job, entry, bind_worktree, fi
     from . import integration_input
     bound = bind_worktree and job['format'] in findings.FORMATS and job['operation'] == 'production'
     source = worktree_source(root, job, raw) if bound else fixture
-    checked=Checked(job,lambda n,limit:io.read(root,n,limit), synthetic=fixture is not None)
+    managed_offer = job.get('raster_flow') == OFFER_FLOW and fixture is None
+    if managed_offer:
+        ap.require(bound, 'Use the owned PW source for offer registration')
+        checked = checked_saved(job, lambda n, limit: io.read(root, n, limit))
+    else:
+        checked = Checked(job, lambda n, limit: io.read(root, n, limit), synthetic=fixture is not None)
     if job['operation']=='background':
         return prepare_background_change(job,checked,output)
     manifest, files = delivery_files(job, checked, entry)
@@ -1440,6 +1508,9 @@ def _prepare_input(root, record_path, output, raw, job, entry, bind_worktree, fi
         from .catalog_publication import rename
         rename(stage, output, replace=False)
     incoming.root = output
+    if managed_offer:
+        from .offer_delivery import attach_managed
+        return attach_managed(incoming, root, checked, source)
     if fixture:
         from .offer_delivery import attach
         return attach(incoming, root, checked, source)
@@ -1466,20 +1537,24 @@ def open_worktree_input(directory, root, job_id):
     root, directory = io.external(root), io.external(directory)
     name = path(job_id)
     raw = io.read(root, name, LIMIT)
-    if io.json_bytes(raw, LIMIT).get('raster_flow') == OFFER_FLOW:
+    job = io.json_bytes(raw, LIMIT)
+    if job.get('raster_flow') == OFFER_FLOW and job.get('test_only') is True:
         from . import offer_delivery
         return offer_delivery.reopen(directory, root, job_id, raw)
-    job = validate(io.json_bytes(raw, LIMIT))
+    job = saved(job)
     ap.require(job['puzzle_id'] == job_id and job['operation'] == 'production' and
                job['state'] in ('editorially_approved', 'registered'), 'Expected approved PW source')
     with workspace.qualification(root, job_id, verify_parent=True):
         qualification._published(job)
         source = encoded(worktree_source(root, job, raw))
         ap.require(io.read(directory, integration_input.PW_SOURCE, 4096) == source, 'Stale PW delivery source')
-        checked = Checked(job, lambda n, limit: io.read(root, n, limit))
+        checked = checked_saved(job, lambda n, limit: io.read(root, n, limit))
         manifest, files = delivery_files(job, checked)
         files[integration_input.PW_SOURCE] = source
         incoming = integration_input.from_current(directory, manifest, files, checked)
+        if job.get('raster_flow') == OFFER_FLOW:
+            from .offer_delivery import attach_managed
+            return attach_managed(incoming, root, checked, io.json_bytes(source, 4096))
         def recheck_source():
             ap.require(io.read(root, name, LIMIT) == raw, 'Current PW record changed during delivery')
             checked.recheck()
@@ -1620,14 +1695,18 @@ def _complete(root, record_path, commit, current_input, raw, job, source, verify
     from tools.production_git_workspace import check_product
     verify = verify_product or check_product
     verify(root, job['puzzle_id'], commit)
-    checked=Checked(job,lambda n,limit:source.read(None,n,limit))
+    checked = checked_saved(job, lambda n, limit: source.read(None, n, limit))
     incoming=None
     if job['operation']=='production':
         directory = io.external(current_input)
         supplied = io.json_bytes(io.read(directory, 'manifest.json', LIMIT), LIMIT)
         manifest, files = delivery_files(job, checked, supplied['entry'])
         ap.require(supplied == manifest, 'Input differs from current approved result')
-        incoming = integration_input.from_current(directory, manifest, files, checked)
+        if job.get('raster_flow') == OFFER_FLOW:
+            ap.require(verify_product is None and before_build is None, 'Use the managed product verifier')
+            incoming = open_worktree_input(directory, root, job['puzzle_id'])
+        else:
+            incoming = integration_input.from_current(directory, manifest, files, checked)
         incoming.recheck()
     else:
         prepared=io.json_bytes(io.read(io.external(current_input),'request.json',LIMIT),LIMIT)
@@ -1644,6 +1723,17 @@ def _complete(root, record_path, commit, current_input, raw, job, source, verify
     request={'format':REQUEST,'record':after,'expected':io.checksum(raw),'files':[]}
     if before_build is not None:
         before_build(request)
+    if job.get('raster_flow') == OFFER_FLOW:
+        from .authoring_builder import authoring_writer
+        from tools.production_offer_context import COMMISSION
+        with authoring_writer(root, [job['puzzle_id']]) as db:
+            incoming.recheck()
+            verify(root, job['puzzle_id'], commit)
+            after.pop('qualification')
+            identity = digest([request['expected'], commit])
+            recovery = dict(receipt=dict(order_sha256=identity, request_id=identity, details={}))
+            return _build_locked(request, root, root, receipt_root=db, recovery=recovery,
+                                 detail_order=(COMMISSION, digest(job), digest(after)))
     return build(request,root,root)
 
 

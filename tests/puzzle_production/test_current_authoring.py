@@ -691,6 +691,9 @@ class OfferIntakeTests(unittest.TestCase):
         from tools import production_offer, production_remote_view
         self.enterContext(patch.object(production_remote_view, 'render', self.panels))
         root = self.root('carry')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
         self.start_offer(root, limit=2)
 
         def run(**data):
@@ -743,9 +746,16 @@ class OfferIntakeTests(unittest.TestCase):
             observations[4], observations[3]])
         with self.assertRaises(ValueError):
             run(decide=dict(choice, assessment=dict(a, continuing=['Keep foot'])))
+        before = json.loads((root/self.path).read_bytes())
         blocked = run(decide=choice)
         self.assertIsNone(blocked['selected']['raster'])
         self.assertEqual(set(blocked['errors']), {'Open finding: eye', 'Open finding: foot'})
+        after = json.loads((root/self.path).read_bytes())
+        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
+            regular = dict(before, test_only=False)
+            with self.assertRaises(ValueError):
+                current.findings.check_base(regular, after, 'd1', 'wing', first_inspection=True)
+            current.findings.check_base(regular, dict(after, test_only=False), 'd1', 'wing', first_inspection=True)
         detail = run(detail=child)
         carried, eye, foot, beak = detail['findings']
         self.assertIsNone(eye['decision'])
@@ -996,11 +1006,11 @@ class OfferIntakeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pub.bound_record(published, job)
         reader = SimpleNamespace(**vars(current))
-        reader.validate = lambda value: current.validate(value, synthetic=True)
+        reader.saved = lambda value: current.validate(value, synthetic=True)
         def checked(value, read, *, technical):
             return self.offers.reopen_checked(current.encoded(value), io.checksum(raw), read,
                                               published_sha256=io.checksum(published), transport=get)
-        reader.Checked = checked
+        reader.checked_saved = checked
         self.enterContext(patch.multiple(pub.transport, REMOTE=str(mirror), CLEAN_MAIN=self.base_commit))
         self.enterContext(patch.multiple(pub, current=reader, api=api, asset_api=asset_api,
                                          asset_head=lambda root, ref, role: tags.get(ref),
@@ -1015,6 +1025,317 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(finish(), 'no-op')
         self.assertEqual(pub.transport.remote_head(root, other), self.base_commit)
         self.assertEqual((rows, tags), ([], {}))
+
+    def test_managed_offer_commission(self):
+        from tools import production_git_workspace as ws, production_offer, production_remote, work_publish
+        from uuid import uuid4
+        root = self.root('order')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.local(root, self.initial)
+        job = json.loads((root/self.path).read_bytes())
+        job['test_only'] = False
+        with current.qualification.operation(fresh=True):
+            job['qualification']['facts'] = current.Checked(
+                job, lambda n, limit: io.read(root, n, limit), offer_reader=True).facts
+        raw = current.encoded(job)
+        published, get = self.transport(raw, root)
+        (root/self.path).write_bytes(published)
+        head = commit(root, 'Synthetic transport')
+        work = self.stage / 'managed'
+        git(root, 'worktree', 'add', '--detach', str(work), head)
+        binding = dict(repository=ws.REPO, store=str(root/'.git'), path=str(work), role='job',
+                       job=job['puzzle_id'], branch=None, patterns=[])
+        current._atomic(ws.gitdir(work), ws.BINDING, current.encoded(binding))
+        req = dict(format='pw-remote-v2', job=job['puzzle_id'], repository=ws.REPO, expected=head,
+                   record_sha256=io.checksum(published), tools=self.base_commit, main=self.base_commit,
+                   operation='step3', input=dict(raster_flow=current.OFFER_FLOW, request_id=str(uuid4()),
+                   action=dict(commission=dict(choice=self.choice(raw)['choice'], values=self.values()))))
+        production_remote.request(req)
+        # A five-step worker must reject this request before touching the job.
+        with patch.object(current, 'NEW_RASTER_FLOW', current.raster_inputs.FLOW), self.assertRaises(ValueError):
+            production_offer.bound_order(req, json.loads(published))
+        self.assertEqual(current.NEW_RASTER_FLOW, current.OFFER_FLOW)
+        with patch.object(current.work_assets, 'get', get), \
+             patch.object(ws.transport, 'remote_heads', return_value=(head, None)), \
+             patch.object(ws.transport, 'remote_head', return_value=job['asset_origin']['anchor']):
+            work_publish.hydrate(work, job['puzzle_id'], head, lambda: None)
+            for bad in (dict(req, record_sha256='0'*64), dict(req, expected=self.base_commit),
+                        dict(req, input=dict(req['input'], raster_flow=current.raster_inputs.FLOW))):
+                with self.assertRaises(ValueError):
+                    production_offer.managed(bad, job, work)
+                self.assertEqual((work/self.path).read_bytes(), raw)
+            response = production_offer.managed(req, job, work)
+            after = json.loads((work/self.path).read_bytes())
+            self.assertEqual(after['selected']['reveal'], 'blue')
+            self.assertIsNone(after['selected']['motif'])
+            self.assertEqual(response['offer_status'], 'built')
+            publication = dict(offer_request=req, id=current.digest(req))
+            production_offer.publication_transition(work, publication, json.loads(published), after)
+            self.assertEqual(production_offer.managed(req, job, work)['offer_status'], 'reused')
+
+            from tools.production_workspace import inbox_contract, inbox_writer
+            images = [self.image(slot, 'black', after, slot, notch=slot == 'B') for slot in 'AB']
+            draft = deepcopy(after)
+            del draft['qualification']
+            inbox_contract._template_change(after, draft, dict(phase='motif', images=images), {'phase'})
+            rows = [dict(path=i['asset']['file']['file'], source=i['asset']['id']+'.png',
+                         bytes=i['asset']['file']['bytes'], sha256=i['asset']['file']['sha256']) for i in images]
+            body = dict(format=current.REQUEST, expected='a'*64, record=draft, intake=dict(images=images), files=rows)
+            newer = git(root, 'commit-tree', git(root, 'rev-parse', self.base_commit+'^{tree}'),
+                        '-p', self.base_commit, '-m', 'Unrelated main update')
+            order = dict(phase='motif', intent='offer', target='', puzzle_id=job['puzzle_id'], declarations={},
+                         choice=None, request_id=str(uuid4()), manifest_hash=current.digest(body),
+                         source=dict(main_commit=newer, record_sha256=body['expected'], work_head=head))
+            corrupt = deepcopy(body)
+            corrupt['intake']['images'][0]['preview_sha256'] = '0'*64
+            with self.assertRaises(ValueError):
+                inbox_writer.managed_images(order, corrupt, after, self.stage, work)
+            for _ in range(2):
+                inbox_writer.managed_images(order, body, after, self.stage, work)
+            saved = json.loads((work/self.path).read_bytes())
+            self.assertEqual(saved['offer']['pair'], ['A', 'B'])
+            self.assertEqual(saved['source_commit'], self.base_commit)
+            self.assertEqual(saved['info'], after['info'])
+
+    def test_managed_offer_registration(self):
+        self.managed_registration(remote_detail=False)
+
+    def test_remote_detail_registration(self):
+        self.managed_registration(remote_detail=True)
+
+    def managed_registration(self, *, remote_detail):
+        from tools import production_git_workspace as ws, production_remote_view, production_offer, work_publish
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        root = self.root('registration')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.start_offer(root, limit=8 if remote_detail else 2)
+        if remote_detail:
+            self.templates(root)
+            self.corrected_shortlist(root, lambda **data: self.execute_offer(root, **data))
+        job = json.loads((root/self.path).read_bytes())
+        key = job['puzzle_id']
+        job['test_only'] = False
+        with current.qualification.operation(fresh=True):
+            job['qualification']['facts'] = current.Checked(
+                job, lambda n, limit: io.read(root, n, limit), offer_reader=True).facts
+        published, get = self.transport(current.encoded(job), root)
+        for ref in current.references(job):
+            (root/ref['file']).unlink()
+        (root/self.path).write_bytes(published)
+        head = commit(root, 'Synthetic transport')
+        work = self.stage / 'managed'
+        product = root / ('integration-' + key)
+        git(root, 'worktree', 'add', '--detach', str(work), head)
+        git(root, 'worktree', 'add', '-b', 'content/integrate-' + key, str(product), self.base_commit)
+        for directory, role, branch in ((work, 'job', None), (product, 'integration', 'content/integrate-' + key)):
+            binding = dict(repository=ws.REPO, store=str(root/'.git'), path=str(directory), role=role,
+                           job=key, branch=branch, patterns=[])
+            current._atomic(ws.gitdir(directory), ws.BINDING, current.encoded(binding))
+        with patch.object(current.work_assets, 'get', get), \
+             patch.object(ws.transport, 'remote_heads', return_value=(head, None)), \
+             patch.object(ws.transport, 'remote_head', return_value=job['asset_origin']['anchor']):
+            work_publish.hydrate(work, key, head, lambda: None)
+            def run(**data):
+                order, raw = self.operation(work, **data)
+                order['test_only'] = False
+                if data.keys() & {'sheet', 'design', 'detail', 'status'}:
+                    return production_offer.inspect_saved(raw, io.checksum(raw),
+                                                          lambda n, limit: io.read(work, n, limit), data)
+                return production_offer._execute(order, raw, work, None)
+            with patch.object(self, 'execute_offer', lambda directory, **data: run(**data)):
+                if remote_detail:
+                    other = self.detail_choice(self.delivered_detail(work, 'sweep_b-1', 1))
+                    run(decide=dict(other, choice=None))
+                    self.assertIsNone(run(status={})['selected']['raster'])
+                    run(decide=self.detail_choice(self.delivered_detail(work, 'ruby', 2)))
+                else:
+                    run(direct=self.direct_input(work))
+                    run(screening=self.screening(run(sheet={})))
+                    run(shortlist=['d1'])
+                    run(decide=self.detail_choice(run(detail=dict(candidate='d1', revision=1)), subset=True))
+            run(context=self.conclude('standard', 'background', 'final', 'integration'))
+            target = self.stage/'delivery'
+            current.prepare_input(work, self.path, target, bind_worktree=True)
+            with self.assertRaises(ValueError):
+                integration_input.open_input(target)
+            incoming = current.open_worktree_input(target, work, key)
+            operation = catalog_integration.Registration(incoming)
+            with self.assertRaises(ValueError):
+                operation.run(work)
+            self.assertEqual(operation.run(product)['status'], 'planned')
+            self.assertEqual(operation.run(product, apply=True)['status'], 'registered')
+            product_head = commit(product, 'Synthetic product')
+            current.complete(work, self.path, product_head, current_input=target)
+            self.assertEqual(json.loads((work/self.path).read_bytes())['integration']['commit'], product_head)
+
+    def test_workspace_offer_reader(self):
+        from tools import production_offer
+        from tools.puzzle_production import work_assets
+        root = self.root('comparison')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD').strip()
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.start_offer(root, limit=5)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        def inspect():
+            job = json.loads((root/self.path).read_bytes())
+            def read(name, limit):
+                return io.read(root, name, limit)
+            with self.assertRaises(ValueError):
+                self.offers.read_current(job, read)
+            # Exercise the production reader only, with new facts for the isolated mirror.
+            job['test_only'] = False
+            with self.assertRaisesRegex(ValueError, 'qualification'):
+                self.offers.read_current(job, read)
+            with current.qualification.operation(fresh=True):
+                job['qualification']['facts'] = current.Checked(job, read, offer_reader=True).facts
+            checked = self.offers.read_current(job, read)
+            local = production_offer.comparison(checked)
+            raw, get = self.transport(current.encoded(job), root)
+            with patch.object(work_assets, 'get', get):
+                remote = self.offers.read_current(json.loads(raw), read)
+            self.assertEqual(local, production_offer.comparison(remote))
+            return checked, local
+
+        self.assertFalse(inspect()[1]['members'])
+        short = self.short_offer(root, run)
+        checked, report = inspect()
+        self.assertEqual(report['members'], short['shortlist'])
+        self.assertFalse(checked.choosable('d1'))
+        run(accept_subset=dict(shortlist=short['shortlist'], subset_binding=short['offer']['subset_binding'],
+                               declaration=self.owner('Accept the displayed five')))
+        checked, report = inspect()
+        self.assertTrue(checked.choosable('d1'))
+        self.assertEqual(report['offer']['missing']['B'], 1)
+
+    def detail_transport(self, req, ctx, raw):
+        from base64 import b64encode
+        from hashlib import sha1
+        from tools import production_remote_delivery as delivery
+
+        def blob(data):
+            return sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
+        record = json.loads(raw)
+        binding = record['work_release']
+        repo = dict(full_name=req['repository'], id=ctx['repository_id'])
+        tree = dict(sha='e'*40)
+        run = dict(repository=repo, head_repository=repo, run_attempt=1)
+        trigger = dict(run, id=ctx['trigger'], head_sha=ctx['commit'], event='push', head_branch=ctx['ref'],
+                       path='.github/workflows/work-growth.yml', status='completed', conclusion='success')
+        worker = dict(run, id=ctx['run'], head_sha=req['main'], event='workflow_run', head_branch='main',
+                      path='.github/workflows/pw-remote.yml', status='in_progress', conclusion=None,
+                      display_title='PW remote '+ctx['ref'])
+        tag = 'work-prod-'+req['job']
+        api = 'https://api.github.com/repos/'+binding['repository']
+        release = dict(id=42, target_commitish=binding['anchor'], tag_name=tag, prerelease=True, immutable=False,
+                       body='Picross production job '+req['job'], draft=False, url=api+'/releases/42')
+        assets = {}
+        for spec in delivery.sources(req, record):
+            ref = spec['source']
+            key = ref['asset']['asset_id']
+            assets[key] = dict(id=key, size=ref['bytes'], name='original-'+ref['sha256'], state='uploaded',
+                               label='picross-original:'+tag, digest='sha256:'+ref['sha256'])
+        message = 'PW remote request v1\n\n'+delivery.shared.canonical(dict(request=req, mode='execute'))
+        url = f"https://api.github.com/repos/{req['repository']}/contents/{self.path}?ref={req['expected']}"
+        originals = dict(request_commit=dict(message=message, tree=tree, sha=ctx['commit'], parents=[dict(sha=req['main'])]),
+                         main_commit=dict(sha=req['main'], tree=tree), input_commit=dict(sha=req['expected']),
+                         input_record=dict(encoding='base64', content=b64encode(raw).decode(), type='file',
+                                           path=self.path, size=len(raw), sha=blob(raw), url=url),
+                         trigger=trigger, run=worker, attempt=worker, release=release, assets=list(assets.values()),
+                         asset_repository=dict(full_name=binding['repository'], id=binding['repository_id']),
+                         tag=dict(ref='refs/tags/'+tag, url=api+'/git/refs/tags/'+tag,
+                                  object=dict(type='commit', sha=binding['anchor'])))
+        readers = {name: (Path(delivery.__file__).parent/name).read_bytes() for name in (delivery.READER, delivery.COMMON)}
+        pins = {name: blob(data) for name, data in readers.items()}
+        collection = dict(worker, status='completed', conclusion='success', repository_id=repo['id'])
+        return dict(readers, **{delivery.ORIGINALS: current.encoded(originals)}), pins, collection, originals
+
+    def delivered_detail(self, root, candidate, revision):
+        from datetime import datetime, timedelta, timezone
+        from zipfile import ZipFile
+        from tools import production_remote_delivery as delivery, production_remote_inspect as inspect
+
+        published, get = self.transport((root/self.path).read_bytes(), root)
+        record = json.loads(published)
+        item = dict(role='detail', candidate=candidate, revision=revision)
+        req = dict(format='pw-remote-v2', repository='venomenon328/picross', job=record['puzzle_id'],
+                   operation='inspect', main='a'*40, tools='a'*40, expected='b'*40,
+                   record_sha256=io.checksum(published), input=dict(items=[item]))
+        from tools import production_remote
+        production_remote.request(req)
+        ctx = delivery.context(req, 'c'*40, 42, 1, 41, 1)
+        transport, pins, collection, originals = self.detail_transport(req, ctx, published)
+        fresh = delivery.original_binding(originals)[-1]
+        directory = self.stage / ctx['request']
+        files = directory/'delivery'
+        directory.mkdir()
+        def read(ref):
+            return get(str(ref['asset']['asset_id']), ref['bytes'], binary=True)
+        for key, slot in [('ruby', 'A'), ('sweep_b-1', 'B')]:
+            sheet = dict(req, input=dict(items=[dict(role='sweep-sheet', candidate=key)]))
+            spec, = delivery.sources(sheet, record)
+            self.assertEqual(read(spec['source']), self.pixels[slot])
+            self.assertIn(key, [r['candidate'] for r in spec['members']])
+            self.assertEqual('ruby' in [r['candidate'] for r in spec['members']], slot == 'A')
+        with self.assertRaises(ValueError):
+            stale = dict(req, input=dict(items=[dict(item, revision=revision+1)]))
+            inspect.stage(stale, record, ctx, files, read, lambda: None)
+        inspect.stage(req, record, ctx, files, read, lambda: None, transport=transport)
+        archive = directory/'artifact.zip'
+        output = directory/'checked'
+        now = datetime.now(timezone.utc)
+        def verify():
+            with ZipFile(archive, 'w') as bundle:
+                for path in files.iterdir():
+                    bundle.write(path, path.name)
+            run = dict(id=42, head_sha=req['main'], head_branch='main', repository_id=ctx['repository_id'],
+                       head_repository_id=ctx['repository_id'])
+            row = dict(id=11, name=delivery.artifact_name(ctx), expired=False, workflow_run=run,
+                       created_at=now.isoformat(), expires_at=(now+timedelta(days=1)).isoformat(),
+                       size_in_bytes=archive.stat().st_size, digest='sha256:'+io.checksum(archive.read_bytes()))
+            return delivery.verify_originals(archive, row, collection, tools=req['tools'], pins=pins,
+                                             observations=fresh, output=output)
+        grid = files/(candidate+'--grid.png')
+        original = grid.read_bytes()
+        grid.write_bytes(original[::-1])
+        with self.assertRaises(ValueError):
+            verify()
+        self.assertFalse(output.exists())
+        grid.write_bytes(original)
+        fresh['work'] = 'f'*40
+        with self.assertRaises(ValueError):
+            verify()
+        fresh['work'] = req['expected']
+        manifest = verify()
+        report = json.loads((output/(candidate+'--detail.json')).read_bytes())
+        self.assertEqual(report['views'], {e['part']: io.checksum((output/e['file']).read_bytes())
+                                          for e in manifest['files'] if e['part'] != 'detail'})
+        self.assertEqual(report['views'], self.execute_offer(root, detail=dict(candidate=candidate,
+                                                                              revision=revision))['views'])
+        return report
+
+    def corrected_shortlist(self, root, run):
+        ready = self.ready_offer(root, run, False)
+        changed = run(parameters=self.amendment(ready, 2))
+        run(parameters=self.amendment(changed, 1))
+        for key in 'AB':
+            raw = (root/self.path).read_bytes()
+            self.local(root, self.order(raw, reassess=self.reassessment(raw, key)), raw)
+        amended = run(status={})
+        self.assertIn('sweep_a-1', amended['fixed_sources'], amended['offer'])
+        row = current.findings.subjects(json.loads((root/self.path).read_bytes()))['sweep_a-1']
+        matrix = json.loads((root/row['definition']['file']).read_bytes())['solution']
+        run(fixed=fixed_plan(amended, 'sweep_a-1', 'ruby', matrix, [(1, 0)]))
+        run(screening=self.screening(run(sheet={})))
+        run(shortlist=['ruby' if k == 'sweep_a-1' else k for k in ready['shortlist']])
 
     def test_sweep_closure(self):
         from PIL import Image, ImageDraw
@@ -1032,19 +1353,7 @@ class OfferIntakeTests(unittest.TestCase):
         self.templates(root)
         def run(**data):
             return self.execute_offer(root, **data)
-        ready = self.ready_offer(root, run, False)
-        changed = run(parameters=self.amendment(ready, 2))
-        run(parameters=self.amendment(changed, 1))
-        for key in 'AB':
-            raw = (root/self.path).read_bytes()
-            self.local(root, self.order(raw, reassess=self.reassessment(raw, key)), raw)
-        amended = run(status={})
-        self.assertIn('sweep_a-1', amended['fixed_sources'], amended['offer'])
-        row = current.findings.subjects(json.loads((root/self.path).read_bytes()))['sweep_a-1']
-        matrix = json.loads((root/row['definition']['file']).read_bytes())['solution']
-        run(fixed=fixed_plan(amended, 'sweep_a-1', 'ruby', matrix, [(1, 0)]))
-        run(screening=self.screening(run(sheet={})))
-        run(shortlist=['ruby' if k == 'sweep_a-1' else k for k in ready['shortlist']])
+        self.corrected_shortlist(root, run)
         run(decide=self.detail_choice(run(detail=dict(candidate='ruby', revision=2))))
 
         def worker(**data):

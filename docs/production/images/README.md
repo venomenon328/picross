@@ -49,7 +49,7 @@ Rätselproduktion:
 | Darstellung | Funktion und Bindung |
 | --- | --- |
 | Abschlussbild | Gewählte Illustration und gestalterische Referenz. |
-| Motivvorlage | Gesondert freigegebene Abstraktion genau dieses Abschlussbilds. |
+| Motivvorlage | Bei [v2](../cards/V2_2.md) intern qualifizierte, sonst gesondert freigegebene Abstraktion genau dieses Abschlussbilds. |
 | Lösungsraster | Eigene diskrete Abstraktion; alleinige Quelle der Lösungszellen und Hinweise. |
 | Hintergrund | Eigenständiger Kontext mit eigener Bildrevision und Entscheidung; keine Lösungszellen. |
 

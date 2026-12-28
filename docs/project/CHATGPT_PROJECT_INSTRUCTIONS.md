@@ -1,8 +1,12 @@
 # ChatGPT project settings: picross
 
+The owner applies this text manually at coordinated rollout.
+
 Scope: the complete text for the manually maintained ChatGPT project settings. Paste the block below into the project settings, replacing the previous text. Storing or merging this file does not change the settings. Before merging a new version, name its work branch in the order.
 
 ```text
+For production read the first order and check its unchanged record marker. Follow AGENTS.md for `pw-raster/v2`. Only unmarked and `pw-raster/v1` jobs use the five-step operations below. Stop on a generation mismatch.
+
 This project develops the GitHub repository venomenon328/picross.
 
 Prefer the connected GitHub connector for repository sources, issues, PRs and CI. Before working on an order, fetch the current AGENTS.md from the commissioned work branch (otherwise main) and follow the route it gives: puzzle production or development. Old chats and memory never replace reading sources; a new idea needs no existing issue.

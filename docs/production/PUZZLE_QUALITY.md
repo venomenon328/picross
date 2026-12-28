@@ -2,6 +2,8 @@
 
 **Vertrag 1.0 · Dokumentrevision 23 · 14.12.2026 · [PW-REVEAL-STYLE](https://github.com/venomenon328/picross/issues/1152#pw-reveal-style)**
 
+For [v2](cards/V2_2.md), H-04 checks the reveal choice, step 2 mandate, fixed fields and authorized AI configuration in place of template approval. Q-M applies per internal template. Q-R and Q-H are due on the requested revision before selection. Earlier orders retain the timing below.
+
 ## 1. Geltung und Zuständigkeit
 
 Status: `active`. Diese Datei definiert Kriterien-IDs, Ergebniswörter,
@@ -121,6 +123,8 @@ Die Sichtprüfung bewertet die tatsächlichen Konturen und Aussparungen.
 **KI-Sichtung vor dem Angebot ([PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b)).** In aktivierten Aufträgen vergleicht die KI vor jedem Angebot jedes tatsächliche Raster kurz mit dem Originalabschlussbild, etwa an einem gemeinsamen Kontaktbogen. Sie prüft nur grobe Fehler bei Identität, Proportionen, wesentlichen Merkmalen, Konturen, Streupixeln und Farbflächen und hält je Revision `Geeignet`, `Korrekturbedarf` oder `Verwerfen` fest. Die Sichtung ist kein Einzelurteil nach Q-R01–Q-H03, ersetzt keinen technischen Nachweis und erteilt keine Wahl. Q-R01–Q-H03 folgen vollständig für das gewählte Raster.
 
 ### 3.4 Hinweisansicht und Spielstruktur
+
+Bei [v2](cards/V2_2.md) gilt für alle drei Zeilen der Zeitpunkt vor der Auswahl der konkret angeforderten Revision. Die Zeitangaben vor dem Angebot gelten für die älteren Abläufe.
 
 | ID / Kriterium | Herkunft | Methode und Zeitpunkt |
 | --- | --- | --- |

@@ -390,7 +390,7 @@ def reproject(req, data, paths, previous, basis):
     target, db = Path(paths['integration']), Path(paths['store'])
     name = current.path(job)
     raw = io.read(data, name, current.LIMIT)
-    draft = current.validate(io.json_bytes(raw, current.LIMIT))
+    draft = current.saved(io.json_bytes(raw, current.LIMIT))
     require(draft['state'] == 'registered' and draft['integration']['commit'] == previous,
             'Different qualified completion before reprojection')
     source = GitSource(db)
@@ -420,10 +420,15 @@ def step5(req, request_id, job, root, product, scratch, *, basis=None):
     basis = basis or req['main']
     plan_path, raw = new_plan(product, basis, req)
     require(io.read(product, plan_path, current.LIMIT, missing=True) is None, 'Uncommitted package plan exists')
-    finalize(req, job, root, scratch)
+    offer = job.get('raster_flow') == current.OFFER_FLOW
+    if offer:
+        require(req['input'] == dict(raster_flow=current.OFFER_FLOW, action='integrate')
+                and job['state'] == 'editorially_approved', 'Missing approved offer or integration order')
+    else:
+        finalize(req, job, root, scratch)
     name = current.path(req['job'])
     exported = scratch / 'export'
-    operation = catalog_integration.Registration(current.prepare_input(root, name, exported))
+    operation = catalog_integration.Registration(current.prepare_input(root, name, exported, bind_worktree=offer))
     plan = operation.run(product)
     require(plan['status'] == 'planned' and not ws.changes(product), 'Expected new registration and a clean read-only plan')
     registered = operation.run(product, apply=True)

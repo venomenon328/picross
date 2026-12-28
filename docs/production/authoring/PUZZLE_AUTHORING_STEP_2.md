@@ -13,6 +13,8 @@ Vor dem Motivangebot jede Vorlage zusammen mit der gewählten Revealreferenz und
 
 ### 2.1 Konfiguration nach Bildfreigabe
 
+Bei [v2](../cards/V2_2.md) bindet der Auftrag feste und offene Felder. Innerhalb dieses Auftrags legt die KI den gemeinsamen Korridor fest. Die nachstehende Freigabe der Vorlage und des Korridors gilt nur für ältere Aufträge.
+
 After reveal approval, compare two or three useful configurations where open
 and recommend one. Explain fidelity, representability, logic risk and play feel
 separately; consider rectangles equally. Template alternatives under §2.4 share

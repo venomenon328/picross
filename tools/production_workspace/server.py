@@ -283,6 +283,13 @@ class Service:
             for asset in projection['assets'] if asset['id'] not in hidden
         ]
         offers = [offer for offer in projection['offers'] if offer_ready(offer, cards.get(offer['id'], {}))]
+        if comparison := facts.get('comparison'):
+            by_id = {a['id']: a for a in assets}
+            for key in comparison['members']:
+                candidate = dict(id=key, kind='raster', label=by_id[key]['caption'],
+                                 record=projection['record'], asset_ids=[key])
+                if offer_ready(candidate, cards[key]) or comparison['offer']['subset_binding']:
+                    offers.append(candidate)
         return {**projection, 'assets': assets, 'offers': offers, 'facts': facts,
                 'source': job['source'], 'commit': job['commit'],
                 'source_url': job.get('source_url'), 'branch': job['ref'],
@@ -441,7 +448,7 @@ class Handler(BaseHTTPRequestHandler):
             ap.require(not self.headers.get('Transfer-Encoding'), 'Transfer-Encoding ist nicht erlaubt.')
             removal = method == 'POST' and self.path in ('/api/removal/preview', '/api/removal/confirm')
             inbox_action = path.path.removeprefix('/api/inbox/') if path.path.startswith('/api/inbox/') else None
-            inbox_write = method == 'POST' and inbox_action in ('configure', 'edit', 'start', 'cancel', 'retry', 'acknowledge')
+            inbox_write = method == 'POST' and inbox_action in ('configure', 'edit', 'bind', 'start', 'cancel', 'retry', 'acknowledge')
             final_action = path.path.removeprefix('/api/final/') if path.path.startswith('/api/final/') else None
             final_write = method == 'POST' and final_action in ('start', 'resume')
             body = None

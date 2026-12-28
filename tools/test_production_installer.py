@@ -2395,6 +2395,8 @@ class AppReleaseTests(unittest.TestCase):
 
         required = {'tools.ci_growth', 'tools.publish_git', 'tools.ci_plan',
                     'tools.ci_paths', 'tools.ci_production_plan'}
+        required.update({'tools.production_offer', 'tools.production_offer_context',
+                         'tools.production_offer_detail', 'tools.production_remote_inspect'})
         self.assertLessEqual(required, payload.PW_WRITER_MODULES)
         build_windows.verify_no_production_writers(payload.PW_WRITER_MODULES, PW)
         for name in ('ci_modular', 'tools.ci_modular'):

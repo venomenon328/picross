@@ -10,7 +10,7 @@ Import, harte Logik-/Formatregeln und Korrekturbudgets: [Schritt 3](../authoring
 
 ## RS-01 Diskrete Abstraktion
 
-- MUSS: das Raster aus der freigegebenen Motivvorlage ableiten; Hauptform, Perspektive und Identität bleiben als Stilisierung desselben Motivs erkennbar.
+- MUSS: Bei [v2](../cards/V2_2.md) die jeweilige Direkt- oder Vorlagenquelle verwenden, sonst die freigegebene Motivvorlage. Hauptform, Perspektive und Identität erhalten.
 - DARF: [aktiviert](../cards/SCHRITT_3.md#aktivierter-ablauf-62) zwei Direktentwürfe aus dem Abschlussbild ableiten.
 - MUSS: ausschließlich exakte diskrete Zellwerte verwenden. Textur, Glättung und Zwischenfarben einer Vorschau sind keine weiteren Zellzustände.
 - MUSS: ein Farbraster auch ohne Reveal als Bild erkennbar gestalten.

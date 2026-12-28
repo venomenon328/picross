@@ -77,7 +77,13 @@ def selectors(req):
     seen = set()
     groups = {}
     for item in items:
-        exact_keys(item, {'role', 'candidate'})
+        if isinstance(item, dict) and item.get('role') == 'detail':
+            require(multi and req['operation'] == 'inspect' and len(items) == 1, 'Inspect one detail revision')
+            exact_keys(item, {'role', 'candidate', 'revision'})
+            integer(item['revision'], 1, 1000000, 'detail revision')
+            roles = {'detail'}
+        else:
+            exact_keys(item, {'role', 'candidate'})
         role, candidate = item['role'], item['candidate']
         require(isinstance(candidate, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}', candidate)
                 and candidate not in ('none', 'standard'), 'Invalid candidate')
@@ -91,10 +97,21 @@ def selectors(req):
     return items
 
 
+def result_action(req):
+    data = req['input']
+    if data.get('raster_flow') == 'pw-raster/v2':
+        action = data['action']
+        if 'sweep' in action:
+            plan = action['sweep']
+            return dict(sweep=dict(plan, prefix='sweep_' + plan['slot'].lower()))
+        return action.get('context', action)
+    return data
+
+
 def result_selection(req):
     """Constrain delivery to the explicitly requested result and its bound references."""
     items = selectors(req)
-    data = req['input']
+    data = result_action(req)
     source = None
     if req['operation'] == 'step4' and 'prepare' in data:
         ids = set(data['prepare'])
@@ -137,7 +154,7 @@ def result_available(req, before, after):
         offered = {a['id']: a['prepared'] for a in after['assets'] if a['role'] == 'background'}
         original = {a['id']: a['prepared'] for a in before['assets'] if a['role'] == 'background'}
         return all(offered.get(i) for i in targets) and any(offered[i] != original.get(i) for i in targets)
-    if {'sweep', 'direct'}.intersection(req['input']):
+    if {'sweep', 'direct'}.intersection(result_action(req)):
         old = {r['id'] for r in before['rasters']}
         return any(r['id'] in targets and r['id'] not in old for r in after['rasters'])
     target, = targets
@@ -165,6 +182,48 @@ def publication(req, before_commit, after_commit, before_bytes, after_bytes):
     return before, after, binding
 
 
+def template_source(record, raster):
+    # A correction may have an arbitrary ID and outlive its original slot assignment.
+    rows = {r['id']: r for r in record['rasters']}
+    seen = set()
+    while raster['origin']['kind'] == 'correction':
+        parent = raster['origin']['source']
+        require(parent in rows and parent not in seen, 'Broken correction chain')
+        seen.add(parent)
+        raster = rows[parent]
+    origin = raster['origin']
+    if origin['kind'] == 'direct':
+        return None
+    motif = next((a for a in record['assets'] if a['role'] == 'motif' and a['id'] == origin['source']), None)
+    require(origin['kind'] == 'sweep' and motif and motif['rights'], 'Missing original sweep template')
+    stamp = origin.get('stamp')
+    if stamp:
+        require(stamp['id'] == motif['id'] and stamp['sha256'] == motif['file']['sha256'], 'Different sweep stamp')
+    return motif
+
+
+def detail_sources(req, record, item):
+    key = item['candidate']
+    raster = next((r for r in record['rasters'] if r['id'] == key), None)
+    require(record.get('raster_flow') == 'pw-raster/v2' and raster and not record['selected']['raster'],
+            'Expected an open v2 raster')
+    motif = template_source(record, raster)
+    items = [dict(role=k, candidate=key) for k in ('definition', 'preview', 'proof', 'difficulty')]
+    items.append(dict(role='reveal', candidate=record['selected']['reveal']))
+    if motif:
+        items.append(dict(role='motif', candidate=motif['id']))
+    originals, missing = resolve_sources(dict(req, input=dict(items=items)), record)
+    require(not missing, 'Incomplete inspection evidence')
+    for spec in originals:
+        spec['part'] = 'template' if spec['role'] == 'motif' else spec['role']
+    for part in ('grid', 'small', 'cells_clues', 'detail'):
+        suffix = '.json' if part == 'detail' else '.png'
+        name = part.replace('_', '-')
+        originals.append(dict(item, file=key+'--'+name+suffix, source=raster['definition'],
+                              derive=name, part=part, profile=None))
+    return originals, []
+
+
 def resolve_sources(req, record):
     """Resolve role/candidate pairs solely from the caller's pinned record."""
     require(record['operation'] == 'production' and record['puzzle_id'] == req['job'], 'Different production job')
@@ -172,6 +231,8 @@ def resolve_sources(req, record):
     for item in selectors(req):
         role, candidate = item['role'], item['candidate']
         profile = derive = members = corridor = None
+        if role == 'detail':
+            return detail_sources(req, record, item)
         if role in PRODUCT:
             require(record['state'] == 'registered' and record['integration']['commit'] == req['product'],
                     'Different integration commit')
@@ -197,7 +258,7 @@ def resolve_sources(req, record):
             require(ref['file'] == 'game/' + path, 'Different product file')
         elif role in RASTERS:
             raster = next((r for r in record['rasters'] if r['id'] == candidate), None)
-            produced = {'sweep', 'direct'}.intersection(req.get('input') or {})
+            produced = {'sweep', 'direct'}.intersection(result_action(req) if req.get('input') else {})
             if raster is None and req.get('format') == WIRE_V2 and produced:
                 missing.append({**item, 'reason': 'The sweep produced fewer candidates' if 'sweep' in produced
                                 else 'This direct draft produced no certified raster'})
@@ -207,6 +268,12 @@ def resolve_sources(req, record):
                 ref = (raster.get('crop_diagnosis') or {}).get(role.removeprefix('crop-'))
             elif role == 'cells-clues':
                 ref, derive = raster['definition'], 'cells-clues'
+            elif role == 'sweep-sheet' and record.get('raster_flow') == 'pw-raster/v2':
+                motif = template_source(record, raster)
+                require(motif, 'Expected a sweep or its correction')
+                ref, derive = motif['file'], 'sweep-sheet'
+                members = [dict(candidate=r['id'], label=r['label'], definition=r['definition'])
+                           for r in record['rasters'] if template_source(record, r) is motif]
             elif role == 'sweep-sheet':
                 prefix = candidate.rsplit('-', 1)[0]
                 motif = next((a for a in record['assets'] if a['role'] == 'motif' and a['id'] == record['selected']['motif']), None)
@@ -222,6 +289,9 @@ def resolve_sources(req, record):
                 ref, derive = reveal['file'], 'screening-sheet'
                 members = [{'candidate': r['id'], 'label': r['label'], 'definition': r['definition']}
                            for r in record['rasters'] if 'correction_basis' not in r]
+                if record.get('raster_flow') == 'pw-raster/v2':
+                    members = [dict(candidate=r['id'], label=r['label'], definition=r['definition'])
+                               for r in sorted(record['rasters'], key=lambda row: row['id'])]
             else:
                 ref = raster[role]
         else:
@@ -379,6 +449,14 @@ def verify_archive(archive, row, ctx, req, record_bytes, *, artifact_id, output=
                     require(len(raw) == size and sha256(raw).hexdigest() == entry['sha256'], 'Different member bytes')
                     if output:
                         (staged / spec['file']).write_bytes(raw)
+                if expected and 'part' in expected[0]:
+                    report = parse(bundle.read(expected[-1]['file']))
+                    item = req['input']['items'][0]
+                    require(report['published_sha256'] == req['record_sha256']
+                            and report['display']['candidate'] == item['candidate']
+                            and report['display']['revision'] == item['revision']
+                            and report['views'] == {e['part']: e['sha256'] for e in manifest['files'][:-1]},
+                            'Different detail evidence')
                 if output:
                     # Reserve a new directory only after every member has passed.
                     output.mkdir(mode=0o700)

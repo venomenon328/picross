@@ -150,6 +150,99 @@ def _save_intake(order, delivery, request, stage, root, checked, prior):
         return dict(built, offer=fresh)
 
 
+def managed_images(order, request, previous, stage, work):
+    from copy import deepcopy
+    from tempfile import TemporaryDirectory
+    from tools import production_offer_context as context
+    from tools.production_remote_inspect import motif_raster
+    from tools.puzzle_production.authoring_builder import authoring_writer
+    from tools.puzzle_production.contract import digest
+    from .inbox_contract import _template_change
+
+    phase = order['phase']
+    key = order['puzzle_id']
+    pin = io.checksum(current.encoded(previous))
+    require(previous.get('raster_flow') == current.NEW_RASTER_FLOW == current.OFFER_FLOW
+            and not previous['test_only'] and not previous['blockers'] and not order['declarations']
+            and not order['choice']
+            and previous['puzzle_id'] == key and request['expected'] == order['source']['record_sha256'],
+            'Different image commission or predecessor')
+    identity = digest([order['request_id'], order['source'], phase, order['manifest_hash']])
+    files = {f['path']: f['source'] for f in request['files']}
+    draft = deepcopy(previous)
+    del draft['qualification']
+    detail_order = None
+    with authoring_writer(work, [key]) as db, TemporaryDirectory() as tmp:
+        if phase == 'info':
+            draft = current.notes.edit(previous, order['edit'])
+            require(not files and digest(order['edit']) == order['manifest_hash']
+                    and draft == request['record'], 'Different editorial request')
+            if 'handover' in previous['offer']:
+                detail_order = (context.COMMISSION, digest(previous), digest(draft))
+        elif phase == 'reveal':
+            delta(order, request, previous)
+            draft = request['record']
+        else:
+            data = request['intake']
+            require(isinstance(data, dict) and (order['intent'] == 'correction') == bool(data.get('correction'))
+                    and (order['intent'] == 'assessment') == ('reassess' in data), 'Different image action')
+            if phase == 'motif':
+                require(previous['selected']['reveal'] and not previous['selected']['raster']
+                        and not data.keys() & {'phase', 'assignment'}
+                        and (not order['target'] or order['target'] == (data.get('correction')
+                             or data['reassess']['previous'])['id']), 'Different template source')
+                _template_change(previous, draft, dict(data, phase=phase), {'phase'})
+                require(set(files) == {i['asset']['file']['file'] for i in data.get('images', [])},
+                        'Different template originals')
+                images = [(i['asset'], i) for i in data.get('images', [])]
+                if 'reassess' in data:
+                    images.append((current.findings.subjects(draft)[order['target']], data['reassess']))
+                def read(name, limit):
+                    return io.read(stage, files[name], limit) if name in files else io.read(work, name, limit)
+                with current.qualification.operation(fresh=True):
+                    checked = current.Checked(draft, read, offer_writer=True)
+                for asset, item in images:
+                    key_id = asset['id']
+                    png = checked.bound(asset['file'], 32 * current.LIMIT)
+                    require(not any(f.get('decision') for f in item['findings'])
+                            and (checked.qualified(key_id) if 'reassess' not in data else
+                                 not checked.candidates[key_id]['missing'])
+                            and io.checksum(motif_raster(png, draft['parameters']['approved'][0])) == item['preview_sha256'],
+                            'Template assessment or preview differs')
+                checked.recheck()
+            else:
+                require(phase == 'background' and previous['selected']['raster']
+                        and (not order['target'] or data['correction']['basis'] == order['target']),
+                        'Different context authority')
+                sources = Path(tmp) / 'source'
+                sources.mkdir()
+                for image in data['images']:
+                    current.identifier(image['id'])
+                    name = image['id'] + '.png'
+                    path = f'content/authoring/{key}/data/context/{name}'
+                    with io.safe(sources, name).open('xb') as target:
+                        target.write(io.read(stage, files[path], 32 * current.LIMIT))
+                rendered = []
+                context.intake(previous, draft, data, Path(tmp), rendered, sources)
+                require(set(files) == {r['path'] for r in rendered}, 'Different context originals')
+                detail_order = (context.COMMISSION, digest(previous), digest(draft))
+            require(digest(draft) == digest(request['record']), 'Uncommissioned image delta')
+        receipt = current.offer_receipt(key)
+        pending = io.read(work, f'content/authoring/{key}/.current-operation.json', current.JOURNAL_LIMIT, missing=True)
+        if not pending:
+            raw = io.read(db, receipt, current.LIMIT, missing=True)
+            saved = io.json_bytes(raw, current.LIMIT) if raw else {}
+            if saved.get('order_sha256') == identity:
+                require(saved['record_sha256'] == io.file_hash(work, current.path(key), current.LIMIT),
+                        'Changed saved image result')
+                return
+            require(all(io.read(work, path, 32 * current.LIMIT, missing=True) is None for path in files),
+                    'Image destination occupied')
+        recovery = dict(receipt=dict(order_sha256=identity, request_id=order['request_id'], details={'phase': phase}))
+        current._build_locked(dict(format=current.REQUEST, expected=pin, files=request['files'], record=draft),
+                              stage, work, receipt_root=db, recovery=recovery, detail_order=detail_order)
+
+
 class StaleBuild(ValueError):
     """A verified foreign successor while the owned draft is still unpublished."""
 
@@ -202,9 +295,12 @@ class Writer:
                          'Auftrag widerrufen, Quellen aktualisieren und neu binden.')
 
     def publish(self, order, request, stage, save):
-        require(order.get('raster_flow') != current.OFFER_FLOW and (request is None or
-                request.get('record', {}).get('raster_flow') != current.OFFER_FLOW),
-                'Synthetic offers cannot publish')
+        if order.get('raster_flow') == current.OFFER_FLOW or (request and request.get('record', {}).get('raster_flow') == current.OFFER_FLOW):
+            require(current.NEW_RASTER_FLOW == order.get('raster_flow') == current.OFFER_FLOW
+                    and order.get('test_only') is False and order['phase'] in ('reveal', 'motif', 'background', 'info')
+                    and (order['source']['work_head'] or order['phase'] == 'reveal')
+                    and (order['phase'] == 'info' and request is None or request and request['record']['test_only'] is False),
+                    'Synthetic offers cannot publish')
         require(publisher.REPO == self.repository and git.REMOTE == 'https://github.com/' + self.repository + '.git',
                 'Abweichender Writer oder Git-Zielort.')
         job = order['puzzle_id']
@@ -259,7 +355,13 @@ class Writer:
             require(io.checksum(raw) == request['expected'], 'Gebundener Vorgängerrecord stimmt nicht überein.')
             if raw:
                 previous = publisher.local_record(publisher.bound_record(raw, job))
-            if order['phase'] != 'info':
+            follow = expected and order.get('raster_flow') == current.OFFER_FLOW
+            if follow:
+                # The record pins editorial ancestry. The order pins the rules checked above.
+                require(previous['puzzle_id'] == job and previous.get('raster_flow') == current.OFFER_FLOW
+                        and not previous['test_only'] and not previous['blockers'], 'Different offer predecessor')
+                git.git(db, 'merge-base', '--is-ancestor', previous['source_commit'], order['source']['main_commit'])
+            if order['phase'] != 'info' and not follow:
                 delta(order, request, previous)
             if order['step'] == 'build':
                 work = self.bound_work(db, order)
@@ -277,15 +379,20 @@ class Writer:
                         git.remote_head(db, 'refs/heads/content/pw/' + job) == expected,
                         'Main oder Arbeitsbranch während des Wartens verändert.')
             with writer_wait.checking(check_build):
-                current.build({**request, 'expected': local_hash}, stage, work, **options)
+                if follow:
+                    managed_images(order, request, previous, stage, work)
+                else:
+                    current.build({**request, 'expected': local_hash}, stage, work, **options)
             order.update(step='publish', draft_sha256=io.file_hash(work, name, current.LIMIT))
             save()
         context = {'main': main, 'id': order['request_id'], 'draft_sha256': order['draft_sha256']}
+        if expected and order.get('raster_flow') == current.OFFER_FLOW:
+            context['offer_images'] = [order['request_id'], order['source'], order['phase'], order['manifest_hash']]
         head = publisher.push_job(work, job, expected, auth='env', remote_request=context, **options)
         raw = publisher.remote_record(head, job)
         result = publisher.bound_record(raw, job)
         require(io.checksum(current.encoded(publisher.local_record(result))) == order['draft_sha256'] and
                 raw == GitSource(work).read(head, name, current.LIMIT), 'Record-Readback weicht vom eigenen Draft ab.')
-        current.Checked(result, lambda n, limit: GitSource(work).read(head, n, limit))
+        current.checked_saved(result, lambda n, limit: GitSource(work).read(head, n, limit))
         require(git.remote_head(db, 'refs/heads/content/pw/' + job) == head, 'Arbeitsref nach Veröffentlichung fortgeschritten.')
         return {'head': head, 'record_sha256': io.checksum(raw), 'release_id': result['work_release']['id']}

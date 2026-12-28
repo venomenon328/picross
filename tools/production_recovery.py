@@ -261,7 +261,7 @@ def execute(root, req, report, auth, check):
     source = GitSource(db)
     record = pw.bound_record(source.read(expected, current.path(job)), job)
     current.qualification._published(record)
-    current.Checked(record, lambda name, limit: source.read(expected, name, limit))
+    current.checked_saved(record, lambda name, limit: source.read(expected, name, limit))
     delivery = current_delivery.from_source(source, old, job)
     require(current_delivery.same(delivery, record['integration']['result']), 'Different confirmed product')
     legacy = dict(req, format='pw-remote-v1') if report['origin_format'] == 'pw-remote-v1' and (

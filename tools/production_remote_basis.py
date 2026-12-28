@@ -183,7 +183,7 @@ class History:
             for revision in (before, after):
                 raw = self.read(revision, path, current.LIMIT, missing=True)
                 if raw is not None:
-                    record = current.validate(io.json_bytes(raw, current.LIMIT))
+                    record = current.saved(io.json_bytes(raw, current.LIMIT))
                     require(record['puzzle_id'] == match[1], 'Foreign authoring record at ' + path)
             classes.add('foreign-authoring')
         require(not carried or classes, 'Unaccompanied package plan')
@@ -242,7 +242,7 @@ class History:
     def request_paths(self, req):
         raw = self.read(req['expected'], current.path(req['job']), current.LIMIT)
         require(io.checksum(raw) == req['record_sha256'], 'Different origin record bytes')
-        record = current.validate(io.json_bytes(raw, current.LIMIT))
+        record = current.saved(io.json_bytes(raw, current.LIMIT))
         require(record['puzzle_id'] == req['job'] and record['format'] in current.PUBLISHED_FORMATS,
                 'Different request source generation')
         return {r['file'] for r in current.references(record)} | {current.path(req['job'])}

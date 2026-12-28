@@ -144,6 +144,14 @@ def request(value):
         integer(value['pr'], 1, 2**53-1, 'product PR')
     if op in delivery.READS:
         delivery.selectors(value)
+    elif op in ('step3', 'step4') and isinstance(data, dict) and 'raster_flow' in data:
+        from .production_workspace.inbox_contract import uuid4_text
+        exact_keys(data, {'raster_flow', 'request_id', 'action'})
+        require(v2 and data['raster_flow'] == current.OFFER_FLOW
+                and isinstance(data['action'], dict) and len(data['action']) == 1
+                and ('context' in data['action']) == (op == 'step4'),
+                'Expected a single generation-bound offer operation')
+        uuid4_text(data['request_id'])
     elif op == 'step3' and isinstance(data, dict) and set(data) in ({'choice'}, {'assessment'}):
         validate_editorial(data)
     elif op == 'step3' and isinstance(data, dict) and set(data) == {'sweep'}:
@@ -196,6 +204,10 @@ def request(value):
         if not v2 or value['issue'] is not None:
             integer(value['issue'], 1, 2**53-1, 'product issue')
         require(isinstance(data, dict), 'Expected finalization input')
+        if 'raster_flow' in data:
+            require(v2 and data == {'raster_flow': current.OFFER_FLOW, 'action': 'integrate'},
+                    'Use the approved four-step integration request')
+            return value
         optional = ({'finding_decisions', 'category_id'} if v2 else {'finding_decisions'}) & data.keys()
         if 'category_id' in optional:
             require(isinstance(data['category_id'], str) and categories.ID.fullmatch(data['category_id']),
@@ -298,6 +310,14 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     record = pw.bound_record(original, job)
     require(not work_refs.FIXTURE or work_refs.fixture_job(job) and record['test_only'] is True,
             'Expected the bound test-only fixture')
+    if op in ('step3', 'step4'):
+        if record.get('raster_flow') == current.OFFER_FLOW or 'raster_flow' in req['input']:
+            from .production_offer import bound_order
+            bound_order(req, record)
+    if op == 'step5' and (record.get('raster_flow') == current.OFFER_FLOW or 'raster_flow' in req['input']):
+        require(current.NEW_RASTER_FLOW == record.get('raster_flow') == req['input'].get('raster_flow')
+                == current.OFFER_FLOW and record['state'] == 'editorially_approved' and not record['test_only']
+                and not work_refs.FIXTURE, 'Use the approved v2 predecessor with its matching worker')
     work = observed['work_head']
     request_id = digest(req)
     product, lock = refs[product_ref], refs[lock_ref]
@@ -313,7 +333,7 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
     if op == 'step3' and 'direct' in req['input']:
         reveal = next((a for a in record['assets'] if a['id'] == record['selected']['reveal']), None)
         require(reveal and reveal['file']['sha256'] == req['input']['direct']['reveal_sha256'], 'Selected reveal bytes changed')
-    if op == 'step3' and work == expected and not {'assessment', 'choice', 'design', 'sweep', 'direct', 'screening'}.intersection(req['input']):
+    if op == 'step3' and 'raster_flow' not in req['input'] and work == expected and not {'assessment', 'choice', 'design', 'sweep', 'direct', 'screening'}.intersection(req['input']):
         from .production_remote_raster import check_published
         def read_definition(ref):
             if 'asset' in ref:
@@ -417,7 +437,7 @@ def local_step5(root, req, auth, token, check_invocation=None):
     from . import production_final_prepare as preparation
     with preparation.writer(root, req):
         return _execute(root, req, auth, token, diagnose=False, recover_delivery=False,
-                        check_invocation=check, checkpoint=None, shared_workspace=True)
+                        check_invocation=check, checkpoint=None, shared_workspace='raster_flow' not in req['input'])
 
 
 def validate_private_intent(intent, req, execution):
@@ -517,7 +537,11 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             return {**result, 'status': status, 'next': 'Retirement verified against confirmed main.'}
         work, product = report['work_head'], report['product']
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
-        replay = replay_delivery or replay_step5 or replay_recovery
+        # A confirmed offer changes its release by design. Preflight verified
+        # the request and parent. Only a pending journal needs the old intent.
+        replay_offer = (op in ('step3', 'step4') and req['input'].get('raster_flow') == current.OFFER_FLOW
+                        and work != expected)
+        replay = replay_delivery or replay_step5 or replay_recovery or replay_offer
         intent = None
         local_preparation = shared_workspace and work == expected
         if shared_workspace:
@@ -560,6 +584,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 if execution:
                     execution.record('publication', intent['main'])
                 publication = {**intent, 'recover_pushed': True} if replay else intent
+                if 'raster_flow' in req['input']:
+                    publication = {**publication, 'offer_request': req}
                 if execution and product is not None and not replay:
                     publication = {**publication, 'record_pair': execution.record_pair}
                 with writer_wait.measure('Publikation'):
@@ -602,14 +628,17 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             else:
                 from . import production_remote_steps as steps
                 with measured(times, 'computation'), tempfile.TemporaryDirectory(dir=paths['temporary']) as tmp:
-                    if op == 'step3':
+                    if op in ('step3', 'step4') and 'raster_flow' in req['input']:
+                        from .production_offer import managed
+                        result.update(managed(req, original, data))
+                    elif op == 'step3':
                         result.update(steps.step3(req, original, data, Path(tmp)))
                     elif op == 'step4':
                         result.update(steps.step4(req, original, data, Path(tmp)))
                     else:
                         product = steps.step5(req, req_id, original, data, Path(paths['integration']), Path(tmp), basis=basis)
             if recovery:
-                draft = current.validate(io.json_bytes(io.read(data, current.path(job), current.LIMIT), current.LIMIT))
+                draft = current.saved(io.json_bytes(io.read(data, current.path(job), current.LIMIT), current.LIMIT))
                 require(draft['budgets'] == original['budgets']
                         and {row['id'] for row in draft['rasters']} <= {row['id'] for row in original['rasters']},
                         'Recovery must preserve all budgets and cannot create rasters')
@@ -641,6 +670,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                     state = ws.gitdir(data)
                     current._atomic(state, 'pw-remote-intent.json', current.encoded(intent))
                     publication = {**intent, 'release_sha256': digest(snapshot['release'])} if checkpoint else intent
+                    if op in ('step3', 'step4', 'step5') and 'raster_flow' in req['input']:
+                        publication = {**publication, 'offer_request': req}
                     if recovery:
                         publication = {**publication, 'before_release': lambda: continuation.free_product(data, job)}
                     if execution and op == 'step5':
@@ -698,6 +729,9 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         if op == 'step4':
             result['next'] = ('Inspect the bound original and prepared PNG of each candidate.'
                               if 'prepare' in req['input'] else 'Read the current background assessments.')
+        if op in ('step3', 'step4') and 'raster_flow' in req['input']:
+            result['next'] = ('Check the confirmed context revision and outstanding decisions.' if op == 'step4'
+                              else 'Reopen this record in PW. Check current evidence before making the next choice.')
         if op == 'step5':
             completed = pw.bound_record(published, job)
             require(completed['state'] == 'registered' and completed['integration']['commit'] == product,
@@ -1041,6 +1075,20 @@ def event_request(root, *, report_invocation=False, with_execution=False):
     result = req, mode, ref, source
     return (*result, execution) if with_execution else result
 
+
+def worker_setup(req, mode, result):
+    images = (mode == 'execute' and req['operation'] != 'status'
+              and not (('delivery' in req or req['operation'] == 'step5'
+                        and req['format'] == delivery.WIRE_V2)
+                       and result['work_head'] != req['expected']))
+    setup = {'images': str(images).lower()}
+    if (images and req['operation'] == 'step3' and req['input'].get('raster_flow') == current.OFFER_FLOW
+            and 'decide' in req['input']['action']):
+        from .production_remote_view import cache_key
+        setup['editor_key'] = cache_key(req['repository'])
+    return setup
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('preflight', 'execute', 'recover', 'submit', 'worker', 'worker-preflight',
@@ -1141,11 +1189,7 @@ def main():
                 result = run(root, req, args.auth, token, diagnose=diagnose, check_invocation=check_invocation,
                              checkpoint=checkpoint, execution=execution)
                 if args.action == 'worker-preflight':
-                    images = (mode == 'execute' and req['operation'] != 'status'
-                              and not (('delivery' in req or req['operation'] == 'step5'
-                                        and req['format'] == delivery.WIRE_V2)
-                                       and result['work_head'] != req['expected']))
-                    outputs({'images': str(images).lower()})
+                    outputs(worker_setup(req, mode, result))
                 elif result.get('status') == 'timeout':
                     outputs({'checkpoint': result['checkpoint']})
                 else:

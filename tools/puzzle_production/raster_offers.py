@@ -896,7 +896,7 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
                 'Start with unchosen reveal originals')
         return
     require(previous['puzzle_id'] == job['puzzle_id'] and previous['source_commit'] == job['source_commit']
-            and job['test_only'] is previous['test_only'] is True, 'Changed synthetic job identity')
+            and job['test_only'] is previous['test_only'], 'Changed offer job identity')
     if profile_order is not None:
         validate_profile(profile_order)
         target = current.findings.subjects(job)[profile_order['source']['candidate']]
@@ -1021,6 +1021,32 @@ def _checked_result(checked, previous):
                 and _selection(previous) == _selection(job),
                 'Consent requires an exhausted, previously displayed valid subset')
     return result
+
+
+def read_current(record, read):
+    """Check all production originals before displaying a v2 shortlist."""
+    from tools.work_publish import local_record
+    from . import current_qualification as qualification, work_assets
+    current.validate(record, offer_reader=True)
+    require(record.get('raster_flow') == current.OFFER_FLOW, 'Expected v2 offer')
+    job = record
+    external = {}
+    if record['format'] in current.PUBLISHED_FORMATS:
+        releases = {}
+        for ref in current.references(record):
+            if 'asset' in ref:
+                external[ref['file']] = work_assets.read(ref, 64 * current.LIMIT, releases=releases)
+        job = local_record(record)
+
+    def original(name, limit):
+        return external[name] if name in external else read(name, limit)
+
+    with qualification.operation(fresh=True):
+        checked = current.Checked(job, original, offer_reader=True)
+    require(digest(checked.facts) == digest(job['qualification']['facts']), 'Different saved qualification')
+    current.check_transition(job, job)
+    checked.recheck()
+    return checked
 
 
 def reopen(raw, expected, read, *, published_sha256=None):

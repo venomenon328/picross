@@ -1,5 +1,7 @@
 # PW-B: current production state
 
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 at first activation or local copy. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
+
 Document ID: `authoring-current`
 Status: `active`
 Updated: 2026-11-17 · [PROD-SLIM / #700](https://github.com/venomenon328/picross/issues/700)
@@ -95,7 +97,7 @@ only through first-offer readiness. Use structured v3 production records with
 `test_only=true`, immutable `raster_flow="pw-raster/v2"`, no info or background,
 and `state=reveal_review`. Only the synthetic Python entry accepts these records.
 The regular builder, worktree, publisher and view stay closed. Never change a
-job's flow. New regular jobs still follow [v1](#activated-raster-flow-pw-raster-b).
+job's flow. Regular v5 jobs use the [four-step route](../production/authoring/RASTER_OFFERS.md).
 
 The only extra top-level field is `offer`. Its complete shape follows.
 Revision counters are integers through 1,000,000. Start at one unless stated.
@@ -257,7 +259,7 @@ including zero payloads.
 
 ### Activated raster flow (PW-RASTER-B)
 
-[PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b) activates the internal origin for new production records only. The PW writes `raster_flow: "pw-raster/v1"` into the first record of a new order together with the limits 20/5/4 (raster attempts, repair rounds, image corrections). The value is immutable: it cannot be added to an existing record or removed. Records without it keep every rule above, including the internal-only meaning of an origin.
+[PW-RASTER-B](https://github.com/venomenon328/picross/issues/1397#pw-raster-b) introduced the internal origin for orders created under that version. Their PW wrote `raster_flow: "pw-raster/v1"` into the first record of a new order together with the limits 20/5/4 (raster attempts, repair rounds, image corrections). The value is immutable: it cannot be added to an existing record or removed. Records without it keep every rule above, including the internal-only meaning of an origin.
 
 - **Origins:** every raster row of an activated record carries an origin. Sweep rows use the definition's roles (`ink` for mono, else `c1`…`c8` in definition ID order) and may declare no anchors (`protected: []`); their corrections inherit that list. Direct drafts keep the full anchors. A sweep or correction draft may lack proof or difficulty; it stays visible but is never offered. Direct drafts still need complete evidence.
 - **Re-seal:** a profile check may refresh the evidence hashes of unchanged cells, and an approved corridor or motif-decision change re-seals every origin to the new context. Kind, option, palette, anchors, parent and reveal never change. Rows that no longer fit the option are retired with their dependent corrections; their attempts stay counted. For a colour corridor change, retain incompatible originals as historical correction bases, never offers.
@@ -267,7 +269,7 @@ including zero payloads.
 
 ### Palette corrections
 
-For regular structured, unregistered production rasters use [step 3](PW_REMOTE.md#step-3-on-the-published-candidate). Check the ID against current main even if a production branch remains. A registered ID uses PE. Regular [activated records](#activated-raster-flow-pw-raster-b) use the same operation. Internal origins on non-activated records remain refused. No migration.
+For v2 use [Four-step wire](PW_REMOTE.md#four-step-wire) and the palette rules below. For earlier regular structured, unregistered production rasters use [step 3](PW_REMOTE.md#step-3-on-the-published-candidate). Check the ID against current main even if a production branch remains. A registered ID uses PE. Regular [activated records](#activated-raster-flow-pw-raster-b) use the same operation. Internal origins on non-activated records remain refused. No migration.
 
 - `expected_palette` is the complete original definition array, including numeric IDs, symbols and RGB. Check the role of each ID against the approved motif. `target` has exactly `colors,mapping,cells,matrix`. Supply 1–8 opaque sRGB strings `#rrggbb` in final ID order. Keep 0 empty. Use every foreground ID. The complete result must match one approved structured corridor.
 - Supply either the whole rectangular numeric matrix with null mapping and cells, or null matrix and one destination per original ID in numeric order (explicit 0 clears). Apply the mapping simultaneously, then the explicit one-based `row,column,id` cells. Preserve the numeric role of every protected cell, including empty. Cell changes require permission. Review the actual colors of protected features separately.

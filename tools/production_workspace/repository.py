@@ -600,7 +600,7 @@ class Repository:
                         from .motifs import PHASES
                         jobs.append({'puzzle_id': row['puzzle_id'], 'revision': 'current', 'title': record['title'],
                                      'file': row['record'], 'status': 'Bilder noch nicht geprüft', '_projection': projection,
-                                     'phase': PHASES.get(record['state'],record['state']), '_record': record,
+                                     'phase': current_authoring.phase_label(record, PHASES), '_record': record,
                                      '_fingerprint': io.checksum(p.data(projection)+record_raw),
                                      'current_view': True, 'current_error': None, '_current_invalid': False})
                         continue

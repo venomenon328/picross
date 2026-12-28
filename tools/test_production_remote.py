@@ -3225,6 +3225,27 @@ class FlowBudgetTests(unittest.TestCase):
 
 
 class RequestRefTests(unittest.TestCase):
+    def test_decision_worker_renderer_setup(self):
+        from tools import production_remote_view as view
+        req = dict(repository=pw.REPO, operation='step3', input=dict(raster_flow=current.OFFER_FLOW, action={'decide': {}}))
+        self.assertEqual(remote.worker_setup(req, 'execute', {}), dict(images='true', editor_key=view.cache_key(pw.REPO)))
+        self.assertEqual(remote.worker_setup(req, 'preflight', {}), dict(images='false'))
+        self.assertEqual(remote.worker_setup(dict(req, input={'choice': {}}), 'execute', {}), dict(images='true'))
+
+        workflow = (view.ROOT / '.github/workflows/pw-remote.yml').read_text(encoding='utf-8')
+        worker = workflow.split('\n  worker:\n', 1)[1].split('\n  result:\n', 1)[0]
+        checkout, setup = worker.split('      - name: Authorize', 1)
+        self.assertIn('ref: ${{ github.sha }}', checkout)
+        self.assertIn('sparse-checkout-cone-mode: false', checkout)
+        patterns = checkout.split('sparse-checkout: |', 1)[1].split()
+        self.assertIn('/tools/', patterns)
+        self.assertFalse({'/game/' + path for path in view.RESOURCES} - set(patterns))
+        before, execute = setup.split('      - name: Execute and acknowledge bound operation', 1)
+        self.assertIn('steps.gate.outputs.images', before)
+        self.assertIn('tools/puzzle_production/requirements-image.txt', before)
+        self.assertIn('key: ${{ steps.gate.outputs.editor_key }}', before)
+        self.assertIn('PW_EDITOR_CACHE: ${{ steps.gate.outputs.editor_key', execute.split('run:', 1)[0])
+
     def test_exact_editor_cache_hit_miss_and_rejected_slot(self):
         from dataclasses import replace
         from io import BytesIO

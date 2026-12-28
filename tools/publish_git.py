@@ -267,7 +267,7 @@ def check_range(root, head, bases, *, anchor=None):
                             from .puzzle_production import current_authoring
                         else:
                             from tools.puzzle_production import current_authoring
-                        current_authoring.validate(value)
+                        current_authoring.saved(value)
                     elif value.get('format') not in ('picross-authoring-current-v2', 'picross-authoring-current-v3'):
                         raise ValueError('Only externally bound current records can be published')
     return {'commits': len(commits), 'changed_paths': len(paths), 'blobs': len(sizes), 'bytes': sum(sizes.values())}

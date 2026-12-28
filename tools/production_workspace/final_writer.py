@@ -46,6 +46,20 @@ def decision(job, record, main, head, checksum, choice, scope, auth, edits, cate
     require(record['selected']['background'] in (None, choice), 'Hintergrundwahl ist bereits gebunden.')
     require(choice in ('none', 'standard') or any(a['role'] == 'background' and a['id'] == choice
             for a in record['assets']), 'Unbekannte Hintergrundwahl.')
+    if record.get('raster_flow') == current.OFFER_FLOW:
+        require(current.NEW_RASTER_FLOW == current.OFFER_FLOW and record['state'] == 'editorially_approved'
+                and record['selected']['background'] == choice and not edits and category_id is None
+                and scope == 'draft' and not record['test_only'] and not work_refs.FIXTURE,
+                'Erst die Schlussabnahme und den Integrationsauftrag am gebundenen v2-Stand sichern.')
+        current.saved(record)
+        request = remote.request(dict(format='pw-remote-v2', repository=pw.REPO, job=job, operation='step5',
+            expected=head, record_sha256=checksum, tools=main, main=main, issue=None,
+            input=dict(raster_flow=current.OFFER_FLOW, action='integrate')))
+        return dict(format='pw-local-final-v1', request=request,
+                    execution=dict(scope=scope, actor='PW-Nutzer',
+                                   timestamp_utc=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')),
+                    auth=auth, step='publish', origin=None, work=None, product=None, base=main,
+                    pr=None, ci=None, recovery=None, merge=None)
     draft = deepcopy(record)
     if category_id is not None:
         from tools.production_remote_steps import complete_category
@@ -287,6 +301,9 @@ class Writer:
                 'Ungültige lokale Operationsbindung.')
         check_scope(req['job'], authority['scope'])
         remote.request(req)
+        if 'raster_flow' in req['input']:
+            require(authority['scope'] == 'draft' and current.NEW_RASTER_FLOW == current.OFFER_FLOW,
+                    'Nur der bestätigte v2-Draftauftrag darf fortgesetzt werden.')
         token = pw.select_token(op['auth'])
         self.root.mkdir(exist_ok=True)
         with pw.publisher_auth(op['auth'], token), current.qualification.operation(), pw.final_reads():
@@ -412,6 +429,8 @@ class Writer:
             if main == req['main']:
                 writer_wait.report('Quellen gebunden. Registrierung und Veröffentlichung vorbereiten.')
                 result = remote.local_step5(self.root, req, auth, token)
+                if 'raster_flow' in req['input']:
+                    ws.ensure_objects(db, result['head'], result['work'])
                 op.update(work=result['work'], product=result['head'], step='pull')
                 # One reachability root per job, even while CI waits across GC.
                 git.git(db, 'update-ref', '--no-deref', 'refs/pw-final/' + job, op['product'])

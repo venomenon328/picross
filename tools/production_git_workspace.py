@@ -24,8 +24,9 @@ GIT_PATH_OVERRIDES = frozenset({
     'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_GRAFT_FILE', 'GIT_SHALLOW_FILE',
 })
 CARDS = tuple(f'docs/production/cards/{name}.md' for name in
-              ('GEMEINSAM', 'SCHRITT_1', 'SCHRITT_2', 'SCHRITT_3', 'SCHRITT_4', 'SCHRITT_5'))  # #1054
-NORMS = ('AGENTS.md', *CARDS, *authoring_rulebook.PATHS, 'docs/tools/MOTIF_INFO.md', 'docs/tools/PW_B_CONTRACT.md',
+              ('GEMEINSAM', 'SCHRITT_1', 'SCHRITT_2', 'SCHRITT_3', 'SCHRITT_4', 'SCHRITT_5',
+               'V2_1', 'V2_2', 'V2_3', 'V2_4'))
+NORMS = ('AGENTS.md', *CARDS, 'docs/production/authoring/RASTER_OFFERS.md', *authoring_rulebook.PATHS, 'docs/tools/MOTIF_INFO.md', 'docs/tools/PW_B_CONTRACT.md',
          'docs/tools/PRODUCTION_GIT_WORKSPACE.md', 'docs/production/ZA1_ADAPTER.md',
          'docs/production/PUZZLE_INTEGRATION.md', 'docs/production/PUZZLE_PRODUCTION.md',
          'docs/production/PAIRED_LINES.md', 'docs/production/FIXED_RASTER.md',
@@ -104,7 +105,7 @@ def qualification(root, job, *, verify_parent=False):
             head = git(root, 'rev-parse', 'HEAD')
             raw = GitSource(root).read(head, current.path(job), current.LIMIT, missing=True)
             if raw:
-                record = current.validate(io.json_bytes(raw, current.LIMIT))
+                record = current.saved(io.json_bytes(raw, current.LIMIT))
                 if record.get('qualification') or verify_parent:
                     require(record['format'] in current.PUBLISHED_FORMATS, 'Expected published PW parent')
                     origin = current.work_assets.work_refs.asset_role(record['work_release'])
@@ -149,7 +150,7 @@ def profile(db, commit, job, role):
     names.update(row['record'] for row in index['entries'])
     raw = source.read(commit, current.path(job), current.LIMIT, missing=True)
     if raw is not None:
-        record = current.validate(io.json_bytes(raw, current.LIMIT))
+        record = current.saved(io.json_bytes(raw, current.LIMIT))
         require(record['puzzle_id'] == job, 'Wrong job record')
         for ref in current.references(record):
             if 'asset' not in ref:
@@ -186,7 +187,7 @@ def check_work(root, job, *, resumed=False):
     raw = io.read(root, name, current.LIMIT, missing=True)
     refs = {}
     if raw:
-        record = current.validate(io.json_bytes(raw, current.LIMIT))
+        record = current.saved(io.json_bytes(raw, current.LIMIT))
         require(record['puzzle_id'] == job, 'Foreign local draft')
         refs = {r['file']: r for r in current.references(record) if current.own(job, r['file'])}
     for status, path in changes(root):

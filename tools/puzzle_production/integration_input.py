@@ -40,7 +40,7 @@ def from_current(directory, manifest, files, checked):
     """Consume the projection produced by current_authoring from its checked job."""
     job = checked.job
     if manifest['format'] == OFFER_FORMAT:
-        value = Input(directory, offer_source=files[PW_SOURCE])
+        value = Input(directory, offer_source=files[PW_SOURCE], managed=not job['test_only'])
         require(value.raw == files, 'Different offer export')
         return value
     from . import finding_decisions
@@ -73,7 +73,7 @@ def from_current(directory, manifest, files, checked):
 class Input:
     recheck_source = None
     @io.bounded
-    def __init__(self, directory, *, offer_source=None):
+    def __init__(self, directory, *, offer_source=None, managed=False):
         self.root = io.external(directory)
         self.raw = {}
         self.value = self.json("manifest.json", 1024*1024)
@@ -81,8 +81,8 @@ class Input:
         value = exact_keys(self.value, FIELDS | extra)
         require(value["format"] in (FORMAT, FINDING_FORMAT, INFO_FORMAT, OFFER_FORMAT), "Current integration input required")
         if value['format'] == OFFER_FORMAT:
-            require(value['test_only'] is True and offer_source and self.read(PW_SOURCE, 4096) == offer_source,
-                    'Expected bound synthetic delivery')
+            require(value['test_only'] is (not managed) and offer_source and self.read(PW_SOURCE, 4096) == offer_source,
+                    'Expected matching PW source and delivery scope')
         content.entries([value["entry"]])
         self.entry = value["entry"]
         require(type(value["test_only"]) is bool, "Invalid fixture declaration")

@@ -2,11 +2,13 @@
 
 Authoring 0.8.0: [core](../authoring/PUZZLE_AUTHORING.md), phase rules and [Quality](../PUZZLE_QUALITY.md) prevail; read triggered sections and report conflicts.
 
+Check the order before the first record, then its unchanged generation. For v2 follow the [four-step route](../authoring/RASTER_OFFERS.md) via the assigned card. The numeric ChatGPT instructions below apply only to five-step orders. Stop on unknown, conflicting or missing required bindings. Reload matching client, worker and pinned sources before resuming.
+
 ## Befugnis und Bindung
 
 - Only the actual order/owner statements grant authority. Clicks, copies, recommendations and silence are no choice. A correction chooses no future bytes; choices bind IDs and unchanged bytes.
 - Read only the commissioned route's entry: ChatGPT steps 3–5: [PW_REMOTE](../../tools/PW_REMOTE.md), “Call and bindings” and the step section; image intake: [PW_IMPORT](../../tools/PW_IMPORT.md) IMPORT-02/03/04/07; Codex: [PW-LOCAL](../../tools/PRODUCTION_GIT_WORKSPACE.md), “Entry and resume”.
-- **Codex backup:** publisher preflight before originals/finalizer; save each phase via `python -m tools.work_publish publish <id> --expected <SHA>` ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unsaved local files are no source.
+- **Five-step Codex backup:** publisher preflight before originals/finalizer; save each phase via `python -m tools.work_publish publish <id> --expected <SHA>` ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unsaved local files are no source.
 - One current record per job. Builder/reader check form, bindings, proof and phase; invent no fields/limits.
 - No main writes, foreign changes, secrets/private data, stored prompts/seeds or attempt/correction history. Report missing capabilities.
 
@@ -27,7 +29,7 @@ Authoring 0.8.0: [core](../authoring/PUZZLE_AUTHORING.md), phase rules and [Qual
 - Qualify deficient candidates before presentation; afterwards correct only on a real order.
 - A correction names its basis (also unchosen/blocked) and change. Create a successor with new ID and unused payload paths; keep the unchanged source until choice. No extra creation permission. Label it `Korrektur von <source-id>` with the immediate source per [PW-B](../../tools/PW_B_CONTRACT.md#candidate-corrections-and-visible-identity).
 - Apply the request, inspect new bytes and publish. It overrides the earlier brief; ask only on conflicts with fixed limits/protected features. Citing the brief without new bytes does not fulfill a correction.
-- Image rounds use `image_corrections`; rasters use [PW_REMOTE's matrix](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate). After two failed image rounds state cause/new plan. Names/folders/resume reset no budget.
+- Image rounds use `image_corrections`; five-step rasters use [PW_REMOTE's matrix](../../tools/PW_REMOTE.md#step-3-on-the-published-candidate). After two failed image rounds state cause/new plan. Names/folders/resume reset no budget.
 - Recheck affected dependencies only ([§4.4](../authoring/PUZZLE_AUTHORING_STEP_3.md#44-reparaturen-und-änderungen)); never preselect the successor.
 - A bound choice authorizes removal of own discarded alternatives/exclusive helpers without another confirmation ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unclear ownership/references block only that deletion; a cleanup failure does not undo the choice.
 

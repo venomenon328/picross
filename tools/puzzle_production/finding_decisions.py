@@ -204,12 +204,15 @@ def check_base(previous, job, source, target, *, first_inspection=False):
     require(source in old_items and target in new_items and
             old_items[source].get('role') == new_items[target].get('role'), 'Correction base has another role')
     if first_inspection:
-        # Synthetic v2 saves and screens the corrected bytes before assessment.
-        from .current_authoring import OFFER_FLOW
+        # Both routes save and screen the corrected bytes before assessment.
+        from .current_authoring import NEW_RASTER_FLOW, OFFER_FLOW
         prior = old_items.get(target, {})
         origin = prior.get('origin', {})
         require(previous.get('raster_flow') == job.get('raster_flow') == OFFER_FLOW
-                and previous['test_only'] is job['test_only'] is True
+                and previous['test_only'] is job['test_only']
+                and (job['test_only'] is True or (job['test_only'] is False and NEW_RASTER_FLOW == OFFER_FLOW
+                     and previous['format'] == job['format'] == LOCAL_V5
+                     and previous['operation'] == job['operation'] == 'production'))
                 and 'inspection' not in prior and not prior.get('review') and 'inspection' in new_items[target]
                 and origin.get('kind') == 'correction' and origin['source'] == source
                 and origin['fixed']['source']['candidate'] == source and origin['fixed']['output'] == target
