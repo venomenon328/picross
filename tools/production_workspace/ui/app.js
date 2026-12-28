@@ -160,7 +160,8 @@ function updatePrompt(){
    throw Error('Alle Ansichten des Angebots zuerst vollständig laden.');
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor dem Auftrag die Quellen erfolgreich aktualisieren.');
   if(final){
-   if(categoryPending&&!$('finalCategory').value)throw Error('Kategorie vor der Endabnahme wählen.');
+   if(categoryPending&&(!$('finalCategory').value||PW.four(detail)&&
+      (intent.categoryId!==$('finalCategory').value||!listing.categories.some(c=>c.id===intent.categoryId))))throw Error('Kategorie vor der Endabnahme wählen.');
    if($('approveGerman')&&!$('approveGerman').checked)
     throw Error('Deutschen Text, Bild und Belege prüfen und diese Fassung freigeben.');
    const images=PW.finalAssets(detail,intent);
@@ -201,7 +202,7 @@ function updatePrompt(){
   if(detail&&pending){
    button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
   }
-  button.disabled=starting||categoryPending||Boolean(intent.replaceFinal);
+  button.disabled=starting||(categoryPending&&!PW.four(detail))||Boolean(intent.replaceFinal);
   if(local)local.disabled=boundFinal(finalRows.find(row=>row.job===selectedId()))||!final||starting||!$('finalAuth').value;
   status.textContent=final?(personal.merge&&!PW.four(detail)?'Auftrag bis main und Produktionsabschluss – nach erfüllten Pflichtgates.':'Auftrag bis Draft-PR – kein Merge.'):'';
   status.className='hint';
@@ -524,10 +525,11 @@ function workflow(view,value){
    for(const c of listing?.categories||[]){const o=node('option',c.name);o.value=c.id;category.append(o);}
    // Explicit owner decision (20.12.2026), bound to the exact open production generation.
    const agreed=value.puzzle_id==='pz-tibetische-gebetsfahnen'&&value.commit==='1e652bc45d3418fedb5f1e4c6e2a738be5f0f61c'?'mythen-fantasie':'';
-   category.value=intent.categoryId||agreed;
+   category.value=intent.categoryId||(PW.four(value)?'':agreed);
    category.onchange=()=>{intent.categoryId=category.value;if($('approveGerman'))$('approveGerman').checked=false;updatePrompt();};
    const field=node('label','Kategorie für die Endabnahme');field.append(category);scope.append(field,
-    node('p','Fehlende Kategorie ergänzen. Die bisherige Bild- und Rasterauswahl bleibt erhalten. Lokale Endabnahme erforderlich.','hint'));
+    node('p',PW.four(value)?'Die Kategorie wird nach der Hintergrundwahl mit dem geprüften Motivtext gebunden.':
+     'Fehlende Kategorie ergänzen. Die bisherige Bild- und Rasterauswahl bleibt erhalten. Lokale Endabnahme erforderlich.','hint'));
   }
   if(value.facts.state!=='registered'&&finalRecord?.info&&!(PW.four(value)&&value.facts.state==='editorially_approved')){
    const approval=node('label'),check=node('input');

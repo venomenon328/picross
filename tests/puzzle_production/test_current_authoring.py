@@ -1083,25 +1083,39 @@ class OfferIntakeTests(unittest.TestCase):
             rows = [dict(path=i['asset']['file']['file'], source=i['asset']['id']+'.png',
                          bytes=i['asset']['file']['bytes'], sha256=i['asset']['file']['sha256']) for i in images]
             body = dict(format=current.REQUEST, expected='a'*64, record=draft, intake=dict(images=images), files=rows)
+            newer = git(root, 'commit-tree', git(root, 'rev-parse', self.base_commit+'^{tree}'),
+                        '-p', self.base_commit, '-m', 'Unrelated main update')
             order = dict(phase='motif', intent='offer', target='', puzzle_id=job['puzzle_id'], declarations={},
                          choice=None, request_id=str(uuid4()), manifest_hash=current.digest(body),
-                         source=dict(main_commit=self.base_commit, record_sha256=body['expected'], work_head=head))
+                         source=dict(main_commit=newer, record_sha256=body['expected'], work_head=head))
             corrupt = deepcopy(body)
             corrupt['intake']['images'][0]['preview_sha256'] = '0'*64
             with self.assertRaises(ValueError):
                 inbox_writer.managed_images(order, corrupt, after, self.stage, work)
             for _ in range(2):
                 inbox_writer.managed_images(order, body, after, self.stage, work)
-            self.assertEqual(json.loads((work/self.path).read_bytes())['offer']['pair'], ['A', 'B'])
+            saved = json.loads((work/self.path).read_bytes())
+            self.assertEqual(saved['offer']['pair'], ['A', 'B'])
+            self.assertEqual(saved['source_commit'], self.base_commit)
+            self.assertEqual(saved['info'], after['info'])
 
     def test_managed_offer_registration(self):
+        self.managed_registration(remote_detail=False)
+
+    def test_remote_detail_registration(self):
+        self.managed_registration(remote_detail=True)
+
+    def managed_registration(self, *, remote_detail):
         from tools import production_git_workspace as ws, production_remote_view, production_offer, work_publish
         self.enterContext(patch.object(production_remote_view, 'render', self.panels))
         root = self.root('registration')
         self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
         self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
                                          sources=[], exception='Kurzer synthetischer Testtext.')
-        self.start_offer(root, limit=2)
+        self.start_offer(root, limit=8 if remote_detail else 2)
+        if remote_detail:
+            self.templates(root)
+            self.corrected_shortlist(root, lambda **data: self.execute_offer(root, **data))
         job = json.loads((root/self.path).read_bytes())
         key = job['puzzle_id']
         job['test_only'] = False
@@ -1133,10 +1147,16 @@ class OfferIntakeTests(unittest.TestCase):
                                                           lambda n, limit: io.read(work, n, limit), data)
                 return production_offer._execute(order, raw, work, None)
             with patch.object(self, 'execute_offer', lambda directory, **data: run(**data)):
-                run(direct=self.direct_input(work))
-            run(screening=self.screening(run(sheet={})))
-            run(shortlist=['d1'])
-            run(decide=self.detail_choice(run(detail=dict(candidate='d1', revision=1)), subset=True))
+                if remote_detail:
+                    other = self.detail_choice(self.delivered_detail(work, 'sweep_b-1', 1))
+                    run(decide=dict(other, choice=None))
+                    self.assertIsNone(run(status={})['selected']['raster'])
+                    run(decide=self.detail_choice(self.delivered_detail(work, 'ruby', 2)))
+                else:
+                    run(direct=self.direct_input(work))
+                    run(screening=self.screening(run(sheet={})))
+                    run(shortlist=['d1'])
+                    run(decide=self.detail_choice(run(detail=dict(candidate='d1', revision=1)), subset=True))
             run(context=self.conclude('standard', 'background', 'final', 'integration'))
             target = self.stage/'delivery'
             current.prepare_input(work, self.path, target, bind_worktree=True)
@@ -1196,6 +1216,127 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertTrue(checked.choosable('d1'))
         self.assertEqual(report['offer']['missing']['B'], 1)
 
+    def detail_transport(self, req, ctx, raw):
+        from base64 import b64encode
+        from hashlib import sha1
+        from tools import production_remote_delivery as delivery
+
+        def blob(data):
+            return sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
+        record = json.loads(raw)
+        binding = record['work_release']
+        repo = dict(full_name=req['repository'], id=ctx['repository_id'])
+        tree = dict(sha='e'*40)
+        run = dict(repository=repo, head_repository=repo, run_attempt=1)
+        trigger = dict(run, id=ctx['trigger'], head_sha=ctx['commit'], event='push', head_branch=ctx['ref'],
+                       path='.github/workflows/work-growth.yml', status='completed', conclusion='success')
+        worker = dict(run, id=ctx['run'], head_sha=req['main'], event='workflow_run', head_branch='main',
+                      path='.github/workflows/pw-remote.yml', status='in_progress', conclusion=None,
+                      display_title='PW remote '+ctx['ref'])
+        tag = 'work-prod-'+req['job']
+        api = 'https://api.github.com/repos/'+binding['repository']
+        release = dict(id=42, target_commitish=binding['anchor'], tag_name=tag, prerelease=True, immutable=False,
+                       body='Picross production job '+req['job'], draft=False, url=api+'/releases/42')
+        assets = {}
+        for spec in delivery.sources(req, record):
+            ref = spec['source']
+            key = ref['asset']['asset_id']
+            assets[key] = dict(id=key, size=ref['bytes'], name='original-'+ref['sha256'], state='uploaded',
+                               label='picross-original:'+tag, digest='sha256:'+ref['sha256'])
+        message = 'PW remote request v1\n\n'+delivery.shared.canonical(dict(request=req, mode='execute'))
+        url = f"https://api.github.com/repos/{req['repository']}/contents/{self.path}?ref={req['expected']}"
+        originals = dict(request_commit=dict(message=message, tree=tree, sha=ctx['commit'], parents=[dict(sha=req['main'])]),
+                         main_commit=dict(sha=req['main'], tree=tree), input_commit=dict(sha=req['expected']),
+                         input_record=dict(encoding='base64', content=b64encode(raw).decode(), type='file',
+                                           path=self.path, size=len(raw), sha=blob(raw), url=url),
+                         trigger=trigger, run=worker, attempt=worker, release=release, assets=list(assets.values()),
+                         asset_repository=dict(full_name=binding['repository'], id=binding['repository_id']),
+                         tag=dict(ref='refs/tags/'+tag, url=api+'/git/refs/tags/'+tag,
+                                  object=dict(type='commit', sha=binding['anchor'])))
+        readers = {name: (Path(delivery.__file__).parent/name).read_bytes() for name in (delivery.READER, delivery.COMMON)}
+        pins = {name: blob(data) for name, data in readers.items()}
+        collection = dict(worker, status='completed', conclusion='success', repository_id=repo['id'])
+        return dict(readers, **{delivery.ORIGINALS: current.encoded(originals)}), pins, collection, originals
+
+    def delivered_detail(self, root, candidate, revision):
+        from datetime import datetime, timedelta, timezone
+        from zipfile import ZipFile
+        from tools import production_remote_delivery as delivery, production_remote_inspect as inspect
+
+        published, get = self.transport((root/self.path).read_bytes(), root)
+        record = json.loads(published)
+        item = dict(role='detail', candidate=candidate, revision=revision)
+        req = dict(format='pw-remote-v2', repository='venomenon328/picross', job=record['puzzle_id'],
+                   operation='inspect', main='a'*40, tools='a'*40, expected='b'*40,
+                   record_sha256=io.checksum(published), input=dict(items=[item]))
+        from tools import production_remote
+        production_remote.request(req)
+        ctx = delivery.context(req, 'c'*40, 42, 1, 41, 1)
+        transport, pins, collection, originals = self.detail_transport(req, ctx, published)
+        fresh = delivery.original_binding(originals)[-1]
+        directory = self.stage / ctx['request']
+        files = directory/'delivery'
+        directory.mkdir()
+        def read(ref):
+            return get(str(ref['asset']['asset_id']), ref['bytes'], binary=True)
+        for key, slot in [('ruby', 'A'), ('sweep_b-1', 'B')]:
+            sheet = dict(req, input=dict(items=[dict(role='sweep-sheet', candidate=key)]))
+            spec, = delivery.sources(sheet, record)
+            self.assertEqual(read(spec['source']), self.pixels[slot])
+            self.assertIn(key, [r['candidate'] for r in spec['members']])
+            self.assertEqual('ruby' in [r['candidate'] for r in spec['members']], slot == 'A')
+        with self.assertRaises(ValueError):
+            stale = dict(req, input=dict(items=[dict(item, revision=revision+1)]))
+            inspect.stage(stale, record, ctx, files, read, lambda: None)
+        inspect.stage(req, record, ctx, files, read, lambda: None, transport=transport)
+        archive = directory/'artifact.zip'
+        output = directory/'checked'
+        now = datetime.now(timezone.utc)
+        def verify():
+            with ZipFile(archive, 'w') as bundle:
+                for path in files.iterdir():
+                    bundle.write(path, path.name)
+            run = dict(id=42, head_sha=req['main'], head_branch='main', repository_id=ctx['repository_id'],
+                       head_repository_id=ctx['repository_id'])
+            row = dict(id=11, name=delivery.artifact_name(ctx), expired=False, workflow_run=run,
+                       created_at=now.isoformat(), expires_at=(now+timedelta(days=1)).isoformat(),
+                       size_in_bytes=archive.stat().st_size, digest='sha256:'+io.checksum(archive.read_bytes()))
+            return delivery.verify_originals(archive, row, collection, tools=req['tools'], pins=pins,
+                                             observations=fresh, output=output)
+        grid = files/(candidate+'--grid.png')
+        original = grid.read_bytes()
+        grid.write_bytes(original[::-1])
+        with self.assertRaises(ValueError):
+            verify()
+        self.assertFalse(output.exists())
+        grid.write_bytes(original)
+        fresh['work'] = 'f'*40
+        with self.assertRaises(ValueError):
+            verify()
+        fresh['work'] = req['expected']
+        manifest = verify()
+        report = json.loads((output/(candidate+'--detail.json')).read_bytes())
+        self.assertEqual(report['views'], {e['part']: io.checksum((output/e['file']).read_bytes())
+                                          for e in manifest['files'] if e['part'] != 'detail'})
+        self.assertEqual(report['views'], self.execute_offer(root, detail=dict(candidate=candidate,
+                                                                              revision=revision))['views'])
+        return report
+
+    def corrected_shortlist(self, root, run):
+        ready = self.ready_offer(root, run, False)
+        changed = run(parameters=self.amendment(ready, 2))
+        run(parameters=self.amendment(changed, 1))
+        for key in 'AB':
+            raw = (root/self.path).read_bytes()
+            self.local(root, self.order(raw, reassess=self.reassessment(raw, key)), raw)
+        amended = run(status={})
+        self.assertIn('sweep_a-1', amended['fixed_sources'], amended['offer'])
+        row = current.findings.subjects(json.loads((root/self.path).read_bytes()))['sweep_a-1']
+        matrix = json.loads((root/row['definition']['file']).read_bytes())['solution']
+        run(fixed=fixed_plan(amended, 'sweep_a-1', 'ruby', matrix, [(1, 0)]))
+        run(screening=self.screening(run(sheet={})))
+        run(shortlist=['ruby' if k == 'sweep_a-1' else k for k in ready['shortlist']])
+
     def test_sweep_closure(self):
         from PIL import Image, ImageDraw
         from tools import production_offer, production_offer_context, production_remote_view
@@ -1212,19 +1353,7 @@ class OfferIntakeTests(unittest.TestCase):
         self.templates(root)
         def run(**data):
             return self.execute_offer(root, **data)
-        ready = self.ready_offer(root, run, False)
-        changed = run(parameters=self.amendment(ready, 2))
-        run(parameters=self.amendment(changed, 1))
-        for key in 'AB':
-            raw = (root/self.path).read_bytes()
-            self.local(root, self.order(raw, reassess=self.reassessment(raw, key)), raw)
-        amended = run(status={})
-        self.assertIn('sweep_a-1', amended['fixed_sources'], amended['offer'])
-        row = current.findings.subjects(json.loads((root/self.path).read_bytes()))['sweep_a-1']
-        matrix = json.loads((root/row['definition']['file']).read_bytes())['solution']
-        run(fixed=fixed_plan(amended, 'sweep_a-1', 'ruby', matrix, [(1, 0)]))
-        run(screening=self.screening(run(sheet={})))
-        run(shortlist=['ruby' if k == 'sweep_a-1' else k for k in ready['shortlist']])
+        self.corrected_shortlist(root, run)
         run(decide=self.detail_choice(run(detail=dict(candidate='ruby', revision=2))))
 
         def worker(**data):

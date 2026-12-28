@@ -164,7 +164,7 @@ def managed_images(order, request, previous, stage, work):
     pin = io.checksum(current.encoded(previous))
     require(previous.get('raster_flow') == current.NEW_RASTER_FLOW == current.OFFER_FLOW
             and not previous['test_only'] and not previous['blockers'] and not order['declarations']
-            and not order['choice'] and previous['source_commit'] == order['source']['main_commit']
+            and not order['choice']
             and previous['puzzle_id'] == key and request['expected'] == order['source']['record_sha256'],
             'Different image commission or predecessor')
     identity = digest([order['request_id'], order['source'], phase, order['manifest_hash']])
@@ -356,6 +356,11 @@ class Writer:
             if raw:
                 previous = publisher.local_record(publisher.bound_record(raw, job))
             follow = expected and order.get('raster_flow') == current.OFFER_FLOW
+            if follow:
+                # The record pins editorial ancestry. The order pins the rules checked above.
+                require(previous['puzzle_id'] == job and previous.get('raster_flow') == current.OFFER_FLOW
+                        and not previous['test_only'] and not previous['blockers'], 'Different offer predecessor')
+                git.git(db, 'merge-base', '--is-ancestor', previous['source_commit'], order['source']['main_commit'])
             if order['phase'] != 'info' and not follow:
                 delta(order, request, previous)
             if order['step'] == 'build':

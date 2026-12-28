@@ -4,7 +4,9 @@ Scope: how to operate the production tools. Closed data forms, limits and author
 
 ## Four-step inspection
 
-For a bound regular v5 offer, verify the record hash at the selected work ref. Call `tools.production_offer.inspect_saved(raw, expected_sha256, read, action)` with a bounded reader for the worktree and one action. Published references resolve through the pinned asset repository. Use `{"design":{"palette":[...]}}` for the direct input, `{"sheet":{}}` for the screening source, `{"status":{}}` for the shortlist and budget or `{"detail":{"candidate":"ID","revision":1}}` for an actual revision. Keep the returned view hashes and proof with the judgment. Use the [bound operation matrix](../../docs/tools/PW_REMOTE.md#four-step-wire) for writes. The synthetic examples below exercise separate test entry points. Never transfer their decisions into a production order.
+In ChatGPT use [Four-step wire](../../docs/tools/PW_REMOTE.md#four-step-wire) for the authenticated `inspect` request and verified Actions delivery. Request `detail` with the actual candidate and revision and carry the returned display and view hashes into the decision. No direct release access is needed by the chat.
+
+For local inspection of a bound regular v5 offer, verify the record hash at the selected work ref. Call `tools.production_offer.inspect_saved(raw, expected_sha256, read, action)` with a bounded reader for the worktree and one action. Local inspection of a published record requires authenticated access to its pinned asset repository. Use `{"design":{"palette":[...]}}` for the direct input, `{"sheet":{}}` for the screening source, `{"status":{}}` for the shortlist and budget or `{"detail":{"candidate":"ID","revision":1}}` for an actual revision. Keep the returned view hashes and proof with the judgment. Use the [bound operation matrix](../../docs/tools/PW_REMOTE.md#four-step-wire) for writes. The synthetic examples below exercise separate test entry points. Never transfer their decisions into a production order.
 
 | Task | Section | Governing contract |
 | --- | --- | --- |

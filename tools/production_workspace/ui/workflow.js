@@ -531,7 +531,18 @@ const PW = (()=>{
    lines.push(`Schritt 4: Ich wähle Rasterangebot ${selected.id}. Fehlende Urteile zuerst per assessment veröffentlichen, dann select; bei einem nicht erfüllten Urteil stattdessen den Befund melden. Danach qualifizierte Hintergrundangebote als background_review veröffentlichen (Wahl im PW).`);
   }else{
    const final=finalAssets(value,intent),prefix=route.four?'Schritt 4: ':'Schritt 5: ';
-   if(value.facts.state==='background_review'){
+   const record=value.facts.originals?.record;
+   const late=route.four&&record.category_id===null&&value.facts.state!=='registered';
+   if(route.four&&intent.categoryId&&!late)throw Error('Kategorie bereits gebunden. Auftrag neu laden.');
+   if(late){
+    if(!intent.categoryId||!record.info||!value.record.sha256)throw Error('Kategorie und Motivtext vor der Endabnahme prüfen.');
+    lines.push(prefix+'Ausgangsrecord SHA-256 '+value.record.sha256+'. Nach jedem Schritt den veröffentlichten Nachfolger neu lesen und binden. Bei abweichendem Stand, Motivtext, Belegen oder Kategorie stoppen.');
+    lines.push(value.facts.state==='background_review'?
+     'Ich wähle ausdrücklich background='+final.choice+'. Zuerst nur diese Hintergrundwahl per context.decide sichern.':
+     'Bestätigte Hintergrundwahl '+final.choice+' unverändert beibehalten.');
+    lines.push('Ich wähle category_id='+intent.categoryId+'. Gegen den Katalog am source_commit prüfen. Danach separat context.decide mit '+JSON.stringify({background:null,category_id:intent.categoryId,decisions:[],finding_decisions:[]})+' veröffentlichen. Neue Motivtextbindung (subject, generation) prüfen.');
+    lines.push('Für diese Kategorie und Bildfassung gilt: Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei. Erst am neu gebundenen Record erteile ich die Endabnahme und beauftrage die Integration (final und integration).');
+   }else if(value.facts.state==='background_review'){
     lines.push(final.choice==='none'?prefix+'Ich entscheide mich ausdrücklich für keinen Hintergrund.':final.choice==='standard'?prefix+'Ich wähle ausdrücklich den Standardhintergrund.':prefix+`Ich wähle die unveränderte Kontextzeichnung aus Angebot ${final.choice}.`);
     lines.push('Ich erteile die Endabnahme dieser Hintergrundentscheidung mit dem gewählten Raster und Reveal und beauftrage deren Integration.');
    }else if(value.facts.state==='registered')lines.push(prefix+'Git-/PR-Abschluss der bereits registrierten unveränderten Lieferung fortsetzen.');
@@ -542,7 +553,7 @@ const PW = (()=>{
   if(n===2&&action==='continue'&&value?.facts.originals?.record?.info)lines.push('Motivtext und Belege am gewählten Abschlussbild prüfen, bei Bedarf mit current.notes.suggest präzisieren.');
   if(n===(route.four?4:5)&&value?.facts.originals?.record?.info&&action==='continue'&&['content_ready','background_review'].includes(value.facts.state)){
    if(value.facts.info_error)throw Error(value.facts.info_error);
-   lines.push('Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei. Record SHA-256 '+value.record.sha256+'. Diese Erklärung in final übernehmen.');
+   if(!route.four||value.facts.originals.record.category_id!==null)lines.push('Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei. Record SHA-256 '+value.record.sha256+'. Diese Erklärung in final übernehmen.');
   }
   const published=value?.facts.published;
   if(n===1&&intent.notes?.trim())lines.push(`Neue/zusätzliche Motivhinweise:\n${intent.notes.trim()}`);

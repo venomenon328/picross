@@ -454,7 +454,7 @@ class Inbox:
             require(record['operation'] == 'production' and not record['test_only'] and not record['integration'], 'Unzulässiger Produktionstyp.')
             if record.get('raster_flow') == current.OFFER_FLOW:
                 require(current.NEW_RASTER_FLOW == current.OFFER_FLOW and not record['blockers']
-                        and not body['selection'] and not edits and record['source_commit'] == main['commit']
+                        and not body['selection'] and not edits
                         and phase == ('background' if record['selected']['raster'] else
                                       'motif' if record['selected']['reveal'] else 'reveal'),
                         'Erst die gebundene Wahl sichern und den aktuellen v2-Bildauftrag öffnen.')

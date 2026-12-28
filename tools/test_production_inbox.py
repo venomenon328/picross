@@ -319,7 +319,7 @@ class InboxTests(unittest.TestCase):
         job, head = 'pz-current', 'b' * 40
         record = deepcopy(self.value['request']['record'])
         record.update(format=current.findings.PUBLISHED_V5, test_only=False, state='background_review',
-                      source_commit='a' * 40, raster_flow=current.OFFER_FLOW,
+                      source_commit='d' * 40, raster_flow=current.OFFER_FLOW,
                       offer=dict(handover=dict(display=dict(candidate='skyline', revision=2))))
         record['selected'].update(reveal='blue', raster='skyline')
         self.service.selected = Mock(return_value=dict(puzzle_id=job, commit=head, _record=record,
@@ -334,6 +334,8 @@ class InboxTests(unittest.TestCase):
         self.inbox.action('start', body)
         restarted = Inbox(self.service)
         order = restarted.data['orders'][job]
+        self.assertEqual(order['source']['main_commit'], 'a' * 40)
+        self.assertNotEqual(record['source_commit'], order['source']['main_commit'])
         self.assertIn('Raster skyline, Revision 2', order['prompt'])
         self.assertIn('Wolken', order['prompt'])
         self.assertIn(str(restarted.root / 'inbox-local' / order['request_id'] / job), order['prompt'])

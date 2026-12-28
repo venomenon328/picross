@@ -186,8 +186,7 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
             manifest['transport'] = delivery.identities(transport)
             for name, data in transport.items():
                 (files / name).write_bytes(data)
-        for spec in specs:
-            ref = spec['source']
+        def checked_read(ref):
             key = ((ref['asset']['repository'], ref['asset']['release_id'], ref['asset']['asset_id']) if 'asset' in ref else ref['file'],
                    ref['bytes'], ref['sha256'])
             if key not in cache:
@@ -196,9 +195,26 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
                 require(len(data) == ref['bytes'] and io.checksum(data) == ref['sha256'], 'Different original')
                 cache[key] = data
                 seconds['originals'] += monotonic() - start
-            data = cache[key]
+            return cache[key], key
+
+        if specs and 'part' in specs[0]:
+            from .production_offer import inspect_saved
+            refs = {ref['file']: ref for ref in current.references(record)}
+            def original(name, limit):
+                require(name in refs and refs[name]['bytes'] <= limit, 'Unknown or oversized detail original')
+                return checked_read(refs[name])[0]
+            raw = current.encoded(pw.local_record(record))
+            item = req['input']['items'][0]
+            report = inspect_saved(raw, io.checksum(raw), original,
+                                   dict(detail=dict(candidate=item['candidate'], revision=item['revision'])))
+            parts = report.pop('originals')
+            parts['detail'] = current.encoded(dict(report, published_sha256=req['record_sha256']))
+        for spec in specs:
+            data, key = checked_read(spec['source'])
             start = monotonic()
-            if spec['derive'] == 'prepare-background':
+            if 'part' in spec:
+                data = parts[spec['part']]
+            elif spec['derive'] == 'prepare-background':
                 with tempfile.TemporaryDirectory(dir=private, prefix='background-') as scratch:
                     original, prepared = Path(scratch) / 'original', Path(scratch) / 'prepared.png'
                     original.write_bytes(data)
