@@ -537,7 +537,11 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             return {**result, 'status': status, 'next': 'Retirement verified against confirmed main.'}
         work, product = report['work_head'], report['product']
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
-        replay = replay_delivery or replay_step5 or replay_recovery
+        # A confirmed offer changes its release by design. Preflight verified
+        # the request and parent. Only a pending journal needs the old intent.
+        replay_offer = (op in ('step3', 'step4') and req['input'].get('raster_flow') == current.OFFER_FLOW
+                        and work != expected)
+        replay = replay_delivery or replay_step5 or replay_recovery or replay_offer
         intent = None
         local_preparation = shared_workspace and work == expected
         if shared_workspace:

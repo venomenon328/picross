@@ -403,9 +403,9 @@ const PW = (()=>{
     throw Error('Für die Fortsetzung ausschließlich ein höheres Gesamtlimit bis 1000000 angeben.');
    return [`Ich erhöhe das Rasterlimit von ${limits.raster_candidates} auf ${limit} und beauftrage die Nachproduktion der Fehlstellen. Verbrauch beibehalten.`];
   }
-  if(!members.length){
-   if(intent.selection||!offer.remaining)throw Error('Keine Wahl möglich. Fehlstellen prüfen und Fortsetzung beauftragen.');
-   return ['Innerhalb des Restbudgets fehlende Raster nachproduzieren und sichten. 2 direkt, je 2 aus Vorlage A und B.'];
+  if(!members.length||!offer.ready&&offer.remaining){
+   if(intent.selection||intent.acceptSubset||!offer.remaining)throw Error('Keine Wahl möglich. Fehlstellen prüfen und Fortsetzung beauftragen.');
+   return ['Innerhalb des Restbudgets fehlende Raster nachproduzieren und sichten. Ziel sind 2 direkte Raster und je 2 aus den intern qualifizierten Vorlagen A und B. Fehlende Vorlagen zuerst erstellen und prüfen.'];
   }
   const lines=[];
   if(!offer.ready){

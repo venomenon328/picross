@@ -409,7 +409,7 @@ function workflow(view,value){
  let parameterChoice;
  if(value){
   const label=node('label','Nächste Aktion'),select=node('select');select.id='nextActionMode';
-  const diagnosticStage=['raster_review','raster_ready'].includes(value.facts.state)&&!value.facts.originals?.record?.selected?.raster;
+  const diagnosticStage=(value.facts.comparison||['raster_review','raster_ready'].includes(value.facts.state))&&!value.facts.originals?.record?.selected?.raster;
   const canDecide=diagnosticStage&&Object.values(value.facts.candidates||{}).some(({diagnostics:d})=>
    d&&(d.frame&&!d.frame.exception||d.crop&&PW.cropChanges(d.crop).length));
   const actions=[['continue','Fortsetzen'],['rework','Gezielt korrigieren'],['resume','Arbeit wieder aufnehmen']];
@@ -925,7 +925,7 @@ function findingControls(parent,value,target){
 }
 function rasterDiagnosis(parent,value,asset,card){
  const {frame,crop}=card.diagnostics;
- const diagnosticStage=['raster_review','raster_ready'].includes(value.facts.state)&&!value.facts.originals.record.selected.raster;
+ const diagnosticStage=(value.facts.comparison||['raster_review','raster_ready'].includes(value.facts.state))&&!value.facts.originals.record.selected.raster;
  const button=(kind,label)=>{
   const option=node('button',label);option.dataset.diagnosis=kind;option.dataset.target=asset.id;option.disabled=true;
   option.onclick=()=>{
@@ -1004,7 +1004,7 @@ function assetCard(value,id,asset,selectable=true,comparisonOf=null){
   const review=node('details',undefined,'review');
   review.append(node('summary',card.findings.map(f=>f.criterion+' · '+f.description).join(' · ')));
   findingControls(review,value,asset.id);caption.append(review);
- }else if(selectable||PW.step(value)===5||asset.role!=='background')findingControls(caption,value,asset.id);
+ }else if(selectable||PW.step(value)===(PW.four(value)?4:5)||asset.role!=='background')findingControls(caption,value,asset.id);
  const choices=[];
  if(selectable)for(const offer of value.offers.filter(o=>o.asset_ids.includes(asset.id)&&PW.step(value)<5)){
   if(!card||offer.label!==asset.caption)caption.append(node('p',offer.label));
