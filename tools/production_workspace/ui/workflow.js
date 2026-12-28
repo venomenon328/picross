@@ -95,6 +95,11 @@ const PW = (()=>{
   else if(route.inbox||(!route.four&&n<3))entry='gebundener Bildauftrag nach docs/tools/PW_IMPORT.md.';
   return [`Weg: ${entry}`];
  }
+ function needsContext(value){
+  if(!four(value)||step(value)!==3)return false;
+  const job=value.facts.originals.record;
+  return Boolean(job.selected.raster&&job.offer?.handover&&!job.offer.context);
+ }
  function pendingBackground(value){
   return value?.facts.state==='background_review'&&value.facts.originals?.record?.assets?.some(
    asset=>asset.role==='background'&&(!asset.prepared||!asset.prepared.inspection));
@@ -489,7 +494,12 @@ const PW = (()=>{
   }else if(action==='resume'){
    if(!value)lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
    else if(n===(four(value)?4:5))lines.push('Nur den offenen Git-/PR-/Abschlussrest der gebundenen Lieferung mit der tatsächlich erteilten Befugnis fortsetzen. Bei Mainfortschritt nach bestätigtem Doppelpush den vorgesehenen Recoverymechanismus zur technischen Neubindung verwenden. Bestehende fachliche Freigaben und Lieferbytes unverändert erhalten.');
-   else if(pendingBackground(value))lines.push('Die veröffentlichten Hintergrundangebote fertig aufbereiten und bewerten, dann als qualifizierte Angebote veröffentlichen (Wahl im PW).');
+   else if(needsContext(value)){
+    const shown=value.facts.originals.record.offer.handover.display;
+    if(!shown||shown.candidate!==value.facts.originals.record.selected.raster||!Number.isInteger(shown.revision))
+     throw Error('Bestätigte Rasterrevision neu laden.');
+    lines.push(`Schritt 3: Kontextzeichnungen für Raster ${shown.candidate}, Revision ${shown.revision} erstellen, aufbereiten und prüfen. Zur Wahl veröffentlichen. Keine Hintergrundwahl oder Endabnahme vorwegnehmen.`);
+   }else if(pendingBackground(value))lines.push('Die veröffentlichten Hintergrundangebote fertig aufbereiten und bewerten, dann als qualifizierte Angebote veröffentlichen (Wahl im PW).');
    else lines.push(`Die noch offene Arbeit in Schritt ${n} am gebundenen Stand fortsetzen und sichern; bestehende gültige Angebote und Entscheidungen erhalten.`);
   }else if(!value||value.facts.state==='brief_ready'){
    lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
@@ -557,6 +567,6 @@ const PW = (()=>{
   const reveal=value.facts.originals.record.selected.reveal;
   return `Erste Runde: sechs Sweep-Raster aus der Motivvorlage und zwei eigenständige KI-Zellmatrizen direkt aus Abschlussbild ${reveal} (ohne Motivvorlage oder Sweep als Vorlage). Jedes Raster per KI-Sichtung mit dem Originalabschlussbild vergleichen; nur zertifizierte Raster mit „Geeignet“ veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`;
  }
- return {steps,labels,four,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
+ return {steps,labels,four,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,needsContext,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

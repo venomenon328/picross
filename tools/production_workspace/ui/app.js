@@ -379,8 +379,13 @@ function workflow(view,value){
  detail=value;
  const n=PW.step(value),order=PW.orderStep(value),panel=node('section',undefined,'nextAction');
  const section=node('div');section.id='orderFields';panel.append(section);
+ const contextStart=PW.needsContext(value);
+ if(contextStart&&!intent.action)intent.action='resume';
+ const heading=contextStart?'Kontextzeichnungen beauftragen oder Hintergrund festlegen':
+  PW.closing(value,intent)?(value.facts.state==='registered'?'Git-Abschluss fortsetzen':'Schlussauswahl abnehmen & integrieren'):
+  value?.facts.next_step||'Motiv beschreiben';
  const motifReview=value?.facts.candidates&&value.facts.state==='motif_review';
- section.append(node('h3',PW.closing(value,intent)?(value.facts.state==='registered'?'Git-Abschluss fortsetzen':'Schlussauswahl abnehmen & integrieren'):value?.facts.next_step||'Motiv beschreiben'));
+ section.append(node('h3',heading));
  if(!value)field(section,'Was soll dein Rätsel zeigen?','brief','Zum Beispiel eine reife Erdbeere').id='motifBrief';
  if(order===1)field(section,'Zusätzliche Motivhinweise (optional)','notes','Welche Details, Perspektive oder Stimmung sind dir wichtig?');
  if(!value){
@@ -414,7 +419,8 @@ function workflow(view,value){
   const diagnosticStage=(value.facts.comparison||['raster_review','raster_ready'].includes(value.facts.state))&&!value.facts.originals?.record?.selected?.raster;
   const canDecide=diagnosticStage&&Object.values(value.facts.candidates||{}).some(({diagnostics:d})=>
    d&&(d.frame&&!d.frame.exception||d.crop&&PW.cropChanges(d.crop).length));
-  const actions=[['continue','Fortsetzen'],['rework','Gezielt korrigieren'],['resume','Arbeit wieder aufnehmen']];
+  const actions=[['continue',contextStart?'Hintergrund festlegen und Schlussauftrag vorbereiten':'Fortsetzen'],
+   ['rework','Gezielt korrigieren'],['resume',contextStart?'Kontextzeichnungen beauftragen':'Arbeit wieder aufnehmen']];
   if(PW.actionTargets(value,'assessment').length)
    actions.push(['assessment','Bild neu bewerten']);
   if(canDecide)actions.push(['raster_diagnosis','Technische Rasterentscheidung']);
@@ -422,6 +428,7 @@ function workflow(view,value){
   for(const [id,text] of actions){
    const opt=node('option',text);opt.value=id;select.append(opt);
   }
+  if(contextStart)select.value=intent.action;
   if(PW.pendingBackground(value)&&!value.offers.some(o=>o.kind==='background')&&!intent.action){
    intent.action='resume';select.value='resume';
   }
@@ -466,7 +473,7 @@ function workflow(view,value){
  }
 
  if(order===1||order===2){gridFields(section,order===2);if(order===2)field(section,'Neue/zusätzliche Wünsche zur Motivvorlage (optional)','parameters','Zum Beispiel Merkmale, die bei der Vereinfachung erhalten bleiben sollen');}
- if(order===(PW.four(value)?3:4)){const d=node('details');d.append(node('summary','Optionaler Kontextwunsch'));field(d,'Kontextwunsch','context');section.append(d);}
+ if(PW.four(value)?n===3:order===4){const d=node('details');d.append(node('summary','Optionaler Kontextwunsch'));field(d,'Kontextwunsch','context');section.append(d);}
  const report=value?.facts.comparison;
  if(report&&!report.offer.ready&&!report.offer.remaining){
   if(report.offer.subset_binding){
@@ -675,12 +682,13 @@ function orderControls(view,panel){
 }
 function choose(id,kind,button){
  viewEdited++;
- if(intent.action==='raster_diagnosis'){
+ if(intent.action==='raster_diagnosis'||(intent.action==='resume'&&kind==='background'&&PW.four(detail))){
   const mode=$('nextActionMode');mode.value='continue';mode.onchange();
  }
  if(detail?.facts.comparison&&(intent.action||'continue')==='continue'&&intent.selection===id){
   intent.selection=null;intent.kind=null;button.setAttribute('aria-pressed','false');updatePrompt();return;
  }
+ if(PW.four(detail)&&kind==='background'&&intent.selection!==id&&$('approveGerman'))$('approveGerman').checked=false;
  intent.selection=id;intent.kind=kind;if($('correctionBase'))$('correctionBase').value=id;
  document.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===id)));
  if(button.dataset.choice){button.setAttribute('aria-pressed','true');}
@@ -1171,7 +1179,7 @@ function editorialPanel(view,value){
 }
 
 function finalOverview(view,value,id){
- const section=node('section',undefined,'finalOverview');section.append(node('h3','Deine Schlussauswahl','sectionTitle'));
+ const section=node('section',undefined,'finalOverview');section.append(node('h3',PW.needsContext(value)?'Grundlage der Kontextzeichnungen':'Deine Schlussauswahl','sectionTitle'));
  section.append(node('p','Gewähltes Raster und zugehöriges Abschlussbild. Die Hintergrundwahl wird erst mit dem gesendeten Schlussauftrag bestätigt.','hint'));
  const cards=node('div',undefined,'closingCards');
  const roles=[['raster','Gewähltes Raster'],['reveal','Zugehöriges Abschlussbild']];
@@ -1188,6 +1196,10 @@ function finalOverview(view,value,id){
 function refreshFinalPreview(){
  const slot=$('summaryBackground');if(!slot||!detail||!active)return;
  slot.replaceChildren(node('h4',detail.facts.state==='background_review'?'Vorgemerkter Hintergrund':'Bestätigter Hintergrund'));
+ if(PW.needsContext(detail)&&!intent.selection){
+  slot.append(node('p','Kontextzeichnungen anfordern, Standardhintergrund wählen oder ausdrücklich verzichten.','hint'));
+  return;
+ }
  try{
   const result=PW.finalAssets(detail,intent);
   if(['none','standard'].includes(result.choice))slot.append(node('p',result.choice==='none'?'Bewusst kein Hintergrund':'Standardhintergrund','noneChoice'));
@@ -1243,7 +1255,7 @@ async function open(id,explicit=false,loadedDetail=null,source=listing){
   detail=value;
   const view=$('view');view.replaceChildren(node('h2',value.title));
   view.append(node('span',value.puzzle_id+' · '+value.revision+' · '+(value.source==='remote'?'Remote':'Lokal')+' '+value.commit.slice(0,8),'identity'));
-  view.append(node('span',value.facts.comparison?'Motivabstraktion und Rasterangebote':({brief_ready:'Briefing bereit',reveal_review:'Abschlussbilder zur Wahl',motif_review:'Motivvorlage zur Freigabe',motif_approved:'Rasterproduktion beauftragt',raster_review:'Rasterprüfung offen',raster_ready:'Geprüfte Raster zur Wahl',background_review:'Kontextzeichnungen zur Wahl',content_ready:'Bereit zur Endabnahme',editorially_approved:'Endabnahme liegt vor',registered:'Lokal registriert'})[value.facts.state]||value.facts.state,'badge'));
+  view.append(node('span',PW.needsContext(value)?'Raster bestätigt · Kontext offen':value.facts.comparison?'Motivabstraktion und Rasterangebote':({brief_ready:'Briefing bereit',reveal_review:'Abschlussbilder zur Wahl',motif_review:'Motivvorlage zur Freigabe',motif_approved:'Rasterproduktion beauftragt',raster_review:'Rasterprüfung offen',raster_ready:'Geprüfte Raster zur Wahl',background_review:'Kontextzeichnungen zur Wahl',content_ready:'Bereit zur Endabnahme',editorially_approved:'Endabnahme liegt vor',registered:'Lokal registriert'})[value.facts.state]||value.facts.state,'badge'));
   if(value.facts.test_only)view.append(node('span','Technische Testdaten','badge'));
   textTrigger(view);progress(view,value);metadata(view,value);
   const comparing=value.facts.state==='reveal_review';
