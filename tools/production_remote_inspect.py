@@ -158,6 +158,12 @@ def motif_raster(motif, corridor):
     return stream.getvalue()
 
 
+def cells_clues(raw, private):
+    """Use the same pinned game renderer for a single verified definition."""
+    from .production_remote_view import render
+    return render(raw, private)
+
+
 def stage(req, record, ctx, output, read, recheck, *, transport=None):
     """Only selected references are materialized. Never infer a visual decision."""
     specs, missing = delivery.resolve_sources(req, record)

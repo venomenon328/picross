@@ -459,6 +459,137 @@ class OfferIntakeTests(unittest.TestCase):
         return dict(self.reassessment(raw, 'A'), review=asset['review'], findings=[row],
                     binding=self.offers.template_binding(job, asset, 2))
 
+    def detail_choice(self, report, *, subset=False):
+        from tools.puzzle_production.contract import digest
+        shown = report['display']
+        who = dict(candidate=shown['candidate'], revision=shown['revision'])
+        review = judgment(current.CRITERIA['raster'])
+        for key, reason in zip(sorted(review), [
+                'Ink remains distinct from paper and grid at both pitches',
+                'Both axes readable in normal, dim and crossed states',
+                'Long edge runs start the proof, few short interior runs',
+                'The silhouette retains the beak of the synthetic bird',
+                'The notch separates the wing from the body',
+                'No internal empty line divides the main shape',
+                'Used ink colours remain individually identifiable']):
+            review[key]['reason'] = reason
+        return dict(**who, display=shown, assessment=dict(
+            inspected=True, review=review, pairs={k: 'Distinct synthetic inks ' + k for k in report['pairs']},
+            views=report['views'], observations=[]), decisions=[],
+            choice=dict(**who, declaration=self.owner('Choose this raster and proceed to context'),
+                        display_sha256=digest(shown), accept_subset=shown['subset_binding'] if subset else None))
+
+    @staticmethod
+    def panels(raw, private):
+        # Transport double only. The real renderer is exercised separately.
+        from PIL import Image, ImageDraw
+        from io import BytesIO
+        d = json.loads(raw)
+        width = (max(1, *map(len, d['rows'])) + d['width'])*24+8
+        height = (max(1, *map(len, d['columns'])) + d['height'])*38+16
+        image = Image.new('RGB', (3*width, height))
+        for i in range(3):
+            ImageDraw.Draw(image).line((i*width, 0, i*width, height), fill=(i, 0, 0))
+        out = BytesIO()
+        image.save(out, format='PNG')
+        return out.getvalue()
+
+    def test_detail_decisions(self):
+        from tools import production_remote_view
+        from tools.puzzle_production.contract import digest
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        root = self.root('findings')
+        self.start_offer(root, limit=2)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        run(direct=self.direct_input(root))
+        run(screening=self.screening(run(sheet={})))
+        report = run(shortlist=['d1'])
+        target = dict(candidate='d1', revision=1)
+        for invalid in [dict(target, revision=2), dict(target, candidate='d2')]:
+            with self.assertRaises(ValueError):
+                run(detail=invalid)
+        choice = self.detail_choice(run(detail=target), subset=True)
+        invalid = deepcopy(choice)
+        invalid['assessment']['views']['cells_clues'] = '0'*64
+        with self.assertRaises(ValueError):
+            run(decide=invalid)
+        report = run(accept_subset=dict(shortlist=['d1'], subset_binding=report['offer']['subset_binding'],
+                                        declaration=self.owner('Accept one')))
+        with self.assertRaises(ValueError):
+            run(decide=choice)
+        choice = self.detail_choice(run(detail=target))
+        assessment = choice['assessment']
+        observation = dict(id='tip', criterion='Q-R02', rule='shape-detail', result='Warnung',
+                           properties='short tip', context='left wing', effect='blunt end', extent='one cell',
+                           description='Synthetic tip', method='Grid comparison', actor='Test',
+                           timestamp_utc='2026-12-26T08:01:00Z')
+        assessment['review']['Q-R02']['result'] = 'Warnung'
+        assessment['review']['Q-H01']['result'] = 'nicht geprüft'
+        assessment['observations'] = [observation]
+        job = json.loads((root/self.path).read_bytes())
+        expected = digest(dict(observation, content=current.findings.identity(job, 'd1'), target='d1'))
+        action = dict(id='tip', action='accept', treatment='Keep short wing', expected=expected,
+                      **self.owner('Accept only this tip'))
+        choice['decisions'] = [action]
+        blocked = run(decide=choice)
+        self.assertEqual(blocked['applied'], ['tip'])
+        self.assertTrue(blocked['errors'])
+        self.assertIsNone(blocked['selected']['raster'])
+        self.assertFalse(blocked['offer']['subset_accepted'])
+        self.assertNotEqual(blocked['offer']['subset_binding'], report['offer']['subset_binding'])
+        info = run(detail=target)
+        self.assertTrue(current.findings.effective(info['findings'][0]))
+        self.assertEqual(info['review']['Q-R02']['result'], 'Warnung')
+        withdrawal = dict(action, action='revoke', statement='Withdraw', timestamp_utc='2026-12-26T11:00:00Z')
+        run(decide=dict(choice, display=info['display'], assessment=None, decisions=[withdrawal], choice=None))
+        info = run(detail=target)
+        self.assertFalse(current.findings.effective(info['findings'][0]))
+        fresh = self.detail_choice(info, subset=True)
+        fresh['assessment']['observations'] = [observation]
+        fresh['assessment']['review']['Q-R02']['result'] = 'Warnung'
+        fresh['decisions'] = [action]
+        self.assertTrue(run(decide=fresh)['errors'])
+        again = run(detail=target)
+        fresh.update(display=again['display'])
+        fresh['choice'].update(display_sha256=digest(again['display']), accept_subset=again['display']['subset_binding'])
+        action['timestamp_utc'] = '2026-12-26T12:00:00Z'
+        chosen = run(decide=fresh)
+        self.assertEqual(chosen['state'], 'background_review', chosen.get('errors'))
+        self.assertEqual(chosen['findings'][0]['decision']['treatment'], 'Keep short wing')
+
+    def test_context_boundary(self):
+        from tools import production_offer, production_remote_view
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        for limit, key in [(8, 'd1'), (5, 'sweep_a-1'), (5, 'd2')]:
+            root = self.root(key)
+            self.start_offer(root, limit=limit)
+            self.templates(root)
+
+            def run(**data):
+                return self.execute_offer(root, **data)
+
+            combined = key == 'd2'
+            report = self.short_offer(root, run) if combined else self.ready_offer(root, run, limit == 5)
+            raw = (root/self.path).read_bytes()
+            info = run(detail=dict(candidate=key, revision=1))
+            self.assertEqual(raw, (root/self.path).read_bytes())
+            self.assertEqual('template' in info['originals'], key.startswith('sweep'))
+            choice = self.detail_choice(info, subset=combined)
+            order, previous = self.operation(root, decide=choice)
+            result = production_offer.local(order, previous, root, synthetic=True)
+            self.assertEqual(result['state'], 'background_review', result.get('errors'))
+            self.assertEqual(result['used'], report['used'])
+            self.assertEqual(result['selected']['raster'], key)
+            self.assertIsNone(result['selected']['motif'])
+            self.assertEqual(run(status={})['chain'], result['chain'])
+            self.assertEqual(production_offer.local(order, previous, root, synthetic=True)['status'], 'reused')
+            self.assertEqual(len(json.loads((root/self.path).read_bytes())['rasters']), 1)
+            with self.assertRaises(ValueError):
+                run(sheet={})
+
     def test_ready_template_intake(self):
         for partial in (False, True):
             root = self.root('ready' + str(partial))
@@ -3344,6 +3475,38 @@ with writer(Path(sys.argv[1])):
             self.assertEqual(self.job['offer']['decision'], consent)
             for remote in (False, True):
                 self.assertEqual(self.offer_read(self.job, remote=remote), result)
+
+    def test_frame_exception_and_choice(self):
+        from tools import production_remote_view, production_offer
+        from uuid import uuid4
+        fixture = OfferIntakeTests()
+        self.enterContext(patch.object(production_remote_view, 'render', fixture.panels))
+        self.offer_job()
+        self.job['rasters'][0]['exceptions'] = []
+        self.job['offer']['selection_revision'] += 1
+        self.offer_build()
+
+        def run(**data):
+            raw = (self.root/current.path('pz-current')).read_bytes()
+            order = dict(request_id=str(uuid4()), puzzle_id='pz-current', test_only=True, input=data,
+                         raster_flow=current.OFFER_FLOW, source=dict(main_commit=self.job['source_commit'],
+                         record_sha256=io.checksum(raw), published_sha256=None))
+            return production_offer.local(order, raw, self.root, synthetic=True)
+
+        report = run(status={})
+        target = dict(candidate='d1', revision=1)
+        exception = dict(**target, definition_sha256=report['candidates']['d1']['definition_sha256'],
+                         criterion='frame', evidence='Empty columns on both sides of the wing',
+                         declaration=fixture.owner('Retain the left margin on d1'))
+        for invalid in [dict(exception, revision=2), dict(exception, criterion='palette:1:2'),
+                        dict(exception, definition_sha256='0'*64)]:
+            with self.assertRaises(ValueError):
+                run(exception=invalid)
+        run(exception=exception)
+        info = run(detail=target)
+        self.assertEqual(info['diagnostics']['frame']['result'], 'nicht erfüllt')
+        selected = run(decide=fixture.detail_choice(info))
+        self.assertEqual(selected['chain'][1]['exceptions'][0]['criterion'], 'frame')
 
     def test_offer_record_frame_and_transport(self):
         full = self.offer_job()

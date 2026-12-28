@@ -156,6 +156,71 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_worker_context_recovery(self):
+        from tools import production_remote_view
+        from tools.puzzle_production import current_authoring as authoring
+        self.enterContext(patch.object(production_remote_view, 'render', self.case.panels))
+
+        def run(**data):
+            return self.execute(*self.prepare(**data))
+
+        ready = self.case.ready_offer(self.root, run, False)
+        key = 'sweep_b-1'
+        detail = run(detail=dict(candidate=key, revision=1))
+        choice = self.case.detail_choice(detail)
+        call = self.prepare(decide=choice)
+        with self.assertRaises(ValueError):
+            self.execute(call[0], call[1]+b' ', *call[2:])
+        journal = (self.root/self.case.path).parents[1]/'.current-operation.json'
+        foreign = journal.parent/'foreign.txt'
+        foreign.write_bytes(b'untouched')
+        before = (self.root/self.case.path).read_bytes()
+        # A second indexed record still uses one of the alternatives' originals.
+        shared = json.loads(before)
+        shared['rasters'] = []
+        shared['assets'] = [a for a in shared['assets'] if a['id'] == 'A' or a['id'] == 'blue']
+        shared['offer'].update(pair=['A', None], shortlist=[])
+        del shared['qualification']
+        other = 'content/authoring/pz-current/shared/record.json'
+        (self.root/other).parent.mkdir()
+        (self.root/other).write_bytes(authoring.encoded(shared))
+        index = json.loads((self.root/authoring.INDEX).read_bytes())
+        index['entries'].append(dict(puzzle_id='pz-current', revision='shared', record=other))
+        (self.root/authoring.INDEX).write_bytes(authoring.encoded(index))
+        mirror = {p.relative_to(self.root).as_posix(): p.read_bytes()
+                  for p in (self.root/'content').rglob('*') if p.is_file()}
+        for phase in ('journal', 'record', 'discard', 'receipt'):
+            def stop(point):
+                if phase == point:
+                    raise InterruptedError
+
+            with patch.object(authoring, 'checkpoint', stop), self.assertRaises(InterruptedError):
+                self.execute(*call)
+            raw = journal.read_bytes()
+            if phase == 'journal':
+                self.assertEqual(before, (self.root/self.case.path).read_bytes())
+            else:
+                self.assertEqual(json.loads((self.root/self.case.path).read_bytes())['selected']['raster'], key)
+            journal.write_bytes(raw + b' ')
+            with self.assertRaises(ValueError):
+                self.execute(*call)
+            journal.write_bytes(raw)
+        saved = self.execute(*call)
+        self.assertFalse(journal.exists())
+        self.assertEqual(self.execute(*call), dict(saved, status='reused'))
+        self.assertEqual(foreign.read_bytes(), b'untouched')
+        retained = {r['file'] for j in (shared, json.loads((self.root/self.case.path).read_bytes()))
+                    for r in authoring.references(j)}
+        for ref in authoring.references(json.loads(before)):
+            if ref['file'] not in retained:
+                del mirror[ref['file']]
+        mirror[self.case.path] = (self.root/self.case.path).read_bytes()
+        self.assertEqual(mirror, {p.relative_to(self.root).as_posix(): p.read_bytes()
+                                  for p in (self.root/'content').rglob('*') if p.is_file()})
+        self.assertEqual(saved['used'], ready['used'])
+        self.assertEqual(run(status={})['chain'], saved['chain'])
+        self.assertEqual([r['id'] for r in saved['chain']], ['blue', key, 'B'])
+
     def test_worker_palette_capacity(self):
         self.case.palette_capacity(self.root, worker=True)
 
@@ -205,6 +270,16 @@ class SyntheticOfferTests(unittest.TestCase):
             self.assertEqual(result['fixed_sources']['variant']['template']['id'], 'A')
             self.assertEqual(result['shortlist'], report['shortlist'])
             self.assertEqual(self.execute(*apply), dict(result, status='reused'))
+        source = result['fixed_sources']['variant']
+        run(fixed_screening=dict(source=source, screening=self.case.screening(run(sheet={}))))
+        run(fixed_shortlist=dict(source=source, shortlist=['variant' if k == 'sweep_a-1' else k
+                                                         for k in result['shortlist']]))
+        from tools import production_remote_view
+        with patch.object(production_remote_view, 'render', self.case.panels):
+            info = run(detail=dict(candidate='variant', revision=source['revision']))
+            selected = run(decide=self.case.detail_choice(info))
+        self.assertEqual([r['id'] for r in selected['chain']], ['blue', 'variant', 'sweep_a-1', 'A'])
+        self.assertEqual(run(status={})['chain'], selected['chain'])
 
     def test_worker_repair_retry(self):
         from tools.puzzle_production import repair

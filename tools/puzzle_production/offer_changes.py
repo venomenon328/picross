@@ -159,6 +159,7 @@ def validate_history(job):
             and offer['approval'] == digest([amendment, option, offer['history']]), 'Invalid corridor decision')
     rows = {r['id'] for r in job['rasters']}
     contexts = operation_contexts(job)
+    retired = set()
     revisions = set()
     for token, entry in offer['history'].items():
         exact_keys(entry, {'rows', 'stamps', 'revision', 'approval', 'corridor'})
@@ -173,10 +174,14 @@ def validate_history(job):
                     and previous == fixed_fields(job, entry['corridor']), 'Different previous configuration')
         ids = entry['rows']
         require(isinstance(ids, list) and (ids or token in contexts)
-                and len(set(ids)) == len(ids) and set(ids) <= rows
+                and len(set(ids)) == len(ids) and (set(ids) <= rows or 'handover' in offer and not retired.intersection(ids))
                 and token == offers._context(historical(job, token)), 'Invalid historical context')
         items = current.findings.subjects(job)
-        require(set(entry['stamps']) == {k for k in ids if items[k]['origin']['kind'] == 'sweep'
+        # The immutable approval hashes the original ID lists and stamps.
+        # After selection only retained chains still have payload rows.
+        retired.update(ids)
+        require(set(entry['stamps']) <= set(ids) and set(entry['stamps']).intersection(items) ==
+                {k for k in ids if k in items and items[k]['origin']['kind'] == 'sweep'
                                          and 'stamp' not in items[k]['origin']}, 'Different historical stamps')
         rows.difference_update(ids)
 

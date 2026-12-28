@@ -249,7 +249,7 @@ def validate(job, *, synthetic=False):
         optional = {'crop_diagnosis'} if structured and 'crop_diagnosis' in raster else set()
         repair_result = {'last_repair'} & raster.keys()
         if offers:
-            optional |= {'screening_revision'} | ({'profile_check', 'basis_proofs'} & raster.keys())
+            optional |= {'screening_revision'} | ({'profile_check', 'basis_proofs', 'inspection'} & raster.keys())
         exact_keys(raster, {'id','label','definition','proof','difficulty','preview','review','exceptions'} | optional | repair_result
                    | ({'origin', 'screening', 'correction_basis'} & raster.keys()))
         ap.require('origin' in raster or not raster_inputs.active(job), 'Activated raster flow requires a bound origin')
@@ -376,8 +376,8 @@ class Checked:
             self.bound(ref, 64*LIMIT)
         if phase>=2 and j['operation']=='production':
             ap.require(selected['reveal'] is not None and 'reveal' in decisions, 'Actual reveal approval required')
-            ap.require(any(a['role']=='motif' for a in j['assets']), 'Current motif required')
-        if phase>=3 and j['operation']=='production':
+            ap.require(j.get('raster_flow') == OFFER_FLOW or any(a['role']=='motif' for a in j['assets']), 'Current motif required')
+        if phase>=3 and j['operation']=='production' and j.get('raster_flow') != OFFER_FLOW:
             ap.require(selected['motif'] is not None and j['parameters']['approved'] and 'motif' in decisions,
                        'Actual motif and parameter approval required')
         for asset in j['assets']:
@@ -552,7 +552,7 @@ class Checked:
             missing.append('Historische Korrekturgrundlage, kein Angebot')
             technical.append('Historische Korrekturgrundlage, kein Angebot')
         if 'origin' in item:
-            if raster_inputs.active(self.job):
+            if raster_inputs.active(self.job) or self.job.get('raster_flow') == OFFER_FLOW:
                 missing.extend(raster_inputs.screening_missing(self.job, item))
             else:
                 missing.append('Interner Rasterentwurf ohne Sichtung')
@@ -808,10 +808,11 @@ def new_draft(empty):
     return validate({**empty, 'format': findings.LOCAL_V5 if 'info' in empty else findings.LOCAL_V4, 'asset_origin': origin.binding()}) if origin else validate(empty)
 
 
-def check_transition(previous, job, *, correction=None, profile_order=None, repair_order=None, change_order=None):
+def check_transition(previous, job, *, correction=None, profile_order=None, repair_order=None, change_order=None, detail_order=None):
     if job.get('raster_flow') == OFFER_FLOW or previous and previous.get('raster_flow') == OFFER_FLOW:
         from . import raster_offers
-        raster_offers.transition(previous, job, profile_order=profile_order, repair_order=repair_order, change_order=change_order)
+        raster_offers.transition(previous, job, profile_order=profile_order, repair_order=repair_order,
+                                 change_order=change_order, detail_order=detail_order)
     if previous and (previous['format'] in findings.V4 or job['format'] in findings.V4):
         ap.require(previous['format'] in findings.V4 and job['format'] in findings.V4 and
                    work_assets.work_refs.asset_role(previous.get('work_release') or previous.get('asset_origin')) ==
@@ -836,7 +837,7 @@ def check_transition(previous, job, *, correction=None, profile_order=None, repa
             items = findings.subjects(job)
             for role in ('reveal', 'motif', 'raster'):
                 chosen = job['selected'][role]
-                if chosen is None or previous['selected'][role] == chosen:
+                if chosen is None or previous['selected'][role] == chosen or role == 'raster' and detail_order:
                     continue
                 fields = ('definition', 'proof', 'difficulty', 'preview', 'review') if role == 'raster' else ('file', 'rights', 'review')
                 prior = prior_items.get(chosen)
@@ -975,7 +976,7 @@ def build(request, source_root, root, *, correction=None, synthetic=False):
 
 @io.bounded
 def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None, fixed_order=None,
-                  profile_order=None, repair_order=None, change_order=None):
+                  profile_order=None, repair_order=None, change_order=None, detail_order=None):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -1072,6 +1073,22 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         next_index={**index,'entries':[r for r in index['entries'] if r['record']!=name]+[row]}
         next_index['entries'].sort(key=lambda r:(r['puzzle_id'],r['revision']))
         index_after=encoded(next_index)
+        def exclusive(prior_job):
+            if not prior_job or offers and not (detail_order and 'handover' in job['offer']):
+                return {}
+            remove = {r['file']: r for r in references(prior_job) if own(job['puzzle_id'], r['file'])
+                      and 'asset' not in r and r['file'] not in wanted}
+            for other in index['entries']:
+                if other['record'] == name:
+                    continue
+                other_value = io.json_bytes(io.read(root, other['record'], LIMIT), LIMIT)
+                if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4, findings.LOCAL_V5):
+                    for ref in references(validate(other_value, synthetic=offers)):
+                        remove.pop(ref['file'], None)
+                elif offers:
+                    ap.require(not remove, 'Unknown shared record')
+            return remove
+
         if pending_raw is not None:
             keys = {'format','request_sha256','before','after','index_before','index_after','remove','writes'}
             exact_keys(journal, keys if recovery is None else keys | {'recovery'})
@@ -1081,6 +1098,9 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             ap.require(io.checksum(prior)==request['expected'], 'Journal predecessor does not match request')
             if old is not None: validate_request(old)
             expected_remove={r['file']:r for r in references(old) if own(job['puzzle_id'],r['file']) and r['file'] not in wanted} if old and not offers else {}
+            if detail_order:
+                expected_remove = exclusive(old)
+                ap.require(journal['remove'] == list(expected_remove.values()), 'Different exclusive files')
             ap.require(all(r==expected_remove.get(r['file']) for r in journal['remove']) and
                        journal['writes']==[wanted[n] for n in sorted(payload)], 'Foreign current journal paths')
             old_index=journal['index_before'] or {'format':'picross-authoring-index-v1','entries':[]}
@@ -1098,22 +1118,14 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
                 ap.require(old['operation']==job['operation'] and all(job['budgets']['used'][k]>=v for k,v in old['budgets']['used'].items()), 'Current job cannot reset consumed budgets')
                 if any(job['budgets']['limits'][k]>v for k,v in old['budgets']['limits'].items()):
                     ap.require(any(d['scope']=='budget' and d['binding']==binding(job,'budget') for d in job['decisions']), 'Budget increase needs actual authorization')
-            # The synthetic route stops before any choice that authorizes pruning.
-            remove={ref['file']:ref for ref in references(old) if own(job['puzzle_id'],ref['file']) and 'asset' not in ref and ref['file'] not in wanted} if old and not offers else {}
-            # Other current jobs may intentionally share an input; never delete their refs.
-            for other in index['entries']:
-                if other['record']==name: continue
-                other_raw=io.read(root,other['record'],LIMIT)
-                other_value=io.json_bytes(other_raw,LIMIT)
-                if other_value.get('format') in (FORMAT, findings.LOCAL, findings.LOCAL_V4, findings.LOCAL_V5):
-                    for ref in references(validate(other_value)): remove.pop(ref['file'],None)
+            remove = exclusive(old)
             journal={'format':operation_format(job),'request_sha256':request_hash,'before':old,'after':job,
                      'index_before':index if index_raw is not None else None,'index_after':next_index,
                      'remove':list(remove.values()),'writes':[wanted[n] for n in sorted(payload)]}
         # Local resume mirrors the exact remote record before editing. For a
         # retry, the journal above supplies the original predecessor.
         check_transition(old, job, correction=correction, profile_order=profile_order, repair_order=repair_order,
-                         change_order=change_order)
+                         change_order=change_order, detail_order=detail_order)
         checked.check_new_previews(old)
         result = {}
         if offers:
@@ -1173,7 +1185,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             pending_raw = encoded(journal)
             if recovery is not None:
                 _capacity(len(pending_raw) <= JOURNAL_LIMIT, 'Offer exceeds journal recovery limit', offers)
-            if profile_order or repair_order or change_order:
+            if profile_order or repair_order or change_order or detail_order:
                 _atomic(receipt_root, offer_receipt(job['puzzle_id']) + '.pending',
                         encoded([recovery['receipt']['order_sha256'], io.checksum(pending_raw)]))
             _create(root,journal_name,pending_raw)
@@ -1198,21 +1210,28 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         ap.require(io.read(root,name,LIMIT)==after and io.read(root,INDEX,8*LIMIT)==index_after,'Published current state changed')
         for ref in references(job):
             if 'asset' not in ref: ap.require(content.ref(ref['file'],io.read(root,ref['file'],64*LIMIT))==ref,'Published current input changed')
+        if detail_order:
+            ap.require(io.read(root,journal_name,JOURNAL_LIMIT)==pending_raw and
+                       list(exclusive(old).values()) == journal['remove'], 'Changed cleanup authority')
         for ref in journal['remove']:
             raw=io.read(root,ref['file'],64*LIMIT,missing=True)
             if raw is not None:
                 ap.require(content.ref(ref['file'],raw)==ref, 'Foreign discarded file'); io.safe(root,ref['file']).unlink()
+                if detail_order:
+                    checkpoint('discard')
         checkpoint('pruned')
         ap.require(io.read(root,journal_name,JOURNAL_LIMIT)==pending_raw, 'Operation journal changed')
         if recovery is not None:
             completed = dict(recovery['receipt'], record_sha256=result['record_sha256'])
-            if change_order:
-                completed['request_id'] = change_order[1]['request_id']
+            if change_order or detail_order:
+                completed['request_id'] = (change_order[1]['request_id'] if change_order else recovery['receipt']['request_id'])
                 completed['binding'] = digest(completed)
             receipt = encoded(completed)
             _atomic(receipt_root, offer_receipt(job['puzzle_id']), receipt)
+            if detail_order:
+                checkpoint('receipt')
         io.safe(root,journal_name).unlink()
-        if profile_order or repair_order or change_order:
+        if profile_order or repair_order or change_order or detail_order:
             io.safe(receipt_root, offer_receipt(job['puzzle_id']) + '.pending').unlink()
         return {'format':job['format'],'status':'built','record':name, **result}
 

@@ -1,0 +1,31 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-B2i",
+  "purpose": "Verify selection and retention (adapter), image and palette evidence (images), independent proof and rating verification (solver), pinned worker requests and recovery (remote).",
+  "omitted": "No changes to live PW, catalog, gameplay or publisher. Exercise Godot panels and process resume once on Windows with synthetic fixtures.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "production.solver",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Cover complete and subset decisions, explicit observations and revocation, source checks and pruning."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Reopen historical sweep corrections and resume interrupted choices on synthetic worker mirrors."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

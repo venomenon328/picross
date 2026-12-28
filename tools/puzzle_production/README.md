@@ -350,6 +350,47 @@ inside `offer`. An extension restores remaining attempts and invalidates the
 old binding. Read ready offers with `status` or `sheet`. Both outcomes stay
 at `reveal_review` without raster choice or detail approval.
 
+#### Synthetic detail and context boundary
+
+[PW-RASTER-B2i](https://github.com/venomenon328/picross/issues/1479#issuecomment-8131522272)
+extends the B1 first-offer shape only for the isolated calls above. Nothing
+here enables live intake or changes the active five-step reader.
+
+1. For a complete or exhausted valid shortlist, send `detail={candidate,revision}`.
+   Read the card and diagnostics. Open the returned original reveal, template
+   if present, small, preview, grid and cells_clues PNGs. Read the definition,
+   proof and difficulty. Check both axes at 24 and 14 px in normal, dim and
+   crossed states. Missing material blocks the inspection. Report general UI
+   defects separately. Follow [quality](../../docs/production/PUZZLE_QUALITY.md).
+2. Send `decide={candidate,revision,display,assessment,decisions,choice}`.
+   Copy the entire display. Use null for an omitted assessment or choice.
+   The assessment contains `inspected=true`, the exact returned `views`,
+   `pairs` mapping every returned ID pair to the actual visual observation,
+   the seven PW-FIND criterion summaries in `review` and an `observations`
+   list of concrete [finding fields](finding_decisions.py) without target,
+   content or decision. These are explicit synthetic reviewer declarations.
+   The worker regenerates the bound views. It cannot infer a visual verdict.
+3. For each decision send `id,expected,action,treatment,actor,timestamp_utc,statement`.
+   Use the finding binding including target and content, with action
+   `accept` or `revoke`. Check `applied` and `errors` separately. A separate
+   save advances the selection revision on change and expires subset consent.
+   For a diagnosed frame or negative pair before listing use the separate
+   `exception={candidate,revision,definition_sha256,criterion,evidence,declaration}`
+   with the exact criterion and UTF-8 evidence text.
+4. Only for an actual owner choice, include `choice={candidate,revision,
+   display_sha256,accept_subset,declaration}` in decide. Use contract.digest
+   on display. Set accept_subset to the displayed subset binding for combined
+   consent, otherwise null. A declaration has actor, timestamp_utc and
+   statement. The same call may contain the assessment and finding decisions.
+5. The terminal synthetic record adds a raster decision and `offer.handover`
+   (original display, consent and final selection digest). The row's inspection
+   binds views, pairs, basis and revocation timestamps. Only the chosen chain
+   and dependencies of charged repair pins remain. The original B2h history
+   still binds earlier IDs and stamps through the immutable approval digest.
+   Retry the exact interrupted order with its original predecessor and pins.
+   Call `status={}` with the saved pin for the read-only background_review
+   context. No human motif choice or background is created.
+
 #### Synthetic corridor and palette changes
 
 Use one [isolated order](#synthetic-first-offer-from-png-originals) at a time,
