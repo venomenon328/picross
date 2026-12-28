@@ -549,6 +549,7 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
     if batch is None:
         return dict(result, template_errors=template_errors)
     batch.offer_groups = groups
+    batch.resolved_sources = ancestry
     sources = {'direct': reveal['id']}
     for slot, key in zip(('A', 'B'), pair):
         if key in valid_templates and slots[valid_templates[key]] == slot:
@@ -600,6 +601,9 @@ def _composition(job, eligible, errors, matrices, origins, pair, shortlist, deci
 def decision_binding(job, scope):
     offer = job['offer']
     key = [current.OFFER_FLOW, job['puzzle_id'], job['source_commit'], scope]
+    if scope == 'raster' and job['state'] == 'background_review':
+        from tools.production_offer_detail import decision_binding as selected_binding
+        return selected_binding(job)
     if scope == 'budget':
         return digest([*key, job['budgets']['limits']])
     require(scope == 'reveal' and job['selected']['reveal'], 'Only reveal and budget decisions are allowed')
@@ -638,13 +642,15 @@ def _commission(job, corridor):
 def validate_record(job):
     """Additional closed fields on synthetic v3 only. All references remain standard PW-B refs."""
     offer = exact_keys(job['offer'], {'commission', 'context_revision', 'selection_revision',
-                                      'pair', 'shortlist', 'decision'} | ({'repair'} & job['offer'].keys())
+                                      'pair', 'shortlist', 'decision'} | ({'repair', 'handover'} & job['offer'].keys())
                                       | ({'approval', 'amendment', 'history'} if 'approval' in job['offer'] else set()))
     for field in ('context_revision', 'selection_revision'):
         integer(offer[field], 1, 1000000, field)
-    require(job['state'] == 'reveal_review' and 'info' not in job
-            and not any(job['selected'][k] for k in ('motif', 'raster', 'background'))
-            and not job['parameters']['proposed'], 'Synthetic offers stop before raster choice')
+    closed = 'handover' in offer
+    require(job['state'] == ('background_review' if closed else 'reveal_review') and 'info' not in job
+            and bool(job['selected']['raster']) == closed
+            and not any(job['selected'][k] for k in ('motif', 'background'))
+            and not job['parameters']['proposed'], 'Invalid synthetic offer phase')
     pair, shortlist = offer['pair'], offer['shortlist']
     require(isinstance(pair, list) and len(pair) == 2 and isinstance(shortlist, list)
             and len(shortlist) <= 20, 'Expected explicit slots A/B and shortlist')
@@ -673,6 +679,15 @@ def validate_record(job):
             if stamp['binding'] is not None:
                 current.ap.sha(stamp['binding'])
     masks = {}
+    subjects = current.findings.subjects(job)
+    for finding in job['findings']:
+        decision = finding['decision']
+        origin = subjects.get(finding['target'], {}).get('origin')
+        if origin and decision and decision['source']:
+            source = decision['source']['target']
+            require(origin.get('kind') == 'correction' and origin.get('source') == source
+                    and decision == current.findings.covered_decision(job, job, source, finding),
+                    'Unresolved inherited raster decision')
     for row in job['rasters']:
         require('origin' in row and not {'last_repair', 'crop_diagnosis', 'correction_basis'} & row.keys(),
                 'Expected a first-offer origin')
@@ -725,6 +740,9 @@ def validate_record(job):
         integer(row['screening_revision'], int('screening' in row), 1000000, 'screening revision')
         if 'screening' in row:
             inputs.validate_screening_evidence(row)
+        if 'inspection' in row:
+            from tools.production_offer_detail import validate_inspection
+            validate_inspection(row)
         for exception in row['exceptions']:
             if exception['criterion'] == 'frame' or exception['criterion'].startswith('palette:'):
                 require(exception.get('candidate_id') == row['id']
@@ -818,6 +836,10 @@ def _selection(job):
     rows = []
     for key in sorted(offer['shortlist']):
         row = items.get(key, {})
+        if 'inspection' in row:
+            rows.append(row['inspection'])
+            if key in job['instructions']:
+                rows.append(job['instructions'][key])
         rows.append([key, row.get('origin'), row.get('screening'), row.get('review'),
                      current.qualification.content_identity(row.get('exceptions')),
                      _findings(job, key), _source_template(items, row)])
@@ -829,11 +851,27 @@ def _change(previous, job, field, changed):
     require(job[field] == expected, 'Expected ' + field + ' ' + str(expected))
 
 
-def transition(previous, job, *, profile_order=None, repair_order=None, change_order=None):
+def transition(previous, job, *, profile_order=None, repair_order=None, change_order=None, detail_order=None):
     require(job.get('raster_flow') == current.OFFER_FLOW and (not previous or
             previous.get('raster_flow') == current.OFFER_FLOW), 'Cannot change raster flow')
     offer = job['offer']
     validate_record(job)
+    if detail_order is not None:
+        from tools.production_offer_detail import COMMISSION
+        require(previous and previous['state'] == 'reveal_review' and
+                detail_order == (COMMISSION, digest(previous), digest({k: v for k, v in job.items() if k != 'qualification'})),
+                'Different commissioned detail delta')
+        if 'handover' in offer and 'approval' in previous['offer']:
+            # The open record must justify empty contexts before their
+            # profile-only alternatives disappear. Never re-sign history.
+            from .offer_changes import validate_history
+            validate_history(previous)
+            require(all(offer.get(k) == previous['offer'][k] for k in ('history', 'approval', 'amendment')),
+                    'Changed historical authority at selection')
+        return
+    if 'handover' in offer or previous and 'handover' in previous['offer']:
+        require(previous == job, 'Closed context or missing commissioned choice')
+        return
     if repair_order is None:
         require(offer.get('repair') == (previous and previous['offer'].get('repair'))
                 and job['budgets']['used']['repair_rounds'] == (previous['budgets']['used']['repair_rounds'] if previous else 0),
@@ -896,6 +934,9 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
             _change(item['template'], new['template'], 'revision',
                     changed or item['template'] != new['template'])
         elif 'origin' in item:
+            require(item.get('inspection') == new.get('inspection') and
+                    (not item.get('inspection') or item['review'] == new['review'] and
+                     _findings(previous, key) == _findings(job, key)), 'Commissioned inspection required')
             _change(item, new, 'screening_revision', item.get('screening') != new.get('screening'))
             if profile_order and key == profile_order['source']['candidate']:
                 continue
@@ -907,7 +948,7 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
     require(job['budgets']['used']['raster_candidates'] >= before['used']['raster_candidates'] + len(added),
             'Charge each new attempt')
     for row in added:
-        require('profile_check' not in row and 'basis_proofs' not in row, 'Profile requires a predecessor')
+        require('inspection' not in row and 'profile_check' not in row and 'basis_proofs' not in row, 'Profile requires a predecessor')
         require(row['screening_revision'] == int('screening' in row), 'Expected initial screening revision')
         data = row['origin']
         if data['kind'] == 'correction':
@@ -919,6 +960,7 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
 def checked_offer(checked):
     """Derive structural source groups and eligibility from this Checked batch only."""
     checked.offer_groups = {}
+    checked.resolved_sources = {}
     checked.palette_groups = {}
     job = checked.job
     offer = job['offer']
@@ -929,7 +971,9 @@ def checked_offer(checked):
                     blockers=job['blockers'] or ['Reveal choice and commission required'])
     rows = job['rasters']
     plain = [{k: v for k, v in r.items() if k not in ('origin', 'screening')} for r in rows]
-    result = _evaluate(dict(job, rasters=plain), checked.read,
+    context = 'handover' in offer
+    source = dict(job, state='reveal_review', selected=dict(job['selected'], raster=None)) if context else job
+    result = _evaluate(dict(source, rasters=plain), checked.read,
                        {a['id']: a['template'] for a in job['assets'] if a['role'] == 'motif'},
                        {r['id']: r['origin'] for r in rows},
                        {r['id']: r['screening'] for r in rows if 'screening' in r},
@@ -937,6 +981,10 @@ def checked_offer(checked):
     if 'repair' in offer:
         from . import offer_repair
         offer_repair.check_summary(checked)
+    if context:
+        from tools.production_offer_detail import check_context
+        check_context(checked, result)
+        return dict(ready=False, selected=job['selected']['raster'], state=job['state'])
     return dict(result, ready=result['complete'] or result['subset_accepted'], blockers=[])
 
 

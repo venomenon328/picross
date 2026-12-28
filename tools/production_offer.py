@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from . import production_offer_detail as detail
 from . import production_remote as remote, production_remote_inspect as inspect
 from .production_workspace.inbox_contract import uuid4_text
 from .puzzle_production import catalog_io as io, current_authoring as current, images
@@ -34,7 +35,9 @@ def _order(order, synthetic, *, published):
     data = order['input']
     require(isinstance(data, dict) and len(data) == 1, 'Expected a single operation')
     op, value = next(iter(data.items()))
-    if op == 'parameters':
+    if op in ('detail', 'decide', 'exception'):
+        detail.validate(op, value)
+    elif op == 'parameters':
         changes.validate_parameters(value)
     elif op == 'palette':
         changes.validate_palette(value)
@@ -566,6 +569,74 @@ def _source_report(checked):
                 image_blocker=None if remaining else 'Image correction limit reached. New authority required.')
 
 
+def _decision(order, predecessor, root, transport, read):
+    """Retry even after the first retired original is gone. Never replay a choice."""
+    from .work_publish import local_record
+    source = order['source']
+    key = order['puzzle_id']
+    path = current.path(key)
+    pin = source['record_sha256']
+    identity = digest(order)
+    op, value = next(iter(order['input'].items()))
+    require(io.checksum(predecessor) == (source['published_sha256'] or pin), 'Different predecessor')
+    old = current.validate(io.json_bytes(predecessor, current.LIMIT), synthetic=True)
+    if transport is not None:
+        old = local_record(old)
+    require(old.get('raster_flow') == current.OFFER_FLOW and old['state'] == 'reveal_review'
+            and old['puzzle_id'] == key and old['source_commit'] == source['main_commit']
+            and not old['blockers'] and io.checksum(current.encoded(old)) == pin, 'Wrong decision authority')
+    receipt = current.offer_receipt(key)
+    with authoring_writer(root, [key]) as db, TemporaryDirectory() as tmp:
+        stage = Path(tmp)
+        before = read(path, current.LIMIT)
+        index = index_value(read(current.INDEX, 8 * current.LIMIT))
+        require(any(row['record'] == path and row['puzzle_id'] == key for row in index['entries']),
+                'Missing current index entry')
+        pending = io.read(root, f'content/authoring/{key}/.current-operation.json', current.JOURNAL_LIMIT, missing=True)
+        if pending is not None:
+            require(io.read(db, receipt + '.pending', current.LIMIT) == current.encoded([identity, io.checksum(pending)]),
+                    'Different sealed decision')
+            draft, files, recovery = _resume(pending, identity, old, before, stage)
+            details = recovery['receipt']['details']
+        else:
+            raw = io.read(db, receipt, current.LIMIT, missing=True)
+            last = io.json_bytes(raw, current.LIMIT) if raw else {}
+            if last.get('request_id') == order['request_id']:
+                require(last['order_sha256'] == identity and
+                        last['binding'] == digest({k: v for k, v in last.items() if k != 'binding'}),
+                        'Different request or receipt')
+                saved = offers.reopen_checked(before, last['record_sha256'], read)
+                return _answer(saved, 'reused', last['record_sha256'], last['details'])
+            require(io.checksum(before) == pin, 'Stale decision')
+        if io.checksum(before) == pin:
+            checked = offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+                                            transport=transport)
+            if pending is None:
+                files = []
+                if op == 'decide':
+                    draft, details = detail.update(checked, value)
+                else:
+                    draft, details = detail.exception(checked, value, stage, files)
+                recovery = dict(receipt=dict(order_sha256=identity, request_id=order['request_id'], details=details),
+                                files=files, payload=[b64encode(io.read(stage, f['source'], f['bytes'])).decode('ascii')
+                                                      for f in files])
+            if transport is not None:
+                offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+                                      transport=transport)
+            checked.recheck()
+            require(all(read(n, len(raw)) == raw for n, raw in checked.raw.items()), 'Changed mirror originals')
+        built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
+                                      stage, root, synthetic=True, recovery=recovery, receipt_root=db,
+                                      detail_order=(detail.COMMISSION, digest(old), digest(draft)))
+        saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
+        return _answer(saved, built['status'], built['record_sha256'], details)
+
+
+def _answer(saved, status, pin, details):
+    result = detail.context(saved) if saved.job['selected']['raster'] else _report(saved, saved.offer_result)
+    return dict(status=status, record_sha256=pin, **details, **result)
+
+
 def _execute(order, predecessor, root, transport):
     source = order['source']
     pin = source['record_sha256']
@@ -574,6 +645,8 @@ def _execute(order, predecessor, root, transport):
     def read(name, limit):
         return io.read(root, name, limit)
 
+    if order['input'].keys() & {'decide', 'exception'}:
+        return _decision(order, predecessor, io.external(root), transport, read)
     checked = offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
                                     transport=transport)
     job = checked.job
@@ -589,6 +662,8 @@ def _execute(order, predecessor, root, transport):
                 require(read(name, len(raw)) == raw, 'Different local mirror original')
 
     recheck()
+    if job['selected']['raster']:
+        require(op == 'status', 'Context boundary is read-only')
     if op == 'diagnosis' or op == 'palette' and value['plan_sha256'] is None:
         def stable():
             require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
@@ -605,14 +680,29 @@ def _execute(order, predecessor, root, transport):
                 answer = _diagnose(checked, value)
             stable()
             return answer
-    if op in ('design', 'sheet', 'status'):
+    if op in ('design', 'sheet', 'status', 'detail'):
         with authoring_writer(io.external(root), [order['puzzle_id']]):
             recheck()
             require(io.read(root, f'content/authoring/{job["puzzle_id"]}/.current-operation.json',
                             current.JOURNAL_LIMIT, missing=True) is None
                     and io.checksum(read(path, current.LIMIT)) == pin, 'Pending or stale inspection')
             if op == 'status':
-                return _report(checked, result)
+                return detail.context(checked) if job['selected']['raster'] else _report(checked, result)
+            if op == 'detail':
+                key = value['candidate']
+                shown = detail.display(checked, key)
+                require(value['revision'] == shown['revision'], 'Different requested revision')
+                files = detail.material(checked, key)
+                if transport is not None:
+                    offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+                                          transport=transport)
+                recheck()
+                require(io.checksum(read(path, current.LIMIT)) == pin, 'Changed inspection source')
+                return dict(display=shown, card=_report(checked, result)['candidates'][key],
+                            originals=files, views=detail.views(files), pairs=detail.pairs(checked, key),
+                            diagnostics=checked.rasters[key]['diagnostics'], findings=checked.candidates[key]['findings'],
+                            instructions=job['instructions'].get(key, []),
+                            review=current.findings.subjects(job)[key]['review'])
             require(not job['blockers'], 'Resolve job blockers before inspection')
             if op == 'design':
                 return _design(checked, value['palette'])

@@ -181,9 +181,9 @@ def validate(job, criteria):
         require(all(r['criterion'] in item['review'] for r in relevant), 'Finding lacks criterion assessment')
 
 
-def carry(previous, job, source, target, *, continuing=()):
+def carry(previous, job, source, target, *, continuing=(), first_inspection=False):
     """Run on a freshly assessed successor of the specified immediate base."""
-    check_base(previous, job, source, target)
+    check_base(previous, job, source, target, first_inspection=first_inspection)
     # The actor identifies which instructions still apply even if the observed
     # defect has disappeared. Never recreate a finding just to retain its text.
     available = set(previous['instructions'].get(source, [])) | {
@@ -197,22 +197,41 @@ def carry(previous, job, source, target, *, continuing=()):
         row['decision'] = covered_decision(previous, job, source, row)
 
 
-def check_base(previous, job, source, target):
+def check_base(previous, job, source, target, *, first_inspection=False):
     require(previous['puzzle_id'] == job['puzzle_id'] and previous['format'] in FORMATS, 'Invalid correction base')
     old_items, new_items = subjects(previous), subjects(job)
     require(source in old_items and target in new_items and
             old_items[source].get('role') == new_items[target].get('role'), 'Correction base has another role')
+    if first_inspection:
+        # Synthetic v2 saves and screens the corrected bytes before assessment.
+        from .current_authoring import OFFER_FLOW
+        prior = old_items.get(target, {})
+        origin = prior.get('origin', {})
+        require(previous.get('raster_flow') == job.get('raster_flow') == OFFER_FLOW
+                and previous['test_only'] is job['test_only'] is True
+                and 'inspection' not in prior and not prior.get('review') and 'inspection' in new_items[target]
+                and origin.get('kind') == 'correction' and origin['source'] == source
+                and origin['fixed']['source']['candidate'] == source and origin['fixed']['output'] == target
+                and new_items[target]['origin'] == origin and identity(previous, target) == identity(job, target),
+                'Expected first inspection of the bound correction')
+        return
     require(target not in old_items or identity(previous, target) != identity(job, target),
             'Cannot transfer to an existing sibling')
 
 
-def covered_decision(previous, job, source, row):
+def equivalent(previous, job, source, row):
     def matching(rows, target):
         return [r for r in rows if r['target'] == target and all(r[k] == row[k] for k in SEMANTICS)]
     matches = matching(previous['findings'], source)
     if len(matches) != 1 or not effective(matches[0]) or len(matching(job['findings'], row['target'])) != 1:
         return None
-    parent = matches[0]
+    return matches[0]
+
+
+def covered_decision(previous, job, source, row):
+    parent = equivalent(previous, job, source, row)
+    if parent is None:
+        return None
     return {**deepcopy(parent['decision']), 'binding': binding(row),
             'source': {'target': source, 'binding': binding(parent)}}
 
@@ -230,7 +249,7 @@ def correction_basis(previous, job, correction):
     return {**previous, 'findings': rows}
 
 
-def transition(previous, job, *, correction=None):
+def transition(previous, job, *, correction=None, first_inspection=False):
     if previous and previous['format'] in FORMATS:
         require(job['format'] in FORMATS, 'Cannot discard structured decision format')
     if job['format'] not in FORMATS:
@@ -253,7 +272,18 @@ def transition(previous, job, *, correction=None):
             continue
         require(previous and old, 'Missing immediate correction source')
         source = d['source']['target']
-        check_base(previous, job, source, row['target'])
+        target = row['target']
+        prior = equivalent(previous, job, target, row) if first_inspection else None
+        if prior and prior['decision']['source']:
+            # Rebinding an existing transfer must prove both ends, including
+            # the previous declaration. Never promote a sibling to a successor.
+            origin = subjects(previous)[target]['origin']
+            require(origin == subjects(job)[target]['origin'] and origin['kind'] == 'correction'
+                    and origin['source'] == source and prior['content'] == row['content']
+                    and prior['decision'] == covered_decision(previous, previous, source, prior)
+                    and d == covered_decision(job, job, source, row), 'Broken correction transfer')
+            continue
+        check_base(previous, job, source, target, first_inspection=first_inspection)
         if correction:
             require(source == correction[0], 'Different immediate correction source')
         require(d == covered_decision(basis, job, source, row), 'Acceptance not covered by immediate correction source')
