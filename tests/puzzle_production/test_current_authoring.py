@@ -1016,6 +1016,132 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(pub.transport.remote_head(root, other), self.base_commit)
         self.assertEqual((rows, tags), ([], {}))
 
+    def test_managed_offer_commission(self):
+        from tools import production_git_workspace as ws, production_offer, production_remote, work_publish
+        from uuid import uuid4
+        root = self.root('order')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.local(root, self.initial)
+        job = json.loads((root/self.path).read_bytes())
+        job['test_only'] = False
+        with current.qualification.operation(fresh=True):
+            job['qualification']['facts'] = current.Checked(
+                job, lambda n, limit: io.read(root, n, limit), offer_reader=True).facts
+        raw = current.encoded(job)
+        published, get = self.transport(raw, root)
+        (root/self.path).write_bytes(published)
+        head = commit(root, 'Synthetic transport')
+        work = self.stage / 'managed'
+        git(root, 'worktree', 'add', '--detach', str(work), head)
+        binding = dict(repository=ws.REPO, store=str(root/'.git'), path=str(work), role='job',
+                       job=job['puzzle_id'], branch=None, patterns=[])
+        current._atomic(ws.gitdir(work), ws.BINDING, current.encoded(binding))
+        req = dict(format='pw-remote-v2', job=job['puzzle_id'], repository=ws.REPO, expected=head,
+                   record_sha256=io.checksum(published), tools=self.base_commit, main=self.base_commit,
+                   operation='step3', input=dict(raster_flow=current.OFFER_FLOW, request_id=str(uuid4()),
+                   action=dict(commission=dict(choice=self.choice(raw)['choice'], values=self.values()))))
+        production_remote.request(req)
+        with self.assertRaises(ValueError):
+            production_offer.bound_order(req, json.loads(published))
+        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW), \
+             patch.object(current.work_assets, 'get', get), \
+             patch.object(ws.transport, 'remote_heads', return_value=(head, None)), \
+             patch.object(ws.transport, 'remote_head', return_value=job['asset_origin']['anchor']):
+            work_publish.hydrate(work, job['puzzle_id'], head, lambda: None)
+            for bad in (dict(req, record_sha256='0'*64), dict(req, expected=self.base_commit),
+                        dict(req, input=dict(req['input'], raster_flow=current.raster_inputs.FLOW))):
+                with self.assertRaises(ValueError):
+                    production_offer.managed(bad, job, work)
+                self.assertEqual((work/self.path).read_bytes(), raw)
+            response = production_offer.managed(req, job, work)
+            after = json.loads((work/self.path).read_bytes())
+            self.assertEqual(after['selected']['reveal'], 'blue')
+            self.assertIsNone(after['selected']['motif'])
+            self.assertEqual(response['offer_status'], 'built')
+            publication = dict(offer_request=req, id=current.digest(req))
+            production_offer.publication_transition(work, publication, json.loads(published), after)
+            self.assertEqual(production_offer.managed(req, job, work)['offer_status'], 'reused')
+
+            from tools.production_workspace import inbox_contract, inbox_writer
+            images = [self.image(slot, 'black', after, slot, notch=slot == 'B') for slot in 'AB']
+            draft = deepcopy(after)
+            del draft['qualification']
+            inbox_contract._template_change(after, draft, dict(phase='motif', images=images), {'phase'})
+            rows = [dict(path=i['asset']['file']['file'], source=i['asset']['id']+'.png',
+                         bytes=i['asset']['file']['bytes'], sha256=i['asset']['file']['sha256']) for i in images]
+            body = dict(format=current.REQUEST, expected='a'*64, record=draft, intake=dict(images=images), files=rows)
+            order = dict(phase='motif', intent='offer', target='', puzzle_id=job['puzzle_id'], declarations={},
+                         choice=None, request_id=str(uuid4()), manifest_hash=current.digest(body),
+                         source=dict(main_commit=self.base_commit, record_sha256=body['expected'], work_head=head))
+            corrupt = deepcopy(body)
+            corrupt['intake']['images'][0]['preview_sha256'] = '0'*64
+            with self.assertRaises(ValueError):
+                inbox_writer.managed_images(order, corrupt, after, self.stage, work)
+            for _ in range(2):
+                inbox_writer.managed_images(order, body, after, self.stage, work)
+            self.assertEqual(json.loads((work/self.path).read_bytes())['offer']['pair'], ['A', 'B'])
+
+    def test_managed_offer_registration(self):
+        from tools import production_git_workspace as ws, production_remote_view, production_offer, work_publish
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        root = self.root('registration')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.start_offer(root, limit=2)
+        job = json.loads((root/self.path).read_bytes())
+        key = job['puzzle_id']
+        job['test_only'] = False
+        with current.qualification.operation(fresh=True):
+            job['qualification']['facts'] = current.Checked(
+                job, lambda n, limit: io.read(root, n, limit), offer_reader=True).facts
+        published, get = self.transport(current.encoded(job), root)
+        for ref in current.references(job):
+            (root/ref['file']).unlink()
+        (root/self.path).write_bytes(published)
+        head = commit(root, 'Synthetic transport')
+        work = self.stage / 'managed'
+        product = root / ('integration-' + key)
+        git(root, 'worktree', 'add', '--detach', str(work), head)
+        git(root, 'worktree', 'add', '-b', 'content/integrate-' + key, str(product), self.base_commit)
+        for directory, role, branch in ((work, 'job', None), (product, 'integration', 'content/integrate-' + key)):
+            binding = dict(repository=ws.REPO, store=str(root/'.git'), path=str(directory), role=role,
+                           job=key, branch=branch, patterns=[])
+            current._atomic(ws.gitdir(directory), ws.BINDING, current.encoded(binding))
+        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW), \
+             patch.object(current.work_assets, 'get', get), \
+             patch.object(ws.transport, 'remote_heads', return_value=(head, None)), \
+             patch.object(ws.transport, 'remote_head', return_value=job['asset_origin']['anchor']):
+            work_publish.hydrate(work, key, head, lambda: None)
+            def run(**data):
+                order, raw = self.operation(work, **data)
+                order['test_only'] = False
+                if data.keys() & {'sheet', 'design', 'detail', 'status'}:
+                    return production_offer.inspect_saved(raw, io.checksum(raw),
+                                                          lambda n, limit: io.read(work, n, limit), data)
+                return production_offer._execute(order, raw, work, None)
+            with patch.object(self, 'execute_offer', lambda directory, **data: run(**data)):
+                run(direct=self.direct_input(work))
+            run(screening=self.screening(run(sheet={})))
+            run(shortlist=['d1'])
+            run(decide=self.detail_choice(run(detail=dict(candidate='d1', revision=1)), subset=True))
+            run(context=self.conclude('standard', 'background', 'final', 'integration'))
+            target = self.stage/'delivery'
+            current.prepare_input(work, self.path, target, bind_worktree=True)
+            with self.assertRaises(ValueError):
+                integration_input.open_input(target)
+            incoming = current.open_worktree_input(target, work, key)
+            operation = catalog_integration.Registration(incoming)
+            with self.assertRaises(ValueError):
+                operation.run(work)
+            self.assertEqual(operation.run(product)['status'], 'planned')
+            self.assertEqual(operation.run(product, apply=True)['status'], 'registered')
+            product_head = commit(product, 'Synthetic product')
+            current.complete(work, self.path, product_head, current_input=target)
+            self.assertEqual(json.loads((work/self.path).read_bytes())['integration']['commit'], product_head)
+
     def test_workspace_offer_reader(self):
         from tools import production_offer
         from tools.puzzle_production import work_assets

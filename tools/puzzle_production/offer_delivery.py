@@ -35,11 +35,17 @@ def verify(incoming, quality):
     raw = current.encoded(job)
     pin = incoming.json(inputs.PW_SOURCE, 4096)
     require(pin['job'] == job['puzzle_id'] and pin['record_sha256'] == io.checksum(raw), 'Different source')
-    current.validate(job, synthetic=True)
+    synthetic = incoming.value['test_only']
+    require(job['test_only'] is synthetic, 'Mixed delivery scope')
+    if synthetic:
+        current.validate(job, synthetic=True)
+    else:
+        current.saved(job)
     refs = {ref['file']: ref for ref in current.references(job)}
     def read(name, limit):
         return incoming.read('basis-' + refs[name]['sha256'], limit)
-    checked = raster_offers.reopen_checked(raw, pin['record_sha256'], read)
+    checked = (raster_offers.reopen_checked(raw, pin['record_sha256'], read) if synthetic
+               else raster_offers.read_current(job, read))
     manifest, files = current.delivery_files(job, checked)
     require(digest(manifest) == digest(incoming.value) and
             all(incoming.read(name, len(data)) == data for name, data in files.items()), 'Different offer evidence')
@@ -71,6 +77,32 @@ def attach(incoming, root, checked, pin):
     def recheck():
         require(source(root, job, io.read(root, current.path(key), current.LIMIT)) == pin, 'Stale offer source')
         checked.recheck()
+    incoming.recheck_source = recheck
+    incoming.recheck()
+    return incoming
+
+
+def attach_managed(incoming, root, checked, pin):
+    from tools import production_git_workspace as ws
+    job = checked.job
+    owner = ws.read_binding(root)
+    key = job['puzzle_id']
+    require(owner and owner['role'] == 'job' and owner['job'] == key and not job['test_only']
+            and pin['record_sha256'] == io.checksum(current.encoded(job)), 'Different source owner')
+
+    def target(directory):
+        product = ws.read_binding(directory)
+        require(product and product['role'] == 'integration' and product['job'] == key
+                and product['store'] == owner['store'] and product['repository'] == owner['repository'],
+                'Use the matching PW integration worktree')
+
+    def recheck():
+        require(ws.read_binding(root) == owner and ws.git(root, 'rev-parse', 'HEAD') == pin['work_commit']
+                and io.file_hash(root, current.path(key), current.LIMIT) == pin['record_sha256'],
+                'PW source changed during integration')
+        checked.recheck()
+
+    incoming.offer_target = target
     incoming.recheck_source = recheck
     incoming.recheck()
     return incoming

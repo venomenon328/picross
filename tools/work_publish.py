@@ -249,7 +249,7 @@ def remote_record(commit, job):
 
 
 def bound_record(raw, job):
-    record = current.validate(io.json_bytes(raw, MIB))
+    record = current.saved(io.json_bytes(raw, MIB))
     require(record['puzzle_id'] == job and record['format'] in current.PUBLISHED_FORMATS,
             'Published record does not match the requested job')
     return record
@@ -449,7 +449,7 @@ def preflight(root, operation, job, expected, *, repository=REPO, auth='env', to
             origin = work_refs.new_asset_origin(job)
             raw = io.read(root, current.path(job), MIB, missing=True)
             if raw:
-                draft = current.validate(io.json_bytes(raw, MIB))
+                draft = current.saved(io.json_bytes(raw, MIB))
                 require(draft['puzzle_id'] == job, 'Different production identity')
                 origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
                 if origin:
@@ -853,7 +853,7 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
     draft = io.json_bytes(raw, MIB) if raw else {}
     origin = None
     if draft.get('format') in current.findings.V4:
-        current.validate(draft)
+        current.saved(draft)
         origin = work_refs.asset_role(draft.get('asset_origin') or draft.get('work_release'))
     state = workspace.gitdir(root)
     saved = io.read(state, asset_journal_name(job), 8192, missing=True)
@@ -906,13 +906,20 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
             return operation.finish(operation.target)
     name = current.path(job)
     raw = io.read(root, name, MIB)
-    draft = current.compact(current.validate(io.json_bytes(raw, MIB)))
+    draft = current.compact(current.saved(io.json_bytes(raw, MIB)))
     require(draft['puzzle_id'] == job, 'Different production identity')
+    if draft.get('raster_flow') == current.OFFER_FLOW:
+        require(managed and not work_refs.FIXTURE and draft['test_only'] is False,
+                'Regular offers require the owned PW workspace')
+        if expected is None:
+            require(draft['budgets']['limits'] == current.raster_inputs.LIMITS and draft['assets']
+                    and not draft['budgets']['used']['raster_candidates'] and draft['source_commit'] == main,
+                    'Bind first offer to current main and regular limits')
     require(not work_refs.FIXTURE or draft['test_only'] is True, 'Isolated fixture requires test-only data')
     if expected:
         current.qualification._published(bound_record(pinned_record(expected, job), job))
     current.qualification._published(draft)
-    checked = current.Checked(draft, lambda n, limit: io.read(root, n, limit))
+    checked = current.checked_saved(draft, lambda n, limit: io.read(root, n, limit))
     if managed:
         workspace.ensure_objects(root, main)
     else:
@@ -963,7 +970,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     if claim is not None:
         require(parent == claim['parent'], 'Different first publication parent')
     previous_raw = source.read(parent, current.path(job), MIB, missing=True)
-    previous = current.validate(io.json_bytes(previous_raw, MIB)) if previous_raw else None
+    previous = current.saved(io.json_bytes(previous_raw, MIB)) if previous_raw else None
     if actual != expected:
         require(actual and transport.git(root, 'show', '-s', '--format=%P', actual).decode().strip() == parent,
                 'Work ref changed; resume from the current record')
@@ -976,7 +983,11 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
                 'Current work scope or budget changed')
         if any(draft['budgets']['limits'][k] > v for k,v in previous['budgets']['limits'].items()):
             require(any(d['scope'] == 'budget' for d in draft['decisions']), 'Budget increase lacks approval')
-    current.check_transition(previous, draft, correction=correction)
+    if previous and previous.get('raster_flow') == current.OFFER_FLOW:
+        from .production_offer import publication_transition
+        publication_transition(root, remote_request, previous, draft)
+    else:
+        current.check_transition(previous, draft, correction=correction)
     checked.check_new_previews(previous)
     check_asset_access(root, origin)
     rows, elapsed = asset_catalog(origin, job, previous.get('work_release') if previous else None)
@@ -1097,7 +1108,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     # Exercise the public reader and verify active product files against the
     # exact Git parent that will back the production snapshot.
     with work_assets.local_originals(root, current.references(previous)) if _records.get() is not None and previous else nullcontext():
-        current.Checked(result, lambda n, limit: source.read(parent, n, limit))
+        current.checked_saved(result, lambda n, limit: source.read(parent, n, limit))
     encoded = current.encoded(result)
     checked.recheck()
     if actual != expected:
@@ -1166,7 +1177,7 @@ def finish_pushed_request(operation, main, *, remote_request):
         raw = io.read(root, current.path(job), MIB)
         require(origin is not None and io.checksum(raw) == operation.value['draft'],
                 'Different private asset publication draft')
-        draft = current.compact(current.validate(io.json_bytes(raw, MIB)))
+        draft = current.compact(current.saved(io.json_bytes(raw, MIB)))
         if parent is None:
             claim = first_release_claim(root, origin, job, draft)
             require(claim is not None and claim['target'] == actual, 'Different private first publication target')
@@ -1330,7 +1341,7 @@ def remove_bound_release(root, job, expected, main, *, confirmed, before_delete=
         else:
             transport.git(root,'fetch','--no-tags','--',transport.REMOTE,actual)
     source = GitSource(root)
-    record = current.validate(io.json_bytes(source.read(expected,current.path(job),MIB),MIB))
+    record = current.saved(io.json_bytes(source.read(expected,current.path(job),MIB),MIB))
     require(record['format'] in current.PUBLISHED_FORMATS and record['puzzle_id'] == job, 'Unexpected work record')
     binding = record['work_release']
     origin = work_refs.asset_role(binding)
@@ -1368,7 +1379,7 @@ def remove_bound_release(root, job, expected, main, *, confirmed, before_delete=
         if not confirmed:
             with current.qualification.operation():
                 current.qualification._published(record)
-                checked = current.Checked(record, lambda n, limit: source.read(expected, n, limit), technical=False)
+                checked = current.checked_saved(record, lambda n, limit: source.read(expected, n, limit), technical=False)
                 checked.matches(result)
     if anchor and origin is None:
         transport.git(root,'merge-base','--is-ancestor',transport.CLEAN_MAIN,anchor)
@@ -1456,10 +1467,10 @@ def hydrate(root, job, expected, recheck):
     """Reconstruct a pinned draft using Git objects and the verified original reader."""
     name = current.path(job)
     raw = GitSource(root).read(expected, name, MIB)
-    record = current.validate(io.json_bytes(raw, MIB))
+    record = current.saved(io.json_bytes(raw, MIB))
     require(record['format'] in current.PUBLISHED_FORMATS and record['puzzle_id'] == job, 'Bound external record required')
     with work_assets.local_originals(root, current.references(record)) if _records.get() is not None else nullcontext():
-        checked = current.Checked(record, lambda n, limit: io.read(root,n,limit))
+        checked = current.checked_saved(record, lambda n, limit: io.read(root,n,limit))
     draft = local_record(record)
     assets = [ref for ref in current.references(record) if 'asset' in ref]
     local = io.read(root, name, MIB)

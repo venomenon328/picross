@@ -2,6 +2,18 @@
 
 **Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. Production creation and writes stay on the earlier route pending rollout. Stop on a mismatched client or worker and resume with the pinned generation.
 
+## Four-step wire
+
+Use the pinned `pw-remote-v2` envelope and exact published record SHA-256. The operations here are transport names. Only the explicit marker in both the record and request selects this matrix. For the first two rows, `input` contains exactly `raster_flow="pw-raster/v2"`, a fresh UUIDv4 `request_id` and `action` with one key. Keep the entire request unchanged on retry. Inspect the confirmed successor before starting another operation.
+
+| Visible task | Transport | Action |
+| --- | --- | --- |
+| 1 → 2 and 2 | `step3` | `commission` with `choice` (ID, mandate and actual reveal decision) and authorized `values`, then direct, assign, sweep, screening, shortlist, accept_subset, raise_budget, diagnosis, fixed, fixed_screening, fixed_shortlist, fixed_budget, profile_check, repair, palette, parameters, exception or decide |
+| 3 and final decisions | `step4` | `context` with one of prepare, assessment, edit, suggest or decide. Actual final and integration decisions remain separate. |
+| 4 after approval | `step5` | Exact `input={"raster_flow":"pw-raster/v2","action":"integrate"}` with the approved predecessor. Keep the issue field and the existing publication, product and PR checks. No merge authority. |
+
+Use [image intake](PW_IMPORT.md#four-step-originals) for new originals. Read existing originals with `inspect` and explicit roles and IDs. For output delivery bind planned IDs, including `sweep_a-N` and `sweep_b-N`. Verify returned files against the successor. A screening sheet uses the selected reveal and sorted candidate IDs. Use [tool inspection](../../tools/puzzle_production/README.md#four-step-inspection) for revision-specific checks.
+
 For external v4 jobs, routing, worker, delivery, checkpoint, continuation and confirmed removal read the origin from the bound record. The work credential stays with the game repository. The worker gets the separate asset app token only in its private process context. Rollout, the stop for new jobs and responsibility on interruption are in the [B operating plan](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 
 PW-REMOTE-A uses the [portable workspace](PRODUCTION_GIT_WORKSPACE.md), the [publisher](PW_B_CONTRACT.md) and exactly one [Actions worker](../../.github/workflows/pw-remote.yml) bound to main. The production actor translates the short order and the actual choices into the closed call. The result names the saved work state and the next step.

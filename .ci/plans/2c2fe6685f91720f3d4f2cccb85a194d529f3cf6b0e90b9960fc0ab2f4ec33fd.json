@@ -29,7 +29,7 @@
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Compare checked v5 mirrors and reject test evidence in the regular reader."
+      "reason": "Compare checked v5 mirrors, reject test evidence, exercise bound image intake, commission and registration in isolated worktrees."
     }
   ],
   "core_change": null,

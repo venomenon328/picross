@@ -207,6 +207,7 @@ def stage(req, record, ctx, output, read, recheck, *, transport=None):
             elif spec['derive'] in ('sweep-sheet', 'screening-sheet'):
                 # The screening sheet starts with the original reveal instead of the motif template.
                 data = sweep_sheet(data, spec['members'], read, title='Motivvorlage' if spec['derive'] == 'sweep-sheet'
+                                   else 'Abschlussbild' if record.get('raster_flow') == current.OFFER_FLOW
                                    else 'Abschlussbild (Original)')
             elif spec['derive'] == 'motif-raster':
                 data = motif_raster(data, spec['corridor'])

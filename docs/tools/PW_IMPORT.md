@@ -10,6 +10,13 @@ For every activated order, the local receiver uses the current builder and the P
 
 UI labels are quoted in German as they appear in the app.
 
+## Four-step originals
+
+Keep the existing inbox envelope, filename, declared paths, hashes and source pins. Start with a v5 reveal draft and the order limits. Resume after a published commission for internal templates or after a confirmed raster for context originals. Return the exact local draft without qualification. The writer derives the image delta again and compares every field. Do not supply choices or acceptance decisions.
+
+- For motif deliveries add `request.intake` containing `images` with asset, findings, slot, preview_sha256 and binding per row. Use [template assessment](#synthetic-image-intake-b2a) data only. Bind the immediate correction and cumulative image_corrections when requested, or send reassess alone for the named retained original.
+- For background deliveries use `request.intake` with images, policy, correction and rounds as checked by [context intake](../../tools/production_offer_context.py). The inner file reference names `<id>.png`, the target is `content/authoring/<job>/data/context/<id>.png`. Keep the inbox source filename. Prepare and inspect the published output separately.
+
 ## IMPORT-01 · Purpose and responsibilities
 
 ChatGPT creates and corrects native image originals, actually reviews them and supplies the domain information. The connected Google Drive connector transports original bytes and a small machine-readable delivery into a private folder. Native file references are passed to the connector programmatically. No Base64 image payload in the model context, and no reconstruction or re-encoding as transport. Drive for desktop provides this folder on Windows. The installed PW app receives the files automatically, checks the bound delivery and publishes it with the shared [builder/publisher](PW_B_CONTRACT.md#build-selection-and-safe-update).

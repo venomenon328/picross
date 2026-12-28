@@ -307,6 +307,8 @@ class Inbox:
                     'Alte Auftragsbindung fehlt. Originalauftrag wiederherstellen oder ein neues Motiv mit eigener ID beginnen.')
             if binding:
                 first_binding(binding)
+                require(binding.get('raster_flow') != current.OFFER_FLOW or current.NEW_RASTER_FLOW == current.OFFER_FLOW,
+                        'Für diesen Auftrag den passenden v2-Client und Worker laden.')
         generation = prior['request_id'] if prior else self.data['generations'].get(job, '')
         signature = io.checksum(current.encoded([head, action, candidate, body['inputs'], findings]))
         if prior and action == 'resume' and prior['step'] != 'done':
@@ -330,6 +332,8 @@ class Inbox:
                 require(action != 'assessment' or role != 'background', 'Hintergrund am veröffentlichten Stand über PW-REMOTE bewerten.')
                 target = candidate
                 intent = 'correction' if action == 'rework' else 'assessment'
+            elif action == 'resume' and record.get('raster_flow') == current.OFFER_FLOW:
+                role = 'background' if record['selected']['raster'] else 'motif' if record['selected']['reveal'] else 'reveal'
             elif action == 'resume':
                 require(state in ('brief_ready', 'reveal_review', 'motif_review'),
                         'Diese Handlung verwendet den regulären Folgeauftrag.')
@@ -397,6 +401,12 @@ class Inbox:
                     row['_record']['format'] in (current.findings.PUBLISHED, current.findings.PUBLISHED_V4, current.findings.PUBLISHED_V5), 'Aktuelle veröffentlichte strukturierte Quelle erforderlich.')
             record = row['_record']
             require(record['operation'] == 'production' and not record['test_only'] and not record['integration'], 'Unzulässiger Produktionstyp.')
+            if record.get('raster_flow') == current.OFFER_FLOW:
+                require(current.NEW_RASTER_FLOW == current.OFFER_FLOW and not record['blockers']
+                        and not body['selection'] and not edits and record['source_commit'] == main['commit']
+                        and phase == ('background' if record['selected']['raster'] else
+                                      'motif' if record['selected']['reveal'] else 'reveal'),
+                        'Erst die gebundene Wahl sichern und den aktuellen v2-Bildauftrag öffnen.')
             source_hash = row['_projection']['record']['sha256']
             limits = record['budgets']['limits']
             for finding in record['findings']:
@@ -434,7 +444,7 @@ class Inbox:
             source_hash = None
             previous = self.data['orders'].get(job) or self.data['cancelled_bindings'].get(job)
             initial = first_binding(previous) if previous else dict(
-                raster_flow=current.raster_inputs.FLOW, limits=dict(current.raster_inputs.LIMITS))
+                raster_flow=current.NEW_RASTER_FLOW, limits=dict(current.raster_inputs.LIMITS))
             limits = initial['limits']
         brief_length = len(brief)
         if body['jid']:
@@ -448,6 +458,8 @@ class Inbox:
                  'status': 'Wartet auf die Lieferung.', 'files': {}, 'paused': False}
         if not body['jid']:
             order.update(initial)
+        elif record.get('raster_flow') == current.OFFER_FLOW:
+            order['raster_flow'] = current.OFFER_FLOW
         binding = {k: order[k] for k in ('request_id', 'puzzle_id', 'phase', 'intent', 'target', 'source', 'brief', 'choice',
                                          'declarations', 'limits', 'raster_flow') if k in order}
         # The prompt contains only the remote folder binding.

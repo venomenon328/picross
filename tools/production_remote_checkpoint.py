@@ -124,7 +124,7 @@ class Checkpoint:
         ws.check_work(data, job)
         before = predecessor(data, req)
         require(release_digest(data, before, job) == release, 'Release changed before timeout transfer')
-        draft = current.validate(io.json_bytes(raw, current.LIMIT))
+        draft = current.saved(io.json_bytes(raw, current.LIMIT))
         require(draft['puzzle_id'] == job and draft['format'] not in current.PUBLISHED_FORMATS and
                 current.encoded(draft) == raw, 'Expected canonical local timeout draft')
         current.check_transition(before, draft)
@@ -200,7 +200,7 @@ class Checkpoint:
             require(meta['format'] == version and meta['context'] == ctx and meta['release'] == release_digest(data, before, job) and
                     io.checksum(raw) == meta['record'],
                     'Timeout draft binding differs')
-            draft = current.validate(io.json_bytes(raw, current.LIMIT))
+            draft = current.saved(io.json_bytes(raw, current.LIMIT))
             require(draft['puzzle_id'] == job and draft['format'] not in current.PUBLISHED_FORMATS and
                     current.encoded(draft) == raw, 'Foreign or noncanonical timeout draft')
             current.check_transition(before, draft)

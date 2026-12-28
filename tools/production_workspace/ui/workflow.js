@@ -64,7 +64,9 @@ const PW = (()=>{
    if(action==='raster_diagnosis')n=2;
    else if(target)n=fourRole[role];
    else role=({1:'reveal',2:'raster',3:'background'})[n]||null;
-   return {step:n,role,target,inbox:false,four:true,error:null};
+   if(action==='resume'&&n===2&&!record.offer?.pair?.every(Boolean))role='motif';
+   inbox=['rework','assessment','resume'].includes(action)&&['reveal','motif','background'].includes(role);
+   return {step:n,role,target,inbox,four:true,error:null};
   }
   if(!n)return invalid('Dieser Stand benötigt einen eigenen ausdrücklich beauftragten Folgeauftrag.');
   return {step:n,role,target,inbox,error:null};

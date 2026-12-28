@@ -64,7 +64,7 @@ def abort_unpublished(root, job, expected, *, check_only):
         ws.check_work(root, job)
         return draft
 
-    draft = current.validate(io.json_bytes(check_local(), current.LIMIT))
+    draft = current.saved(io.json_bytes(check_local(), current.LIMIT))
     require(draft['format'] not in current.PUBLISHED_FORMATS, 'Expected a local draft')
     for ref in current.references(draft):
         require(io.file_hash(root, ref['file'], ref['bytes']) == ref['sha256'],

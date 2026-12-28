@@ -1,4 +1,4 @@
-"""Synthetic raster offers through registration. No CLI or live dispatch."""
+"""Shared offer operations. Synthetic wire and managed PW entry stay separate."""
 from base64 import b64decode, b64encode
 from copy import deepcopy
 from pathlib import Path
@@ -18,11 +18,12 @@ from .puzzle_production.contract import digest, exact_keys, integer
 WIRE = 'pw-synthetic-offer/v1'
 
 
-def _order(order, synthetic, *, published):
-    require(synthetic is True, 'Explicit synthetic execution required')
+def _order(order, synthetic, *, published, managed=False):
+    require(synthetic is True and not managed or synthetic is False and managed
+            and current.NEW_RASTER_FLOW == current.OFFER_FLOW, 'Explicit synthetic execution required')
     order = io.json_bytes(current.encoded(order), remote.LIMIT)
     exact_keys(order, {'test_only', 'raster_flow', 'request_id', 'puzzle_id', 'source', 'input'})
-    require(order['test_only'] is True and order['raster_flow'] == current.OFFER_FLOW, 'Synthetic v2 order required')
+    require(order['test_only'] is synthetic and order['raster_flow'] == current.OFFER_FLOW, 'Synthetic v2 order required')
     uuid4_text(order['request_id'])
     current.path(order['puzzle_id'])
     source = exact_keys(order['source'], {'main_commit', 'record_sha256', 'published_sha256'})
@@ -37,6 +38,8 @@ def _order(order, synthetic, *, published):
     op, value = next(iter(data.items()))
     if op == 'context':
         require(isinstance(value, dict) and len(value) == 1, 'Expected one context operation')
+    elif managed and op == 'commission':
+        exact_keys(value, {'choice', 'values'})
     elif op in ('detail', 'decide', 'exception'):
         detail.validate(op, value)
     elif op == 'parameters':
@@ -58,7 +61,7 @@ def _order(order, synthetic, *, published):
         action = {'fixed_screening': 'screening', 'fixed_shortlist': 'shortlist', 'fixed_budget': 'raise_budget'}[op]
         exact_keys(value, {'source', action})
         offers.validate_source(value['source'])
-        _order(dict(order, input={action: value[action]}), synthetic, published=published)
+        _order(dict(order, input={action: value[action]}), synthetic, published=published, managed=managed)
     elif op == 'design':
         exact_keys(value, {'palette'})
     elif op == 'direct':
@@ -139,6 +142,136 @@ def worker(order, envelope, published, root, *, transport, synthetic=False, orig
 
 def local(order, predecessor, root, *, synthetic=False, originals=None):
     return _execute(_order(order, synthetic, published=False), predecessor, root, None, originals)
+
+
+def _reopen(order, raw, expected, read, *, published_sha256=None, transport=None):
+    if order['test_only']:
+        return offers.reopen_checked(raw, expected, read, published_sha256=published_sha256, transport=transport)
+    require(transport is None and published_sha256 is None and io.checksum(raw) == expected,
+            'Use the exact hydrated work record')
+    return offers.read_current(io.json_bytes(raw, current.LIMIT), read)
+
+
+def bound_order(req, job):
+    """The wire carries one named v2 operation, never a caller-supplied record or scope."""
+    from . import work_publish
+    data = exact_keys(req['input'], {'raster_flow', 'request_id', 'action'})
+    require(current.NEW_RASTER_FLOW == data['raster_flow'] == job.get('raster_flow') == current.OFFER_FLOW
+            and req['format'] == 'pw-remote-v2' and req['job'] == job['puzzle_id']
+            and job['format'] == current.findings.PUBLISHED_V5 and job['test_only'] is False
+            and req['repository'] == work_publish.REPO and not work_publish.work_refs.FIXTURE,
+            'Reload the matching v2 worker, order and production record')
+    draft = work_publish.local_record(job)
+    source = dict(main_commit=job['source_commit'], record_sha256=io.checksum(current.encoded(draft)),
+                  published_sha256=None)
+    action = data['action']
+    require(isinstance(action, dict) and len(action) == 1, 'Expected one offer action')
+    if 'context' in action:
+        require(req['operation'] == 'step4' and isinstance(action['context'], dict)
+                and set(action['context']) <= {'prepare', 'assessment', 'decide', 'edit', 'suggest'},
+                'Expected a context operation on the chosen revision')
+    else:
+        require(req['operation'] == 'step3' and not action.keys() & {'sheet', 'detail', 'design', 'status'},
+                'Use original inspection for reads')
+    order = dict(test_only=False, raster_flow=current.OFFER_FLOW, request_id=data['request_id'],
+                 puzzle_id=req['job'], source=source, input=action)
+    return _order(order, False, published=False, managed=True)
+
+
+def inspect_saved(raw, expected, read, action):
+    """Read an exact local or published v5 source with the same evidence as the worker."""
+    require(io.checksum(raw) == expected and isinstance(action, dict) and len(action) == 1,
+            'Use one inspection on the current record hash')
+    checked = offers.read_current(io.json_bytes(raw, current.LIMIT), read)
+    name, data = next(iter(action.items()))
+    if name == 'status' and data == {}:
+        return detail.context(checked) if checked.job['selected']['raster'] else _report(checked, checked.offer_result)
+    require(checked.job['selected']['reveal'] and not checked.job['selected']['raster'], 'No open raster order')
+    if name == 'design':
+        return _design(checked, exact_keys(data, {'palette'})['palette'])
+    if name == 'sheet' and data == {}:
+        sheet = _sheet(checked)
+        return dict(sheet=sheet, sheet_sha256=io.checksum(sheet), **_report(checked, checked.offer_result))
+    require(name == 'detail', 'Unknown inspection')
+    detail.validate(name, data)
+    key = data['candidate']
+    shown = detail.display(checked, key)
+    require(shown['revision'] == data['revision'], 'Different requested revision')
+    files = detail.material(checked, key)
+    checked.recheck()
+    return dict(display=shown, originals=files, views=detail.views(files), pairs=detail.pairs(checked, key),
+                diagnostics=checked.rasters[key]['diagnostics'], findings=checked.candidates[key]['findings'],
+                instructions=checked.job['instructions'].get(key, []),
+                review=current.findings.subjects(checked.job)[key]['review'])
+
+
+def managed(req, original, root):
+    """Local execute and remote worker meet here after the same publication preflight."""
+    from . import production_git_workspace as ws, work_publish
+    from .production_workspace.sources import GitSource
+    key = req['job']
+    owner = ws.read_binding(root)
+    require(owner and owner['role'] == 'job' and owner['job'] == key
+            and ws.git(root, 'rev-parse', 'HEAD') == req['expected'], 'Different worktree predecessor')
+    raw = GitSource(root).read(req['expected'], current.path(key), current.LIMIT)
+    require(io.checksum(raw) == req['record_sha256'], 'Different published predecessor')
+    order = bound_order(req, work_publish.bound_record(raw, key))
+    require(io.checksum(current.encoded(original)) == order['source']['record_sha256'], 'Changed hydrated job')
+    answer = _execute(order, current.encoded(original), root, None)
+    if answer['status'] in ('no-op', 'diagnosed'):
+        return answer
+    pin = io.file_hash(root, current.path(key), current.LIMIT)
+    require(pin == answer['record_sha256'], 'Changed operation result')
+    return dict(offer_status=answer['status'], offer_record_sha256=pin)
+
+
+def publication_transition(root, publication, previous, draft):
+    from . import production_git_workspace as ws, work_publish
+    from .puzzle_production import offer_repair
+    if publication and 'offer_images' in publication:
+        from .production_offer_context import COMMISSION
+        request_id, source, phase, _ = publication['offer_images']
+        db = Path(ws.read_binding(root)['store'])
+        receipt = io.json_bytes(io.read(db, current.offer_receipt(previous['puzzle_id']), current.LIMIT), current.LIMIT)
+        require(request_id == publication['id'] == receipt['request_id']
+                and source['work_head'] == ws.git(root, 'rev-parse', 'HEAD')
+                and source['record_sha256'] == io.checksum(current.encoded(previous))
+                and receipt['order_sha256'] == digest(publication['offer_images'])
+                and receipt['record_sha256'] == io.checksum(current.encoded(draft))
+                and receipt['details'] == {'phase': phase}, 'Unbound image publication')
+        before = work_publish.local_record(previous)
+        token = (COMMISSION, digest(before), digest({k: v for k, v in draft.items() if k != 'qualification'}))
+        current.check_transition(before, draft, detail_order=token if phase == 'background' else None)
+        return
+    req = publication.get('offer_request') if publication else None
+    require(req and digest(req) == publication['id'] and req['expected'] == ws.git(root, 'rev-parse', 'HEAD')
+            and req['record_sha256'] == io.checksum(current.encoded(previous)), 'Different publishing request')
+    before = work_publish.local_record(previous)
+    if req['operation'] == 'step5':
+        require(req['input'] == dict(raster_flow=current.OFFER_FLOW, action='integrate')
+                and before['state'] == 'editorially_approved' and draft['state'] == 'registered'
+                and draft == dict(before, integration=draft['integration'], state='registered', blockers=[]),
+                'Integration may only record the verified product')
+        ws.check_product(root, req['job'], draft['integration']['commit'])
+        return
+    order = bound_order(req, previous)
+    db = Path(ws.read_binding(root)['store'])
+    receipt = io.json_bytes(io.read(db, current.offer_receipt(req['job']), current.LIMIT), current.LIMIT)
+    require(receipt['order_sha256'] == digest(order)
+            and receipt['record_sha256'] == io.checksum(current.encoded(draft)), 'Different offer writer result')
+    op, value = next(iter(order['input'].items()))
+    options = {}
+    if op in ('context', 'decide', 'exception'):
+        from . import production_offer_context as context
+        token = context.COMMISSION if op == 'context' else detail.COMMISSION
+        options['detail_order'] = (token, digest(before), digest({k: v for k, v in draft.items() if k != 'qualification'}))
+    elif op == 'profile_check':
+        options['profile_order'] = value
+    elif op == 'repair':
+        options['repair_order'] = offer_repair.COMMISSION
+    elif op in ('parameters', 'palette'):
+        options['change_order'] = (changes.COMMISSION, order, receipt['details'])
+    current.check_transition(before, draft, **options)
 
 
 def _design(checked, palette):
@@ -591,12 +724,13 @@ def _decision(order, predecessor, root, transport, read, originals):
     identity = digest(order)
     op, value = next(iter(order['input'].items()))
     require(io.checksum(predecessor) == (source['published_sha256'] or pin), 'Different predecessor')
-    old = current.validate(io.json_bytes(predecessor, current.LIMIT), synthetic=True)
+    old = current.validate(io.json_bytes(predecessor, current.LIMIT),
+                           synthetic=order['test_only'], offer_reader=not order['test_only'])
     if transport is not None:
         old = local_record(old)
     from . import production_offer_context as context
     is_context = op == 'context'
-    if is_context:
+    if is_context and order['test_only']:
         from .puzzle_production import offer_delivery
         offer_delivery.fixture(root, old)
     require(old.get('raster_flow') == current.OFFER_FLOW and
@@ -611,11 +745,11 @@ def _decision(order, predecessor, root, transport, read, originals):
         require(any(row['record'] == path and row['puzzle_id'] == key for row in index['entries']),
                 'Missing current index entry')
         pending = io.read(root, f'content/authoring/{key}/.current-operation.json', current.JOURNAL_LIMIT, missing=True)
-        if is_context:
+        if is_context and order['test_only']:
             ticket = offer_delivery.reserve(db, order)
             if 'complete' in value:
                 if transport is not None and io.checksum(before) != pin:
-                    offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+                    _reopen(order, predecessor, pin, read, published_sha256=source['published_sha256'],
                                           transport=transport)
                 offer_delivery.check_completion(root, originals, old, value['complete'], db)
         if pending is not None:
@@ -630,11 +764,11 @@ def _decision(order, predecessor, root, transport, read, originals):
                 require(last['order_sha256'] == identity and
                         last['binding'] == digest({k: v for k, v in last.items() if k != 'binding'}),
                         'Different request or receipt')
-                saved = offers.reopen_checked(before, last['record_sha256'], read)
+                saved = _reopen(order, before, last['record_sha256'], read)
                 return _answer(saved, 'reused', last['record_sha256'], last['details'])
             require(io.checksum(before) == pin, 'Stale decision')
         if io.checksum(before) == pin:
-            checked = offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+            checked = _reopen(order, predecessor, pin, read, published_sha256=source['published_sha256'],
                                             transport=transport)
             if pending is None:
                 files = []
@@ -661,14 +795,14 @@ def _decision(order, predecessor, root, transport, read, originals):
                                 files=files, payload=[b64encode(io.read(stage, f['source'], f['bytes'])).decode('ascii')
                                                       for f in files])
             if transport is not None:
-                offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+                _reopen(order, predecessor, pin, read, published_sha256=source['published_sha256'],
                                       transport=transport)
             checked.recheck()
             require(all(read(n, len(raw)) == raw for n, raw in checked.raw.items()), 'Changed mirror originals')
         built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
-                                      stage, root, synthetic=True, recovery=recovery, receipt_root=db,
+                                      stage, root, synthetic=order['test_only'], recovery=recovery, receipt_root=db,
                                       detail_order=(context.COMMISSION if is_context else detail.COMMISSION, digest(old), digest(draft)))
-        saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
+        saved = _reopen(order, read(path, current.LIMIT), built['record_sha256'], read)
         return _answer(saved, built['status'], built['record_sha256'], details)
 
 
@@ -687,14 +821,15 @@ def _execute(order, predecessor, root, transport, originals=None):
 
     if order['input'].keys() & {'decide', 'exception', 'context'}:
         return _decision(order, predecessor, io.external(root), transport, read, originals)
-    checked = offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+    checked = _reopen(order, predecessor, pin, read, published_sha256=source['published_sha256'],
                                     transport=transport)
     job = checked.job
     require(job['puzzle_id'] == order['puzzle_id'] and job['source_commit'] == source['main_commit']
-            and job['offer']['commission'], 'Expected the commissioned first offer')
+            and (job['offer']['commission'] or 'commission' in order['input']),
+            'Expected the commissioned first offer')
     result = offers._checked_result(checked, job)
     op, value = next(iter(order['input'].items()))
-    if job['format'] in current.findings.V5:
+    if order['test_only'] and job['format'] in current.findings.V5:
         from .puzzle_production import offer_delivery
         offer_delivery.fixture(root, job)
         if job['integration']:
@@ -739,7 +874,7 @@ def _execute(order, predecessor, root, transport, originals=None):
                 require(value['revision'] == shown['revision'], 'Different requested revision')
                 files = detail.material(checked, key)
                 if transport is not None:
-                    offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+                    _reopen(order, predecessor, pin, read, published_sha256=source['published_sha256'],
                                           transport=transport)
                 recheck()
                 require(io.checksum(read(path, current.LIMIT)) == pin, 'Changed inspection source')
@@ -772,6 +907,14 @@ def _prepare(checked, result, op, value, stage, root=None):
     draft = deepcopy(job)
     del draft['qualification']
     files, details = [], {}
+    if op == 'commission':
+        from .production_workspace.inbox_contract import _commission
+        require(not job['selected']['reveal'] and checked.qualified(value['choice']['id']),
+                'Select a fully qualified reveal once')
+        _commission(draft, value['choice'], value['values'])
+        draft['info'] = current.notes.suggest(draft, draft['info']['draft'])
+        current.check_transition(job, draft)
+        return draft, files, details
     if op == 'profile_check':
         draft, details['profile_check'] = _profile(checked, value, stage, files)
         return draft, files, details
@@ -916,7 +1059,7 @@ def _mutate(order, checked, result, root, db, read, recheck):
             if receipt and receipt['order_sha256'] == identity:
                 index = index_value(read(current.INDEX, 8 * current.LIMIT))
                 require(any(row['record'] == path for row in index['entries']), 'Missing saved offer index entry')
-                saved = offers.reopen_checked(before, receipt['record_sha256'], read)
+                saved = _reopen(order, before, receipt['record_sha256'], read)
                 if change:
                     require(receipt.get('request_id') == order['request_id'], 'Missing change receipt binding')
                     _verify_change(checked, saved.job, order, receipt['details'], root)
@@ -969,7 +1112,7 @@ def _mutate(order, checked, result, root, db, read, recheck):
 
         def publish():
             return current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
-                                         stage, root, synthetic=True, recovery=recovery, receipt_root=db,
+                                         stage, root, synthetic=order['test_only'], recovery=recovery, receipt_root=db,
                                          fixed_order=order['input'].get('fixed'), profile_order=profile,
                                          repair_order=offer_repair.COMMISSION if repair else None,
                                          change_order=(changes.COMMISSION, order, details) if change else None)
@@ -986,7 +1129,7 @@ def _mutate(order, checked, result, root, db, read, recheck):
             details = dict(palette=dict(started=True, outcome='aborted', reason=str(exc)))
             recovery = dict(receipt=dict(order_sha256=identity, details=details), files=[], payload=[])
             built = publish()
-    saved = offers.reopen_checked(read(path, current.LIMIT), built['record_sha256'], read)
+    saved = _reopen(order, read(path, current.LIMIT), built['record_sha256'], read)
     fresh = offers._checked_result(saved, saved.job)
     require(fresh == built['offer'], 'Different saved offer')
     return dict(status=built['status'], record_sha256=built['record_sha256'], **details, **_report(saved, fresh))

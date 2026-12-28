@@ -1014,7 +1014,14 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(old, request['record']['assets'][0])
         self.check_bound_delta(previous, request, 'reveal', 'offer')
 
+    def test_v2_inbox_to_managed_writer(self):
+        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
+            self.check_first_external_writer(offers=True)
+
     def test_v4_inbox_writer_binds_first_delivery_and_preserves_a_rejected_draft(self):
+        self.check_first_external_writer(offers=False)
+
+    def check_first_external_writer(self, *, offers):
         from contextlib import nullcontext
         from tests.puzzle_production.current_fixtures import checkout
         from tests.puzzle_production.test_current_authoring import git, commit
@@ -1046,6 +1053,12 @@ class InboxTests(unittest.TestCase):
                   'ref': 'refs/heads/main', 'object': {'type': 'commit', 'sha': main}}),
               patch.object(inbox_writer.publisher, 'catalog_writer') as lease):
             origin = refs.external_assets()
+            if offers:
+                self.order.update(raster_flow=current.OFFER_FLOW, test_only=False, limits=dict(current.raster_inputs.LIMITS))
+                assets = request['record']['assets']
+                empty = dict(contract._initial(self.order, request['record']), state='brief_ready')
+                request['record'] = current.new_draft(empty)
+                request['record']['assets'] = assets
             request['record'].update(format=current.findings.LOCAL_V5, asset_origin=origin.binding())
             record = request['record']
             record['info'] = current.notes.empty(record)
@@ -1062,7 +1075,11 @@ class InboxTests(unittest.TestCase):
         work = self.inbox.writer.root / 'picross-production' / self.order['work_leaf']
         raw = (work / current.path(job)).read_bytes()
         self.assertEqual(current.io.checksum(raw), self.order['draft_sha256'])
-        draft = current.validate(json.loads(raw))
+        draft = current.saved(json.loads(raw))
+        if offers:
+            self.assertEqual(draft['raster_flow'], current.OFFER_FLOW)
+            self.assertFalse(draft['test_only'])
+            self.assertIsNone(draft['offer']['commission'])
         self.assertEqual(draft['asset_origin'], origin.binding())
         self.assertEqual((work / draft['assets'][0]['file']['file']).read_bytes(), self.png)
         self.assertEqual(self.order['step'], 'publish')

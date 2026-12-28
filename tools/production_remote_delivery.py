@@ -91,10 +91,21 @@ def selectors(req):
     return items
 
 
+def result_action(req):
+    data = req['input']
+    if data.get('raster_flow') == 'pw-raster/v2':
+        action = data['action']
+        if 'sweep' in action:
+            plan = action['sweep']
+            return dict(sweep=dict(plan, prefix='sweep_' + plan['slot'].lower()))
+        return action.get('context', action)
+    return data
+
+
 def result_selection(req):
     """Constrain delivery to the explicitly requested result and its bound references."""
     items = selectors(req)
-    data = req['input']
+    data = result_action(req)
     source = None
     if req['operation'] == 'step4' and 'prepare' in data:
         ids = set(data['prepare'])
@@ -137,7 +148,7 @@ def result_available(req, before, after):
         offered = {a['id']: a['prepared'] for a in after['assets'] if a['role'] == 'background'}
         original = {a['id']: a['prepared'] for a in before['assets'] if a['role'] == 'background'}
         return all(offered.get(i) for i in targets) and any(offered[i] != original.get(i) for i in targets)
-    if {'sweep', 'direct'}.intersection(req['input']):
+    if {'sweep', 'direct'}.intersection(result_action(req)):
         old = {r['id'] for r in before['rasters']}
         return any(r['id'] in targets and r['id'] not in old for r in after['rasters'])
     target, = targets
@@ -197,7 +208,7 @@ def resolve_sources(req, record):
             require(ref['file'] == 'game/' + path, 'Different product file')
         elif role in RASTERS:
             raster = next((r for r in record['rasters'] if r['id'] == candidate), None)
-            produced = {'sweep', 'direct'}.intersection(req.get('input') or {})
+            produced = {'sweep', 'direct'}.intersection(result_action(req) if req.get('input') else {})
             if raster is None and req.get('format') == WIRE_V2 and produced:
                 missing.append({**item, 'reason': 'The sweep produced fewer candidates' if 'sweep' in produced
                                 else 'This direct draft produced no certified raster'})
@@ -222,6 +233,9 @@ def resolve_sources(req, record):
                 ref, derive = reveal['file'], 'screening-sheet'
                 members = [{'candidate': r['id'], 'label': r['label'], 'definition': r['definition']}
                            for r in record['rasters'] if 'correction_basis' not in r]
+                if record.get('raster_flow') == 'pw-raster/v2':
+                    members = [dict(candidate=r['id'], label=r['label'], definition=r['definition'])
+                               for r in sorted(record['rasters'], key=lambda row: row['id'])]
             else:
                 ref = raster[role]
         else:

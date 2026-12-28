@@ -53,9 +53,18 @@ def producer_prompt(root_id, binding, reference, *, candidate=None):
     for key in ('target', 'brief', 'choice', 'declarations'):
         if binding[key]:
             projected[key] = binding[key]
+    card = 'V2' if binding.get('raster_flow') == current.OFFER_FLOW else 'SCHRITT'
+    if card == 'V2':
+        projected['raster_flow'] = current.OFFER_FLOW
+        if role == 'background':
+            step = 3
+        if role == 'motif' and intent == 'offer':
+            goal = 'Erzeuge und qualifiziere die internen Vorlagen A und B im beauftragten Korridor. Keine menschliche Vorlagenwahl.'
     lines = [f'Repository: {REPOSITORY}. Lies {rules}/AGENTS.md und die Arbeitskarte '
-             f'{rules}/docs/production/cards/SCHRITT_{step}.md für Authoring 0.8.0, Schritt {step}. '
+             f'{rules}/docs/production/cards/{card}_{step}.md für Authoring 0.8.0, Schritt {step}. '
              f'Weg: Bildeingang nach {rules}/docs/tools/PW_IMPORT.md (IMPORT-02/03/04/07).']
+    if card == 'V2':
+        lines.append('Auftrag mit pw-raster/v2 und test_only=false. V5 mit separaten Originalen und den gebundenen Limits verwenden. Bei abweichendem Programmstand stoppen.')
     if source['work_head'] is not None:
         lines.append(f"Produktionsdatensatz: https://github.com/{REPOSITORY}/blob/{source['work_head']}/"
                      f'content/authoring/{job}/current/record.json')
@@ -64,7 +73,9 @@ def producer_prompt(root_id, binding, reference, *, candidate=None):
     if candidate and candidate.get('label'):
         lines.append('Kandidat (ID, Beschreibung): ' + json.dumps([candidate['id'], candidate['label']], ensure_ascii=False))
     lines.append(goal)
-    if role in ('reveal', 'motif') and intent == 'offer':
+    if card == 'V2' and role != 'reveal':
+        lines.append('Liefere request.intake gemäß PW_IMPORT für die gebundene Revision. Keine Auswahl, Freigabe oder Änderung des Korridors mitliefern.')
+    elif role in ('reveal', 'motif') and intent == 'offer':
         lines.append('Auch bei reiner Bildvorlage deutschen Motivtext recherchieren und mit echten Belegen '
                      'nach docs/tools/MOTIF_INFO.md liefern. In Schritt 2 am gewählten Reveal prüfen und '
                      'präzisieren. Bei info im Record current.notes.suggest(job, draft) verwenden.')
@@ -105,14 +116,19 @@ def envelope(raw, filename, order, *, synthetic=False):
     require(uuid4_text(value['request_id']) == order['request_id'] and value['repository'] == REPOSITORY and
             all(value[key] == order[key] for key in ('puzzle_id', 'phase', 'source')), 'Lieferung gehört zu einem anderen Auftrag oder Stand.')
     request = value['request']
-    exact_keys(request, {'format', 'record', 'expected', 'files'})
+    follow = not synthetic and order.get('raster_flow') == current.OFFER_FLOW and order['source']['work_head'] is not None
+    exact_keys(request, {'format', 'record', 'expected', 'files'} | ({'intake'} if follow and order['phase'] != 'reveal' else set()))
     require(request['format'] == current.REQUEST and request['expected'] == order['source']['record_sha256'],
             'Builderrequest ist nicht an den erwarteten Record gebunden.')
     record = request['record']
     require(isinstance(record, dict) and record.get('format') in (current.findings.LOCAL, current.findings.LOCAL_V4, current.findings.LOCAL_V5) and
             record.get('puzzle_id') == order['puzzle_id'] and record.get('operation') == 'production' and
             record.get('integration') is None and 'qualification' not in record, 'Aktueller strukturierter Draft ohne fremde Prüfergebnisse erforderlich.')
-    current.validate(record, synthetic=synthetic)
+    intake = not synthetic and order.get('raster_flow') == current.OFFER_FLOW
+    if intake:
+        require(current.NEW_RASTER_FLOW == record.get('raster_flow') == current.OFFER_FLOW
+                and (follow or order['phase'] == 'reveal') and order['test_only'] is False, 'Passenden v2-Eingang laden.')
+    current.validate(record, synthetic=synthetic, offer_intake=intake and not follow, offer_writer=follow)
     if not synthetic:
         require(record['test_only'] is order['test_only'], 'Falscher Geltungsbereich der Lieferung.')
         if order['source']['work_head'] is None:
@@ -223,7 +239,13 @@ def delta(order, request, previous, *, synthetic=False):
     if synthetic:
         require(synthetic is True, 'Explicit synthetic intake required')
         return _offer_delta(order, request, previous)
-    require(job.get('raster_flow') != current.OFFER_FLOW, 'Synthetic intake required')
+    if job.get('raster_flow') == current.OFFER_FLOW or order.get('raster_flow') == current.OFFER_FLOW:
+        require(job.get('raster_flow') == order.get('raster_flow') == current.NEW_RASTER_FLOW == current.OFFER_FLOW
+                and (previous is None and order['source']['work_head'] is None and request['expected'] is None
+                     or previous and previous.get('raster_flow') == current.OFFER_FLOW and order['phase'] == 'reveal'
+                     and not previous['selected']['reveal'])
+                and order['test_only'] is False, 'Unpassende v2-Auftragsbindung. Ursprünglichen Auftrag öffnen.')
+        current.validate(job, offer_intake=True)
     role, intent = order['phase'], order['intent']
     require(job['state'] == PHASES[role] and job['test_only'] is order['test_only'], 'Unzulässiger Phasen- oder Geltungswechsel.')
     prior = deepcopy(previous) if previous else _initial(order, job)
