@@ -256,7 +256,7 @@ def open_input(directory, *, pw_root=None, job_id=None):
     manifest = io.read(root, 'manifest.json', 1024 * 1024)
     binding = io.read(root, PW_SOURCE, 4096, missing=True)
     key = ('integration-input', io.checksum(manifest), binding)
-    if binding is not None or pw_root is not None:
+    if binding is not None and io.json_bytes(manifest, 1024 * 1024).get('format') == OFFER_FORMAT:
         key += (str(root), str(pw_root), job_id)
     previous = current_qualification.lookup(key)
     if previous is not None:
