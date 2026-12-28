@@ -691,6 +691,9 @@ class OfferIntakeTests(unittest.TestCase):
         from tools import production_offer, production_remote_view
         self.enterContext(patch.object(production_remote_view, 'render', self.panels))
         root = self.root('carry')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
         self.start_offer(root, limit=2)
 
         def run(**data):
@@ -743,9 +746,16 @@ class OfferIntakeTests(unittest.TestCase):
             observations[4], observations[3]])
         with self.assertRaises(ValueError):
             run(decide=dict(choice, assessment=dict(a, continuing=['Keep foot'])))
+        before = json.loads((root/self.path).read_bytes())
         blocked = run(decide=choice)
         self.assertIsNone(blocked['selected']['raster'])
         self.assertEqual(set(blocked['errors']), {'Open finding: eye', 'Open finding: foot'})
+        after = json.loads((root/self.path).read_bytes())
+        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
+            regular = dict(before, test_only=False)
+            with self.assertRaises(ValueError):
+                current.findings.check_base(regular, after, 'd1', 'wing', first_inspection=True)
+            current.findings.check_base(regular, dict(after, test_only=False), 'd1', 'wing', first_inspection=True)
         detail = run(detail=child)
         carried, eye, foot, beak = detail['findings']
         self.assertIsNone(eye['decision'])
