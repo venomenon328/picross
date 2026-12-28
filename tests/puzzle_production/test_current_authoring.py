@@ -1016,6 +1016,50 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(pub.transport.remote_head(root, other), self.base_commit)
         self.assertEqual((rows, tags), ([], {}))
 
+    def test_workspace_offer_reader(self):
+        from tools import production_offer
+        from tools.puzzle_production import work_assets
+        root = self.root('comparison')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD').strip()
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.start_offer(root, limit=5)
+        self.templates(root)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        def inspect():
+            job = json.loads((root/self.path).read_bytes())
+            def read(name, limit):
+                return io.read(root, name, limit)
+            with self.assertRaises(ValueError):
+                self.offers.read_current(job, read)
+            # Exercise the production reader only, with new facts for the isolated mirror.
+            job['test_only'] = False
+            with self.assertRaisesRegex(ValueError, 'qualification'):
+                self.offers.read_current(job, read)
+            with current.qualification.operation(fresh=True):
+                job['qualification']['facts'] = current.Checked(job, read, offer_reader=True).facts
+            checked = self.offers.read_current(job, read)
+            local = production_offer.comparison(checked)
+            raw, get = self.transport(current.encoded(job), root)
+            with patch.object(work_assets, 'get', get):
+                remote = self.offers.read_current(json.loads(raw), read)
+            self.assertEqual(local, production_offer.comparison(remote))
+            return checked, local
+
+        self.assertFalse(inspect()[1]['members'])
+        short = self.short_offer(root, run)
+        checked, report = inspect()
+        self.assertEqual(report['members'], short['shortlist'])
+        self.assertFalse(checked.choosable('d1'))
+        run(accept_subset=dict(shortlist=short['shortlist'], subset_binding=short['offer']['subset_binding'],
+                               declaration=self.owner('Accept the displayed five')))
+        checked, report = inspect()
+        self.assertTrue(checked.choosable('d1'))
+        self.assertEqual(report['offer']['missing']['B'], 1)
+
     def test_sweep_closure(self):
         from PIL import Image, ImageDraw
         from tools import production_offer, production_offer_context, production_remote_view

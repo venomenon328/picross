@@ -113,6 +113,12 @@ def envelope(raw, filename, order, *, synthetic=False):
             record.get('puzzle_id') == order['puzzle_id'] and record.get('operation') == 'production' and
             record.get('integration') is None and 'qualification' not in record, 'Aktueller strukturierter Draft ohne fremde Prüfergebnisse erforderlich.')
     current.validate(record, synthetic=synthetic)
+    if not synthetic:
+        require(record['test_only'] is order['test_only'], 'Falscher Geltungsbereich der Lieferung.')
+        if order['source']['work_head'] is None:
+            require(record.get('raster_flow') == order.get('raster_flow')
+                    and record['budgets']['limits'] == order['limits'],
+                    'Auftragsbindung prüfen. Ursprünglichen Ablauf und Limits beibehalten.')
     if synthetic:
         require(record.get('raster_flow') == current.OFFER_FLOW, 'Expected synthetic offer')
     require(isinstance(request['files'], list) and len(request['files']) <= 100, 'Dateiinventar ungültig.')

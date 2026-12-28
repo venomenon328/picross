@@ -150,12 +150,15 @@ def _capacity(fits, message, offers):
     ap.require(fits, message)
 
 
-def validate(job, *, synthetic=False):
+def validate(job, *, synthetic=False, offer_reader=False):
     offers = job.get('raster_flow') == OFFER_FLOW
     if offers:
-        ap.require(synthetic is True and job.get('test_only') is True and job.get('operation') == 'production'
-                   and job.get('format') in (findings.LOCAL, findings.PUBLISHED, *findings.V5),
-                   'Raster offers require the synthetic v3 or v5 reader')
+        fixture = (synthetic is True and job.get('test_only') is True
+                   and job.get('format') in (findings.LOCAL, findings.PUBLISHED, *findings.V5))
+        regular = (offer_reader is True and synthetic is False and job.get('test_only') is False
+                   and job.get('format') in findings.V5 and 'qualification' in job)
+        ap.require(job.get('operation') == 'production' and (fixture or regular),
+                   'Raster offers require a qualified v5 reader or the synthetic v3 or v5 reader')
     structured = job.get('format') in findings.FORMATS
     published = job.get('format') in PUBLISHED_FORMATS
     qualified = structured and job['operation'] == 'production' and 'qualification' in job
@@ -361,8 +364,8 @@ def review(value, criteria, *, ready, decisions=()):
 
 class Checked:
     """Fresh current files only. UI can omit proof execution but never byte checks."""
-    def __init__(self, job, read, *, technical=True, synthetic=False):
-        self.job=validate(deepcopy(job), synthetic=synthetic); self.read=read; self.raw={}; self.rasters={}; self.releases={}
+    def __init__(self, job, read, *, technical=True, synthetic=False, offer_reader=False):
+        self.job=validate(deepcopy(job), synthetic=synthetic, offer_reader=offer_reader); self.read=read; self.raw={}; self.rasters={}; self.releases={}
         if job.get('raster_flow') == OFFER_FLOW:
             ap.require(technical and job['format'] in (findings.LOCAL, findings.LOCAL_V5), 'Hydrate synthetic originals first')
         self.legacy_previews = set()
@@ -487,6 +490,9 @@ class Checked:
         Only a technically complete raster with an independently certified proof
         qualifies; its judgments follow for exactly the chosen one before select.
         """
+        if self.job.get('raster_flow') == OFFER_FLOW:
+            return (self.offer_result['ready'] and target in self.job['offer']['shortlist']
+                    and target in self.offer_result['eligible'])
         row = next((r for r in self.job['rasters'] if r['id'] == target), None)
         if row is not None and 'origin' in row and not (raster_inputs.active(self.job)
                                                        and raster_inputs.screening_state(self.job, row) == 'Geeignet'):
@@ -1256,7 +1262,7 @@ def crop_asset_ids(job):
 
 def projection(job, record_raw):
     """Transient view only: no workspace or pointer file, no second data authority."""
-    validate(job)
+    validate(job, offer_reader=True)
     from tools.production_workspace import presentation as p
     ref={'commit':None,**content.ref(path(job['puzzle_id']),record_raw)}
     structured = job['format'] in findings.FORMATS
@@ -1297,12 +1303,24 @@ def projection(job, record_raw):
             'title':job['title'],'assets':assets,'offers':offers}
 
 
+def phase_label(job, labels):
+    if job.get('raster_flow') == OFFER_FLOW and job['selected']['reveal'] and not job['selected']['raster']:
+        return 'Motivabstraktion und Rasterangebote'
+    return labels.get(job['state'], job['state'])
+
+
 def detail(source, commit, value):
     raw=source.read(commit,value['record']['file'],LIMIT)
     ap.require(content.ref(value['record']['file'],raw)=={k:value['record'][k] for k in ('file','sha256','bytes')}, 'Current view changed')
     job=io.json_bytes(raw,LIMIT)
     ap.require(projection(job,raw)==value, 'View does not match current offers')
-    checked=Checked(job,lambda n,limit:source.read(commit,n,limit),technical=False)
+    def read(name, limit):
+        return source.read(commit, name, limit)
+    if job.get('raster_flow') == OFFER_FLOW:
+        from . import raster_offers
+        checked = raster_offers.read_current(job, read)
+    else:
+        checked = Checked(job, read, technical=False)
     selected=job['selected']; raster=checked.rasters.get(selected['raster'])
     if raster is None and len(checked.rasters)==1: raster=next(iter(checked.rasters.values()))
     from . import catalog_rating
@@ -1351,6 +1369,9 @@ def detail(source, commit, value):
                 'revision': end['definition']['revision'],
                 'width': end['definition']['width'], 'height': end['definition']['height'],
             })
+    if job.get('raster_flow') == OFFER_FLOW and selected['reveal'] and not selected['raster']:
+        from tools.production_offer import comparison
+        finding_view['comparison'] = comparison(checked)
     if raster_inputs.active(job):
         finding_view['raster_sources'] = {**raster_inputs.sources(job),
                                           'targets': {'sweep': raster_inputs.SWEEP, 'direct': raster_inputs.DIRECT}}
@@ -1364,7 +1385,7 @@ def detail(source, commit, value):
                          'approved':job['parameters']['approved'],'proposed':job['parameters']['proposed']},
             'metadata':metadata,'composition':composition,'originals':{'record':job},'authoring_version':'0.8.0',
             'background_status':'pending' if selected['background'] is None else 'ready',
-            'background_choice':selected['background'],'next_step':labels[job['state']],
+            'background_choice':selected['background'],'next_step':phase_label(job, labels),
             'test_only':job['test_only'],'verification':'Aktuelle Datei-/Angebotsbindungen geprüft; keine neue Bildfreigabe.'}
 
 

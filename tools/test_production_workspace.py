@@ -585,7 +585,23 @@ class MotifTests(unittest.TestCase):
 class WorkspaceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='pw-a-unit-')
-        self.addCleanup(self.temp.cleanup)
+        self.addCleanup(self.cleanup_workspace)
+
+        self.prepare_workspace()
+
+    def cleanup_workspace(self):
+        # A Git child can briefly hold the temporary checkout on Windows.
+        from time import sleep
+        for attempt in range(10):
+            try:
+                self.temp.cleanup()
+                return
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) != 32 or attempt == 9:
+                    raise
+                sleep(0.1)
+
+    def prepare_workspace(self):
         self.root = Path(self.temp.name)
         self.repo = checkout(self.root / 'repo')
         git(self.repo, 'init', '-q', '-b', 'main')
@@ -698,6 +714,43 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse(offer_ready(motif, pending), 'choosable applies to raster offers only')
         self.assertTrue(offer_ready(motif, {'missing': [], 'findings': [{'eligible': True}]}))
         self.assertFalse(offer_ready(raster, {'missing': ['Kein Proof'], 'findings': []}))
+
+    def test_versioned_workspace_prompt(self):
+        module = Path(__file__).parent / 'production_workspace/ui/workflow.js'
+        script = r"""
+const assert = require('node:assert/strict'), PW = require(process.argv[1]);
+const record={state:'reveal_review',raster_flow:'pw-raster/v2',selected:{reveal:'one'}};
+const commit='a'.repeat(40), hash='b'.repeat(64), choice={kind:'raster',selection:'two'};
+const comparison={offer:{ready:false,remaining:0,subset_binding:hash},members:['two'],
+ displays:{two:{candidate:'two',revision:3}},limits:{raster_candidates:20}};
+const value={puzzle_id:'pz-test',commit,revision:'current',
+ source_url:'https://github.com/venomenon328/picross/tree/'+commit,
+ record:{file:'content/authoring/pz-test/current/record.json',sha256:hash},
+ offers:[{id:'two',kind:'raster'}],facts:{state:record.state,authoring_version:'0.8.0',
+ originals:{record},comparison,candidates:{two:{findings:[],missing:['Q-H01'],choosable:false}}}};
+assert.equal(PW.step(value),2);
+assert.equal(PW.labels(value).length,4);
+assert.throws(()=>PW.prompt(value,choice));
+assert.throws(()=>PW.prompt(value,{...choice,acceptSubset:'stale'}));
+const text=PW.prompt(value,{...choice,acceptSubset:hash});
+assert.match(text,/V2_2.md/);
+assert.match(text,/Q-R01/);
+assert.match(text,/"revision":3/);
+assert.match(PW.prompt(value,{newLimit:'24'}),/20 auf 24/);
+comparison.members=[];
+assert.throws(()=>PW.prompt(value,{...choice,acceptSubset:hash}));
+record.state=value.facts.state='background_review';
+assert.equal(PW.step(value),3);
+assert.equal(PW.orderStep(value),4);
+record.raster_flow='pw-raster/v1';
+assert.equal(PW.step(value),4);
+assert.equal(PW.orderStep(value),5);
+record.raster_flow='unknown';
+assert.ok(PW.orderTarget(value).error);
+"""
+        result = subprocess.run(['node', '-e', script, str(module.resolve())], capture_output=True,
+                                text=True, encoding='utf-8', timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_grid_request_validates_optional_form_fields(self):
         module = Path(__file__).parent / 'production_workspace/ui/workflow.js'

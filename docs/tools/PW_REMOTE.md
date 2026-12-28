@@ -1,5 +1,7 @@
 # Remote execution for raster offers and first integration
 
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. Production creation and writes stay on the earlier route pending rollout. Stop on a mismatched client or worker and resume with the pinned generation.
+
 For external v4 jobs, routing, worker, delivery, checkpoint, continuation and confirmed removal read the origin from the bound record. The work credential stays with the game repository. The worker gets the separate asset app token only in its private process context. Rollout, the stop for new jobs and responsibility on interruption are in the [B operating plan](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 
 PW-REMOTE-A uses the [portable workspace](PRODUCTION_GIT_WORKSPACE.md), the [publisher](PW_B_CONTRACT.md) and exactly one [Actions worker](../../.github/workflows/pw-remote.yml) bound to main. The production actor translates the short order and the actual choices into the closed call. The result names the saved work state and the next step.

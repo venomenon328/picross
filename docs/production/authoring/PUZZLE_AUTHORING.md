@@ -2,6 +2,8 @@
 
 **Version 0.8.0 · Dokumentrevision 20 · 21.12.2026 · PW-RASTER-B**
 
+For `pw-raster/v2` use the [four-step cards](RASTER_OFFERS.md). The five-step sequence and template approval below apply to earlier orders only.
+
 In den Schritten 1 bis 4 jedes zur Wahl gestellte Angebot an seinen tatsächlichen Dateien vollständig qualifizieren. Zulässige offene Mängel vor der Wahl mit ihren konkreten Folgen zeigen. Die Schlussentscheidung bindet die vorliegenden Befunde. Schritt 5 prüft Zuordnung, Befugnisse und Lieferung.
 
 ## 1. Einstieg und Befugnisse

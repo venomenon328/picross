@@ -542,6 +542,16 @@ def _report(checked, result):
                 state=job['state'], selected=job['selected'])
 
 
+def comparison(checked):
+    """PW reads the same eligibility, source and budget calculation as the worker."""
+    result = checked.offer_result
+    report = _report(checked, result)
+    members = report['shortlist'] if result['ready'] or result['subset_binding'] else []
+    return dict(offer=result, members=members, candidates=report['candidates'],
+                used=report['used'], limits=report['limits'], actions=report['actions'],
+                displays={key: detail.display(checked, key) for key in members})
+
+
 def _source_report(checked):
     job = checked.job
     templates = {}

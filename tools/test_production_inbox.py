@@ -469,6 +469,31 @@ class InboxTests(unittest.TestCase):
                         self.assertEqual(self.loopback_probe('inbox-resume', 'copy-bound'), copied)
                     self.assertEqual(Inbox(self.service).data['orders'][job], followup)
 
+    def test_first_binding_survives_replacement_cancel_and_restart(self):
+        self.prepare_service()
+        for marker in (None, current.raster_inputs.FLOW):
+            body = self.new_start()
+            job = self.inbox.action('start', body)['started']
+            order = self.inbox.data['orders'][job]
+            if marker is None:
+                del order['raster_flow']
+            limits = dict(raster_candidates=4, repair_rounds=1, image_corrections=3)
+            order['limits'] = deepcopy(limits)
+            body['expected'] = order['request_id']
+            body['inputs']['brief'] = 'Neue Bindung'
+            self.inbox.action('start', body)
+            order = self.inbox.data['orders'][job]
+            self.assertEqual(order.get('raster_flow'), marker)
+            self.assertEqual(order['limits'], limits)
+            self.inbox.action('cancel', dict(puzzle_id=job, request_id=order['request_id']))
+            self.inbox = Inbox(self.service)
+            self.inbox.writer.check_access = Mock()
+            body['expected'] = self.inbox.data['generations'][job]
+            self.assertEqual(self.inbox.action('start', body)['started'], job)
+            projected = self.assert_producer_binding(self.inbox.data['orders'][job])
+            self.assertEqual(projected.get('raster_flow'), marker)
+            self.assertEqual(projected['limits'], limits)
+
     def test_root_change_draft_identity_and_legacy_operation(self):
         self.prepare_service()
         body = self.new_start()

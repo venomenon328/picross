@@ -5,16 +5,25 @@ const PW = (()=>{
  const phase={brief_ready:1,reveal_review:1,motif_review:2,motif_approved:3,raster_review:3,raster_ready:3,background_review:4,content_ready:5,editorially_approved:5,registered:5};
  const executors=['ChatGPT','Codex'];
  const defaultExecutors={1:'Codex',2:'Codex',3:'ChatGPT',4:'Codex',5:'ChatGPT'};
+ const fourRole={reveal:1,motif:2,raster:2,raster_draft:2,background:3};
  const roleStep={reveal:1,motif:2,raster:3,raster_draft:3,background:4};
- function step(value){return value?phase[value.facts.state]||null:1;}
+ function four(value){return value?.facts.originals?.record?.raster_flow==='pw-raster/v2';}
+ function labels(value){return four(value)?['Abschlussbild','Motivabstraktion und Rasterangebote','Kontextzeichnungen','Abschluss und Integration']:steps;}
+ function step(value){
+  if(!four(value))return value?phase[value.facts.state]||null:1;
+  const job=value.facts.originals.record;
+  if(job.state==='reveal_review')return job.selected.reveal?2:1;
+  return ({background_review:3,content_ready:4,editorially_approved:4,registered:4})[job.state]||null;
+ }
  function orderStep(value){
+  if(four(value))return ({1:2,2:2,3:4,4:4})[step(value)]||null;
   if(value?.facts.candidates&&value.facts.state==='raster_review'&&value.offers.some(o=>o.kind==='raster'))return 4;
   return ({reveal_review:2,motif_review:3,raster_ready:4,background_review:5})[value?.facts.state]||step(value);}
  function actionTargets(value,action){
   if(!value||value.facts.state==='registered'||!['rework','assessment'].includes(action))return [];
   const selected=value.facts.originals?.record?.selected||{},current=step(value);
   return (value.assets||[]).filter(asset=>{
-   const n=roleStep[asset.role],role=asset.role==='raster_draft'?'raster':asset.role;
+   const n=four(value)?fourRole[asset.role]:roleStep[asset.role],role=asset.role==='raster_draft'?'raster':asset.role;
    if(!n||value.facts.candidates&&!Object.hasOwn(value.facts.candidates,asset.id))return false;
    if(action==='assessment')return ['reveal','motif'].includes(role)&&
     value.facts.state===role+'_review'&&!selected[role];
@@ -47,6 +56,16 @@ const PW = (()=>{
    inbox=(!value||Boolean(value.facts.candidates))&&(action==='continue'?[1,2,4].includes(n):
     !value||['brief_ready','reveal_review','motif_review'].includes(state));
   }
+  const record=value?.facts.originals?.record;
+  if(record&&Object.hasOwn(record,'raster_flow')&&!flow(value)&&!four(value))
+   return invalid('Unbekannter Rasterablauf. Passende PW-Version laden.');
+  if(four(value)&&action!=='background_change'){
+   if(!step(value))return invalid('Ablauf und Zustand widersprechen sich. Aktuellen PW-Stand laden.');
+   if(action==='raster_diagnosis')n=2;
+   else if(target)n=fourRole[role];
+   else role=({1:'reveal',2:'raster',3:'background'})[n]||null;
+   return {step:n,role,target,inbox:false,four:true,error:null};
+  }
   if(!n)return invalid('Dieser Stand benötigt einen eigenen ausdrücklich beauftragten Folgeauftrag.');
   return {step:n,role,target,inbox,error:null};
  }
@@ -70,7 +89,7 @@ const PW = (()=>{
   let entry='gebundener Einstieg in docs/tools/PW_REMOTE.md.';
   if(action==='background_change')
    entry='Bestands- und Revisionsweg nach Authoring Schritt 5 §9.';
-  else if(route.inbox||n<3)entry='gebundener Bildauftrag nach docs/tools/PW_IMPORT.md.';
+  else if(route.inbox||(!route.four&&n<3))entry='gebundener Bildauftrag nach docs/tools/PW_IMPORT.md.';
   return [`Weg: ${entry}`];
  }
  function pendingBackground(value){
@@ -182,11 +201,11 @@ const PW = (()=>{
   const route=orderTarget(value,intent);
   if(route.error)throw Error(route.error);
   for(const [key,phases,label] of [['notes',[1],'Motivhinweise gehören zum Abschlussbildauftrag'],
-   ['parameters',[2,3],'Motivvorlagenwünsche gehören zum Motiv- oder Rasterauftrag'],
-   ['context',[4],'Kontextwünsche gehören zum Hintergrundauftrag']]){
+   ['parameters',four(value)?[2]:[2,3],'Motivvorlagenwünsche gehören zum Motiv- oder Rasterauftrag'],
+   ['context',[four(value)?3:4],'Kontextwünsche gehören zum Hintergrundauftrag']]){
    if(intent[key]?.trim()&&!phases.includes(route.step))throw Error(label+'. Eingabe oder Korrekturgrundlage anpassen.');
   }
-  if(grid.length&&route.step===4)throw Error('Rasterwünsche gehören zum Abschlussbild-, Motiv- oder Rasterauftrag. Eingabe oder Korrekturgrundlage anpassen.');
+  if(grid.length&&route.step===(four(value)?3:4))throw Error('Rasterwünsche gehören zum Abschlussbild-, Motiv- oder Rasterauftrag. Eingabe oder Korrekturgrundlage anpassen.');
  }
  function referenceInput(value,intent){
   const ref=intent.reference;
@@ -227,7 +246,7 @@ const PW = (()=>{
    const n=step(value);
    return {action,brief:intent.brief,reference:intent.reference,inputImage:intent.inputImage,
     referenceError:intent.referenceError,notes:n===1?intent.notes:'',parameters:n===2?intent.parameters:'',
-    context:n===4?intent.context:'',grid:n<=2?intent.grid:null,removeGrid:n<=2?intent.removeGrid:null};
+    context:n===(four(value)?3:4)?intent.context:'',grid:n<=2?intent.grid:null,removeGrid:n<=2?intent.removeGrid:null};
   }
   return intent;
  }
@@ -263,8 +282,10 @@ const PW = (()=>{
     const choice=value.facts.state==='background_review'?intent.selection:value.facts.background_choice;
     if(choice)items.push(({none:'Ohne Hintergrund',standard:'Standardhintergrund'})[choice]||'Hintergrund '+choice);
    }
-   items.push(personal.merge?'Nach Pflichtgates bis main und Abschluss':'Nur Draft-PR');
+   items.push(personal.merge&&!four(value)?'Nach Pflichtgates bis main und Abschluss':'Nur Draft-PR');
   }else if(intent.selection)items.push('Wahl '+intent.selection);
+  if(action==='continue'&&intent.acceptSubset)items.push('Teilmenge annehmen');
+  if(action==='continue'&&intent.newLimit)items.push('Neues Rasterlimit '+intent.newLimit);
   if(action==='continue'&&Number.isInteger(intent.parameter))items.push('Korridor '+(intent.parameter+1));
   if(form.selection&&!intent.selection)local.push('Wahl '+form.selection);
   const decisions=action==='raster_diagnosis'?[]:findingOrders(value,intent);
@@ -274,7 +295,7 @@ const PW = (()=>{
    if(Object.values(form.grid||{}).some(Boolean)||Object.values(form.removeGrid||{}).some(Boolean))local.push('Rastervorgaben');
   }else items.push(...(value?gridChanges(value,intent):gridRequest(intent.grid)));
   for(const [key,used] of [['notes',n===1],['parameters',n===2||n===3&&action==='rework'],
-   ['context',n===4],['feedback',['rework','background_change'].includes(action)]]){
+   ['context',n===(four(value)?3:4)],['feedback',['rework','background_change'].includes(action)]]){
    if(form[key]?.trim())(used&&intent[key]?items:local).push('„'+form[key].trim()+'“');
   }
   const impact=bind?'Start bindet den Auftrag vor der Kopie. Im Chat selbst senden.':
@@ -285,7 +306,10 @@ const PW = (()=>{
   const card=value?.facts.candidates?.[target];
   if(!card)return !value?.facts.candidates;
   // #1105: a certified raster is choosable before its editorial judgments.
-  const complete='choosable' in card?card.choosable:!card.missing.length;
+  const subset=value?.facts.comparison;
+  const consent=subset?.offer.subset_binding&&intent.acceptSubset===subset.offer.subset_binding&&subset.members.includes(target);
+  const closed=four(value)&&value.facts.originals.record.selected.raster===target;
+  const complete=closed?card.qualified:'choosable' in card?card.choosable||Boolean(consent):!card.missing.length;
   return complete&&card.findings.every(row=>
    row.eligible&&(intent.findings?.[row.binding]?.accepted??(row.decision?.action==='accept')));
  }
@@ -345,7 +369,7 @@ const PW = (()=>{
   const decision=intent.diagnosis;
   const card=value.facts.candidates?.[decision?.target];
   const record=value.facts.originals?.record;
-  if(!card||record?.selected?.raster||!['raster_review','raster_ready'].includes(value.facts.state)||
+  if(!card||record?.selected?.raster||(!value.facts.comparison&&!['raster_review','raster_ready'].includes(value.facts.state))||
      card.definition_sha256!==decision.sha||card.revision!==decision.revision)
    throw Error('Bitte einen aktuellen Rasterbefund für den Auftrag wählen.');
   const identity=`Kandidat ${decision.target}, Endrevision ${card.revision}, Definitions-SHA-256 ${card.definition_sha256}`;
@@ -364,9 +388,32 @@ const PW = (()=>{
   const reason=intent.frameReason?.trim();
   if(!reason)throw Error('Bitte die technische frame-Ausnahme begründen.');
   return [
-   `Schritt 3: Für ${identity} erkläre ich ausdrücklich eine technische frame-Ausnahme für den festgestellten H-01-Randbefund. Begründung: ${reason}`,
+   `Schritt ${four(value)?2:3}: Für ${identity} erkläre ich ausdrücklich eine technische frame-Ausnahme für den festgestellten H-01-Randbefund. Begründung: ${reason}`,
    'Die Ausnahme binden und den aktuellen Prüfstand mit Randbefund und Ausnahmebeleg veröffentlichen (Entscheidung im PW).'
   ];
+ }
+ function rasterOrder({offer,members,displays,limits},intent){
+  if(intent.newLimit){
+   const limit=Number(intent.newLimit);
+   if(offer.ready||offer.remaining||!Number.isInteger(limit)||limit<=limits.raster_candidates||limit>1000000||intent.selection||intent.acceptSubset)
+    throw Error('Für die Fortsetzung ausschließlich ein höheres Gesamtlimit bis 1000000 angeben.');
+   return [`Ich erhöhe das Rasterlimit von ${limits.raster_candidates} auf ${limit} und beauftrage die Nachproduktion der Fehlstellen. Verbrauch beibehalten.`];
+  }
+  if(!members.length){
+   if(intent.selection||!offer.remaining)throw Error('Keine Wahl möglich. Fehlstellen prüfen und Fortsetzung beauftragen.');
+   return ['Innerhalb des Restbudgets fehlende Raster nachproduzieren und sichten. 2 direkt, je 2 aus Vorlage A und B.'];
+  }
+  const lines=[];
+  if(!offer.ready){
+   if(!offer.subset_binding||intent.acceptSubset!==offer.subset_binding)throw Error('Gezeigte Teilmenge ausdrücklich annehmen oder Fortsetzung beauftragen.');
+   lines.push('Ich akzeptiere ausschließlich diese Teilmenge: '+JSON.stringify({shortlist:members,subset_binding:offer.subset_binding}));
+  }
+  if(intent.selection){
+   if(!members.includes(intent.selection)||!displays[intent.selection])throw Error('Veraltete Rasterwahl. Neu laden.');
+   lines.push('Mein Rasterwunsch: '+JSON.stringify(displays[intent.selection]),
+    'Q-R01–04 und Q-H01–03 an Originalansichten und Proof prüfen. Bei Ablehnung Gründe und Folgeaktionen melden, sonst select und erst danach Schritt 3 beauftragungsgemäß ausführen.');
+  }else if(offer.ready)throw Error('Bitte ein Raster wählen.');
+  return lines;
  }
  function prompt(value,intent={},personal={}){
   intent=orderIntent(value,intent);
@@ -379,7 +426,8 @@ const PW = (()=>{
   if(value&&value.facts.authoring_version!=='0.8.0')throw Error('Dieser historische Stand gehört nicht zum neuen 0.8-Produktionsweg.');
   const remote=value?.source_url?.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/tree\/([a-f0-9]{40})$/);
   if(value&&(!remote||value.commit!==remote[2]))throw Error('Remote-Sicherung nicht bestätigt. Arbeitsstand zuerst mit dem PW-B-Publisher sichern, dann Quellen aktualisieren.');
-  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md und die Arbeitskarte docs/production/cards/SCHRITT_${n}.md für Authoring 0.8.0, Schritt ${n}.`];
+  const cardPath=route.four?'V2_':'SCHRITT_';
+  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md und die Arbeitskarte docs/production/cards/${cardPath}${n}.md für ${route.four?'pw-raster/v2':'Authoring 0.8.0'}, Schritt ${n}.`];
   if(value){
    if(!/^pz-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.puzzle_id)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(value.revision)||value.record?.file!==`content/authoring/${value.puzzle_id}/${value.revision}/record.json`)throw Error('Der kanonische Produktionsrecord ist nicht eindeutig gebunden.');
    lines.push(`Produktionsdatensatz: https://github.com/${remote[1]}/blob/${remote[2]}/${value.record.file}`);
@@ -387,6 +435,10 @@ const PW = (()=>{
    if(!intent.brief?.trim()&&!reference)throw Error('Bitte zuerst dein Motiv beschreiben.');
    lines.push(`Neues Motiv: ${intent.brief?.trim()||'Motiv der gebundenen Bildvorlage'}`);
    if(reference)lines.push(`Beigefügte Referenzdatei: ${JSON.stringify(reference)}.`);
+  }
+  if(route.four){
+   if(!/^[a-f0-9]{64}$/.test(value.record.sha256))throw Error('Recordbindung fehlt. Quellen neu laden.');
+   lines.push('pw-raster/v2 · Record SHA-256 '+value.record.sha256+'. Bei abweichendem Worker oder Vorgänger stoppen und neu binden.');
   }
   const selected=value?.offers.find(o=>o.id===intent.selection&&o.kind===intent.kind);
   const cards=value?.facts.candidates;
@@ -428,11 +480,16 @@ const PW = (()=>{
    lines.push(`Ausschließlich das vorhandene unveränderte Angebot ${route.role}/${route.target} neu sichten und bewerten; die Bewertung am Arbeitsstand veröffentlichen.`);
   }else if(action==='resume'){
    if(!value)lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
-   else if(n===5)lines.push('Nur den offenen Git-/PR-/Abschlussrest der gebundenen Lieferung mit der tatsächlich erteilten Befugnis fortsetzen. Bei Mainfortschritt nach bestätigtem Doppelpush den vorgesehenen Recoverymechanismus zur technischen Neubindung verwenden. Bestehende fachliche Freigaben und Lieferbytes unverändert erhalten.');
+   else if(n===(four(value)?4:5))lines.push('Nur den offenen Git-/PR-/Abschlussrest der gebundenen Lieferung mit der tatsächlich erteilten Befugnis fortsetzen. Bei Mainfortschritt nach bestätigtem Doppelpush den vorgesehenen Recoverymechanismus zur technischen Neubindung verwenden. Bestehende fachliche Freigaben und Lieferbytes unverändert erhalten.');
    else if(pendingBackground(value))lines.push('Die veröffentlichten Hintergrundangebote fertig aufbereiten und bewerten, dann als qualifizierte Angebote veröffentlichen (Wahl im PW).');
    else lines.push(`Die noch offene Arbeit in Schritt ${n} am gebundenen Stand fortsetzen und sichern; bestehende gültige Angebote und Entscheidungen erhalten.`);
   }else if(!value||value.facts.state==='brief_ready'){
    lines.push('Schritt 1: Abschlussbilder als reveal_review veröffentlichen (Wahl im PW).');
+  }else if(route.four&&value.facts.comparison){
+   lines.push(...rasterOrder(value.facts.comparison,intent));
+  }else if(route.four&&value.facts.state==='reveal_review'){
+   if(selected?.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
+   lines.push(`Ich gebe Abschlussbild ${selected.id} frei und beauftrage Schritt 2. Meine festen Vorgaben gelten. Alle übrigen Parameter sind innerhalb des Briefings offen. Konflikte vorab klären. Erzeuge zwei direkte und je zwei Raster aus zwei unterschiedlichen internen Vorlagen. Nur zertifizierte und als „Geeignet“ gesichtete Raster anbieten.`);
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
    lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
@@ -447,24 +504,24 @@ const PW = (()=>{
     if(flow(value))lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. ${firstRound(value)}`);
     else lines.push(`Schritt 3: Ich gebe Motivvorlage ${selected.id} und parameters.proposed, Eintrag ${choice.index+1} (von 1 gezählt), unverändert frei. Rasterkandidaten${sweep} erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`);
    }else lines.push('Schritt 3: Ich gebe die unveränderte Motivvorlage samt vorgeschlagenem Parameterkorridor im Datensatz frei. Rasterkandidaten erzeugen und die zertifizierten veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.');
-  }else if(order===3){
+  }else if(!route.four&&order===3){
    if(flow(value))lines.push('Schritt 3: Die freigegebene Rasterproduktion fortsetzen. Jedes neue oder ungesichtete Raster per KI-Sichtung mit dem Originalabschlussbild vergleichen; nur zertifizierte Raster mit „Geeignet“ veröffentlichen (Wahl im PW).');
    else lines.push('Schritt 3: Die freigegebene Rasterproduktion bis zu zertifizierten Rasterangeboten fortsetzen und veröffentlichen (Wahl im PW).');
-  }else if(order===4){
+  }else if(!route.four&&order===4){
    if(!selected||selected.kind!=='raster')throw Error('Bitte ein zertifiziertes Rasterangebot wählen.');
    lines.push(`Schritt 4: Ich wähle Rasterangebot ${selected.id}. Fehlende Urteile zuerst per assessment veröffentlichen, dann select; bei einem nicht erfüllten Urteil stattdessen den Befund melden. Danach qualifizierte Hintergrundangebote als background_review veröffentlichen (Wahl im PW).`);
   }else{
-   const final=finalAssets(value,intent);
+   const final=finalAssets(value,intent),prefix=route.four?'Schritt 4: ':'Schritt 5: ';
    if(value.facts.state==='background_review'){
-    lines.push(final.choice==='none'?'Schritt 5: Ich entscheide mich ausdrücklich für keinen Hintergrund.':final.choice==='standard'?'Schritt 5: Ich wähle ausdrücklich den Standardhintergrund.':`Schritt 5: Ich wähle die unveränderte Kontextzeichnung aus Angebot ${final.choice}.`);
+    lines.push(final.choice==='none'?prefix+'Ich entscheide mich ausdrücklich für keinen Hintergrund.':final.choice==='standard'?prefix+'Ich wähle ausdrücklich den Standardhintergrund.':prefix+`Ich wähle die unveränderte Kontextzeichnung aus Angebot ${final.choice}.`);
     lines.push('Ich erteile die Endabnahme dieser Hintergrundentscheidung mit dem gewählten Raster und Reveal und beauftrage deren Integration.');
-   }else if(value.facts.state==='registered')lines.push('Schritt 5: Git-/PR-Abschluss der bereits registrierten unveränderten Lieferung fortsetzen.');
-   else if(value.facts.state==='editorially_approved')lines.push('Schritt 5: Die bereits endabgenommene unveränderte Lieferung integrieren.');
-   else lines.push('Schritt 5: Ich erteile die Endabnahme der gebundenen unveränderten Raster-, Reveal- und Hintergrundfassung (gegebenenfalls none) und beauftrage deren Integration.');
+   }else if(value.facts.state==='registered')lines.push(prefix+'Git-/PR-Abschluss der bereits registrierten unveränderten Lieferung fortsetzen.');
+   else if(value.facts.state==='editorially_approved')lines.push(prefix+'Die bereits endabgenommene unveränderte Lieferung integrieren.');
+   else lines.push(prefix+'Ich erteile die Endabnahme der gebundenen unveränderten Raster-, Reveal- und Hintergrundfassung (gegebenenfalls none) und beauftrage deren Integration.');
   }
   if(n===1&&['continue','resume'].includes(action))lines.push('Auch bei reiner Bildvorlage deutschen Motivtext recherchieren und mit Belegen nach docs/tools/MOTIF_INFO.md entwerfen.');
   if(n===2&&action==='continue'&&value?.facts.originals?.record?.info)lines.push('Motivtext und Belege am gewählten Abschlussbild prüfen, bei Bedarf mit current.notes.suggest präzisieren.');
-  if(n===5&&value?.facts.originals?.record?.info&&action==='continue'&&['content_ready','background_review'].includes(value.facts.state)){
+  if(n===(route.four?4:5)&&value?.facts.originals?.record?.info&&action==='continue'&&['content_ready','background_review'].includes(value.facts.state)){
    if(value.facts.info_error)throw Error(value.facts.info_error);
    lines.push('Ich habe Motivbezug, Text und Belege geprüft und gebe diese Fassung frei. Record SHA-256 '+value.record.sha256+'. Diese Erklärung in final übernehmen.');
   }
@@ -475,10 +532,12 @@ const PW = (()=>{
    if(grid)lines.push(`${published?'Neue Absicht gegenüber den veröffentlichten Vorgaben':'Vorgaben für das spätere Lösungsraster'}: ${grid}`);
   }
   if((n===2||(n===3&&action==='rework'))&&intent.parameters?.trim())lines.push(`Neue/zusätzliche Wünsche zur Motivvorlage: ${intent.parameters.trim()}`);
-  if(n===4&&intent.context?.trim())lines.push(`Kontextwunsch: ${intent.context.trim()}`);
+  if(n===(route.four?3:4)&&intent.context?.trim())lines.push(`Kontextwunsch: ${intent.context.trim()}`);
   lines.push(...executionOrder(route,action,opts));
   const isClosing=closing(value,intent);
-  if(isClosing&&opts.merge){
+  if(route.four&&isClosing){
+   lines.push('Commit, Push und Draft-PR. Kein Merge.');
+  }else if(isClosing&&opts.merge){
    lines.push('Commit, Push und PR; bei erfüllten Pflichtgates nach Authoring Schritt 5 §8 per Squash-Merge nach main integrieren und den Produktionsabschluss nach §9 ausführen.');
   }
   else if(isClosing)lines.push('Commit, Push und Draft-PR nach Authoring Schritt 5 §§8–9; kein Merge.');
@@ -490,6 +549,6 @@ const PW = (()=>{
   const reveal=value.facts.originals.record.selected.reveal;
   return `Erste Runde: sechs Sweep-Raster aus der Motivvorlage und zwei eigenständige KI-Zellmatrizen direkt aus Abschlussbild ${reveal} (ohne Motivvorlage oder Sweep als Vorlage). Jedes Raster per KI-Sichtung mit dem Originalabschlussbild vergleichen; nur zertifizierte Raster mit „Geeignet“ veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`;
  }
- return {steps,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
+ return {steps,labels,four,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

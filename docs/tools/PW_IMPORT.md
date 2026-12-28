@@ -1,5 +1,7 @@
 # PW-IMPORT: bound intake for production files
 
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. Production creation and writes stay on the earlier route pending rollout. Stop on a mismatched client or worker and resume with the pinned generation.
+
 Document ID: `pw-import`
 Status: `approved-specification`
 Scope: transport and local takeover of new creative production files. Implementation and test plan: [PW-IMPORT / #910](https://github.com/venomenon328/picross/issues/910), package `PW-IMPORT-A`.

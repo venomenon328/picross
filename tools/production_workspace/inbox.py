@@ -21,6 +21,19 @@ STATE = 'inbox-v1.json'
 ACTIVE = {'edit', 'scan', 'stage', 'build', 'publish', 'cleanup'}
 
 
+def first_binding(order):
+    """Keep the absence of a marker distinct from every marked generation."""
+    require(order.get('raster_flow', current.raster_inputs.FLOW) in
+            (current.raster_inputs.FLOW, current.OFFER_FLOW),
+            'Unbekannter Rasterablauf. Passende PW-Version laden und Auftrag erneut öffnen.')
+    require('limits' in order, 'Auftragslimits fehlen. Ursprünglichen Auftrag öffnen.')
+    limits = order['limits']
+    exact_keys(limits, set(current.raster_inputs.LIMITS))
+    require(all(type(n) is int and 0 <= n <= 1000000 for n in limits.values()),
+            'Ungültige Auftragslimits. Ursprüngliche Bindung prüfen.')
+    return deepcopy({key: order[key] for key in ('limits', 'raster_flow') if key in order})
+
+
 class OrderChanged(ValueError):
     """Another persisted activation won while this writer waited."""
 
@@ -32,6 +45,7 @@ class Inbox:
         raw = io.read(self.root, STATE, 8 * current.LIMIT, missing=True)
         self.data = io.json_bytes(raw, 8 * current.LIMIT) if raw else {'folder': None, 'orders': {}}
         self.data.setdefault('drafts', {})
+        self.data.setdefault('cancelled_bindings', {})
         self.data.setdefault('generations', {})
         self.data.setdefault('abandoned_work', {})
         # Existing receipts used the flat configured folder. Freeze it before any edit.
@@ -221,6 +235,9 @@ class Inbox:
                         registered = completed.get('confirmed') and job in completed.get('completed_ids', [])
                         require(source.get('remote_confirmed') and (matched or registered),
                                 'Bestätigten Arbeitsstand zuerst aus den Gitquellen laden.')
+                    cancelled = action == 'cancel' and not order['source']['work_head']
+                    if cancelled:
+                        binding = first_binding(order)
                     if order['step'] == 'stale':
                         superseded = order.get('superseded_work')
                         if superseded is None and 'work_leaf' in order and 'build_parent' in order:
@@ -235,8 +252,13 @@ class Inbox:
                                 self.data.setdefault('text_receipts', {})[job] = dict(
                                     key=local, id=job, request=order['request_id'], head=order['result']['head'])
                             self.data['abandoned_work'].pop(order['puzzle_id'], None)
-                    if action == 'cancel' and not order['source']['work_head'] and order['puzzle_id'] not in self.data['drafts'].values():
-                        self.data['drafts'][str(uuid4())] = order['puzzle_id']
+                    if cancelled:
+                        job = order['puzzle_id']
+                        self.data['cancelled_bindings'][job] = binding
+                        if job not in self.data['drafts'].values():
+                            self.data['drafts'][str(uuid4())] = job
+                    elif action == 'acknowledge':
+                        self.data['cancelled_bindings'].pop(order['puzzle_id'], None)
                     self.data['generations'][order['puzzle_id']] = str(uuid4())
                     del self.data['orders'][order['puzzle_id']]
                 elif action == 'retry':
@@ -279,6 +301,12 @@ class Inbox:
             record = None
             head = None
         prior = self.data['orders'].get(job)
+        if not record:
+            binding = prior or self.data['cancelled_bindings'].get(job)
+            require(binding or job not in self.data['drafts'].values(),
+                    'Alte Auftragsbindung fehlt. Originalauftrag wiederherstellen oder ein neues Motiv mit eigener ID beginnen.')
+            if binding:
+                first_binding(binding)
         generation = prior['request_id'] if prior else self.data['generations'].get(job, '')
         signature = io.checksum(current.encoded([head, action, candidate, body['inputs'], findings]))
         if prior and action == 'resume' and prior['step'] != 'done':
@@ -404,8 +432,10 @@ class Inbox:
         else:
             require(head is None and phase == 'reveal' and intent == 'offer' and not body['selection'], 'Neue unbenutzte Produktions-ID erforderlich.')
             source_hash = None
-            # PW-RASTER-B: new orders activate 6+2 with AI screening and the larger raster budget.
-            limits = {'raster_candidates': 20, 'repair_rounds': 5, 'image_corrections': 4}
+            previous = self.data['orders'].get(job) or self.data['cancelled_bindings'].get(job)
+            initial = first_binding(previous) if previous else dict(
+                raster_flow=current.raster_inputs.FLOW, limits=dict(current.raster_inputs.LIMITS))
+            limits = initial['limits']
         brief_length = len(brief)
         if body['jid']:
             brief_length += len(record['brief']) + (2 if brief else 0)
@@ -417,7 +447,7 @@ class Inbox:
                  'choice': choice, 'declarations': declarations, 'limits': limits, 'brief': brief, 'inputs': body['inputs'], 'test_only': False, 'step': 'scan',
                  'status': 'Wartet auf die Lieferung.', 'files': {}, 'paused': False}
         if not body['jid']:
-            order['raster_flow'] = current.raster_inputs.FLOW
+            order.update(initial)
         binding = {k: order[k] for k in ('request_id', 'puzzle_id', 'phase', 'intent', 'target', 'source', 'brief', 'choice',
                                          'declarations', 'limits', 'raster_flow') if k in order}
         # The prompt contains only the remote folder binding.

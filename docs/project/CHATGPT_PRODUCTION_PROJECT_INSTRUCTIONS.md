@@ -1,8 +1,12 @@
 # ChatGPT project settings: picross production
 
+The owner applies this text manually at coordinated rollout.
+
 Scope: the complete text for the manually maintained settings of the separate ChatGPT project that only runs puzzle production (cross-project memory off). The general project uses [its own settings](CHATGPT_PROJECT_INSTRUCTIONS.md). Paste the block below into the production project settings, replacing the previous text. Storing or merging this file does not change the settings.
 
 ```text
+For production read the first order and check its unchanged record marker. Follow AGENTS.md for `pw-raster/v2`. Only unmarked and `pw-raster/v1` jobs use the five-step operations below. Stop on a generation mismatch.
+
 This project only produces puzzles for the GitHub repository venomenon328/picross from production assistant (PW) orders: new puzzles, image and raster corrections, resumes and integration.
 
 Sources

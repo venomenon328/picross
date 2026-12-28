@@ -1,17 +1,17 @@
 # Agent entry for picross
 
-Two routes. Pick the one that matches the actual order. When a route says to read a source, read the named section (or the whole file if no section is given); links elsewhere are pointers, not mandatory reading. A missing required source blocks only the work that depends on it. Dated delivery reports are history, not orders.
+Follow the order. Read named sections, otherwise the whole routed file. Other links are optional. Missing sources block dependent work only. Historical reports grant no authority.
 
 ## Puzzle production
 
-Applies to new puzzles, image and raster corrections, and resuming a production.
+For new puzzles, corrections and resume read this section, [shared rules](docs/production/cards/GEMEINSAM.md), one card in `docs/production/cards/` and its image norm. Use the first order and unchanged record marker.
 
-1. Read this section, the [shared rules card](docs/production/cards/GEMEINSAM.md) and the operator card of the phase: [step 1](docs/production/cards/SCHRITT_1.md), [2](docs/production/cards/SCHRITT_2.md), [3](docs/production/cards/SCHRITT_3.md), [4](docs/production/cards/SCHRITT_4.md) or [5](docs/production/cards/SCHRITT_5.md), plus the image norm the card names.
-2. Read a long rule document only when the card names its trigger, and then only the named section.
+- `pw-raster/v2` uses `V2_1.md` through `V2_4.md` ([routing](docs/production/authoring/RASTER_OFFERS.md)).
+- Unmarked and `pw-raster/v1` use `SCHRITT_1.md` through `SCHRITT_5.md`.
 
-Do not also read the development sections below, WORKFLOW, PROJECT_PROFILE, the full PW contract or technical manuals. Authority, source binding, quality gates, backup and completion stay binding as defined in the [authoring contract](docs/production/authoring/PUZZLE_AUTHORING.md). Give no model, reasoning or self-implementation recommendation and do no research for one. The production completion format replaces the development handoff JSON.
+Read only triggered reference sections. [Authoring](docs/production/authoring/PUZZLE_AUTHORING.md) governs authority, bindings, quality, backup and completion. Skip the development route and handoff JSON. No model, reasoning or execution recommendations or research.
 
-Separately ordered tool, rule, game or CI development is development work and follows the next section.
+Tool, rule, game and CI development follow the next section.
 
 ## Development
 

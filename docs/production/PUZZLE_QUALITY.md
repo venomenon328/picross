@@ -2,6 +2,8 @@
 
 **Vertrag 1.0 · Dokumentrevision 23 · 14.12.2026 · [PW-REVEAL-STYLE](https://github.com/venomenon328/picross/issues/1152#pw-reveal-style)**
 
+For [v2](cards/V2_2.md), H-04 checks the reveal choice, step 2 mandate, fixed fields and authorized AI configuration in place of template approval. Q-M applies per internal template. Q-R and Q-H are due on the requested revision before selection. Earlier orders retain the timing below.
+
 ## 1. Geltung und Zuständigkeit
 
 Status: `active`. Diese Datei definiert Kriterien-IDs, Ergebniswörter,
