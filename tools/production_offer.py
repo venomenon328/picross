@@ -589,12 +589,6 @@ def _decision(order, predecessor, root, transport, read, originals):
     if is_context:
         from .puzzle_production import offer_delivery
         offer_delivery.fixture(root, old)
-        if 'complete' in value:
-            final = exact_keys(value['complete'], {'commit', 'manifest_sha256'})
-            offer_delivery.product_pin(root, old, final['commit'])
-            require(originals is not None and
-                    io.checksum(io.read(io.external(originals), 'manifest.json', current.LIMIT)) == final['manifest_sha256'],
-                    'Changed completion input')
     require(old.get('raster_flow') == current.OFFER_FLOW and
             (old['state'] in current.PHASES[6:9] and 'handover' in old['offer'] if is_context else old['state'] == 'reveal_review')
             and old['puzzle_id'] == key and old['source_commit'] == source['main_commit']
@@ -607,6 +601,13 @@ def _decision(order, predecessor, root, transport, read, originals):
         require(any(row['record'] == path and row['puzzle_id'] == key for row in index['entries']),
                 'Missing current index entry')
         pending = io.read(root, f'content/authoring/{key}/.current-operation.json', current.JOURNAL_LIMIT, missing=True)
+        if is_context:
+            ticket = offer_delivery.reserve(db, order)
+            if 'complete' in value:
+                if transport is not None and io.checksum(before) != pin:
+                    offers.reopen_checked(predecessor, pin, read, published_sha256=source['published_sha256'],
+                                          transport=transport)
+                offer_delivery.check_completion(root, originals, old, value['complete'], db)
         if pending is not None:
             require(io.read(db, receipt + '.pending', current.LIMIT) == current.encoded([identity, io.checksum(pending)]),
                     'Different sealed decision')
@@ -634,12 +635,12 @@ def _decision(order, predecessor, root, transport, read, originals):
                     if operation == 'preview':
                         draft = deepcopy(old)
                         del draft['qualification']
-                        proposed = context.decide(draft, args)
+                        proposed = context.decide(draft, args, root)
                         candidate = current.Checked(proposed, read, synthetic=True)
                         current.check_transition(old, proposed, detail_order=(context.COMMISSION, digest(old), digest(proposed)))
                         candidate.recheck()
                         return detail.context(candidate)
-                    return offer_delivery.dispatch(root, originals, checked, operation, args)
+                    return offer_delivery.dispatch(root, originals, checked, operation, args, db, ticket)
                 if is_context:
                     draft, details = context.update(checked, value, root, stage, files, originals)
                 elif op == 'decide':

@@ -2,7 +2,7 @@
 from . import catalog_io as io, current_authoring as current, integration_input as inputs, raster_offers
 from .authoring_package import require
 from .catalog_integration import check_test_catalog
-from .contract import digest
+from .contract import digest, exact_keys
 
 
 def fixture(root, job):
@@ -80,49 +80,92 @@ def product_ref(job):
     return 'refs/pw-synthetic/' + job['puzzle_id']
 
 
-def dispatch(root, directory, checked, op, request):
+def reserve(db, order):
+    """Keep earlier context identities even when a later record replaces the last receipt."""
+    name = 'synthetic-context-' + order['request_id']
+    identity = digest(order)
+    raw = io.read(db, name, current.LIMIT, missing=True)
+    if raw is None:
+        current._atomic(db, name, current.encoded(identity))
+    else:
+        require(raw == current.encoded(identity), 'Different context request')
+    return name + '.result', identity
+
+
+def dispatch(root, directory, checked, op, request, db, ticket):
     """Run inside the offer writer. Preserve the exact product on lost reply."""
     from tools import production_git_workspace as ws, work_publish
     from .catalog_integration import Registration
-    from .contract import exact_keys
     key = checked.job['puzzle_id']
     name = current.path(key)
     require(checked.job['state'] == 'editorially_approved', 'Explicit integration order required')
     directory = io.external(directory)
+    receipt, identity = ticket
+    previous = io.read(db, receipt, current.LIMIT, missing=True)
+
+    def confirm(result):
+        incoming.recheck()
+        raw = current.encoded(digest([identity, result]))
+        if previous is None:
+            current._atomic(db, receipt, raw)
+        else:
+            require(previous == raw, 'Different delivery result')
+        return result
+
     if op == 'export':
         exact_keys(request, set())
         if not directory.exists():
+            require(previous is None, 'Missing confirmed export')
             current.prepare_input(root, name, directory, synthetic=True)
     else:
         exact_keys(request, {'manifest_sha256'})
     incoming = inputs.open_input(directory, pw_root=root, job_id=key)
     manifest = io.checksum(incoming.raw['manifest.json'])
     if op == 'export':
-        return dict(manifest_sha256=manifest)
+        return confirm(dict(manifest_sha256=manifest))
     require(manifest == request['manifest_sha256'], 'Different exported combination')
     operation = Registration(incoming)
     plan = operation.run(root)
     require(plan['status'] == 'planned', 'Expected first registration')
     if op == 'plan':
-        return plan
+        return confirm(plan)
     ref = product_ref(checked.job)
     def existing():
         return ws.git(root, 'for-each-ref', '--format=%(objectname)', ref)
-    commit = existing()
-    if not commit:
+    record = current.offer_receipt(key) + '.product'
+    raw = io.read(db, record, current.LIMIT, missing=True)
+    if raw is None:
+        require(not existing() and previous is None, 'Unbound product generation')
         def publish(files):
             incoming.recheck()
-            head = work_publish.metadata_commit(root, checked.job['source_commit'], files,
+            return work_publish.metadata_commit(root, checked.job['source_commit'], files,
                                                 'Synthetic registration ' + manifest)
-            incoming.recheck()
-            ws.git(root, 'update-ref', ref, head, '0' * 40)
-            current.checkpoint('product')
-            return head
         commit = operation.run(root, apply=True, commit_files=publish)['commit']
-    require(existing() == commit and ws.git(root, 'show', '-s', '--format=%s', commit) ==
-            'Synthetic registration ' + manifest, 'Different registration request')
-    incoming.recheck()
-    return dict(commit=commit, manifest_sha256=manifest)
+        product = dict(commit=commit, source=digest(checked.job), manifest=manifest, pending=identity)
+        current._atomic(db, record, sealed(product))
+    else:
+        product = exact_keys(io.json_bytes(raw, current.LIMIT), {'commit', 'source', 'manifest', 'pending', 'binding'})
+        binding = product.pop('binding')
+        commit = product['commit']
+        require(binding == digest(product) and product['source'] == digest(checked.job)
+                and product['manifest'] == manifest and product['pending'] in (None, identity),
+                'Different registration request')
+    if product['pending'] is not None:
+        incoming.recheck()
+        if not existing():
+            ws.git(root, 'update-ref', ref, commit, '0' * 40)
+        product_pin(root, checked.job, commit)
+        current._atomic(db, record, sealed(dict(product, pending=None)))
+        current.checkpoint('product')
+    result = dict(commit=commit, manifest_sha256=manifest)
+    verify_product(root, checked, incoming, result)
+    confirmed = confirm(result)
+    product_pin(root, checked.job, commit)
+    return confirmed
+
+
+def sealed(product):
+    return current.encoded(dict(product, binding=digest(product)))
 
 
 def product_pin(root, job, commit):
@@ -132,17 +175,35 @@ def product_pin(root, job, commit):
             'Wrong product or main generation')
 
 
+def check_completion(root, directory, job, request, db):
+    """Reopen the approved predecessor even after the live record became registered."""
+    exact_keys(request, {'commit', 'manifest_sha256'})
+    require(directory is not None, 'Missing completion input')
+    product_pin(root, job, request['commit'])
+    record = current.offer_receipt(job['puzzle_id']) + '.product'
+    expected = dict(commit=request['commit'], source=digest(job), manifest=request['manifest_sha256'], pending=None)
+    require(io.read(db, record, current.LIMIT) == sealed(expected), 'Different registration')
+    pin = source(root, job, current.encoded(job))
+    incoming = inputs.Input(directory, offer_source=current.encoded(pin))
+    require(incoming.value['format'] == inputs.OFFER_FORMAT and
+            io.checksum(incoming.raw['manifest.json']) == request['manifest_sha256'], 'Changed completion input')
+    incoming.recheck()
+
+
 def complete(root, directory, checked, request):
+    incoming = inputs.open_input(directory, pw_root=root, job_id=checked.job['puzzle_id'])
+    return verify_product(root, checked, incoming, request)
+
+
+def verify_product(root, checked, incoming, request):
     from tools.production_workspace.sources import LocalSource, check_commit, git
     from tools.work_publish import metadata_commit
     from .catalog_integration import Registration
-    from .contract import exact_keys
     exact_keys(request, {'commit', 'manifest_sha256'})
     commit = request['commit']
     check_commit(commit)
     job = checked.job
     product_pin(root, job, commit)
-    incoming = inputs.open_input(directory, pw_root=root, job_id=job['puzzle_id'])
     require(io.checksum(incoming.raw['manifest.json']) == request['manifest_sha256']
             and git(root, 'show', '-s', '--format=%P', commit).decode().strip() == job['source_commit'],
             'Stale product generation or export')

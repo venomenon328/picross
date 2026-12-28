@@ -219,6 +219,8 @@ def raster_scope(job):
     base = deepcopy(job)
     context = base['offer'].pop('context', None)
     if context:
+        if 'late_category' in context:
+            base['category_id'] = None
         base['budgets']['used']['image_corrections'] = context['initial']
         base['assets'] = [a for a in base['assets'] if a['role'] != 'background']
         keep = findings.subjects(base)

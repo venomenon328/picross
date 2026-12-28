@@ -852,10 +852,13 @@ class OfferIntakeTests(unittest.TestCase):
         return dict(decide=dict(background=choice, decisions=decisions, finding_decisions=[]))
 
     def register_offer(self, root, *, worker=False):
-        from tools import production_offer
+        from tools import production_offer, work_publish
+        from uuid import uuid4
         target = self.stage/'delivery'
-        def prepare(**data):
+        def prepare(request_id=None, **data):
             order, raw = self.operation(root, context=data)
+            if request_id:
+                order['request_id'] = request_id
             if worker:
                 published, get = self.transport(raw, root)
                 order['source']['published_sha256'] = io.checksum(published)
@@ -863,7 +866,8 @@ class OfferIntakeTests(unittest.TestCase):
                 return lambda: production_offer.worker(order, envelope, published, root, transport=get,
                                                         synthetic=True, originals=target)
             return lambda: production_offer.local(order, raw, root, synthetic=True, originals=target)
-        export = prepare(export={})
+        export_id = str(uuid4())
+        export = prepare(export_id, export={})
         pin = export()
         self.assertEqual(export(), pin)
         with self.assertRaises(ValueError):
@@ -896,14 +900,36 @@ class OfferIntakeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             integration_input.open_input(target, pw_root=root)
         review.write_bytes(original)
-        self.assertEqual(prepare(plan=pin)()['status'], 'planned')
+        plan_id = str(uuid4())
+        plan = prepare(plan_id, plan=pin)
+        planned = plan()
+        self.assertEqual(planned['status'], 'planned')
+        self.assertEqual(plan(), planned)
+        ref = 'refs/pw-synthetic/pz-current'
+        for used in (export_id, plan_id):
+            with self.assertRaisesRegex(ValueError, 'Different context request'):
+                prepare(used, register=pin)()
+        self.assertFalse(git(root, 'for-each-ref', ref))
         register = prepare(register=pin)
         def lost(point):
             if point in ('product', 'receipt'):
                 raise OSError('lost reply')
         with patch.object(current, 'checkpoint', lost), self.assertRaisesRegex(OSError, 'lost reply'):
             register()
+        real = git(root, 'rev-parse', ref)
+        fake = work_publish.metadata_commit(root, self.base_commit, {}, 'Synthetic registration ' + pin['manifest_sha256'])
+        git(root, 'update-ref', ref, fake, real)
+        with self.assertRaises(ValueError):
+            register()
+        self.assertEqual(git(root, 'rev-parse', ref), fake)
+        git(root, 'update-ref', ref, real, fake)
+        binding.write_bytes(approved[:-1]+b'!')
+        with self.assertRaises(ValueError):
+            register()
+        binding.write_bytes(approved)
         data = register()
+        self.assertEqual(data['commit'], real)
+        self.assertEqual(prepare(register=pin)(), data)
         product = self.stage/'product'
         git(root, 'worktree', 'add', '--detach', str(product), data['commit'])
         self.assertEqual(action.run(product, apply=True)['status'], 'no-op')
@@ -913,7 +939,18 @@ class OfferIntakeTests(unittest.TestCase):
         finish = prepare(complete=data)
         with patch.object(current, 'checkpoint', lost), self.assertRaisesRegex(OSError, 'lost reply'):
             finish()
+        registered = (root/self.path).read_bytes()
+        def reject_changed(path, raw):
+            path.write_bytes(raw[:-1]+b'!')
+            with self.assertRaises(ValueError):
+                finish()
+            self.assertEqual((root/self.path).read_bytes(), registered)
+            self.assertEqual(git(root, 'rev-parse', ref), real)
+            path.write_bytes(raw)
+        reject_changed(binding, approved)
         self.assertEqual(finish()['state'], 'registered')
+        reject_changed(binding, approved)
+        reject_changed(review, original)
         self.assertEqual(finish()['status'], 'reused')
         with self.assertRaises(ValueError):
             incoming.recheck()
@@ -1087,8 +1124,9 @@ class OfferIntakeTests(unittest.TestCase):
         worker(decide=confirm)
         self.register_offer(root, worker=True)
 
-    def direct_context(self):
+    def direct_context(self, category='test'):
         from tools import production_remote_view
+        self.initial['category_id'] = category
         self.enterContext(patch.object(production_remote_view, 'render', self.panels))
         root = self.root('direct-final')
         self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
@@ -1135,8 +1173,28 @@ class OfferIntakeTests(unittest.TestCase):
         self.assertEqual(run(context=dict(edit=self.initial['editorial']))['state'], 'content_ready')
 
     def test_direct_closure(self):
-        root, run = self.direct_context()
+        from tools import production_offer
+        root, run = self.direct_context(None)
         self.assertEqual(run(context=self.conclude('standard', 'background'))['state'], 'content_ready')
+        prior = json.loads((root/self.path).read_bytes())
+        with self.assertRaises(ValueError):
+            run(context=self.conclude(None, 'final'))
+        category = dict(self.conclude(None)['decide'], category_id='test')
+        with self.assertRaises(ValueError):
+            run(context=dict(decide=dict(category, category_id='foreign')))
+        stale = self.operation(root, context=dict(decide=category))
+        run(context=dict(preview=category))
+        self.assertEqual(json.loads((root/self.path).read_bytes()), prior)
+        run(context=dict(decide=category))
+        after = json.loads((root/self.path).read_bytes())
+        self.assertEqual(after['info']['subject']['category_id'], 'test')
+        self.assertEqual(after['info']['generation'], prior['info']['generation'] + 1)
+        for field in ('selected', 'decisions', 'assets', 'rasters'):
+            self.assertEqual(after[field], prior[field])
+        with self.assertRaises(ValueError):
+            production_offer.local(*stale, root, synthetic=True)
+        with self.assertRaises(ValueError):
+            run(context=dict(decide=category))
         proposal = dict(self.initial['editorial'], text='Der Vogel fliegt über die Wolken.')
         run(context=dict(suggest=proposal))
         with self.assertRaises(ValueError):

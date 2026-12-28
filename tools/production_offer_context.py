@@ -21,8 +21,9 @@ def binding(job, scope):
     selected = job['selected']['background']
     require(selected and 'context' in job['offer'], 'Missing background decision subject')
     if scope == 'background':
+        context = {k: v for k, v in job['offer']['context'].items() if k != 'late_category'}
         return digest([job['puzzle_id'], job['offer']['handover'], selected,
-                       backgrounds(job).get(selected), job['offer']['context']])
+                       backgrounds(job).get(selected), context])
     require(job['category_id'] and 'info' in job, 'Final selection needs category and editorial material')
     current.notes.ready(job['info'])
     # Bind the complete reduced selection, independent of registration and transport.
@@ -39,7 +40,11 @@ def inspection(review, ground):
 
 
 def validate(job):
-    ctx = exact_keys(job['offer']['context'], {'initial', 'policy', 'grounds', 'corrections', 'retained'})
+    ctx = job['offer']['context']
+    require(isinstance(ctx, dict), 'Expected context evidence')
+    exact_keys(ctx, {'initial', 'policy', 'grounds', 'corrections', 'retained'} | (ctx.keys() & {'late_category'}))
+    if 'late_category' in ctx:
+        require(ctx['late_category'] == job['category_id'] and job['category_id'], 'Different final category')
     integer(ctx['initial'], 0, job['budgets']['used']['image_corrections'], 'prior image use')
     policy = exact_keys(ctx['policy'], {'count', 'authority'})
     integer(policy['count'], 0, 20, 'context count')
@@ -137,8 +142,19 @@ def intake(old, job, value, stage, files, source):
             findings.carry(old, job, correction['basis'], key, continuing=correction['continuing'])
 
 
-def decide(job, value):
-    exact_keys(value, {'background', 'decisions', 'finding_decisions'} | ({'observations'} & value.keys()))
+def decide(job, value, root):
+    exact_keys(value, {'background', 'decisions', 'finding_decisions'} | ({'observations', 'category_id'} & value.keys()))
+    if 'category_id' in value:
+        from .production_workspace.sources import git
+        from .puzzle_production import categories
+        require(job['format'] == findings.LOCAL_V5 and job['selected']['background'] and
+                not value['finding_decisions'] and not value.get('observations'), 'Expected final category decision')
+        category = value['category_id']
+        catalog = io.read(root, categories.PATH, categories.MAX_BYTES)
+        require(catalog == git(root, 'show', job['source_commit'] + ':' + categories.PATH), 'Changed category catalog')
+        categories.lookup(io.json_bytes(catalog, categories.MAX_BYTES), category)
+        steps.complete_category(job, category)
+        job['offer']['context']['late_category'] = category
     choice = value['background']
     if choice is not None:
         require(job['selected']['background'] is None, 'Already chosen')
@@ -225,7 +241,7 @@ def update(checked, value, root, stage, files, source):
         for ref in rendered:
             _stage(ref['path'], io.read(stage, ref['source'], ref['bytes']), stage, files)
     elif op == 'decide':
-        job = decide(job, data)
+        job = decide(job, data, root)
     elif op in ('edit', 'suggest'):
         require('info' in job, 'No editorial component')
         if op == 'edit':
