@@ -549,6 +549,7 @@ def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decisi
     if batch is None:
         return dict(result, template_errors=template_errors)
     batch.offer_groups = groups
+    batch.resolved_sources = ancestry
     sources = {'direct': reveal['id']}
     for slot, key in zip(('A', 'B'), pair):
         if key in valid_templates and slots[valid_templates[key]] == slot:
@@ -678,6 +679,15 @@ def validate_record(job):
             if stamp['binding'] is not None:
                 current.ap.sha(stamp['binding'])
     masks = {}
+    subjects = current.findings.subjects(job)
+    for finding in job['findings']:
+        decision = finding['decision']
+        origin = subjects.get(finding['target'], {}).get('origin')
+        if origin and decision and decision['source']:
+            source = decision['source']['target']
+            require(origin.get('kind') == 'correction' and origin.get('source') == source
+                    and decision == current.findings.covered_decision(job, job, source, finding),
+                    'Unresolved inherited raster decision')
     for row in job['rasters']:
         require('origin' in row and not {'last_repair', 'crop_diagnosis', 'correction_basis'} & row.keys(),
                 'Expected a first-offer origin')
@@ -950,6 +960,7 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
 def checked_offer(checked):
     """Derive structural source groups and eligibility from this Checked batch only."""
     checked.offer_groups = {}
+    checked.resolved_sources = {}
     checked.palette_groups = {}
     job = checked.job
     offer = job['offer']

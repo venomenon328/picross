@@ -163,6 +163,13 @@ class SyntheticOfferTests(unittest.TestCase):
         self.case.start_offer(self.root, limit=2)
         self.case.mixed_findings(self.root, lambda **data: self.execute(*self.prepare(**data)))
 
+    def test_worker_replaced_slot_findings(self):
+        from tools import production_remote_view
+        self.enterContext(patch.object(production_remote_view, 'render', self.case.panels))
+        self.root = self.case.root('worker-replaced')
+        self.case.start_offer(self.root, limit=2)
+        self.case.mixed_findings(self.root, lambda **data: self.execute(*self.prepare(**data)), swap=True)
+
     def test_worker_retired_profile_context(self):
         from tools import production_remote_view
         from tools.puzzle_production import current_authoring as authoring

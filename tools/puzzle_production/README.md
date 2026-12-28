@@ -363,7 +363,8 @@ here enables live intake or changes the active five-step reader.
    crossed states. Missing material blocks the inspection. Report general UI
    defects separately. Follow [quality](../../docs/production/PUZZLE_QUALITY.md).
    A previously inspected, unchanged draft remains addressable even when
-   blocked or no longer listed. An empty `display.members` allows only
+   blocked or no longer listed, including after its verified template leaves
+   the current pair. An empty `display.members` allows only
    separate finding decisions on the fresh pin, with assessment and choice
    null. It grants no selection or subset consent.
 2. Send `decide={candidate,revision,display,assessment,decisions,choice}`.
@@ -378,7 +379,10 @@ here enables live intake or changes the active five-step reader.
    effective decisions from its immediate source. Include optional
    `assessment.continuing` with still relevant source treatment texts, even
    for findings that disappeared. Read them back in `instructions`.
-   Withdrawal also removes dependent inherited acceptances.
+   Reassessing the same revision keeps the original declaration for a
+   uniquely matching observation and updates its dependent bindings.
+   Loss of coverage or withdrawal removes dependent acceptances through
+   the correction chain. Independent decisions and continuing texts remain.
 3. For each decision send `id,expected,action,treatment,actor,timestamp_utc,statement`.
    Use the finding binding including target and content, with action
    `accept` or `revoke`. Check `applied` and `errors` separately. A separate

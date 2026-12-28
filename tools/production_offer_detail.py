@@ -77,8 +77,17 @@ def display(checked, key):
     if not listed:
         # Keep a previously inspected draft addressable for PW-FIND only.
         # An empty display cannot authorize a choice or consent.
-        require(not job['blockers'] and key in checked.offer_groups and items[key].get('inspection')
-                and items[key]['inspection']['basis'] == basis(job, key), 'Expected offer or current inspection')
+        row = items.get(key, {})
+        require(not job['blockers'] and key in checked.resolved_sources and row.get('inspection')
+                and row['inspection']['basis'] == basis(job, key) and not checked.candidates[key]['technical']
+                and offers.inputs.screening_state(job, row) == 'Geeignet', 'Expected offer or current inspection')
+        parent = checked.resolved_sources[key]
+        if parent is not None:
+            asset = items[parent]
+            stamp = asset['template']
+            require(checked.qualified(parent) and asset['file']['sha256'] == row['inspection']['views']['template']
+                    and offers.template_binding(job, asset, stamp['revision']) == stamp['binding'],
+                    'Different inspected template')
     members = [dict(id=k, group=result['eligible'][k], origin=items[k]['origin']['binding'],
                     revision=checked.rasters[k]['definition']['revision']) for k in offer['shortlist']] if listed else []
     return dict(candidate=key, revision=checked.rasters[key]['definition']['revision'],
@@ -152,16 +161,25 @@ def assess(before, job, key, report, evidence, palette):
     exact_keys(report['pairs'], set(palette))
     for observation in report['pairs'].values():
         require(current.text(observation, 'pair observation').strip(), 'Missing pair observation')
-    previous = {f['id']: f for f in job['findings'] if f['target'] == key}
+    prior = row.get('inspection', {})
+    same_basis = prior.get('basis') == basis(job, key)
     job['findings'] = [f for f in job['findings'] if f['target'] != key]
     for f in report['observations']:
         exact_keys(f, findings.OBSERVATION)
         entry = dict(f, target=key, content=findings.identity(job, key), decision=None)
-        old = previous.get(f['id'])
-        if old and findings.binding(old) == findings.binding(entry):
-            entry['decision'] = old['decision']
         job['findings'].append(entry)
-    revoked = row.get('inspection', {}).get('revoked', {})
+    revoked = prior.get('revoked', {})
+    if same_basis:
+        previous = {findings.binding(f): f for f in before['findings'] if f['target'] == key}
+        for entry in job['findings']:
+            if entry['target'] != key:
+                continue
+            binding = findings.binding(entry)
+            old = previous.get(binding)
+            if old and (not findings.effective(old) or old['decision']['source'] is None):
+                entry['decision'] = old['decision']
+            elif match := findings.equivalent(before, job, key, entry):
+                entry['decision'] = dict(match['decision'], binding=binding)
     row.update(review=review, inspection=dict(basis=basis(job, key), views=evidence, pairs=report['pairs'],
                                              revoked=revoked))
     if successor:
@@ -173,15 +191,19 @@ def assess(before, job, key, report, evidence, palette):
     findings.validate(job, current.CRITERIA)
 
 
-def withdraw_dependents(job, target):
-    """Only invalidate acceptances derived from the withdrawn observation."""
-    pending = [(target['target'], findings.binding(target))]
+def refresh_dependents(job, key):
+    """Follow existing transfers only. Lost coverage cannot return implicitly."""
+    pending = [key]
     while pending:
-        source, binding = pending.pop()
+        source = pending.pop()
         for row in job['findings']:
-            if findings.effective(row) and row['decision']['source'] == dict(target=source, binding=binding):
-                row['decision'] = None
-                pending.append((row['target'], findings.binding(row)))
+            decision = row['decision']
+            if not decision or not decision['source'] or decision['source']['target'] != source:
+                continue
+            current_decision = findings.covered_decision(job, job, source, row)
+            if decision != current_decision:
+                row['decision'] = current_decision
+                pending.append(row['target'])
 
 
 def retention(job, key):
@@ -303,11 +325,11 @@ def update(checked, value):
             findings.transition(old, dict(draft, findings=[target]))
             if decision['action'] == 'revoke':
                 revoked[decision['expected']] = stamp
-                withdraw_dependents(draft, target)
             observed[name].update(target)
             applied.append(name)
         except ValueError as exc:
             errors.append(str(exc))
+    refresh_dependents(draft, key)
     offer = draft['offer']
     if offers.selection_changed(old, draft) or row.get('inspection') != findings.subjects(old)[key].get('inspection'):
         offer['selection_revision'] += 1

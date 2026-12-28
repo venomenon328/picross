@@ -219,13 +219,19 @@ def check_base(previous, job, source, target, *, first_inspection=False):
             'Cannot transfer to an existing sibling')
 
 
-def covered_decision(previous, job, source, row):
+def equivalent(previous, job, source, row):
     def matching(rows, target):
         return [r for r in rows if r['target'] == target and all(r[k] == row[k] for k in SEMANTICS)]
     matches = matching(previous['findings'], source)
     if len(matches) != 1 or not effective(matches[0]) or len(matching(job['findings'], row['target'])) != 1:
         return None
-    parent = matches[0]
+    return matches[0]
+
+
+def covered_decision(previous, job, source, row):
+    parent = equivalent(previous, job, source, row)
+    if parent is None:
+        return None
     return {**deepcopy(parent['decision']), 'binding': binding(row),
             'source': {'target': source, 'binding': binding(parent)}}
 
@@ -266,7 +272,18 @@ def transition(previous, job, *, correction=None, first_inspection=False):
             continue
         require(previous and old, 'Missing immediate correction source')
         source = d['source']['target']
-        check_base(previous, job, source, row['target'], first_inspection=first_inspection)
+        target = row['target']
+        prior = equivalent(previous, job, target, row) if first_inspection else None
+        if prior and prior['decision']['source']:
+            # Rebinding an existing transfer must prove both ends, including
+            # the previous declaration. Never promote a sibling to a successor.
+            origin = subjects(previous)[target]['origin']
+            require(origin == subjects(job)[target]['origin'] and origin['kind'] == 'correction'
+                    and origin['source'] == source and prior['content'] == row['content']
+                    and prior['decision'] == covered_decision(previous, previous, source, prior)
+                    and d == covered_decision(job, job, source, row), 'Broken correction transfer')
+            continue
+        check_base(previous, job, source, target, first_inspection=first_inspection)
         if correction:
             require(source == correction[0], 'Different immediate correction source')
         require(d == covered_decision(basis, job, source, row), 'Acceptance not covered by immediate correction source')
