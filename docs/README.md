@@ -10,7 +10,7 @@ Scope: where each kind of rule lives, and how AI-facing docs are written. Start 
 | [dev-rules/](dev-rules/WORKFLOW.md) | Local rules fork: workflow, authority, workspace, handover, model choice |
 | [project/](project/PRODUCT_DEFINITION.md) | Product requirements, design direction, ChatGPT settings, rules origin |
 | [game/](game/PROTOTYPE_P1.md) | Game behavior: book/UI, categories, input, display, rendering; [CAMPAIGN](game/CAMPAIGN.md) with [data](game/CAMPAIGN_DATA.md) and [map](game/CAMPAIGN_MAP.md), [SAVE_SYNC](game/SAVE_SYNC.md). Spec and delivered state are distinct. |
-| [production/authoring/](production/authoring/PUZZLE_AUTHORING.md) | Production core and its five phases: flow, choices, handovers |
+| [production/authoring/](production/authoring/PUZZLE_AUTHORING.md) | Production core and its five active phases. [Approved four-step target](production/authoring/RASTER_OFFERS.md) |
 | [production/images/](production/images/README.md) | Design norm per image type; no second flow description |
 | [production/](production/PUZZLE_PRODUCTION.md) | Technical production, quality, image profiles, raster derivation, integration |
 | [tools/](tools/PRODUCTION_WORKSPACE.md) | PW, batch, puzzle editor, [offline translation model](tools/I18N_MODEL.md), updates, [PW-IMPORT](tools/PW_IMPORT.md), [PLAN-WEB](tools/PLAN_WEB.md) with [chapter overview](tools/PLAN_WEB_CHAPTERS.md), [writes](tools/PLAN_WEB_WRITES.md) and [comments](tools/PLAN_WEB_COMMENTS.md), [git publication](tools/GIT_PUBLICATION.md) |
