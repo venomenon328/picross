@@ -127,7 +127,15 @@ class Checkpoint:
         draft = current.saved(io.json_bytes(raw, current.LIMIT))
         require(draft['puzzle_id'] == job and draft['format'] not in current.PUBLISHED_FORMATS and
                 current.encoded(draft) == raw, 'Expected canonical local timeout draft')
-        current.check_transition(before, draft)
+        receipt = None
+        if before.get('raster_flow') == current.OFFER_FLOW:
+            from .production_offer import verify_result
+            require(self.execution, 'Bound worker execution required for offer transfer')
+            if req['operation'] != 'step5':
+                receipt = io.read(Path(ws.read_binding(data)['store']), current.offer_receipt(job), current.LIMIT)
+            verify_result(req, before, draft, receipt)
+        else:
+            current.check_transition(before, draft)
         ctx = self.context(self.attempt)
         if self.execution:
             ctx.update(tool_commit=self.execution.invocation['execution'], execution_binding=self.execution.proof(basis))
@@ -144,6 +152,8 @@ class Checkpoint:
                 require(total <= ap.MAX_TOTAL, 'Timeout draft exceeds the package budget')
                 current._create(target, name, payload)
         put('record.json', raw)
+        if receipt:
+            put('offer-receipt.json', receipt)
         retained = {r['sha256'] for r in current.references(before) if current.own(job, r['file'])}
         for name, ref in changed_originals(job, before, draft).items():
             if ref['sha256'] in retained:
@@ -203,7 +213,15 @@ class Checkpoint:
             draft = current.saved(io.json_bytes(raw, current.LIMIT))
             require(draft['puzzle_id'] == job and draft['format'] not in current.PUBLISHED_FORMATS and
                     current.encoded(draft) == raw, 'Foreign or noncanonical timeout draft')
-            current.check_transition(before, draft)
+            receipt = None
+            if before.get('raster_flow') == current.OFFER_FLOW:
+                from .production_offer import verify_result
+                require(self.execution and proofs, 'Bound worker proof required for offer transfer')
+                if req['operation'] != 'step5':
+                    receipt = get('offer-receipt.json', current.LIMIT)
+                verify_result(req, before, draft, receipt)
+            else:
+                current.check_transition(before, draft)
             files = {}
             retained = {r['sha256']: r['file'] for r in current.references(hydrated) if current.own(job, r['file'])}
             for name, ref in changed_originals(job, before, draft).items():
@@ -230,6 +248,8 @@ class Checkpoint:
         for name, payload in files.items():
             current._atomic(data, name, payload)
         current._atomic(data, current.path(job), raw)
+        if receipt:
+            current._atomic(Path(ws.read_binding(data)['store']), current.offer_receipt(job), receipt)
         ws.check_work(data, job)
         if product and basis != paths['main']:
             from .production_remote_steps import reproject

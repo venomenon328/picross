@@ -185,7 +185,12 @@ function updatePrompt(){
    $('orderPreview').hidden=true;
    $('executorHint').textContent='Der genaue Auftrag entsteht beim Start. PW bindet deine Vorgaben, prüft die eingehenden Originale und veröffentlicht den passenden Arbeitsstand.';
   }else{
-   box.value=PW.prompt(detail,intent,personal);
+   const job=!detail&&inboxState?.drafts?.[draft?.id];
+   const binding=job&&inboxState?.bindings?.[job];
+   if(job&&inboxState?.bindings&&!binding)throw Error('Ursprüngliche Auftragsbindung fehlt. Altauftrag wiederherstellen.');
+   const flow=job?binding?.raster_flow:inboxState?.new_flow;
+   box.value=PW.prompt(detail,intent,personal,flow);
+   if(binding)box.value+='\nErstbindung einschließlich ursprünglicher Limits: '+JSON.stringify(binding);
    if(!detail&&/^PW-[0-9a-f]{24}$/.test(draft?.orderCode))
      box.value+='\nAuftragskennung '+draft.orderCode+' als eigene Zeile im Briefing des Arbeitsstands erhalten.';
     const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
@@ -351,7 +356,9 @@ function publishedContext(view,value){
 }
 function progress(view,value){
  const n=PW.step(value),list=node('ol',undefined,'steps');list.setAttribute('aria-label','Produktionsschritte');
- PW.labels(value).forEach((label,i)=>{const li=node('li');li.append(node('span',String(i+1),'stepNumber'),node('span',label));if(i+1===n)li.setAttribute('aria-current','step');if(i+1<n)li.className='past';list.append(li);});
+ const mapped=!value&&inboxState?.drafts?.[draft?.id];
+ const flow=mapped?inboxState?.bindings?.[mapped]?.raster_flow:inboxState?.new_flow;
+ PW.labels(value,flow).forEach((label,i)=>{const li=node('li');li.append(node('span',String(i+1),'stepNumber'),node('span',label));if(i+1===n)li.setAttribute('aria-current','step');if(i+1<n)li.className='past';list.append(li);});
  view.append(list);
 }
 function metadata(view,value){
@@ -615,6 +622,15 @@ function orderControls(view,panel){
     else copy.disabled=false;
    }
    $('copyOrder').focus();
+  }
+  if(!order&&!detail&&draft&&inboxState?.new_flow==='pw-raster/v2'){
+   const before=generation,id=draft.id;
+   starting=true;copy.disabled=true;
+   try{
+    await inboxAction('bind',{draft_id:id,brief:intent.brief||'',snapshot:listing.snapshot},false);
+   }catch(exc){status.textContent=exc.message;return;}
+   finally{starting=false;updatePrompt();}
+   if(before!==generation||draft?.id!==id||copy.disabled||!inboxState.bindings?.[inboxState.drafts[id]])return;
   }
   const target=$('orderText'),message=$('orderStatus'),shown=$('orderPreview'),epoch=generation;
   const stillSelected=()=>epoch===generation&&order?.request_id===currentOrder()?.request_id;

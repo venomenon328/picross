@@ -60,7 +60,9 @@ class Inbox:
 
     def update_view(self):
         with self.view_lock:
-            self.view = {'folder': self.data['folder'], 'drafts': dict(self.data['drafts']),
+            self.view = {'new_flow': current.NEW_RASTER_FLOW,
+                         'bindings': deepcopy(self.data['cancelled_bindings']),
+                         'folder': self.data['folder'], 'drafts': dict(self.data['drafts']),
                          'text_receipts': dict(self.data.get('text_receipts', {})),
                          'generations': dict(self.data['generations']), 'orders': [
                 {**{k: order.get(k) for k in ('puzzle_id', 'request_id', 'draft_id', 'phase', 'step', 'status',
@@ -191,17 +193,43 @@ class Inbox:
         final = self.service.final.orders.get(job) if self.service.final else None
         require(not final or final['step'] == 'publish' and final.get('origin') is None and
                 job not in self.service.final.running, 'Schlussveröffentlichung bereits begonnen.')
-        current.validate(current.notes.edit(record, body['draft']))
+        offer = record.get('raster_flow') == current.OFFER_FLOW
+        if offer:
+            from tools.work_publish import local_record
+            current.saved(record)
+            current.validate(current.notes.edit(local_record(record), body['draft']), offer_writer=True)
+        else:
+            current.validate(current.notes.edit(record, body['draft']))
         source = dict(main_commit=status['completion']['main_commit'], work_head=row['commit'],
                       record_sha256=row['_projection']['record']['sha256'])
         self.data['orders'][job] = dict(request_id=str(uuid4()), puzzle_id=job, phase='info', intent='edit',
                                         source=source, step='edit', paused=False, status='Motivtext wird gespeichert.',
                                         edit=body['draft'], prompt='', folder=None)
+        if offer:
+            self.data['orders'][job].update(raster_flow=current.OFFER_FLOW, test_only=False,
+                                           declarations={}, choice=None, manifest_hash=current.digest(body['draft']))
 
     def apply_action(self, action, body):
         before = deepcopy(self.data)
         try:
-            if action == 'edit':
+            if action == 'bind':
+                exact_keys(body, {'draft_id', 'brief', 'snapshot'})
+                draft = contract.uuid4_text(body['draft_id'])
+                require(isinstance(body['brief'], str) and len(body['brief']) <= 16384, 'Ungültiges Briefing.')
+                status = self.service.status()
+                require(status['snapshot'] == body['snapshot'] and status.get('remote_confirmed'),
+                        'Aktuellen Remote-Stand vor der lokalen Bindung bestätigen.')
+                job = self.data['drafts'].get(draft)
+                if job:
+                    require(job not in self.data['orders'] and job in self.data['cancelled_bindings'],
+                            'Ursprünglichen Auftrag öffnen oder fehlende Altbindung wiederherstellen.')
+                    first_binding(self.data['cancelled_bindings'][job])
+                else:
+                    job = self.free_id(body['brief'], status)
+                    self.data['drafts'][draft] = job
+                    self.data['cancelled_bindings'][job] = dict(raster_flow=current.NEW_RASTER_FLOW,
+                                                                limits=dict(current.raster_inputs.LIMITS))
+            elif action == 'edit':
                 self.editorial_order(body)
             elif action == 'configure':
                 exact_keys(body, {'folder_id', 'directory'})

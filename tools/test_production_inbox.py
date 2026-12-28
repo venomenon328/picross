@@ -469,6 +469,17 @@ class InboxTests(unittest.TestCase):
                         self.assertEqual(self.loopback_probe('inbox-resume', 'copy-bound'), copied)
                     self.assertEqual(Inbox(self.service).data['orders'][job], followup)
 
+    def test_local_copy_and_inbox_share_the_first_binding(self):
+        self.prepare_service()
+        body = self.new_start()
+        request = dict(draft_id=body['draft_id'], brief='Fuchs', snapshot=body['snapshot'])
+        result = self.inbox.action('bind', request)
+        job = result['drafts'][body['draft_id']]
+        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
+            self.assertEqual(self.inbox.action('bind', request)['bindings'][job]['raster_flow'], current.raster_inputs.FLOW)
+            self.assertEqual(self.inbox.action('start', body)['started'], job)
+            self.assertEqual(self.inbox.data['orders'][job]['raster_flow'], current.raster_inputs.FLOW)
+
     def test_first_binding_survives_replacement_cancel_and_restart(self):
         self.prepare_service()
         for marker in (None, current.raster_inputs.FLOW):

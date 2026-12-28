@@ -227,7 +227,6 @@ def managed(req, original, root):
 
 def publication_transition(root, publication, previous, draft):
     from . import production_git_workspace as ws, work_publish
-    from .puzzle_production import offer_repair
     if publication and 'offer_images' in publication:
         from .production_offer_context import COMMISSION
         request_id, source, phase, _ = publication['offer_images']
@@ -241,22 +240,33 @@ def publication_transition(root, publication, previous, draft):
                 and receipt['details'] == {'phase': phase}, 'Unbound image publication')
         before = work_publish.local_record(previous)
         token = (COMMISSION, digest(before), digest({k: v for k, v in draft.items() if k != 'qualification'}))
-        current.check_transition(before, draft, detail_order=token if phase == 'background' else None)
+        if phase == 'info':
+            require(current.notes.edit(before, draft['info']['draft']) ==
+                    {k: v for k, v in draft.items() if k != 'qualification'}, 'Foreign editorial changes')
+        current.check_transition(before, draft, detail_order=token if 'handover' in before['offer'] else None)
         return
     req = publication.get('offer_request') if publication else None
     require(req and digest(req) == publication['id'] and req['expected'] == ws.git(root, 'rev-parse', 'HEAD')
             and req['record_sha256'] == io.checksum(current.encoded(previous)), 'Different publishing request')
+    db = Path(ws.read_binding(root)['store'])
+    receipt = None if req['operation'] == 'step5' else io.read(db, current.offer_receipt(req['job']), current.LIMIT)
+    verify_result(req, previous, draft, receipt)
+    if req['operation'] == 'step5':
+        ws.check_product(root, req['job'], draft['integration']['commit'])
+
+
+def verify_result(req, previous, draft, receipt):
+    from . import work_publish
+    from .puzzle_production import offer_repair
     before = work_publish.local_record(previous)
     if req['operation'] == 'step5':
         require(req['input'] == dict(raster_flow=current.OFFER_FLOW, action='integrate')
                 and before['state'] == 'editorially_approved' and draft['state'] == 'registered'
                 and draft == dict(before, integration=draft['integration'], state='registered', blockers=[]),
                 'Integration may only record the verified product')
-        ws.check_product(root, req['job'], draft['integration']['commit'])
         return
     order = bound_order(req, previous)
-    db = Path(ws.read_binding(root)['store'])
-    receipt = io.json_bytes(io.read(db, current.offer_receipt(req['job']), current.LIMIT), current.LIMIT)
+    receipt = io.json_bytes(receipt, current.LIMIT)
     require(receipt['order_sha256'] == digest(order)
             and receipt['record_sha256'] == io.checksum(current.encoded(draft)), 'Different offer writer result')
     op, value = next(iter(order['input'].items()))

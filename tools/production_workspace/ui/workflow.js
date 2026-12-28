@@ -8,7 +8,7 @@ const PW = (()=>{
  const fourRole={reveal:1,motif:2,raster:2,raster_draft:2,background:3};
  const roleStep={reveal:1,motif:2,raster:3,raster_draft:3,background:4};
  function four(value){return value?.facts.originals?.record?.raster_flow==='pw-raster/v2';}
- function labels(value){return four(value)?['Abschlussbild','Motivabstraktion und Rasterangebote','Kontextzeichnungen','Abschluss und Integration']:steps;}
+ function labels(value,flow){return four(value)||!value&&flow==='pw-raster/v2'?['Abschlussbild','Motivabstraktion und Rasterangebote','Kontextzeichnungen','Abschluss und Integration']:steps;}
  function step(value){
   if(!four(value))return value?phase[value.facts.state]||null:1;
   const job=value.facts.originals.record;
@@ -418,7 +418,7 @@ const PW = (()=>{
   }else if(offer.ready)throw Error('Bitte ein Raster wählen.');
   return lines;
  }
- function prompt(value,intent={},personal={}){
+ function prompt(value,intent={},personal={},initialFlow){
   intent=orderIntent(value,intent);
   const action=intent.action||'continue',order=orderStep(value),opts=options(personal),route=orderTarget(value,intent);
   const n=route.step;
@@ -429,13 +429,16 @@ const PW = (()=>{
   if(value&&value.facts.authoring_version!=='0.8.0')throw Error('Dieser historische Stand gehört nicht zum neuen 0.8-Produktionsweg.');
   const remote=value?.source_url?.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/tree\/([a-f0-9]{40})$/);
   if(value&&(!remote||value.commit!==remote[2]))throw Error('Remote-Sicherung nicht bestätigt. Arbeitsstand zuerst mit dem PW-B-Publisher sichern, dann Quellen aktualisieren.');
-  const cardPath=route.four?'V2_':'SCHRITT_';
-  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md und die Arbeitskarte docs/production/cards/${cardPath}${n}.md für ${route.four?'pw-raster/v2':'Authoring 0.8.0'}, Schritt ${n}.`];
+  if(!value&&initialFlow&&!['pw-raster/v1','pw-raster/v2'].includes(initialFlow))throw Error('Unbekannte Auftragsbindung.');
+  const initial=!value&&initialFlow==='pw-raster/v2';
+  const cardPath=route.four||initial?'V2_':'SCHRITT_';
+  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md und die Arbeitskarte docs/production/cards/${cardPath}${n}.md für ${route.four||initial?'pw-raster/v2':'Authoring 0.8.0'}, Schritt ${n}.`];
   if(value){
    if(!/^pz-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.puzzle_id)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(value.revision)||value.record?.file!==`content/authoring/${value.puzzle_id}/${value.revision}/record.json`)throw Error('Der kanonische Produktionsrecord ist nicht eindeutig gebunden.');
    lines.push(`Produktionsdatensatz: https://github.com/${remote[1]}/blob/${remote[2]}/${value.record.file}`);
   }else{
    if(!intent.brief?.trim()&&!reference)throw Error('Bitte zuerst dein Motiv beschreiben.');
+   if(initial)lines.push('Erstauftrag pw-raster/v2 im v5-Vertrag. Getrennte Originale und gebundene Limits. Bei fehlender Bindung stoppen.');
    lines.push(`Neues Motiv: ${intent.brief?.trim()||'Motiv der gebundenen Bildvorlage'}`);
    if(reference)lines.push(`Beigefügte Referenzdatei: ${JSON.stringify(reference)}.`);
   }

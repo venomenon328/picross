@@ -173,7 +173,13 @@ def managed_images(order, request, previous, stage, work):
     del draft['qualification']
     detail_order = None
     with authoring_writer(work, [key]) as db, TemporaryDirectory() as tmp:
-        if phase == 'reveal':
+        if phase == 'info':
+            draft = current.notes.edit(previous, order['edit'])
+            require(not files and digest(order['edit']) == order['manifest_hash']
+                    and draft == request['record'], 'Different editorial request')
+            if 'handover' in previous['offer']:
+                detail_order = (context.COMMISSION, digest(previous), digest(draft))
+        elif phase == 'reveal':
             delta(order, request, previous)
             draft = request['record']
         else:
@@ -291,9 +297,9 @@ class Writer:
     def publish(self, order, request, stage, save):
         if order.get('raster_flow') == current.OFFER_FLOW or (request and request.get('record', {}).get('raster_flow') == current.OFFER_FLOW):
             require(current.NEW_RASTER_FLOW == order.get('raster_flow') == current.OFFER_FLOW
-                    and order.get('test_only') is False and order['phase'] in ('reveal', 'motif', 'background')
+                    and order.get('test_only') is False and order['phase'] in ('reveal', 'motif', 'background', 'info')
                     and (order['source']['work_head'] or order['phase'] == 'reveal')
-                    and request and request['record']['test_only'] is False,
+                    and (order['phase'] == 'info' and request is None or request and request['record']['test_only'] is False),
                     'Synthetic offers cannot publish')
         require(publisher.REPO == self.repository and git.REMOTE == 'https://github.com/' + self.repository + '.git',
                 'Abweichender Writer oder Git-Zielort.')

@@ -437,6 +437,7 @@ def stage_writer_probe(state, directory, main):
     request_id, delivery = str(uuid4()), str(uuid4())
     source = {'main_commit': main, 'work_head': 'f' * 40, 'record_sha256': 'f' * 64}
     order = {'puzzle_id': job, 'request_id': request_id, 'phase': 'reveal', 'intent': 'assessment',
+             'test_only': record['test_only'],
              'source': source, 'step': 'build', 'status': '', 'files': {}, 'paused': False}
     name = delivery + '.json'
     raw = current.encoded({'format': contract.FORMAT, 'repository': contract.REPOSITORY,

@@ -996,11 +996,11 @@ class OfferIntakeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pub.bound_record(published, job)
         reader = SimpleNamespace(**vars(current))
-        reader.validate = lambda value: current.validate(value, synthetic=True)
+        reader.saved = lambda value: current.validate(value, synthetic=True)
         def checked(value, read, *, technical):
             return self.offers.reopen_checked(current.encoded(value), io.checksum(raw), read,
                                               published_sha256=io.checksum(published), transport=get)
-        reader.Checked = checked
+        reader.checked_saved = checked
         self.enterContext(patch.multiple(pub.transport, REMOTE=str(mirror), CLEAN_MAIN=self.base_commit))
         self.enterContext(patch.multiple(pub, current=reader, api=api, asset_api=asset_api,
                                          asset_head=lambda root, ref, role: tags.get(ref),

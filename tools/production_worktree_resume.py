@@ -96,7 +96,7 @@ def same_draft(raw, published, record):
         return False
     draft = publisher.local_record(record)
     try:
-        local = current.validate(io.json_bytes(raw, current.LIMIT))
+        local = current.saved(io.json_bytes(raw, current.LIMIT))
     except ValueError:
         return False
     if 'qualification' not in local:
@@ -305,7 +305,7 @@ def resume(root, job, expected, *, originals, check_refs):
 
         with current.qualification.operation():
             current.qualification._published(record)
-            current.Checked(draft, read, technical=False)
+            current.checked_saved(draft, read, technical=False)
     tracked = [ref['file'] for ref in current.references(record)
                if 'asset' not in ref and tracking.get(ref['file']) == b'S']
     wanted_record = current.encoded(draft) if originals else published
