@@ -173,7 +173,11 @@ def validate_history(job):
             require(expected['previous'] == digest([entry['corridor']])
                     and previous == fixed_fields(job, entry['corridor']), 'Different previous configuration')
         ids = entry['rows']
-        require(isinstance(ids, list) and (ids or token in contexts)
+        # An empty entry was justified by a profile or RP-5 pin on the
+        # verified open record. Only closure may retire the profile row.
+        # Approval still covers the unmodified history, and retained pins
+        # still replay against their exact token.
+        require(isinstance(ids, list) and (ids or token in contexts or 'handover' in offer)
                 and len(set(ids)) == len(ids) and (set(ids) <= rows or 'handover' in offer and not retired.intersection(ids))
                 and token == offers._context(historical(job, token)), 'Invalid historical context')
         items = current.findings.subjects(job)

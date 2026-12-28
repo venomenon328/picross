@@ -701,6 +701,7 @@ def _execute(order, predecessor, root, transport):
                 return dict(display=shown, card=_report(checked, result)['candidates'][key],
                             originals=files, views=detail.views(files), pairs=detail.pairs(checked, key),
                             diagnostics=checked.rasters[key]['diagnostics'], findings=checked.candidates[key]['findings'],
+                            instructions=job['instructions'].get(key, []),
                             review=current.findings.subjects(job)[key]['review'])
             require(not job['blockers'], 'Resolve job blockers before inspection')
             if op == 'design':

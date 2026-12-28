@@ -828,6 +828,8 @@ def _selection(job):
         row = items.get(key, {})
         if 'inspection' in row:
             rows.append(row['inspection'])
+            if key in job['instructions']:
+                rows.append(job['instructions'][key])
         rows.append([key, row.get('origin'), row.get('screening'), row.get('review'),
                      current.qualification.content_identity(row.get('exceptions')),
                      _findings(job, key), _source_template(items, row)])
@@ -849,6 +851,13 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
         require(previous and previous['state'] == 'reveal_review' and
                 detail_order == (COMMISSION, digest(previous), digest({k: v for k, v in job.items() if k != 'qualification'})),
                 'Different commissioned detail delta')
+        if 'handover' in offer and 'approval' in previous['offer']:
+            # The open record must justify empty contexts before their
+            # profile-only alternatives disappear. Never re-sign history.
+            from .offer_changes import validate_history
+            validate_history(previous)
+            require(all(offer.get(k) == previous['offer'][k] for k in ('history', 'approval', 'amendment')),
+                    'Changed historical authority at selection')
         return
     if 'handover' in offer or previous and 'handover' in previous['offer']:
         require(previous == job, 'Closed context or missing commissioned choice')

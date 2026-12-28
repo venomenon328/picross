@@ -156,6 +156,69 @@ class SyntheticOfferTests(unittest.TestCase):
         from tools import production_offer as offer
         return offer.worker(order, envelope, published, self.root, transport=get, synthetic=True)
 
+    def test_worker_blocked_findings(self):
+        from tools import production_remote_view
+        self.enterContext(patch.object(production_remote_view, 'render', self.case.panels))
+        self.root = self.case.root('worker-mixed')
+        self.case.start_offer(self.root, limit=2)
+        self.case.mixed_findings(self.root, lambda **data: self.execute(*self.prepare(**data)))
+
+    def test_worker_retired_profile_context(self):
+        from tools import production_remote_view
+        from tools.puzzle_production import current_authoring as authoring
+        self.enterContext(patch.object(production_remote_view, 'render', self.case.panels))
+        self.root = self.case.root('worker-history')
+        self.case.start_offer(self.root, limit=2)
+
+        def run(**data):
+            return self.execute(*self.prepare(**data))
+
+        def amend(report, maximum):
+            amendment = self.case.amendment(report, 1)
+            amendment['approved']['constraints']['width']['maximum'] = maximum
+            return run(parameters=amendment)
+
+        direct = self.case.profile_input(self.root)
+        direct['drafts'].append(self.case.direct_input(self.root)['drafts'][1])
+        second = amend(run(direct=direct), 16)
+        source = second['fixed_sources']['d1']
+        token = source['context_sha256']
+        profiled = run(profile_check=dict(source=source, profile='paired', rationale='Check the stalled wing'))
+        self.assertTrue(profiled['profile_check']['certified'])
+        amend(profiled, 17)
+        run(screening=self.case.screening(run(sheet={})))
+        ready = run(shortlist=['d2'])
+        path = self.root/self.case.path
+        old = json.loads(path.read_bytes())
+        self.assertEqual(old['offer']['history'][token]['rows'], [])
+        unbound = json.loads(path.read_bytes())
+        del authoring.findings.subjects(unbound)['d1']['profile_check']
+        with self.assertRaisesRegex(ValueError, 'Invalid historical context'):
+            authoring.validate(unbound, synthetic=True)
+        info = run(detail=dict(candidate='d2', revision=1))
+        call = self.prepare(decide=self.case.detail_choice(info, subset=True))
+
+        def stop(point):
+            if point == 'discard':
+                raise InterruptedError
+
+        with patch.object(authoring, 'checkpoint', stop), self.assertRaises(InterruptedError):
+            self.execute(*call)
+        saved = self.execute(*call)
+        self.assertEqual(self.execute(*call), dict(saved, status='reused'))
+        self.assertEqual(saved['used'], ready['used'])
+        self.assertEqual(run(status={})['selected']['raster'], 'd2')
+        job = json.loads(path.read_bytes())
+        for field in ('approval', 'history'):
+            self.assertEqual(job['offer'][field], old['offer'][field])
+        self.assertEqual([r['id'] for r in job['rasters']], ['d2'])
+        keep = {ref['file'] for ref in authoring.references(job)}
+        for ref in authoring.references(old):
+            self.assertEqual((self.root/ref['file']).exists(), ref['file'] in keep)
+        job['offer']['history'][token]['revision'] += 1
+        with self.assertRaises(ValueError):
+            authoring.validate(job, synthetic=True)
+
     def test_worker_context_recovery(self):
         from tools import production_remote_view
         from tools.puzzle_production import current_authoring as authoring

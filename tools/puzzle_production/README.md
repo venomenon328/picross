@@ -362,6 +362,10 @@ here enables live intake or changes the active five-step reader.
    proof and difficulty. Check both axes at 24 and 14 px in normal, dim and
    crossed states. Missing material blocks the inspection. Report general UI
    defects separately. Follow [quality](../../docs/production/PUZZLE_QUALITY.md).
+   A previously inspected, unchanged draft remains addressable even when
+   blocked or no longer listed. An empty `display.members` allows only
+   separate finding decisions on the fresh pin, with assessment and choice
+   null. It grants no selection or subset consent.
 2. Send `decide={candidate,revision,display,assessment,decisions,choice}`.
    Copy the entire display. Use null for an omitted assessment or choice.
    The assessment contains `inspected=true`, the exact returned `views`,
@@ -370,6 +374,11 @@ here enables live intake or changes the active five-step reader.
    list of concrete [finding fields](finding_decisions.py) without target,
    content or decision. These are explicit synthetic reviewer declarations.
    The worker regenerates the bound views. It cannot infer a visual verdict.
+   On the first assessment of a correction, PW-FIND carries uniquely covered
+   effective decisions from its immediate source. Include optional
+   `assessment.continuing` with still relevant source treatment texts, even
+   for findings that disappeared. Read them back in `instructions`.
+   Withdrawal also removes dependent inherited acceptances.
 3. For each decision send `id,expected,action,treatment,actor,timestamp_utc,statement`.
    Use the finding binding including target and content, with action
    `accept` or `revoke`. Check `applied` and `errors` separately. A separate
@@ -387,6 +396,8 @@ here enables live intake or changes the active five-step reader.
    binds views, pairs, basis and revocation timestamps. Only the chosen chain
    and dependencies of charged repair pins remain. The original B2h history
    still binds earlier IDs and stamps through the immutable approval digest.
+   An empty historical context must have a live operation pin before choice.
+   Its approved entry survives retirement of the last profile using it.
    Retry the exact interrupted order with its original predecessor and pins.
    Call `status={}` with the saved pin for the read-only background_review
    context. No human motif choice or background is created.

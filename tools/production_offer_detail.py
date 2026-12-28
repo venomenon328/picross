@@ -72,15 +72,19 @@ def basis(job, key):
 def display(checked, key):
     job, result = checked.job, checked.offer_result
     offer = job['offer']
-    require(not job['blockers'] and key in offer['shortlist'] and
-            (result['complete'] or result['subset_binding']), 'Expected complete or exhausted displayed offer')
     items = findings.subjects(job)
+    listed = key in offer['shortlist'] and (result['complete'] or result['subset_binding'])
+    if not listed:
+        # Keep a previously inspected draft addressable for PW-FIND only.
+        # An empty display cannot authorize a choice or consent.
+        require(not job['blockers'] and key in checked.offer_groups and items[key].get('inspection')
+                and items[key]['inspection']['basis'] == basis(job, key), 'Expected offer or current inspection')
     members = [dict(id=k, group=result['eligible'][k], origin=items[k]['origin']['binding'],
-                    revision=checked.rasters[k]['definition']['revision']) for k in offer['shortlist']]
+                    revision=checked.rasters[k]['definition']['revision']) for k in offer['shortlist']] if listed else []
     return dict(candidate=key, revision=checked.rasters[key]['definition']['revision'],
                 basis=basis(job, key), record_sha256=io.checksum(current.encoded(job)),
                 selection_revision=offer['selection_revision'], selection=offers._selection(job),
-                members=members, pair=offer['pair'], subset_binding=result['subset_binding'])
+                members=members, pair=offer['pair'], subset_binding=result['subset_binding'] if listed else None)
 
 
 def material(checked, key):
@@ -132,9 +136,11 @@ def pairs(checked, key):
             checked.rasters[key]['diagnostics']['qualification']['palette_pairs']]
 
 
-def assess(job, key, report, evidence, palette):
+def assess(before, job, key, report, evidence, palette):
     row = findings.subjects(job)[key]
-    exact_keys(report, {'review', 'observations', 'views', 'pairs', 'inspected'})
+    successor = row['origin']['kind'] == 'correction' and 'inspection' not in row
+    optional = {'continuing'} & report.keys() if successor else set()
+    exact_keys(report, {'review', 'observations', 'views', 'pairs', 'inspected'} | optional)
     require(report['inspected'] is True and report['views'] == evidence, 'Different or uninspected originals')
     review = report['review']
     exact_keys(review, current.CRITERIA['raster'])
@@ -158,7 +164,24 @@ def assess(job, key, report, evidence, palette):
     revoked = row.get('inspection', {}).get('revoked', {})
     row.update(review=review, inspection=dict(basis=basis(job, key), views=evidence, pairs=report['pairs'],
                                              revoked=revoked))
+    if successor:
+        continuing = report.get('continuing', [])
+        require(isinstance(continuing, list) and all(isinstance(t, str) for t in continuing),
+                'Expected continuing treatment texts')
+        findings.carry(before, job, row['origin']['source'], key,
+                       continuing=continuing, first_inspection=True)
     findings.validate(job, current.CRITERIA)
+
+
+def withdraw_dependents(job, target):
+    """Only invalidate acceptances derived from the withdrawn observation."""
+    pending = [(target['target'], findings.binding(target))]
+    while pending:
+        source, binding = pending.pop()
+        for row in job['findings']:
+            if findings.effective(row) and row['decision']['source'] == dict(target=source, binding=binding):
+                row['decision'] = None
+                pending.append((row['target'], findings.binding(row)))
 
 
 def retention(job, key):
@@ -260,7 +283,8 @@ def update(checked, value):
     del draft['qualification']
     row = findings.subjects(draft)[key]
     if value['assessment'] is not None:
-        assess(draft, key, value['assessment'], views(material(checked, key)), pairs(checked, key))
+        require(shown['members'], 'Only finding decisions on a blocked draft')
+        assess(old, draft, key, value['assessment'], views(material(checked, key)), pairs(checked, key))
     observed = {r['id']: r for r in draft['findings'] if r['target'] == key}
     applied, errors = [], []
     for decision in value['decisions']:
@@ -279,6 +303,7 @@ def update(checked, value):
             findings.transition(old, dict(draft, findings=[target]))
             if decision['action'] == 'revoke':
                 revoked[decision['expected']] = stamp
+                withdraw_dependents(draft, target)
             observed[name].update(target)
             applied.append(name)
         except ValueError as exc:
@@ -290,6 +315,7 @@ def update(checked, value):
     choice = value['choice']
     if choice is not None:
         try:
+            require(shown['members'], 'No current selectable offer')
             exact_keys(choice, {'candidate', 'revision', 'display_sha256', 'accept_subset', 'declaration'})
             declaration(choice['declaration'])
             require(key == choice['candidate'] and choice['revision'] == shown['revision']

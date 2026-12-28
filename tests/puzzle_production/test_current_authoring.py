@@ -494,6 +494,156 @@ class OfferIntakeTests(unittest.TestCase):
         image.save(out, format='PNG')
         return out.getvalue()
 
+    def mixed_findings(self, root, run):
+        """Persist a hard failure and a separate, discretionary clue observation."""
+        run(direct=self.direct_input(root))
+        run(screening=self.screening(run(sheet={})))
+        short = run(shortlist=['d1'])
+        run(accept_subset=dict(shortlist=['d1'], subset_binding=short['offer']['subset_binding'],
+                               declaration=self.owner('Accept the displayed d1')))
+        target = dict(candidate='d1', revision=1)
+        choice = self.detail_choice(run(detail=target))
+        assessment = choice['assessment']
+        hard = dict(id='shape', criterion='Q-R02', rule='protected-shape', result='nicht erfüllt',
+                    properties='wing contour', context='left', effect='missing wing', extent='whole wing',
+                    description='Missing wing', method='Grid comparison', actor='Test',
+                    timestamp_utc='2026-12-26T08:01:00Z')
+        hint = dict(hard, id='hint', criterion='Q-H02', rule='hint-contrast', result='Warnung',
+                    properties='ink', context='column 1 dim 14 px', effect='faint', extent='first run',
+                    description='Low contrast', method='Both clue panels')
+        assessment['observations'] = [hard, hint]
+        for finding in assessment['observations']:
+            assessment['review'][finding['criterion']]['result'] = finding['result']
+        saved = run(decide=dict(choice, choice=None))
+        self.assertIn('d1', saved['offer']['conflicts'])
+        self.assertIsNone(saved['offer']['subset_binding'])
+        info = run(detail=target)
+        self.assertEqual(info['display']['members'], [])
+        action = dict(id='hint', expected=current.findings.binding(info['findings'][1]),
+                      action='accept', treatment='Keep the ink', **self.owner('Accept faint clue'))
+        decision = dict(choice, display=info['display'], assessment=None, decisions=[action], choice=None)
+        accepted = run(decide=decision)
+        self.assertEqual(accepted['applied'], ['hint'])
+        self.assertFalse(accepted['errors'])
+        with self.assertRaises(ValueError):
+            run(decide=decision)
+        info = run(detail=target)
+        self.assertTrue(current.findings.effective(info['findings'][1]))
+        self.assertEqual(info['findings'][0]['result'], 'nicht erfüllt')
+        revoke = dict(action, action='revoke', statement='Withdraw', timestamp_utc='2026-12-26T11:00:00Z')
+        refused = self.detail_choice(info)
+        result = run(decide=dict(refused, assessment=None, decisions=[revoke]))
+        self.assertEqual(result['applied'], ['hint'])
+        self.assertTrue(result['errors'])
+        self.assertIsNone(result['selected']['raster'])
+        self.assertEqual(result['state'], 'reveal_review')
+        self.assertEqual(result['used'], short['used'])
+        self.assertFalse(result['offer']['subset_accepted'])
+        self.assertEqual(run(detail=target)['findings'][1]['decision']['action'], 'revoke')
+        run(shortlist=['d2'])
+        self.assertTrue(run(decide=dict(self.detail_choice(run(detail=target)), assessment=None))['errors'])
+        self.assertIsNone(run(status={})['selected']['raster'])
+
+    def test_separate_blocked_findings(self):
+        from tools import production_remote_view
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        root = self.root('mixed')
+        self.start_offer(root, limit=2)
+        self.mixed_findings(root, lambda **data: self.execute_offer(root, **data))
+
+    def test_corrected_findings(self):
+        from tools import production_offer, production_remote_view
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        root = self.root('carry')
+        self.start_offer(root, limit=2)
+
+        def run(**data):
+            return self.execute_offer(root, **data)
+
+        direct = self.direct_input(root)
+        run(direct=direct)
+        run(screening=self.screening(run(sheet={})))
+        # Exhaust the initial two attempts before commissioning a third.
+        run(shortlist=['d1'])
+        target = dict(candidate='d1', revision=1)
+        original = self.detail_choice(run(detail=target))
+        first = dict(id='tip', criterion='Q-R02', rule='shape-detail', result='Warnung',
+                     properties='tip', context='left', effect='blunt', extent='one cell',
+                     description='Short tip', method='Grid', actor='Test', timestamp_utc='2026-12-26T08:00:00Z')
+        observations = [first, dict(first, id='tail', properties='tail'),
+                        dict(first, id='eye', properties='eye'), dict(first, id='beak', properties='beak'),
+                        dict(first, id='foot', properties='foot')]
+        original['assessment']['review']['Q-R02']['result'] = 'Warnung'
+        original['assessment']['observations'] = observations
+        content_id = current.findings.identity(json.loads((root/self.path).read_bytes()), 'd1')
+        actions = [dict(id=f['id'], expected=current.findings.binding(dict(f, target='d1', content=content_id)),
+                        action='accept', treatment='Keep ' + f['id'], **self.owner('Accept ' + f['id']))
+                   for f in observations]
+        run(decide=dict(original, decisions=actions, choice=None))
+        info = run(detail=target)
+        revoke = dict(actions[-1], action='revoke', statement='Withdraw foot', timestamp_utc='2026-12-26T11:00:00Z')
+        saved = run(decide=dict(original, display=info['display'], assessment=None, decisions=[revoke], choice=None))
+        # A separate direct sibling cannot inherit d1's decision or instructions.
+        run(shortlist=['d2'])
+        sibling = self.detail_choice(run(detail=dict(candidate='d2', revision=1)))
+        sibling['assessment']['review']['Q-R02']['result'] = 'Warnung'
+        sibling['assessment']['observations'] = [first]
+        with self.assertRaises(ValueError):
+            run(decide=dict(sibling, assessment=dict(sibling['assessment'], continuing=['Keep tail'])))
+        run(decide=dict(sibling, choice=None))
+        self.assertIsNone(run(detail=dict(candidate='d2', revision=1))['findings'][0]['decision'])
+        plan = fixed_plan(saved, 'd1', 'wing', direct['drafts'][0]['cells'], [(1, 0)])
+        extended = run(raise_budget=dict(previous=2, limit=3, declaration=self.owner('Correct the wing')))
+        corrected = run(fixed=plan)
+        self.assertEqual(corrected['used']['raster_candidates'], extended['used']['raster_candidates'] + 1)
+        run(screening=self.screening(run(sheet={})))
+        run(shortlist=['wing'])
+        child = dict(candidate='wing', revision=2)
+        choice = self.detail_choice(run(detail=child), subset=True)
+        a = choice['assessment']
+        a['review']['Q-R02']['result'] = 'Warnung'
+        a.update(continuing=['Keep tail'], observations=[
+            dict(first, id='new-tip', description='Still blunt'), dict(observations[2], extent='two cells'),
+            observations[4], observations[3]])
+        with self.assertRaises(ValueError):
+            run(decide=dict(choice, assessment=dict(a, continuing=['Keep foot'])))
+        blocked = run(decide=choice)
+        self.assertIsNone(blocked['selected']['raster'])
+        self.assertEqual(set(blocked['errors']), {'Open finding: eye', 'Open finding: foot'})
+        detail = run(detail=child)
+        carried, eye, foot, beak = detail['findings']
+        self.assertIsNone(eye['decision'])
+        self.assertIsNone(foot['decision'])
+        self.assertEqual(detail['instructions'], ['Keep tail'])
+        self.assertEqual(carried['decision'], dict(info['findings'][0]['decision'],
+                         binding=current.findings.binding(carried), source=dict(target='d1', binding=actions[0]['expected'])))
+        self.assertTrue(current.findings.effective(beak))
+        # Withdrawing at the now unlisted parent also invalidates its dependent
+        # acceptance, without disturbing the independently covered tip.
+        withdrawal = dict(actions[3], action='revoke', statement='Withdraw beak', timestamp_utc='2026-12-26T11:30:00Z')
+        run(decide=dict(original, display=run(detail=target)['display'], assessment=None,
+                        decisions=[withdrawal], choice=None))
+        detail = run(detail=child)
+        self.assertIsNone(detail['findings'][3]['decision'])
+        self.assertEqual(detail['findings'][0], carried)
+        accept = [dict(actions[2], id=f['id'], expected=current.findings.binding(f),
+                       statement='Accept corrected ' + f['id'], timestamp_utc='2026-12-26T12:00:00Z')
+                  for f in (eye, foot, beak)]
+        final = dict(self.detail_choice(detail, subset=True), assessment=None, decisions=accept)
+        order, raw = self.operation(root, decide=final)
+
+        def stop(point):
+            if point == 'record':
+                raise InterruptedError
+
+        with patch.object(current, 'checkpoint', stop), self.assertRaises(InterruptedError):
+            production_offer.local(order, raw, root, synthetic=True)
+        saved = production_offer.local(order, raw, root, synthetic=True)
+        self.assertEqual(saved['selected']['raster'], 'wing')
+        self.assertEqual(saved['instructions']['wing'], ['Keep tail'])
+        self.assertIn(carried, run(status={})['findings'])
+        self.assertEqual(saved['used'], corrected['used'])
+
     def test_detail_decisions(self):
         from tools import production_remote_view
         from tools.puzzle_production.contract import digest

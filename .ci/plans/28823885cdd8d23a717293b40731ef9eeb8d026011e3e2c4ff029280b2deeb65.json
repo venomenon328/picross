@@ -14,12 +14,12 @@
     {
       "path": "tests/puzzle_production/test_current_authoring.py",
       "disposition": "change-scoped",
-      "reason": "Cover complete and subset decisions, explicit observations and revocation, source checks and pruning."
+      "reason": "Cover complete and subset decisions, blocked drafts, correction coverage, continuing instructions, revocation and pruning."
     },
     {
       "path": "tools/test_production_remote.py",
       "disposition": "change-scoped",
-      "reason": "Reopen historical sweep corrections and resume interrupted choices on synthetic worker mirrors."
+      "reason": "Reopen blocked findings and historical sweep corrections, retire profile-only contexts and resume interrupted choices on synthetic mirrors."
     }
   ],
   "core_change": null,

@@ -830,7 +830,7 @@ def check_transition(previous, job, *, correction=None, profile_order=None, repa
                            'Bestehende Redaktion bewahren und Änderung als Vorschlag liefern.')
     elif job['operation'] == 'production' and job['format'] in findings.V4:
         ap.require('info' in job, 'Neue Produktion benötigt Motivinformationen.')
-    findings.transition(previous, job, correction=correction)
+    findings.transition(previous, job, correction=correction, first_inspection=detail_order is not None)
     if job['format'] in findings.FORMATS:
         if previous and previous['format'] in findings.FORMATS and job['operation'] == 'production':
             prior_items = findings.subjects(previous)
