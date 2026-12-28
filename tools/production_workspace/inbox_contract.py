@@ -466,12 +466,16 @@ def offer_request(order, previous, files, *, values=None, synthetic=False):
     source = exact_keys(order['source'], {'main_commit', 'record_sha256', 'published_sha256'})
     expected = source['record_sha256']
     if previous is None:
-        exact_keys(order, keys | {'brief', 'title', 'category_id', 'limits', 'images'})
+        exact_keys(order, keys | {'brief', 'title', 'category_id', 'limits', 'images'} | ({'editorial'} & order.keys()))
         require(expected is None and source['published_sha256'] is None and order['phase'] == 'reveal'
                 and values is None, 'Start with unchosen reveals')
         job = _initial(order, order)
         job.update(state='reveal_review', offer=dict(commission=None, context_revision=1, selection_revision=1,
                                                      pair=[None, None], shortlist=[], decision=None))
+        if 'editorial' in order:
+            job.update(format=current.findings.LOCAL_V5, info=current.notes.empty(job),
+                       asset_origin=current.work_assets.work_refs.external_assets().binding())
+            job['info'] = current.notes.suggest(job, order['editorial'])
         _images(job, order)
     else:
         require(io.checksum(current.encoded(previous)) == expected and previous.get('raster_flow') == current.OFFER_FLOW
@@ -483,6 +487,8 @@ def offer_request(order, previous, files, *, values=None, synthetic=False):
         if job['selected']['reveal'] is None:
             exact_keys(order, keys | {'choice'})
             _commission(job, order['choice'], values)
+            if 'info' in job:
+                job['info'] = current.notes.suggest(job, job['info']['draft'])
         else:
             require(values is None, 'Corridor already commissioned')
             _template_change(previous, job, order, keys)

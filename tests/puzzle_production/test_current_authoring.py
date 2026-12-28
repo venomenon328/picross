@@ -261,7 +261,8 @@ class OfferIntakeTests(unittest.TestCase):
         from uuid import uuid4
         return dict(request_id=str(uuid4()), phase='reveal' if raw is None else 'motif',
                     puzzle_id='pz-current', raster_flow=current.OFFER_FLOW, test_only=True,
-                    source=dict(main_commit='a' * 40, record_sha256=io.checksum(raw), published_sha256=None), **inputs)
+                    source=dict(main_commit=getattr(self, 'base_commit', 'a' * 40),
+                                record_sha256=io.checksum(raw), published_sha256=None), **inputs)
 
     def image(self, key, color, job=None, slot=None, *, target=None, jpeg=False, notch=False, diagonal=False, pattern=None):
         from PIL import Image, ImageDraw
@@ -340,19 +341,27 @@ class OfferIntakeTests(unittest.TestCase):
     def transport(self, raw, root=None):
         from tools.puzzle_production import work_assets
         job = json.loads(raw)
-        job.update(format=current.findings.PUBLISHED, work_release=dict(id=42, anchor='a'*40))
+        origin = job.pop('asset_origin', None)
+        if origin:
+            job.update(format=current.findings.PUBLISHED_V5, work_release=dict(id=42, **origin))
+        else:
+            job.update(format=current.findings.PUBLISHED, work_release=dict(id=42, anchor='a'*40))
         assets, data = [], {}
         images = {a['file']['file']: self.pixels[a['id']] for a in job['assets'] if root is None}
         for i, ref in enumerate(current.references(job), 1):
-            ref['asset'] = dict(job='pz-current', repository=work_assets.REPOSITORY, release_id=42, asset_id=i)
+            ref['asset'] = dict(job='pz-current', repository=origin['repository'] if origin else work_assets.REPOSITORY, release_id=42, asset_id=i)
             name = 'original-' + ref['sha256']
             assets.append(dict(id=i, name=name, size=ref['bytes'], state='uploaded'))
             data[name] = data[str(i)] = images[ref['file']] if root is None else (root/ref['file']).read_bytes()
 
-        def get(path, limit, *, binary=False):
+        def get(path, limit, *, binary=False, origin=None):
             if binary:
                 return data[path.split('/')[-1]]
-            return current.encoded(dict(id=42, tag_name='work-prod-pz-current', prerelease=True, draft=False, assets=assets))
+            if origin and not path:
+                return current.encoded(dict(full_name=origin.repository, id=origin.repository_id))
+            if origin and path.startswith('/git/ref'):
+                return current.encoded(dict(ref='refs/tags/work-prod-pz-current', object=dict(type='commit', sha=origin.anchor)))
+            return current.encoded(dict(id=42, target_commitish=origin.anchor if origin else None, tag_name='work-prod-pz-current', prerelease=True, draft=False, assets=assets))
 
         if root is not None:
             return current.encoded(job), get
@@ -364,6 +373,7 @@ class OfferIntakeTests(unittest.TestCase):
         git(root, 'init', '-q', '-b', 'main')
         git(root, 'config', 'user.email', 'test@example.invalid')
         git(root, 'config', 'user.name', 'Synthetic test')
+        git(root, 'config', 'core.autocrlf', 'false')
         commit(root, 'base')
         return root
 
@@ -835,6 +845,306 @@ class OfferIntakeTests(unittest.TestCase):
         chosen = run(decide=fresh)
         self.assertEqual(chosen['state'], 'background_review', chosen.get('errors'))
         self.assertEqual(chosen['findings'][0]['decision']['treatment'], 'Keep short wing')
+
+    def conclude(self, choice, *scopes):
+        decisions = [dict(scope=s, **self.owner('Synthetische Prüfung. ' + (current.notes.CONSENT if s == 'final' else s)))
+                     for s in scopes]
+        return dict(decide=dict(background=choice, decisions=decisions, finding_decisions=[]))
+
+    def register_offer(self, root, *, worker=False):
+        from tools import production_offer
+        target = self.stage/'delivery'
+        def prepare(**data):
+            order, raw = self.operation(root, context=data)
+            if worker:
+                published, get = self.transport(raw, root)
+                order['source']['published_sha256'] = io.checksum(published)
+                envelope = production_offer.request(order, synthetic=True)
+                return lambda: production_offer.worker(order, envelope, published, root, transport=get,
+                                                        synthetic=True, originals=target)
+            return lambda: production_offer.local(order, raw, root, synthetic=True, originals=target)
+        export = prepare(export={})
+        pin = export()
+        self.assertEqual(export(), pin)
+        with self.assertRaises(ValueError):
+            integration_input.open_input(target)
+        with self.assertRaises(ValueError):
+            integration_input.open_input(target, pw_root=root, job_id='pz-other')
+        incoming = integration_input.open_input(target, pw_root=root, job_id='pz-current')
+        self.assertEqual(incoming.value['format'], integration_input.OFFER_FORMAT)
+        action = catalog_integration.Registration(incoming)
+        self.assertNotIn('motif', incoming.value['approval']['checks'])
+        ordinary = self.stage/'ordinary'
+        ordinary.mkdir()
+        with self.assertRaisesRegex(ValueError, 'Test-only'):
+            action.run(ordinary, apply=True)
+        self.assertFalse(list(ordinary.iterdir()))
+        foreign = checkout(self.stage/'foreign')
+        with self.assertRaisesRegex(ValueError, 'Foreign synthetic repository'):
+            action.run(foreign, apply=True)
+        binding = target/'approval.txt'
+        approved = binding.read_bytes()
+        binding.write_bytes(approved[:-1]+b'!')
+        with self.assertRaises(ValueError):
+            action.run(root)
+        binding.write_bytes(approved)
+        review = target/'review.json'
+        original = review.read_bytes()
+        forged = json.loads(original)
+        forged['info']['draft']['text'] += '!'
+        review.write_bytes(current.encoded(forged))
+        with self.assertRaises(ValueError):
+            integration_input.open_input(target, pw_root=root)
+        review.write_bytes(original)
+        self.assertEqual(prepare(plan=pin)()['status'], 'planned')
+        register = prepare(register=pin)
+        def lost(point):
+            if point in ('product', 'receipt'):
+                raise OSError('lost reply')
+        with patch.object(current, 'checkpoint', lost), self.assertRaisesRegex(OSError, 'lost reply'):
+            register()
+        data = register()
+        product = self.stage/'product'
+        git(root, 'worktree', 'add', '--detach', str(product), data['commit'])
+        self.assertEqual(action.run(product, apply=True)['status'], 'no-op')
+        self.assertFalse(git(product, 'status', '--porcelain'))
+        with self.assertRaises(ValueError):
+            prepare(complete=dict(data, commit=self.base_commit))()
+        finish = prepare(complete=data)
+        with patch.object(current, 'checkpoint', lost), self.assertRaisesRegex(OSError, 'lost reply'):
+            finish()
+        self.assertEqual(finish()['state'], 'registered')
+        self.assertEqual(finish()['status'], 'reused')
+        with self.assertRaises(ValueError):
+            incoming.recheck()
+        with self.assertRaises(ValueError):
+            prepare(complete=data)()
+        self.retire_offer(root, data['commit'])
+
+    def retire_offer(self, root, product):
+        from types import SimpleNamespace
+        from tools import work_publish as pub
+        job = 'pz-current'
+        raw = (root/self.path).read_bytes()
+        published, get = self.transport(raw, root)
+        record = json.loads(published)
+        self.assertEqual(record['integration']['commit'], product)
+        work = pub.metadata_commit(root, self.base_commit, {
+            self.path: published, current.INDEX: (root/current.INDEX).read_bytes()}, 'Synthetic work')
+        mirror = self.stage/'mirror.git'
+        git(root, 'clone', '--bare', str(root), str(mirror))
+        branch = 'refs/heads/content/pw/' + job
+        other = 'refs/heads/content/pw/pz-open'
+        git(root, 'push', '--atomic', str(mirror), work+':'+branch, self.base_commit+':'+other, product+':refs/heads/main')
+        origin = work_refs.external_assets()
+        release = json.loads(get('/releases/tags/work-prod-'+job, current.LIMIT, origin=origin))
+        release.update(body='Picross production job '+job, immutable=False)
+        rows = [release]
+        tags = {'refs/tags/work-prod-'+job: origin.anchor}
+        def asset_api(role, path, method='GET'):
+            self.assertEqual((role, path), (origin, 'releases/42'))
+            if method == 'DELETE':
+                rows.remove(release)
+                raise OSError('lost deletion reply')
+            return release
+        def drop(checkout, ref, expected, role):
+            self.assertEqual((role, tags.pop(ref)), (origin, expected))
+        def api(path):
+            if not path:
+                return dict(full_name=pub.REPO, id=pub.pr_reader.REPOSITORIES[pub.REPO])
+            self.assertEqual(path, 'git/ref/heads/main')
+            return dict(ref='refs/heads/main', object=dict(type='commit', sha=product))
+        # Supply the isolated reader only to this fixture. The installed publisher
+        # must still reject this generation, even after its successful registration.
+        with self.assertRaises(ValueError):
+            pub.bound_record(published, job)
+        reader = SimpleNamespace(**vars(current))
+        reader.validate = lambda value: current.validate(value, synthetic=True)
+        def checked(value, read, *, technical):
+            return self.offers.reopen_checked(current.encoded(value), io.checksum(raw), read,
+                                              published_sha256=io.checksum(published), transport=get)
+        reader.Checked = checked
+        self.enterContext(patch.multiple(pub.transport, REMOTE=str(mirror), CLEAN_MAIN=self.base_commit))
+        self.enterContext(patch.multiple(pub, current=reader, api=api, asset_api=asset_api,
+                                         asset_head=lambda root, ref, role: tags.get(ref),
+                                         check_asset_access=lambda root, role: self.assertEqual(role, origin),
+                                         asset_catalog=lambda *args: (rows, 0), delete_asset_tag=drop))
+        def finish():
+            return pub.finish(root, job, work, token='synthetic')
+        with self.assertRaisesRegex(OSError, 'lost deletion reply'):
+            finish()
+        self.assertEqual(pub.transport.remote_head(root, branch), work)
+        self.assertEqual(finish(), 'closed')
+        self.assertEqual(finish(), 'no-op')
+        self.assertEqual(pub.transport.remote_head(root, other), self.base_commit)
+        self.assertEqual((rows, tags), ([], {}))
+
+    def test_sweep_closure(self):
+        from PIL import Image, ImageDraw
+        from tools import production_offer, production_offer_context, production_remote_view
+        from tools.puzzle_production import background_contract
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        root = self.root('sweep-final')
+        json_file(root, 'game/data/background-capability.json',
+                  dict(format='picross-runtime-background-capability-v2', enabled=True,
+                       runtime_format='picross-runtime-registry-v8', profile_ids=list(background_contract.PROFILES)))
+        self.base_commit = self.initial['source']['main_commit'] = commit(root, 'Context capability')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.start_offer(root, limit=8)
+        self.templates(root)
+        def run(**data):
+            return self.execute_offer(root, **data)
+        ready = self.ready_offer(root, run, False)
+        changed = run(parameters=self.amendment(ready, 2))
+        run(parameters=self.amendment(changed, 1))
+        for key in 'AB':
+            raw = (root/self.path).read_bytes()
+            self.local(root, self.order(raw, reassess=self.reassessment(raw, key)), raw)
+        amended = run(status={})
+        self.assertIn('sweep_a-1', amended['fixed_sources'], amended['offer'])
+        row = current.findings.subjects(json.loads((root/self.path).read_bytes()))['sweep_a-1']
+        matrix = json.loads((root/row['definition']['file']).read_bytes())['solution']
+        run(fixed=fixed_plan(amended, 'sweep_a-1', 'ruby', matrix, [(1, 0)]))
+        run(screening=self.screening(run(sheet={})))
+        run(shortlist=['ruby' if k == 'sweep_a-1' else k for k in ready['shortlist']])
+        run(decide=self.detail_choice(run(detail=dict(candidate='ruby', revision=2))))
+
+        def worker(**data):
+            order, raw = self.operation(root, context=data)
+            published, get = self.transport(raw, root)
+            order['source']['published_sha256'] = io.checksum(published)
+            return production_offer.worker(order, production_offer.request(order, synthetic=True), published,
+                                           root, transport=get, originals=self.stage, synthetic=True)
+        def image(i):
+            key = 'sky' + str(i)
+            png = Image.new('RGBA', (768, 256))
+            draw = ImageDraw.Draw(png)
+            draw.arc((20, 10, 250 + i*90, 200), 180, 350, fill='black', width=4)
+            path = self.stage/(key+'.png')
+            png.save(path)
+            return dict(id=key, label=key, file=content.ref(path.name, path.read_bytes()),
+                        profile=production_offer_context.PROFILE, ground=128, observations=[],
+                        review=judgment(current.CRITERIA['background']), rights=self.initial['images'][0]['asset']['rights'])
+        images = [image(i) for i in range(3)]
+        warning = dict(id='line', criterion='Q-HG04', rule='stroke-quality', result='Warnung',
+                       properties='thin arc', context='sky', effect='pale', extent='one stroke',
+                       description='Synthetic pale line', method='Dark ground', actor='Test',
+                       timestamp_utc='2026-12-26T08:01:00Z')
+        hard = dict(warning, id='edge', criterion='H-07', rule='ground')
+        images[0]['observations'] = [hard]
+        images[0]['review']['H-07']['result'] = 'Warnung'
+        worker(images=dict(images=images, policy=dict(count=3, authority=None), correction=None, rounds=0))
+        replacement = image(3)
+        replacement['review']['Q-HG04']['result'] = 'Warnung'
+        replacement['observations'] = [warning]
+        correction = dict(basis='sky1', change='Wider arc', continuing=[])
+        corrected = worker(images=dict(images=[replacement], policy=None, correction=correction, rounds=1))
+        self.assertEqual(corrected['used']['image_corrections'], 1)
+        images.append(replacement)
+        def accept(row):
+            return dict(id=row['id'], target=row['target'], expected=current.findings.binding(row),
+                        action='accept', treatment='Keep this arc', **self.owner('Accept the inspected stroke'))
+        actions = {r['target']: accept(r) for r in corrected['findings']}
+        with self.assertRaises(ValueError):
+            worker(decide=dict(background=None, decisions=[], finding_decisions=[actions['sky0']]))
+        worker(prepare=[i['id'] for i in images])
+        first = True
+        for asset in production_offer_context.backgrounds(json.loads((root/self.path).read_bytes())).values():
+            assessment = dict(candidate=asset['id'], profile=asset['profile'], original_sha256=asset['file']['sha256'],
+                              sha256=asset['prepared']['file']['sha256'], ground=128, observations=[],
+                              review=judgment(current.CRITERIA['background']))
+            if first:
+                first = False
+                with self.assertRaises(ValueError):
+                    worker(assessment=dict(assessment, profile='picross-background-png2304-v1'))
+            worker(assessment=assessment)
+        change = self.conclude('sky3', 'background', 'final', 'integration')['decide']
+        change['finding_decisions'] = [actions['sky3']]
+        preview = worker(preview=change)
+        change['decisions'] = [d for d in preview['decisions'] if d['scope'] in ('background', 'final', 'integration')]
+        order, raw = self.operation(root, context=dict(decide=change))
+        published, get = self.transport(raw, root)
+        order['source']['published_sha256'] = io.checksum(published)
+        def choose():
+            return production_offer.worker(order, production_offer.request(order, synthetic=True), published,
+                                           root, transport=get, synthetic=True)
+        def pause(point):
+            if point == 'discard':
+                raise OSError('pause')
+        with patch.object(current, 'checkpoint', pause), self.assertRaisesRegex(OSError, 'pause'):
+            choose()
+        result = choose()
+        self.assertEqual(result['decisions'], preview['decisions'])
+        self.assertEqual(list(result['backgrounds']), ['sky3'])
+        self.assertEqual(result['state'], 'editorially_approved')
+        revoked = dict(actions['sky3'], action='revoke', timestamp_utc='2026-12-26T11:00:00Z')
+        again = worker(decide=dict(background=None, decisions=[], finding_decisions=[revoked]))
+        self.assertEqual(again['state'], 'background_review')
+        self.assertIsNone(again['selected']['background'])
+        confirm = self.conclude('sky3', 'background', 'final', 'integration')['decide']
+        confirm['finding_decisions'] = [dict(actions['sky3'], timestamp_utc='2026-12-26T12:00:00Z')]
+        worker(decide=confirm)
+        self.register_offer(root, worker=True)
+
+    def direct_context(self):
+        from tools import production_remote_view
+        self.enterContext(patch.object(production_remote_view, 'render', self.panels))
+        root = self.root('direct-final')
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.start_offer(root, limit=2)
+        def run(**data):
+            return self.execute_offer(root, **data)
+        run(direct=self.direct_input(root))
+        run(screening=self.screening(run(sheet={})))
+        run(shortlist=['d1'])
+        target = dict(candidate='d1', revision=1)
+        blocked = self.detail_choice(run(detail=target), subset=True)
+        blocked['assessment']['review']['Q-H01']['result'] = 'nicht geprüft'
+        self.assertTrue(run(decide=blocked)['errors'])
+        with self.assertRaises(ValueError):
+            run(context=self.conclude('standard', 'background'))
+        run(decide=self.detail_choice(run(detail=target), subset=True))
+        return root, run
+
+    def test_none_closure(self):
+        from tools import production_offer
+        root, run = self.direct_context()
+        with self.assertRaises(ValueError):
+            run(context=self.conclude(None, 'final', 'integration'))
+        value = self.conclude('none', 'background', 'final', 'integration')
+        stale = deepcopy(value)
+        stale['decide']['decisions'][1]['binding'] = '0'*64
+        with self.assertRaises(ValueError):
+            run(context=stale)
+        self.assertIsNone(run(status={})['selected']['background'])
+        args = self.operation(root, context=value)
+        def stop(point):
+            if point == 'journal':
+                raise OSError('pause')
+        with patch.object(current, 'checkpoint', stop), self.assertRaises(OSError):
+            production_offer.local(*args, root, synthetic=True)
+        with self.assertRaises(ValueError):
+            run(context=self.conclude('standard', 'background'))
+        result = production_offer.local(*args, root, synthetic=True)
+        self.assertEqual(result['selected']['background'], 'none')
+        self.assertFalse(result['backgrounds'])
+        self.assertEqual(result['state'], 'editorially_approved')
+        self.assertEqual(run(context=dict(edit=self.initial['editorial']))['state'], 'content_ready')
+
+    def test_direct_closure(self):
+        root, run = self.direct_context()
+        self.assertEqual(run(context=self.conclude('standard', 'background'))['state'], 'content_ready')
+        proposal = dict(self.initial['editorial'], text='Der Vogel fliegt über die Wolken.')
+        run(context=dict(suggest=proposal))
+        with self.assertRaises(ValueError):
+            run(context=self.conclude(None, 'final'))
+        run(context=dict(edit=proposal))
+        self.assertEqual(run(context=self.conclude(None, 'final'))['state'], 'content_ready')
+        self.assertEqual(run(context=self.conclude(None, 'integration'))['state'], 'editorially_approved')
+        self.register_offer(root)
 
     def test_context_boundary(self):
         from tools import production_offer, production_remote_view

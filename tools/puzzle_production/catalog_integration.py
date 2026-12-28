@@ -5,7 +5,7 @@ from . import current_content as content, current_registration as transaction
 from . import catalog_rating as rating, catalog_added as added, catalog_method, categories
 from . import catalog_io as io, catalog_profiles, operation_diagnostics as diagnostic
 from . import puzzle_record, puzzle_catalog
-from .integration_input import Input, open_input
+from .integration_input import Input, OFFER_FORMAT, open_input
 from .authoring_package import require
 
 
@@ -136,6 +136,9 @@ def _register(operation, root, *, apply=False, fail_step=None, publication_secon
     incoming = operation.incoming
     if incoming.value["test_only"]:
         check_test_catalog(io.external(root))
+    if incoming.value['format'] == OFFER_FORMAT:
+        require(incoming.recheck_source is not None, 'Reopen the offer with the bound PW source')
+        incoming.offer_target(io.external(root))
     entry = incoming.entry
     snapshot = transaction.Snapshot(root, entry["id"])
     from .catalog_background import capability, image_profile

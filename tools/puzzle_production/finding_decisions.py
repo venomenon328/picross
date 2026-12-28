@@ -94,7 +94,8 @@ def identity(job, target):
     if target == COMBINATION:
         selected = job['selected']
         require(all(selected[k] is not None for k in ('reveal', 'background')) and
-                (job['operation'] == 'background' or all(selected.values())), 'Incomplete final combination')
+                (job['operation'] == 'background' or all(selected.values()) or
+                 job.get('raster_flow') == 'pw-raster/v2' and selected['raster']), 'Incomplete final combination')
         return digest({'job': job['puzzle_id'], 'selection': {
             k: identity(job, v) if v in items else v for k, v in selected.items()},
             'target': None if not job['target'] else job['target']['definition']['sha256'],

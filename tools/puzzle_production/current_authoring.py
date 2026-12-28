@@ -154,8 +154,8 @@ def validate(job, *, synthetic=False):
     offers = job.get('raster_flow') == OFFER_FLOW
     if offers:
         ap.require(synthetic is True and job.get('test_only') is True and job.get('operation') == 'production'
-                   and job.get('format') in (findings.LOCAL, findings.PUBLISHED),
-                   'Raster offers require the synthetic v3 reader')
+                   and job.get('format') in (findings.LOCAL, findings.PUBLISHED, *findings.V5),
+                   'Raster offers require the synthetic v3 or v5 reader')
     structured = job.get('format') in findings.FORMATS
     published = job.get('format') in PUBLISHED_FORMATS
     qualified = structured and job['operation'] == 'production' and 'qualification' in job
@@ -364,7 +364,7 @@ class Checked:
     def __init__(self, job, read, *, technical=True, synthetic=False):
         self.job=validate(deepcopy(job), synthetic=synthetic); self.read=read; self.raw={}; self.rasters={}; self.releases={}
         if job.get('raster_flow') == OFFER_FLOW:
-            ap.require(technical and job['format'] == findings.LOCAL, 'Hydrate synthetic originals first')
+            ap.require(technical and job['format'] in (findings.LOCAL, findings.LOCAL_V5), 'Hydrate synthetic originals first')
         self.legacy_previews = set()
         self.candidates = {}
         self.facts = {}
@@ -830,7 +830,8 @@ def check_transition(previous, job, *, correction=None, profile_order=None, repa
                            'Bestehende Redaktion bewahren und Änderung als Vorschlag liefern.')
     elif job['operation'] == 'production' and job['format'] in findings.V4:
         ap.require('info' in job, 'Neue Produktion benötigt Motivinformationen.')
-    findings.transition(previous, job, correction=correction, first_inspection=detail_order is not None)
+    findings.transition(previous, job, correction=correction,
+                        first_inspection=detail_order is not None and not previous['selected']['raster'])
     if job['format'] in findings.FORMATS:
         if previous and previous['format'] in findings.FORMATS and job['operation'] == 'production':
             prior_items = findings.subjects(previous)
@@ -992,7 +993,10 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
     if recovery is not None:
         ap.require(offers and receipt_root is not None, 'Expected synthetic offer recovery under a writer')
     if offers:
-        ap.require(request['record']['format'] == findings.LOCAL, 'Local offer draft required')
+        ap.require(request['record']['format'] in (findings.LOCAL, findings.LOCAL_V5), 'Local offer draft required')
+        if request['record']['format'] == findings.LOCAL_V5:
+            from .offer_delivery import fixture
+            fixture(root, request['record'])
     if (request['expected'] is None and request['record']['format'] == findings.LOCAL
             and not offers and not request['record']['assets'] and not request['record']['rasters']):
         request['record'] = new_draft(request['record'])
@@ -1397,21 +1401,26 @@ def prepare(root, record_path, output, *, entry=None):
 
 
 @io.bounded
-def prepare_input(root, record_path, output, *, entry=None, bind_worktree=False):
+def prepare_input(root, record_path, output, *, entry=None, bind_worktree=False, synthetic=False):
     root=io.external(root); output=io.external(output)
     raw=io.read(root,record_path,LIMIT); job=io.json_bytes(raw,LIMIT)
     ap.require(record_path==path(job['puzzle_id']) and job['state'] in ('editorially_approved','registered'), 'Final approved current job required')
+    if synthetic is True:
+        from . import offer_delivery
+        with qualification.operation(fresh=True):
+            source = offer_delivery.source(root, job, raw)
+            return _prepare_input(root, record_path, output, raw, job, entry, False, source)
     from tools import production_git_workspace as workspace
     with workspace.qualification(root, job['puzzle_id'], verify_parent=bind_worktree):
         qualification._published(job)
         return _prepare_input(root, record_path, output, raw, job, entry, bind_worktree)
 
 
-def _prepare_input(root, record_path, output, raw, job, entry, bind_worktree):
+def _prepare_input(root, record_path, output, raw, job, entry, bind_worktree, fixture=None):
     from . import integration_input
     bound = bind_worktree and job['format'] in findings.FORMATS and job['operation'] == 'production'
-    source = worktree_source(root, job, raw) if bound else None
-    checked=Checked(job,lambda n,limit:io.read(root,n,limit))
+    source = worktree_source(root, job, raw) if bound else fixture
+    checked=Checked(job,lambda n,limit:io.read(root,n,limit), synthetic=fixture is not None)
     if job['operation']=='background':
         return prepare_background_change(job,checked,output)
     manifest, files = delivery_files(job, checked, entry)
@@ -1431,6 +1440,9 @@ def _prepare_input(root, record_path, output, raw, job, entry, bind_worktree):
         from .catalog_publication import rename
         rename(stage, output, replace=False)
     incoming.root = output
+    if fixture:
+        from .offer_delivery import attach
+        return attach(incoming, root, checked, source)
     return incoming
 
 
@@ -1454,6 +1466,9 @@ def open_worktree_input(directory, root, job_id):
     root, directory = io.external(root), io.external(directory)
     name = path(job_id)
     raw = io.read(root, name, LIMIT)
+    if io.json_bytes(raw, LIMIT).get('raster_flow') == OFFER_FLOW:
+        from . import offer_delivery
+        return offer_delivery.reopen(directory, root, job_id, raw)
     job = validate(io.json_bytes(raw, LIMIT))
     ap.require(job['puzzle_id'] == job_id and job['operation'] == 'production' and
                job['state'] in ('editorially_approved', 'registered'), 'Expected approved PW source')
@@ -1501,7 +1516,11 @@ def delivery_files(job, checked, entry=None):
     if background['status']=='selected':
         background['image']=image(next(a for a in job['assets'] if a['id']==bg),'background')
     decisions={d['scope']:d for d in job['decisions']}; final=decisions['final']; order=decisions['integration']
-    if job['format'] in findings.FORMATS:
+    offer = job.get('raster_flow') == OFFER_FLOW
+    if offer:
+        from . import offer_delivery
+        quality = offer_delivery.review(job, checked, put)
+    elif job['format'] in findings.FORMATS:
         quality = {**findings.selected_review(job), **{k: final[k] for k in ('actor', 'timestamp_utc', 'statement')}}
         if 'info' in job:
             assets = findings.subjects(job)
@@ -1526,14 +1545,16 @@ def delivery_files(job, checked, entry=None):
               'difficulty':put('difficulty.json',checked.bound(raster['difficulty'],8*LIMIT)),
               'quality':{'review':put('review.json',encoded(quality)),'exceptions':exceptions},'test_only':job['test_only']}
     if 'info' in job:
-        manifest.update(format=integration_input.INFO_FORMAT, editorial=notes.transfer(job))
+        manifest.update(format=integration_input.OFFER_FORMAT if offer else integration_input.INFO_FORMAT,
+                        editorial=notes.transfer(job))
         notes.verify(manifest, job)
     elif (job['puzzle_id'], job['source_commit']) == notes.PRIOR:
         manifest['legacy_source'] = job['source_commit']
     manifest['approval']={**{k:order[k] for k in ('actor','timestamp_utc','statement')},
                           'selection_sha256':integration_input.selection(manifest),
                           'evidence':put('approval.txt',(final['statement']+'\n'+order['statement']+'\n').encode('utf8')),
-                          'checks':dict.fromkeys(integration_input.CHECKS,True)}
+                          'checks':({key: d['binding'] for key, d in decisions.items()} if offer
+                                    else dict.fromkeys(integration_input.CHECKS,True))}
     put('manifest.json',encoded(manifest))
     return manifest, files
 
@@ -1595,7 +1616,7 @@ def complete(root, record_path, commit, *, current_input, verify_product=None, b
 
 
 def _complete(root, record_path, commit, current_input, raw, job, source, verify_product, before_build):
-    from . import catalog_integration, integration_input, current_delivery
+    from . import integration_input
     from tools.production_git_workspace import check_product
     verify = verify_product or check_product
     verify(root, job['puzzle_id'], commit)
@@ -1616,6 +1637,19 @@ def _complete(root, record_path, commit, current_input, raw, job, source, verify
             ap.require(prepared==io.json_bytes((expected/'request.json').read_bytes(),LIMIT), 'Background handoff differs')
             for name in prepared['imports'].values():
                 ap.require(io.read(io.external(current_input),name,32*LIMIT)==(expected/name).read_bytes(), 'Background input changed')
+    after = completed_record(checked, source, commit, incoming)
+    if incoming is not None: incoming.recheck()
+    source.recheck()
+    verify(root, job['puzzle_id'], commit)
+    request={'format':REQUEST,'record':after,'expected':io.checksum(raw),'files':[]}
+    if before_build is not None:
+        before_build(request)
+    return build(request,root,root)
+
+
+def completed_record(checked, source, commit, incoming):
+    from . import catalog_integration, current_delivery
+    job = checked.job
     result=current_delivery.from_source(source,commit,job['puzzle_id'])
     checked.matches(result)
     if incoming is not None:
@@ -1627,13 +1661,7 @@ def _complete(root, record_path, commit, current_input, raw, job, source, verify
     if job['integration'] is not None:
         ap.require(job['integration']=={'commit':commit,'result':result}, 'Conflicting current completion')
     after=deepcopy(job);after.update(state='registered',integration={'commit':commit,'result':result},blockers=[])
-    if incoming is not None: incoming.recheck()
-    source.recheck()
-    verify(root, job['puzzle_id'], commit)
-    request={'format':REQUEST,'record':after,'expected':io.checksum(raw),'files':[]}
-    if before_build is not None:
-        before_build(request)
-    return build(request,root,root)
+    return after
 
 
 def retire(root, ids, integrated_commit, *, source_commits=None):
