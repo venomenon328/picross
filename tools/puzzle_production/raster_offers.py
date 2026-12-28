@@ -370,7 +370,7 @@ def evaluate(job, read, *, templates, origins, screenings, pair, shortlist, deci
 
 
 def _evaluate(job, read, templates, origins, screenings, pair, shortlist, decision, batch=None):
-    require(job['format'] == current.findings.LOCAL and job['operation'] == 'production'
+    require((job['format'] == current.findings.LOCAL or batch is not None and job['format'] == current.findings.LOCAL_V5) and job['operation'] == 'production'
             and job['state'] == 'reveal_review' and not job['blockers'] and job['selected']['reveal']
             and not any(job['selected'][k] for k in ('motif', 'raster', 'background')),
             'Expected an open local reveal context')
@@ -601,9 +601,9 @@ def _composition(job, eligible, errors, matrices, origins, pair, shortlist, deci
 def decision_binding(job, scope):
     offer = job['offer']
     key = [current.OFFER_FLOW, job['puzzle_id'], job['source_commit'], scope]
-    if scope == 'raster' and job['state'] == 'background_review':
+    if 'handover' in offer and scope in ('raster', 'background', 'final', 'integration'):
         from tools.production_offer_detail import decision_binding as selected_binding
-        return selected_binding(job)
+        return selected_binding(job, scope)
     if scope == 'budget':
         return digest([*key, job['budgets']['limits']])
     require(scope == 'reveal' and job['selected']['reveal'], 'Only reveal and budget decisions are allowed')
@@ -640,17 +640,23 @@ def _commission(job, corridor):
 
 
 def validate_record(job):
-    """Additional closed fields on synthetic v3 only. All references remain standard PW-B refs."""
+    """Closed synthetic v3/v5 fields. All references remain standard PW-B refs."""
     offer = exact_keys(job['offer'], {'commission', 'context_revision', 'selection_revision',
-                                      'pair', 'shortlist', 'decision'} | ({'repair', 'handover'} & job['offer'].keys())
+                                      'pair', 'shortlist', 'decision'} | ({'repair', 'handover', 'context'} & job['offer'].keys())
                                       | ({'approval', 'amendment', 'history'} if 'approval' in job['offer'] else set()))
     for field in ('context_revision', 'selection_revision'):
         integer(offer[field], 1, 1000000, field)
     closed = 'handover' in offer
-    require(job['state'] == ('background_review' if closed else 'reveal_review') and 'info' not in job
-            and bool(job['selected']['raster']) == closed
-            and not any(job['selected'][k] for k in ('motif', 'background'))
+    require((job['state'] in current.PHASES[6:] if closed else job['state'] == 'reveal_review')
+            and bool(job['selected']['raster']) == closed and job['selected']['motif'] is None
             and not job['parameters']['proposed'], 'Invalid synthetic offer phase')
+    if 'context' in offer:
+        from tools.production_offer_context import validate
+        require(closed, 'Missing raster choice')
+        validate(job)
+    else:
+        require(not job['selected']['background'] and (not closed or job['state'] == 'background_review'),
+                'Missing context evidence')
     pair, shortlist = offer['pair'], offer['shortlist']
     require(isinstance(pair, list) and len(pair) == 2 and isinstance(shortlist, list)
             and len(shortlist) <= 20, 'Expected explicit slots A/B and shortlist')
@@ -672,7 +678,7 @@ def validate_record(job):
                 'One configured v2 corridor required')
         _commission(job, options[0])
     for asset in job['assets']:
-        require(asset['role'] != 'background', 'No background phase in synthetic offers')
+        require(asset['role'] != 'background' or 'context' in offer, 'No background phase in synthetic offers')
         if asset['role'] == 'motif':
             stamp = exact_keys(asset['template'], {'revision', 'binding'})
             integer(stamp['revision'], 1, 1000000, 'template revision')
@@ -857,6 +863,12 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
     offer = job['offer']
     validate_record(job)
     if detail_order is not None:
+        from tools.production_offer_context import COMMISSION as context_order
+        if detail_order[0] is context_order:
+            require(previous and 'handover' in previous['offer'] and previous['state'] != 'registered'
+                    and detail_order[1:] == (digest(previous), digest({k: v for k, v in job.items() if k != 'qualification'})),
+                    'Different commissioned context delta')
+            return
         from tools.production_offer_detail import COMMISSION
         require(previous and previous['state'] == 'reveal_review' and
                 detail_order == (COMMISSION, digest(previous), digest({k: v for k, v in job.items() if k != 'qualification'})),
@@ -972,7 +984,7 @@ def checked_offer(checked):
     rows = job['rasters']
     plain = [{k: v for k, v in r.items() if k not in ('origin', 'screening')} for r in rows]
     context = 'handover' in offer
-    source = dict(job, state='reveal_review', selected=dict(job['selected'], raster=None)) if context else job
+    source = dict(job, state='reveal_review', selected=dict(job['selected'], raster=None, background=None)) if context else job
     result = _evaluate(dict(source, rasters=plain), checked.read,
                        {a['id']: a['template'] for a in job['assets'] if a['role'] == 'motif'},
                        {r['id']: r['origin'] for r in rows},
@@ -1026,8 +1038,10 @@ def reopen_checked(raw, expected, read, *, published_sha256=None, transport=None
             'Different saved record')
     job = current.validate(io.json_bytes(raw, current.LIMIT), synthetic=True)
     require(job.get('raster_flow') == current.OFFER_FLOW and 'qualification' in job, 'Expected saved synthetic record')
-    if job['format'] == current.findings.PUBLISHED:
+    if job['format'] in current.PUBLISHED_FORMATS:
         require(published_sha256 is not None, 'Pin both published and builder records')
+        if job['format'] in current.findings.V5:
+            require(callable(transport) and transport is not work_assets.get, 'Synthetic original transport required')
         published = job
         job = local_record(published)
         require(io.checksum(current.encoded(job)) == expected, 'Different hydrated record')

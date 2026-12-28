@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-C1",
+  "purpose": "Exercise context and approval, bound originals and HP-W2, RI registration, workspace intake, worker replay and publisher retirement. Check the production import map with tools.ci.",
+  "omitted": "No solver, gameplay, update or live rollout changes. Exercise pinned Godot panels and synthetic Git mirrors locally.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "production.catalog",
+    "tools.pw.remote",
+    "tools.pw.workspace",
+    "tools.pw.publication",
+    "tools.ci"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Verify synthetic v5 direct and sweep from real intake to independent RI registration, retry and isolated retirement."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

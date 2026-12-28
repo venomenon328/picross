@@ -235,7 +235,7 @@ def step3(req, job, root, scratch):
             'next': 'Inspect the published raster, proof and preview before making a visual judgment.'}
 
 
-def step4(req, job, root, scratch):
+def background_delta(options, job, root, scratch):
     """Store the exact derivatives first. Assessments refer to their saved bytes."""
     require(job['format'] in current.findings.FORMATS and job['operation'] == 'production'
             and job['state'] in ('background_review', 'content_ready'), 'Expected a current background offer')
@@ -243,7 +243,6 @@ def step4(req, job, root, scratch):
     selected = draft['selected']['background']
     offers = {a['id']: a for a in draft['assets'] if a['role'] == 'background'
               and selected in (None, a['id'])}
-    options = req['input']
     files = []
     if 'prepare' in options:
         require(set(options['prepare']) == set(offers), 'Different background candidate inventory')
@@ -260,8 +259,6 @@ def step4(req, job, root, scratch):
             asset['prepared'] = {'original_sha256': original['sha256'], 'profile': asset['profile'], 'inspection': None,
                                  'file': {**rendered, 'file': path}}
             files.append({'path': path, 'source': rendered['file'], 'bytes': rendered['bytes'], 'sha256': rendered['sha256']})
-        if 'delivery' in req and not files:
-            return {'status': 'no-op', 'backgrounds': list(offers)}
     else:
         viewed = options['assessment']
         asset = offers.get(viewed['candidate'])
@@ -283,6 +280,13 @@ def step4(req, job, root, scratch):
                     'Original background assessment missing')
             if order.index(finding['result']) > order.index(original['result']):
                 asset['review'][criterion] = deepcopy(finding)
+    return draft, files, offers
+
+
+def step4(req, job, root, scratch):
+    draft, files, offers = background_delta(req['input'], job, root, scratch)
+    if 'delivery' in req and not files and 'prepare' in req['input']:
+        return {'status': 'no-op', 'backgrounds': list(offers)}
     current.build({'format': current.REQUEST, 'record': draft, 'expected': io.checksum(current.encoded(job)),
                    'files': files}, scratch, root)
     return {'backgrounds': list(offers)}
@@ -299,7 +303,7 @@ def complete_category(draft, category):
     draft['decisions'] = [d for d in draft['decisions'] if d['scope'] not in ('final', 'integration')]
 
 
-def final_decisions(req, job):
+def final_decisions(req, job, *, partial=False):
     require(job['operation'] == 'production' and job['state'] in
             ('background_review', 'content_ready', 'editorially_approved'), 'Expected a selected raster for finalization')
     draft = deepcopy(job)
@@ -328,6 +332,8 @@ def final_decisions(req, job):
         require(existing in (None, choice), 'Changed prior decision')
         if existing is None:
             draft['decisions'].append(choice)
+    if partial and not {'final', 'integration'} <= {d['scope'] for d in draft['decisions']}:
+        return draft
     require(draft['selected']['background'] and {'background', 'final', 'integration'} <=
             {d['scope'] for d in draft['decisions']}, 'Actual final and integration decisions required')
     draft['state'] = 'editorially_approved'

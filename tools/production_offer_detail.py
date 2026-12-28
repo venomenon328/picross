@@ -214,12 +214,35 @@ def retention(job, key):
     return keep
 
 
-def decision_binding(job):
-    if job['format'] == findings.PUBLISHED:
+def raster_scope(job):
+    """Recover the immutable selection before any context operation."""
+    base = deepcopy(job)
+    context = base['offer'].pop('context', None)
+    if context:
+        if 'late_category' in context:
+            base['category_id'] = None
+        base['budgets']['used']['image_corrections'] = context['initial']
+        base['assets'] = [a for a in base['assets'] if a['role'] != 'background']
+        keep = findings.subjects(base)
+        base['findings'] = [f for f in base['findings'] if f['target'] in keep]
+        base['instructions'] = {k: v for k, v in base['instructions'].items() if k in keep}
+        base['selected']['background'] = None
+        base.update(state='background_review', integration=None)
+    base.pop('info', None)
+    base.pop('qualification', None)
+    return base
+
+
+def decision_binding(job, scope='raster'):
+    if job['format'] in current.PUBLISHED_FORMATS:
         from .work_publish import local_record
         job = local_record(job)
-    body = {k: v for k, v in job.items() if k not in ('qualification', 'decisions')}
-    return digest([body, [d for d in job['decisions'] if d['scope'] != 'raster']])
+    if scope == 'raster':
+        base = raster_scope(job)
+        decisions = base.pop('decisions')
+        return digest([base, [d for d in decisions if d['scope'] in ('reveal', 'budget')]])
+    from .production_offer_context import binding
+    return binding(job, scope)
 
 
 def close(job, shown, choice, consent):
@@ -251,7 +274,7 @@ def check_context(checked, result):
     require(key == shown['candidate'] and checked.qualified(key) and key in result['eligible']
             and checked.rasters[key]['definition']['revision'] == shown['revision']
             and not offer['shortlist'] and not offer['decision'] and not job['blockers']
-            and not job['integration'] and set(findings.subjects(job)) == retention(job, key),
+            and set(findings.subjects(raster_scope(job))) == retention(job, key),
             'Invalid context selection')
     row = findings.subjects(job)[key]
     require(shown['basis'] == basis(job, key) == row['inspection']['basis'], 'Different inspected raster')
@@ -270,7 +293,7 @@ def check_context(checked, result):
     if len(ids) == 6:
         require(consent is None and shown['subset_binding'] is None, 'Unexpected subset')
     else:
-        bound = digest(['accept-subset', shown['pair'], job['budgets'], sorted([m['id'], m['origin']] for m in members)])
+        bound = digest(['accept-subset', shown['pair'], raster_scope(job)['budgets'], sorted([m['id'], m['origin']] for m in members)])
         require(not result['remaining'] and consent and consent['scope'] == 'accept-subset'
                 and consent['binding'] == shown['subset_binding'] ==
                 digest([bound, shown['selection_revision'], shown['selection']]), 'Different accepted subset')
@@ -292,7 +315,14 @@ def context(checked):
                     dict(job, assets=[r for r in refs if 'role' in r], rasters=[r for r in refs if 'origin' in r]))},
                 aspect=[definition['width'], definition['height']], mode=facts['mode'], palette=definition['palette'],
                 difficulty=facts['difficulty'], proof=offers.proof_data(checked, row['proof']),
-                findings=[r for r in job['findings'] if r['target'] in {a['id'] for a in refs}],
+                findings=job['findings'], info=job.get('info'), integration=job['integration'],
+                briefing=dict(raster=definition, commission=job['offer']['commission'],
+                              reveal=refs[0], brief=job['brief']),
+                backgrounds={a['id']: dict(asset=a, card=checked.candidates[a['id']],
+                                           original=checked.raw[a['file']['file']],
+                                           output=checked.raw[a['prepared']['file']['file']] if a['prepared'] else None,
+                                           ground=job['offer']['context']['grounds'][a['id']])
+                             for a in job['assets'] if a['role'] == 'background'},
                 instructions=job['instructions'])
 
 

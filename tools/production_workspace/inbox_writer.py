@@ -59,6 +59,9 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
         request = offer_request(order, previous, files, values=values, synthetic=True)
 
     job = request['record']
+    if job['format'] in current.findings.V5:
+        from tools.puzzle_production.offer_delivery import fixture
+        fixture(root, job)
     files = {f['path']: f['source'] for f in request['files']}
     require(len(files) == len(request['files']) == len(images)
             and set(files) == {i['asset']['file']['file'] for i in images}, 'Different new image inventory')

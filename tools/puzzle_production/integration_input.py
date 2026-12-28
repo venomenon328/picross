@@ -17,6 +17,7 @@ from .raster_parameters import frame_edges, frame_failures, require_color_count,
 
 from . import authoring_info as notes
 
+OFFER_FORMAT = "picross-integration-input-v4"
 INFO_FORMAT = "picross-integration-input-v3"
 FORMAT = "picross-integration-input-v1"
 PW_SOURCE = "pw-source.json"
@@ -38,6 +39,10 @@ def decision(value):
 def from_current(directory, manifest, files, checked):
     """Consume the projection produced by current_authoring from its checked job."""
     job = checked.job
+    if manifest['format'] == OFFER_FORMAT:
+        value = Input(directory, offer_source=files[PW_SOURCE])
+        require(value.raw == files, 'Different offer export')
+        return value
     from . import finding_decisions
     if job['format'] not in finding_decisions.FORMATS:
         return Input(directory)
@@ -68,13 +73,16 @@ def from_current(directory, manifest, files, checked):
 class Input:
     recheck_source = None
     @io.bounded
-    def __init__(self, directory):
+    def __init__(self, directory, *, offer_source=None):
         self.root = io.external(directory)
         self.raw = {}
         self.value = self.json("manifest.json", 1024*1024)
-        extra = {"editorial"} if self.value.get("format") == INFO_FORMAT else {"legacy_source"} if "legacy_source" in self.value else set()
+        extra = {"editorial"} if self.value.get("format") in (INFO_FORMAT, OFFER_FORMAT) else {"legacy_source"} if "legacy_source" in self.value else set()
         value = exact_keys(self.value, FIELDS | extra)
-        require(value["format"] in (FORMAT, FINDING_FORMAT, INFO_FORMAT), "Current integration input required")
+        require(value["format"] in (FORMAT, FINDING_FORMAT, INFO_FORMAT, OFFER_FORMAT), "Current integration input required")
+        if value['format'] == OFFER_FORMAT:
+            require(value['test_only'] is True and offer_source and self.read(PW_SOURCE, 4096) == offer_source,
+                    'Expected bound synthetic delivery')
         content.entries([value["entry"]])
         self.entry = value["entry"]
         require(type(value["test_only"]) is bool, "Invalid fixture declaration")
@@ -106,8 +114,9 @@ class Input:
         approval = exact_keys(value["approval"], {"actor", "timestamp_utc", "statement", "selection_sha256", "evidence", "checks"})
         decision(approval)
         require(approval["selection_sha256"] == selection(value), "Decision does not bind current selection")
-        exact_keys(approval["checks"], set(CHECKS))
-        require(all(v is True for v in approval["checks"].values()), "Actual content and integration decision required")
+        if value['format'] != OFFER_FORMAT:
+            exact_keys(approval["checks"], set(CHECKS))
+            require(all(v is True for v in approval["checks"].values()), "Actual content and integration decision required")
         evidence = self.bound(approval["evidence"], 65536)
         require(evidence.decode("utf-8").strip(), "Empty decision evidence")
         if value['format'] == INFO_FORMAT:
@@ -152,6 +161,9 @@ class Input:
         return {"asset": raw, "notice": notice}
 
     def quality(self, value):
+        if self.value['format'] == OFFER_FORMAT:
+            from .offer_delivery import verify
+            return verify(self, value)
         exact_keys(value, {"review", "exceptions"})
         structured = self.value['format'] in (FINDING_FORMAT, INFO_FORMAT)
         limit = 1024*1024 if structured else 65536
@@ -213,9 +225,9 @@ class Input:
         require(isinstance(exceptions, list) and len(exceptions) <= 29, "Invalid quality exceptions")
         actual = []
         for exception in exceptions:
-            structured = self.value['format'] in (FINDING_FORMAT, INFO_FORMAT)
+            structured = self.value['format'] in (FINDING_FORMAT, INFO_FORMAT, OFFER_FORMAT)
             fields = {'definition_sha256'} if structured else set()
-            if structured and exception.get('criterion') == 'frame' and ('candidate_id' in exception or 'revision' in exception):
+            if structured and (self.value['format'] == OFFER_FORMAT or exception.get('criterion') == 'frame') and ('candidate_id' in exception or 'revision' in exception):
                 fields |= {'candidate_id', 'revision'}
             exact_keys(exception, {"criterion", "actor", "timestamp_utc", "statement", "evidence"} | fields)
             if 'candidate_id' in exception:
@@ -229,6 +241,9 @@ class Input:
         require(sorted(actual) == sorted(findings), "Current frame/palette failures require their exact explicit exceptions")
 
     def recheck(self):
+        if self.value['format'] == OFFER_FORMAT or hasattr(self, 'offer_target'):
+            require(self.value == io.json_bytes(self.raw['manifest.json'], 1024*1024)
+                    and self.entry == self.value['entry'], 'Changed offer input')
         if self.recheck_source is not None:
             self.recheck_source()
         for name, raw in self.raw.items():
@@ -241,6 +256,8 @@ def open_input(directory, *, pw_root=None, job_id=None):
     manifest = io.read(root, 'manifest.json', 1024 * 1024)
     binding = io.read(root, PW_SOURCE, 4096, missing=True)
     key = ('integration-input', io.checksum(manifest), binding)
+    if binding is not None and io.json_bytes(manifest, 1024 * 1024).get('format') == OFFER_FORMAT:
+        key += (str(root), str(pw_root), job_id)
     previous = current_qualification.lookup(key)
     if previous is not None:
         previous.root = root
