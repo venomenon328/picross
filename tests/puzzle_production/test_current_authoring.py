@@ -1053,10 +1053,11 @@ class OfferIntakeTests(unittest.TestCase):
                    operation='step3', input=dict(raster_flow=current.OFFER_FLOW, request_id=str(uuid4()),
                    action=dict(commission=dict(choice=self.choice(raw)['choice'], values=self.values()))))
         production_remote.request(req)
-        with self.assertRaises(ValueError):
+        # A five-step worker must reject this request before touching the job.
+        with patch.object(current, 'NEW_RASTER_FLOW', current.raster_inputs.FLOW), self.assertRaises(ValueError):
             production_offer.bound_order(req, json.loads(published))
-        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW), \
-             patch.object(current.work_assets, 'get', get), \
+        self.assertEqual(current.NEW_RASTER_FLOW, current.OFFER_FLOW)
+        with patch.object(current.work_assets, 'get', get), \
              patch.object(ws.transport, 'remote_heads', return_value=(head, None)), \
              patch.object(ws.transport, 'remote_head', return_value=job['asset_origin']['anchor']):
             work_publish.hydrate(work, job['puzzle_id'], head, lambda: None)
@@ -1120,8 +1121,7 @@ class OfferIntakeTests(unittest.TestCase):
             binding = dict(repository=ws.REPO, store=str(root/'.git'), path=str(directory), role=role,
                            job=key, branch=branch, patterns=[])
             current._atomic(ws.gitdir(directory), ws.BINDING, current.encoded(binding))
-        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW), \
-             patch.object(current.work_assets, 'get', get), \
+        with patch.object(current.work_assets, 'get', get), \
              patch.object(ws.transport, 'remote_heads', return_value=(head, None)), \
              patch.object(ws.transport, 'remote_head', return_value=job['asset_origin']['anchor']):
             work_publish.hydrate(work, key, head, lambda: None)
