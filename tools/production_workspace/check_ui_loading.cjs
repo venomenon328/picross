@@ -198,6 +198,14 @@ async function checkEditorialPublication(source,value) {
   }
 }
 
+function checkMotifHeader(view,title){
+  const header=view.children[0];
+  assert.equal(header.className,'jobTitle');
+  assert.deepEqual(descendants(view).filter(el=>el.tag==='h2').map(el=>el.textContent),[title]);
+  assert.equal(header.children[0].tag,'h2');
+  assert.equal(header.children[1].id,'texts');
+}
+
 async function checkReceiptCompletion() {
   // PW-FINAL-UI-A-B01: actual UI and request/inboxAction paths, only transport
   // responses are synthetic. Each ordering has a fresh DOM and no live writes.
@@ -279,7 +287,7 @@ async function checkReceiptCompletion() {
     }else{
       assert.equal(read('selectedId()'),'pz-b',scenario+' selects from the still bound list');
       assert.equal(get('jobs').value,'pz-b');
-      assert.equal(get('view').children[0].textContent,'pz-b');
+      checkMotifHeader(get('view'),'pz-b');
       assert.equal(get('finalOperations').hidden,true);
       assert.equal(get('finalText').textContent,'');
       assert.equal(get('resumeFinal').hidden,true);
@@ -488,15 +496,8 @@ async function checkReceiptCompletion() {
     for(const file of ['workflow.js','app.js'])reload(readFileSync(__dirname+'/ui/'+file,'utf8'));
     reloaded.state=JSON.parse(run('JSON.stringify(inboxState)'));
     reload("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]};showInbox(state)");
-    function checkMotifHeader(title,id){
-      const view=get('view'),header=view.children[0];
-      assert.equal(header.className,'jobTitle');
-      assert.deepEqual(descendants(view).filter(el=>el.tag==='h2').map(el=>el.textContent),[title]);
-      assert.equal(header.children[0].tag,'h2');
-      assert.equal(header.children[1].id,'texts');
-      assert.equal(reload('selectedId()'),id);
-    }
-    checkMotifHeader('Fuchs',first);
+    assert.equal(reload('selectedId()'),first);
+    checkMotifHeader(get('view'),'Fuchs');
     assert(descendants(get('view')).some(el=>el.className==='briefText'));
     assert.equal(reload('currentOrder().request_id'),originalId);
     assert.equal(get('orderText').value,saved);
@@ -505,11 +506,13 @@ async function checkReceiptCompletion() {
     const panel=get('orderText');reload('showInbox(state)');
     assert.equal(get('orderText'),panel);
     reload("chooseMotif('pz-zweiter')");
-    checkMotifHeader('Zweiter',other.puzzle_id);
+    assert.equal(reload('selectedId()'),other.puzzle_id);
+    checkMotifHeader(get('view'),'Zweiter');
     const title='Zweiter mit sehr langem Titel für die Versionsauswahl';
     reloaded.motif={puzzle_id:'pz-offen',title,label:title,versions:[],notes:[],current_job:null};
     reload("listing.motifs=[motif];chooseMotif(motif.puzzle_id)");
-    checkMotifHeader(title,reloaded.motif.puzzle_id);
+    assert.equal(reload('selectedId()'),reloaded.motif.puzzle_id);
+    checkMotifHeader(get('view'),title);
     assert.equal(reload('currentOrder()'),undefined);
     assert.match(get('view').children[1].textContent,/nicht eindeutig/);
     reload('listing.motifs=[]');
