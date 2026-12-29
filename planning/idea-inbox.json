@@ -546,12 +546,18 @@
     },
     "e4857e67-93be-4eed-a9fb-ff15165e612d": {
       "created_at": "2026-12-24T16:37:11Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "c329fd5a-a6de-4a65-9cb6-7b7639e25d9d",
+        "payload_sha256": "62b88ad726d06bdc34000dc850218d6d6a008053e1d8c9ec9938ce2ddc8df6dc"
+      },
       "name": "Nonogramm",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-24T16:37:11Z"
+      "resolution": {
+        "candidate_id": "idee-nonogramm",
+        "integration_commit": "766d98801f3ad91c6f681c47c32fc643789f86a2"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-29T20:10:32Z"
     },
     "ec3f94ad-857e-43e1-9d1c-93f00b398464": {
       "created_at": "2026-12-08T18:45:07Z",
