@@ -496,7 +496,7 @@ async function checkReceiptCompletion() {
       assert.equal(header.children[1].id,'texts');
       assert.equal(reload('selectedId()'),id);
     }
-    checkMotifHeader(reload('orderTitle(currentOrder())'),first);
+    checkMotifHeader('Fuchs',first);
     assert(descendants(get('view')).some(el=>el.className==='briefText'));
     assert.equal(reload('currentOrder().request_id'),originalId);
     assert.equal(get('orderText').value,saved);
@@ -504,10 +504,13 @@ async function checkReceiptCompletion() {
     reloaded.state={...reloaded.state,orders:[other,...reloaded.state.orders]};
     const panel=get('orderText');reload('showInbox(state)');
     assert.equal(get('orderText'),panel);
+    reload("chooseMotif('pz-zweiter')");
+    checkMotifHeader('Zweiter',other.puzzle_id);
     const title='Zweiter mit sehr langem Titel für die Versionsauswahl';
-    reloaded.motif={puzzle_id:other.puzzle_id,title,label:title,versions:[],notes:[],current_job:null};
+    reloaded.motif={puzzle_id:'pz-offen',title,label:title,versions:[],notes:[],current_job:null};
     reload("listing.motifs=[motif];chooseMotif(motif.puzzle_id)");
-    checkMotifHeader(title,other.puzzle_id);
+    checkMotifHeader(title,reloaded.motif.puzzle_id);
+    assert.equal(reload('currentOrder()'),undefined);
     assert.match(get('view').children[1].textContent,/nicht eindeutig/);
     reload('listing.motifs=[]');
     reload("chooseMotif('pz-fuchs')");assert.equal(get('orderText').value,saved);
