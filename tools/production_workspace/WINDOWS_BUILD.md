@@ -110,7 +110,10 @@ must agree, including rejection of missing, changed and unexpected method resour
 Synthetische Fixtureproduzenten und
 Diagnoseadapter gehören nicht in den App-Payload. PW bindet Git-Worktree, Publisher, lokale Schlusssteuerung und die gemeinsam genutzten
 Schritt-5-, PR-, CI- und Recoverymodule in Fingerprint, PyInstaller-Analyse und PYZ-Prüfung ein.
-Raster-Worker, Inspektionsausgabe und Checkpointadapter sind vom PW-Payload ausgeschlossen. PE schließt die Produktionswriter aus. Die gemeinsamen Reader verwenden weiterhin `tools/work_refs.py`;
+PW benötigt `tools.production_remote_raster` für die Validierung gespeicherter
+Festkorrekturen und RP-5-Suchen beim Laden der Auftragsliste. Das Modul gehört
+zum Fingerprint und ins PYZ. Der Ableitungsworker `tools.production_remote_derivation`,
+Inspektionsausgabe und Checkpointadapter bleiben vom PW-Payload ausgeschlossen. PE schließt die Produktionswriter aus. Die gemeinsamen Reader verwenden weiterhin `tools/work_refs.py`;
 diese Quelle ist für beide Produkte im committeten Fingerprint gebunden.
 `components.json` bindet Commit,
 Fingerprint, Architektur, Komponenten und Ressourcenhashes, `inventory.json`

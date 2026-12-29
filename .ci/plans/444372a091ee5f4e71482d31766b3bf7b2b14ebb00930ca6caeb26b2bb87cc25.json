@@ -1,0 +1,25 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-D1",
+  "purpose": "B-06: bind the fixed and RP-5 validator to the frozen PW payload. Check installer inputs and exclusions, workspace readers and correction bindings. Verify the actual Windows build separately.",
+  "omitted": "No changes to operations, transport, publishing, game or catalog. Reuse unchanged D1 evidence. No live jobs or credentials.",
+  "modules": [
+    "tools.updates",
+    "tools.pw.workspace",
+    "production.adapter"
+  ],
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Catch the missing PW correction validator while keeping the derivation worker excluded and the PE boundary intact."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

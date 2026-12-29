@@ -2390,6 +2390,16 @@ class AppReleaseTests(unittest.TestCase):
                 build_windows.verify_no_production_writers({'tools.work_refs'}, app)
         self.assertEqual(build_windows.frozen_excludes(PG), build_windows.FROZEN_EXCLUDES)
 
+    def test_pw_can_validate_saved_raster_corrections_without_derivation_worker(self):
+        from tools.production_workspace import build_windows
+
+        # raster_offers imports this lazily when projecting fixed and RP-5 records.
+        reader = 'tools.production_remote_raster'
+        self.assertIn(reader, payload.PW_WRITER_MODULES)
+        self.assertNotIn(reader, build_windows.frozen_excludes(PW))
+        self.assertIn(reader, build_windows.frozen_excludes(PE))
+        self.assertIn('tools.production_remote_derivation', build_windows.frozen_excludes(PW))
+
     def test_pw_excludes_ci_runner_only(self):
         from tools.app_products import PG
         from tools.production_workspace import build_windows
