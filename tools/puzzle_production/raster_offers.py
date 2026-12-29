@@ -642,7 +642,7 @@ def _commission(job, corridor):
 def validate_record(job):
     """Closed synthetic v3/v5 fields. All references remain standard PW-B refs."""
     offer = exact_keys(job['offer'], {'commission', 'context_revision', 'selection_revision',
-                                      'pair', 'shortlist', 'decision'} | ({'repair', 'handover', 'context'} & job['offer'].keys())
+                                      'pair', 'shortlist', 'decision'} | ({'repair', 'handover', 'context', 'retired_rounds'} & job['offer'].keys())
                                       | ({'approval', 'amendment', 'history'} if 'approval' in job['offer'] else set()))
     for field in ('context_revision', 'selection_revision'):
         integer(offer[field], 1, 1000000, field)
@@ -756,16 +756,20 @@ def validate_record(job):
                         'New frame exception requires explicit current candidate and definition' if exception['criterion'] == 'frame'
                         else 'Palette exception requires explicit current candidate and definition')
 
+    if 'retired_rounds' in offer:
+        integer(offer['retired_rounds'], 1, 5, 'retired repair rounds')
+        require(offer['context_revision'] >= 3 and job['budgets']['used']['image_corrections'] > 0
+                and job['budgets']['used']['repair_rounds'] <= 5, 'Expected a reopened reveal with charged searches')
     if 'repair' in offer:
         from . import offer_repair
         offer_repair.validate_summary(job)
     else:
-        require(job['budgets']['used']['repair_rounds'] == 0
+        require(job['budgets']['used']['repair_rounds'] == offer.get('retired_rounds', 0)
                 and not any('search' in r['origin'].get('fixed', {}) for r in job['rasters']),
                 'Missing repair charges')
     pins = offer.get('repair', {}).get('pins', [])
     misses = sum(pin['candidate'] is None for pin in pins)
-    require(job['budgets']['used']['raster_candidates'] >= len(job['rasters']) + misses,
+    require(job['budgets']['used']['raster_candidates'] >= len(job['rasters']) + misses + offer.get('retired_rounds', 0),
             'Uncharged raster candidates or repair attempts')
     for pin in pins:
         key = pin['source']['candidate']
@@ -857,11 +861,37 @@ def _change(previous, job, field, changed):
     require(job[field] == expected, 'Expected ' + field + ' ' + str(expected))
 
 
+REVEAL_CORRECTION = object()
+
+
+def reopened_offer(previous):
+    old = previous['offer']
+    offer = dict(commission=None, context_revision=old['context_revision'] + 1,
+                 selection_revision=old['selection_revision'] + 1, pair=[None, None], shortlist=[], decision=None)
+    # The old searches depend on discarded rasters. Their cost survives the new basis.
+    rounds = previous['budgets']['used']['repair_rounds']
+    if rounds:
+        offer['retired_rounds'] = rounds
+    return offer
+
+
+def reveal_order(previous, job):
+    return REVEAL_CORRECTION, digest(previous), digest({k: v for k, v in job.items() if k != 'qualification'})
+
+
 def transition(previous, job, *, profile_order=None, repair_order=None, change_order=None, detail_order=None):
     require(job.get('raster_flow') == current.OFFER_FLOW and (not previous or
             previous.get('raster_flow') == current.OFFER_FLOW), 'Cannot change raster flow')
     offer = job['offer']
     validate_record(job)
+    if detail_order and detail_order[0] is REVEAL_CORRECTION:
+        require(previous and previous['selected']['reveal'] and not previous['integration']
+                and not previous['test_only'] and not previous['blockers'] and not job['selected']['reveal']
+                and detail_order == reveal_order(previous, job) and offer == reopened_offer(previous),
+                'Different commissioned reveal correction')
+        return
+    require(offer.get('retired_rounds') == (previous and previous['offer'].get('retired_rounds')),
+            'Changed retired repair charges')
     if detail_order is not None:
         from tools.production_offer_context import COMMISSION as context_order
         if detail_order[0] is context_order:
@@ -922,7 +952,7 @@ def transition(previous, job, *, profile_order=None, repair_order=None, change_o
             require(offer['commission']['revision'] == 1, 'Expected initial commission')
         _change(old, offer, 'context_revision', not old['commission'] or _context(previous) != _context(job))
     else:
-        require(offer['context_revision'] == 1, 'Unexpected context revision')
+        require(offer['context_revision'] == old['context_revision'], 'Unexpected context revision')
     if offer['decision'] and offer['decision'] != old['decision']:
         require(not previous['blockers'] and not job['blockers'], 'Resolve blockers before consent')
     withdrawn = old['decision'] is not None and offer['decision'] is None

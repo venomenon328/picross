@@ -110,6 +110,15 @@ Revision counters are integers through 1,000,000. Start at one unless stated.
 | selection_revision | Advance once when the context revision, pair, budget, shortlist multiset or a listed origin, screening, review, exception or finding changes, or consent is withdrawn. Include the current template stamp of each shortlisted sweep and its corrections. See `_selection` for canonical inputs. |
 | decision | Null or an actual A2 accept-subset statement on the previously displayed shortfall with its returned binding. A new statement requires an unblocked, exhausted, eligible nonempty subset. A retained stale statement grants nothing. |
 
+A valid Inbox correction of the selected reveal before registration returns
+to this open offer. Advance both revisions once, clear commission, pair,
+shortlist, subset decision and dependent raster and context evidence.
+Keep all reveal originals, independent findings, editorial text and budget
+authority. Rebind the text subject to the open choice. When earlier searches
+have consumed repair rounds, set optional `offer.retired_rounds` to the
+cumulative count at reopening (1–5). Only later searches keep active pins.
+Count both toward the same limits. A fresh choice advances both revisions again.
+
 Start with unchosen originals and empty parameters, slots and shortlist.
 Choose a previously assessed reveal. Only reveal and budget scopes exist in
 `decisions`. The mandate authorizes the AI to fill the named open values.

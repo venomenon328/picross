@@ -180,7 +180,7 @@ def managed_images(order, request, previous, stage, work):
             if 'handover' in previous['offer']:
                 detail_order = (context.COMMISSION, digest(previous), digest(draft))
         elif phase == 'reveal':
-            delta(order, request, previous)
+            detail_order = delta(order, request, previous)
             draft = request['record']
         else:
             data = request['intake']

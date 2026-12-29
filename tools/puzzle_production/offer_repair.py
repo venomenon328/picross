@@ -146,7 +146,8 @@ def validate_summary(job):
     pins = summary['pins']
     result = summary['result']
     require(isinstance(result, dict), 'Expected a repair result')
-    require(isinstance(pins, list) and 1 <= len(pins) <= 5 and len(pins) == job['budgets']['used']['repair_rounds']
+    retired = job['offer'].get('retired_rounds', 0)
+    require(isinstance(pins, list) and 1 <= len(pins) <= 5 and len(pins) + retired == job['budgets']['used']['repair_rounds']
             and summary['plan'] == digest(plan)
             and pins[-1] == fingerprints(plan, pins[:-1], result.get('candidate')), 'Wrong repair binding')
     for pin in pins:
@@ -168,9 +169,9 @@ def validate_summary(job):
         require(pin == fingerprints(order, pins[:number-1], child['id']) and child['id'] == order['output'],
                 'Different charged repair successor')
     for number, pin in enumerate(pins, 1):
-        check_round(job, number, pin, orders.get(number))
+        check_round(job, number + retired, pin, orders.get(number))
     require(len({p['search'] for p in pins}) == len(pins)
-            and all(pin['hypothesis'] not in {p['hypothesis'] for p in pins[:i]} for i, pin in enumerate(pins) if i >= 2),
+            and all(pin['hypothesis'] not in {p['hypothesis'] for p in pins[:i]} for i, pin in enumerate(pins) if i + retired >= 2),
             'Duplicate repair plan or hypothesis')
     found = result.get('outcome') == 'found'
     exact_keys(result, {'outcome', 'reason', 'candidates', 'proposals', 'search', 'final', 'selected'}

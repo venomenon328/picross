@@ -82,6 +82,10 @@ def producer_prompt(root_id, binding, reference, *, candidate=None, local_direct
     delivery = 'tatsächliche Urteile und Manifest' if intent == 'assessment' else 'Originale, tatsächliche Urteile und Manifest'
     if card == 'V2':
         lines.append('PW_IMPORT „Four-step originals“ beachten. Erst nach bestätigtem Import am Nachfolger fortsetzen.')
+        if role == 'reveal' and intent == 'correction':
+            lines.append('Bei gewählter Quelle den Draft nach PW-B mit raster_offers.reopened_offer(Vorgänger) '
+                         'öffnen. Abhängige Angebote und Entscheidungen entfernen, Motivtext neu binden und '
+                         'bisherigen Verbrauch übernehmen.')
         if role == 'background' and intent == 'correction':
             lines.append('In images[].label nur die Beschreibung eintragen. Der Writer ergänzt den Korrekturpräfix.')
     if local_directory:
@@ -260,7 +264,8 @@ def delta(order, request, previous, *, synthetic=False):
         require(job.get('raster_flow') == order.get('raster_flow') == current.NEW_RASTER_FLOW == current.OFFER_FLOW
                 and (previous is None and order['source']['work_head'] is None and request['expected'] is None
                      or previous and previous.get('raster_flow') == current.OFFER_FLOW and order['phase'] == 'reveal'
-                     and not previous['selected']['reveal'])
+                     and (not previous['selected']['reveal'] or
+                          order['intent'] == 'correction' and order['target'] == previous['selected']['reveal']))
                 and order['test_only'] is False, 'Unpassende v2-Auftragsbindung. Ursprünglichen Auftrag öffnen.')
         current.validate(job, offer_intake=True)
     role, intent = order['phase'], order['intent']
@@ -283,7 +288,12 @@ def delta(order, request, previous, *, synthetic=False):
         prior['selected'][scope] = choice['id']
         prior['decisions'] = [d for d in prior['decisions'] if d['scope'] != scope] + [
             {**choice['decision'], 'binding': current.binding(prior, scope)}]
+    detail_order = None
     if intent == 'correction' and order.get('target') == prior['selected'][role]:
+        if prior.get('raster_flow') == current.OFFER_FLOW:
+            from tools.puzzle_production import raster_offers
+            prior['offer'] = raster_offers.reopened_offer(previous)
+            detail_order = raster_offers.reveal_order(previous, job)
         dependent = {'reveal': ('reveal', 'motif', 'raster', 'background'),
                      'motif': ('motif', 'raster', 'background'), 'background': ('background',)}[role]
         for scope in dependent:
@@ -384,7 +394,8 @@ def delta(order, request, previous, *, synthetic=False):
     changed = {'state', 'assets', 'findings'}
     require({k: v for k, v in job.items() if k not in changed} == {k: v for k, v in prior.items() if k not in changed},
             'Recorddelta überschreitet die Auftragsbindung.')
-    current.check_transition(previous, job, **correction_options(order))
+    current.check_transition(previous, job, detail_order=detail_order, **correction_options(order))
+    return detail_order
 
 
 def _commission(job, choice, values):
@@ -400,7 +411,9 @@ def _commission(job, choice, values):
                     derivation=dict(cell_edits=fields['cell_edits'], protected_features=fields['protected_features']))
     job['parameters']['approved'] = [corridor]
     job['selected']['reveal'] = choice['id']
-    job['offer'].update(commission=mandate, context_revision=2, selection_revision=2)
+    job['offer']['commission'] = mandate
+    job['offer']['context_revision'] += 1
+    job['offer']['selection_revision'] += 1
     require(choice['decision'].get('scope') == 'reveal', 'Expected bound reveal choice')
     job['decisions'].append(choice['decision'])
 

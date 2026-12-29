@@ -453,10 +453,12 @@ class Inbox:
             record = row['_record']
             require(record['operation'] == 'production' and not record['test_only'] and not record['integration'], 'Unzulässiger Produktionstyp.')
             if record.get('raster_flow') == current.OFFER_FLOW:
+                reveal_correction = (phase == 'reveal' and intent == 'correction' and target
+                                     and target == record['selected']['reveal'])
                 require(current.NEW_RASTER_FLOW == current.OFFER_FLOW and not record['blockers']
                         and not body['selection'] and not edits
-                        and phase == ('background' if record['selected']['raster'] else
-                                      'motif' if record['selected']['reveal'] else 'reveal'),
+                        and (reveal_correction or phase == ('background' if record['selected']['raster'] else
+                                                           'motif' if record['selected']['reveal'] else 'reveal')),
                         'Erst die gebundene Wahl sichern und den aktuellen v2-Bildauftrag öffnen.')
                 if phase == 'background':
                     display = record['offer'].get('handover', {}).get('display', {})

@@ -1080,6 +1080,151 @@ class InboxTests(unittest.TestCase):
         self.assertEqual(old, request['record']['assets'][0])
         self.check_bound_delta(previous, request, 'reveal', 'offer')
 
+    def test_selected_reveal_correction(self):
+        from tests.puzzle_production.test_current_authoring import OfferIntakeTests, commit, git, repair_plan
+        from tools import production_git_workspace as ws, production_offer, production_remote_view, work_publish
+        from tools.production_workspace import inbox_writer
+        from tools.puzzle_production import catalog_io as io
+
+        self.prepare_service()
+        self.inbox.data['orders'].clear()
+        self.enterContext(patch.object(current.work_assets.work_refs, 'EXTERNAL_NEW_JOBS', True))
+        fixture = OfferIntakeTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        self.enterContext(patch.object(production_remote_view, 'render', fixture.panels))
+        root = fixture.root('correction')
+        main = fixture.base_commit = fixture.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.service.status.return_value['completion']['main_commit'] = main
+        self.service.removal.main_state.return_value['commit'] = main
+        fixture.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                            sources=[], exception='Kurzer synthetischer Testtext.')
+        fixture.start_offer(root, limit=2)
+        data = fixture.profile_input(root)
+        report = fixture.execute_offer(root, direct=data)
+        fixture.execute_offer(root, repair=repair_plan(report, 'd1', data['drafts'][0]['cells']))
+        fixture.templates(root)
+        for chosen in (False, True):
+            if chosen:
+                fixture.execute_offer(root, screening=fixture.screening(fixture.execute_offer(root, sheet={})))
+                fixture.execute_offer(root, shortlist=['wing'])
+                detail = fixture.execute_offer(root, detail=dict(candidate='wing', revision=2))
+                fixture.execute_offer(root, decide=fixture.detail_choice(detail, subset=True))
+            job = json.loads((root/fixture.path).read_bytes())
+            key = job['puzzle_id']
+            job['test_only'] = False
+            if chosen:
+                # The raster decision includes the fixture's test_only flag.
+                job['decisions'][-1]['binding'] = current.binding(job, 'raster')
+            with current.qualification.operation(fresh=True):
+                job['qualification']['facts'] = current.Checked(
+                    job, lambda n, limit: io.read(root, n, limit), offer_reader=True).facts
+            raw = current.encoded(job)
+            published, get = fixture.transport(raw, root)
+            record = json.loads(published)
+            # Commit the transport in a separate mirror so the fixture can continue to selection.
+            mirror = fixture.stage / ('mirror-' + str(chosen))
+            git(root, 'clone', '-q', '--no-local', str(root), str(mirror))
+            git(mirror, 'config', 'user.email', 'test@example.invalid')
+            git(mirror, 'config', 'user.name', 'Synthetic test')
+            git(mirror, 'config', 'core.autocrlf', 'false')
+            path = mirror/fixture.path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(published)
+            head = commit(mirror, 'Synthetic transport')
+            self.service.selected = Mock(return_value=dict(puzzle_id=key, commit=head, _record=record,
+                                         _projection=dict(record=dict(sha256=io.checksum(published)))))
+            for local in (False, True):
+                with self.subTest(chosen=chosen, local=local):
+                    body = self.new_start()
+                    body.update(jid='row', draft_id='', candidate='blue', action='rework',
+                                expected=self.inbox.data['generations'].get(key, ''))
+                    body['inputs'].update(brief='', notes='', grid=[], feedback='Kontrast erhöhen')
+                    if local:
+                        body['transport'] = 'local'
+                    self.service.removal.remote_head.return_value = 'f' * 40
+                    with self.assertRaises(ValueError):
+                        self.inbox.action('start', body)
+                    self.service.removal.remote_head.return_value = head
+                    with self.assertRaises(ValueError):
+                        self.inbox.action('start', dict(body, candidate='red'))
+                    self.inbox.action('start', body)
+                    order = self.inbox.data['orders'][key]
+                    self.assertEqual(order['phase'], 'reveal')
+                    self.assertIsNone(order['choice'])
+                    self.inbox.action('cancel', dict(puzzle_id=key, request_id=order['request_id']))
+                    self.assertEqual(current.encoded(record), published)
+                    self.inbox.action('start', dict(body, expected=self.inbox.data['generations'][key]))
+                    order = self.inbox.data['orders'][key]
+                    work = fixture.stage / f'work-{chosen}-{local}'
+                    git(mirror, 'worktree', 'add', '--detach', str(work), head)
+                    binding = dict(repository=ws.REPO, store=str(mirror/'.git'), path=str(work), role='job',
+                                   job=key, branch=None, patterns=[])
+                    current._atomic(ws.gitdir(work), ws.BINDING, current.encoded(binding))
+                    with (patch.object(current.work_assets, 'get', get),
+                          patch.object(ws.transport, 'remote_heads', return_value=(head, None)),
+                          patch.object(ws.transport, 'remote_head', return_value=job['asset_origin']['anchor'])):
+                        work_publish.hydrate(work, key, head, lambda: None)
+                        self.check_reveal_delivery(fixture, order, job, record, work, inbox_writer, production_offer)
+                    self.inbox.action('cancel', dict(puzzle_id=key, request_id=order['request_id']))
+
+    def check_reveal_delivery(self, fixture, order, job, record, work, writer, offers):
+        draft = deepcopy(job)
+        del draft['qualification']
+        draft.update(state='reveal_review', selected=dict.fromkeys(job['selected']), decisions=[], rasters=[],
+                     offer=dict(commission=None, context_revision=job['offer']['context_revision'] + 1,
+                                selection_revision=job['offer']['selection_revision'] + 1, pair=[None, None],
+                                shortlist=[], decision=None, retired_rounds=1),
+                     parameters=dict(proposed=[], approved=[]))
+        draft['assets'] = [a for a in draft['assets'] if a['role'] == 'reveal']
+        draft['brief'] += '\n\n' + order['brief']
+        draft['info']['subject'] = current.notes.subject(draft)
+        draft['budgets']['used']['image_corrections'] += 1
+        successor = fixture.image('green', 'green')['asset']
+        successor['label'] = 'Korrektur von blue · Mehr Kontrast'
+        draft['assets'].append(successor)
+        ref = successor['file']
+        request = dict(format=current.REQUEST, expected=order['source']['record_sha256'], record=draft,
+                       files=[dict(path=ref['file'], source=self.filename, bytes=ref['bytes'], sha256=ref['sha256'])])
+        folder = Path(order['folder']['directory']) / order['child']
+        folder.mkdir(parents=True, exist_ok=True)
+        self.assertEqual(files.destination(order['folder'], order['child']), folder)
+        self.value.update(request_id=order['request_id'], source=order['source'], request=request)
+        (folder/self.manifest).write_bytes(current.encoded(self.value))
+        (folder/self.filename).write_bytes(fixture.pixels['green'])
+        received = self.inbox.receive(order, folder)['request']
+        stage = self.inbox.stage(order)
+        with patch.dict(ref, sha256=job['assets'][0]['file']['sha256']), self.assertRaisesRegex(ValueError, 'Originalbytes'):
+            contract.delta(order, request, job)
+        with patch.dict(draft['selected'], reveal='green'), self.assertRaises(ValueError):
+            contract.delta(order, request, job)
+        with self.assertRaises(ValueError):
+            current.check_transition(job, draft)
+        self.assertEqual((work/fixture.path).read_bytes(), current.encoded(job))
+        for _ in range(2):
+            writer.managed_images(order, received, job, stage, work)
+        saved = current.saved(json.loads((work/fixture.path).read_bytes()))
+        self.assertEqual(saved['assets'][:-1], [a for a in job['assets'] if a['role'] == 'reveal'])
+        self.assertFalse(any(saved['selected'].values()))
+        self.assertEqual(saved['budgets']['used'], dict(job['budgets']['used'], image_corrections=1))
+        self.assertFalse(saved['rasters'])
+        self.assertNotIn('handover', saved['offer'])
+        self.assertEqual(saved['info']['draft'], job['info']['draft'])
+        self.assertIsNone(saved['info']['subject']['image'])
+        self.assertTrue(all(not (work/r['file']).exists() for row in job['rasters']
+                            for r in [row['definition'], row['preview']]))
+        publication = dict(id=order['request_id'], offer_images=[order['request_id'], order['source'],
+                                                                order['phase'], order['manifest_hash']])
+        offers.publication_transition(work, publication, record, saved)
+        with patch.dict(publication['offer_images'][1], work_head='0' * 40), self.assertRaises(ValueError):
+            offers.publication_transition(work, publication, record, saved)
+        choice = fixture.choice(current.encoded(saved))['choice']
+        choice['id'] = 'green'
+        choice['decision']['binding'] = fixture.offers.reveal_binding(saved, 'green', choice['commission'])
+        contract._commission(draft, choice, fixture.values())
+        draft['info'] = current.notes.suggest(draft, draft['info']['draft'])
+        current.check_transition(saved, draft)
+
     def test_v2_inbox_to_managed_writer(self):
         with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
             self.check_first_external_writer(offers=True)
