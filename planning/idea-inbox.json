@@ -455,12 +455,18 @@
     },
     "b277a6c6-480f-4aa9-b2c3-dc2962f7cd5f": {
       "created_at": "2026-12-24T16:35:12Z",
-      "last_operation": null,
+      "last_operation": {
+        "id": "44c06394-5ff2-4f34-97b0-103e8b61cd86",
+        "payload_sha256": "13b9ffef2e2c86135fc3b28b2a48df2abc46620546a426987f710677cbc0001a"
+      },
       "name": "KI",
-      "resolution": null,
-      "revision": 1,
-      "status": "open",
-      "updated_at": "2026-12-24T16:35:12Z"
+      "resolution": {
+        "candidate_id": "idee-kuenstliche-intelligenz",
+        "integration_commit": "766d98801f3ad91c6f681c47c32fc643789f86a2"
+      },
+      "revision": 2,
+      "status": "accepted",
+      "updated_at": "2026-12-29T20:10:22Z"
     },
     "cd8e1d6b-796c-4d0e-afc2-ac55cac2e95e": {
       "created_at": "2026-12-20T21:42:28Z",
