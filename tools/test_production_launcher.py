@@ -33,7 +33,7 @@ class ProductionIsolationTests(unittest.TestCase):
 class LauncherTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='pw-p3-')
-        self.addCleanup(self.temp.cleanup)
+        self.addCleanup(self.cleanup_profile)
         self.root = Path(self.temp.name)
         from tools.pw_test_guard import profile
         self.enterContext(patch.dict(os.environ, profile(self.root), clear=True))
@@ -44,6 +44,17 @@ class LauncherTests(unittest.TestCase):
         self.state = self.root / 'Zustand ü'
         self.hosts = []
         self.addCleanup(self.stop_all)
+
+    def cleanup_profile(self):
+        # A Git child can briefly retain the checkout on Windows after exit.
+        for attempt in range(10):
+            try:
+                self.temp.cleanup()
+                return
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) != 32 or attempt == 9:
+                    raise
+                time.sleep(0.1)
 
     def stop_all(self):
         for host in self.hosts:

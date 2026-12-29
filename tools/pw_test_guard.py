@@ -262,7 +262,8 @@ def observe(case, mode, *, live):
         repo = root / 'mirror'
         repo.mkdir()
         git(repo, 'init', '-q', '-b', 'main')
-        git(repo, 'commit', '--allow-empty', '-qm', 'fixture')
+        git(repo, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+            'commit', '--allow-empty', '-qm', 'fixture')
         state = root / 'PicrossProductionWorkspace'
         configure(repo, state, refs=['main'], launcher=True)
         lock = instance.StateLock(state)
