@@ -488,14 +488,28 @@ async function checkReceiptCompletion() {
     for(const file of ['workflow.js','app.js'])reload(readFileSync(__dirname+'/ui/'+file,'utf8'));
     reloaded.state=JSON.parse(run('JSON.stringify(inboxState)'));
     reload("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]};showInbox(state)");
-    assert.equal(reload('selectedId()'),first);
+    function checkMotifHeader(title,id){
+      const view=get('view'),header=view.children[0];
+      assert.equal(header.className,'jobTitle');
+      assert.deepEqual(descendants(view).filter(el=>el.tag==='h2').map(el=>el.textContent),[title]);
+      assert.equal(header.children[0].tag,'h2');
+      assert.equal(header.children[1].id,'texts');
+      assert.equal(reload('selectedId()'),id);
+    }
+    checkMotifHeader(reload('orderTitle(currentOrder())'),first);
+    assert(descendants(get('view')).some(el=>el.className==='briefText'));
     assert.equal(reload('currentOrder().request_id'),originalId);
     assert.equal(get('orderText').value,saved);
     const other={...reloaded.state.orders[0],puzzle_id:'pz-zweiter',request_id:'other',inputs:{brief:'Zweiter'}};
     reloaded.state={...reloaded.state,orders:[other,...reloaded.state.orders]};
     const panel=get('orderText');reload('showInbox(state)');
     assert.equal(get('orderText'),panel);
-    reload("chooseMotif('pz-zweiter')");assert.equal(reload('selectedId()'),'pz-zweiter');
+    const title='Zweiter mit sehr langem Titel für die Versionsauswahl';
+    reloaded.motif={puzzle_id:other.puzzle_id,title,label:title,versions:[],notes:[],current_job:null};
+    reload("listing.motifs=[motif];chooseMotif(motif.puzzle_id)");
+    checkMotifHeader(title,other.puzzle_id);
+    assert.match(get('view').children[1].textContent,/nicht eindeutig/);
+    reload('listing.motifs=[]');
     reload("chooseMotif('pz-fuchs')");assert.equal(get('orderText').value,saved);
     assert.equal(descendants(get('view')).filter(e=>e.id==='copyOrder').length,1);
     reloaded.confirm=()=>true;

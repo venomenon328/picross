@@ -852,7 +852,8 @@ function chooseMotif(puzzleId){
  rememberSelection(puzzleId);$('jobs').value=puzzleId;
  $('jobs').title=$('jobs').selectedOptions?.[0]?.title||motif?.label||(order?orderTitle(order):puzzleId);
  dispose();active=null;localSelection=puzzleId;draft=null;detail=null;intent={};remoteExplicit=false;renderDrafts();
- const view=$('view');view.replaceChildren(node('h2',motif?.title||(order?orderTitle(order):puzzleId)));
+ const view=$('view');view.replaceChildren();
+ textTrigger(view,motif?.title||(order?orderTitle(order):puzzleId));
  if(motif){
   versionControls(motif,null);
   view.append(node('p','Aktuelle Übergabe nicht eindeutig. Bitte eine Version wählen.','validation'),node('p',motif.notes.join(' '),'hint'));
@@ -866,7 +867,6 @@ function chooseMotif(puzzleId){
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
  }
  if(!motif&&!order)$('versions').hidden=true;
- textTrigger(view);
  if(order)receiptPanel(view);
  renderFinal();
 }
