@@ -27,7 +27,7 @@ IGNORED = {
 }
 PW_WRITER_MODULES = frozenset({'tools.i18n_sources', 'tools.i18n_edit', 'tools.motif_info', 'tools.i18n_model', 'tools.production_git_workspace', 'tools.production_worktree_publish',
                                'tools.production_worktree_resume', 'tools.production_offer', 'tools.production_offer_detail',
-                               'tools.production_offer_context', 'tools.production_remote_inspect',
+                               'tools.production_offer_context', 'tools.production_remote_inspect', 'tools.production_remote_raster',
                                'tools.work_publish', 'tools.publish_git', 'tools.publication_diagnostic', 'tools.ci_growth',
                                'tools.ci_plan', 'tools.ci_production_plan', 'tools.ci_paths', 'tools.production_remote_basis', 'tools.production_remote', 'tools.production_remote_steps', 'tools.production_final_prepare',
                                'tools.production_remote_pr', 'tools.production_remote_reader', 'tools.production_remote_resume', 'tools.production_recovery',
