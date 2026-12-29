@@ -10,6 +10,22 @@ Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
 The [chapter overview](PLAN_WEB_CHAPTERS.md) owns the reservation-focused cards,
 chapter illustrations and the shared unreserved puzzle filter.
 
+## PW-UX-B
+
+Approved clipboard target for [#1501](https://github.com/venomenon328/picross/issues/1501), pending implementation. In the official idea detail, place „Für PW kopieren“ by „Schließen“ with brief success feedback. Export one plain-text row with exactly five fields separated by literal tabs, no header or metadata.
+
+| Position | Value |
+| --- | --- |
+| 1 | Nonblank motif name as text |
+| 2 | Motif hint as text, empty if absent |
+| 3 | Width in cells, decimal integer 1–50 or empty |
+| 4 | Height in cells, decimal integer 1–50 or empty |
+| 5 | mono or color, empty if unspecified |
+
+Escape backslash, tab, carriage return and line feed in text as `\\`, `\t`, `\r` and `\n` respectively. Decode once, preserving empty fields and Unicode. Reject unknown or incomplete escapes, extra rows, wrong field counts and invalid values. Never truncate or clamp. No ID, date, chapter, category, assessment or comment.
+
+In [PW](PRODUCTION_WORKSPACE.md#pw-ux-b), „Motividee einfügen“ beside „+ Neues Motiv“ reads on demand. Offer manual paste if reading is denied. Validate the entire row before opening a fresh editable draft. Preserve the previous draft on failure. Default precision to „Ungefähr“, leave colour count and reference empty and keep personal execution and directory preferences. No sync, binding or production start. Round-trip „Singzikade“ with its hint, 15 × 20 and mono.
+
 ## Lieferstand und freigegebene Folgepakete
 
 Die statische Erstfassung ([PR #975](https://github.com/venomenon328/picross/pull/975)),

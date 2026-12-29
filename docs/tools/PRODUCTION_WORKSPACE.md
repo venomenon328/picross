@@ -19,6 +19,29 @@ UI labels are quoted in German as they appear in the app.
 
 Under „Einstellungen für Google Drive“ the user saves the root folder ID and the synchronized Windows path. The normal [intake order](PW_IMPORT.md) uses the selected production, the structured builder, its own PW-LOCAL store and the Windows environment token taken over at start. FINAL shows the chosen source before execution and keeps it when continuing. The published view stays read-only. The [step 5 writer PW-FINAL](https://github.com/venomenon328/picross/issues/907) is its own subsequent scope.
 
+## Approved PW usability target
+
+[Issue #1501](https://github.com/venomenon328/picross/issues/1501) tracks delivery and acceptance separately. These requirements take effect per implemented package. Until B ships, the current first-binding rule above and [PW-B](PW_B_CONTRACT.md) still apply. The target does not migrate any job.
+
+### PW-UX-A
+
+- Across supported flows and phases, remove standing instructions, dispatch advice and recaps of entered options. Put edge trimming details in on-demand help. Show the separate attachment reminder only with a reference. Keep field errors, actual findings, candidate differences, approval effects and the collapsible order preview.
+- Place „DE / EN · Texte“ at the right with a gap from the title. Wrap to its own line when needed. Omit the redundant „Motiv beschreiben“ heading. Start „Motiv“ and „Motivhinweise“ at one and two lines respectively and grow them with typed, pasted and restored content. Use „Referenzbild“.
+- Keep raster inputs expanded wherever editable. Group „Breite“, „Höhe“, „Maßvorgabe“ beside „Farbmodus“, „Farbzahl“, „Farbvorgabe“. Wrap by group on narrow screens. Avoid repeated units. Default both precisions independently to „Ungefähr“, with „Exakt“ available.
+- Use labelled spin controls with visible buttons, direct typing and arrow keys. Stepping from empty starts at a valid value. Delete and Backspace allow clearing. Preserve empty through blur and draft reload. Scrolling never changes a value. Show invalid input at its field. Keep each axis independently empty or 1–50. Allow an empty foreground count or 2–8, also 1 only for open mode with exact precision. Hide and exclude count and precision in mono. Preserve explicit restoration and cancellation as in section 3. Equivalent inputs must produce equivalent orders with unchanged gates.
+
+### PW-UX-B
+
+The preview and ordinary first Codex copy use one local formatter with the current form, local generation template and applicable private order code. Validate form syntax only. Initiate clipboard writing in under 100 ms from the click, including offline. No backend, Git, source refresh, identity reservation or binding check on this path. Show source problems at the source or dependent action. Repeat copy uses the saved bound text unchanged.
+
+Move authoritative identity allocation and first binding to actual production start. Before delivery align PW-B and the executing worker, check open orders and coordinate any rule pin change. Reject generation mismatches and identity conflicts before work. Preserve original limits, generation, private text association and existing bindings on resume. Starting an intake, taking over results, final decisions and publication keep their checks. Import follows the [PLAN-WEB clipboard contract](PLAN_WEB.md#pw-ux-b).
+
+### PW-UX-C
+
+- Preserve unsent notes, corrections, context, selections, raster wishes, findings, action, expansion and scroll per production and bound source state in the session. Preserve existing durable drafts. Switching and returning to the same state restores inputs without a loss dialog. Keep older inputs on their source. Require an explicit decision before transfer to a changed state and revalidate candidate identities. Never replay approval or dispatch.
+- Show the destination or loading state within 100 ms of selection. Make an unchanged cached view usable within 250 ms without switch-triggered remote reads. Reuse verified details and images by source identity in a bounded cache. Load missing data asynchronously. Cancel or ignore obsolete responses. Keep refresh separate and retain validation before binding actions.
+- Measure both cold and warm paths with synthetic jobs. Automate return to the same state, rapid switches among three jobs, out-of-order replies and changed candidate sets. Record elapsed times, network calls and restored form values.
+
 ## 1. Order, precedence and limits
 
 The owner confirmed a local production assistant, started by launcher or script, with automatic Git and file access, visible original images, a reduced interface and five consecutive production steps. Manual image/ZIP and routine JSON imports are no longer a regular transport. One-time repository setup is allowed.
