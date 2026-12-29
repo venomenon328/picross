@@ -150,7 +150,7 @@ Rate limits, login or access errors and technical fetch failures are shown as su
 **Control path.** The versioned control path `/control/v1` offers only challenge-authenticated identification, open and stop, with a signed response and its own instance and build binding. No free paths, target URLs or programs. The matching bound browser address is returned only after authentication; secrets never appear in logs, prompts or persistent options. The existing browser session, host, origin, CSP and P2 confirmation protection stays.
 
 **Start order.**
-- First readiness and opening the browser come before the Git search.
+- Readiness and any permitted initial browser opening precede the Git search.
 - For an installed Windows GUI start with an existing update opt-in, per [APP-B2-S / update contract §7](PRODUCTION_UPDATES.md#7-app-b2--client-übergabe-und-abschluss), opening the browser and the initial Git search first wait for the concurrent update decision. The native window stays usable; „Ohne Update fortfahren“ discards the attempt and releases the one-time work start. A second start does not override this gate. Without update approval, the previous path starts.
 - From P3 on, the loopback address is saved and reused per state. If the port is taken, there is no silent port change: retry or explicitly choose a new port, with a note that browser options and drafts are separate. Earlier random-port browser data stays unchanged; no migration is claimed. Stop a historical CMD without a protocol normally first.
 - Production branches and the data checkout never deliver executable code. Before readiness, PW checks the needed readers, UI/Tcl/Tk, real Pillow decoding and the complete unchanged resources of both supported rating methods. Missing or damaged internal method resources are reported in German as a program package error. Resource and path binding follow [WINDOWS_BUILD](../../tools/production_workspace/WINDOWS_BUILD.md); the data checkout delivers neither executable code nor method originals for this. This start check validates method identities; it does not analyse or rate any puzzle again.
@@ -330,6 +330,14 @@ Vor der Endabnahme Bild, Namen, Kategorie, Text und alle Belege nach den [Redakt
 ## Paired texts in the five production steps
 
 **DE / EN · Texte** opens on the selected identity, from a local brief through registration. German editorial work keeps its own writer and review above. A name in a brief has no authority over a working title. For a locked title prepare a correction bound to the displayed ID, commit and record. Confirm publication on the original receipt before treating a change as current. An open order or obsolete source prevents writes on that source. Review the current German copy again before either final action. Registered work is read-only. English is optional throughout.
+
+#### PW start isolation
+
+Approved target ([#1505](https://github.com/venomenon328/picross/issues/1505)). Codex and ChatGPT production orders, including corrections, resume, completion and their subprocesses, must never start PW, open its browser view, control a user instance or initiate an [app update](PRODUCTION_UPDATES.md#7-app-b2--client-übergabe-und-abschluss). This applies on failure and retry too. Shared library imports grant no launch authority. Automated checks use synthetic data, private state and their own processes. Only dedicated isolated start tests may exercise launch paths.
+
+- Either `--headless` or `--no-browser` suppresses browser opening for the lifetime of a new instance. When the state is occupied, authenticate and identify only. Succeed for a matching ready instance without sending open, requesting a URL, changing focus, refreshing Git or starting an update. Preserve rejection of mismatched or stopping instances. Explicit `--stop` still takes precedence.
+- An ordinary interactive second start may request opening from a matching browser-enabled instance. It cannot bypass the update decision. A manual GUI start with `--no-browser` retains its existing update policy. Headless runs stay outside GUI updates.
+- Keep a bounded local record for every launcher and updater start, including second invocations, handoffs, failures and restarts. Record time, invocation type, outcome and the observed initiating process where available. Mark missing provenance unknown. Distinguish requests from observed launches. Exclude raw arguments, paths, URLs, credentials and production content. No telemetry or further action on logging failure.
 
 ### Private state and identity
 
