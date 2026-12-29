@@ -853,7 +853,8 @@ def check_transition(previous, job, *, correction=None, profile_order=None, repa
     elif job['operation'] == 'production' and job['format'] in findings.V4:
         ap.require('info' in job, 'Neue Produktion benötigt Motivinformationen.')
     findings.transition(previous, job, correction=correction,
-                        first_inspection=detail_order is not None and not previous['selected']['raster'])
+                        first_inspection=detail_order is not None and bool(job['selected']['reveal'])
+                        and not previous['selected']['raster'])
     if job['format'] in findings.FORMATS:
         if previous and previous['format'] in findings.FORMATS and job['operation'] == 'production':
             prior_items = findings.subjects(previous)
@@ -1113,7 +1114,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         next_index['entries'].sort(key=lambda r:(r['puzzle_id'],r['revision']))
         index_after=encoded(next_index)
         def exclusive(prior_job):
-            if not prior_job or offers and not (detail_order and 'handover' in job['offer']):
+            if not prior_job or offers and not (detail_order and ('handover' in job['offer'] or not job['selected']['reveal'])):
                 return {}
             remove = {r['file']: r for r in references(prior_job) if own(job['puzzle_id'], r['file'])
                       and 'asset' not in r and r['file'] not in wanted}

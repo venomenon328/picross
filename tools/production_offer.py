@@ -243,7 +243,11 @@ def publication_transition(root, publication, previous, draft):
         if phase == 'info':
             require(current.notes.edit(before, draft['info']['draft']) ==
                     {k: v for k, v in draft.items() if k != 'qualification'}, 'Foreign editorial changes')
-        current.check_transition(before, draft, detail_order=token if 'handover' in before['offer'] else None)
+        if phase == 'reveal' and before['selected']['reveal']:
+            token = offers.reveal_order(before, draft)
+        elif 'handover' not in before['offer']:
+            token = None
+        current.check_transition(before, draft, detail_order=token)
         return
     req = publication.get('offer_request') if publication else None
     require(req and digest(req) == publication['id'] and req['expected'] == ws.git(root, 'rev-parse', 'HEAD')

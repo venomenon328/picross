@@ -1,0 +1,26 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-D1",
+  "purpose": "B-05: verify local and Drive reveal corrections against the bound v2 offer, writer receipt, publication and subsequent commission. Cover workspace intake, adapter transitions, remote offer operations and publication guards.",
+  "omitted": "No UI, renderer, solver, installer, catalog or live service changes. Use synthetic Git and asset transports. Independent PW acceptance remains separate.",
+  "modules": [
+    "tools.pw.workspace",
+    "production.adapter",
+    "tools.pw.remote",
+    "tools.pw.publication"
+  ],
+  "test_changes": [
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise a selected reveal on both sides of raster choice through both inbox routes. Keep stale, cancelled, identical and preselected inputs out and retain spent attempts across retry."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
