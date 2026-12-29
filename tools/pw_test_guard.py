@@ -125,9 +125,15 @@ def install_guard(root, *, launcher=False):
         if command[0] == 'git' and git:
             # Several production wrappers intentionally rebuild the Git environment.
             env.update(GIT_ALLOW_PROTOCOL='file', GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
-            if any(arg.startswith(('https://', 'http://', 'ssh://', 'ext::')) for arg in command):
+            # The Inbox mirror records the canonical origin as metadata.
+            # Only file transport can run, including through that alias.
+            if (command[-4:-1] != ['remote', 'add', 'origin'] and
+                    any(arg.startswith(('https://', 'http://', 'ssh://', 'ext::')) for arg in command)):
                 reject('non-fixture Git endpoint')
             command[0] = git
+        elif sys.platform.startswith('linux') and command == ['uname', '-p']:
+            # platform.platform() in operation_diagnostics asks for CPU type.
+            command[0] = '/usr/bin/uname'
         elif not launcher and command[0] == sys.executable:
             tail = command[1:]
             flags = []
@@ -212,6 +218,7 @@ def controls(root, denied):
                    lambda: sys.audit('ctypes.dlsym', None, 'CreateEventW'),
                    lambda: sys.audit('winreg.OpenKey', None, 'synthetic'),
                    lambda: sys.audit('os.startfile', 'synthetic'),
+                   lambda: subprocess.run(['git', 'fetch', 'https://synthetic.invalid/']),
                    lambda: subprocess.run([root / 'forbidden.exe']), lambda: subprocess.run('exit', shell=True),
                    lambda: socket.create_connection(('synthetic.invalid', 1)),
                    lambda: (root / '.launcher' / 'state').read_bytes()])
@@ -253,7 +260,7 @@ def observe(case, mode, *, live):
                                     cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True)
             flag = root / 'forbidden'
             if flag.exists():
-                case.fail('forbidden operation: ' + flag.read_text())
+                case.fail('forbidden operation: ' + flag.read_text() + '\n' + result.stderr.decode(errors='replace'))
             case.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
 
         if not live:
