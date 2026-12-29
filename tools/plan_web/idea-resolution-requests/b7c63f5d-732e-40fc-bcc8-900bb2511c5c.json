@@ -1,0 +1,54 @@
+{
+  "format": "picross-plan-web-idea-resolution-batch-v1",
+  "batch_id": "b7c63f5d-732e-40fc-bcc8-900bb2511c5c",
+  "observed_data_head": "9f697ea690db08119fadb3ca2e02b2c04685d7db",
+  "decisions": [
+    {
+      "entry_id": "1d34fcd3-4af7-4b46-aaed-2afaf3ec3d86",
+      "expected_revision": 1,
+      "operation_id": "5d803f3b-41d2-4a0a-b884-f9c32b11166b",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-alexi-laiho"
+      }
+    },
+    {
+      "entry_id": "7df133a0-78e0-42e9-85de-f852d46e3dc8",
+      "expected_revision": 1,
+      "operation_id": "7d091513-96ac-4244-ab44-0179f74e9fcb",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-rikidozan"
+      }
+    },
+    {
+      "entry_id": "b277a6c6-480f-4aa9-b2c3-dc2962f7cd5f",
+      "expected_revision": 1,
+      "operation_id": "44c06394-5ff2-4f34-97b0-103e8b61cd86",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-kuenstliche-intelligenz"
+      }
+    },
+    {
+      "entry_id": "cd8e1d6b-796c-4d0e-afc2-ac55cac2e95e",
+      "expected_revision": 1,
+      "operation_id": "7f06aaeb-fbc5-455a-9c2a-4c818d69f3f0",
+      "status": "duplicate",
+      "resolution": {
+        "kind": "puzzle",
+        "id": "pz-dromedar",
+        "reason": "Der Vorschlag „Kamel“ bezeichnet nach Rückfrage das bereits integrierte Dromedar."
+      }
+    },
+    {
+      "entry_id": "e4857e67-93be-4eed-a9fb-ff15165e612d",
+      "expected_revision": 1,
+      "operation_id": "c329fd5a-a6de-4a65-9cb6-7b7639e25d9d",
+      "status": "accepted",
+      "resolution": {
+        "candidate_id": "idee-nonogramm"
+      }
+    }
+  ]
+}

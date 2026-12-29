@@ -1,0 +1,17 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/935",
+  "package": "PLAN-WEB inventory and Japan alternatives",
+  "modules": [
+    "tools.plan_web.data"
+  ],
+  "purpose": "Validate planning readers and the five inbox decisions. Check all assessments and assets in a local full preview.",
+  "omitted": "Editorial data only. No generator, service, game or release changes. No permanent tests or retained CI artifacts.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
