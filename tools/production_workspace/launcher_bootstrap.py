@@ -136,7 +136,7 @@ def main():
                         '--only-binary=:all:', '-r', str(repository / 'tools/puzzle_production/requirements-image.txt')],
                        check=True, cwd=str(repository))
     print('\nProduktionsansicht wird gestartet. Beenden mit Strg+C.', flush=True)
-    print('Der Browser oeffnet sich sofort; Git wird dort im Hintergrund geladen.\n', flush=True)
+    print('Beim normalen Start oeffnet sich der Browser; Git wird im Hintergrund geladen.\n', flush=True)
     with tempfile.TemporaryDirectory(prefix='Picross-PW-program-') as directory:
         program = unpack_program(Path(os.path.realpath(directory)))
         process = subprocess.Popen([str(executable), '-c', APPLICATION_ENTRY, str(program), *sys.argv[1:]],

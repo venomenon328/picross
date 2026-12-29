@@ -14,7 +14,7 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from tools.production_workspace import instance, runtime
+from tools.production_workspace import desktop, instance, runtime
 from tools.production_workspace.repository import configure
 from tools.production_workspace.sources import git
 from tools.production_workspace.desktop import Startup
@@ -40,12 +40,12 @@ class LauncherTests(unittest.TestCase):
                 self.assertTrue(host.stopped.wait(10))
             host.lock.close()
 
-    def start(self, build='b' * 40, port=None):
+    def start(self, build='b' * 40, port=None, *, no_browser=True):
         lock = instance.StateLock(self.state)
         self.assertTrue(lock.acquire())
         if not (self.state / 'config.json').exists():
             configure(self.repository, self.state, refs=['main'], launcher=True)
-        host = runtime.Runtime(lock, build, no_browser=True)
+        host = runtime.Runtime(lock, build, no_browser=no_browser)
         self.hosts.append(host)
         host.start(port)
         return host
@@ -78,7 +78,7 @@ class LauncherTests(unittest.TestCase):
         self.assertFalse(second.metadata.exists()); second.close()
 
     def test_authenticated_second_start_and_incompatible_build(self):
-        host = self.start()
+        host = self.start(no_browser=False)
         other = instance.StateLock(self.state)
         self.assertFalse(other.acquire())
         instance.existing(other, host.build)
@@ -92,6 +92,158 @@ class LauncherTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             instance.control(bad, 'stop')
         self.assertFalse(host.stop_requested.is_set())
+
+    def launch_again(self, build, *flags):
+        # The real held state lock and real signed loopback requests decide the
+        # result. No product-wide installer marker, GUI or update is started.
+        with patch.object(desktop, 'preflight'), patch.object(desktop, 'build_id', return_value=build), \
+                patch.object(desktop, 'InstallInterlock'), patch.object(desktop, 'run_gui') as gui, \
+                patch.object(desktop, 'run_headless') as headless, patch.object(desktop, 'headless_error'):
+            code = desktop.main(['--state', str(self.state), *flags], console=True)
+            gui.assert_not_called(); headless.assert_not_called()
+            return code
+
+    def test_second_start_modes_identify_only_or_open(self):
+        host = self.start(no_browser=False)
+        with patch.object(instance, 'control', wraps=instance.control) as control, \
+                patch.object(host, 'refresh') as refresh, \
+                patch('tools.production_workspace.processes.open_browser', return_value=True) as browser:
+            for flags in (('--no-browser',), ('--headless',), ('--headless', '--no-browser')):
+                with self.subTest(flags=flags):
+                    control.reset_mock()
+                    self.assertEqual(self.launch_again(host.build, *flags), 0)
+                    self.assertEqual([call.args[1] for call in control.call_args_list], ['identify'])
+                    self.assertFalse(host.open_requested.is_set())
+                    self.assertFalse(host.stop_requested.is_set())
+                    self.assertEqual(self.launch_again('c' * 40, *flags), 2)
+                    self.assertFalse(host.open_requested.is_set())
+            control.reset_mock()
+            self.assertEqual(self.launch_again(host.build), 0)
+            self.assertEqual([call.args[1] for call in control.call_args_list], ['identify', 'open'])
+            self.assertTrue(host.open_requested.is_set())
+            refresh.assert_not_called(); browser.assert_not_called()
+            self.assertIsNone(host.service.update_thread)
+            self.assertEqual(host.lock.read(), host.metadata)
+
+    def test_stop_with_browserless_flags_precedes_identification_only(self):
+        for flags in ((), ('--no-browser',), ('--headless',), ('--headless', '--no-browser')):
+            with self.subTest(flags=flags):
+                host = self.start(no_browser=False)
+                with patch.object(instance, 'control', wraps=instance.control) as control:
+                    self.assertEqual(self.launch_again('c' * 40, '--stop', *flags), 2)
+                    self.assertFalse(host.stop_requested.is_set())
+                    control.reset_mock()
+                    self.assertEqual(self.launch_again(host.build, '--stop', *flags), 0)
+                    self.assertEqual([call.args[1] for call in control.call_args_list], ['identify', 'stop'])
+                    self.assertTrue(host.stop_requested.is_set())
+                    self.assertFalse(host.open_requested.is_set())
+                    self.assertEqual(self.launch_again(host.build, *flags), 2)
+                    self.assertEqual(self.launch_again(host.build, '--stop', *flags), 2)
+                host.request_stop()
+                self.assertTrue(host.stopped.wait(5))
+
+    def test_first_headless_modes_never_open_even_after_interactive_second_start(self):
+        configure(self.repository, self.state)
+        for flags in (('--headless',), ('--headless', '--no-browser')):
+            with self.subTest(flags=flags):
+                result, hosts = [], []
+                ready = threading.Event()
+                def create(*args, **kwargs):
+                    host = runtime.Runtime(*args, **kwargs)
+                    hosts.append(host); self.hosts.append(host)
+                    return host
+                with patch.object(desktop, 'Runtime', side_effect=create), \
+                        patch.object(desktop, 'preflight'), patch.object(desktop, 'InstallInterlock'), \
+                        patch.object(runtime.Runtime, 'refresh', side_effect=ready.set) as refresh, \
+                        patch.object(desktop, 'run_gui') as gui, \
+                        patch('tools.production_workspace.app_updates.Updates') as updates, \
+                        patch('tools.production_workspace.processes.open_browser', return_value=True) as browser:
+                    thread = threading.Thread(target=lambda: result.append(desktop.main(
+                        ['--state', str(self.state), *flags], console=True)))
+                    thread.start()
+                    try:
+                        self.assertTrue(ready.wait(5))
+                        host = hosts[0]
+                        self.assertTrue(host.no_browser)
+                        self.assertEqual(instance.control(host.metadata, 'identify')['state'], 'ready')
+                        self.assertEqual(self.launch_again(host.build), 0)
+                        self.assertFalse(host.open_requested.is_set())
+                        host.open()  # Even an explicit local request remains browserless.
+                        browser.assert_not_called(); refresh.assert_called_once()
+                        gui.assert_not_called(); updates.assert_not_called()
+                    finally:
+                        if hosts and hosts[0].thread and hosts[0].thread.is_alive():
+                            instance.control(hosts[0].metadata, 'stop')
+                        thread.join(10)
+                        self.assertFalse(thread.is_alive())
+                    self.assertEqual(result, [0])
+                    self.assertFalse(host.lock.metadata.exists())
+
+    def test_first_gui_modes_browserless_and_normal(self):
+        # Simulate the native widgets and event pump, not the PW controller,
+        # state, server, or lifecycle protocol. No display/Tk install needed.
+        tk = Mock()
+        configure(self.repository, self.state)
+        for flags in (('--no-browser',), ()):
+            with self.subTest(flags=flags):
+                hosts, callbacks = [], []
+                ready = threading.Event()
+                root = Mock()
+                root.after.side_effect = lambda _delay, fn: callbacks.append(fn)
+                def create(*args, **kwargs):
+                    host = runtime.Runtime(*args, **kwargs)
+                    hosts.append(host); self.hosts.append(host)
+                    return host
+                def loop():
+                    deadline = time.monotonic() + 5
+                    dispatched = False
+                    while not root.quit.called and time.monotonic() < deadline:
+                        if callbacks:
+                            callbacks.pop(0)()
+                        if ready.is_set() and not dispatched:
+                            host = hosts[0]
+                            self.assertEqual(host.no_browser, bool(flags))
+                            self.assertEqual(self.launch_again(host.build), 0)
+                            self.assertEqual(host.open_requested.is_set(), not bool(flags))
+                            dispatched = True
+                        elif dispatched:
+                            instance.control(hosts[0].metadata, 'stop')
+                            dispatched = False
+                            ready.clear()
+                        time.sleep(0.01)
+                    self.assertTrue(root.quit.called)
+                root.mainloop.side_effect = loop
+                tk.Tk.return_value = root
+                with patch.dict(sys.modules, {'tkinter': tk}), \
+                        patch.object(desktop, 'preflight'), patch.object(desktop, 'InstallInterlock'), \
+                        patch.object(desktop, 'Runtime', side_effect=create), \
+                        patch.object(runtime.Runtime, 'refresh', side_effect=ready.set) as refresh, \
+                        patch('tools.production_workspace.processes.open_browser', return_value=True) as browser:
+                    self.assertEqual(desktop.main(['--state', str(self.state), *flags], console=True), 0)
+                    refresh.assert_called_once()
+                    self.assertEqual(browser.call_count, 0 if flags else 2)
+                    self.assertEqual(root.lift.call_count, 0 if flags else 1)
+                    self.assertEqual(root.deiconify.call_count, 0 if flags else 1)
+                    self.assertFalse(hosts[0].lock.metadata.exists())
+
+    def test_browserless_gui_start_keeps_update_gate_without_browser(self):
+        host = self.start(no_browser=True)
+        updates = Mock(); updates.start.return_value = True
+        updates.take.return_value = None; updates.pending = True; updates.cancel.return_value = True
+        flow = Startup(host, updates, self.fail)
+        with patch.object(host, 'refresh') as refresh, \
+                patch('tools.production_workspace.processes.open_browser', return_value=True) as browser:
+            flow.begin()
+            updates.start.assert_called_once()
+            self.assertTrue(flow.waiting)
+            self.assertEqual(self.launch_again(host.build, '--no-browser'), 0)
+            self.assertEqual(self.launch_again(host.build), 0)
+            flow.poll()
+            self.assertFalse(host.open_requested.is_set())
+            refresh.assert_not_called(); browser.assert_not_called()
+            flow.skip(); flow.skip(); flow.poll()
+            self.assertTrue(flow.working)
+            refresh.assert_called_once(); browser.assert_not_called()
 
     def test_near_simultaneous_process_starts_share_one_server(self):
         configure(self.repository, self.state)
@@ -125,14 +277,21 @@ class LauncherTests(unittest.TestCase):
                 received.append(self.rfile.read(int(self.headers['Content-Length'])))
                 self.send_response(200); self.end_headers(); self.wfile.write(b'{"proof":"fake"}')
         server = HTTPServer(('127.0.0.1', 0), Foreign)
-        thread = threading.Thread(target=server.handle_request); thread.start()
+        thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.1}); thread.start()
+        lock = instance.StateLock(self.state)
         try:
-            value = {'port': server.server_port, 'key': 'secret' * 8, 'instance': 'a' * 48, 'build': 'b' * 40}
+            self.assertTrue(lock.acquire())
+            value = {'port': server.server_port, 'key': 'secret' * 8, 'instance': 'a' * 48, 'build': 'b' * 40,
+                     'protocol': instance.PROTOCOL, 'pid': os.getpid()}
+            lock.publish(value)
             with self.assertRaises(ValueError):
                 instance.control(value, 'identify')
-            self.assertNotIn(value['key'].encode(), received[0])
+            for flags in (('--no-browser',), ('--headless',), ('--headless', '--no-browser'), ('--stop', '--headless')):
+                self.assertEqual(self.launch_again(value['build'], *flags), 2)
+            self.assertEqual([json.loads(raw)['action'] for raw in received], ['identify'] * 5)
+            self.assertTrue(all(value['key'].encode() not in raw for raw in received))
         finally:
-            thread.join(5); server.server_close()
+            lock.close(); server.shutdown(); thread.join(5); server.server_close()
 
     def test_control_is_closed_and_separate_from_browser_session(self):
         host = self.start()
@@ -168,7 +327,7 @@ class LauncherTests(unittest.TestCase):
 
     def test_update_go_never_starts_slow_initial_git_or_waits_for_it(self):
         from tools.production_workspace.update_windows import Handoff
-        host = self.start()
+        host = self.start(no_browser=False)
         entered, release = threading.Event(), threading.Event()
         self.addCleanup(release.set)
         def slow(): entered.set(); release.wait(5)
@@ -178,6 +337,8 @@ class LauncherTests(unittest.TestCase):
         flow = Startup(host, updates, self.fail)
         with patch.object(host, 'open') as browser:
             flow.begin()
+            self.assertEqual(self.launch_again(host.build, "--headless", "--no-browser"), 0)
+            self.assertFalse(host.open_requested.is_set())
             instance.existing(instance.StateLock(self.state), host.build)
             flow.poll()
             self.assertFalse(entered.is_set()); browser.assert_not_called()

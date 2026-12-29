@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1505",
+  "package": "PW-START-A",
+  "modules": [
+    "tools.pw.workspace",
+    "tools.updates"
+  ],
+  "purpose": "Verify PW-START-A: real isolated authenticated lifecycle/first and second startup modes, stop and update gate; launcher CMD source parity; update transition and existing installer safeguards. Regular player build per changed product tool sources; mandatory docs/ci-required.",
+  "omitted": "Game, remote production and publication modules are outside unchanged paths. No Windows UI/live owner acceptance or real update/MSI/network; synthetic GUI control, loopback and existing update tests cover this package. This does not establish the cause of the reported updater invocations.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_launcher.py",
+      "disposition": "change-scoped",
+      "reason": "Permanent small isolated startup matrix; observe exact authenticated control action, suppress browser/focus, test readiness/errors/stop, update gate and browser opening positive case."
+    },
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Adapt existing headless startup regression to assert readiness without opening browser; normal opening ordering covered by launcher tests."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

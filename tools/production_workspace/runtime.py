@@ -166,9 +166,11 @@ class Runtime:
             raise
 
     def open(self):
+        if self.no_browser:
+            return
         from .processes import open_browser
         control(self.metadata, 'identify')
-        if not self.no_browser and not open_browser(self.server.origin + '/#' + self.service.secret):
+        if not open_browser(self.server.origin + '/#' + self.service.secret):
             raise ValueError('Standardbrowser konnte nicht geöffnet werden. Windows-Standardbrowser einrichten und erneut öffnen.')
 
     def refresh(self):

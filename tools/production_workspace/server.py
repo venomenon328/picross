@@ -412,7 +412,8 @@ class Handler(BaseHTTPRequestHandler):
             state = 'stopping' if runtime.stop_requested.is_set() else 'ready'
             if request['action'] == 'open':
                 ap.require(state == 'ready', 'Assistent wird beendet.')
-                runtime.open_requested.set()
+                if not runtime.no_browser:
+                    runtime.open_requested.set()
             if request['action'] == 'stop':
                 self.server.service.begin_stop()
                 runtime.stop_requested.set()

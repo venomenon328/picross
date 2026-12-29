@@ -160,21 +160,24 @@ Zustand und Datencheckout müssen getrennt liegen. Launcherdateien liegen separa
 unter `.launcher/`: geschützter OS-Lock, kurzlebige authentisierte Instanzmetadaten
 und versionierte persistente Portwahl. Sie ändern das geschlossene Configformat nicht.
 
-Pro Windowsbenutzer und kanonischem Zustand läuft eine Instanz. Zweitstart prüft
-Identität/Build/Protokoll tatsächlich und öffnet dieselbe Browserinstanz (während
-des Update-Startgates nur das Steuerfenster), ohne
-zweiten Server/Refresh. Weder PID noch Portdatei allein autorisieren eine Aktion.
+Pro Windowsbenutzer und kanonischem Zustand läuft eine Instanz. Ein normaler
+Zweitstart prüft Identität/Build/Protokoll tatsächlich und fordert die Öffnung
+derselben browserfähigen Instanz an (während des Update-Startgates nur das
+Steuerfenster), ohne zweiten Server/Refresh. Mit `--no-browser` oder
+`--headless` wird eine passende bereite Instanz ausschließlich identifiziert:
+kein Öffnungsauftrag, kein Fokuswechsel und keine neue Updateprüfung.
+Weder PID noch Portdatei allein autorisieren eine Aktion.
 Start läuft noch, fremder Dienst, andere Version und verwaiste Metadaten werden
 unterschieden. Eine historische laufende CMD zuerst regulär mit Strg+C beenden;
 keine automatische Übernahme oder Prozessbeendigung.
 
-Die authentisiert geprüfte Oberfläche öffnet vor Git-Suche/Synchronisierung.
+Beim normalen Start öffnet die authentisiert geprüfte Oberfläche vor Git-Suche/Synchronisierung.
 Ab P3 wird derselbe Loopbackport beim Neustart verwendet; Browseroptionen und
 Entwürfe bleiben damit an ihrer Origin. Bei fremd belegtem Port Wiederholen oder
 **ausdrücklich** einen neuen Port wählen. Dieser hat getrennten Browserzustand.
 Keine automatische Migration unbekannter früherer Zufallsport-Origins.
 
-„Im Browser öffnen“ öffnet den Windows-Standardbrowser. Minimieren lässt den
+„Im Browser öffnen“ öffnet bei browserfähigen Instanzen den Windows-Standardbrowser. Minimieren lässt den
 Dienst laufen, Tab schließen beendet ihn nicht. „Assistent beenden“ oder
 Fensterschließen sperrt neue Arbeit und wartet sichtbar auf eigene Requests/
 Worker. Eine begonnene P2-Transaktion einschließlich Ergebnisprüfung läuft aus;
@@ -217,8 +220,11 @@ python -m tools.production_workspace --state "D:\Eigener Zustand"
 
 Für explizite erstmalige Einrichtung `--setup --repository` und bei Bedarf
 `--remote`/`--ref` verwenden. Bestehende Einrichtung nicht mit neuen CLI-Optionen
-überschreiben. `--headless --no-browser` ist allein ein beaufsichtigter technischer
-Prozess-/HTTP-Test. `--stop` beendet nur eine tatsächlich passende authentisierte
+überschreiben. `--headless` ist ein beaufsichtigter technischer Prozess-/HTTP-Test
+ohne GUI-Updateweg und ohne Browser; `--no-browser` unterdrückt die Browseröffnung
+auch bei späteren Öffnungsanforderungen, lässt bei einem manuellen GUI-Erststart
+aber das reguläre Update-Opt-in unverändert. Die Schalter sind kombinierbar.
+`--stop` hat Vorrang und beendet nur eine tatsächlich passende authentisierte
 Instanz. `--port 0` ist ein ausdrücklich gewählter neuer freier Port.
 
 Nach Änderungen an eingebetteten Quellen regenerieren:
