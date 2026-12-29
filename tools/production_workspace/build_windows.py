@@ -35,8 +35,10 @@ PRODUCTION_WRITER_EXCLUDES = (
     'tools.publish_git', 'tools.work_publish', 'tools.production_remote',
     'tools.production_remote_pr', 'tools.production_remote_steps', 'tools.production_final_prepare',
     'tools.production_remote_basis',
-    # Lazy synthetic offer/repair imports in shared readers are visible to Analysis.
-    'tools.production_offer', 'tools.production_remote_raster',
+    # Analysis follows lazy PW imports in current_authoring and raster_offers.
+    # Exclude both entry points in PE before detail pulls in remote inspection.
+    'tools.production_offer', 'tools.production_offer_context', 'tools.production_offer_detail',
+    'tools.production_remote_raster',
 )
 
 

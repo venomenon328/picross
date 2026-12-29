@@ -1,0 +1,26 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1479",
+  "package": "PW-RASTER-D2",
+  "purpose": "Check frozen PE writer exclusions, audit and PW inclusion with tools.updates, editor maintenance with tools.editor and shared PW readers with tools.pw.workspace. Exercise offer and registration paths in production.adapter. Inspect PE and PW Windows MSIs separately at the branch head.",
+  "omitted": "No gameplay, stock checks or live writes. Only the PE collector changes. Check the shared builder impact on PG by fingerprint and unchanged exclusions. Installer diagnostics do not establish installed upgrades or A-02 acceptance.",
+  "modules": [
+    "tools.updates",
+    "tools.editor",
+    "tools.pw.workspace",
+    "production.adapter"
+  ],
+  "test_changes": [
+    {
+      "path": "tools/test_production_installer.py",
+      "disposition": "change-scoped",
+      "reason": "Extend the existing product isolation regression to reject both lazy offer imports in PE while requiring them in PW."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
