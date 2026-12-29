@@ -2,6 +2,10 @@
 
 Scope: how to operate the production tools. Closed data forms, limits and authority are owned by the linked contracts; this guide only repeats what you need to run a command correctly. Run everything from the repository root. Image commands need the [isolated image environment](#rp-3-image-environment).
 
+Production, including all helpers, retries and recovery: “publish in PW” means bound publication or the owner's authorized handoff. Never launch, probe or control PW (installed, Python, CMD, browser or focus), access user app state, credentials, registry or markers, or trigger setup, updates, helpers, MSI or restart, even with opt-in. Use the bound production tools and originals. If access fails, diagnose that operation or report the blocker.
+
+See the [call paths and test boundaries](../production_workspace/README.md#produktionswege-und-startbefugnis).
+
 ## Four-step inspection
 
 In ChatGPT use [Four-step wire](../../docs/tools/PW_REMOTE.md#four-step-wire) for the authenticated `inspect` request and verified Actions delivery. Request `detail` with the actual candidate and revision and carry the returned display and view hashes into the decision. No direct release access is needed by the chat.

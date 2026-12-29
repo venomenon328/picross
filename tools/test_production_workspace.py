@@ -734,6 +734,8 @@ assert.throws(()=>PW.prompt(value,choice));
 assert.throws(()=>PW.prompt(value,{...choice,acceptSubset:'stale'}));
 const text=PW.prompt(value,{...choice,acceptSubset:hash});
 assert.match(text,/V2_2.md/);
+assert.match(text,/GEMEINSAM.md/);
+assert.match(text,/PW weder starten noch steuern/);
 assert.match(text,/Q-R01/);
 assert.match(text,/mit decide sichern/);
 assert.match(text,/"revision":3/);
@@ -1056,6 +1058,8 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
             server.shutdown(); server.server_close(); thread.join()
 
     def test_actual_headless_main_is_ready_without_browser_while_git_refresh_runs(self):
+        from tools.pw_test_guard import private_launcher
+        self.enterContext(private_launcher(self.root))
         from tools.production_workspace import __main__ as application
         from tools.production_workspace import repository as repository_module, server as server_module, processes
         self.publish(); configure(self.repo, self.root / 'state')
@@ -1124,7 +1128,13 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
 
     def test_projector_only_writes_view_and_reuses_identical_mtimes(self):
         before = {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in self.repo.rglob('*') if f.is_file() and '.git' not in f.parts}
-        self.assertEqual(project(self.request, self.repo)['status'], 'published')
+        from io import StringIO
+        from tools.production_workspace import projector
+        source = self.root / 'request.json'
+        source.write_bytes(p.data(self.request))
+        with patch('sys.stdout', new_callable=StringIO) as output:
+            self.assertEqual(projector.main(['--request', str(source), '--repository', str(self.repo)]), 0)
+            self.assertEqual(p.parse(output.getvalue().encode())['status'], 'published')
         view = self.directory / 'workspace.json'
         stamp = view.stat().st_mtime_ns
         self.assertEqual(project(self.request, self.repo)['status'], 'reused')

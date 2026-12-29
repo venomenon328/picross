@@ -20,11 +20,23 @@ from tools.production_workspace.sources import git
 from tools.production_workspace.desktop import Startup
 
 
+class ProductionIsolationTests(unittest.TestCase):
+    def test_production_without_launcher(self):
+        from tools.pw_test_guard import exercise
+        exercise(self, 'workspace')
+
+    def test_observers(self):
+        from tools.pw_test_guard import exercise
+        exercise(self, 'controls')
+
+
 class LauncherTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='pw-p3-')
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        from tools.pw_test_guard import profile
+        self.enterContext(patch.dict(os.environ, profile(self.root), clear=True))
         self.repository = self.root / 'Daten mit Umlaut ä'; self.repository.mkdir()
         git(self.repository, 'init', '-q', '-b', 'main')
         git(self.repository, '-c', 'user.name=synthetic', '-c', 'user.email=pw@example.invalid',
@@ -247,18 +259,51 @@ class LauncherTests(unittest.TestCase):
 
     def test_near_simultaneous_process_starts_share_one_server(self):
         configure(self.repository, self.state)
-        arguments = [sys.executable, '-m', 'tools.production_workspace', '--headless', '--no-browser', '--state', str(self.state)]
-        children = [subprocess.Popen(arguments, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for _ in range(2)]
+        # A Windows venv launcher forwards to another process. Start the
+        # interpreter directly so the server PID belongs to our exact handle.
+        import sysconfig
+        executable = sys._base_executable if os.name == 'nt' else sys.executable
+        program = '''
+import sys
+sys.path.insert(0, sys.argv[2])
+from pathlib import Path
+from tools.pw_test_guard import install_guard, private_launcher
+from tools.production_workspace import __main__ as application
+root = Path(sys.argv[1])
+install_guard(root, launcher=True)
+from tools.production_workspace.runtime import Runtime
+refresh = Runtime.refresh
+def notify(host):
+    refresh(host)
+    (root / 'refresh-started').touch()
+Runtime.refresh = notify
+with private_launcher(root):
+    code = application.main(['--headless', '--no-browser', '--state', str(root / 'Zustand ü'), '--port', '0'])
+raise SystemExit(code or int((root / 'forbidden').exists()))
+'''
+        arguments = [executable, '-B', '-c', program, str(self.root), sysconfig.get_path('purelib')]
+        children = []
         lock = instance.StateLock(self.state)
         try:
+            for _ in range(2):
+                children.append(subprocess.Popen(arguments, stdout=subprocess.DEVNULL))
             deadline = time.monotonic() + 15
-            while time.monotonic() < deadline and not any(c.poll() == 0 for c in children):
+            # Readiness precedes initial refresh. Stopping in that gap races
+            # start_refresh against begin_stop and tests a different case.
+            while time.monotonic() < deadline:
+                if any(c.poll() == 0 for c in children) and (self.root / 'refresh-started').exists():
+                    break
                 time.sleep(0.05)
+            self.assertTrue((self.root / 'refresh-started').exists())
             self.assertEqual(sum(c.poll() is None for c in children), 1)
             self.assertEqual(sum(c.poll() == 0 for c in children), 1)
+            self.assertFalse((self.root / 'forbidden').exists())
             metadata = lock.read()
-            self.assertEqual(instance.control(metadata, 'identify')['state'], 'ready')
-            instance.control(metadata, 'stop')
+            try:
+                self.assertIn(metadata['pid'], [c.pid for c in children if c.poll() is None])
+                self.assertEqual(instance.control(metadata, 'identify')['state'], 'ready')
+            finally:
+                instance.control(metadata, 'stop')
             for child in children:
                 self.assertEqual(child.wait(timeout=10), 0)
             self.assertFalse(lock.metadata.exists())
@@ -433,8 +478,9 @@ class LauncherTests(unittest.TestCase):
                         else:
                             member.write_bytes(b'changed')
                         try:
+                            from tools.pw_test_guard import private_launcher
                             from tools.production_workspace.desktop import main
-                            with patch('tools.production_workspace.desktop.StateLock') as lock, \
+                            with private_launcher(self.root), patch('tools.production_workspace.desktop.StateLock') as lock, \
                                     patch('tools.production_workspace.desktop.headless_error') as error:
                                 self.assertEqual(main(['--headless', '--state', str(self.state)]), 2)
                                 lock.assert_not_called()

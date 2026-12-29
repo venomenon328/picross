@@ -12,7 +12,7 @@ UI labels are quoted in German as they appear in the app.
 
 ## Four-step originals
 
-For a published v2 job start the image order in PW after choosing the executor. Codex receives a private local path bound to that request. Create only that directory as needed, write the declared originals there, then the manifest last. Never send this path to a cloud actor. ChatGPT uses the saved Drive binding. Both use the same validation, writer, readback and cleanup. Finish or cancel the open receipt before changing transport. These rules replace the Drive setup and upload instructions for a local receipt.
+For a published v2 job the owner chooses the executor and opens the image order in PW. The producer uses only that handoff, even on retry. Codex receives a private local path bound to that request. Create only that directory as needed, write the declared originals there, then the manifest last. Never send this path to a cloud actor. ChatGPT uses the saved Drive binding. Both use the same validation, writer, readback and cleanup. Finish or cancel the open receipt before changing transport. These rules replace the Drive setup and upload instructions for a local receipt.
 
 Keep the existing inbox envelope, filename, declared paths, hashes and source pins. Start with a v5 reveal draft and the order limits. Resume after a published commission for internal templates or after a confirmed raster for context originals. Return the exact local draft without qualification. The writer derives the image delta again and compares every field. Do not supply choices or acceptance decisions. For v2 motif and background intake preserve the record brief. Apply the bound wishes to the new images, with the background correction request in `correction.change`.
 
