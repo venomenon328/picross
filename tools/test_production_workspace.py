@@ -801,7 +801,14 @@ assert.deepEqual(PW.gridRequest({height:'20'}), ['Höhe: ungefähr 20 Zellen.'])
 assert.deepEqual(PW.gridRequest({width:'',height:'',colors:''}), []);
 assert.doesNotThrow(()=>PW.gridRequest({width:'1',height:'50',sizeAccuracy:'exact'}));
 assert.doesNotThrow(()=>PW.gridRequest({colors:'4',mode:'color',colorAccuracy:'exact'}));
-assert.doesNotThrow(()=>PW.gridRequest({colors:'1',colorAccuracy:'exact'}));
+assert.deepEqual(PW.gridRequest({colors:'1',colorAccuracy:'exact'}),['Farbzahl: exakt eine Vordergrundfarbe.']);
+assert.deepEqual(PW.gridRequest({width:'15',height:'20',mode:'mono',colors:'5'}),
+ ['Breite: ungefähr 15 Zellen.','Höhe: ungefähr 20 Zellen.','Rastermodus: monochrom.']);
+assert.deepEqual(PW.gridRequest({width:'35',height:'40',mode:'color',colors:'5',colorAccuracy:'exact'}),
+ ['Breite: ungefähr 35 Zellen.','Höhe: ungefähr 40 Zellen.','Rastermodus: farbig.','Farbzahl: exakt 5 Vordergrundfarben.']);
+for(const colors of ['2','8'])assert.doesNotThrow(()=>PW.gridRequest({colors}));
+for(const colors of ['0','1','-2','2.3','e',' '])assert.throws(()=>PW.gridRequest({colors}));
+assert.throws(()=>PW.gridRequest({colors:'1',mode:'color',colorAccuracy:'exact'}));
 for(const [field,value] of [['width','0'],['height','51'],['width','2.5'],['height','abc']])
   assert.throws(()=>PW.gridRequest({[field]:value}), /ganze Zahl von 1 bis 50/);
 assert.throws(()=>PW.gridRequest({colors:'9',mode:'color'}), /ganze Zahl von 2 bis 8/);
@@ -829,8 +836,8 @@ for(const executor of pw.executors){
  for(const action of ['continue','resume']){
   const input={...form,action},resume=action==='resume';
   const effect=pw.orderEffect(value,input,options);
-  assert.ok(effect.startsWith('Schritt '+(resume?1:2)+' · '+executor));
-  assert.match(effect,/17 Zellen/);
+  assert.doesNotMatch(effect,/Schritt \d+ · |Kopieren allein/);
+  assert.doesNotMatch(effect,/17 Zellen/);
   assert.equal(effect.includes('Bleibt lokal · Wahl B, Befunde, „Stern“'),resume);
   assert.equal(effect.includes('Start bindet'),executor==='ChatGPT');
   if(executor==='Codex'){

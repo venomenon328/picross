@@ -291,7 +291,7 @@ const PW = (()=>{
     if(choice)items.push(({none:'Ohne Hintergrund',standard:'Standardhintergrund'})[choice]||'Hintergrund '+choice);
    }
    items.push(personal.merge&&!four(value)?'Nach Pflichtgates bis main und Abschluss':'Nur Draft-PR');
-  }else if(intent.selection)items.push('Wahl '+intent.selection);
+  }
   if(action==='continue'&&intent.acceptSubset)items.push('Teilmenge annehmen');
   if(action==='continue'&&intent.newLimit)items.push('Neues Rasterlimit '+intent.newLimit);
   if(action==='continue'&&Number.isInteger(intent.parameter))items.push('Korridor '+(intent.parameter+1));
@@ -301,15 +301,14 @@ const PW = (()=>{
   else if(Object.keys(form.findings||{}).length)local.push('Befunde');
   if(action==='assessment'||n>2&&action!=='rework'){
    if(Object.values(form.grid||{}).some(Boolean)||Object.values(form.removeGrid||{}).some(Boolean))local.push('Rastervorgaben');
-  }else items.push(...(value?gridChanges(value,intent):gridRequest(intent.grid)));
+  }
   for(const [key,used] of [['notes',n===1],['parameters',n===2||n===3&&action==='rework'],
    ['context',n===(four(value)?3:4)],['feedback',['rework','background_change'].includes(action)]]){
-   if(form[key]?.trim())(used&&intent[key]?items:local).push('„'+form[key].trim()+'“');
+   if(form[key]?.trim()&&!(used&&intent[key]))local.push('„'+form[key].trim()+'“');
   }
-  const impact=bind&&executor==='Codex'?'Start bindet einen privaten lokalen Eingang. Nur an Codex übergeben.':
-   bind?'Start bindet den Auftrag vor der Kopie. Im Chat selbst senden.':
-   'Kopieren allein erteilt keine Freigabe.'+(action==='continue'&&intent.selection?' Erst Senden erklärt die Wahl.':'');
-  return ['Schritt '+n+' · '+executor,...items,local.length?'Bleibt lokal · '+local.join(', '):'',impact].filter(Boolean).join(' · ');
+  const impact=bind?(executor==='Codex'?'Start bindet einen privaten lokalen Eingang.':'Start bindet den Auftrag vor der Kopie.'):
+   action==='continue'&&intent.selection?'Erst Senden erklärt die Wahl.':'';
+  return [...items,local.length?'Bleibt lokal · '+local.join(', '):'',impact].filter(Boolean).join(' · ');
  }
  function choiceReady(value,target,intent){
   const card=value?.facts.candidates?.[target];
