@@ -42,8 +42,8 @@ def arguments(argv):
     parser.add_argument('--remote')
     parser.add_argument('--ref', action='append', dest='refs')
     parser.add_argument('--port', type=int, help='Ausdrücklicher Portwechsel; 0 wählt neu, mit getrenntem Browserzustand.')
-    parser.add_argument('--no-browser', action='store_true')
-    parser.add_argument('--headless', action='store_true', help='Beaufsichtigter Prozess-/HTTP-Smoke')
+    parser.add_argument('--no-browser', action='store_true', help='Keine Browseröffnung während der gesamten Instanzlaufzeit')
+    parser.add_argument('--headless', action='store_true', help='Beaufsichtigter Prozess-/HTTP-Smoke ohne Browser und GUI-Updates')
     parser.add_argument('--stop', action='store_true', help='Passende authentisierte Instanz regulär beenden')
     return parser.parse_args(argv)
 
@@ -131,7 +131,7 @@ def run_headless(args, lock, build):
         configure(args.repository, lock.state, remote=args.remote, refs=args.refs, launcher=True)
     elif args.repository or args.remote or args.refs:
         raise ValueError('Einrichtung existiert bereits. Vorhandenen Zustand unverändert starten.')
-    runtime = Runtime(lock, build, no_browser=args.no_browser)
+    runtime = Runtime(lock, build, no_browser=True)
     runtime.start(args.port)
     try:
         runtime.open(); runtime.refresh()
@@ -324,12 +324,12 @@ def run_gui(args, lock, build):
                 if runtime.stop_requested.is_set() and not closing:
                     stop()
                 if controller and not closing:
-                    if runtime.open_requested.is_set():
+                    if runtime.open_requested.is_set() and not runtime.no_browser:
                         root.deiconify(); root.lift()
                     controller.poll()
                     if controller.closing:
                         stop()
-                    open_button.configure(state='normal' if controller.working and not closing else 'disabled')
+                    open_button.configure(state='normal' if controller.working and not closing and not runtime.no_browser else 'disabled')
                 if updates:
                     update_status.set(updates.status)
                     skip_button.configure(state='normal' if controller.waiting and not closing else 'disabled')
@@ -382,7 +382,8 @@ def main(argv=None, *, console=False):
         build = build_id()
         lock = StateLock(args.state)
         if not lock.acquire():
-            existing(lock, build, 'stop' if args.stop else 'open')
+            action = 'stop' if args.stop else 'identify' if args.headless or args.no_browser else 'open'
+            existing(lock, build, action)
             return 0
         if args.stop:
             raise ValueError('Keine laufende passende Instanz. Historische CMD mit Strg+C beenden.')

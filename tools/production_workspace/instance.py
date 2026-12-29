@@ -193,7 +193,7 @@ def existing(lock, build, action='open', timeout=15):
                 raise ValueError('Andere Programmversion läuft. Diese zuerst regulär beenden.')
             if identity['state'] != 'ready':
                 raise ValueError('Assistent wird beendet. Danach erneut starten.')
-            return control(metadata, action)
+            return identity if action == 'identify' else control(metadata, action)
         except (FileNotFoundError, ConnectionError, TimeoutError):
             if time.monotonic() >= deadline:
                 raise ValueError('Start läuft noch oder ist nicht erreichbar. Warten und erneut starten; historische CMD vorher mit Strg+C beenden.') from None
