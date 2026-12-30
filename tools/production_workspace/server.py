@@ -19,6 +19,7 @@ from . import presentation as p
 from .sources import LRU
 from .repository import ProductionRemoval
 from .instance import PROTOCOL, mac
+from .inbox import InboxUnconfirmed
 
 UI = Path(__file__).parent / 'ui'
 
@@ -531,8 +532,7 @@ class Handler(BaseHTTPRequestHandler):
             elif service.inbox and inbox_write:
                 value = service.inbox.action(inbox_action, body)
             elif service.inbox and method == 'GET' and self.path == '/api/inbox/status':
-                with service.inbox.view_lock:
-                    value = service.inbox.view
+                value = service.inbox.confirmed_view()
             elif removal:
                 value = service.removal_preview(body) if self.path.endswith('/preview') else service.removal_confirm(body)
             else:
@@ -550,6 +550,9 @@ class Handler(BaseHTTPRequestHandler):
             # 503 is reserved for the browser's local worker-slot retry loop.
             status = {'rate_limit': 429, 'source': 404}.get(exc.kind, 502)
             return self.reply(status, p.data({'error': str(exc), 'code': exc.kind}), 'application/json; charset=utf-8')
+        except InboxUnconfirmed as exc:
+            return self.reply(409, p.data({'code': 'inbox_unconfirmed', 'error': str(exc)}),
+                              'application/json; charset=utf-8')
         except (InvalidInput, InvalidProof) as exc:
             return self.reply(400, p.data({'error': str(exc)}), 'application/json; charset=utf-8')
         except (ImportError, OSError, RuntimeError, KeyError, TypeError, ValueError, SyntaxError):

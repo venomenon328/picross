@@ -615,33 +615,56 @@ class InboxTests(unittest.TestCase):
     def test_unreadable_start_result_requires_reload(self):
         from tools.production_workspace import inbox
         self.prepare_service()
-        body = self.new_start()
-        self.inbox.save()
-        previous = deepcopy(self.inbox.data)
-        atomic = current._atomic
+        self.enterContext(patch.object(type(self.inbox.writer), 'check_access'))
+        initial = deepcopy(self.inbox.data)
+        atomic, read = current._atomic, inbox.io.read
+        for replace in (False, True):
+            for divergent in (False, True):
+                with self.subTest(replace=replace, divergent=divergent):
+                    self.inbox = Inbox(self.service)
+                    self.inbox.data = deepcopy(initial)
+                    self.inbox.save()
+                    body = self.new_start()
+                    job = body['first']['puzzle_id']
+                    if replace:
+                        self.inbox.action('start', body)
+                        body['expected'] = self.inbox.data['orders'][job]['request_id']
+                        body['inputs']['brief'] = 'Neuer Auftrag'
+                    previous = deepcopy(self.inbox.data)
+                    exchanged = False
 
-        def lost(*args):
-            atomic(*args)
-            unreadable.start()
-            raise ConnectionError('lost')
+                    def lost(*args):
+                        nonlocal exchanged
+                        atomic(*args)
+                        exchanged = True
+                        raise ConnectionError('lost')
 
-        unreadable = patch.object(inbox.io, 'read', side_effect=OSError('unreadable'))
-        try:
-            with patch.object(current, '_atomic', lost), self.assertRaises(OSError):
-                self.inbox.action('start', body)
-        finally:
-            unreadable.stop()
-        self.assertEqual(self.inbox.data, previous)
-        self.assertFalse(self.inbox.view['drafts'])
-        with self.assertRaises(ValueError):
-            self.inbox.save()
-        with self.assertRaises(ValueError):
-            self.inbox.action('start', body)
-        resumed = Inbox(self.service)
-        job = body['first']['puzzle_id']
-        receipt = deepcopy(resumed.data['orders'][job])
-        self.assertEqual(resumed.action('start', body)['started'], job)
-        self.assertEqual(resumed.data['orders'][job], receipt)
+                    def unconfirmed(root, name, maximum, **kwargs):
+                        if exchanged and name == inbox.STATE:
+                            if divergent:
+                                return b'unexpected bytes'
+                            raise OSError('unreadable')
+                        return read(root, name, maximum, **kwargs)
+
+                    with patch.object(current, '_atomic', lost), patch.object(inbox.io, 'read', unconfirmed):
+                        self.loopback_probe('inbox-unconfirmed', json.dumps({'body': body, 'replace': replace}))
+                    self.assertTrue(exchanged)
+                    self.assertEqual(self.inbox.data, previous)
+                    self.assertTrue(self.inbox.reload_required)
+                    with self.assertRaises(inbox.InboxUnconfirmed):
+                        self.inbox.confirmed_view()
+                    with self.assertRaises(inbox.InboxUnconfirmed):
+                        self.inbox.save()
+                    with self.assertRaises(inbox.InboxUnconfirmed):
+                        self.inbox.action('start', body)
+                    resumed = Inbox(self.service)
+                    receipt = deepcopy(resumed.data['orders'][job])
+                    self.assertNotEqual(receipt['request_id'], body['expected'])
+                    self.inbox = resumed
+                    self.assertEqual(self.loopback_probe('inbox-unconfirmed', json.dumps(
+                        {'body': body, 'recovered': receipt['request_id']})), receipt['prompt'])
+                    self.assertEqual(resumed.data['orders'][job], receipt)
+                    self.assertEqual(Inbox(self.service).data, resumed.data)
 
     def test_first_binding_survives_replacement_cancel_and_restart(self):
         self.prepare_service()

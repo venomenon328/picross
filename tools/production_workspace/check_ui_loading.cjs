@@ -27,6 +27,8 @@ if(mode==='parameters')stored.set('pw-options',JSON.stringify({
 if(mode==='inbox-resume')stored.set('pw-options',JSON.stringify({
   executors:{1:'ChatGPT',2:'ChatGPT'}
 }));
+const inboxSession=new Map();
+if(mode==='inbox-unconfirmed'&&JSON.parse(action).recovered)inboxSession.set('pw-inbox-unconfirmed','1');
 let copied, starts=0;
 function makeDocument() {
  const elements = new Map();
@@ -61,7 +63,7 @@ let holdDetail=false,releaseDetail=null,initialIdle=mode==='published';
 const fetched = [], hashes = [];
 const context = vm.createContext({
   document, confirm:()=>true, location: {hash: '#' + token, pathname: '/'}, history: {replaceState(){}},
-  sessionStorage: {setItem(){}, getItem(){}},
+  sessionStorage: mode==='inbox-unconfirmed'?{setItem(k,v){inboxSession.set(k,v);},getItem(k){return inboxSession.get(k);}}:{setItem(){}, getItem(){}},
   localStorage: {setItem(key,value){stored.set(key,value);}, getItem(key){return stored.get(key);}},
   navigator: {clipboard:{async writeText(value){copied=value;}}},
   AbortController, setTimeout, clearTimeout,
@@ -73,7 +75,7 @@ const context = vm.createContext({
       initialIdle=false;
       return {ok:true,json:async()=>({snapshot:null,update:{state:'idle'}})};
     }
-    if(mode==='inbox'&&path==='/api/jobs')return new Promise(()=>{});
+    if(['inbox','inbox-unconfirmed'].includes(mode)&&path==='/api/jobs')return new Promise(()=>{});
     if(path==='/api/inbox/start')starts++;
     if(mode==='inbox'&&path==='/api/inbox/start'){
       const response=await fetch(origin+path,options);
@@ -332,6 +334,58 @@ async function checkReceiptCompletion() {
   assert.match(document.getElementById('finalFailure').textContent,/früheren Fehler/);
   assert.equal(document.getElementById('finalDiagnosis').textContent,'');
   run("localSelection=null;showFinal([])");copied='';
+  if(mode==='inbox-unconfirmed'){
+    const scenario=JSON.parse(action),get=id=>document.getElementById(id);
+    context.body=scenario.body;const job=scenario.body.first.puzzle_id;
+    await until(()=>run('inboxState?.folder'));
+    run("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]}");
+    if(scenario.replace||scenario.recovered){
+      run("chooseMotif(body.first.puzzle_id)");
+    }else{
+      run("drafts=[{id:body.draft_id,localStart:true,brief:'Fuchs'}];newDraft(body.draft_id);personal.executors[1]='ChatGPT';updatePrompt()");
+    }
+    if(scenario.recovered){
+      assert.equal(run('currentOrder().request_id'),scenario.recovered);
+      assert.equal(inboxSession.get('pw-inbox-unconfirmed'),'0');
+      const text=get('orderText').value;
+      assert(text.includes(scenario.recovered));
+      await get('copyOrder').onclick();
+      assert.equal(copied,text);assert.equal(starts,0);
+      console.log(JSON.stringify(copied));return;
+    }
+    if(scenario.replace){
+      await assert.rejects(run("inboxAction('start',body,false)"),e=>e.code==='inbox_unconfirmed');
+    }else await get('copyOrder').onclick();
+    assert.equal(starts,1);
+    const response=await fetch(origin+'/api/inbox/status',{headers:{'X-Workspace-Session':token}});
+    assert.equal(response.status,409);
+    const problem=await response.json();
+    assert.equal(problem.code,'inbox_unconfirmed');assert(!Object.hasOwn(problem,'orders'));
+    for(let i=0;i<2;i++)await run('readInbox()');
+    assert.equal(run('startUnverified'),true);
+    assert.equal(inboxSession.get('pw-inbox-unconfirmed'),'1');
+    assert.equal(get('orderText').value,'');
+    assert.equal(get('copyOrder').disabled,true);
+    assert.match(get('orderStatus').textContent,/Empfangsstand unklar/);
+    await get('copyOrder').onclick();
+    assert.equal(copied,'');
+    run("personal.executors[1]='Codex';updatePrompt()");
+    await get('copyOrder').onclick();
+    assert.equal(get('orderText').value,'');
+    assert.equal(copied,'');assert.equal(starts,1);
+    // Even another local draft cannot use an unconfirmed whole-inbox snapshot.
+    run("newDraft();remember('brief','Anderes Motiv');updatePrompt()");
+    await get('copyOrder').onclick();
+    assert.equal(get('orderText').value,'');assert.equal(copied,'');assert.equal(starts,1);
+    const reopened=vm.createContext({...context,document:makeDocument(),fetch:()=>new Promise(()=>{})});
+    const reload=code=>vm.runInContext(code,reopened);
+    for(const file of ['workflow.js','app.js'])reload(readFileSync(__dirname+'/ui/'+file,'utf8'));
+    reload("newDraft();remember('brief','Anderes Motiv');personal.executors[1]='Codex';updatePrompt()");
+    const reloadCopy=reopened.document.getElementById('copyOrder');
+    assert.equal(reloadCopy.disabled,true);
+    await reloadCopy.onclick();assert.equal(copied,'');
+    console.log(JSON.stringify({blocked:job}));return;
+  }
   if(mode==='inbox-resume'){
     const get=id=>document.getElementById(id);
     await until(()=>run('inboxState?.folder&&readyImages.has("one")&&detail')&&get('copyOrder').onclick);

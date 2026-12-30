@@ -34,6 +34,10 @@ def first_binding(order):
     return deepcopy({key: order[key] for key in ('limits', 'raster_flow') if key in order})
 
 
+class InboxUnconfirmed(ValueError):
+    """No receipt or absence may be confirmed before a trusted reload."""
+
+
 class OrderChanged(ValueError):
     """Another persisted activation won while this writer waited."""
 
@@ -77,7 +81,9 @@ class Inbox:
         from .motifs import Relations
         if not listing.get('remote_confirmed') or not github_identity(self.service.repository.remote):
             return {}
-        with self.view_lock:
+        with self.state_lock, self.view_lock:
+            if self.reload_required:
+                return {}
             heads = {o['puzzle_id']: o['result']['head'] for o in self.view['orders']
                      if o.get('result') and o['step'] in ('cleanup', 'done')}
         history = Relations(self.service.repository)
@@ -91,7 +97,15 @@ class Inbox:
         return successors
 
     def require_confirmed_state(self):
-        require(not self.reload_required, RELOAD)
+        if self.reload_required:
+            raise InboxUnconfirmed(RELOAD)
+
+    def confirmed_view(self):
+        # Do not let a poll race the atomic start/readback decision. The old
+        # view is retained internally only; it is not an authoritative receipt.
+        with self.state_lock, self.view_lock:
+            self.require_confirmed_state()
+            return deepcopy(self.view)
 
     def save(self):
         self.require_confirmed_state()
@@ -190,11 +204,11 @@ class Inbox:
                             self.data = candidate
                         elif raw != prior_raw:
                             raise ValueError(RELOAD)
-                    except BaseException:
+                    except BaseException as exc:
                         # No later writer may overwrite a possibly committed receipt.
                         self.reload_required = True
                         self.stop.set()
-                        raise
+                        raise InboxUnconfirmed(RELOAD) from exc
                     finally:
                         self.update_view()
                     raise
