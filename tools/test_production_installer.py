@@ -365,7 +365,9 @@ class DistributionTests(unittest.TestCase):
                 transport = MagicMock()
                 transport.read.return_value = payload.canonical(rows[::-1])
                 self.assertEqual(update_client.latest_release(transport, None, 60, app=app), rows[-1])
-                for bad in ([rows[0], rows[2]], rows + [dict(rows[0], id=88, tag_name=app.prefix + '0.8.0')]):
+                transport.read.return_value = payload.canonical([rows[0], rows[2]])
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=app), rows[2])
+                for bad in (rows + [rows[1]], rows + [dict(rows[0], id=88, tag_name=app.prefix + '0.8.0')]):
                     transport.read.return_value = payload.canonical(bad)
                     with self.assertRaises(ValueError):
                         update_client.latest_release(transport, None, 60, app=app)
@@ -563,19 +565,91 @@ class DistributionTests(unittest.TestCase):
                         write.assert_called_once()
                         self.assertEqual(get.call_count, len(reads) + 1)
 
-    def test_pw_client_only_skips_unpublished_130_after_pinned_129(self):
+    def test_sparse_catalog_reservations_duplicates_and_paging(self):
+        from tools.app_products import PG
         from tools.production_workspace import update_client
+
+        def row(tag, identity):
+            return dict(id=identity, tag_name=tag, draft=False, prerelease=False)
+
         transport = MagicMock()
-        rows = [dict(id=504236059 if n == 129 else n, tag_name=f'pw-v0.7.{n}', draft=False, prerelease=False)
-                for n in range(95, 133) if n != 130]
-        transport.read.return_value = payload.canonical(rows)
-        self.assertEqual(update_client.latest_release(transport, None, 60)['id'], 132)
-        for bad in (rows[:-3] + rows[-2:], rows[1:], rows[:-2] + rows[-1:],
-                    rows + [dict(rows[0], id=130, tag_name='pw-v0.7.130')],
-                    rows[:-3] + [dict(rows[-3], id=42)] + rows[-2:]):
-            transport.read.return_value = payload.canonical(bad)
-            with self.assertRaises(ValueError):
+        for app, reserved in ((PW, '0.7.130'), (PE, '0.2.66'), (PG, '0.1.126'),
+                              (PG, '0.1.127'), (PG, '0.1.129')):
+            latest = row(app.prefix + app.build_version(100), 1)
+            for other in (row(app.prefix + reserved, 2), row(latest['tag_name'], 2),
+                          row(app.prefix + app.build_version(), 1), dict(latest, id=3, prerelease=True)):
+                transport.read.return_value = payload.canonical([latest, other])
+                with self.subTest(other=other), self.assertRaises(ValueError):
+                    update_client.latest_release(transport, None, 60, app=app)
+
+        full = payload.canonical([row(f'pw-v0.7.{n}', n) for n in range(200, 300)])
+        for last in (TimeoutError(), payload.canonical([row('pw-v0.7.200', 400)])):
+            transport.read.side_effect = [full, last]
+            with self.assertRaises((TimeoutError, ValueError)):
                 update_client.latest_release(transport, None, 60)
+        transport.read.side_effect = [full, payload.canonical([row('pw-v0.7.1000', 400)])]
+        self.assertEqual(update_client.latest_release(transport, None, 60)['id'], 400)
+
+    def test_sparse_signed_updates_and_staging(self):
+        from tools.app_products import PG
+        from tools.game_app.update_diagnostic import GameChannel
+        from tools.production_workspace import helper_diagnostic, update_client
+        from tools.production_workspace.update_storage import Stage
+
+        cancel = threading.Event()
+        for app, local, version in ((PW, '0.7.131', '0.7.132'), (PW, '0.7.140', '0.7.200'),
+                                    (PE, '0.7.140', '0.7.200'), (PG, '0.6.140', '0.6.200')):
+            with self.subTest(product=app.key, version=version):
+                trust, secret = test_identity(app=app)
+                context = SimpleNamespace(api=MemoryGitHub(app=app), root=self.root, trust=trust)
+
+                def signed(number):
+                    _, manifest = AppReleaseTests.candidate(context, number, app=app, separated=app != PG)
+                    files = {n: (self.root / n).read_bytes() for n in manifest['assets']}
+                    raw, sig = update_verifier._sign(manifest, files, secret, trust, app=app)
+                    return (GameChannel(raw, sig, files) if app == PG else
+                            helper_diagnostic.SyntheticChannel(raw, sig, files, app=app))
+
+                transport = signed(version)
+                transport.rows = [transport.row]
+                with patch.object(update_verifier, 'production_trust', return_value=trust):
+                    def discover(number, installation=None):
+                        return update_client.discover(number, cancel, transport=transport,
+                                                      installation=installation, app=app)
+
+                    metadata, assets = discover(local)
+                    self.assertEqual(metadata.version, version)
+                    stage = Stage(self.root / '.updates')
+                    try:
+                        candidate = update_client.download(metadata, assets, stage, cancel, transport=transport, app=app)
+                        self.assertEqual(candidate.binding, metadata.binding)
+                        for name, data in transport.files.items():
+                            self.assertEqual((stage.path / name).read_bytes(), data)
+                    finally:
+                        stage.cleanup()
+                    self.assertFalse(stage.path.exists())
+                    if local != '0.7.131':
+                        continue
+                    previous = signed(local)
+                    transport = previous
+                    manifest = channel.strict_json(previous.files['manifest.json'])
+                    identity = SimpleNamespace(version=local, commit=manifest['source_commit'],
+                                               payload_fingerprint=manifest['payload_fingerprint'],
+                                               product_code=manifest['product_code'], upgrade_code=manifest['upgrade_code'])
+                    self.assertEqual(discover(local, identity)[0].version, local)
+                    with self.assertRaises(ValueError):
+                        discover(local)
+                    with self.assertRaises(ValueError):
+                        discover(version)
+                    with patch.object(identity, 'commit', '0' * 40), self.assertRaises(update_client.InstallationMismatch):
+                        discover(local, identity)
+                    # A valid lower offer cannot rescue an invalid higher one.
+                    transport = signed(version)
+                    transport.rows.append(dict(previous.row, id=2, url=previous.base + '/releases/2'))
+                    transport.files['manifest.sig.json'] = b'!' * len(transport.files['manifest.sig.json'])
+                    with self.assertRaises(ValueError):
+                        discover('0.7.128')
+                    self.assertFalse(any('pw-v0.7.131' in url or url.endswith('.msi') for url in transport.calls))
 
     def test_pe_permanent_reservation_across_public_and_private_views(self):
         self.enterContext(patch.object(channel, 'BUILD_CUT', {'pe': None, 'pw': None}))
@@ -1404,7 +1478,9 @@ class AppReleaseTests(unittest.TestCase):
                             update_client.latest_release(transport, threading.Event(), channel.time.monotonic() + 60, app=PG)
                     if version == '0.6.132':
                         self.assertEqual(discover('0.6.131')[0].version, version)
-                        with patch.object(transport, 'rows', transport.rows[:-1]), self.assertRaises(ValueError):
+                        with patch.object(transport, 'rows', transport.rows[:-1]):
+                            self.assertEqual(discover('0.6.131')[0].version, version)
+                        with patch.dict(transport.rows[-2], id=42), self.assertRaisesRegex(ValueError, 'Changed final PG'):
                             discover('0.6.131')
                     with self.assertRaisesRegex(ValueError, 'Downgrade'):
                         discover('0.6.133')

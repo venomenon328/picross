@@ -5,13 +5,13 @@
   "modules": [
     "tools.updates"
   ],
-  "purpose": "Protect the pinned PW reservation, signed authority, exact plan gate, per-write verification and update catalog. Regular Windows player required by diff.",
+  "purpose": "Protect the pinned PW reservation, signed authority, exact plan gate, per-write verification and gap-independent signed PW/PE/PG updates. Regular Windows player required by diff.",
   "omitted": "No game, server, browser, production or CI harness changes. Live originals, shipped readers and PW Windows packaging checked separately. No installation or release.",
   "test_changes": [
     {
       "path": "tools/test_production_installer.py",
       "disposition": "change-scoped",
-      "reason": "Keep synthetic recovery, hostile history, claim, ref lag and reader cases in the installer suite."
+      "reason": "Keep synthetic recovery, hostile history, claim, ref lag and sparse signed catalog, staging and no-fallback cases in the installer suite."
     }
   ],
   "core_change": null,

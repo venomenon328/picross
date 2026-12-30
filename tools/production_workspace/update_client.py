@@ -1,7 +1,7 @@
 """Bounded reads from the public GitHub update channel."""
 from io import BytesIO
 from tools import app_products
-from tools.app_products import PG, PW
+from tools.app_products import PE, PG, PW
 import hashlib
 import re
 import ssl
@@ -191,22 +191,17 @@ def latest_release(transport, cancel, deadline, *, app=PW):
     else:
         raise ValueError('Release catalog limit reached; freshness is unknown')
     require(candidates, 'No published application release available')
-    patches = {v[2] for v in candidates if v[:2] == app.build_line}
-    if app == PW and patches and max(patches) >= 130:
-        # PW-REC-130 applies only after the pinned public predecessor.
-        predecessor = candidates.get((0, 7, 129))
-        require(predecessor and predecessor['id'] == 504236059 and
-                patches == set(range(app.first_patch, max(patches) + 1)) - {130},
-                'Incomplete build line')
-    else:
-        require(not patches or len(patches) == max(patches) - app.first_patch + 1, 'Incomplete build line')
-    if app == PG:
-        old = {v[2] for v in candidates if v[:2] == PG.line}
-        require(not old.intersection(app_products.PG_RESERVED_PATCHES), 'Published PG reservation')
-        if patches:
-            require(old == set(range(1, PG.first_patch + 1)) - app_products.PG_RESERVED_PATCHES,
-                    'Incomplete PG history')
-            app_products.check_pg_predecessor(candidates[version_tuple(app_products.PG_LAST)])
+    # The publisher proves continuity. Clients need a complete read, not consecutive patches.
+    if app == PW:
+        require((0, 7, 130) not in candidates, 'Published PW reservation')
+    elif app == PE:
+        require((0, 2, 66) not in candidates, 'Published PE reservation')
+    elif app == PG:
+        for patch in app_products.PG_RESERVED_PATCHES:
+            require((*PG.line, patch) not in candidates, 'Published PG reservation')
+        predecessor = candidates.get(version_tuple(app_products.PG_LAST))
+        if predecessor is not None:
+            app_products.check_pg_predecessor(predecessor)
     return candidates[max(candidates)]
 
 
