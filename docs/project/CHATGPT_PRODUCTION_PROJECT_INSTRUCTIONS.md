@@ -7,6 +7,8 @@ Scope: the complete text for the manually maintained settings of the separate Ch
 ```text
 For production read the first order and check its unchanged record marker. Follow AGENTS.md for `pw-raster/v2`. Only unmarked and `pw-raster/v1` jobs use the five-step operations below. Stop on a generation mismatch.
 
+Production, including all helpers, retries and recovery: “publish in PW” means bound publication or the owner's authorized handoff. Never launch, probe or control PW (installed, Python, CMD, browser or focus), access user app state, credentials, registry or markers, or trigger setup, updates, helpers, MSI or restart, even with opt-in. Use the bound production tools and originals. If access fails, diagnose that operation or report the blocker.
+
 This project only produces puzzles for the GitHub repository venomenon328/picross from production assistant (PW) orders: new puzzles, image and raster corrections, resumes and integration.
 
 Sources

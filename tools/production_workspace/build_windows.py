@@ -60,7 +60,7 @@ def verify_no_production_writers(names, app):
 
 # current_authoring's PW-only projection code imports motifs for phase labels.
 # PE never runs that projection and must not freeze the PW job/history modules.
-PE_WORKSPACE_EXCLUDES = ('sources', 'current_view', 'presentation', 'projector', 'motifs')
+PE_WORKSPACE_EXCLUDES = ('sources', 'current_view', 'presentation', 'projector', 'motifs', 'start_trace')
 
 
 def sha(path):
@@ -170,7 +170,8 @@ def build(destination, *, version=None, app=PW):
         extra_args += ['--exclude-module', 'tools.puzzle_editor.diagnostic',
                        '--exclude-module', 'tools.puzzle_editor.frozen_diagnostic']
     if app == PG:
-        extra_args += [argument for name in ('PIL', 'tools.puzzle_production', 'tools.puzzle_editor')
+        extra_args += [argument for name in ('PIL', 'tools.puzzle_production', 'tools.puzzle_editor',
+                                              'tools.production_workspace.start_trace')
                        for argument in ('--exclude-module', name)]
     from cryptography.hazmat.backends.openssl.backend import backend
     runtime_versions['cryptography OpenSSL'] = backend.openssl_version_text()
@@ -285,7 +286,7 @@ def verify_update_payload(image, pyz, audit, *, app=PW):
         required |= {'tools.production_workspace.update_client', 'tools.production_workspace.update_storage',
                      'tools.production_workspace.update_windows', 'tools.production_workspace.app_updates'}
     if app == PW:
-        required |= PW_WRITER_MODULES | {'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.final_pr', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
+        required |= PW_WRITER_MODULES | {'tools.production_workspace.start_trace', 'tools.production_workspace.final', 'tools.production_workspace.final_writer', 'tools.production_workspace.final_pr', 'tools.production_workspace.inbox', 'tools.production_workspace.inbox_writer',
                                          'tools.production_workspace.inbox_files', 'tools.production_workspace.inbox_contract'}
     if app == PE:
         required |= {'tools.motif_info', 'tools.motif_stock', 'tools.puzzle_editor.notes', 'tools.puzzle_editor.info_queue',

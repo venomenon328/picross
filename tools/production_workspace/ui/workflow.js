@@ -438,7 +438,8 @@ const PW = (()=>{
   if(!value&&initialFlow&&!['pw-raster/v1','pw-raster/v2'].includes(initialFlow))throw Error('Unbekannte Auftragsbindung.');
   const initial=!value&&initialFlow==='pw-raster/v2';
   const cardPath=route.four||initial?'V2_':'SCHRITT_';
-  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md und die Arbeitskarte docs/production/cards/${cardPath}${n}.md für ${route.four||initial?'pw-raster/v2':'Authoring 0.8.0'}, Schritt ${n}.`];
+  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md, docs/production/cards/GEMEINSAM.md und die Arbeitskarte docs/production/cards/${cardPath}${n}.md für ${route.four||initial?'pw-raster/v2':'Authoring 0.8.0'}, Schritt ${n}.`,
+   'Nur gebunden veröffentlichen oder den erteilten Eingang beliefern. PW weder starten noch steuern. Fehlenden Zugang melden.'];
   if(value){
    if(!/^pz-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.puzzle_id)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(value.revision)||value.record?.file!==`content/authoring/${value.puzzle_id}/${value.revision}/record.json`)throw Error('Der kanonische Produktionsrecord ist nicht eindeutig gebunden.');
    lines.push(`Produktionsdatensatz: https://github.com/${remote[1]}/blob/${remote[2]}/${value.record.file}`);
@@ -507,7 +508,7 @@ const PW = (()=>{
    lines.push(...rasterOrder(value.facts.comparison,intent));
   }else if(route.four&&value.facts.state==='reveal_review'){
    if(selected?.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
-   lines.push(`Ich gebe Abschlussbild ${selected.id} frei und beauftrage Schritt 2. Meine festen Vorgaben gelten. Alle übrigen Parameter sind innerhalb des Briefings offen. Konflikte vorab klären. Erzeuge zwei direkte Raster. Nach deren Veröffentlichung den gebundenen Bildeingang für zwei interne Vorlagen in PW starten. Je zwei Raster pro Vorlage erzeugen. Nur zertifizierte und als „Geeignet“ gesichtete Raster anbieten.`);
+   lines.push(`Ich gebe Abschlussbild ${selected.id} frei und beauftrage Schritt 2. Meine festen Vorgaben gelten. Alle übrigen Parameter sind innerhalb des Briefings offen. Konflikte vorab klären. Erzeuge zwei direkte Raster. Danach den vom Owner freigegebenen Bildeingang für zwei interne Vorlagen nutzen. Fehlt er, die Übergabe anfordern. Je zwei Raster pro Vorlage erzeugen. Nur zertifizierte und als „Geeignet“ gesichtete Raster anbieten.`);
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
    lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);

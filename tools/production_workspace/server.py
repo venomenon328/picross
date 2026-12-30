@@ -381,6 +381,17 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_request('POST')
 
     def lifecycle_request(self):
+        from .instance import observe
+        self.control_event = 'receive'
+        try:
+            return self._lifecycle_request()
+        except Exception:
+            if self.control_event:
+                observe(self.control_event, 'refused')
+            raise
+
+    def _lifecycle_request(self):
+        from .instance import observe
         runtime = self.server.lifecycle
         ap.require(runtime is not None, 'Kein Launcherprotokoll verfügbar.')
         ap.require(not self.headers.get('Transfer-Encoding') and
@@ -405,6 +416,7 @@ class Handler(BaseHTTPRequestHandler):
                    re.fullmatch('[0-9a-f]{48}', request['challenge']) and
                    hmac.compare_digest(proof, mac(runtime.metadata['key'], 'request:', request)),
                    'Steueridentität nicht bestätigt.')
+        self.control_event = 'receive-' + request['action']
         with self.server.service.lock:
             ap.require(request['challenge'] not in self.server.control_nonces, 'Steueranfrage bereits benutzt.')
             ap.require(len(self.server.control_nonces) < 4096, 'Steuersitzung ist ausgeschöpft. Regulär im Steuerfenster beenden.')
@@ -412,10 +424,14 @@ class Handler(BaseHTTPRequestHandler):
             state = 'stopping' if runtime.stop_requested.is_set() else 'ready'
             if request['action'] == 'open':
                 ap.require(state == 'ready', 'Assistent wird beendet.')
-                runtime.open_requested.set()
+                if not runtime.no_browser:
+                    runtime.open_requested.set()
             if request['action'] == 'stop':
                 self.server.service.begin_stop()
                 runtime.stop_requested.set()
+        observe(self.control_event, 'suppressed' if request['action'] == 'open' and runtime.no_browser
+                else 'stopping' if state == 'stopping' else 'accepted')
+        self.control_event = None
         value = {'protocol': PROTOCOL, 'build': runtime.build, 'instance': runtime.metadata['instance'],
                  'challenge': request['challenge'], 'state': state}
         if request['action'] == 'open':

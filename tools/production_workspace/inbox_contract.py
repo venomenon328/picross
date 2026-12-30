@@ -60,9 +60,10 @@ def producer_prompt(root_id, binding, reference, *, candidate=None, local_direct
             step = 3
         if role == 'motif' and intent == 'offer':
             goal = 'Erzeuge und qualifiziere die internen Vorlagen A und B im beauftragten Korridor. Keine menschliche Vorlagenwahl.'
-    lines = [f'Repository: {REPOSITORY}. Lies {rules}/AGENTS.md und die Arbeitskarte '
+    lines = [f'Repository: {REPOSITORY}. Lies {rules}/AGENTS.md und {rules}/docs/production/cards/GEMEINSAM.md sowie die Arbeitskarte '
              f'{rules}/docs/production/cards/{card}_{step}.md für Authoring 0.8.0, Schritt {step}. '
-             f'Weg: Bildeingang nach {rules}/docs/tools/PW_IMPORT.md (IMPORT-02/03/04/07).']
+             f'Weg: Bildeingang nach {rules}/docs/tools/PW_IMPORT.md (IMPORT-02/03/04/07).',
+             'Nur den erteilten Eingang beliefern. PW weder starten noch steuern. Fehlenden Zugang melden.']
     if card == 'V2':
         lines.append('Auftrag mit pw-raster/v2 und test_only=false. V5 mit separaten Originalen und den gebundenen Limits verwenden. Bei abweichendem Programmstand stoppen.')
     if source['work_head'] is not None:

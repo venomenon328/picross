@@ -24,6 +24,12 @@ from tools.production_workspace.sources import GitSource
 from tests.puzzle_production import test_current_authoring as fixtures
 
 
+class ProductionIsolationTests(unittest.TestCase):
+    def test_production_without_launcher(self):
+        from tools.pw_test_guard import exercise
+        exercise(self, 'publication')
+
+
 class WorkPublicationTests(unittest.TestCase):
     def test_bound_historical_product_and_checkpoint_keep_their_bytes(self):
         from tools import ci_plan, ci_production_plan as plans, production_recovery as recovery
@@ -407,10 +413,17 @@ assert code == 0 and not calls, (code, calls)
         self.assertEqual(pub.finish(second_root, 'pz-second', other_head, confirmed=True), 'closed')
         f.publish()
         self.assertEqual(open_job(), paths)
-        first = pub.push_job(self.root, job, None)
+        def cli(action, expected):
+            with (patch.object(sys, 'argv', ['work_publish', action, job, '--workspace', str(self.root),
+                                             '--expected', expected]),
+                  patch('sys.stdout', new_callable=StringIO) as output):
+                pub.main()
+                return output.getvalue().splitlines()[-1]
+
+        first = cli('publish', 'new')
         self.assertEqual(fixtures.git(self.root, 'rev-parse', 'HEAD'), first)
         self.assertEqual(pub.push_job(self.root, job, None), first)
-        pub.resume(self.root, job, first)
+        cli('resume', first)
         f.assert_budget_increase()
         f.approved()
         with self.assertRaisesRegex(ValueError, 'Unpublished local draft'):
