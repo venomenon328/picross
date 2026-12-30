@@ -132,12 +132,19 @@ Ein solcher Name beweist keine Identität oder Absicht. unknown bleibt offen.
 Unter Unix dient die lokale Startzeit in Nanosekunden zur Unterscheidung.
 Zeitnähe und eine laufende Produktion belegen keinen Zusammenhang.
 
+ready ok bestätigt den Zustand ready bei der eigenen Identifikation.
+ready stopping bedeutet, dass bereits ein Stop angefordert war.
+Bei ready unknown fehlt die Bestätigung.
+
 Zusätzlicher Tab? Beispiel für einen Zweitstart
 second begin → send-open ok. Beim Empfänger nach receive-open accepted,
 requested accepted und adapter ok suchen. activation gate hebt nur das
 Fenster hervor. suppressed unterdrückt die Öffnung. initial und manual
 kennzeichnen die erste Öffnung bzw. den Knopf. Mehrere Wünsche können
 zusammenfallen. adapter ok bestätigt den Aufruf, keinen sichtbaren Tab.
+send-open unknown bedeutet, dass die Antwort fehlt oder ungültig ist.
+Der Empfänger kann bereits gehandelt haben. Nur receive-open refused
+belegt dort eine Ablehnung. Das gilt entsprechend für identify und stop.
 
 Updaterfenster? Beispiel für die Auswertung
 check begin und download ok belegen noch keinen Helferstart. helper ok
@@ -146,6 +153,11 @@ folgen. msi ok bedeutet Prozesserzeugung, msi-exit ok nur Rückgabe null.
 Auch postcheck ok und restart ok reichen allein nicht aus. restart-ready ok
 bestätigt die authentisierte Bereitschaft des gestarteten Kindes. Den
 Helferabschluss getrennt lesen. Aus fehlenden Antworten nichts ableiten.
+
+abort-pipe begin zeigt den Abbruchversuch des Senders. abort-pipe closed
+bestätigt das lokale Schließen der Pipe. Bei unknown oder fehlendem
+Ergebnis bleibt es offen. Nur go eof beim Helfer belegt dort das Ende
+der Eingabe. go ok beim Sender und go accepted beim Helfer getrennt lesen.
 
 exit beschreibt den Programmausgang. Eine zuvor abgebrochene Einrichtung
 oder ein angezeigter Startfehler kann regulär enden. Bei Absturz, früheren

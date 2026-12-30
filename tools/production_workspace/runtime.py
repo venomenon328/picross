@@ -9,7 +9,7 @@ import secrets
 import threading
 import sys
 
-from .instance import PROTOCOL, control, data, observe
+from .instance import PROTOCOL, control, control_result, data, observe
 
 ROOT = Path(__file__).parent
 READER_ROOT = ROOT.parent / 'puzzle_production'
@@ -160,8 +160,13 @@ class Runtime:
             self.thread = threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.1}, name='PW-http')
             self.thread.start()
             self.lock.publish(self.metadata)
-            control(self.metadata, 'identify')  # Authenticate our readiness before any browser opening.
-            observe('ready', 'ok')
+            # A stop can win between publication and self-identification.
+            try:
+                reply = control(self.metadata, 'identify')
+            except Exception:
+                observe('ready', 'unknown')
+                raise
+            observe('ready', control_result(reply))
         except BaseException:
             if self.thread:
                 self.server.shutdown(); self.thread.join()

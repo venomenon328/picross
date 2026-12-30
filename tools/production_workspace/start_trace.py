@@ -12,12 +12,12 @@ EVENTS = frozenset("""
 entry exit child arguments mode interlock preflight state first second setup port ready
 send-identify send-open send-stop receive-identify receive-open receive-stop receive
 activation initial manual requested adapter drain decision check candidate download
-handoff helper handshake go recovery preference skip cancel location
+handoff helper handshake go abort-pipe recovery preference skip cancel location
 """.split())
 RESULTS = frozenset("""
 begin ok failed refused unknown cancelled suppressed stopping accepted gate coalesced
 gui headless no-browser both stop unavailable enabled disabled current newer
-channel identity download handoff eof skip installed portable install-path pending interrupted
+channel identity download handoff closed skip installed portable install-path pending interrupted
 """.split())
 WIDTH = 256
 SLOTS = 3071

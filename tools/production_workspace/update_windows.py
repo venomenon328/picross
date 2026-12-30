@@ -98,6 +98,17 @@ def parent_handle():
     return duplicate.value
 
 
+def _abort_pipe(pipe, record):
+    # Only the helper can observe EOF. Local close may itself fail on flush.
+    record('abort-pipe')
+    try:
+        pipe.close()
+    except Exception:
+        record('abort-pipe', 'unknown')
+        raise
+    record('abort-pipe', 'closed')
+
+
 class Handoff:
     def __init__(self, process, nonce, selection=None, *, app=PW):
         self.record = observe if app == PW else lambda *_: None
@@ -119,8 +130,7 @@ class Handoff:
 
     def abort(self):
         if not self.committed and self.process.stdin and not self.process.stdin.closed:
-            self.record('go', 'eof')
-            self.process.stdin.close()  # EOF means refusal, never implicit installation.
+            _abort_pipe(self.process.stdin, self.record)
 
 
 def staged_bytes(stage, name, limit):
@@ -239,8 +249,7 @@ def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=N
         if requested:
             record('helper' if process is None else 'handshake', 'failed')
         if process and process.stdin and not process.stdin.closed:
-            record('go', 'eof')
-            process.stdin.close()
+            _abort_pipe(process.stdin, record)
         ended = process is None
         if process:
             try:

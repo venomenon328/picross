@@ -250,8 +250,69 @@ class LauncherTests(unittest.TestCase):
             self.assertIn(('send-' + action, 'ok'), events)
             self.assertIn(('receive-' + action, 'accepted'), events)
         for pair in [('ready', 'ok'), ('initial', 'begin'), ('adapter', 'ok'), ('adapter', 'failed'),
-                     ('receive', 'refused'), ('send-stop', 'refused'), ('drain', 'ok')]:
+                     ('receive', 'refused'), ('send-stop', 'unknown'), ('drain', 'ok')]:
             self.assertEqual(events.count(pair), 1, pair)
+
+    def test_lost_open_reply_is_not_a_refusal(self):
+        from tools.production_workspace.server import Handler
+        host = self.start(no_browser=False)
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+
+        def drop_reply(handler, status, raw, mime):
+            # The real receiver has already authenticated and applied the request.
+            handler.close_connection = True
+
+        with patch.object(host.open_requested, 'set', wraps=host.open_requested.set) as opened:
+            with patch.object(Handler, 'reply', drop_reply):
+                with self.assertRaises(http.client.RemoteDisconnected):
+                    instance.control(host.metadata, 'open')
+            opened.assert_called_once()
+            self.assertEqual(events, [('send-open', 'begin'), ('receive-open', 'accepted'),
+                                      ('send-open', 'unknown')])
+            host.open_requested.clear()
+            events.clear()
+            instance.control(host.metadata, 'open')
+            self.assertEqual(opened.call_count, 2)
+            self.assertEqual(events[-1], ('send-open', 'ok'))
+            instance.control(host.metadata, 'stop')
+            events.clear()
+            with self.assertRaises(ValueError):
+                instance.control(host.metadata, 'open')
+            self.assertEqual(opened.call_count, 2)
+            self.assertEqual(events, [('send-open', 'begin'), ('receive-open', 'refused'),
+                                      ('send-open', 'unknown')])
+
+    def test_readiness_without_reply_stays_unknown(self):
+        from tools.production_workspace.server import Handler
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+        with patch.object(Handler, 'reply', lambda handler, *_: setattr(handler, 'close_connection', True)):
+            with self.assertRaises(http.client.RemoteDisconnected):
+                self.start()
+        self.assertIn(('receive-identify', 'accepted'), events)
+        self.assertIn(('send-identify', 'unknown'), events)
+        self.assertEqual([r for e, r in events if e == 'ready'], ['unknown'])
+        self.assertFalse(self.hosts[-1].thread.is_alive())
+
+    def test_stop_after_publish_precedes_readiness(self):
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+        publish = instance.StateLock.publish
+
+        def publish_then_stop(lock, metadata):
+            publish(lock, metadata)
+            instance.control(lock.read(), 'stop')
+
+        with patch.object(instance.StateLock, 'publish', publish_then_stop):
+            host = self.start()
+        self.assertTrue(host.stop_requested.is_set())
+        self.assertEqual(len(host.server.control_nonces), 2)
+        self.assertIn(('send-identify', 'stopping'), events)
+        self.assertEqual([r for e, r in events if e == 'ready'], ['stopping'])
+        host.request_stop()
+        self.assertTrue(host.stopped.wait(5))
+        self.assertIsNone(host.error)
 
     def test_second_start_modes_identify_only_or_open(self):
         host = self.start(no_browser=False)

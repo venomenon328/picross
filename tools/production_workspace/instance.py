@@ -162,6 +162,11 @@ class StateLock:
             self.file = None
 
 
+def control_result(reply):
+    state = reply.get('state') if isinstance(reply, dict) else None
+    return 'ok' if state == 'ready' else 'stopping' if state == 'stopping' else 'unknown'
+
+
 def control(metadata, action):
     if action not in ('identify', 'open', 'stop'):
         raise ValueError('Unbekannte Steueraktion.')
@@ -169,9 +174,10 @@ def control(metadata, action):
     try:
         value = _control(metadata, action)
     except Exception:
-        observe('send-' + action, 'refused')
+        # The receiver may already have acted before the reply was lost.
+        observe('send-' + action, 'unknown')
         raise
-    observe('send-' + action, 'ok' if value['state'] == 'ready' else 'stopping')
+    observe('send-' + action, control_result(value))
     return value
 
 

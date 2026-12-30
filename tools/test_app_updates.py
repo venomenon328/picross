@@ -495,7 +495,7 @@ class ChannelTests(unittest.TestCase):
                         self.assertIn(('check', 'cancelled'), events)
                         self.assertNotIn(('go', 'ok'), events)
                         if phase == 'handoff':
-                            self.assertIn(('go', 'eof'), events)
+                            self.assertIn(('abort-pipe', 'closed'), events)
                             self.assertTrue(helper.stdin.close.called)
                         else: prepared.assert_not_called()
                         if flow.updates.stage: self.assertFalse(flow.updates.stage.path.exists())
@@ -546,6 +546,59 @@ class ChannelTests(unittest.TestCase):
             with self.subTest(outcome):
                 self.prepare_probe(outcome)
 
+    def test_abort_records_local_close_only(self):
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+        for fails in (False, True):
+            with self.subTest(fails=fails):
+                events.clear()
+                child = Mock()
+                child.stdin.closed = False
+                handoff = windows.Handoff(child, 'a' * 48)
+
+                def close():
+                    self.assertEqual(events, [('abort-pipe', 'begin')])
+                    if fails:
+                        raise OSError('private close failure')
+                    child.stdin.closed = True
+
+                child.stdin.close.side_effect = close
+                if fails:
+                    with self.assertRaisesRegex(OSError, 'private close failure'):
+                        handoff.abort()
+                else:
+                    handoff.abort()
+                    handoff.abort()
+                child.stdin.close.assert_called_once()
+                child.stdin.write.assert_not_called()
+                self.assertFalse(handoff.committed)
+                self.assertEqual(child.stdin.closed, not fails)
+                self.assertEqual(events, [('abort-pipe', 'begin'),
+                                          ('abort-pipe', 'unknown' if fails else 'closed')])
+
+    def test_failed_go_write_then_abort_never_claims_helper_eof(self):
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+        child = Mock()
+        child.poll.return_value = None
+        child.stdin.closed = False
+        child.stdin.write.side_effect = BrokenPipeError('private write failure')
+        handoff = windows.Handoff(child, 'a' * 48)
+        with self.assertRaises(BrokenPipeError):
+            handoff.go()
+        self.assertFalse(handoff.committed)
+        child.stdin.flush.assert_not_called()
+        child.stdin.close.assert_not_called()
+        handoff.abort()
+        child.stdin.write.assert_called_once_with(('GO ' + 'a' * 48 + '\n').encode())
+        child.stdin.close.assert_called_once()
+        self.assertEqual(events, [('go', 'begin'), ('abort-pipe', 'begin'), ('abort-pipe', 'closed')])
+
+    def test_prepare_pipe_errors_preserve_abort_semantics(self):
+        for outcome in ('write-error', 'close-error'):
+            with self.subTest(outcome):
+                self.prepare_probe(outcome)
+
     def prepare_probe(self, outcome):
         events = []
         # Exercise the real Python prepare path up to Popen with no Windows API
@@ -584,8 +637,13 @@ class ChannelTests(unittest.TestCase):
                 child = spawn.return_value
                 child.stdout.readline.return_value = b'PRIVATE-REPLY'
                 child.stdin.closed = False
-                errors = {'cancel': client.Cancelled, 'failed': OSError, 'bad-reply': ValueError}
-                with self.assertRaises(errors[outcome]):
+                if outcome == 'write-error':
+                    child.stdin.write.side_effect = OSError('private write failure')
+                if outcome == 'close-error':
+                    child.stdin.close.side_effect = OSError('private close failure')
+                errors = {'cancel': client.Cancelled, 'failed': OSError, 'bad-reply': ValueError,
+                          'write-error': OSError, 'close-error': OSError}
+                with self.assertRaises(errors[outcome]) as caught:
                     windows.prepare(candidate, stage, identity, host, cancelled=self.cancel, transition=threading.Lock())
                 if outcome == 'cancel':
                     spawn.assert_not_called()
@@ -596,10 +654,21 @@ class ChannelTests(unittest.TestCase):
                     if outcome == 'failed':
                         expected.append(('helper', 'failed'))
                     else:
+                        child.stdin.write.assert_called_once()
+                        self.assertFalse(child.stdin.write.call_args.args[0].startswith(b'GO '))
                         child.stdin.close.assert_called_once()
-                        expected.extend([('helper', 'ok'), ('handshake', 'failed'), ('go', 'eof')])
+                        expected.extend([('helper', 'ok'), ('handshake', 'failed'), ('abort-pipe', 'begin'),
+                                         ('abort-pipe', 'unknown' if outcome == 'close-error' else 'closed')])
+                        if outcome == 'close-error':
+                            self.assertIs(caught.exception, child.stdin.close.side_effect)
+                            child.wait.assert_not_called()
+                        else:
+                            child.wait.assert_called_once_with(timeout=5)
+                        if outcome == 'write-error':
+                            self.assertIs(caught.exception, child.stdin.write.side_effect)
+                            child.stdout.readline.assert_not_called()
                     self.assertEqual(events, expected)
-            self.assertFalse(stage.path.exists())
+            self.assertEqual(stage.path.exists(), outcome == 'close-error')
         finally:
             if stage.path.exists(): stage.cleanup()
 
