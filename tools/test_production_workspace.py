@@ -734,6 +734,8 @@ assert.throws(()=>PW.prompt(value,choice));
 assert.throws(()=>PW.prompt(value,{...choice,acceptSubset:'stale'}));
 const text=PW.prompt(value,{...choice,acceptSubset:hash});
 assert.match(text,/V2_2.md/);
+assert.match(text,/GEMEINSAM.md/);
+assert.match(text,/PW weder starten noch steuern/);
 assert.match(text,/Q-R01/);
 assert.match(text,/mit decide sichern/);
 assert.match(text,/"revision":3/);
@@ -1055,30 +1057,30 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
                 service.update_thread.join(10)
             server.shutdown(); server.server_close(); thread.join()
 
-    def test_actual_main_opens_browser_before_git_refresh_finishes(self):
+    def test_actual_headless_main_is_ready_without_browser_while_git_refresh_runs(self):
+        from tools.pw_test_guard import private_launcher
+        self.enterContext(private_launcher(self.root))
         from tools.production_workspace import __main__ as application
         from tools.production_workspace import repository as repository_module, server as server_module, processes
         self.publish(); configure(self.repo, self.root / 'state')
         repo = Repository(self.root / 'state')
-        entered, release, opened = threading.Event(), threading.Event(), threading.Event()
+        entered, release = threading.Event(), threading.Event()
         original = repo.refresh
-        server_holder, urls, result = [], [], []
+        server_holder, result = [], []
         def blocked():
             entered.set(); release.wait(10)
             return original()
         def server(service, port):
             value = Server(service, port); server_holder.append(value); return value
-        def browser(url):
-            urls.append(url); opened.set(); return True
         repo.refresh = blocked
         with patch.object(repository_module, 'Repository', return_value=repo), \
                 patch.object(server_module, 'Server', side_effect=server), \
-                patch.object(processes, 'open_browser', side_effect=browser):
+                patch.object(processes, 'open_browser', return_value=True) as browser:
             runner = threading.Thread(target=lambda: result.append(application.main(['--headless', '--state', str(self.root / 'state')])))
             runner.start()
             try:
-                self.assertTrue(entered.wait(2)); self.assertTrue(opened.wait(2))
-                self.assertFalse(release.is_set(), 'browser opened while source is still blocked')
+                self.assertTrue(entered.wait(2)); browser.assert_not_called()
+                self.assertFalse(release.is_set(), 'HTTP readiness while source is still blocked')
                 c = http.client.HTTPConnection('127.0.0.1', server_holder[0].server_port, timeout=2)
                 c.request('GET', '/'); response = c.getresponse()
                 self.assertEqual(response.status, 200); response.read(); c.close()
@@ -1089,6 +1091,7 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
                     server_holder[0].lifecycle.stop_requested.set()
                 runner.join(10)
             self.assertFalse(runner.is_alive()); self.assertEqual(result, [0])
+            browser.assert_not_called()
 
     def test_single_file_launcher_bundles_exact_program_and_keeps_checkout_unchanged(self):
         from tools.production_workspace.build_launcher import build, FILES, ROOT
@@ -1125,7 +1128,13 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
 
     def test_projector_only_writes_view_and_reuses_identical_mtimes(self):
         before = {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in self.repo.rglob('*') if f.is_file() and '.git' not in f.parts}
-        self.assertEqual(project(self.request, self.repo)['status'], 'published')
+        from io import StringIO
+        from tools.production_workspace import projector
+        source = self.root / 'request.json'
+        source.write_bytes(p.data(self.request))
+        with patch('sys.stdout', new_callable=StringIO) as output:
+            self.assertEqual(projector.main(['--request', str(source), '--repository', str(self.repo)]), 0)
+            self.assertEqual(p.parse(output.getvalue().encode())['status'], 'published')
         view = self.directory / 'workspace.json'
         stamp = view.stat().st_mtime_ns
         self.assertEqual(project(self.request, self.repo)['status'], 'reused')
