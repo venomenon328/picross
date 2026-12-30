@@ -14,6 +14,61 @@ function setStartUnverified(value){
  startUnverified=value;
  try{sessionStorage.setItem('pw-inbox-unconfirmed',value?'1':'0');}catch{}
 }
+// A stale tab can save its entire pw-briefs list again. Keep invalidation
+// separate from that list. Only a server response can validate a tab's view.
+const startPrefix='pw-inbox-start:';
+let verifiedStarts=new Map();
+function startBlocked(order=currentOrder()){
+ return startUnverified||staleStart(order?.draft_id||(!order&&draft?.id));
+}
+function staleStart(id){
+ if(!id)return false;
+ try{
+  const stamp=localStorage.getItem(startPrefix+id);
+  return Boolean(stamp&&verifiedStarts.get(id)!==stamp);
+ }catch{return true;}
+}
+function beginStart(id,expected){
+ if(staleStart(id))throw Error(inboxUnconfirmedMessage);
+ const key=startPrefix+id,stamp=[crypto.randomUUID(),inboxState?.load_id,expected].join(':');
+ localStorage.setItem(key,stamp);
+ if(localStorage.getItem(key)!==stamp)throw Error(inboxUnconfirmedMessage);
+ return stamp;
+}
+function settleStart(id,stamp){
+ // A completed HTTP exchange allows a subsequent poll to confirm even
+ // unchanged state (e.g. admission refused). Never clear a peer's stamp.
+ const key=startPrefix+id;
+ if(localStorage.getItem(key)!==stamp)throw Error(inboxUnconfirmedMessage);
+ const settled=stamp.split(':')[0];
+ localStorage.setItem(key,settled);
+ return settled;
+}
+function confirmsStart(value,id,stamp){
+ if(!value.drafts||!value.bindings||!value.generations)return false;
+ const [,load,previous]=stamp.split(':');
+ // After a restart the receiver has read the actual file again, even
+ // when the request never arrived and the predecessor did not change.
+ if(load===undefined||(load&&value.load_id&&load!==value.load_id))return true;
+ const job=value.drafts[id],receipt=value.orders.find(o=>o.draft_id===id&&o.puzzle_id===job);
+ return receipt?.prompt&&receipt.request_id&&receipt.request_id!==previous||
+  value.bindings[job]&&value.generations[job]&&value.generations[job]!==previous;
+}
+function startSnapshot(){
+ const stamps=new Map();
+ try{
+  const ids=new Set(drafts.map(d=>d.id));
+  for(const order of inboxState?.orders||[])if(order.draft_id)ids.add(order.draft_id);
+  for(const id of ids){
+   const stamp=localStorage.getItem(startPrefix+id);
+   if(stamp)stamps.set(id,stamp);
+  }
+ }catch{stamps.clear();}
+ return stamps;
+}
+globalThis.addEventListener?.('storage',event=>{
+ if(event.key?.startsWith(startPrefix)&&startBlocked()&&$('copyOrder'))updatePrompt();
+});
 function blockInboxPrompt(){
  const button=$('copyOrder'),box=$('orderText');
  if(button)button.disabled=true;
@@ -147,7 +202,7 @@ function updatePrompt(){
  $('receiptInfo').hidden=!order;
  $('orderEffect').hidden=Boolean(order);
  $('returnChoice').hidden=Boolean(order)||!intent.selection;
- if(startUnverified){blockInboxPrompt();return;}
+ if(startBlocked(order)){blockInboxPrompt();return;}
  if(order){showOrder(order);return;}
  $('orderEffect').textContent='';
  $('orderSecondary').hidden=true;
@@ -696,9 +751,10 @@ function orderControls(view,panel){
    }
    $('copyOrder').focus();
   }
+  if(startBlocked(order)){blockInboxPrompt();return;}
   const target=$('orderText'),message=$('orderStatus'),shown=$('orderPreview'),epoch=generation;
   const payload=order?order.prompt:target.value,attempt=++copyAttempt;
-  const stillSelected=()=>!startUnverified&&attempt===copyAttempt&&epoch===generation&&target===$('orderText')&&target.value===payload&&order?.request_id===currentOrder()?.request_id;
+  const stillSelected=()=>!startBlocked(order)&&attempt===copyAttempt&&epoch===generation&&target===$('orderText')&&target.value===payload&&order?.request_id===currentOrder()?.request_id;
   try{
    await navigator.clipboard.writeText(payload);
    if(stillSelected())message.textContent='Auftrag kopiert.';
@@ -846,7 +902,7 @@ async function request(path,options={},waitForImageSlot=false){
   const response=await fetch(path,{...options,headers:{...options.headers,'X-Workspace-Session':token},cache:'no-store'});
   if(response.ok)return response;
   let body;try{body=await response.json();}catch{body={error:'Lokaler Dienst nicht erreichbar. Starter erneut öffnen.'};}
-  if(options.method==='POST'||response.status!==503||(!waitForImageSlot&&attempt===4))throw Object.assign(new Error(body.error),{code:body.code});
+  if(options.method==='POST'||response.status!==503||(!waitForImageSlot&&attempt===4))throw Object.assign(new Error(body.error),{code:body.code,httpStatus:response.status});
   await pause(250*2**Math.min(attempt,3),options.signal);
  }
 }
@@ -910,7 +966,7 @@ function chooseMotif(puzzleId){
   $('versions').hidden=true;setText($('motifStatus'),orderStatus(order));
   const completed=sourceClosed(puzzleId);
   if(!completed&&order.phase==='reveal'&&!order.work_head)progress(view,null);
-  const origin=startUnverified?'Empfangsstand unklar':completed?'In main abgeschlossen · lokale Nachbereitung':order.result?'Veröffentlichung bestätigt':
+  const origin=startBlocked(order)?'Empfangsstand unklar':completed?'In main abgeschlossen · lokale Nachbereitung':order.result?'Veröffentlichung bestätigt':
    order.work_head?'Der gebundene Gitstand ist hier noch nicht geladen.':'Erster Bildauftrag · noch nicht veröffentlicht';
   view.append(node('p',origin,'sourceRole'));
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
@@ -1601,7 +1657,7 @@ function readbackMatches(original,state,action){
  return ['cleanup','done'].includes(row.step)?/^[a-f0-9]{40}$/.test(row.result?.head):!row.result;
 }
 function orderStatus(order){
- if(startUnverified||uncertain.has(order.request_id))return 'Ausgang unklar';
+ if(startBlocked(order)||uncertain.has(order.request_id))return 'Ausgang unklar';
  if(order.step==='cleanup')return order.paused?'Veröffentlicht · Bereinigung offen':'Veröffentlicht · Eingang wird bereinigt';
  if(order.result)return 'Veröffentlichung bestätigt';
  if(order.step==='blocked')return 'Lieferung gesperrt';
@@ -1610,7 +1666,7 @@ function orderStatus(order){
  return ({edit:'Motivtext wird gespeichert',scan:'Wartet auf Bilder',stage:'Dateien werden geprüft',build:'Übernahme läuft',publish:'Veröffentlichung läuft'})[order.step]||'Empfang prüfen';
 }
 function showOrder(order){
- if(startUnverified){blockInboxPrompt();return;}
+ if(startBlocked(order)){blockInboxPrompt();return;}
  const unknown=uncertain.has(order.request_id);
  const phase={info:'Motivtext',reveal:'Abschlussbilder',motif:'Motivvorlage',background:'Kontextzeichnungen'}[order.phase]||'Bildauftrag';
  const action={offer:'Angebot',assessment:'Neubewertung',correction:'Korrektur'}[order.intent]||'Auftrag';
@@ -1657,7 +1713,7 @@ function showOrder(order){
 let busyReceipt=null;
 function receiptBinding(order){return {request_id:order.request_id,puzzle_id:order.puzzle_id};}
 async function changeReceipt(action){
- const order=currentOrder();if(startUnverified||!order||busyReceipt||uncertain.has(order.request_id))return;
+ const order=currentOrder();if(startBlocked(order)||!order||busyReceipt||uncertain.has(order.request_id))return;
  const name=currentMotif()?.title||orderTitle(order);
  if(action==='cancel'&&!confirm('Automatische Übernahme für „'+name+'“ abbrechen? Der bisherige Auftrag wird nicht mehr angenommen. Ein laufender Chat läuft weiter. Originale und veröffentlichte Stände bleiben erhalten.'))return;
  if(action==='cancel'&&!order.work_head&&order.draft_id)saveReceiptDraft(order,order.draft_id);
@@ -1700,26 +1756,36 @@ function recoverDraft(order){
 async function inboxAction(action,body,navigate=true){
  if(startUnverified&&action!=='start')throw Error(inboxUnconfirmedMessage);
  if(inboxEpoch%2)throw Error('Die aktuelle Empfangsaktion wird noch abgeschlossen.');
+ const id=action==='start'&&body.first?.draft_id;
+ const stamp=id&&beginStart(id,body.expected);
  ++inboxEpoch;
  try{
   const response=await request('/api/inbox/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const value=await response.json();
   if(['cancel','retry'].includes(action)&&!readbackMatches(orderById(body.puzzle_id),value,action))
    throw Error('Empfangsbeleg nicht bestätigt.');
+  if(id){
+   const receipt=value.orders?.find(o=>o.draft_id===id&&o.puzzle_id===body.first.puzzle_id);
+   if(!receipt?.request_id||!receipt.prompt||value.started!==receipt.puzzle_id||
+      value.drafts?.[id]!==receipt.puzzle_id)throw Error(inboxUnconfirmedMessage);
+   verifiedStarts.set(id,settleStart(id,stamp));
+  }
   if(action==='start')setStartUnverified(false);
   showInbox(value,navigate);return value;
  }catch(exc){
+  if(id&&exc.httpStatus&&exc.code!=='inbox_unconfirmed')settleStart(id,stamp);
   if(exc.code==='inbox_unconfirmed'){setStartUnverified(true);updatePrompt();}
   throw exc;
  }finally{++inboxEpoch;}
 }
-function showInbox(value,navigate=true){
+function showInbox(value,navigate=true,stamps=null){
  const previous=currentOrder(),previousInbox=inboxState;
  const unresolved=previous&&uncertain.has(previous.request_id);
  for(const {order,action} of uncertain.values()){
   if(!readbackMatches(order,value,action))return;
  }
  uncertain.clear();
+ if(stamps)verifiedStarts=stamps;
  if(!folderDirty){
   $('inboxFolder').value=value.folder?.id||'';
   $('inboxDirectory').value=value.folder?.directory||'';
@@ -1759,11 +1825,11 @@ function resultJob(source,order){
   (j.commit===order.result.head||j.receipt_ancestor===order.result.head));
 }
 function reconcileResult(){
- if(startUnverified||uncertain.size)return;
+ if(startBlocked()||uncertain.size)return;
  const order=currentOrder();
  const background=inboxState?.orders.find(other=>other!==order&&other.step==='done'&&
   (completedIn(listing,other.puzzle_id)||resultJob(listing,other)));
- if(background&&!(inboxEpoch%2)){
+ if(background&&!startBlocked(background)&&!(inboxEpoch%2)){
   inboxAction('acknowledge',receiptBinding(background)).catch(exc=>setText($('inboxMessage'),exc.message));
  }
  if(!order?.result||draft||busyReceipt)return;
@@ -1771,10 +1837,10 @@ function reconcileResult(){
  if(loaded?order.step==='done':!viewEdited&&!remoteExplicit&&(!active||detail))loadResult(order,false);
 }
 async function loadResult(order,explicit){
- if(startUnverified||loadingResult===order.request_id)return;
+ if(startBlocked(order)||loadingResult===order.request_id)return;
  const epoch=generation,edits=viewEdited,sourceEpoch=sourceRequest;
  const stillHere=()=>currentOrder()?.request_id===order.request_id&&currentOrder().result?.head===order.result.head&&
-  !startUnverified&&!uncertain.has(order.request_id)&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
+  !startBlocked(order)&&!uncertain.has(order.request_id)&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
  loadingResult=order.request_id;
  try{
   if(explicit&&viewEdited&&!confirm('Veröffentlichten Stand laden? Vormerkungen dieser Ansicht entfallen. '+losses().join(', ')))return;
@@ -1817,15 +1883,19 @@ $('inboxSetup').onclick=async()=>{
 };
 let inboxRead=0;
 async function readInbox(){
- const read=++inboxRead,epoch=inboxEpoch;
+ const read=++inboxRead,epoch=inboxEpoch,stamps=startSnapshot();
  const current=()=>read===inboxRead&&epoch===inboxEpoch&&epoch%2===0;
  try{
   const value=await (await request('/api/inbox/status')).json();
   if(current()){
    if(!Array.isArray(value.orders))throw Error('Empfangsstatus unvollständig. Erneut prüfen.');
-   const verifying=startUnverified;setStartUnverified(false);
-   if(uncertain.size||JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value);
-   else reconcileResult();
+   // Polls begun before admission or while the predecessor is still
+   // visible cannot confirm this attempt, even if they arrive after a 409.
+   const verifying=startBlocked();
+   const confirmed=new Map([...stamps].filter(([id,stamp])=>confirmsStart(value,id,stamp)));
+   setStartUnverified(false);
+   if(uncertain.size||JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value,true,confirmed);
+   else{verifiedStarts=confirmed;reconcileResult();}
    if(verifying){$('inboxMessage').textContent='';renderNavigation();updatePrompt();}
   }
  }catch(exc){

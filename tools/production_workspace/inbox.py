@@ -57,6 +57,9 @@ class Inbox:
             order.setdefault('folder', self.data['folder'])
         self.writer = Writer(self.root)
         self.stop = threading.Event()
+        # Public, transient identity for distinguishing a fresh disk read
+        # from a poll of the predecessor while start admission is running.
+        self.load_id = str(uuid4())
         self.reload_required = False
         self.thread = None
         self.state_lock = threading.RLock()
@@ -65,7 +68,7 @@ class Inbox:
 
     def update_view(self):
         with self.view_lock:
-            self.view = {'new_flow': current.NEW_RASTER_FLOW,
+            self.view = {'load_id': self.load_id, 'new_flow': current.NEW_RASTER_FLOW,
                          'bindings': deepcopy(self.data['cancelled_bindings']),
                          'folder': self.data['folder'], 'drafts': dict(self.data['drafts']),
                          'text_receipts': dict(self.data.get('text_receipts', {})),

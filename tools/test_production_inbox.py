@@ -612,6 +612,15 @@ class InboxTests(unittest.TestCase):
                 self.inbox.save()
                 self.assertEqual(Inbox(self.service).data, saved.data)
 
+    def test_start_lost_before_admission_requires_fresh_inbox(self):
+        self.prepare_service()
+        self.inbox.save()
+        scenario = dict(body=self.new_start(), offline=True)
+        storage = self.loopback_probe('inbox-unconfirmed', json.dumps(scenario))
+        self.inbox = Inbox(self.service)
+        self.loopback_probe('inbox-unconfirmed', json.dumps(dict(scenario, storage=storage, restarted=True)))
+        self.assertNotIn(scenario['body']['draft_id'], self.inbox.data['drafts'])
+
     def test_unreadable_start_result_requires_reload(self):
         from tools.production_workspace import inbox
         self.prepare_service()
@@ -647,7 +656,7 @@ class InboxTests(unittest.TestCase):
                         return read(root, name, maximum, **kwargs)
 
                     with patch.object(current, '_atomic', lost), patch.object(inbox.io, 'read', unconfirmed):
-                        self.loopback_probe('inbox-unconfirmed', json.dumps({'body': body, 'replace': replace}))
+                        blocked = self.loopback_probe('inbox-unconfirmed', json.dumps({'body': body, 'replace': replace}))
                     self.assertTrue(exchanged)
                     self.assertEqual(self.inbox.data, previous)
                     self.assertTrue(self.inbox.reload_required)
@@ -662,7 +671,7 @@ class InboxTests(unittest.TestCase):
                     self.assertNotEqual(receipt['request_id'], body['expected'])
                     self.inbox = resumed
                     self.assertEqual(self.loopback_probe('inbox-unconfirmed', json.dumps(
-                        {'body': body, 'recovered': receipt['request_id']})), receipt['prompt'])
+                        {'body': body, 'recovered': receipt['request_id'], 'storage': blocked['storage']})), receipt['prompt'])
                     self.assertEqual(resumed.data['orders'][job], receipt)
                     self.assertEqual(Inbox(self.service).data, resumed.data)
 

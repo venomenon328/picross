@@ -28,7 +28,12 @@ if(mode==='inbox-resume')stored.set('pw-options',JSON.stringify({
   executors:{1:'ChatGPT',2:'ChatGPT'}
 }));
 const inboxSession=new Map();
-if(mode==='inbox-unconfirmed'&&JSON.parse(action).recovered)inboxSession.set('pw-inbox-unconfirmed','1');
+if(mode==='inbox-unconfirmed'){
+  const scenario=JSON.parse(action);
+  stored.set('pw-briefs',JSON.stringify([{id:scenario.body.draft_id,localStart:true,brief:'Fuchs'}]));
+  for(const [key,value] of scenario.storage||[])stored.set(key,value);
+  if(scenario.recovered)inboxSession.set('pw-inbox-unconfirmed','1');
+}
 let copied, starts=0;
 function makeDocument() {
  const elements = new Map();
@@ -342,9 +347,45 @@ async function checkReceiptCompletion() {
     if(scenario.replace||scenario.recovered){
       run("chooseMotif(body.first.puzzle_id)");
     }else{
-      run("drafts=[{id:body.draft_id,localStart:true,brief:'Fuchs'}];newDraft(body.draft_id);personal.executors[1]='ChatGPT';updatePrompt()");
+      run("newDraft(body.draft_id);personal.executors[1]='ChatGPT';updatePrompt()");
+    }
+    function otherTab(){
+      const session=new Map(),writes=[],requests=[];
+      const tab=vm.createContext({...context,document:makeDocument(),
+        sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)},
+        navigator:{clipboard:{async writeText(text){writes.push(text);}}},
+        fetch:path=>{requests.push(path);return new Promise(()=>{});}});
+      const evaluate=code=>vm.runInContext(code,tab);
+      for(const file of ['workflow.js','app.js'])evaluate(readFileSync(__dirname+'/ui/'+file,'utf8'));
+      evaluate("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]};newDraft(body.draft_id);personal.executors[1]='Codex';updatePrompt()");
+      assert.equal(evaluate('draft.id'),scenario.body.draft_id);
+      const element=id=>tab.document.getElementById(id);
+      return {tab,evaluate,writes,requests,element,click:()=>element('copyOrder').onclick()};
+    }
+    const early=otherTab();
+    if(scenario.offline){
+      if(!scenario.restarted){
+        early.tab.fetch=context.fetch;
+        await early.evaluate('readInbox()');
+        early.tab.fetch=async()=>{throw Error('offline');};
+        await assert.rejects(early.evaluate("inboxAction('start',body,false)"),/offline/);
+      }
+      early.tab.fetch=context.fetch;
+      await early.evaluate('readInbox()');
+      await early.click();
+      assert.equal(early.writes.length,scenario.restarted?1:0);
+      if(scenario.restarted)assert(early.writes[0].includes(job));
+      assert.equal(starts,0);
+      console.log(JSON.stringify([...stored]));return;
     }
     if(scenario.recovered){
+      await early.click();
+      assert.deepEqual(early.writes,[]);
+      early.tab.fetch=context.fetch;
+      await early.evaluate('readInbox()');
+      assert.equal(early.evaluate('currentOrder().request_id'),scenario.recovered);
+      await early.click();
+      assert.deepEqual(early.writes,[get('orderText').value]);
       assert.equal(run('currentOrder().request_id'),scenario.recovered);
       assert.equal(inboxSession.get('pw-inbox-unconfirmed'),'0');
       const text=get('orderText').value;
@@ -353,10 +394,50 @@ async function checkReceiptCompletion() {
       assert.equal(copied,text);assert.equal(starts,0);
       console.log(JSON.stringify(copied));return;
     }
+    let release;
+    const predecessor=run('JSON.stringify(inboxState)');
+    early.tab.fetch=()=>new Promise(resolve=>{release=resolve;});
+    const oldPoll=early.evaluate('readInbox()');
     if(scenario.replace){
+      early.tab.state=JSON.parse(predecessor);
+      early.evaluate('showInbox(state)');
+      assert.equal(early.evaluate('currentOrder().request_id'),scenario.body.expected);
       await assert.rejects(run("inboxAction('start',body,false)"),e=>e.code==='inbox_unconfirmed');
     }else await get('copyOrder').onclick();
     assert.equal(starts,1);
+    release(new Response(predecessor));
+    await oldPoll;
+    for(const peer of [early,otherTab()]){
+      const {tab,evaluate,click,element,writes,requests}=peer;
+      const count=requests.length;
+      await click();
+      assert.deepEqual(writes,[],'no stale receipt or local first packet before status');
+      assert.equal(element('orderText').value,'');
+      assert.equal(requests.length,count);
+      tab.fetch=async()=>new Response(predecessor);
+      await evaluate('readInbox()');
+      await click();
+      assert.deepEqual(writes,[]);
+      tab.fetch=async path=>{requests.push(path);throw Error('offline');};
+      await evaluate('readInbox()');
+      await click();
+      assert.deepEqual(writes,[]);
+      assert.equal(element('orderText').value,'');
+      evaluate("newDraft();remember('brief','Neu');personal.executors[1]='Codex';updatePrompt()");
+      const preview=element('orderText').value;
+      assert(preview.includes('Startdaten:'));
+      const beforeCopy=requests.length;
+      const copy=click();
+      assert.equal(requests.length,beforeCopy);
+      assert.deepEqual(writes,[preview]);
+      await copy;
+      evaluate('newDraft(body.draft_id)');
+      tab.fetch=context.fetch;
+      await evaluate('readInbox()');
+      await click();
+      assert.deepEqual(writes,[preview]);
+      assert.equal(element('orderText').value,'');
+    }
     const response=await fetch(origin+'/api/inbox/status',{headers:{'X-Workspace-Session':token}});
     assert.equal(response.status,409);
     const problem=await response.json();
@@ -384,7 +465,7 @@ async function checkReceiptCompletion() {
     const reloadCopy=reopened.document.getElementById('copyOrder');
     assert.equal(reloadCopy.disabled,true);
     await reloadCopy.onclick();assert.equal(copied,'');
-    console.log(JSON.stringify({blocked:job}));return;
+    console.log(JSON.stringify({blocked:job,storage:[...stored]}));return;
   }
   if(mode==='inbox-resume'){
     const get=id=>document.getElementById(id);
@@ -582,7 +663,8 @@ async function checkReceiptCompletion() {
     assert.equal(get('jobs').value,packet.puzzle_id);
     const first=run('currentOrder().puzzle_id');
     const originalId=run('currentOrder().request_id');
-    const reloaded=vm.createContext({...context,document,fetch:()=>new Promise(()=>{}),localStorage:{getItem(){},setItem(){}}});
+    const reloadStore=new Map();
+    const reloaded=vm.createContext({...context,document,fetch:()=>new Promise(()=>{}),localStorage:{getItem:k=>reloadStore.get(k),setItem:(k,v)=>reloadStore.set(k,v)}});
     const reload=code=>vm.runInContext(code,reloaded);
     for(const file of ['workflow.js','app.js'])reload(readFileSync(__dirname+'/ui/'+file,'utf8'));
     reloaded.state=JSON.parse(run('JSON.stringify(inboxState)'));
