@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from textwrap import indent
 import threading
 import time
 import unittest
@@ -46,6 +47,28 @@ class ProductionIsolationTests(unittest.TestCase):
                            'tools.__path__ = [os.environ["TMPDIR"], *tools.__path__]\n'
                            f'install_guard(Path(os.environ["TMPDIR"]), launcher={launcher})')
                 with self.assertRaisesRegex(AssertionError, 'forbidden operation: ' + label):
+                    run_checked(self, root, ['-c', program])
+
+    def test_forbidden_child_fails_parent_even_when_caught(self):
+        from tools.pw_test_guard import run_checked
+
+        scan = ('with os.scandir(root) as entries:\n'
+                '    entry = next(e for e in entries if e.name == state.name)\n')
+        for probe in (scan + '    entry.is_dir()', scan + '    entry.stat()', 'list(root.iterdir())',
+                      'os.listdir(root)', 'os.path.realpath(state)'):
+            with self.subTest(probe=probe), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+                (root / 'PicrossProductionWorkspace').mkdir()
+                program = (
+                    'from tools.pw_test_guard import Forbidden, install_guard, Path, os\n'
+                    'root = Path(os.environ["TMPDIR"])\n'
+                    'state = root / "PicrossProductionWorkspace"\n'
+                    'install_guard(root)\n'
+                    'try:\n'
+                    f"{indent(probe, '    ')}\n"
+                    'except Forbidden:\n'
+                    '    raise SystemExit(0)\n')
+                with self.assertRaisesRegex(AssertionError, 'forbidden operation: app state'):
                     run_checked(self, root, ['-c', program])
 
 

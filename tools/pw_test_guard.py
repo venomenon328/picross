@@ -113,6 +113,38 @@ def install_guard(root, *, launcher=False):
             return function(path, *args, **kwargs)
         return checked
 
+    # Directory audit events cover only the parent. Check each child before
+    # exposing even its name or cached DirEntry metadata to the caller.
+    scandir = os.scandir
+    listdir = os.listdir
+
+    class CheckedScan:
+        def __init__(self, path=None):
+            self.entries = scandir(path)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.close()
+
+        def close(self):
+            self.entries.close()
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            entry = next(self.entries)
+            check_path(entry.path)
+            return entry
+
+    def checked_listdir(path=None):
+        names = listdir(path)
+        for name in names:
+            check_path(os.path.join(path, name) if path is not None and not isinstance(path, int) else name)
+        return names
+
     def audit(event, args):
         if event in ('os.system', 'os.startfile', 'os.exec', 'os.posix_spawn', 'webbrowser.open',
                      'socket.getaddrinfo', 'socket.connect', 'winreg.OpenKey', 'urllib.Request'):
@@ -175,9 +207,12 @@ def install_guard(root, *, launcher=False):
 
     sys.addaudithook(audit)
     subprocess.Popen.__init__ = spawn
+    os.scandir = CheckedScan
+    os.listdir = checked_listdir
     # stat/lstat have no audit event. Windows also has native path predicates.
     for module, names in ((os, ('stat', 'lstat', 'access', 'readlink')),
-                          (os.path, ('exists', 'lexists', 'isfile', 'isdir', 'islink', 'isjunction'))):
+                          (os.path, ('exists', 'lexists', 'isfile', 'isdir', 'islink', 'isjunction',
+                                     'ismount', 'isdevdrive', 'realpath'))):
         for name in names:
             if hasattr(module, name):
                 setattr(module, name, guard_probe(getattr(module, name)))
@@ -253,6 +288,10 @@ def controls(root, denied):
     private = private.replace(root / 'renamed')
     if not private.exists() or private.lstat().st_size != 7:
         raise AssertionError('private fixture blocked')
+    with os.scandir(root) as entries:
+        entry = next(e for e in entries if e.name == private.name)
+        if not entry.is_file() or entry.stat().st_size != 7 or entry.name not in os.listdir(root):
+            raise AssertionError('private directory entry blocked')
     probes = [getattr(owner, name) for owner, names in denied for name in names.split()]
     probes.extend([marker.exists, marker.stat, marker.lstat, marker.is_file,
                    lambda: os.path.lexists(marker), lambda: os.stat(os.fsencode(marker)),
