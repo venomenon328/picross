@@ -9,7 +9,7 @@ Use a fresh Windows process profile, local synthetic Git checkout and separate s
 | Task | Start and actions | End or check |
 | --- | --- | --- |
 | T1 Start | No config. Cancel setup, reopen, choose local checkout, save. Stop and start again. | Ready native window and usable empty list. Check saved port, state and release of the instance. |
-| T2 Find | Two open jobs, another job active. Select the target, inspect version and source, search, then load. | Right ID and phase, first usable card. Compare passive search with explicit replacement and stale state. |
+| T2 Find | Switch A–B–A with edits and A–B–C with delayed responses. Repeat with equal titles, rotated handles, changed bytes, eviction, retry and completion. | Check ID, preview, restored fields, panels and scroll. Compare passive search with explicit adoption. Time first frame and usability with images. Count requests separately from polling per [PW §3](PRODUCTION_WORKSPACE.md#3-interface-and-data-authority). |
 | T3 Brief | Empty list. Describe a motif, attach a PNG, try an invalid axis, correct it, copy, reload and reopen the saved text. | Check file binding, preferences and stable ID. Repeat offline before status loads. Compare preview bytes, time click to clipboard entry (<100 ms), require zero backend calls and test manual fallback. Confirm exclusive handoff before starting intake. |
 | T4 Compare | Three reveal offers, one finding. Enlarge B, zoom, close, choose B and copy. Compare continue, resume, correction and assessment. | Check ID, phase, retained fields, declarations and clipboard against preview. |
 | T5 Return | Switch executor, start a simulated intake, close PW, reopen and copy again. Inject a lost cancellation response, a paused publication and a confirmed successor in separate cases. | Distinguish pending, unknown, published and cleanup. Check safe next action at each boundary. |
@@ -22,7 +22,7 @@ For each layout compare compact and large viewports in light and dark at the sam
 
 ## Paired rehearsal at 1920 × 1080 or larger
 
-- T3–T5. Save a local W7 name and two paragraphs, reopen, cancel a switch and retain the caret. Compare a first Codex order and an inbox receipt. Neither contains English. Wrong ID, ambiguous assignment, stale tab and corrupt draft must leave the original intact. Restart on each side of explicit assignment.
+- T3–T5. Save a local W7 name and two paragraphs, reopen, switch back without a prompt and retain the caret. Compare a first Codex order and an inbox receipt. Neither contains English. Wrong ID, ambiguous assignment, stale tab and corrupt draft must leave the original intact. Restart on each side of explicit assignment.
 - T6–T7. Select B, inspect the evidence, change the working text and await publication. Compare the successor. Request one field, reject or correct its reply and inspect both saved values. During a lock return to the original receipt. Repeat with no English.
 - T8. Choose no background. Require current German approval for copy and local completion. Export privately, interrupt, finish production independently, reopen the original without its branch and repeat the download. Test confirmation and cancellation separately, then preview deletion. Check exported copies separately.
 
@@ -66,12 +66,12 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | N01 | Darstellung → system, light or dark | T2 UI H theme, A theme, S OS change | K · persists across restart |
 | N02 | Git-Quelle → read loading, age, errors or local-only state | T1/T2 UI A sourceStatus, S long search | K · freshness affects authority |
 | N03 | Neuere Ergebnisse suchen → search without replacing active inputs, locked while busy | T2 UI A checkSources | K · preserves inspection |
-| N04 | Neueren Stand laden → adopt pending list | T2 UI A adopt | I · ordinary choices can disappear |
+| N04 | Neueren Stand laden → adopt pending list | T2 UI A adopt | K · compare earlier inputs before transfer |
 | N05 | Empty list or finished job → start afresh or use first available entry | T1/T8 UI A selectAvailable | K · excludes completed work |
-| N06 | Offene Produktionen → switch by job, inspect full title and phase | T2 UI A chooseMotif, S homonyms | I · switching drops unsent decisions |
+| N06 | Offene Produktionen → switch by job, inspect full title and phase | T2 UI A chooseMotif, S homonyms | K · restore only the exact bound view |
 | N07 | Versionen & Quellen → inspect active commit, notes and origin | T2 UI A versionControls | K · explains provenance |
-| N08 | Version / Phase → choose revision, resolve ambiguous current job | T2 UI H version, S ambiguity | I · replacing view resets input |
-| N09 | Konkrete Quelle → select source explicitly, unlock eligible removal | T9 UI H jobSource, A open | I · even reselecting can reset input |
+| N08 | Version / Phase → choose revision, resolve ambiguous current job | T2 UI H version, S ambiguity | K · keep inputs by revision |
+| N09 | Konkrete Quelle → select source explicitly, unlock eligible removal | T9 UI H jobSource, A open | K · preserve inputs and require explicit removal source |
 | N10 | Abschlussnachbereitung → select remaining operation | T8 UI group, S direct selection, A navigationRows | K · preserves cleanup access |
 | N11 | Drive settings → expand, enter folder ID and synchronized directory, save | T5 UI H inbox, A inboxSetup | K · separate service setup |
 | N12 | Conditional merge preference → see F04 at the final action | T8 A finalMerge | C · one scope at the decision |
@@ -159,7 +159,7 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | E12 | Vorschlag ins Formular übernehmen → replace editable version or undo once | T6 UI A editorialPanel | I · can overwrite outstanding edits |
 | E13 | Eingaben verwerfen → revert to current draft or undo once | T6 A editorialPanel | I · retain evidence and reason |
 | E14 | Fassung im Arbeitsbranch speichern → request save, inspect blocked or pending publication | T6 UI conflict, S success, A inboxAction | K · separates save from publication |
-| E15 | Older input → confirm transfer or cancel | T6 UI A stale, confirm | K · preserves original binding |
+| E15 | Compare earlier DE and EN inputs, transfer or discard explicitly | T6 UI A editorialPanel, openTexts | K · cancel retains both versions |
 | E16 | Leave with pending text → browser warning | T6 S A beforeunload | K · last protection against loss |
 
 ### Intake and recovery
@@ -173,7 +173,7 @@ Source keys are relative to [the tool](../../tools/production_workspace). D = [d
 | R04 | Cancelled first order → reopen recovered draft and reselect file if required | T5 S A recoverDraft | K · prevents repeated briefing |
 | R05 | Übernahme fortsetzen → retry same paused operation, including uncertain publication | T5 UI publish, S other pauses, A changeReceipt | K · avoids starting over |
 | R06 | Confirmed result without matching source → open import or compare newer tip on GitHub | T5 UI link, S comparison and navigation, A showOrder | K · investigate inconsistent sources |
-| R07 | Veröffentlichten Arbeitsstand laden → adopt matching result, confirm or cancel loss of edits | T5 UI automatic match, S manual confirmation, A loadResult | K · explicit when edits exist |
+| R07 | Veröffentlichten Arbeitsstand laden → adopt matching result, confirm or cancel loading with edits retained at origin | T5 UI automatic match, S manual confirmation, A loadResult | K · explicit when edits exist |
 | R08 | Bereinigung fortsetzen → retry after confirmed publication | T5 UI A showOrder | K · avoids repeating publication |
 | R09 | Done receipt → observe automatic acknowledgement and disappearance | T5 UI A reconcileResult | K · no extra approval |
 
