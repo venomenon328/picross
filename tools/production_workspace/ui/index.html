@@ -36,6 +36,14 @@
         <h2>Deine Produktionen</h2>
         <button id="privateLibrary">Private Texte</button>
         <button id="newJob"><span aria-hidden="true">+</span> Neues Motiv</button>
+        <button id="pasteIdea">Motividee einfügen</button>
+        <dialog id="ideaDialog" aria-labelledby="ideaTitle">
+          <h2 id="ideaTitle">Motividee einfügen</h2>
+          <label>Zeile aus PLAN-WEB hier einfügen<textarea id="ideaLine" rows="3" wrap="off"></textarea></label>
+          <p id="ideaError" role="alert"></p>
+          <button id="acceptIdea">Als Entwurf öffnen</button>
+          <button id="cancelIdea">Abbrechen</button>
+        </dialog>
         <div id="navigation">
           <label class="jobPicker">Offene Produktionen<select id="jobs"><option>Wird geladen …</option></select></label>
           <p id="motifStatus" role="status" class="hint"></p>

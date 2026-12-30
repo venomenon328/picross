@@ -1,4 +1,4 @@
-import { byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, masterCandidates, matches,
+import { pwLine, byName, chapterPools, chapterProgress, chapterReservations, commentDate, puzzleMedia, reportSelection, puzzleFilterStats, openAssessmentCount, groupRows, levels, masterCandidates, matches,
   CommentState, normalizedComment, validComment, validCommentReceipt, IdeaInbox, ideaPage, LiveState, upgradeMessage, modeNames, reservationNeedsRetry, reservationMatches, familiarityNames, familiarityOf, milesLabel, milesOf, planSummary, sizeClass, sizeNames, statusNames } from "./report.mjs";
 
 const views = { kampagne: "Kampagne", bestand: "Bestand", motivideen: "Motivideen" };
@@ -161,6 +161,9 @@ function puzzleImages(row, detail) {
 }
 
 function showDialog(title, body, redraw, puzzleId) {
+  find("#copy-pw").hidden = true;
+  find("#copy-pw").onclick = null;
+  find("#pw-status").textContent = "";
   detailPuzzleId = puzzleId;
   dialog.classList.toggle("puzzle-detail", Boolean(puzzleId));
   if (backgroundDialog.open && backgroundDialog.dataset.puzzle !== puzzleId) backgroundDialog.close();
@@ -185,6 +188,7 @@ function showDialog(title, body, redraw, puzzleId) {
 }
 
 function showEntry(row) {
+  const isIdea = data.candidates.includes(row);
   const body = [];
   if (row.preview) body.push(puzzleImages(row, true));
   body.push(element("p", { class: "muted" }, metrics(row)));
@@ -215,11 +219,31 @@ function showEntry(row) {
     if (row.produced.stale) body.push(badge("Verknüpfung erneut prüfen", "attention"));
   }
   const sources = element("div", { class: "entry-info" }, element("code", {}, row.id),
-    sourceLink(row.hint ? "Offizielle Motividee" : "Rätselrecord", row.source));
+    sourceLink(isIdea ? "Offizielle Motividee" : "Rätselrecord", row.source));
   if (row.definition) sources.append(sourceLink("Definition", row.definition));
-  sources.append(sourceLink("Planungsdaten", `tools/plan_web/${row.hint ? "candidates" : "puzzles"}.json`));
+  sources.append(sourceLink("Planungsdaten", `tools/plan_web/${isIdea ? "candidates" : "puzzles"}.json`));
   body.push(sources);
   showDialog(row.name, body, () => showEntry(row), row.preview ? row.id : undefined);
+  if (isIdea) {
+    const copy = find("#copy-pw");
+    const status = find("#pw-status");
+    copy.hidden = false;
+    copy.disabled = false;
+    copy.onclick = async function writeIdea() {
+      copy.disabled = true;
+      status.textContent = "";
+      let line;
+      try {
+        line = pwLine(row);
+        await navigator.clipboard.writeText(line);
+        if (copy.onclick === writeIdea) status.textContent = "Kopiert";
+      } catch (error) {
+        if (copy.onclick === writeIdea) status.textContent = line ? "Kopieren fehlgeschlagen. Zwischenablage prüfen." : error.message;
+      } finally {
+        if (copy.onclick === writeIdea) copy.disabled = false;
+      }
+    };
+  }
 }
 
 function entries(rows, ordering = "name") {

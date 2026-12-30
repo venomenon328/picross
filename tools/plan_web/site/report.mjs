@@ -2,6 +2,19 @@ const commentCalendar = new Intl.DateTimeFormat("de-DE", {
   year: "numeric", month: "2-digit", day: "2-digit",
 });
 
+export function pwLine({ name, hint = "", width, height, mode }) {
+  const escapes = { "\\": "\\\\", "\t": "\\t", "\r": "\\r", "\n": "\\n" };
+  const encode = text => text.replace(/[\\\t\r\n]/g, character => escapes[character]);
+  if (typeof name !== "string" || !name.trim() || typeof hint !== "string")
+    throw Error("Bitte Motivname und Hinweis prüfen.");
+  for (const size of [width, height]) {
+    if (size != null && size !== "" && (!Number.isInteger(size) || size < 1 || size > 50))
+      throw Error("PW unterstützt nur Maße von 1 bis 50 Zellen.");
+  }
+  if (!["", "mono", "color"].includes(mode ?? "")) throw Error("Unbekannter Farbmodus.");
+  return [encode(name), encode(hint), width, height, mode].join("\t");
+}
+
 export function commentDate(timestamp) {
   return commentCalendar.format(new Date(timestamp));
 }

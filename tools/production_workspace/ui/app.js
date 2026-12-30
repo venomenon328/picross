@@ -747,11 +747,28 @@ function choose(id,kind,button){
  refreshFinalPreview();const alternatives=$('backgroundOptions');if(alternatives)alternatives.open=false;updatePrompt();
  if(button.dataset.choice&&!$('copyOrder').disabled)$('copyOrder').focus();
 }
-function newDraft(id){
+function parseIdea(line){
+ const fields=line.split('\t');
+ if(fields.length!==5||/[\r\n]/.test(line))throw Error('Eine Zeile mit fünf durch Tabulatoren getrennten Feldern einfügen.');
+ const [name,hint,width,height,mode]=fields;
+ const escapes={'\\':'\\',t:'\t',r:'\r',n:'\n'};
+ function decode(text){
+  return text.replace(/\\(.|$)/gs,(_,key)=>{
+   if(!Object.hasOwn(escapes,key))throw Error('Ungültige Maskierung in Motiv oder Hinweis.');
+   return escapes[key];
+  });
+ }
+ const brief=decode(name),notes=decode(hint);
+ if(!brief.trim())throw Error('Der Motivname fehlt.');
+ if(![width,height].every(axis=>/^(?:[1-9]|[1-4]\d|50)?$/.test(axis)))throw Error('Breite und Höhe müssen leer oder ganze Zahlen von 1 bis 50 sein.');
+ if(!['','mono','color'].includes(mode))throw Error('Farbmodus muss leer, mono oder color sein.');
+ return {brief,notes,grid:{width,height,mode}};
+}
+function newDraft(id,idea){
  if(!confirmLeave())return;
  const mapped=id&&inboxState?.drafts?.[id];
  rememberSelection('');dispose();active=null;detail=null;$('versions').hidden=true;$('motifStatus').textContent='Lokaler Entwurf';
- draft=drafts.find(d=>d.id===id)||{id:crypto.randomUUID(),brief:''};
+ draft=drafts.find(d=>d.id===id)||{id:crypto.randomUUID(),brief:'',...idea};
  if(mapped&&orderById(mapped))draft={...draft,id:crypto.randomUUID()};
  if(!drafts.includes(draft)){drafts.push(draft);drafts=drafts.slice(-20);saveDrafts();}
  intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage};
@@ -782,6 +799,43 @@ function renderDrafts(){
   };list.append(remove);
  }
 }
+let ideaRequest=0;
+$('pasteIdea').onclick=async()=>{
+ const ticket=++ideaRequest,epoch=navigationEpoch,edited=viewEdited;
+ const current=()=>ticket===ideaRequest&&epoch===navigationEpoch&&edited===viewEdited;
+ const dialog=$('ideaDialog'),input=$('ideaLine'),error=$('ideaError');
+ function accept(line){
+  if(!current())return;
+  let idea;
+  try{idea=parseIdea(line);}
+  catch(exc){
+   error.textContent=exc.message;
+   if(!dialog.open)dialog.showModal();
+   input.focus();
+   return;
+  }
+  if(dialog.open)dialog.close();
+  newDraft(null,idea);
+ }
+ input.value='';error.textContent='';
+ $('cancelIdea').onclick=()=>dialog.close();
+ $('acceptIdea').onclick=()=>accept(input.value);
+ input.onpaste=event=>{
+  // Validate raw text before the textarea normalizes carriage returns.
+  event.preventDefault();
+  accept(event.clipboardData.getData('text/plain'));
+ };
+ let line;
+ try{line=await navigator.clipboard.readText();}
+ catch{
+  if(current()){
+   dialog.showModal();
+   input.focus();
+  }
+  return;
+ }
+ accept(line);
+};
 $('newJob').onclick=()=>newDraft();renderDrafts();
 const roleNames={reveal:'Abschlussbilder',motif:'Motivvorlage',raster:'Rasterangebote',raster_draft:'Sichtungsentwürfe',background:'Hintergrundangebote'};
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}

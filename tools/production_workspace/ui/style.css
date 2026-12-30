@@ -88,6 +88,9 @@ aside { min-width: 0; padding: 18px; }
 #receiptReason,.briefText { overflow-wrap: anywhere; }
 aside h2 { font-size: 1.23rem; line-height: 1.25; }
 #newJob { width: 100%; margin: 13px 0 0; color: var(--accent); background: var(--soft); border-color: color-mix(in srgb,var(--accent) 45%,var(--line)); }
+#pasteIdea { margin-top: 6px; }
+#ideaDialog { width: min(32rem, 94vw); }
+#ideaError:empty { display: none; }
 #newJob span { font-size: 1rem; }
 .navLabel,.jobPicker { margin-top: 18px; color: var(--muted); }
 .navLabel { font-size: .66rem; }
