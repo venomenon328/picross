@@ -613,6 +613,8 @@ Primärquellen geprüft 13.11.2026: [Ed25519-API](https://cryptography.io/en/50.
 
 ## 7. APP-B2 · Client, Übergabe und Abschluss
 
+**PW start boundary** (approved target, [PW start isolation](PRODUCTION_WORKSPACE.md#pw-start-isolation)). Production work must never initiate an update check, helper, installer or app restart, even indirectly or with an existing opt-in. Keep the normal interactive update path and its verified restart. Apply the same local diagnostic limits to helper starts. A helper launch alone proves neither an MSI invocation nor a successful installation.
+
 Gemäß [APP-B2-S](https://github.com/venomenon328/picross/issues/612#issuecomment-6859867142)
 erscheinen natives Fenster und lokale Dienstbereitschaft sofort. Der normale
 installierte Windows-GUI-Start mit bereits bestätigtem Opt-in prüft höchstens
