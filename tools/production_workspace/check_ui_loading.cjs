@@ -71,7 +71,7 @@ const context = vm.createContext({
   sessionStorage: mode==='inbox-unconfirmed'?{setItem(k,v){inboxSession.set(k,v);},getItem(k){return inboxSession.get(k);}}:{setItem(){}, getItem(){}},
   localStorage: {setItem(key,value){stored.set(key,value);}, getItem(key){return stored.get(key);}},
   navigator: {clipboard:{async writeText(value){copied=value;}}},
-  AbortController, setTimeout, clearTimeout,
+  AbortController, TextEncoder, setTimeout, clearTimeout,
   crypto: require('node:crypto').webcrypto,
   URL: {createObjectURL() { return 'blob:test-' + hashes.length; }, revokeObjectURL(){}},
   fetch: async (path, options) => {
@@ -114,6 +114,230 @@ const context = vm.createContext({
   }
 });
 const run = code => vm.runInContext(code, context);
+function raster(value){
+ const [target,before]=value.assets;
+ target.role='raster_draft';
+ value.source_url='https://github.com/test/test/tree/'+value.commit;
+ value.record.file='content/authoring/'+value.puzzle_id+'/'+value.revision+'/record.json';
+ value.offers=[];
+ Object.assign(value.facts,{state:'raster_review',authoring_version:'0.8.0',blockers:[],candidates:{}});
+ value.facts.originals.record.selected={};
+ value.facts.candidates[target.id]={revision:'r03',definition_sha256:'a'.repeat(64),findings:[],missing:[],
+  diagnostics:{crop:{before_asset:before.id,parameters_sha256:'b'.repeat(64),parameter:0,
+   before:{width:18,height:20},after:{width:17,height:20},removed:{left:1},removed_cells:20,
+   changes:{width:{previous:18,proposed:17}},constraints:{width:{minimum:18,target:20}}}}};
+}
+
+async function checkOpenInputs(source,sample){
+ const doc=makeDocument(),get=doc.getElementById.bind(doc),dialog=get('textDialog');
+ const events={},calls=[];
+ let accept=false,questions=0;
+ const job=source.jobs.find(j=>j.revision===sample.revision);
+ const jobs=['a','b'].map(id=>({...job,id,puzzle_id:'pz-'+id}));
+ const list={...source,jobs,motifs:jobs.map(j=>({...source.motifs[0],puzzle_id:j.puzzle_id,
+  current_job:j.id,versions:[{sources:[j.id],revision:j.revision}]}))};
+ const values=jobs.map(j=>({...structuredClone(sample),puzzle_id:j.puzzle_id}));
+ raster(values[0]);
+ const ui=vm.createContext({...context,document:doc,list,structuredClone,
+  addEventListener:(name,fn)=>events[name]=fn,confirm:()=>{questions++;return accept;},
+  setTimeout:()=>({unref(){}}),fetch:async(path,options)=>{
+   if(path.includes('/assets/'))return new Response('png');
+   if(path.startsWith('/api/jobs/'))return {ok:true,json:async()=>structuredClone(values[path.endsWith('/a')?0:1])};
+   if(path!=='/api/private-texts')return new Promise(()=>{});
+   const body=JSON.parse(options.body);calls.push(body);
+   const id='pz-b',saved={id,digest:'original',fields:{name:{de:'Baum',text:'Tree'}}};
+   const data={find:{id,key:'private-b',saved,source:{name:'Baum'}},prompt:{prompt:'Auftrag B',job:'job-b'},reply:{text:'Tree'}};
+   return {ok:true,json:async()=>data[body.action]};
+  }});
+ const read=code=>vm.runInContext(code,ui);
+ const protectedTab=()=>{
+  let prevented=false;
+  events.beforeunload({preventDefault(){prevented=true;}});
+  return prevented;
+ };
+ for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+ read('installListing(list)');
+ const visit=async id=>{
+  await read('open("'+id+'")');
+  await until(()=>read('readyImages.size===3'));
+ };
+ await visit('a');
+ assert(!protectedTab());
+ const crop=()=>doc.querySelectorAll('button[data-diagnosis]')[0];
+ assert(!crop().disabled);crop().onclick();
+ const prompt=get('orderText').value;
+ assert.match(prompt,/Korridorneufreigabe/);
+ await visit('b');assert(protectedTab());
+ await visit('a');assert.equal(get('orderText').value,prompt);
+ assert.equal(get('nextActionMode').value,'raster_diagnosis');
+ await visit('b');
+ values[0].assets[0].location.sha256='f'.repeat(64);
+ read("installListing({...list,snapshot:'changed'})");
+ await visit('a');
+ assert.equal(read('intent.diagnosis'),undefined);
+ const nodes=descendants(get('view'));
+ assert(nodes.some(el=>el.textContent?.includes('"kind": "crop"')));
+ assert.equal(questions,0);
+ const discard=nodes.find(el=>el.textContent==='Alte Vormerkungen verwerfen');
+ discard.onclick();assert(protectedTab());
+ const panel=nodes.find(el=>el.tag==='details'&&el.children.includes(discard));
+ panel.remove=()=>{panel.removed=true;};
+ accept=true;discard.onclick();assert(panel.removed&&!protectedTab());
+ await visit('b');
+
+ // Only this isolated dialog needs descendant selectors and input focus hooks.
+ function interactive(el){
+  el.querySelectorAll=selector=>descendants(el).slice(1).filter(child=>
+   selector==='[data-reply]'?child.dataset.reply:selector==='.'+child.className||selector.split(',').includes(child.tag));
+  el.querySelector=selector=>el.querySelectorAll(selector)[0];
+  el.prepend=child=>el.children.unshift(child);
+  el.addEventListener=()=>{};
+  el.isConnected=true;
+  return el;
+ }
+ doc.createElement=tag=>interactive(new Element(tag));
+ interactive(dialog);interactive(get('view'));
+ doc.getElementById=id=>descendants(dialog).find(el=>el.id===id)||get(id);
+ const click=label=>descendants(dialog).find(el=>el.textContent===label).onclick();
+ await read('openTexts()');
+ await click('KI-Auftrag · Name');
+ const replies=()=>dialog.querySelectorAll('[data-reply]');
+ replies()[0].value='{"name":"Tree"}';replies()[0].oninput();assert(protectedTab());
+ await click('Antwort prüfen');
+ replies()[1].value='My tree';replies()[1].oninput();
+ assert.equal(calls[2].data.job,'job-b');
+ read("showFinal([{job:'pz-b',step:'done'}])");
+ await until(()=>read("detail?.puzzle_id==='pz-a'"));
+ assert(dialog.open&&protectedTab());
+ assert.deepEqual(replies().map(el=>el.value),['{"name":"Tree"}','My tree']);
+ assert(replies().every(el=>el.readOnly));
+ assert(dialog.querySelector('.textColumns').querySelectorAll('button').every(el=>el.disabled));
+ assert(descendants(dialog).some(el=>el.value==='Auftrag B'));
+ assert.equal(read('textInputs.size'),0);
+ assert.deepEqual(calls.map(c=>c.action),['find','prompt','reply']);
+ assert(calls.every(c=>c.view.jid==='b'));
+ accept=false;await click('Zurück');assert(dialog.open&&protectedTab());
+ accept=true;await click('Zurück');assert(!dialog.open&&!protectedTab());
+}
+
+
+async function checkSwitches(source,sample){
+ const doc=makeDocument(),get=id=>doc.getElementById(id);
+ const requests=[],delays=new Map(),revoked=[];
+ let answer=false,questions=0,serial=0,changed=false,fail=false;
+ const template=source.jobs.find(j=>j.revision===sample.revision);
+ const jobs=Array.from({length:9},(_,i)=>({...template,id:'j'+i,puzzle_id:'pz-test-'+i}));
+ const list={...source,jobs,motifs:jobs.map(j=>({...source.motifs[0],puzzle_id:j.puzzle_id,
+  current_job:j.id,versions:[{sources:[j.id],revision:j.revision}]}))};
+ const ui=vm.createContext({...context,document:doc,list,structuredClone,
+  confirm:()=>{questions++;return answer;},setTimeout:()=>({unref(){}}),
+  URL:{createObjectURL:()=> 'blob:'+ ++serial,revokeObjectURL:url=>revoked.push(url)},
+  fetch:async path=>{
+   if(!path.startsWith('/api/jobs/'))return new Promise(()=>{});
+   requests.push(path);
+   const id=path.split('/')[3];
+   if(path.includes('/assets/'))return new Response('png');
+   if(delays.has(id))await delays.get(id).promise;
+   if(fail)return new Response('{"error":"Testfehler"}',{status:400});
+   const job=jobs.find(j=>j.id===id);
+   const value={...structuredClone(sample),puzzle_id:job.puzzle_id,commit:job.commit};
+   if(id==='j1'){
+    Object.assign(value.facts.originals.record,{raster_flow:'pw-raster/v2',state:'reveal_review',selected:{}});
+    value.facts.candidates={};
+    for(const asset of value.assets){
+     value.facts.candidates[asset.id]={missing:[],findings:[],choosable:true};
+    }
+    for(const offer of value.offers)offer.id=offer.asset_ids[0];
+   }
+   if(changed)value.assets[0].location.sha256='f'.repeat(64);
+   if(changed===2)value.offers.pop();
+   return {ok:true,json:async()=>value};
+  }});
+ const read=code=>vm.runInContext(code,ui);
+ for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+ read('installListing(list)');
+ const visit=async i=>{
+  await read('chooseMotif("pz-test-'+i+'")');
+  await until(()=>read('readyImages.size===3'));
+ };
+ const nodes=()=>descendants(get('view'));
+ const button=label=>nodes().find(el=>el.textContent===label);
+ await visit(0);
+ read("remember('feedback','Nur A');remember('grid',{width:'',height:'22'});remember('removeGrid',{width:true})");
+ nodes().find(el=>el.dataset.choice==='A0').onclick();
+ await visit(1);
+ assert.equal(read('intent.feedback'),undefined);
+ get('nextActionMode').value='rework';get('nextActionMode').onchange();
+ get('correctionFeedback').value='Nur B';get('correctionFeedback').oninput();
+ nodes().find(el=>el.dataset.choice==='asset-1').onclick();
+ const count=requests.length;
+ await visit(0);
+ assert.equal(requests.length,count);assert.equal(questions,0);
+ assert.equal(get('correctionFeedback').value,'Nur A');
+ assert.equal(get('grid-width').disabled,true);
+ assert.equal(get('grid-height').value,'22');
+ assert.equal(read('intent.selection'),'A0');
+ assert.equal(revoked.length,6);
+ await visit(1);
+ assert.equal(get('nextActionMode').value,'rework');
+ assert.equal(get('correctionBase').value,'asset-1');
+ assert.equal(get('correctionFeedback').value,'Nur B');
+ assert.equal(requests.length,count);
+ for(const i of [2,3,4]){
+  let release;
+  const promise=new Promise(resolve=>{release=resolve;});
+  delays.set('j'+i,{promise,release});
+ }
+ const pending=[2,3,4].map(i=>read('open("j'+i+'")'));
+ assert.equal(read('detail'),null);
+ assert(nodes().some(el=>el.textContent?.includes('pz-test-4')));
+ delays.get('j4').release();await pending[2];
+ delays.get('j3').release();await pending[1];
+ fail=true;delays.get('j2').release();await pending[0];
+ assert.equal(read('detail.puzzle_id'),'pz-test-4');
+ await read('open("j5")');assert(button('Arbeitsstand erneut laden'));
+ fail=false;await button('Arbeitsstand erneut laden').onclick();
+ for(const i of [6,7,8,2,3])await visit(i);
+ assert.equal(read('details.size'),6);
+ const before=requests.length;await visit(0);
+ assert.equal(requests.length,before+1);
+ assert.equal(read('intent.feedback'),'Nur A');
+ const rotated=structuredClone(list);
+ rotated.jobs[0].id=rotated.motifs[0].current_job=rotated.motifs[0].versions[0].sources[0]='rotated';
+ jobs.push(rotated.jobs[0]);ui.rotated=rotated;
+ await read("checkSources({...rotated,snapshot:'rotate'})");
+ assert.equal(read('active.id'),'j0');
+ assert.equal(read('detail.puzzle_id'),'pz-test-0');
+ await get('load').onclick();
+ assert.equal(read('active.id'),'rotated');
+ assert.equal(read('intent.selection'),'A0');
+ rotated.jobs[0].commit='d'.repeat(40);
+ await read("adopt({...rotated,snapshot:'next'})");
+ await until(()=>read('readyImages.size===3'));
+ assert.equal(read('intent.selection'),undefined);
+ answer=true;await button('Vormerkungen übernehmen').onclick();
+ assert.equal(read('intent.selection'),'A0');
+ answer=false;questions=0;changed=true;
+ await read("adopt({...rotated,snapshot:'bytes'})");
+ assert.equal(read('intent.selection'),undefined);assert.equal(get('correctionFeedback').value,'');
+ const transfer=button('Vormerkungen übernehmen');
+ transfer.onclick();assert.equal(questions,1);assert.equal(get('correctionFeedback').value,'');
+ answer=true;await transfer.onclick();
+ assert.equal(get('correctionFeedback').value,'Nur A');assert.equal(read('intent.selection'),undefined);
+ changed=2;await read("adopt({...rotated,snapshot:'set'})");
+ assert.equal(read('intent.feedback'),undefined);
+ await until(()=>read('readyImages.size===3'));
+ const current=read('urls.slice()');
+ read('for(let i=0;i<60;i++)keepPicture(i,{size:1})');
+ assert.equal(read('pictures.size'),48);
+ read("keepPicture('big',{size:byteLimit});keepPicture('over',{size:byteLimit+1})");
+ assert.equal(read('pictures.size'),1);
+ assert(current.every(url=>!revoked.includes(url)));
+ read("showFinal([{job:'pz-test-0',step:'done'}])");
+ assert(current.every(url=>revoked.includes(url)));
+ assert.notEqual(read('selectedId()'),'pz-test-0');
+}
+
 async function checkEditorialTransfer() {
   const view=new Element('div'), calls=[];
   let confirmed=false, prompts=0;
@@ -136,20 +360,22 @@ async function checkEditorialTransfer() {
   show('A');
   field('Spielertext').value='Entwurf A';field('Spielertext').oninput();
   show('B');
+  assert.equal(field('Spielertext').value,'B');
+  click('Text und Belege übernehmen');
+  assert.equal(prompts,1);assert.equal(calls.length,0);
+  assert.equal(field('Spielertext').value,'B');
+  confirmed=true;click('Text und Belege übernehmen');
   field('Belegte Aussage').value='Nachtrag A';field('Belegte Aussage').oninput();
   show('B','pz-other');show('B');
-  await save();
-  assert.equal(prompts,1);assert.equal(calls.length,0);
-  assert(descendants(view).some(el=>el.textContent?.includes('Ältere Eingabe')));
-  show('B');
   assert.equal(field('Spielertext').value,'Entwurf A');
   assert.equal(field('Belegte Aussage').value,'Nachtrag A');
-  confirmed=true;await save();
+  await save();
   assert.equal(prompts,2);assert.equal(calls.length,1);
   assert.equal(calls[0].action,'edit');assert.equal(calls[0].expected,'B');
   assert.equal(calls[0].draft.text,'Entwurf A');
   assert.equal(calls[0].draft.sources[0].claim,'Nachtrag A');
-  show('A');field('Spielertext').oninput();show('B');
+  show('A');assert.equal(field('Spielertext').value,'Entwurf A');
+  show('B');field('Belegte Aussage').value='A';field('Belegte Aussage').oninput();
   click('Eingaben verwerfen');
   click('Rückgängig');
   assert.equal(field('Belegte Aussage').value,'A');
@@ -177,7 +403,7 @@ async function checkEditorialPublication(source,value) {
     await read('open(source.jobs.find(j=>j.commit===value.commit).id,false,value)');
     ui.fetch=async(path,options)=>{
       calls.push(path);
-      const data={'/api/inbox/edit':state,'/api/jobs':next,'/api/jobs/new':{...value,commit:head},
+      const data={'/api/inbox/edit':state,'/api/jobs':next,'/api/jobs/new':{...value,commit:head,source:job.source,branch:job.ref},
         '/api/inbox/acknowledge':{...state,orders:[]}};
       if(path==='/api/inbox/edit')order.edit=JSON.parse(options.body).draft;
       return {ok:true,json:async()=>data[path]};
@@ -978,6 +1204,7 @@ async function checkReceiptCompletion() {
     assert.equal(prompt(),oldPrompt);
     await search();
     assert.equal(prompt(),oldPrompt,'passive search keeps choice and fixed source');
+    run('details.clear();pictures.clear();pictureBytes=0');
     holdDetail=true;releaseDetail=null;
     const stale=run('open(active.id)');
     await until(()=>releaseDetail!==null);
@@ -1055,6 +1282,8 @@ async function checkReceiptCompletion() {
   if(mode==='published'){
     await until(()=>run('detail!==null'));
     const sample=structuredClone(run('detail'));
+    await checkOpenInputs(run('listing'),sample);
+    await checkSwitches(run('listing'),sample);
     sample.assets=[];
     sample.facts.originals.record.info={draft:{text:'Alt',kind:'fact',sources:[]}};
     await checkEditorialPublication(run('listing'),sample);
@@ -1102,6 +1331,7 @@ async function checkReceiptCompletion() {
     assert.equal(input('Breite').value,'27','explicit snapshot load opens current handoff and resets intent');
     assert.equal(run('intent.findings'),undefined);
     assert(originals().every(el=>!el.open),'reload closes both originals');
+    run('details.clear();pictures.clear();pictureBytes=0');
     holdDetail=true;
     const stale=run('open(listing.jobs[0].id)');
     await until(()=>releaseDetail!==null);
@@ -1148,7 +1378,8 @@ async function checkReceiptCompletion() {
     run('inboxState.bindings={};updatePrompt()');
     const draftId=run('draft.id');
     await run('open(listing.jobs[0].id)');
-    assert.equal(input('Breite').value,'18','local draft never overlays published values');
+    assert.equal(input('Breite').value,'21','bound edit survives the local draft without taking its width');
+    assert.equal(run('intent.findings.first.treatment'),'Eigener Text');
     run(`newDraft(${JSON.stringify(draftId)})`);assert.equal(input('Breite').value,'33');
     descendants(document.getElementById('draftList')).find(el=>el.textContent==='Entwurf verwerfen').onclick();
     assert.equal(run('drafts.length'),0);
@@ -1306,6 +1537,7 @@ async function checkReceiptCompletion() {
 
     context.completionSnapshot=base;run('adopt(completionSnapshot)');
     await run(`open(${JSON.stringify(done.id)})`);
+    run('details.clear();pictures.clear();pictureBytes=0');
     holdDetail=true;releaseDetail=null;
     const lateCompleted=run('open(active.id)');await until(()=>releaseDetail!==null);
     context.completionSnapshot=empty;await run('checkSources(completionSnapshot)');document.getElementById('load').onclick();
@@ -1439,6 +1671,7 @@ async function checkReceiptCompletion() {
   assert(cards().every(c => descendants(c).find(el => el.textContent === 'Großansicht öffnen').disabled === false));
 
   // A failed card offers its own retry without reopening the complete job.
+    run('details.clear();pictures.clear();pictureBytes=0');
   forceFailure = true;
   await run('open(active.id)');
   await until(() => cards().every(c => descendants(c).some(el => el.textContent === 'Bild erneut laden' && el.hidden === false)));
@@ -1448,6 +1681,7 @@ async function checkReceiptCompletion() {
   await until(() => descendants(cards()[0]).some(el => el.tag === 'img'));
   assert(retry.hidden);
 
+    run('details.clear();pictures.clear();pictureBytes=0');
   await run('open(active.id)');
   await until(() => active === 2);
   const start = fetched.length;
@@ -1459,6 +1693,7 @@ async function checkReceiptCompletion() {
   assert.equal(run('active.revision'), 'r02');
 
   // Replacing the list with an empty snapshot also invalidates in-flight renders.
+    run('details.clear();pictures.clear();pictureBytes=0');
   await run('open(active.id)');
   await until(() => active === 2);
   run('adopt({...listing,jobs:[],motifs:[]})');
