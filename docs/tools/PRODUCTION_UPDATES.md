@@ -67,17 +67,17 @@ the confirmed own claim. Keep 66 reserved after the transition.
 
 [PE und PW](https://github.com/venomenon328/picross/issues/1273) wechseln direkt auf PE 0.7.69 bzw. PW 0.7.95. Die Produktbezeichnung 0.7.0 bleibt erhalten. Vor dem Wechsel die Arbeit speichern, das jeweilige Programm schließen und das passende veröffentlichte Windows-MSI über die vorhandene Installation installieren. Das alte Programm kann den neuen Katalog ablehnen. Es gibt kein Brückenupdate. Nach dem Start die angezeigte Version und die eigenen Einstellungen prüfen.
 
-Der Publisher erhält die vollständige Historie bis PW 0.1.94 und PE 0.2.68 einschließlich PE-REC-066. Die letzte alte Reservierung muss je Produkt der festen Release-ID und dem Manifestdigest in `BUILD_CUT` entsprechen. Für den Wechsel prüft er das signierte Original und setzt die Buildnummer mit dem nächsten Patch der neuen Reihe fort. Für PE sind nur Patches ab 69, für PW ab 95 lückenlos zulässig. Die alte Reihe erhält keine weiteren Builds. Anschließend gilt je Produkt Patch +1 bei geändertem Payload. Ein identischer Stand bleibt ohne neuen Build. Die bisherigen Anker und UpgradeCodes bleiben erhalten.
+Der Publisher erhält die vollständige Historie bis PW 0.1.94 und PE 0.2.68 einschließlich PE-REC-066. Die letzte alte Reservierung muss je Produkt der festen Release-ID und dem Manifestdigest in `BUILD_CUT` entsprechen. Für den Wechsel prüft er das signierte Original und setzt die Buildnummer mit dem nächsten Patch der neuen Reihe fort. PE requires every patch from 69. PW requires every patch from 95 except [PW-REC-130](#pw-rec-130). Die alte Reihe erhält keine weiteren Builds. Advance one patch on changed payload outside these transitions. Ein identischer Stand bleibt ohne neuen Build. Die bisherigen Anker und UpgradeCodes bleiben erhalten.
 
-Die Clients erkennen den gemischten Katalog und prüfen die höchste Version. Automatische Installation und Helfer bleiben auf die jeweils installierte Reihe beschränkt. Der technische Wechsel ändert keine historische Produktzuordnung. PG follows [PG-BUILD-060](#pg-build-060).
+Die Clients prüfen auch bei fehlenden Zwischenversionen die numerisch höchste veröffentlichte unterstützte Version gemäß §7. Automatische Installation und Helfer bleiben auf die jeweils installierte Reihe beschränkt. Der technische Wechsel ändert keine historische Produktzuordnung. PG follows [PG-BUILD-060](#pg-build-060).
 
 ### PG-BUILD-060
 
 [Owner decision](https://github.com/venomenon328/picross/issues/1274) after the [regular follow-up](https://github.com/venomenon328/picross/issues/1270#issuecomment-7842782971). Keep the patch counter. Picross 0.6.0 retains its original [build designation](../releases/README.md).
 
-- Close 0.1.x at [0.1.131](https://github.com/venomenon328/picross/releases/tag/pg-v0.1.131). Bind its release ID, source, tag target and both signed metadata digests to [the pinned values](../../tools/app_products.py). Check the complete history including the three [unpublished reservations](#pg-rec-129). Reject any other gap, duplicate or line.
+- Close 0.1.x at [0.1.131](https://github.com/venomenon328/picross/releases/tag/pg-v0.1.131). Bind its release ID, source, tag target and both signed metadata digests to [the pinned values](../../tools/app_products.py). The publisher checks the complete history including the three [unpublished reservations](#pg-rec-129). Reject any other gap, duplicate or line.
 - For changed payload only, plan 0.6.131 directly and then increment by one. The normal main CI, signing, claim, exact draft recovery and readback rules apply. The earlier recovery approvals do not apply to this switch. Coordinate PG, PW and PE before integration because shared files affect all three fingerprints.
-- Install the first MSI manually over the old installation. Old clients may ignore the new line. The new client verifies the mixed catalog and the highest signed candidate. Automatic updates stay within the installed line. See [Windows installation](../operations/WINDOWS_GAME_APP.md#installation-und-start).
+- Install the first MSI manually over the old installation. Old clients may ignore the new line. The new client verifies the highest signed candidate. It checks the pinned 0.1.131 identity when present, without requiring old rows for 0.6 updates. Automatic updates stay within the installed line. See [Windows installation](../operations/WINDOWS_GAME_APP.md#installation-und-start).
 
 ### PG-UPDATE-SIZE-A
 
@@ -128,7 +128,7 @@ Zielkatalog. Ein Diagnosedispatch plant aus dem festen signierten
 Übernahmeoriginal am Quellrepo und baut für den fest gebundenen Zielkanal.
 Er benötigt keinen Live-Zielabruf und autorisiert keine Veröffentlichung.
 Public planning stops at any unpublished reservation except the exact
-[PE historical pair](#pe-rec-066).
+[PE historical pair](#pe-rec-066) and the [PW historical pair](#pw-rec-130).
 Only a separate successor draft can resume with the original plan, release ID
 and fully verified candidate bytes. Dazu den fehlgeschlagenen
 Publisherjob des ursprünglichen Laufs wiederholen, solange Plan und
@@ -144,6 +144,53 @@ Die persönlichen Installations- und Folgeupdateproben stehen in #931.
 Bei Rücknahme den betroffenen Publisher anhalten und seinen gebundenen
 Vorgang aufklären. Ein Rückkanal benötigt einen eigenen Auftrag und eine
 kompatible höhere Version.
+
+### PW-REC-130
+
+[Issue #1515](https://github.com/venomenon328/picross/issues/1515) pins PW
+draft 504268025, its seven assets and both refs at the distribution anchor.
+Keep 0.7.130 unpublished and unchanged permanently. Never reuse its number,
+replace assets or refs, sign it again or take it as authority. Public planning
+and the gate can check only the exact tag and reservation pair. The publisher
+also verifies the draft ID, title, body, unpublished state, pinned asset IDs,
+signature and all bytes before signing, before acquiring the claim and under
+confirmed ownership before each release, asset, ref and visibility write.
+Preserve those checks after 131. Reject other gaps and foreign drafts.
+
+Only verified public 504236059 (0.7.129) advances to 0.7.131 for a changed
+fingerprint. An unchanged payload produces no build. Resume increments of one
+after 131. A separate interrupted successor requires the same candidate.
+
+1. Released 128 and 129 reject 131 without public 130 before signature
+   discovery. The [owner decision](https://github.com/venomenon328/picross/issues/1515#issuecomment-8236906461)
+   allows one manual MSI transition. Before merge verify the per-user upgrade
+   identity and the shared client behavior in §7. A diagnostic is no release.
+2. Coordinate PW, PE and PG publishers and hold main stable during recovery.
+   Leave repository variable `PW_RECOVERY_PLAN_SHA256` unset through merge.
+   Retain the canonical plan and candidate from the successful main push.
+   Both gate and publisher require the exact lowercase SHA-256 of plan.json
+   for 129 to 131, including reruns. This binds source, successful CI run and
+   attempt, target, authority, fingerprint, trust and version. Check the
+   supplied value again before writes. Keep all existing flags and roles.
+3. Only a separate operational order with owner approval for that exact plan
+   permits setting and reading back the value and rerunning the matching jobs.
+   Replan and seek fresh approval on change. Remove the value after confirmed
+   success and verify the removal, public latest, authenticated originals,
+   refs and claim release. Never carry approval forward.
+4. Only then provide the owner with instructions and the verified official
+   0.7.131 Windows x64 MSI link. The owner alone saves work, closes PW normally,
+   installs over the existing installation and starts PW normally. No uninstall,
+   forced stop, elevation or data/configuration changes. Confirm 131, settings,
+   opt-in, existing production, Continue and saved state in ordinary use.
+   Keep the same UpgradeCode and a new ProductCode. Subsequent updates use
+   the regular consent path. No agent launch or blanket production rebind.
+
+After one PW reservation or tag POST, including a lost response, read the
+exact ref up to three times. Wait one and two seconds only on absence.
+Conflicts or unresolved outcomes stop further publication. Never repeat a
+write to resolve uncertainty. After a lost visibility response read the
+release by ID and verify its bytes, refs and inventory before claiming success.
+Release only the confirmed own claim. The original conflict cause is unknown.
 
 ## 1. Autorität und Grenzen
 
@@ -664,8 +711,17 @@ und der PW-Fehlerpfad dessen Fehlertyp. PE, PG und sämtliche Downloadanfragen
 verwenden den anonymen Opener. Der Client verwendet weder Umgebungsproxys noch Git-Credentials oder
 Produktionsremotes. Höchstens vier Seiten à 100
 Releases und 4 MiB, zehn Sekunden je Socketoperation, 60 Sekunden Metadatenbudget;
-unvollständiger Katalog ist ein Fehler. Die höchste veröffentlichte unterstützte Version
-entscheidet, ohne älteren Fallback. API-Redirects sind verboten; Assetredirects
+der Abruf muss mit einer Seite unter 100 Einträgen enden. Abbruch, fehlende
+Abschlussseite, doppelte Versions- oder Releaseidentitäten und widersprüchliche
+App-Einträge verhindern eine verlässliche Auswahl. Ein vollständig gelesener
+Katalog darf dagegen Versionslücken haben. PW und PE können von 0.7.140 auf
+0.7.200 wechseln, PG von 0.6.140 auf 0.6.200, auch wenn nur 200 vorhanden ist.
+Weder die installierte Version noch PW 129 muss im Katalog stehen. Die numerisch
+höchste veröffentlichte unterstützte Version entscheidet ohne älteren Fallback.
+Öffentliche PW 0.7.130, PE 0.2.66 und die reservierten PG-Versionen bleiben
+Fehler. Die vollständige Historienprüfung des Publishers bleibt unverändert.
+
+API-Redirects sind verboten; Assetredirects
 gehen höchstens zweimal an den expliziten GitHub-Releaseasset-Host mit festem
 Pfadmuster. Die zum festen Kanal gehörenden signierten Metadaten werden vor Nutzdownloads mit `verify_metadata` geprüft.
 `VerifiedMetadata` ist keine Installationsfreigabe.

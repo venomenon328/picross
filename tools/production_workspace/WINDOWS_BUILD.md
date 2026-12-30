@@ -62,7 +62,17 @@ actual helper. Production starts with a manual MSI upgrade to PW 0.7.95 or PE 0.
 [release.json](release.json) hält die feste Upgrade-GUID, WiX-Pins und den
 0.1.0-Startanker. [release_channel.py](release_channel.py) plant aus der letzten
 vollständig geprüften veröffentlichten PW-Version den [Wechsel von 0.1.94 auf 0.7.95](../../docs/tools/PRODUCTION_UPDATES.md#build-070).
-Danach erhöht ein geänderter Appfingerprint den Patch um eins. Gleicher Fingerprint bleibt ohne neuen Bau.
+A changed fingerprint advances one patch except for [PW-REC-130](../../docs/tools/PRODUCTION_UPDATES.md#pw-rec-130). Gleicher Fingerprint bleibt ohne neuen Bau.
+
+PW 128 und 129 erkennen 131 ohne öffentliche 130 nicht. Die einmalige Brücke
+ist ausschließlich das nach Veröffentlichung verifizierte offizielle per-user
+MSI 0.7.131 für Windows x64 mit gleichem UpgradeCode und neuem ProductCode.
+Nur der Besitzer führt den Wechsel über die bestehende Installation aus.
+Zustand und Opt-in bleiben erhalten. Diagnosepakete sind dafür ungeeignet.
+Ab 131 genügt für reguläre Updates innerhalb der Reihe ein vollständig
+abgerufener Katalog mit dem höchsten gültig signierten Angebot. Fehlende
+Zwischenversionen sind zulässig, ein Rückgriff auf ältere Angebote bei
+ungültigem Höchststand ist ausgeschlossen.
 Keine fortlaufenden Versionscommits auf main. Der explizite Builderparameter
 `--version` verwendet ausschließlich die geplante Buildversion und verändert
 keine Quelldatei. MSI-Version, ProductCode, EXE-Versionsressource, eingebettete

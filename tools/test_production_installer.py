@@ -190,6 +190,7 @@ class InstallerContractTests(unittest.TestCase):
         self.assertNotIn('\n      contents: write', workflow)
         self.assertIn("vars.PW_DISTRIBUTION_ENABLED == 'true'", workflow)
         self.assertIn('repositories: picross-pw', workflow)
+        self.assertEqual(workflow.count('PW_RECOVERY_PLAN_SHA256: ${{ vars.PW_RECOVERY_PLAN_SHA256 }}'), 2)
         self.assertEqual(workflow.count('permission-contents: write'), 1)
         self.assertNotIn('permission-contents: write', workflow.split('\n  publish:', 1)[0])
         self.assertIn('-m tools.production_workspace.verify_installer', workflow)
@@ -364,7 +365,9 @@ class DistributionTests(unittest.TestCase):
                 transport = MagicMock()
                 transport.read.return_value = payload.canonical(rows[::-1])
                 self.assertEqual(update_client.latest_release(transport, None, 60, app=app), rows[-1])
-                for bad in ([rows[0], rows[2]], rows + [dict(rows[0], id=88, tag_name=app.prefix + '0.8.0')]):
+                transport.read.return_value = payload.canonical([rows[0], rows[2]])
+                self.assertEqual(update_client.latest_release(transport, None, 60, app=app), rows[2])
+                for bad in (rows + [rows[1]], rows + [dict(rows[0], id=88, tag_name=app.prefix + '0.8.0')]):
                     transport.read.return_value = payload.canonical(bad)
                     with self.assertRaises(ValueError):
                         update_client.latest_release(transport, None, 60, app=app)
@@ -395,6 +398,258 @@ class DistributionTests(unittest.TestCase):
                     channel.distribution_sequence(app, bad, bindings)
             with self.assertRaises(ValueError):
                 channel.distribution_sequence(app, history, {})
+
+    def pw_recovery(self):
+        api, target = MemoryGitHub(), DistributionGitHub(PW)
+        trust, secret = test_identity(app=PW)
+        self.enterContext(patch.object(update_verifier, 'production_trust', return_value=trust))
+        ctx = SimpleNamespace(api=api, root=self.root, trust=trust)
+        anchor = PW.distribution.anchor
+        prefix = channel.repository_prefix(target)
+        pins = []
+        for number in (129, 130):
+            plan, m = AppReleaseTests.candidate(ctx, f'0.7.{number}', separated=True)
+            files = {n: (self.root / n).read_bytes() for n in m['assets']}
+            raw, sig = update_verifier._sign(m, files, secret, trust, app=PW)
+            tag = m['tag']
+            entry = target.request(prefix + '/releases', method='POST', value=dict(
+                tag_name=tag, name=tag, target_commitish=anchor, draft=True, prerelease=False,
+                body=channel.draft_body(PW, m, raw, sig, plan)))
+            identity = entry['id']
+            pins.append((identity, channel.digest(raw), channel.digest(sig)))
+            path = prefix + f'/releases/{identity}'
+            for name, data in {**files, channel.MANIFEST: raw, update_verifier.SIGNATURE: sig}.items():
+                target.request(path + '/assets?name=' + name, method='POST', raw=data)
+            target.reservations[f'{tag}/{identity}/{channel.digest(raw)}'] = anchor
+            target.tags[tag] = anchor
+            if number == 129:
+                target.request(path, method='PATCH', value={'draft': False})
+        historical = target.entries[-1]
+        self.enterContext(patch.multiple(channel, PW_BASE=pins[0], PW_RESERVED=pins[1],
+            PW_TRUST=plan['trust_sha256'], PW_DRAFT_ASSETS={a['name']: a['id'] for a in historical['assets']}))
+        # Earlier releases supply only catalog rows and reservations.
+        for n in range(68, 129):
+            tag = f'pw-v0.{1 if n < 95 else 7}.{n}'
+            identity, sha = (channel.BUILD_CUT['pw'][1:] if n == 94 else (n, 'a' * 64))
+            target.entries.append(dict(target.entries[0], tag_name=tag, name=tag, id=identity, assets=[]))
+            target.tags[tag] = anchor
+            target.reservations[f'{tag}/{identity}/{sha}'] = anchor
+        previous, draft, pending = channel.distribution_inventory(target, PW)
+        self.assertEqual((draft, pending), (None, None))
+        self.assertIsNone(channel.plan_version({'sha256': m['payload_fingerprint']}, previous, app=PW))
+        self.assertEqual(channel.plan_version({'sha256': 'changed'}, previous, app=PW), '0.7.131')
+        rows = [{'file': 'next.py', 'mode': '100644', 'bytes': 1, 'sha256': '1' * 64}]
+        inputs = {'format': 'picross-app-inputs-v1', 'sha256': channel.digest(payload.canonical(rows)), 'files': rows}
+        planned, _ = AppReleaseTests.candidate(ctx, '0.7.131', previous, separated=True, inventory=inputs)
+        target.journal.clear()
+        return api, (PW, target, ctx, secret), planned
+
+    def test_pw_recovery_guards_before_signing(self):
+        api, info, plan = self.pw_recovery()
+        target = info[1]
+        base, draft = target.entries[:2]
+        with patch.object(update_verifier, 'sign_candidate', side_effect=AssertionError):
+            for value in ('', '0' * 64):
+                with patch.dict(os.environ, PW_RECOVERY_PLAN_SHA256=value), self.assertRaisesRegex(ValueError, 'approval'):
+                    self.publish(api, info, plan)
+            self.enterContext(patch.dict(os.environ, PW_RECOVERY_PLAN_SHA256=channel.digest(payload.canonical(plan))))
+            for row, key, wrong in (
+                    (api.run, 'run_attempt', 2), (api.run, 'head_sha', 'b' * 40), (base, 'id', 333),
+                    (draft, 'name', 'other'), (draft, 'draft', False), (draft, 'published_at', 'now'),
+                    (draft, 'id', 444), (draft, 'target_commitish', 'b' * 40), (draft, 'body', 'other source'),
+                    (draft['assets'][0], 'id', 777), (target.tags, draft['tag_name'], 'b' * 40),
+                    (target.reservations, 'pw-v0.7.132/123/' + 'a' * 64, PW.distribution.anchor)):
+                with self.subTest(field=key), patch.dict(row, {key: wrong}), self.assertRaises(ValueError):
+                    self.publish(api, info, plan)
+            for asset in draft['assets']:
+                with patch.dict(target.blobs, {asset['id']: b'bad'}), self.assertRaises(ValueError):
+                    self.publish(api, info, plan)
+            for missing in (draft, target.entries[-1]):
+                with patch.object(target, 'entries', [r for r in target.entries if r != missing]), self.assertRaises(ValueError):
+                    self.publish(api, info, plan)
+            for refs in (target.tags, target.reservations):
+                with patch.dict(refs), self.assertRaises(ValueError):
+                    del refs[next(k for k in refs if k.startswith(draft['tag_name']))]
+                    self.publish(api, info, plan)
+            with self.assertRaises(ValueError):
+                channel.distribution_authority(api, target, PE)
+        self.assertEqual(target.journal, [])
+
+    def test_pw_recovery_public_gate_claim_race_and_continuation(self):
+        api, info, plan = self.pw_recovery()
+        target = info[1]
+        original = target.entries[1]
+        with patch.object(target, 'token', None), patch.object(target, 'asset', side_effect=lambda a: target.blobs[a['id']]):
+            with patch.dict(os.environ, PW_RECOVERY_PLAN_SHA256=''), self.assertRaisesRegex(ValueError, 'approval'):
+                channel.authorize(api, self.root, plan, enabled=True, signing_enabled=True, target=target)
+            self.enterContext(patch.dict(os.environ, PW_RECOVERY_PLAN_SHA256=channel.digest(payload.canonical(plan))))
+            self.assertEqual(channel.authorize(api, self.root, plan, enabled=True, signing_enabled=True,
+                                               target=target), (None, None))
+        with patch.object(target, 'catalog_owner', 'b' * 40), self.assertRaisesRegex(ValueError, 'busy'):
+            self.publish(api, info, plan)
+        self.assertEqual(target.journal, [])
+        request = target.request
+
+        def race(path, **options):
+            result = request(path, **options)
+            if options.get('upload'):
+                original['body'] = 'changed'
+            return result
+
+        with patch.dict(original), patch.object(target, 'request', side_effect=race), self.assertRaises(ValueError):
+            self.publish(api, info, plan)
+        partial = target.entries[-1]
+        self.assertEqual(len(partial['assets']), 1)
+        self.assertIsNone(target.catalog_owner)
+        target.journal.clear()
+        with patch.dict(partial, body='foreign'), self.assertRaises(ValueError):
+            self.publish(api, info, plan)
+        self.assertEqual(target.journal, [])
+        target.failure = ('PATCH', f"/releases/{partial['id']}")
+        self.publish(api, info, plan)
+        self.assertEqual(sum(m == 'PATCH' for m, _, _ in target.journal), 1)
+        self.assertTrue(original['draft'])
+        with patch.object(target, 'token', None), patch.object(target, 'asset', side_effect=lambda a: target.blobs[a['id']]):
+            latest, draft, reserved = channel.distribution_inventory(target, PW)
+        self.assertEqual((latest['manifest']['version'], draft, reserved), ('0.7.131', None, None))
+        self.assertEqual(channel.plan_version({'sha256': 'changed'}, latest, app=PW), '0.7.132')
+        with patch.dict(original, name='changed'), self.assertRaises(ValueError):
+            channel.distribution_inventory(target, PW)
+
+    def test_pw_claim_generation_and_preflight_failure_stop_writes(self):
+        api, info, plan = self.pw_recovery()
+        target = info[1]
+        request = target.request
+        self.enterContext(patch.dict(os.environ, PW_RECOVERY_PLAN_SHA256=channel.digest(payload.canonical(plan))))
+
+        def lose_claim(path, **options):
+            result = request(path, **options)
+            if path.endswith('/git/refs') and options.get('method') == 'POST':
+                target.catalog_owner = 'b' * 40
+            return result
+
+        with patch.object(target, 'request', side_effect=lose_claim), self.assertRaisesRegex(ValueError, 'owned'):
+            self.publish(api, info, plan)
+        self.assertEqual(target.catalog_owner, 'b' * 40)
+        self.assertEqual([m for m, _, _ in target.journal], ['POST', 'POST'])
+        target.catalog_owner = None
+        target.journal.clear()
+
+        def revoke(path, **options):
+            result = request(path, **options)
+            if options.get('upload'):
+                os.environ['PW_RECOVERY_PLAN_SHA256'] = ''
+                target.journal.clear()
+            return result
+
+        with patch.object(target, 'request', side_effect=revoke), self.assertRaisesRegex(ValueError, 'approval'):
+            self.publish(api, info, plan)
+        self.assertEqual([m for m, _, _ in target.journal], ['DELETE'])
+        self.assertEqual(len(target.entries[-1]['assets']), 1)
+
+    def test_pw_ref_readback_repeats_only_missing_observations(self):
+        target = DistributionGitHub(PW)
+        anchor = PW.distribution.anchor
+        for ref in ('refs/tags/pw-v0.7.131', channel.RESERVATION_PREFIX + 'pw-v0.7.131/3/' + '1' * 64):
+            own = {'ref': ref, 'object': {'type': 'commit', 'sha': anchor}}
+            for error in (None, RuntimeError('lost response')):
+                for reads in ([None, None, own], [None] * 3, [dict(own, ref='foreign')],
+                              [dict(own, object={'type': 'commit', 'sha': '0' * 40})]):
+                    write = MagicMock(side_effect=error)
+                    with patch.object(target, 'request', side_effect=[None, *reads]) as get, patch('time.sleep'):
+                        if reads[-1] == own:
+                            channel.confirm_distribution_ref(target, ref, anchor, write)
+                        else:
+                            with self.assertRaises(ValueError):
+                                channel.confirm_distribution_ref(target, ref, anchor, write)
+                        write.assert_called_once()
+                        self.assertEqual(get.call_count, len(reads) + 1)
+
+    def test_sparse_catalog_reservations_duplicates_and_paging(self):
+        from tools.app_products import PG
+        from tools.production_workspace import update_client
+
+        def row(tag, identity):
+            return dict(id=identity, tag_name=tag, draft=False, prerelease=False)
+
+        transport = MagicMock()
+        for app, reserved in ((PW, '0.7.130'), (PE, '0.2.66'), (PG, '0.1.126'),
+                              (PG, '0.1.127'), (PG, '0.1.129')):
+            latest = row(app.prefix + app.build_version(100), 1)
+            for other in (row(app.prefix + reserved, 2), row(latest['tag_name'], 2),
+                          row(app.prefix + app.build_version(), 1), dict(latest, id=3, prerelease=True)):
+                transport.read.return_value = payload.canonical([latest, other])
+                with self.subTest(other=other), self.assertRaises(ValueError):
+                    update_client.latest_release(transport, None, 60, app=app)
+
+        full = payload.canonical([row(f'pw-v0.7.{n}', n) for n in range(200, 300)])
+        for last in (TimeoutError(), payload.canonical([row('pw-v0.7.200', 400)])):
+            transport.read.side_effect = [full, last]
+            with self.assertRaises((TimeoutError, ValueError)):
+                update_client.latest_release(transport, None, 60)
+        transport.read.side_effect = [full, payload.canonical([row('pw-v0.7.1000', 400)])]
+        self.assertEqual(update_client.latest_release(transport, None, 60)['id'], 400)
+
+    def test_sparse_signed_updates_and_staging(self):
+        from tools.app_products import PG
+        from tools.game_app.update_diagnostic import GameChannel
+        from tools.production_workspace import helper_diagnostic, update_client
+        from tools.production_workspace.update_storage import Stage
+
+        cancel = threading.Event()
+        for app, local, version in ((PW, '0.7.131', '0.7.132'), (PW, '0.7.140', '0.7.200'),
+                                    (PE, '0.7.140', '0.7.200'), (PG, '0.6.140', '0.6.200')):
+            with self.subTest(product=app.key, version=version):
+                trust, secret = test_identity(app=app)
+                context = SimpleNamespace(api=MemoryGitHub(app=app), root=self.root, trust=trust)
+
+                def signed(number):
+                    _, manifest = AppReleaseTests.candidate(context, number, app=app, separated=app != PG)
+                    files = {n: (self.root / n).read_bytes() for n in manifest['assets']}
+                    raw, sig = update_verifier._sign(manifest, files, secret, trust, app=app)
+                    return (GameChannel(raw, sig, files) if app == PG else
+                            helper_diagnostic.SyntheticChannel(raw, sig, files, app=app))
+
+                transport = signed(version)
+                transport.rows = [transport.row]
+                with patch.object(update_verifier, 'production_trust', return_value=trust):
+                    def discover(number, installation=None):
+                        return update_client.discover(number, cancel, transport=transport,
+                                                      installation=installation, app=app)
+
+                    metadata, assets = discover(local)
+                    self.assertEqual(metadata.version, version)
+                    stage = Stage(self.root / '.updates')
+                    try:
+                        candidate = update_client.download(metadata, assets, stage, cancel, transport=transport, app=app)
+                        self.assertEqual(candidate.binding, metadata.binding)
+                        for name, data in transport.files.items():
+                            self.assertEqual((stage.path / name).read_bytes(), data)
+                    finally:
+                        stage.cleanup()
+                    self.assertFalse(stage.path.exists())
+                    if local != '0.7.131':
+                        continue
+                    previous = signed(local)
+                    transport = previous
+                    manifest = channel.strict_json(previous.files['manifest.json'])
+                    identity = SimpleNamespace(version=local, commit=manifest['source_commit'],
+                                               payload_fingerprint=manifest['payload_fingerprint'],
+                                               product_code=manifest['product_code'], upgrade_code=manifest['upgrade_code'])
+                    self.assertEqual(discover(local, identity)[0].version, local)
+                    with self.assertRaises(ValueError):
+                        discover(local)
+                    with self.assertRaises(ValueError):
+                        discover(version)
+                    with patch.object(identity, 'commit', '0' * 40), self.assertRaises(update_client.InstallationMismatch):
+                        discover(local, identity)
+                    # A valid lower offer cannot rescue an invalid higher one.
+                    transport = signed(version)
+                    transport.rows.append(dict(previous.row, id=2, url=previous.base + '/releases/2'))
+                    transport.files['manifest.sig.json'] = b'!' * len(transport.files['manifest.sig.json'])
+                    with self.assertRaises(ValueError):
+                        discover('0.7.128')
+                    self.assertFalse(any('pw-v0.7.131' in url or url.endswith('.msi') for url in transport.calls))
 
     def test_pe_permanent_reservation_across_public_and_private_views(self):
         self.enterContext(patch.object(channel, 'BUILD_CUT', {'pe': None, 'pw': None}))
@@ -1223,7 +1478,9 @@ class AppReleaseTests(unittest.TestCase):
                             update_client.latest_release(transport, threading.Event(), channel.time.monotonic() + 60, app=PG)
                     if version == '0.6.132':
                         self.assertEqual(discover('0.6.131')[0].version, version)
-                        with patch.object(transport, 'rows', transport.rows[:-1]), self.assertRaises(ValueError):
+                        with patch.object(transport, 'rows', transport.rows[:-1]):
+                            self.assertEqual(discover('0.6.131')[0].version, version)
+                        with patch.dict(transport.rows[-2], id=42), self.assertRaisesRegex(ValueError, 'Changed final PG'):
                             discover('0.6.131')
                     with self.assertRaisesRegex(ValueError, 'Downgrade'):
                         discover('0.6.133')
