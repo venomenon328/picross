@@ -78,6 +78,11 @@ die ausdrücklich bestätigte Branchentfernung nach [PW §4.4](../../docs/tools/
 Bestehende WIP werden nicht konvertiert. Das frühere Offline-Sheet ist entfallen;
 der reguläre Einstieg ist die Windows-App.
 
+In PLAN-WEB eine offizielle Motividee öffnen und „Für PW kopieren“ wählen.
+„Motividee einfügen“ übernimmt Name, Hinweis, Maße und Farbmodus in einen neuen
+lokalen Entwurf. Falls der Browser den Lesezugriff verweigert, die Zeile im Dialog
+einfügen. Maße über 50 Zellen lehnt PLAN-WEB vor dem Kopieren ab.
+
 „Neues Motiv“ beginnt mit einem Briefing und optional einer eigenen Datei, die
 dem Chat tatsächlich beigegeben werden muss. Zusätzliche Motivhinweise wie Blickwinkel,
 Stimmung und unverzichtbare Merkmale haben ein eigenes Feld. Unter „Rastervorgaben“

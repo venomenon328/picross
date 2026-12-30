@@ -17,6 +17,7 @@ class Element {
   close() { this.open=false; }
   showModal() { this.open=true; }
   focus() {}
+  showModal() { this.open=true; }
   select() {}
 }
 const stored = new Map();
@@ -986,6 +987,48 @@ async function checkReceiptCompletion() {
     assert.equal(document.getElementById('orderText').value,beforeReopen);
     assert.equal(run('drafts.length'),1);
     assert.equal(document.getElementById('undoDraft').onclick,null);
+    const {pwLine}=await import('../plan_web/site/report.mjs');
+    const beforeIdeas=stored.get('pw-briefs'),options=stored.get('pw-options');
+    const originalId=run('draft.id'),startCount=starts;
+    const previousFetch=context.fetch;
+    context.fetch=(path,options)=>{
+      assert(!path.startsWith('/api/inbox/'),'no binding or order request');
+      return previousFetch(path,options);
+    };
+    for(const bad of ['',' \t\t\t\t','x\t\t0\t\t','x\t\t\t51\t','x\t\t1.5\t\t','x\t\t\t\tblue',
+                      'x\t\t\t','x\t\t\t\t\t','x\t\t\t\t\n','x\\q\t\t\t\t','x\tbad\\\t\t\t']){
+      context.navigator.clipboard.readText=async()=>bad;
+      await document.getElementById('pasteIdea').onclick();
+      assert(document.getElementById('ideaDialog').open);
+      assert(document.getElementById('ideaError').textContent);
+      document.getElementById('cancelIdea').onclick();
+      assert.equal(run('draft.id'),originalId);
+      assert.equal(stored.get('pw-briefs'),beforeIdeas);
+    }
+    for(const [name,hint,width,height,mode] of [
+      ['Singzikade','Flügel',15,20,'mono'],[' 星\t\\n ','a\r\nb\\',1,50,'color'],
+      ['A','',null,20,''],['B','',1,null,''],['C','',null,null,'']
+    ]){
+      const line=pwLine({name,hint,width,height,mode});
+      context.navigator.clipboard.readText=async()=>line;
+      await document.getElementById('pasteIdea').onclick();
+      const saved=JSON.parse(stored.get('pw-briefs'));
+      assert.equal(saved.length,2);
+      assert.deepEqual(saved[0],JSON.parse(beforeIdeas)[0]);
+      const idea=saved[1];
+      assert.notEqual(idea.id,originalId);
+      assert.deepEqual(idea,{id:idea.id,brief:name,notes:hint,grid:{width:String(width??''),height:String(height??''),mode}});
+      run('newDraft('+JSON.stringify(idea.id)+')');
+      assert.equal(input('Motiv').value,name);
+      assert.equal(input('Motivhinweise').value,hint);
+      assert.equal(input('Maßvorgabe').value,'approx');
+      assert.equal(input('Farbzahl').value,'');
+      assert.equal(stored.get('pw-options'),options);
+      assert.equal(starts,startCount);
+      descendants(document.getElementById('draftList')).find(el=>el.textContent==='Entwurf verwerfen').onclick();
+      run('newDraft('+JSON.stringify(originalId)+')');
+    }
+    context.fetch=previousFetch;
     run('inboxState=originalInbox');
     descendants(document.getElementById('draftList')).find(el=>el.textContent==='Entwurf verwerfen').onclick();
     await run('chooseMotif(listing.motifs[0].puzzle_id)');
