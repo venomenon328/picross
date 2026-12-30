@@ -328,8 +328,14 @@ def exercise(case, mode):
 
 
 def run_checked(case, root, args):
+    # POSIX catalog checks enumerate every ancestor of a fixture. Keep the
+    # synthetic app state out of the fixture ancestry, still directly under HOME.
+    temp = root / 'tmp'
+    temp.mkdir()
+    env = profile(root)
+    env.update(TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp))
     result = subprocess.run([sys.executable, '-B', *args], cwd=Path(__file__).resolve().parents[1],
-                            env=profile(root), capture_output=True)
+                            env=env, capture_output=True)
     flag = root / 'forbidden'
     if flag.exists():
         case.fail('forbidden operation: ' + flag.read_text() + '\n' + result.stderr.decode(errors='replace'))
@@ -394,7 +400,7 @@ def observe(case, mode, *, live):
 
 if __name__ == '__main__':
     mode = sys.argv[1]
-    root = Path(os.environ['TMPDIR'])
+    root = Path(os.environ['HOME'])
     denied = install_guard(root)
     if mode == 'controls':
         controls(root, denied)

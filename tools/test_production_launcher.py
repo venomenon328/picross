@@ -40,12 +40,12 @@ class ProductionIsolationTests(unittest.TestCase):
                 root = Path(name)
                 (root / 'production_workspace.py').write_text(
                     'from tools.pw_test_guard import Forbidden, subprocess, Path, os\n'
-                    'root = Path(os.environ["TMPDIR"])\n'
+                    'root = Path(os.environ["HOME"])\n'
                     f'try:\n    {probe}\nexcept Forbidden:\n    raise SystemExit(0)\n', encoding='utf8')
                 program = ('import tools, os\n'
                            'from tools.pw_test_guard import install_guard, Path\n'
-                           'tools.__path__ = [os.environ["TMPDIR"], *tools.__path__]\n'
-                           f'install_guard(Path(os.environ["TMPDIR"]), launcher={launcher})')
+                           'tools.__path__ = [os.environ["HOME"], *tools.__path__]\n'
+                           f'install_guard(Path(os.environ["HOME"]), launcher={launcher})')
                 with self.assertRaisesRegex(AssertionError, 'forbidden operation: ' + label):
                     run_checked(self, root, ['-c', program])
 
@@ -61,7 +61,7 @@ class ProductionIsolationTests(unittest.TestCase):
                 (root / 'PicrossProductionWorkspace').mkdir()
                 program = (
                     'from tools.pw_test_guard import Forbidden, install_guard, Path, os\n'
-                    'root = Path(os.environ["TMPDIR"])\n'
+                    'root = Path(os.environ["HOME"])\n'
                     'state = root / "PicrossProductionWorkspace"\n'
                     'install_guard(root)\n'
                     'try:\n'
