@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original.
+source: Native Bildgenerierung für diesen Picross-Auftrag
+usage_basis: Auftragsbezogene Neugenerierung aus eigener Texteingabe ohne Fremdvorlage oder fremde Bildbestandteile.

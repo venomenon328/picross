@@ -1,0 +1,29 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1501",
+  "package": "PW-UX-B1",
+  "modules": [
+    "tools.plan_web.generator",
+    "tools.pw.workspace"
+  ],
+  "purpose": "Official idea export, clipboard round trip, local draft isolation and CMD fallback. One-off synthetic Chromium interaction.",
+  "omitted": "UI only. No data, write service, remote, publication, update or game logic changes. Regular player build applies.",
+  "test_changes": [
+    {
+      "path": "tools/plan_web/report-test.mjs",
+      "disposition": "change-scoped",
+      "reason": "Pin plain-text export and unsupported values on synthetic ideas."
+    },
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "Exercise both UIs through the existing PW parameter fixture, including invalid input and reopening."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

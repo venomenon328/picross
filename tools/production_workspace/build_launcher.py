@@ -6,7 +6,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).parent
-FILES = ['__init__.py', '__main__.py', 'desktop.py', 'instance.py', 'runtime.py', 'processes.py', 'install_interlock.py',
+FILES = ['__init__.py', '__main__.py', 'start_trace.py', 'desktop.py', 'instance.py', 'runtime.py', 'processes.py', 'install_interlock.py',
          'presentation.py', 'repository.py', 'server.py', 'private_texts.py', 'sources.py', 'current_view.py', 'motifs.py', 'deliveries.py',
          'final.py', 'final_writer.py', 'final_pr.py', 'inbox.py', 'inbox_contract.py', 'inbox_files.py', 'inbox_writer.py',
          'ui/index.html', 'ui/workflow.js', 'ui/app.js', 'ui/style.css', 'assets/launcher.ico']
@@ -26,6 +26,8 @@ def build():
                'PROGRAM_FILES = ' + repr(FILES) + '\n' +
                'PROGRAM_ARCHIVE = ' + repr(base64.b64encode(raw).decode('ascii')))
     bootstrap = (ROOT / 'launcher_bootstrap.py').read_text(encoding='utf-8')
+    trace = (ROOT / 'start_trace.py').read_text(encoding='utf-8')
+    bootstrap = bootstrap.replace('# __PW_TRACE__', trace)
     return ((ROOT / 'launcher_header.cmd').read_text(encoding='utf-8') +
             bootstrap.replace('# __PICROSS_PROGRAM_PAYLOAD__', payload))
 

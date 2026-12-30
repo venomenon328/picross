@@ -1,0 +1,23 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1501",
+  "package": "PW-UX-A",
+  "modules": [
+    "tools.pw.workspace"
+  ],
+  "purpose": "PW form, draft reopening, order equivalence and validation gates in Python and Node. One-off real Chromium check on synthetic data.",
+  "omitted": "UI only. No game logic, remote, publication, update or planning changes. Regular player build applies.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Keep optional grid boundaries and order effects in the existing PW module, including its DOM checks."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

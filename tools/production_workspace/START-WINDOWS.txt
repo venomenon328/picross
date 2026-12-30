@@ -21,9 +21,14 @@ Den Auftrag in ChatGPT senden und eine gewählte Referenz dort anhängen.
 
 Das kleine Steuerfenster bietet „Im Browser öffnen“ und „Assistent beenden“.
 Minimieren lässt den Dienst laufen; Fensterschließen beendet ihn kontrolliert.
-Tab schließen stoppt ihn nicht. Ein zweiter Start öffnet die passende vorhandene
-Browserinstanz; während der vorgelagerten Updateprüfung zeigt er nur das
-Steuerfenster. Eine laufende alte CMD vor dem ersten EXE-Start regulär beenden.
+Tab schließen stoppt ihn nicht. Ein normaler zweiter Start fordert die Öffnung
+der passenden browserfähigen Instanz an; während der vorgelagerten Updateprüfung
+zeigt er nur das Steuerfenster. --no-browser oder --headless identifizieren eine
+passende laufende Instanz nur. Ein Erststart mit einem dieser Schalter bleibt
+auch bei späteren Öffnungsanforderungen browserlos. --headless hat keinen
+GUI-Updateweg; --no-browser allein lässt das reguläre GUI-Update-Opt-in bestehen.
+--stop hat Vorrang und beendet nur eine passende authentisierte Instanz.
+Eine laufende alte CMD vor dem ersten EXE-Start regulär beenden.
 
 Die Browseradresse wird ab P3 pro Zustand beibehalten. Ein fremd belegter Port
 wird gemeldet; Wechsel erfolgt nur ausdrücklich und hat getrennte Browseroptionen
@@ -102,3 +107,63 @@ Windowsinstallation prüfen und manuell starten bzw. geprüften Installer erneut
 ausführen. Kein automatischer Retry, keine universelle Rollbackgarantie.
 Die in #612 dokumentierten persönlichen Nachweisverzichte bleiben erhalten;
 eine umfassende Windows-11-Selbstupdateabnahme wird dadurch nicht behauptet.
+
+Lokale Startdiagnose
+
+Bei zusätzlichen Tabs oder vermuteten Updateversuchen zuerst die Uhrzeit
+festhalten. Unter %LOCALAPPDATA% liegen Picross-PW-start-v1.log (768 KiB)
+und Picross-PW-helper-v1.log (256 KiB). Nur lokal, ohne Übertragung.
+Die Quell-CLI unter Unix verwendet die erste Datei im Benutzerverzeichnis.
+Es gibt keine Kopien oder temporären Dateien der Diagnose. Jeder Ring
+überschreibt seine ältesten Einträge. Die Kopfzeile enthält die nächste
+Schreibposition ab null. Danach folgen ASCII-Zeilen von je 256 Byte mit LF.
+Zum Lesen nach UTC sortieren und die zusammengehörigen Prozesse vergleichen.
+
+Felder von links nach rechts
+v1  UTC  Komponente  Prozess  Aufrufer  Ereignis  Ergebnis  Kind
+
+cmd bezeichnet den Python-Bootstrap, child sein Startprogramm, cli die
+Quell-CLI, app die EXE und helper den PW-Helfer. mode zeigt die Schalter.
+install-path bezeichnet nur den üblichen Ort, installed bei location die
+geprüfte Installation. Windows verwendet PID/Erstellungszeit (FILETIME),
+beim Aufrufer zusätzlich die beobachtete Namensklasse. Nur ein noch lebender,
+älterer direkter Elternprozess einer bekannten Klasse wird angezeigt.
+Ein solcher Name beweist keine Identität oder Absicht. unknown bleibt offen.
+Unter Unix dient die lokale Startzeit in Nanosekunden zur Unterscheidung.
+Zeitnähe und eine laufende Produktion belegen keinen Zusammenhang.
+
+ready ok bestätigt den Zustand ready bei der eigenen Identifikation.
+ready stopping bedeutet, dass bereits ein Stop angefordert war.
+Bei ready unknown fehlt die Bestätigung.
+
+Zusätzlicher Tab? Beispiel für einen Zweitstart
+second begin → send-open ok. Beim Empfänger nach receive-open accepted,
+requested accepted und adapter ok suchen. activation gate hebt nur das
+Fenster hervor. suppressed unterdrückt die Öffnung. initial und manual
+kennzeichnen die erste Öffnung bzw. den Knopf. Mehrere Wünsche können
+zusammenfallen. adapter ok bestätigt den Aufruf, keinen sichtbaren Tab.
+send-open unknown bedeutet, dass die Antwort fehlt oder ungültig ist.
+Der Empfänger kann bereits gehandelt haben. Nur receive-open refused
+belegt dort eine Ablehnung. Das gilt entsprechend für identify und stop.
+
+Updaterfenster? Beispiel für die Auswertung
+check begin und download ok belegen noch keinen Helferstart. helper ok
+mit dem Kind abgleichen. Erst nach ready, drain und go kann msi begin
+folgen. msi ok bedeutet Prozesserzeugung, msi-exit ok nur Rückgabe null.
+Auch postcheck ok und restart ok reichen allein nicht aus. restart-ready ok
+bestätigt die authentisierte Bereitschaft des gestarteten Kindes. Den
+Helferabschluss getrennt lesen. Aus fehlenden Antworten nichts ableiten.
+
+abort-pipe begin zeigt den Abbruchversuch des Senders. abort-pipe closed
+bestätigt das lokale Schließen der Pipe. Bei unknown oder fehlendem
+Ergebnis bleibt es offen. Nur go eof beim Helfer belegt dort das Ende
+der Eingabe. go ok beim Sender und go accepted beim Helfer getrennt lesen.
+
+exit beschreibt den Programmausgang. Eine zuvor abgebrochene Einrichtung
+oder ein angezeigter Startfehler kann regulär enden. Bei Absturz, früheren
+Versionen, fehlendem Interpreter, Fehlern vor dem Programmeinstieg, belegter,
+defekter oder nicht schreibbarer Ablage können Einträge fehlen. Die Diagnose
+löst keine Aktion aus. Zum Löschen PW geordnet schließen und das Ende aller
+Updates abwarten. Nur die beiden eigenen regulären Dateien mit passender
+Kopfzeile PW-START-1 bzw. PW-HELPER-1 löschen. Fremde Dateien und Links
+unangetastet lassen. Kein Zustandsordner muss gelöscht werden.

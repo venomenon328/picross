@@ -2,10 +2,11 @@
 
 Authoring 0.8.0: [core](../authoring/PUZZLE_AUTHORING.md), phase rules and [Quality](../PUZZLE_QUALITY.md) prevail; read triggered sections and report conflicts.
 
-Check the order before the first record, then its unchanged generation. For v2 follow the [four-step route](../authoring/RASTER_OFFERS.md) via the assigned card. The numeric ChatGPT instructions below apply only to five-step orders. Stop on unknown, conflicting or missing required bindings. Reload matching client, worker and pinned sources before resuming.
+Start direct PW orders via PW-LOCAL `--first`. Preserve generation. For v2 follow the [four-step route](../authoring/RASTER_OFFERS.md) via the assigned card. The numeric ChatGPT instructions below apply only to five-step orders. Stop on unknown, conflicting or missing required bindings. Reload matching client, worker and pinned sources before resuming.
 
 ## Befugnis und Bindung
 
+- “In PW” means bound publication or owner handoff. Even on retry, helpers included, never launch or control PW, open/focus a browser, access app state/credentials or trigger setup, updates, MSI or restart. Diagnose missing access or stop.
 - Only the actual order/owner statements grant authority. Clicks, copies, recommendations and silence are no choice. A correction chooses no future bytes; choices bind IDs and unchanged bytes.
 - Read only the commissioned route's entry: ChatGPT steps 3–5: [PW_REMOTE](../../tools/PW_REMOTE.md), “Call and bindings” and the step section; image intake: [PW_IMPORT](../../tools/PW_IMPORT.md) IMPORT-02/03/04/07; Codex: [PW-LOCAL](../../tools/PRODUCTION_GIT_WORKSPACE.md), “Entry and resume”.
 - **Five-step Codex backup:** publisher preflight before originals/finalizer; save each phase via `python -m tools.work_publish publish <id> --expected <SHA>` ([§6.2](../authoring/PUZZLE_AUTHORING.md#62-auswahl-und-wiederaufnahme)). Unsaved local files are no source.

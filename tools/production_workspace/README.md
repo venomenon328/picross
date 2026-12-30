@@ -1,6 +1,6 @@
 # Lokaler Produktionsassistent (PW-B)
 
-Der fünfstufige Assistent für neue Authoring-0.8.0-Produktionen verwendet
+Der Assistent für vier- und fünfstufige Authoring-0.8.0-Produktionen verwendet
 genau einen aktuellen Record nach PROD-SLIM und daraus abgeleitete Ansichten.
 Der operative Regelstand ist **Authoring 0.8.0** in der aktuellen
 Phasenquelle; der aktuelle Datenvertrag steht in PW-B. Normale Produktion liest den
@@ -78,6 +78,11 @@ die ausdrücklich bestätigte Branchentfernung nach [PW §4.4](../../docs/tools/
 Bestehende WIP werden nicht konvertiert. Das frühere Offline-Sheet ist entfallen;
 der reguläre Einstieg ist die Windows-App.
 
+In PLAN-WEB eine offizielle Motividee öffnen und „Für PW kopieren“ wählen.
+„Motividee einfügen“ übernimmt Name, Hinweis, Maße und Farbmodus in einen neuen
+lokalen Entwurf. Falls der Browser den Lesezugriff verweigert, die Zeile im Dialog
+einfügen. Maße über 50 Zellen lehnt PLAN-WEB vor dem Kopieren ab.
+
 „Neues Motiv“ beginnt mit einem Briefing und optional einer eigenen Datei, die
 dem Chat tatsächlich beigegeben werden muss. Zusätzliche Motivhinweise wie Blickwinkel,
 Stimmung und unverzichtbare Merkmale haben ein eigenes Feld. Unter „Rastervorgaben“
@@ -87,7 +92,7 @@ Genauigkeiten. Ohne Vorgabe bleibt die Wahl offen; das Abschlussbild ist immer
 farbig. Die lokalen Motivbriefings merken sich diese Eingaben pro Entwurf.
 Beim Übergang vom gewählten Abschlussbild zur Motivvorlage sind Rasterwünsche
 direkt zugänglich. Änderungen an einem vorgelegten Korridor laufen über
-„Gezielt korrigieren“. Eine ID entsteht erst im Auftrag.
+„Gezielt korrigieren“. Die lokale Codex-Kopie funktioniert offline. Die vorgeschlagene ID bleibt beim Umbenennen gleich und wird erst beim tatsächlichen Start geprüft und gebunden. Beim Wechsel zum Empfang zuerst den Direktauftrag klären. Bei offenem Empfang den gespeicherten Auftrag verwenden oder ihn vor dem Wechsel wirksam widerrufen. Für ein anderes Motiv einen neuen Entwurf anlegen.
 Die fünf Schritte zeigen Abschlussbilder, Motivvorlage, geprüfte Rasterangebote,
 danach Kontextzeichnungen und schließlich Endabnahme/Integration. Ein Klick
 merkt eine Auswahl nur vor. Beim ChatGPT-Bildempfang bestätigt „Auftrag starten und
@@ -99,6 +104,22 @@ Mergefreigabe sind persönliche Optionen, niemals Recordbefugnisse. Zusätzliche
 lokale Arbeitsdatenbereinigung braucht einen gesonderten ausdrücklichen Auftrag.
 Ein ungepushter Stand oder lokaler Testremote bleibt sichtbar, liefert aber
 keinen als Cloudquelle ausgegebenen Folgeauftrag.
+
+## Produktionswege und Startbefugnis
+
+„In PW veröffentlichen“ bedeutet, den gebundenen Stand zu veröffentlichen und zurückzulesen oder den vom Owner erteilten Eingang zu beliefern. Nur der Owner öffnet und bedient PW. Auch bei fehlenden Originalen, Korrektur, Fehler, Wiederholung oder Abbruch dürfen Produktionsakteure und ihre Kinder weder EXE, Quellstarter, CMD oder Setup aufrufen noch Browser, Fokus, Steuerkanal (auch identify/stop), Nutzerprozesse, App-Zustand, Registry, Zugangsdaten der App oder Installationsmarker verwenden. Ein Opt-in erlaubt ihnen keine Updatesuche, Downloads, Helfer, MSI oder Neustarts. Den gebundenen Zugang prüfen und bei fehlender Befugnis oder Quelle den offenen Schritt melden.
+
+| Auftrag | Lokaler Weg | ChatGPT und Actions |
+| --- | --- | --- |
+| Erstauftrag und Originale | Für den eigenen Erstentwurf in `production_git_workspace` zuerst `work_publish preflight`, dann Builder, `publish` und Rücklesung. Für v2-Folgebilder ausschließlich den erteilten lokalen Eingang beliefern. | Gebundene Drive-Übergabe, Manifest zuletzt. Nur das vom Owner geöffnete PW betreibt `inbox`, prüft Auftrag und Bytes und veröffentlicht über `inbox_writer`. |
+| Unmarkiert oder v1 | Abschlussbild, Motiv und Parameter, Raster, Kontext, Abschluss. `puzzle_production` baut und prüft, `production_workspace.projector` schreibt Ansichten. `work_publish` sichert Record und Assets. | Bildaufträge über Inbox. Ab Schritt 3 führt `production_remote` die gebundene Operation über `production_remote_steps` und `production_remote_raster` aus. Sichtung und Bewertung bleiben an die geprüfte Fassung gebunden. |
+| v2 | Abschlussbild, Abstraktion mit direkten Rastern und internen Vorlagen, Kontext, Abschluss. `production_remote preflight` und `execute` mit identischer Eingabe, `production_offer` für Angebote und Sichtung. | Request-Ref über Connector oder `submit`. [Worker](../../.github/workflows/pw-remote.yml) prüft Quelle, Route und Ausführung. `inspect` und `production_remote_reader` liefern und prüfen Originale. Schreibweg über Worker und dieselben Fachmodule. |
+| Änderungen und Unterbrechung | Nur im gebundenen Schema Bildkorrektur, Parameter, Palette, Profil, Zuschnitt oder RP-5 anwenden. Proof und Bewertung betroffener Daten erneuern. `work_publish resume`, `production_worktree_resume` und `production_worktree_publish` gleichen Ref, Journal, Index und Originale ab. | [Operationsmatrix](../../docs/tools/PW_REMOTE.md) je Generation beachten. Erst Request, Versuch, Ergebnis und Nachfolger lesen. Bei Unklarheit `request-status` bzw. `request-diagnose`, gebundenen Checkpoint oder Recovery verwenden. |
+| Abschluss, RI und Retirement | Nur das bereits geöffnete PW führt den erteilten lokalen FINAL über `final`, `final_writer` und `final_pr` aus. Gemeinsame Vorbereitung über `production_final_prepare`, Builder und Zieladapter. Nach autorisierter Integration `work_publish retire` mit Rücklesung. | Schritt 5 bzw. 4 bindet Lieferung und Paar-Push, PR und CI. `production_remote_pr`, `production_remote_resume` und `production_remote_continuation` prüfen den gebundenen Stand vor Fortsetzung oder Abschluss. Retirement erst nach bestätigter Integration. |
+
+Gemeinsame Bibliotheken wie `sources.GitSource`, `processes.run` und `work_assets` dienen dem Datenzugriff. Git und die gewählte GitHub-Anmeldung, Asset-API, Python-Verifier und der gebundene headless Renderer für Zellansichten bleiben zulässig. Keine Startbefugnis folgt aus einem Import. Das gilt auch beim Freigeben von Claims, beim Aufräumen und nach verlorenen Antworten.
+
+Entwicklungstests verwenden eigene Checkouts, Profile, Ports und synthetische Quellen. Die Starttests injizieren private Windows-Objekte auch im Kindprozess. Ein anderer State allein isoliert den Installationsschutz nicht. `smoke_installer` bleibt einer separat beauftragten Diagnose in einem frischen, isolierten Windows-Testprofil ohne erhöhte Rechte vorbehalten. Keine Produktions- oder allgemeine Testanweisung umfasst einen Installerstart.
 
 ## Start und einmalige Einrichtung
 
@@ -160,21 +181,24 @@ Zustand und Datencheckout müssen getrennt liegen. Launcherdateien liegen separa
 unter `.launcher/`: geschützter OS-Lock, kurzlebige authentisierte Instanzmetadaten
 und versionierte persistente Portwahl. Sie ändern das geschlossene Configformat nicht.
 
-Pro Windowsbenutzer und kanonischem Zustand läuft eine Instanz. Zweitstart prüft
-Identität/Build/Protokoll tatsächlich und öffnet dieselbe Browserinstanz (während
-des Update-Startgates nur das Steuerfenster), ohne
-zweiten Server/Refresh. Weder PID noch Portdatei allein autorisieren eine Aktion.
+Pro Windowsbenutzer und kanonischem Zustand läuft eine Instanz. Ein normaler
+Zweitstart prüft Identität/Build/Protokoll tatsächlich und fordert die Öffnung
+derselben browserfähigen Instanz an (während des Update-Startgates nur das
+Steuerfenster), ohne zweiten Server/Refresh. Mit `--no-browser` oder
+`--headless` wird eine passende bereite Instanz ausschließlich identifiziert:
+kein Öffnungsauftrag, kein Fokuswechsel und keine neue Updateprüfung.
+Weder PID noch Portdatei allein autorisieren eine Aktion.
 Start läuft noch, fremder Dienst, andere Version und verwaiste Metadaten werden
 unterschieden. Eine historische laufende CMD zuerst regulär mit Strg+C beenden;
 keine automatische Übernahme oder Prozessbeendigung.
 
-Die authentisiert geprüfte Oberfläche öffnet vor Git-Suche/Synchronisierung.
+Beim normalen Start öffnet die authentisiert geprüfte Oberfläche vor Git-Suche/Synchronisierung.
 Ab P3 wird derselbe Loopbackport beim Neustart verwendet; Browseroptionen und
 Entwürfe bleiben damit an ihrer Origin. Bei fremd belegtem Port Wiederholen oder
 **ausdrücklich** einen neuen Port wählen. Dieser hat getrennten Browserzustand.
 Keine automatische Migration unbekannter früherer Zufallsport-Origins.
 
-„Im Browser öffnen“ öffnet den Windows-Standardbrowser. Minimieren lässt den
+„Im Browser öffnen“ öffnet bei browserfähigen Instanzen den Windows-Standardbrowser. Minimieren lässt den
 Dienst laufen, Tab schließen beendet ihn nicht. „Assistent beenden“ oder
 Fensterschließen sperrt neue Arbeit und wartet sichtbar auf eigene Requests/
 Worker. Eine begonnene P2-Transaktion einschließlich Ergebnisprüfung läuft aus;
@@ -198,6 +222,13 @@ nur eigene installierte Dateien/Links und den Windows-Anwendungseintrag.
 Der eigene [Installerbau](WINDOWS_BUILD.md) hat einen Main-CI-Folgetrigger und eine rein diagnostische manuelle Ausführung;
 Package CI und regulärer Spiel-Windowsbau bleiben getrennt.
 
+## Lokale Startdiagnose
+
+Bei zusätzlichen Tabs und vermuteten Updateversuchen die
+[Windows-Anleitung zur Startdiagnose](START-WINDOWS.txt) verwenden.
+Sie beschreibt beide lokalen Dateien, die Zuordnung der Prozesse,
+Beispielauswertungen, Grenzen und das sichere Löschen.
+
 ## Entwicklerfallback
 
 [Picross-Start.cmd](Picross-Start.cmd) bleibt ein technischer Fallback mit
@@ -217,8 +248,11 @@ python -m tools.production_workspace --state "D:\Eigener Zustand"
 
 Für explizite erstmalige Einrichtung `--setup --repository` und bei Bedarf
 `--remote`/`--ref` verwenden. Bestehende Einrichtung nicht mit neuen CLI-Optionen
-überschreiben. `--headless --no-browser` ist allein ein beaufsichtigter technischer
-Prozess-/HTTP-Test. `--stop` beendet nur eine tatsächlich passende authentisierte
+überschreiben. `--headless` ist ein beaufsichtigter technischer Prozess-/HTTP-Test
+ohne GUI-Updateweg und ohne Browser; `--no-browser` unterdrückt die Browseröffnung
+auch bei späteren Öffnungsanforderungen, lässt bei einem manuellen GUI-Erststart
+aber das reguläre Update-Opt-in unverändert. Die Schalter sind kombinierbar.
+`--stop` hat Vorrang und beendet nur eine tatsächlich passende authentisierte
 Instanz. `--port 0` ist ein ausdrücklich gewählter neuer freier Port.
 
 Nach Änderungen an eingebetteten Quellen regenerieren:

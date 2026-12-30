@@ -15,6 +15,18 @@ Roles are defined in [PW-ISOLATION](PRODUCTION_ISOLATION.md); its [rollout and f
 
 ## Entry and resume
 
+**Direct PW first order.** Use only the commissioned packet and your own trusted workspace. Require owner confirmation of exclusive direct execution for this UUID, including no active intake, unresolved cancellation or competing producer. Git alone cannot show private work. Never inspect the user app. Before changing transports finish or validly revoke the existing operation. On doubt stop for owner handoff.
+
+1. Save only the JSON after `Startdaten` privately as PACKET. Check it against the actual order. Use the original attachment as FILE when specified. For legacy assignments also supply `--legacy ORIGINAL` with the independently confirmed JSON fields `draft_id,puzzle_id,binding` including the original limits and marker only if present. Never infer a missing assignment. Resolve incompatible prior orders with the owner.
+2. Before generating, from a clean trusted current main checkout run the command below. Substitute the current full SHA for both SHA arguments. Omit `--reference FILE` without an attachment. Use the same explicit auth throughout.
+
+```text
+python -B -m tools.production_git_workspace ID --root ROOT --tools SHA --main SHA --expected new --auth env --first PACKET --exclusive UUID --reference FILE
+```
+
+3. The entry validates the brief and attachment, runs publisher preflight and prepares the managed workspace. Its private Git-directory receipt pins ID, main, generation, limits, brief and reference. On `resumed` inspect owned progress before proceeding. No second generation on ambiguous progress. Use the returned first brief unchanged, `current_authoring.new_draft`, then the regular builder and publisher with expected new. A successful preflight grants no write right. Publication rechecks the draft, origins, namespace, claims and expected refs. On lost response use the original journal and readback. For existing publication resume by confirmed SHA with originals.
+4. Keep UI, installed writer, CLI and worker on a compatible rule and tool version. A missing option, incompatible worker or changed rule pin stops the affected start. Preserve the actual ID, original generation, limits, usage, decisions and originals through owner handoff. Never fall back to an older writer.
+
 For a published raster draft, a new chat can run the [bound step 3 operations](PW_REMOTE.md#step-3-on-the-published-candidate) on the same job. Before every follow-up operation, read back the current work ref, record and original bindings. The worker uses the existing PW-LOCAL publisher.
 
 The actor starts in the trusted tool checkout and binds full commit SHAs. The read-only preflight from [PW-B](PW_B_CONTRACT.md) checks the transport chosen for a planned publication early.

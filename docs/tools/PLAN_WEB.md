@@ -12,19 +12,19 @@ chapter illustrations and the shared unreserved puzzle filter.
 
 ## PW-UX-B
 
-Approved clipboard target for [#1501](https://github.com/venomenon328/picross/issues/1501), pending implementation. In the official idea detail, place „Für PW kopieren“ by „Schließen“ with brief success feedback. Export one plain-text row with exactly five fields separated by literal tabs, no header or metadata.
+In the detail of an official motif idea, show „Für PW kopieren“ beside „Schließen“. Copy only the displayed idea on request. Clear feedback on detail changes, report failures and show brief success only after the write succeeds. Puzzles, chapters and raw suggestions have no export action.
 
-| Position | Value |
-| --- | --- |
-| 1 | Nonblank motif name as text |
-| 2 | Motif hint as text, empty if absent |
-| 3 | Width in cells, decimal integer 1–50 or empty |
-| 4 | Height in cells, decimal integer 1–50 or empty |
-| 5 | mono or color, empty if unspecified |
+Write one plain-text row with four literal tab separators, no header, line terminator or metadata. Keep empty fields, including trailing ones.
 
-Escape backslash, tab, carriage return and line feed in text as `\\`, `\t`, `\r` and `\n` respectively. Decode once, preserving empty fields and Unicode. Reject unknown or incomplete escapes, extra rows, wrong field counts and invalid values. Never truncate or clamp. No ID, date, chapter, category, assessment or comment.
+| Position | Field | Accepted value |
+| --- | --- | --- |
+| 1 | Name | Text with at least one non-whitespace character |
+| 2 | Hint | Text, empty if absent |
+| 3 | Width | Empty or a decimal cell count from 1 to 50 without leading zeros |
+| 4 | Height | Same range and format, independent of width |
+| 5 | Mode | Empty, `mono` or `color` |
 
-In [PW](PRODUCTION_WORKSPACE.md#pw-ux-b), „Motividee einfügen“ beside „+ Neues Motiv“ reads on demand. Offer manual paste if reading is denied. Validate the entire row before opening a fresh editable draft. Preserve the previous draft on failure. Default precision to „Ungefähr“, leave colour count and reference empty and keep personal execution and directory preferences. No sync, binding or production start. Round-trip „Singzikade“ with its hint, 15 × 20 and mono.
+In both text fields encode backslash, tab, carriage return and line feed as `\\`, `\t`, `\r` and `\n` respectively. Split before decoding. Decode once, preserving Unicode, whitespace and literal escape sequences. Reject unknown or incomplete escapes, raw line breaks, wrong field counts and invalid values. Never truncate or clamp. Validate before writing and before [PW opens a draft](PRODUCTION_WORKSPACE.md#pw-ux-b). An idea outside the PW size limits stays in the report and leaves the clipboard unchanged.
 
 ## Lieferstand und freigegebene Folgepakete
 

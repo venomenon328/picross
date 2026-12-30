@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import subprocess
 import threading
-import unicodedata
 from uuid import uuid4
 
 from tools import work_refs
@@ -18,6 +17,7 @@ from .inbox_writer import StaleBuild, Writer
 from .repository import github_identity
 
 STATE = 'inbox-v1.json'
+RELOAD = 'Empfangsstand unklar. Assistent neu starten und Beleg prüfen.'
 ACTIVE = {'edit', 'scan', 'stage', 'build', 'publish', 'cleanup'}
 
 
@@ -32,6 +32,10 @@ def first_binding(order):
     require(all(type(n) is int and 0 <= n <= 1000000 for n in limits.values()),
             'Ungültige Auftragslimits. Ursprüngliche Bindung prüfen.')
     return deepcopy({key: order[key] for key in ('limits', 'raster_flow') if key in order})
+
+
+class InboxUnconfirmed(ValueError):
+    """No receipt or absence may be confirmed before a trusted reload."""
 
 
 class OrderChanged(ValueError):
@@ -53,6 +57,10 @@ class Inbox:
             order.setdefault('folder', self.data['folder'])
         self.writer = Writer(self.root)
         self.stop = threading.Event()
+        # Public, transient identity for distinguishing a fresh disk read
+        # from a poll of the predecessor while start admission is running.
+        self.load_id = str(uuid4())
+        self.reload_required = False
         self.thread = None
         self.state_lock = threading.RLock()
         self.view_lock = threading.Lock()
@@ -60,7 +68,7 @@ class Inbox:
 
     def update_view(self):
         with self.view_lock:
-            self.view = {'new_flow': current.NEW_RASTER_FLOW,
+            self.view = {'load_id': self.load_id, 'new_flow': current.NEW_RASTER_FLOW,
                          'bindings': deepcopy(self.data['cancelled_bindings']),
                          'folder': self.data['folder'], 'drafts': dict(self.data['drafts']),
                          'text_receipts': dict(self.data.get('text_receipts', {})),
@@ -76,7 +84,9 @@ class Inbox:
         from .motifs import Relations
         if not listing.get('remote_confirmed') or not github_identity(self.service.repository.remote):
             return {}
-        with self.view_lock:
+        with self.state_lock, self.view_lock:
+            if self.reload_required:
+                return {}
             heads = {o['puzzle_id']: o['result']['head'] for o in self.view['orders']
                      if o.get('result') and o['step'] in ('cleanup', 'done')}
         history = Relations(self.service.repository)
@@ -89,7 +99,19 @@ class Inbox:
                 successors[job, tip] = head
         return successors
 
+    def require_confirmed_state(self):
+        if self.reload_required:
+            raise InboxUnconfirmed(RELOAD)
+
+    def confirmed_view(self):
+        # Do not let a poll race the atomic start/readback decision. The old
+        # view is retained internally only; it is not an authoritative receipt.
+        with self.state_lock, self.view_lock:
+            self.require_confirmed_state()
+            return deepcopy(self.view)
+
     def save(self):
+        self.require_confirmed_state()
         raw = current.encoded(self.data)
         require(len(raw) <= 8 * current.LIMIT, 'Empfangsspeicher voll. Bestätigte Eingänge abschließen.')
         current._atomic(self.root, STATE, raw)
@@ -110,6 +132,8 @@ class Inbox:
 
     def advance_job(self, job):
         with self.state_lock:
+            if self.reload_required:
+                return
             previous = deepcopy(self.data['orders'].get(job))
             if not previous or previous['step'] not in ACTIVE or previous.get('paused'):
                 return
@@ -141,7 +165,8 @@ class Inbox:
     def action(self, action, body):
         self.service.acquire_operation()
         try:
-            if action not in ('start', 'bind'):
+            self.require_confirmed_state()
+            if action != 'start':
                 with self.service.lock, self.state_lock:
                     require(body.get('puzzle_id') not in self.service.active_jobs,
                             'Aktive Schreiboperation zuerst abschließen.')
@@ -152,7 +177,7 @@ class Inbox:
                 before = deepcopy(self.data)
             actor = copy(self)
             actor.data = deepcopy(before)
-            job = actor.bind_draft(body) if action == 'bind' else actor.start_order(body)
+            job = actor.start_order(body)
             with self.service.lock, self.state_lock:
                 require(not self.stop.is_set(), 'Assistent wird beendet.')
                 status = self.service.status()
@@ -162,53 +187,37 @@ class Inbox:
                         self.data['orders'].get(job) == before['orders'].get(job) and
                         self.data['drafts'] == before['drafts'] and self.data['generations'] == before['generations'],
                         'Empfangsauftrag inzwischen verändert.')
-                key = 'cancelled_bindings' if action == 'bind' else 'orders'
-                require(self.data[key].get(job) == before[key].get(job) and
-                        (job not in self.service.active_jobs or
-                         action == 'start' and actor.data[key][job] == before[key].get(job)),
+                require(self.data['cancelled_bindings'].get(job) == before['cancelled_bindings'].get(job) and
+                        (job not in self.service.active_jobs or actor.data['orders'][job] == before['orders'].get(job)),
                         'Aktive Schreiboperation zuerst abschließen.')
-                if action == 'bind' and job in before[key]:
-                    return self.view
-                self.data[key][job] = actor.data[key][job]
-                self.data['drafts'] = actor.data['drafts']
+                # Other jobs can checkpoint during admission. Overlay only this start
+                # on the live state and keep that exact predecessor until confirmed.
+                previous = self.data
+                prior_raw = io.read(self.root, STATE, 8 * current.LIMIT, missing=True)
+                orders = {**previous['orders'], job: actor.data['orders'][job]}
+                candidate = dict(previous, orders=orders, drafts=actor.data['drafts'])
+                self.data = candidate
                 try:
                     self.save()
                 except BaseException:
-                    self.data['drafts'] = before['drafts']
-                    if job in before[key]:
-                        self.data[key][job] = before[key][job]
-                    else:
-                        del self.data[key][job]
+                    self.data = previous
+                    try:
+                        raw = io.read(self.root, STATE, 8 * current.LIMIT, missing=True)
+                        if raw == current.encoded(candidate):
+                            self.data = candidate
+                        elif raw != prior_raw:
+                            raise ValueError(RELOAD)
+                    except BaseException as exc:
+                        # No later writer may overwrite a possibly committed receipt.
+                        self.reload_required = True
+                        self.stop.set()
+                        raise InboxUnconfirmed(RELOAD) from exc
+                    finally:
+                        self.update_view()
                     raise
-                return self.view if action == 'bind' else {**self.view, 'started': job}
+                return {**self.view, 'started': job}
         finally:
             self.service.operation.release()
-
-    def bind_draft(self, body):
-        exact_keys(body, {'draft_id', 'brief', 'snapshot'})
-        draft = contract.uuid4_text(body['draft_id'])
-        require(isinstance(body['brief'], str) and len(body['brief']) <= 16384, 'Ungültiges Briefing.')
-        status = self.service.status()
-        require(status['snapshot'] == body['snapshot'] and status.get('remote_confirmed'),
-                'Aktuellen Remote-Stand vor der lokalen Bindung bestätigen.')
-        job = self.data['drafts'].get(draft)
-        if job:
-            require(job not in self.data['orders'] and job in self.data['cancelled_bindings'],
-                    'Ursprünglichen Auftrag öffnen oder fehlende Altbindung wiederherstellen.')
-            binding = first_binding(self.data['cancelled_bindings'][job])
-            require(binding.get('raster_flow') != current.OFFER_FLOW or current.NEW_RASTER_FLOW == current.OFFER_FLOW,
-                    'Für diesen Auftrag den passenden v2-Client und Worker laden.')
-            repo = self.service.removal
-            main = repo.main_state(job)
-            require(main['commit'] == status['completion']['main_commit'], 'Main hat sich geändert. Quellen neu laden.')
-            require(not main['registered'] and not main['revisions'] and not repo.remote_head('refs/heads/content/pw/' + job),
-                    'Auftrag bereits veröffentlicht. Aktuellen Stand öffnen.')
-        else:
-            job = self.free_id(body['brief'], status)
-            self.data['drafts'][draft] = job
-            self.data['cancelled_bindings'][job] = dict(raster_flow=current.NEW_RASTER_FLOW,
-                                                        limits=dict(current.raster_inputs.LIMITS))
-        return job
 
     def editorial_order(self, body):
         exact_keys(body, {'puzzle_id', 'jid', 'snapshot', 'draft', 'expected'})
@@ -317,7 +326,7 @@ class Inbox:
     def start_order(self, body):
         local = body.get('transport') == 'local'
         exact_keys(body, {'snapshot', 'jid', 'draft_id', 'action', 'candidate', 'inputs', 'findings', 'expected'}
-                   | ({'transport'} if local else set()))
+                   | ({'transport'} if local else set()) | ({'first'} if not body['jid'] else set()))
         require(not local or body['jid'], 'Lokaler Bildeingang braucht einen veröffentlichten v2-Auftrag.')
         status = self.service.status()
         require(status.get('remote_confirmed') and status['snapshot'] == body['snapshot'], 'Aktuelle Remotequellen laden.')
@@ -343,8 +352,15 @@ class Inbox:
             contract.uuid4_text(draft)
             require(action in ('continue', 'resume') and not candidate, 'Neuer Entwurf beginnt mit dem Abschlussbild.')
             job = self.data['drafts'].get(draft)
+            previous = self.data['orders'].get(job) or self.data['cancelled_bindings'].get(job)
+            first = contract.first_order(draft, job, first_binding(previous) if previous else None)
+            require(current.encoded(body['first']) == current.encoded(first), 'Erstbindung geändert. Ursprünglichen Auftrag prüfen.')
             if not job:
-                job = self.free_id(body['inputs']['brief'], status)
+                job = first['puzzle_id']
+                require(job not in self.data['drafts'].values() and job not in self.data['orders']
+                        and job not in self.data['cancelled_bindings'] and job not in self.data['generations']
+                        and not any(row['puzzle_id'] == job for row in status.get('jobs', [])),
+                        'Produktions-ID bereits belegt. Originalauftrag prüfen.')
             record = None
             head = None
         prior = self.data['orders'].get(job)
@@ -399,6 +415,8 @@ class Inbox:
                 require(state in ('brief_ready', 'reveal_review') and not candidate,
                         'Diese Handlung verwendet den regulären Folgeauftrag.')
         self.writer.check_access()
+        if draft:
+            self.writer.check_first(job, status['completion']['main_commit'])
         self.activate({'snapshot': body['snapshot'], 'jid': body['jid'], 'puzzle_id': job,
                        'phase': role, 'intent': intent, 'selection': selection, 'target': target,
                        'inputs': body['inputs'], 'findings': findings}, local=local)
@@ -407,21 +425,6 @@ class Inbox:
         if draft:
             self.data['drafts'][draft] = job
         return job
-
-    def free_id(self, brief, status):
-        title = unicodedata.normalize('NFKD', brief).encode('ascii', 'ignore').decode().lower()
-        stem = re.sub('[^a-z0-9]+', '-', title).strip('-')[:48].rstrip('-') or 'motiv'
-        used = set(self.data['orders']) | set(self.data['drafts'].values()) | {work_refs.RETIRED_JOB}
-        used.update(row['puzzle_id'] for row in status.get('jobs', []))
-        repo = self.service.removal
-        job = 'pz-' + stem
-        while True:
-            if job not in used:
-                main = repo.main_state(job)
-                require(main['commit'] == status['completion']['main_commit'], 'Main hat sich geändert. Quellen neu laden.')
-                if not main['registered'] and not main['revisions'] and not repo.remote_head('refs/heads/content/pw/' + job):
-                    return job
-            job = 'pz-' + stem + '-' + uuid4().hex[:8]
 
     def activate(self, body, *, local=False):
         exact_keys(body, {'snapshot', 'jid', 'puzzle_id', 'phase', 'intent', 'target', 'inputs', 'selection', 'findings'})
@@ -622,6 +625,7 @@ class Inbox:
     def check_order(self, order):
         require(not self.stop.is_set(), 'Empfang gestoppt. Identischen Auftrag fortsetzen.')
         with self.state_lock:
+            self.require_confirmed_state()
             saved = io.json_bytes(io.read(self.root, STATE, 8 * current.LIMIT), 8 * current.LIMIT)
             if saved['orders'].get(order['puzzle_id']) != order:
                 self.data = saved

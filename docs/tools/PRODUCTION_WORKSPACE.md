@@ -1,6 +1,6 @@
 # PW: production assistant
 
-**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 at first activation or local copy. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 only at receipt activation or [direct start](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) before image generation. Local copy grants no authority. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
 
 In the selection, the assistant shows the bound offers. For background offers, the image shows the prepared PNG file. Missing prerequisites and concrete findings are shown at the candidate. The combined final decision uses the revision on display.
 
@@ -18,29 +18,6 @@ UI labels are quoted in German as they appear in the app.
 - **Image design and profiles:** [image norms](../production/images/README.md) and [background technique](../production/PUZZLE_BACKGROUNDS.md).
 
 Under „Einstellungen für Google Drive“ the user saves the root folder ID and the synchronized Windows path. The normal [intake order](PW_IMPORT.md) uses the selected production, the structured builder, its own PW-LOCAL store and the Windows environment token taken over at start. FINAL shows the chosen source before execution and keeps it when continuing. The published view stays read-only. The [step 5 writer PW-FINAL](https://github.com/venomenon328/picross/issues/907) is its own subsequent scope.
-
-## Approved PW usability target
-
-[Issue #1501](https://github.com/venomenon328/picross/issues/1501) tracks delivery and acceptance separately. These requirements take effect per implemented package. Until B ships, the current first-binding rule above and [PW-B](PW_B_CONTRACT.md) still apply. The target does not migrate any job.
-
-### PW-UX-A
-
-- Across supported flows and phases, remove standing instructions, dispatch advice and recaps of entered options. Put edge trimming details in on-demand help. Show the separate attachment reminder only with a reference. Keep field errors, actual findings, candidate differences, approval effects and the collapsible order preview.
-- Place „DE / EN · Texte“ at the right with a gap from the title. Wrap to its own line when needed. Omit the redundant „Motiv beschreiben“ heading. Start „Motiv“ and „Motivhinweise“ at one and two lines respectively and grow them with typed, pasted and restored content. Use „Referenzbild“.
-- Keep raster inputs expanded wherever editable. Group „Breite“, „Höhe“, „Maßvorgabe“ beside „Farbmodus“, „Farbzahl“, „Farbvorgabe“. Wrap by group on narrow screens. Avoid repeated units. Default both precisions independently to „Ungefähr“, with „Exakt“ available.
-- Use labelled spin controls with visible buttons, direct typing and arrow keys. Stepping from empty starts at a valid value. Delete and Backspace allow clearing. Preserve empty through blur and draft reload. Scrolling never changes a value. Show invalid input at its field. Keep each axis independently empty or 1–50. Allow an empty foreground count or 2–8, also 1 only for open mode with exact precision. Hide and exclude count and precision in mono. Preserve explicit restoration and cancellation as in section 3. Equivalent inputs must produce equivalent orders with unchanged gates.
-
-### PW-UX-B
-
-The preview and ordinary first Codex copy use one local formatter with the current form, local generation template and applicable private order code. Validate form syntax only. Initiate clipboard writing in under 100 ms from the click, including offline. No backend, Git, source refresh, identity reservation or binding check on this path. Show source problems at the source or dependent action. Repeat copy uses the saved bound text unchanged.
-
-Move authoritative identity allocation and first binding to actual production start. Before delivery align PW-B and the executing worker, check open orders and coordinate any rule pin change. Reject generation mismatches and identity conflicts before work. Preserve original limits, generation, private text association and existing bindings on resume. Starting an intake, taking over results, final decisions and publication keep their checks. Import follows the [PLAN-WEB clipboard contract](PLAN_WEB.md#pw-ux-b).
-
-### PW-UX-C
-
-- Preserve unsent notes, corrections, context, selections, raster wishes, findings, action, expansion and scroll per production and bound source state in the session. Preserve existing durable drafts. Switching and returning to the same state restores inputs without a loss dialog. Keep older inputs on their source. Require an explicit decision before transfer to a changed state and revalidate candidate identities. Never replay approval or dispatch.
-- Show the destination or loading state within 100 ms of selection. Make an unchanged cached view usable within 250 ms without switch-triggered remote reads. Reuse verified details and images by source identity in a bounded cache. Load missing data asynchronously. Cancel or ignore obsolete responses. Keep refresh separate and retain validation before binding actions.
-- Measure both cold and warm paths with synthetic jobs. Automate return to the same state, rapid switches among three jobs, out-of-order replies and changed candidate sets. Record elapsed times, network calls and restored form values.
 
 ## 1. Order, precedence and limits
 
@@ -62,12 +39,25 @@ For repeatable usability checks, see the [PW task and function matrix](PW_UX_TAS
 
 The normal entry shows running productions, their state in plain words and the next due action. A selected job has a compact five-step display, the current work area and one primary action. The main interface is not an equal-ranked collection of all prompt cards, search filters and schema fields.
 
+**Briefing and controls.** Across both supported flows, keep field errors, findings, candidate differences, approval effects and the collapsible order preview visible or accessible. Omit standing instructions, dispatch advice and repeated option summaries. Explain edge trimming on demand. Show the separate attachment reminder only when a reference is selected.
+
+- Place „DE / EN · Texte“ to the right of the title with a gap. Wrap the action to its own line when needed and keep long titles readable. Omit „Motiv beschreiben“. Start „Motiv“ at one line and „Motivhinweise“ at two. Grow both on typing, paste and reopening. Label the file control „Referenzbild“.
+- Wherever raster wishes are editable, keep both groups expanded side by side and wrap by group on narrow screens. Group „Breite“, „Höhe“, „Maßvorgabe“ and separately „Farbmodus“, „Farbzahl“, „Farbvorgabe“. Avoid repeated units. Default each precision independently to „Ungefähr“ and allow „Exakt“.
+- Use labelled spin controls for both axes and the foreground count. Support typing, visible step buttons and Up/Down keys. Either direction from empty starts at the valid minimum. Allow Delete and Backspace to clear. Preserve empty values through blur and draft reload. Scrolling never changes a value. Show invalid input at its field without silent substitution. Equivalent valid inputs yield the same order and approval requirements.
+
+<a id="pw-ux-b"></a>
+**Importing an idea.** „Motividee einfügen“ beside „+ Neues Motiv“ reads the clipboard only on request. If reading is unavailable or denied, offer manual paste and cancellation. Apply the same [PLAN-WEB row contract](PLAN_WEB.md#pw-ux-b) to both paths. Ignore late replies after navigation, edits or a newer request. Validate the entire row before switching. Failure or cancellation leaves the selection, inputs and drafts intact.
+
+Use the normal draft switch and storage rules. Create one fresh, editable local draft with its own UUID. Map name and hint to „Motiv“ and „Motivhinweise“, carry over both axes and mode, and use the default precisions where applicable. Leave foreground count and reference empty. Keep personal executor and directory preferences. Import never starts, binds, synchronizes or publishes a production.
+
+**Production areas.**
+
 - **Start:** motif and an optional reference image. Further design wishes on request. Raster size, mode and colour count may be given early as constraints but are not mandatory for final image generation.
   - The optional motif hints field reaches the first order unchanged. A stored filename or hash cannot provide file bytes. Reopening requires a fresh pick and byte check. Attach the original separately in chat.
-  - Mono excludes the colour count. Returning to colour offers the previous valid number and precision for explicit restoration in that form only. Discarding a brief, accepting an editorial suggestion into the form or discarding editorial input allows one local undo including evidence and justification. Editing, saving, leaving the binding or restarting invalidates it. Undo never dispatches an order.
+  - The foreground count may be empty or 2–8. Allow 1 only with open mode and exact colour precision. Mono hides and excludes both count and colour precision. Returning to colour offers the previous valid number and precision for explicit restoration in that form only. Discarding a brief, accepting an editorial suggestion into the form or discarding editorial input allows one local undo including evidence and justification. Editing, saving, leaving the binding or restarting invalidates it. Undo never dispatches an order.
   - The optional raster preferences distinguish width and height in cells, the precision of the filled axes, mode, and the foreground colour count with its own precision. The colour count can be set even when the mode is open.
   - Wishes are recorded in the motif briefing of the production order and can be made concrete during final image selection for the motif order.
-  - Width and height are independent: none, one or both axes may be early wishes. Open axes are decided to fit the motif and never replaced by 0, a square side or an old cancelled value. Each axis has its own explicit cancel choice. Early partial sizes belong in the published motif briefing; concrete rasters have two sizes.
+  - Each axis independently accepts an empty value or 1–50 cells. Open axes are decided to fit the motif and never replaced by 0, a square side or an old cancelled value. Each axis has its own explicit cancel choice. Early partial sizes belong in the published motif briefing; concrete rasters have two sizes.
   - Once the parameter corridor is proposed, changes go through correction. Limits and the always coloured final illustration follow [Authoring §2.1](../production/authoring/PUZZLE_AUTHORING_STEP_2.md).
 - **Motif/raster phase:** configuration, protected features, real image comparisons and clearly labelled raster options. Size, colours and difficulty are result data, not technical inputs to copy.
 - **Background phase:** optional context wish, three isolated image cards, original large view and a clear choice or correction. No engine view.
@@ -81,12 +71,14 @@ System/light/dark theme, keyboard focus, labelled controls and sensible window r
 
 Git holds the production data. Browser and application settings hold only setup, view and intentions not yet sent. There is no second independently editable production database. An imported success status or a checked file checksum is not a fresh logic check, rights clearance or human acceptance.
 
-**Reopening.** The detail view shows the actually published raster wishes and the corridor handed down as approved separately. The only source is the current record under PW-B; a status word proves no human approval. Single wishes that map unambiguously prefill the raster fields; other forms and multiple options stay fully readable. Missing structured single values say nothing about free wishes in the motif briefing. Full parameter originals and the published motif briefing are collapsed on open, reload and motif or revision change; summary, source status and errors stay visible above them. The current briefing is in the checked record. Missing or contradictory originals are errors.
+**Reopening.** The detail view shows the actually published raster wishes and the corridor handed down as approved separately. The only source is the current record under PW-B; a status word proves no human approval. Single wishes that map unambiguously prefill the raster fields; other forms and multiple options stay fully readable. Missing structured single values say nothing about free wishes in the motif briefing. Full parameter originals and the published motif briefing are collapsed on first opening a binding; summary, source status and errors stay visible above them. The current briefing is in the checked record. Missing or contradictory originals are errors.
 
 **Published states.** Each puzzle ID has exactly one main entry and a separate version/source choice per the [current view handover](PRODUCTION_CURRENT_VIEW.md).
 - In configured remote mode, only the chosen remote sources lead, even with local lead or divergence. The valid tip of the assigned production branch takes precedence over main; actually open main-only work stays reachable. Normal continuation needs no version or source choice.
 - IDs with the same title stay distinguishable. Saved motif texts and their discarding stay secondary local inputs, not running productions. Without an active selection, an explained empty state starts; old texts never open automatically.
-- Passive search preserves the active view. Failed or pending updates block fresh dispatch from stale work. Compare production ID, revision, source, ref, commit, record and original bindings before replacing an edited view. Rotating list handles and explicitly choosing the same removal source preserve intentions. Name the lost fields before a real change. Cancel restores the selection and focus. A confirmed change clears ordinary intent and keeps German edits bound to their previous source for comparison. Ignore late replies.
+- Passive search preserves the active view. Failed or pending updates block fresh dispatch from stale work. Switching productions preserves unsent fields, choices, findings, expanded sections and scroll in this tab without a dialog. A result load with edits still asks first. Closing the tab can lose unsaved work.
+- Match the production ID, generation, revision, source and ref, commit, record, offers, candidate roles, findings and original bindings. After handle rotation verify the new detail before restoring anything. On change, compare earlier entries separately. Confirm transfer or discard explicitly. Changed offers require fresh choices. Never replay a confirmation, removal or order.
+- Show the target or its loading state within 100 ms. An unchanged warm view with images is usable within 250 ms without fetching details or images. Keep six recent details (enough for repeated three-way comparisons) and at most 48 decoded-verified image blobs totalling 64 MiB (several multi-card views or one maximum-size original). Active URLs live until the view closes. Eviction leaves inputs intact. Ignore late replies and offer retry at the target.
 
 ## 4. Source, synchronization and snapshot
 
@@ -173,7 +165,7 @@ Rate limits, login or access errors and technical fetch failures are shown as su
 **Control path.** The versioned control path `/control/v1` offers only challenge-authenticated identification, open and stop, with a signed response and its own instance and build binding. No free paths, target URLs or programs. The matching bound browser address is returned only after authentication; secrets never appear in logs, prompts or persistent options. The existing browser session, host, origin, CSP and P2 confirmation protection stays.
 
 **Start order.**
-- First readiness and opening the browser come before the Git search.
+- Readiness and any permitted initial browser opening precede the Git search.
 - For an installed Windows GUI start with an existing update opt-in, per [APP-B2-S / update contract §7](PRODUCTION_UPDATES.md#7-app-b2--client-übergabe-und-abschluss), opening the browser and the initial Git search first wait for the concurrent update decision. The native window stays usable; „Ohne Update fortfahren“ discards the attempt and releases the one-time work start. A second start does not override this gate. Without update approval, the previous path starts.
 - From P3 on, the loopback address is saved and reused per state. If the port is taken, there is no silent port change: retry or explicitly choose a new port, with a note that browser options and drafts are separate. Earlier random-port browser data stays unchanged; no migration is claimed. Stop a historical CMD without a protocol normally first.
 - Production branches and the data checkout never deliver executable code. Before readiness, PW checks the needed readers, UI/Tcl/Tk, real Pillow decoding and the complete unchanged resources of both supported rating methods. Missing or damaged internal method resources are reported in German as a program package error. Resource and path binding follow [WINDOWS_BUILD](../../tools/production_workspace/WINDOWS_BUILD.md); the data checkout delivers neither executable code nor method originals for this. This start check validates method identities; it does not analyse or rate any puzzle again.
@@ -222,6 +214,8 @@ Read the index and job list cheaply first; load packages and original images on 
 **Phase of an order.** For a correction, the role of the concrete work basis decides the phase: reveal 1, motif 2, raster including review draft 3, background 4. The same mapping drives order header, execution preference, preview and image intake; the global job state does not replace it on a step back. The normal correction order names the exact basis and desired change and commissions one new successor under [Authoring](../production/authoring/PUZZLE_AUTHORING.md#gemeinsame-bildkorrektur), without a second create-candidate confirmation. It declares no selection of future bytes. A resume stays in the open phase; only continuing or a new selection may commission the next step.
 
 **Switching back to local execution.** The actor reads the commissioned work ref and opens its confirmed state through [PW-LOCAL](PRODUCTION_GIT_WORKSPACE.md). Pulling a saved predecessor runs in the same job path. On a reported local conflict, the data stays and the follow-up order waits for clarification.
+
+**Local first copy.** Preview and ordinary Codex copy project the same validated form offline, even before status loads. Enter the clipboard write call in under 100 ms from the click, without backend access, Git reads, source refresh, ID reservation or a binding check. On rejection select that text for manual copy. Keep source errors separate. New drafts, including imported ideas, carry a persistent UUID and local start marker. The UUID gives a stable proposed ID. Only receipt activation or [direct start](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) checks availability and binds the order. A pre-existing draft without that marker needs its original assignment. An uncertain start blocks an alternative first order for that draft across tabs until the original outcome is resolved. Reopening an active order selects the saved receipt. To commission another motif, explicitly create a new draft.
 
 **Executor choice.** „Auftrag ausführen mit“ sits right at the copy action and preview for all five steps and order types; the phase in the order header decides. A raster diagnosis with continuation runs the order for step 3 and keeps the follow-up intent for step 4. `pw-options` remembers the executor choice per order phase and browser origin. Without a valid setting, Codex applies in steps 1, 2 and 4 and ChatGPT in 3 and 5. A change updates preview and copy action and keeps unsent intentions and the merge scope.
 
@@ -346,13 +340,21 @@ The registered delivery binds the original, the reveal source and both catalog p
 
 Im laufenden Auftrag den vollständigen Entwurf lesen, Quellen aufklappen und unter Bearbeiten Text, Art, Quellen und gegebenenfalls Ausnahmegrund ändern. Einen abweichenden Rücklauf mit der eigenen Fassung vergleichen. Die gewünschte Fassung im Arbeitsbranch speichern. Auch unfertige Texte lassen sich sichern. Vor dem Schließen die Bestätigung abwarten. Bei Abbruch denselben Empfang fortsetzen, bei einem fremden Stand neu laden und vergleichen.
 
-Ungespeicherte Eingaben bleiben auch beim Weiterbearbeiten und nach einem Ansichtswechsel an ihren ursprünglichen Stand gebunden. Bei einem neueren Stand Text und Quellen vergleichen, dann die Übertragung auf den angezeigten Stand bestätigen oder die Eingaben verwerfen. Abbrechen erhält die Eingaben und ihre ursprüngliche Bindung.
+Compare unsaved German text and evidence at their original binding. Explicitly transfer them into the current form after checking them, or discard them. Cancelling leaves the current form and the original intact.
 
 Vor der Endabnahme Bild, Namen, Kategorie, Text und alle Belege nach den [Redaktionsregeln](MOTIF_INFO.md) prüfen. Ein Kopierauftrag enthält die Zustimmung ebenso wie die lokale Schlussaktion. Fehlende Belege oder offene Vorschläge zuerst bearbeiten. Nach jeder Änderung neu entscheiden. Registrierte Texte im PE korrigieren. PW ruft keine Quellen ab.
 
 ## Paired texts in the five production steps
 
 **DE / EN · Texte** opens on the selected identity, from a local brief through registration. German editorial work keeps its own writer and review above. A name in a brief has no authority over a working title. For a locked title prepare a correction bound to the displayed ID, commit and record. Confirm publication on the original receipt before treating a change as current. An open order or obsolete source prevents writes on that source. Review the current German copy again before either final action. Registered work is read-only. English is optional throughout.
+
+#### PW start isolation
+
+Approved target ([#1505](https://github.com/venomenon328/picross/issues/1505)). Codex and ChatGPT production orders, including corrections, resume, completion and their subprocesses, must never start PW, open its browser view, control a user instance or initiate an [app update](PRODUCTION_UPDATES.md#7-app-b2--client-übergabe-und-abschluss). This applies on failure and retry too. Shared library imports grant no launch authority. Automated checks use synthetic data, private state and their own processes. Only dedicated isolated start tests may exercise launch paths.
+
+- Either `--headless` or `--no-browser` suppresses browser opening for the lifetime of a new instance. When the state is occupied, authenticate and identify only. Succeed for a matching ready instance without sending open, requesting a URL, changing focus, refreshing Git or starting an update. Preserve rejection of mismatched or stopping instances. Explicit `--stop` still takes precedence.
+- An ordinary interactive second start may request opening from a matching browser-enabled instance. It cannot bypass the update decision. A manual GUI start with `--no-browser` retains its existing update policy. Headless runs stay outside GUI updates.
+- Keep a bounded local record for every launcher and updater start, including second invocations, handoffs, failures and restarts. Record time, invocation type, outcome and the observed initiating process where available. Mark missing provenance unknown. Distinguish requests from observed launches. Exclude raw arguments, paths, URLs, credentials and production content. No telemetry or further action on logging failure.
 
 ### Private state and identity
 

@@ -4,9 +4,82 @@ const sideNames={left:'links',top:'oben',right:'rechts',bottom:'unten'};
 let token=location.hash.slice(1);
 try{if(token)sessionStorage.setItem('pw-session',token);else token=sessionStorage.getItem('pw-session')||'';}catch{}
 history.replaceState(null,'',location.pathname);
+let copyAttempt=0;
 let listing=null,pending=null,generation=0,controller=null,urls=[],active=null;
 let detail=null,intent={},draft=null,drafts=[];
 let inboxState=null, folderDirty=false, starting=false, startUnverified=false;
+const inboxUnconfirmedMessage='Empfangsstand unklar. Assistent neu starten und Beleg prüfen.';
+try{startUnverified=sessionStorage.getItem('pw-inbox-unconfirmed')==='1';}catch{}
+function setStartUnverified(value){
+ startUnverified=value;
+ try{sessionStorage.setItem('pw-inbox-unconfirmed',value?'1':'0');}catch{}
+}
+// A stale tab can save its entire pw-briefs list again. Keep invalidation
+// separate from that list. Only a server response can validate a tab's view.
+const startPrefix='pw-inbox-start:';
+let verifiedStarts=new Map();
+function startBlocked(order=currentOrder()){
+ return startUnverified||staleStart(order?.draft_id||(!order&&draft?.id));
+}
+function staleStart(id){
+ if(!id)return false;
+ try{
+  const stamp=localStorage.getItem(startPrefix+id);
+  return Boolean(stamp&&verifiedStarts.get(id)!==stamp);
+ }catch{return true;}
+}
+function beginStart(id,expected){
+ if(staleStart(id))throw Error(inboxUnconfirmedMessage);
+ const key=startPrefix+id,stamp=[crypto.randomUUID(),inboxState?.load_id,expected].join(':');
+ localStorage.setItem(key,stamp);
+ if(localStorage.getItem(key)!==stamp)throw Error(inboxUnconfirmedMessage);
+ return stamp;
+}
+function settleStart(id,stamp){
+ // A completed HTTP exchange allows a subsequent poll to confirm even
+ // unchanged state (e.g. admission refused). Never clear a peer's stamp.
+ const key=startPrefix+id;
+ if(localStorage.getItem(key)!==stamp)throw Error(inboxUnconfirmedMessage);
+ const settled=stamp.split(':')[0];
+ localStorage.setItem(key,settled);
+ return settled;
+}
+function confirmsStart(value,id,stamp){
+ if(!value.drafts||!value.bindings||!value.generations)return false;
+ const [,load,previous]=stamp.split(':');
+ // After a restart the receiver has read the actual file again, even
+ // when the request never arrived and the predecessor did not change.
+ if(load===undefined||(load&&value.load_id&&load!==value.load_id))return true;
+ const job=value.drafts[id],receipt=value.orders.find(o=>o.draft_id===id&&o.puzzle_id===job);
+ return receipt?.prompt&&receipt.request_id&&receipt.request_id!==previous||
+  value.bindings[job]&&value.generations[job]&&value.generations[job]!==previous;
+}
+function startSnapshot(){
+ const stamps=new Map();
+ try{
+  const ids=new Set(drafts.map(d=>d.id));
+  for(const order of inboxState?.orders||[])if(order.draft_id)ids.add(order.draft_id);
+  for(const id of ids){
+   const stamp=localStorage.getItem(startPrefix+id);
+   if(stamp)stamps.set(id,stamp);
+  }
+ }catch{stamps.clear();}
+ return stamps;
+}
+globalThis.addEventListener?.('storage',event=>{
+ if(event.key?.startsWith(startPrefix)&&startBlocked()&&$('copyOrder'))updatePrompt();
+});
+function blockInboxPrompt(){
+ const button=$('copyOrder'),box=$('orderText');
+ if(button)button.disabled=true;
+ if(box)box.value='';
+ $('orderPreview').hidden=true;$('orderSecondary').hidden=true;
+ $('receiptSource').hidden=true;$('receiptDetails').hidden=true;
+ $('receiptReason').textContent='';
+ $('receiptState').textContent='Ausgang unklar';$('motifStatus').textContent='Ausgang unklar';
+ $('orderStatus').textContent=inboxUnconfirmedMessage;
+ if($('localFinal'))$('localFinal').disabled=true;
+}
 let localSelection=null, inboxEpoch=0, viewEdited=0, navSignature=null;
 let finalRows=[], finalEpoch=0;
 // Transient guard for stale snapshots after the bounded FINAL result history advances.
@@ -38,11 +111,107 @@ const personal=PW.options(savedOptions);
 function saveOptions(){
  try{localStorage.setItem('pw-options',JSON.stringify(personal));}catch{}
 }
-function sourceBinding(value){
- if(!value)return '';
+// Tab-only inputs outlive the two independent LRUs. No DOM, source documents,
+// confirmation controls or object URLs belong in an input snapshot.
+const sessions=new Map(),details=new Map(),pictures=new Map();
+const detailLimit=6,pictureLimit=48,byteLimit=64*1024*1024;
+let pictureBytes=0,boundView=null,previousPalette=null;
+function touch(map,key,value){
+ map.delete(key);map.set(key,value);
+}
+function keepPicture(key,blob){
+ if(pictures.has(key)||blob.size>byteLimit)return;
+ pictures.set(key,blob);pictureBytes+=blob.size;
+ while(pictures.size>pictureLimit||pictureBytes>byteLimit){
+  const first=pictures.keys().next().value;
+  pictureBytes-=pictures.get(first).size;pictures.delete(first);
+ }
+}
+async function fingerprint(parts){
+ const bytes=new TextEncoder().encode(JSON.stringify(parts));
+ const hash=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function bindView(job,value){
  const {puzzle_id,revision,source,branch,commit,record,assets,offers,facts}=value;
- return JSON.stringify([puzzle_id,revision,source,branch,commit,record,assets,offers,
-  facts.originals,facts.candidates,facts.published,facts.state]);
+ const flow=facts.originals?.record?.raster_flow;
+ const [key,choices]=await Promise.all([
+  fingerprint([job.ref,job.source,job.binding,job.generation,value]),
+  fingerprint([puzzle_id,flow,facts.state,record,assets,offers,facts.candidates,facts.comparison,
+   facts.originals,facts.published,facts.composition])
+ ]);
+ return {key,choices,id:puzzle_id,phase:JSON.stringify([flow,facts.state]),
+  label:[source,branch,revision,commit,record?.sha256].join(' · ')};
+}
+function sourceBinding(value){
+ return value===detail&&boundView?boundView.key:JSON.stringify(value);
+}
+function panels(){
+ const groups=new Map();
+ for(const el of [...($('view').querySelectorAll?.('details')||[]),$('finalOperations'),$('finalDetails')]){
+  const label=el.id||el.querySelector?.('summary')?.textContent;
+  if(!groups.has(label))groups.set(label,[]);
+  groups.get(label).push(el);
+ }
+ return groups;
+}
+function park(){
+ if(!detail||!boundView)return;
+ const {replaceFinal,acceptSubset,...fields}=intent;
+ sessions.set(boundView.key,{...boundView,fields,edited:viewEdited,palette:previousPalette,
+  expanded:new Map(Array.from(panels(),([label,els])=>[label,els.map(el=>el.open)])),
+  scroll:globalThis.scrollY,log:$('finalText').scrollTop,preview:$('orderText')?.scrollTop});
+}
+function restoreView(saved){
+ if(!saved)return;
+ for(const [label,els] of panels()){
+  saved.expanded.get(label)?.forEach((open,i)=>{if(els[i])els[i].open=open;});
+ }
+ if($('orderText'))$('orderText').scrollTop=saved.preview;
+ $('finalText').scrollTop=saved.log;
+ globalThis.scrollTo?.(0,saved.scroll);
+}
+function comparisons(view){
+ for(const old of sessions.values()){
+  if(old.id!==boundView.id||old.key===boundView.key||!old.edited)continue;
+  const panel=node('details'),apply=node('button','Vormerkungen übernehmen'),discard=node('button','Alte Vormerkungen verwerfen');
+  const same=old.choices===boundView.choices&&detail.assets.length>0&&
+   detail.assets.every(a=>a.id&&a.role&&/^[a-f0-9]{64}$/.test(a.location?.sha256));
+  panel.append(node('summary','Frühere Vormerkungen vergleichen · '+old.label),
+   node('p',JSON.stringify(old.fields,null,2),'noteText'));
+  if(!same)panel.append(node('p','Grundlage geändert. Variante, Korridor, Diagnose und Befunde erneut wählen.','validation'));
+  if(old.phase!==boundView.phase)panel.append(node('p','Andere Produktionsphase · nur Vergleich.','hint'));
+  apply.disabled=old.phase!==boundView.phase;
+  apply.onclick=()=>{
+   if(apply.disabled||sourceClosed(old.id)||!sessions.has(old.key))return;
+   if(currentOrder()||pending||remoteFresh===false){error('Aktuellen Stand laden und offenen Empfang zuerst abschließen.');return;}
+   if(!confirm('Geprüfte Vormerkungen einsetzen und die aktuellen Vormerkungen ersetzen?'+
+    (same?'':' Nur Texte und Rasterwünsche werden übernommen.')))return;
+   const next={};
+   for(const name of ['notes','feedback','parameters','context','grid','removeGrid']){
+    if(Object.hasOwn(old.fields,name))next[name]=old.fields[name];
+   }
+   if(same){
+    const selected=old.fields.selection;
+    const asset=detail.assets.find(a=>a.id===selected);
+    const offer=detail.offers.find(o=>o.id===selected);
+    if(selected&&!(offer||asset||['none','standard'].includes(selected)))return;
+    if(offer?.asset_ids.some(id=>!readyImages.has(id))||asset&&!readyImages.has(selected)){
+     error('Vor der Übernahme die gewählte Variante vollständig laden.');return;
+    }
+    Object.assign(next,old.fields);
+   }
+   else if(old.fields.action==='rework')next.action='rework';
+   intent=JSON.parse(JSON.stringify(next));previousPalette=null;viewEdited++;
+   return open(active.id,remoteExplicit);
+  };
+  discard.onclick=()=>{
+   if(confirm('Frühere Vormerkungen für diesen Stand wirklich verwerfen?')){
+    sessions.delete(old.key);panel.remove();
+   }
+  };
+  panel.append(apply,discard);view.append(panel);
+ }
 }
 function losses(){
  if(!detail)return [];
@@ -59,17 +228,6 @@ function losses(){
   else if(intent.grid?.[key])items.push(label+' '+intent.grid[key]);
  }
  return items;
-}
-function confirmLeave(){
- if(!allowTextSwitch()){renderNavigation();return false;}
- const items=losses();
- const trigger=document.activeElement;
- if(!items.length||confirm('Beim Wechsel entfallen diese Vormerkungen für '+detail.title+':\n• '+items.join('\n• ')+'\nJetzt wechseln?'))return true;
- renderNavigation();
- if(active&&currentMotif())versionControls(currentMotif(),active.id);
- if(trigger?.isConnected)trigger.focus();
- else $('draftList').querySelector?.('select')?.focus();
- return false;
 }
 function refreshChoices(){
  if(!detail?.facts.candidates)return;
@@ -129,6 +287,7 @@ function updatePrompt(){
  $('receiptInfo').hidden=!order;
  $('orderEffect').hidden=Boolean(order);
  $('returnChoice').hidden=Boolean(order)||!intent.selection;
+ if(startBlocked(order)){blockInboxPrompt();return;}
  if(order){showOrder(order);return;}
  $('orderEffect').textContent='';
  $('orderSecondary').hidden=true;
@@ -138,9 +297,7 @@ function updatePrompt(){
  $('executor').value=executor||'';
  $('executor').disabled=!executor;
  $('workrootField').hidden=executor!=='Codex'||localImageOrder();
- $('executorHint').textContent=executor==='ChatGPT'
-  ?'Auftrag in einem neuen ChatGPT-Chat senden. Bei Unterbrechung den zuletzt veröffentlichten Stand laden und wieder aufnehmen.'
-  :executor==='Codex'?'Auftrag in Codex senden.':'';
+ $('executorHint').textContent='';
  const imageOrder=usesInbox(),final=PW.closing(detail,intent)&&!imageOrder;
  const categoryPending=final&&detail?.facts.state!=='registered'&&detail.facts.originals?.record?.category_id===null;
  button.textContent=final?(detail.facts.state==='registered'?'Git-Abschluss: Auftrag kopieren':'Endabnahme & Integration: Auftrag kopieren'):'Auftrag kopieren';
@@ -154,8 +311,12 @@ function updatePrompt(){
  }
  try{
   $('orderEffect').textContent=PW.orderEffect(detail,intent,personal);
-  if(detail&&pendingNotes.has(detail.puzzle_id))throw Error('Motivtext zuerst speichern oder Eingaben verwerfen.');
+  if(detail&&pendingNotes.has(sourceBinding(detail)))throw Error('Motivtext zuerst speichern oder Eingaben verwerfen.');
   if(route.error)throw Error(route.error);
+  const selected=detail?.offers?.find(o=>o.id===intent.selection);
+  if(selected?.asset_ids?.some(id=>!readyImages.has(id))||
+     detail?.assets?.some(a=>a.id===intent.selection&&!readyImages.has(a.id)))
+   throw Error('Die gewählte Variante zuerst vollständig laden.');
   if((intent.acceptSubset||intent.kind==='raster')&&detail?.facts.comparison?.members.some(id=>!readyImages.has(id)))
    throw Error('Alle Ansichten des Angebots zuerst vollständig laden.');
   if(detail&&remoteFresh===false)throw Error('Remote nicht aktuell bestätigt. Vor dem Auftrag die Quellen erfolgreich aktualisieren.');
@@ -180,24 +341,11 @@ function updatePrompt(){
    }
   }
   if(imageOrder){
-   if(startUnverified)throw Error('Start unklar. Empfangsstatus wird geprüft. Keinen weiteren Auftrag starten.');
    if(uncertain.size)throw Error('Zuerst den unklaren Empfang am Originalbeleg prüfen.');
    startBody();box.value='';
    $('orderPreview').hidden=true;
-   $('executorHint').textContent='Der genaue Auftrag entsteht beim Start. PW bindet deine Vorgaben, prüft die eingehenden Originale und veröffentlicht den passenden Arbeitsstand.';
   }else{
-   if(!detail&&(!listing||pending||!inboxState?.new_flow||!inboxState.bindings))
-    throw Error('Aktuelle Quellen und Auftragsbindung laden. Bei fehlender Bindung PW aktualisieren.');
-   const job=!detail&&inboxState?.drafts?.[draft?.id];
-   const binding=job&&inboxState?.bindings?.[job];
-   if(job&&!binding)throw Error('Ursprüngliche Auftragsbindung fehlt. Altauftrag wiederherstellen.');
-   const flow=job?binding?.raster_flow:inboxState?.new_flow;
-   box.value=PW.prompt(detail,intent,personal,flow);
-   if(binding)box.value+='\nErstbindung einschließlich ursprünglicher Limits: '+JSON.stringify(binding);
-   if(!detail&&/^PW-[0-9a-f]{24}$/.test(draft?.orderCode))
-     box.value+='\nAuftragskennung '+draft.orderCode+' als eigene Zeile im Briefing des Arbeitsstands erhalten.';
-    const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
-   if(unpublished)box.value+='\n\nNoch unveröffentlichte Produktions-ID: '+unpublished+'.';
+   box.value=detail?PW.prompt(detail,intent,personal):PW.firstPrompt(draft,inboxState,intent,personal);
   }
   if(detail&&pending){
    button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
@@ -219,24 +367,56 @@ function remember(key,value){
 }
 function field(parent,label,key,placeholder){
  const wrap=node('label',label),input=node('textarea');
- input.rows=2;input.maxLength=4096;input.placeholder=placeholder||'';input.value=intent[key]||'';
+ input.rows=key==='brief'?1:2;input.maxLength=4096;input.placeholder=placeholder||'';input.value=intent[key]||'';
  input.oninput=()=>{remember(key,input.value);if(key==='brief')renderDrafts();};
  wrap.append(input);parent.append(wrap);return input;
 }
-function gridFields(parent,expanded){
- let previousPalette=null;
+function spinControl(input,label,minimum,maximum){
+ const box=node('div',undefined,'spinControl');
+ const arrows=node('div');
+ input.setAttribute('role','spinbutton');
+ input.setAttribute('aria-valuemax',String(maximum));
+ function step(direction){
+  if(input.disabled)return;
+  input.focus();
+  const min=minimum();
+  if(input.value&&(!/^\d+$/.test(input.value)||Number(input.value)<min||Number(input.value)>maximum))return;
+  const next=input.value?Number(input.value)+direction:min;
+  if(next<min||next>maximum)return;
+  input.value=String(next);
+  input.oninput();
+ }
+ for(const direction of [1,-1]){
+  const button=node('button',direction===1?'▲':'▼');
+  button.type='button';button.tabIndex=-1;
+  button.setAttribute('aria-label',label+(direction===1?' erhöhen':' verringern'));
+  button.onclick=()=>step(direction);
+  arrows.append(button);
+ }
+ input.onkeydown=event=>{
+  if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+   event.preventDefault();step(event.key==='ArrowUp'?1:-1);
+  }
+ };
+ box.append(input,arrows);
+ return {box,arrows};
+}
+function gridFields(parent){
  const restore=node('button'),skip=node('button','Ohne Farbzahl weiter');
  function forget(){previousPalette=null;restore.hidden=skip.hidden=true;}
- forget();
- const panel=node('details',undefined,'gridSettings');
- const summary=node('summary','Rastervorgaben');summary.append(node('small','Maße, Modus und Farbzahl'));
- panel.append(summary,node('p','Optional für das spätere Lösungsraster. Offene Werte werden bei der Motivvorlage empfohlen.','hint'));
+ const panel=node('div',undefined,'gridSettings');
+ const validators=[];
  const grid={...PW.publishedGrid(detail),...intent.grid};
- panel.open=expanded||Boolean(grid.width||grid.height||grid.mode||grid.colors);
- function control(group,label,key,choices,placeholder,unit){
+ restore.hidden=skip.hidden=grid.mode!=='color'||!previousPalette;
+ if(previousPalette)restore.textContent=previousPalette.colors+' wieder einsetzen';
+ const colorMinimum=()=>grid.mode==='color'||grid.colorAccuracy!=='exact'?2:1;
+ function control(group,label,key,choices,placeholder){
   const wrap=node('label',label),input=node(choices?'select':'input');
-  if(choices){for(const [id,caption] of choices){const option=node('option',caption);option.value=id;input.append(option);}}
-  else{input.type='text';input.inputMode='numeric';input.placeholder=placeholder;}
+  if(choices){
+   for(const [id,caption] of choices){
+    const option=node('option',caption);option.value=id;input.append(option);
+   }
+  }else{input.type='text';input.inputMode='numeric';input.placeholder=placeholder;}
   input.value=grid[key]||(choices?choices[0][0]:'');
   input[choices?'onchange':'oninput']=()=>{
    grid[key]=input.value;
@@ -250,57 +430,77 @@ function gridFields(parent,expanded){
     restore.hidden=skip.hidden=grid.mode!=='color'||!previousPalette;
     if(previousPalette)restore.textContent=previousPalette.colors+' wieder einsetzen';
    }
-   remember('grid',{...intent.grid,[key]:input.value,...(key==='mode'&&grid.mode==='mono'?{colors:'',colorAccuracy:''}:{})});
+   validate();
+   const change={[key]:input.value};
+   if(key==='mode'&&grid.mode==='mono')Object.assign(change,{colors:'',colorAccuracy:''});
+   remember('grid',{...intent.grid,...change});
   };
-  if(unit){const measure=node('span',undefined,'numberUnit');measure.append(input,node('span',unit));wrap.append(measure);}
-  else wrap.append(input);
+  const field=node('div',undefined,'gridField');
+  input.id='grid-'+key;wrap.htmlFor=input.id;field.append(wrap);
   if(!choices){
+   const minimum=key==='colors'?colorMinimum:()=>1;
    const error=node('p','','validation');error.setAttribute('role','status');
-   const validate=()=>{
-    try{PW.gridRequest({[key]:input.value,...(key==='colors'?{mode:grid.mode,colorAccuracy:grid.colorAccuracy}:{})});error.textContent='';}
-    catch(exc){error.textContent=exc.message;}
+   const {box,arrows}=spinControl(input,label,minimum,key==='colors'?8:50);
+   field.append(box,error);
+   error.id=input.id+'-error';input.setAttribute('aria-describedby',error.id);
+   validators.push(()=>{
+    for(const button of arrows.children)button.disabled=input.disabled;
+    if(key==='colors')input.placeholder=minimum()+'–8';
+    input.setAttribute('aria-valuemin',String(minimum()));
+    try{
+     PW.gridRequest({[key]:input.value,...(key==='colors'?{mode:grid.mode,colorAccuracy:grid.colorAccuracy}:{})});
+     error.textContent='';
+    }catch(exc){error.textContent=exc.message;}
+    if(input.value&&!error.textContent)input.setAttribute('aria-valuenow',input.value);
+    else input.removeAttribute('aria-valuenow');
     input.setAttribute('aria-invalid',String(Boolean(error.textContent)));
-   };
-   const update=input.oninput;input.oninput=()=>{update();validate();};
-   wrap.append(error);validate();
-  }
-  group.append(wrap);return input;
+   });
+  }else field.append(input);
+  group.append(field);return input;
  }
+ function validate(){for(const check of validators)check();}
  function removal(group,key,label,inputs,onSync){
   if(!detail?.facts.published)return;
   const wrap=node('label',undefined,'removeGrid'),check=node('input');check.type='checkbox';check.checked=intent.removeGrid?.[key]===true;
-  function sync(){for(const [name,input] of inputs){input.disabled=check.checked;input.value=check.checked?'':grid[name]||'';}if(onSync)onSync(check.checked);}
-  check.onchange=()=>{sync();remember('removeGrid',{...intent.removeGrid,[key]:check.checked});};
+  function sync(){
+   for(const [name,input] of inputs){
+    input.disabled=check.checked;
+    input.value=check.checked?'':grid[name]||(name==='colorAccuracy'?'approx':'');
+   }
+   if(onSync)onSync(check.checked);
+  }
+  check.onchange=()=>{sync();validate();remember('removeGrid',{...intent.removeGrid,[key]:check.checked});};
   wrap.append(check,node('span',` ${label} ausdrücklich aufheben`));group.append(wrap);sync();
  }
- const sizes=node('fieldset'),dims=node('div',undefined,'gridRow');sizes.append(node('legend','Rastergröße'),dims);
+ const sizes=node('fieldset'),dims=node('div',undefined,'gridRow');sizes.append(node('legend','Rastergröße in Zellen'),dims);
  const accuracy=[['approx','Ungefähr'],['exact','Exakt']];
  for(const [key,label] of [['width','Breite'],['height','Höhe']]){
   const axis=node('div',undefined,'axisField');dims.append(axis);
-  const input=control(axis,label,key,null,'1–50','Zellen');removal(axis,key,label,[[key,input]]);
+  const input=control(axis,label,key,null,'1–50');removal(axis,key,label,[[key,input]]);
  }
- control(dims,'Genauigkeit der ausgefüllten Achsen','sizeAccuracy',accuracy);
- // #1054: approximate axes are trimmed of empty outer lines automatically.
- sizes.append(node('p','Ungefähr: Leere Randzeilen und -spalten werden automatisch entfernt; das fertige Raster kann deshalb etwas kleiner ausfallen. Exakt: Das Maß bleibt genau so.','hint'));
+ control(dims,'Maßvorgabe','sizeAccuracy',accuracy);
+ const help=node('details');
+ help.append(node('summary','Randkürzung'),node('p','Ungefähr: Leere Randzeilen und -spalten werden automatisch entfernt. Exakt: Das Maß bleibt erhalten.','hint'));
+ sizes.append(help);
  const modes=node('fieldset'),row=node('div',undefined,'gridRow');modes.append(node('legend','Rasterfarben'),row);
  const mode=control(row,'Farbmodus','mode',[['','Offen'],['mono','Monochrom'],['color','Farbig']]);
  const palette=node('div',undefined,'paletteFields');
- const colors=control(palette,'Vordergrundfarben','colors',null,'1–8');colors.className='shortNumber';
- const precision=control(palette,'Farbzahlvorgabe','colorAccuracy',accuracy);
+ const colors=control(palette,'Farbzahl','colors',null,'');
+ const precision=control(palette,'Farbvorgabe','colorAccuracy',accuracy);
  restore.onclick=()=>{
   if(!previousPalette||grid.mode!=='color'||colors.value||colors.disabled)return;
   Object.assign(grid,previousPalette);colors.value=grid.colors;precision.value=grid.colorAccuracy;
-  remember('grid',{...intent.grid,...previousPalette});forget();colors.focus();
+  remember('grid',{...intent.grid,...previousPalette});forget();validate();colors.focus();
  };
- skip.onclick=()=>{forget();colors.focus();};
+ skip.onclick=()=>{forget();validate();colors.focus();};
  palette.append(restore,skip);
  palette.hidden=grid.mode==='mono';row.append(palette);panel.append(sizes,modes);
  if(detail?.facts.published){
-  panel.append(node('p','Vorgefüllte Werte sind Quellkontext. Änderungen werden als neue Wünsche formuliert. Leeren allein hebt keine Vorgabe auf.','hint'));
+  panel.append(node('p','Leeren allein hebt keine Vorgabe auf.','hint'));
   removal(modes,'mode','Rastermodus',[['mode',mode]],removed=>{palette.hidden=removed||grid.mode==='mono';});
-  removal(palette,'colors','Farbzahl',[['colors',colors]]);
+  removal(palette,'colors','Farbzahl',[['colors',colors],['colorAccuracy',precision]]);
  }
- parent.append(panel);return panel;
+ validate();parent.append(panel);
 }
 const parameterKinds={exact:'exakt',approximate:'ungefähr',open:'offen'};
 function parameterConstraint(option,axis){
@@ -360,7 +560,7 @@ function publishedContext(view,value){
 function progress(view,value){
  const n=PW.step(value),list=node('ol',undefined,'steps');list.setAttribute('aria-label','Produktionsschritte');
  const mapped=!value&&inboxState?.drafts?.[draft?.id];
- const flow=mapped?inboxState?.bindings?.[mapped]?.raster_flow:inboxState?.new_flow;
+ const flow=mapped?inboxState?.bindings?.[mapped]?.raster_flow:draft?.localStart?'pw-raster/v2':inboxState?.new_flow;
  PW.labels(value,flow).forEach((label,i)=>{const li=node('li');li.append(node('span',String(i+1),'stepNumber'),node('span',label));if(i+1===n)li.setAttribute('aria-current','step');if(i+1<n)li.className='past';list.append(li);});
  view.append(list);
 }
@@ -384,19 +584,20 @@ function workflow(view,value){
  if(contextStart&&!intent.action)intent.action='resume';
  const heading=contextStart?'Kontextzeichnungen beauftragen oder Hintergrund festlegen':
   PW.closing(value,intent)?(value.facts.state==='registered'?'Git-Abschluss fortsetzen':'Schlussauswahl abnehmen & integrieren'):
-  value?.facts.next_step||'Motiv beschreiben';
+  value?.facts.next_step;
  const motifReview=value?.facts.candidates&&value.facts.state==='motif_review';
- section.append(node('h3',heading));
- if(!value)field(section,'Was soll dein Rätsel zeigen?','brief','Zum Beispiel eine reife Erdbeere').id='motifBrief';
- if(order===1)field(section,'Zusätzliche Motivhinweise (optional)','notes','Welche Details, Perspektive oder Stimmung sind dir wichtig?');
+ if(heading&&heading!=='Motiv beschreiben')section.append(node('h3',heading));
+ if(!value)field(section,'Motiv','brief','Zum Beispiel eine Erdbeere').id='motifBrief';
+ if(order===1)field(section,'Motivhinweise','notes','Details, Perspektive, Stimmung');
  if(!value){
-  const label=node('label','Referenzbild (optional)','reference'),input=node('input');input.type='file';input.accept='image/png,image/jpeg';
+  const label=node('label','Referenzbild','reference'),input=node('input');input.type='file';input.accept='image/png,image/jpeg';
   const hint=node('p','','hint'),remove=node('button','Referenz aus dem Entwurf entfernen');
   const describe=()=>{
    remove.hidden=!intent.inputImage;
    hint.textContent=intent.inputImage?'Gemerkt: '+intent.inputImage+' · '+
     (intent.reference?intent.reference.bytes+' Byte hier geprüft.':intent.referenceError||'Keine geprüften Bytes. Datei erneut wählen.')+
-    ' Im Chat separat anhängen. PW überträgt die Datei nicht.':'Referenz beim Senden separat anhängen.';
+    ' Im Chat separat anhängen. PW überträgt die Datei nicht.' :'';
+   hint.hidden=!intent.inputImage;
   };
   input.onchange=async()=>{
    const file=input.files[0],owner=draft,epoch=generation;
@@ -429,7 +630,7 @@ function workflow(view,value){
   for(const [id,text] of actions){
    const opt=node('option',text);opt.value=id;select.append(opt);
   }
-  if(contextStart)select.value=intent.action;
+  select.value=intent.action||'continue';
   if(PW.pendingBackground(value)&&!value.offers.some(o=>o.kind==='background')&&!intent.action){
    intent.action='resume';select.value='resume';
   }
@@ -451,7 +652,7 @@ function workflow(view,value){
    base.id='correctionBase';base.onchange=()=>{intent.selection=base.value;intent.kind=value.assets.find(a=>a.id===base.value)?.role;updatePrompt();};
    baseLabel.append(baseTitle,base);correction.append(baseLabel);refreshTargets();
   }
-  if(order===3)gridFields(correction,false);
+  if(order===3)gridFields(correction);
   const diagnosis=node('div');diagnosis.hidden=true;
   const diagnosisTarget=node('p',undefined,'hint');diagnosis.append(diagnosisTarget);
   const frameReason=node('div');const reasonInput=field(frameReason,'Warum ist die Randabweichung für dieses Raster akzeptabel?','frameReason');
@@ -473,7 +674,8 @@ function workflow(view,value){
   };
  }
 
- if(order===1||order===2){gridFields(section,order===2);if(order===2)field(section,'Neue/zusätzliche Wünsche zur Motivvorlage (optional)','parameters','Zum Beispiel Merkmale, die bei der Vereinfachung erhalten bleiben sollen');}
+ if(order===1||order===2)gridFields(section);
+ if(order===2)field(section,'Neue/zusätzliche Wünsche zur Motivvorlage (optional)','parameters','Welche Merkmale sollen bleiben?');
  if(PW.four(value)?n===3:order===4){const d=node('details');d.append(node('summary','Optionaler Kontextwunsch'));field(d,'Kontextwunsch','context');section.append(d);}
  const report=value?.facts.comparison;
  if(report&&!report.offer.ready&&!report.offer.remaining){
@@ -503,6 +705,7 @@ function workflow(view,value){
     updatePrompt();
    };
    label.append(select);parameterChoice.append(label,description);section.append(parameterChoice);
+   if(intent.parameter!=null){select.value=String(intent.parameter);select.onchange();}
   }
  }
  if(value){
@@ -545,8 +748,7 @@ function workflow(view,value){
    }
    auth.value=personal.auth;
    auth.onchange=()=>{personal.auth=auth.value;saveOptions();updatePrompt();};
-   const field=node('label','Git- und GitHub-Zugang');field.append(auth);scope.append(field,
-    node('p','GitHub CLI verwendet die bereits eingerichtete aktive Anmeldung für github.com. Umgebungstoken verwendet GH_TOKEN oder GITHUB_TOKEN vom Programmstart.','hint'));
+   const field=node('label','Git- und GitHub-Zugang');field.append(auth);scope.append(field);
    const run=node('button');run.id='localFinal';run.disabled=true;
    run.onclick=async()=>{
     updatePrompt();if(run.disabled)return;
@@ -560,11 +762,13 @@ function workflow(view,value){
     }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
     finally{starting=false;updatePrompt();}
    };
-   scope.append(node('p','Mit der lokalen Ausführung bestätigst du die angezeigte Auswahl und den gewählten Umfang.','hint'),run);
+   scope.append(node('p','Lokale Ausführung · verbindliche Bestätigung von Auswahl und Umfang','hint'),run);
   }
   section.append(scope);
  }
  orderControls(view,panel);
+ if(value&&intent.action)$('nextActionMode').onchange();
+ document.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===intent.selection)));
 }
 function orderControls(view,panel){
  const receipt=node('div');receipt.id='receiptInfo';
@@ -602,15 +806,19 @@ function orderControls(view,panel){
     status.textContent='Zuerst den privaten Drive-Stammordner speichern. Deine Eingaben bleiben hier erhalten.';return;
    }
    const body=startBody(),epoch=generation;
+   if(body.first&&!confirm('Für '+body.first.puzzle_id+' ist kein direkter Auftrag mehr aktiv oder ungeklärt? Nur dann den Empfang starten.'))return;
    const view=$('view');view.inert=true;
-   starting=true;copy.disabled=true;
+   starting=true;copy.disabled=true;setStartUnverified(true);
    try{
     const value=await inboxAction('start',body,false);
     if(epoch!==generation)return;
     order=value.orders.find(o=>o.puzzle_id===value.started);
     if(!order||order.result||!order.request_id||!order.prompt||(active&&order.puzzle_id!==active.puzzle_id)||
        (draft&&order.draft_id!==draft.id))throw Error('Auftragsstatus hat sich geändert. Bitte den aktuellen Stand prüfen.');
-    if(draft)chooseMotif(order.puzzle_id);
+    if(draft){
+     delete draft.localStart;saveDrafts();
+     chooseMotif(order.puzzle_id);
+    }
     else{
      const retained=body.action==='assessment'?hasUnsentCreativeInputs():
       body.action==='resume'&&(intent.selection||intent.parameters||intent.findings);
@@ -619,9 +827,10 @@ function orderControls(view,panel){
     }
    }catch(exc){
     // A lost activation reply can already have an authoritative receipt.
+    setStartUnverified(true);
     if(epoch===generation){
-     starting=false;startUnverified=true;await readInbox();
-     if($('orderStatus'))$('orderStatus').textContent=currentOrder()?
+     starting=false;updatePrompt();await readInbox();
+     if($('orderStatus'))$('orderStatus').textContent=startUnverified?inboxUnconfirmedMessage:currentOrder()?
       'Startantwort verloren. Gebundenen Auftrag erneut kopieren.':exc.message;
     }
     return;
@@ -634,28 +843,12 @@ function orderControls(view,panel){
    }
    $('copyOrder').focus();
   }
-  if(!order&&!detail&&draft){
-   const before=generation,id=draft.id;
-   starting=true;copy.disabled=true;
-   const view=$('view');view.inert=true;
-   try{
-    await inboxAction('bind',{draft_id:id,brief:intent.brief||'',snapshot:listing.snapshot},false);
-   }catch(exc){
-    if(before===generation)status.textContent=exc.message;
-    return;
-   }finally{
-    starting=false;view.inert=false;
-    if(before===generation)copy.disabled=false;
-    else if($('copyOrder'))updatePrompt();
-   }
-   if(before!==generation||draft?.id!==id)return;
-   updatePrompt();
-   if(copy.disabled||!inboxState.bindings?.[inboxState.drafts[id]])return;
-  }
+  if(startBlocked(order)){blockInboxPrompt();return;}
   const target=$('orderText'),message=$('orderStatus'),shown=$('orderPreview'),epoch=generation;
-  const stillSelected=()=>epoch===generation&&order?.request_id===currentOrder()?.request_id;
+  const payload=order?order.prompt:target.value,attempt=++copyAttempt;
+  const stillSelected=()=>!startBlocked(order)&&attempt===copyAttempt&&epoch===generation&&target===$('orderText')&&target.value===payload&&order?.request_id===currentOrder()?.request_id;
   try{
-   await navigator.clipboard.writeText(order?order.prompt:target.value);
+   await navigator.clipboard.writeText(payload);
    if(stillSelected())message.textContent='Auftrag kopiert.';
   }catch{
    if(!stillSelected())return;
@@ -697,15 +890,31 @@ function choose(id,kind,button){
  refreshFinalPreview();const alternatives=$('backgroundOptions');if(alternatives)alternatives.open=false;updatePrompt();
  if(button.dataset.choice&&!$('copyOrder').disabled)$('copyOrder').focus();
 }
-function newDraft(id){
- if(!confirmLeave())return;
+function parseIdea(line){
+ const fields=line.split('\t');
+ if(fields.length!==5||/[\r\n]/.test(line))throw Error('Eine Zeile mit fünf durch Tabulatoren getrennten Feldern einfügen.');
+ const [name,hint,width,height,mode]=fields;
+ const escapes={'\\':'\\',t:'\t',r:'\r',n:'\n'};
+ function decode(text){
+  return text.replace(/\\(.|$)/gs,(_,key)=>{
+   if(!Object.hasOwn(escapes,key))throw Error('Ungültige Maskierung in Motiv oder Hinweis.');
+   return escapes[key];
+  });
+ }
+ const brief=decode(name),notes=decode(hint);
+ if(!brief.trim())throw Error('Der Motivname fehlt.');
+ if(![width,height].every(axis=>/^(?:[1-9]|[1-4]\d|50)?$/.test(axis)))throw Error('Breite und Höhe müssen leer oder ganze Zahlen von 1 bis 50 sein.');
+ if(!['','mono','color'].includes(mode))throw Error('Farbmodus muss leer, mono oder color sein.');
+ return {brief,notes,grid:{width,height,mode}};
+}
+function newDraft(id,idea){
  const mapped=id&&inboxState?.drafts?.[id];
+ if(mapped&&orderById(mapped)){chooseMotif(mapped);return;}
  rememberSelection('');dispose();active=null;detail=null;$('versions').hidden=true;$('motifStatus').textContent='Lokaler Entwurf';
- draft=drafts.find(d=>d.id===id)||{id:crypto.randomUUID(),brief:''};
- if(mapped&&orderById(mapped))draft={...draft,id:crypto.randomUUID()};
+ draft=drafts.find(d=>d.id===id)||{...idea,id:crypto.randomUUID(),localStart:true,brief:idea?.brief||''};
  if(!drafts.includes(draft)){drafts.push(draft);drafts=drafts.slice(-20);saveDrafts();}
  intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage};
- $('view').replaceChildren(node('h2','Neues Motiv'));textTrigger($('view'));progress($('view'),null);workflow($('view'),null);renderDrafts();
+ $('view').replaceChildren();textTrigger($('view'),'Neues Motiv');progress($('view'),null);workflow($('view'),null);renderDrafts();
  $('jobs').selectedIndex=-1;
 }
 function renderDrafts(){
@@ -732,6 +941,43 @@ function renderDrafts(){
   };list.append(remove);
  }
 }
+let ideaRequest=0;
+$('pasteIdea').onclick=async()=>{
+ const ticket=++ideaRequest,epoch=navigationEpoch,edited=viewEdited;
+ const current=()=>ticket===ideaRequest&&epoch===navigationEpoch&&edited===viewEdited;
+ const dialog=$('ideaDialog'),input=$('ideaLine'),error=$('ideaError');
+ function accept(line){
+  if(!current())return;
+  let idea;
+  try{idea=parseIdea(line);}
+  catch(exc){
+   error.textContent=exc.message;
+   if(!dialog.open)dialog.showModal();
+   input.focus();
+   return;
+  }
+  if(dialog.open)dialog.close();
+  newDraft(null,idea);
+ }
+ input.value='';error.textContent='';
+ $('cancelIdea').onclick=()=>dialog.close();
+ $('acceptIdea').onclick=()=>accept(input.value);
+ input.onpaste=event=>{
+  // Validate raw text before the textarea normalizes carriage returns.
+  event.preventDefault();
+  accept(event.clipboardData.getData('text/plain'));
+ };
+ let line;
+ try{line=await navigator.clipboard.readText();}
+ catch{
+  if(current()){
+   dialog.showModal();
+   input.focus();
+  }
+  return;
+ }
+ accept(line);
+};
 $('newJob').onclick=()=>newDraft();renderDrafts();
 const roleNames={reveal:'Abschlussbilder',motif:'Motivvorlage',raster:'Rasterangebote',raster_draft:'Sichtungsentwürfe',background:'Hintergrundangebote'};
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
@@ -747,7 +993,7 @@ async function request(path,options={},waitForImageSlot=false){
   const response=await fetch(path,{...options,headers:{...options.headers,'X-Workspace-Session':token},cache:'no-store'});
   if(response.ok)return response;
   let body;try{body=await response.json();}catch{body={error:'Lokaler Dienst nicht erreichbar. Starter erneut öffnen.'};}
-  if(options.method==='POST'||response.status!==503||(!waitForImageSlot&&attempt===4))throw new Error(body.error);
+  if(options.method==='POST'||response.status!==503||(!waitForImageSlot&&attempt===4))throw Object.assign(new Error(body.error),{code:body.code,httpStatus:response.status});
   await pause(250*2**Math.min(attempt,3),options.signal);
  }
 }
@@ -764,6 +1010,9 @@ function drainImages(){
 }
 function imageRequest(path,signal){return new Promise((resolve,reject)=>{imageQueue.push({path,signal,resolve,reject});drainImages();});}
 function dispose(){
+ park();boundView=null;previousPalette=null;
+ $('largeImage').removeAttribute('src');
+ leaveTextView();
  navigationEpoch++;$('undoDraft').hidden=true;$('undoDraft').onclick=null;
  $('finalOperations').hidden=true;$('finalSource').hidden=true;$('view').dataset.final='';$('view').inert=false;localSelection=null;viewEdited=0;closeRemoval();generation++;controller?.abort();controller=new AbortController();for(const url of urls)URL.revokeObjectURL(url);urls=[];assetLoads=new Map();readyImages=new Set();$('large').close();}
 function sourceStatus(value){
@@ -798,11 +1047,11 @@ function chooseMotif(puzzleId){
  const final=finalRows.find(row=>row.job===puzzleId&&row.step!=='done');
  if(!motif&&!order&&!final)return;
  if(motif?.current_job)return open(motif.current_job);
- if(!confirmLeave())return;
  rememberSelection(puzzleId);$('jobs').value=puzzleId;
  $('jobs').title=$('jobs').selectedOptions?.[0]?.title||motif?.label||(order?orderTitle(order):puzzleId);
  dispose();active=null;localSelection=puzzleId;draft=null;detail=null;intent={};remoteExplicit=false;renderDrafts();
- const view=$('view');view.replaceChildren(node('h2',motif?.title||(order?orderTitle(order):puzzleId)));
+ const view=$('view');view.replaceChildren();
+ textTrigger(view,motif?.title||(order?orderTitle(order):puzzleId));
  if(motif){
   versionControls(motif,null);
   view.append(node('p','Aktuelle Übergabe nicht eindeutig. Bitte eine Version wählen.','validation'),node('p',motif.notes.join(' '),'hint'));
@@ -810,13 +1059,12 @@ function chooseMotif(puzzleId){
   $('versions').hidden=true;setText($('motifStatus'),orderStatus(order));
   const completed=sourceClosed(puzzleId);
   if(!completed&&order.phase==='reveal'&&!order.work_head)progress(view,null);
-  const origin=completed?'In main abgeschlossen · lokale Nachbereitung':order.result?'Veröffentlichung bestätigt':
+  const origin=startBlocked(order)?'Empfangsstand unklar':completed?'In main abgeschlossen · lokale Nachbereitung':order.result?'Veröffentlichung bestätigt':
    order.work_head?'Der gebundene Gitstand ist hier noch nicht geladen.':'Erster Bildauftrag · noch nicht veröffentlicht';
   view.append(node('p',origin,'sourceRole'));
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
  }
  if(!motif&&!order)$('versions').hidden=true;
- textTrigger(view);
  if(order)receiptPanel(view);
  renderFinal();
 }
@@ -881,8 +1129,6 @@ function adopt(value,loadedJob=null,checked=false){
  if(!draft&&!checked&&detail){
   const next=value.motifs.find(m=>m.puzzle_id===selectedId())?.current_job;
   if(next)return open(next,false,loadedJob?.detail,value);
-  if(!confirmLeave())return;
-  intent={};
  }
  installListing(value);
  const rows=renderNavigation();
@@ -897,12 +1143,16 @@ function installListing(value){
  $('load').hidden=true;$('sourceStatus').textContent=sourceStatus(value);error(sourceErrors(value));
  renderNavigation();
 }
-function assetURL(id,asset,current,signal){
+function assetURL(id,asset,signal){
  if(!assetLoads.has(asset.id)){
-  const cache=assetLoads;
-  const promise=imageRequest('/api/jobs/'+id+'/assets/'+asset.id,signal).then(blob=>{
-   if(current!==generation)throw new DOMException('Ansicht gewechselt','AbortError');
-   const url=URL.createObjectURL(blob);urls.push(url);return url;
+  const cache=assetLoads,key=boundView&&JSON.stringify([boundView.key,asset.id,asset.role]);
+  const hit=pictures.get(key);
+  if(hit)touch(pictures,key,hit);
+  const bytes=hit?Promise.resolve(hit):imageRequest('/api/jobs/'+id+'/assets/'+asset.id,signal);
+  const promise=bytes.then(blob=>{
+   signal.throwIfAborted();
+   const url=URL.createObjectURL(blob);urls.push(url);
+   return {url,key,blob};
   }).catch(exc=>{cache.delete(asset.id);throw exc;});
   cache.set(asset.id,promise);
  }
@@ -935,6 +1185,7 @@ function findingControls(parent,value,target){
    show();
   };
   function save(){
+   viewEdited++;
    (intent.findings??={})[row.binding]={accepted:check.checked,treatment:treatment.value};
    show();updatePrompt();
   }
@@ -952,6 +1203,7 @@ function rasterDiagnosis(parent,value,asset,card){
   option.onclick=()=>{
    const mode=$('nextActionMode');
    if(intent.diagnosis?.target!==asset.id||intent.diagnosis?.kind!==kind){delete intent.frameReason;$('frameReason').value='';}
+   viewEdited++;
    intent.diagnosis={kind,target:asset.id,sha:card.definition_sha256,revision:card.revision,parameters:crop?.parameters_sha256};
    mode.value='raster_diagnosis';mode.onchange();
    (kind==='frame'?$('frameReason'):$('copyOrder')).focus();
@@ -1048,17 +1300,27 @@ function assetCard(value,id,asset,selectable=true,comparisonOf=null){
  }
  const retry=node('button','Bild erneut laden');retry.hidden=true;caption.append(retry);
  const load=async()=>{
+  let picture;
   retry.hidden=true;status.textContent='Original wird geladen …';status.className='';canvas.replaceChildren(status);
   try{
-   const url=await assetURL(active.id,asset,current,signal);if(current!==generation)return;
+   picture=await assetURL(active.id,asset,signal);
+   if(current!==generation)return;
+   const {url,key,blob}=picture;
    const img=node('img');img.src=url;img.alt=title;
    if(typeof img.decode==='function')await img.decode();
-   if(current!==generation)return;
+   if(current!==generation||signal.aborted)return;
+   if(key)keepPicture(key,blob);
    canvas.replaceChildren(img);readyImages.add(asset.id);button.disabled=false;choices.forEach(b=>b.disabled=false);
    button.onclick=()=>{$('largeTitle').textContent=title;$('largeImage').dataset.role=asset.role;$('largeImage').src=url;$('largeImage').alt=title;$('zoom').value='fit';zoom();$('large').showModal();};
    updatePrompt();
   }catch(exc){
    if(current===generation&&exc.name!=='AbortError'){
+    if(picture&&!readyImages.has(asset.id)){
+     const {key,url,blob}=picture;
+     if(pictures.delete(key))pictureBytes-=blob.size;
+     const index=urls.indexOf(url);
+     if(index>=0){URL.revokeObjectURL(url);urls.splice(index,1);}
+    }
     readyImages.delete(asset.id);assetLoads.delete(asset.id);status.textContent=exc.message;status.className='error';retry.hidden=false;updatePrompt();
    }
   }
@@ -1066,12 +1328,12 @@ function assetCard(value,id,asset,selectable=true,comparisonOf=null){
 }
 const pendingNotes=new Map();
 globalThis.addEventListener?.('beforeunload',event=>{
- if(textInputs.size||pendingNotes.size||(losses().length&&!currentOrder())){event.preventDefault();event.returnValue='';}
+ if(openReply()||[...sessions.values()].some(s=>s.edited)||viewEdited&&detail||textInputs.size||pendingNotes.size||(losses().length&&!currentOrder())){event.preventDefault();event.returnValue='';}
 });
 function editorialPanel(view,value){
  const note=value.facts.originals?.record?.info;
  if(!note)return;
- const key=value.puzzle_id, panel=node('section',undefined,'motifNote');
+ const key=sourceBinding(value),panel=node('section',undefined,'motifNote');
  panel.append(node('h3','Motivinformation · Deutsch','sectionTitle'));
  const describe=(parent,copy)=>{
   parent.append(node('p',copy?.text||'Noch kein Text','noteText'));
@@ -1097,14 +1359,11 @@ function editorialPanel(view,value){
  form.append(node('summary','Text und Belege bearbeiten'),fields,message);
  panel.append(form);
  const saved=pendingNotes.get(key);
- const binding=sourceBinding(value);
- let basis=saved?.binding??binding;
- const stale=()=>basis!==binding;
- const warning='Ältere Eingabe zum Vergleich. Vor dem Speichern am aktuellen Stand prüfen.';
+ const epoch=generation;
  let draft,history;
  const undo=button(form,'Rückgängig',()=>{
-  if(!history||detail!==value||sourceBinding(value)!==binding||pendingNotes.get(key)!==history.after)return;
-  basis=history.basis;fill(history.draft);
+  if(!history||generation!==epoch||detail!==value||pendingNotes.get(key)!==history.after)return;
+  fill(history.draft);
   if(history.dirty)changed();
   else{pendingNotes.delete(key);invalidate();message.textContent='';updatePrompt();}
   fields.querySelector?.('textarea')?.focus();
@@ -1112,8 +1371,8 @@ function editorialPanel(view,value){
  function invalidate(){history=null;undo.hidden=true;}
  invalidate();
  function replace(source,discard){
-  const before={draft,basis,dirty:pendingNotes.has(key)};
-  fill(source);basis=binding;
+  const before={draft,dirty:pendingNotes.has(key)};
+  fill(source);
   if(discard){pendingNotes.delete(key);message.textContent='';updatePrompt();}
   else changed();
   history={...before,after:pendingNotes.get(key)};undo.hidden=false;
@@ -1121,8 +1380,8 @@ function editorialPanel(view,value){
  function changed(){
   invalidate();
   if($('approveGerman'))$('approveGerman').checked=false;
-  pendingNotes.set(key,{binding:basis,draft});
-  message.textContent=stale()?warning:'Ungespeicherte Änderung · Vor dem nächsten Auftrag speichern oder verwerfen.';
+  pendingNotes.set(key,{id:value.puzzle_id,label:boundView?.label||value.commit,draft});
+  message.textContent='Ungespeicherte Änderung · Vor dem nächsten Auftrag speichern oder verwerfen.';
   updatePrompt();
  }
  function input(parent,label,obj,name,rows=2){
@@ -1153,18 +1412,31 @@ function editorialPanel(view,value){
   input(fields,'Begründung bei abweichender Länge oder Absatzzahl',draft,'exception');
  }
  fill(saved?.draft||note.draft);
- if(saved)message.textContent=stale()?warning:'Ungespeicherte Fassung wiederhergestellt.';
+ if(saved)message.textContent='Ungespeicherte Fassung wiederhergestellt.';
+ for(const [origin,old] of pendingNotes){
+  if(old.id!==value.puzzle_id||origin===key)continue;
+  const compare=node('details');
+  compare.append(node('summary','Ältere Eingabe vergleichen · '+old.label));
+  describe(compare,old.draft);
+  button(compare,'Text und Belege übernehmen',()=>{
+   if(pendingNotes.get(origin)===old&&confirm('Geprüfte Eingabe auf den angezeigten Stand übertragen?'))replace(old.draft,false);
+  });
+  button(compare,'Ältere Eingabe verwerfen',()=>{
+   if(confirm('Ältere Eingabe und Belege verwerfen?')){pendingNotes.delete(origin);compare.remove();}
+  });
+  form.append(compare);
+ }
  if(note.proposal)button(form,'Vorschlag ins Formular übernehmen',()=>replace(note.proposal,false));
  button(form,'Eingaben verwerfen',()=>replace(note.draft,true));
  const save=button(form,'Fassung im Arbeitsbranch speichern',async()=>{
   if(pending||remoteFresh===false||currentOrder()){message.textContent='Aktuellen Stand laden und offenen Empfang zuerst abschließen.';return;}
-  if(stale()&&!confirm('Geprüfte Eingabe auf den neueren Stand übertragen?'))return;
+  if(epoch!==generation||detail!==value)return;
   invalidate();const sent=pendingNotes.get(key);
   save.disabled=true;
   try{
-   await inboxAction('edit',{puzzle_id:key,jid:active.id,snapshot:listing.snapshot,expected:value.commit,draft});
-   if(pendingNotes.get(key)===sent){pendingNotes.delete(key);basis=binding;}
-   if(detail===value){
+   await inboxAction('edit',{puzzle_id:value.puzzle_id,jid:active.id,snapshot:listing.snapshot,expected:value.commit,draft});
+   if(pendingNotes.get(key)===sent)pendingNotes.delete(key);
+   if(epoch===generation&&detail===value){
     // Saving the text leaves candidate and grid choices unsent.
     const pendingText=pendingNotes.has(key);
     viewEdited=pendingText||losses().length?1:0;
@@ -1198,10 +1470,7 @@ function finalOverview(view,value,id){
 function refreshFinalPreview(){
  const slot=$('summaryBackground');if(!slot||!detail||!active)return;
  slot.replaceChildren(node('h4',detail.facts.state==='background_review'?'Vorgemerkter Hintergrund':'Bestätigter Hintergrund'));
- if(PW.needsContext(detail)&&!intent.selection){
-  slot.append(node('p','Kontextzeichnungen anfordern, Standardhintergrund wählen oder ausdrücklich verzichten.','hint'));
-  return;
- }
+ if(PW.needsContext(detail)&&!intent.selection)return;
  try{
   const result=PW.finalAssets(detail,intent);
   if(['none','standard'].includes(result.choice))slot.append(node('p',result.choice==='none'?'Bewusst kein Hintergrund':'Standardhintergrund','noneChoice'));
@@ -1219,47 +1488,38 @@ function technicalDetails(view,value){
 }
 async function open(id,explicit=false,loadedDetail=null,source=listing){
  const job=source?.jobs.find(j=>j.id===id);
- if(!job||sourceClosed(job.puzzle_id)||!source.motifs.some(m=>m.puzzle_id===job.puzzle_id))return;
- const ticket=++navigationEpoch,prior=listing;
- // Fetch against the prospective snapshot before dropping any inputs. Opaque
- // snapshot and job IDs rotate even when the underlying originals are identical.
- if(draft&&!allowTextSwitch())return;
- if(detail&&!loadedDetail&&(explicit||textInputs.has(detail.puzzle_id)||losses().length||pendingNotes.has(detail.puzzle_id))){
-  try{
-   loadedDetail=await(await request('/api/jobs/'+id)).json();
-   if(ticket!==navigationEpoch||prior!==listing||sourceClosed(job.puzzle_id))return;
-   if(source!==prior&&pending&&pending!==source)return;
-   if(loadedDetail.puzzle_id!==job.puzzle_id||loadedDetail.commit!==job.commit||loadedDetail.revision!==job.revision)
-    throw Error('Quellenbindung geändert. Bitte neu suchen.');
-   if(sourceBinding(detail)===sourceBinding(loadedDetail)){
-    if(source!==prior)installListing(source);
-    active=job;remoteExplicit=explicit;renderNavigation();versionControls(currentMotif(),id);
-    removalAction($('view'),loadedDetail);updatePrompt();renderFinal();return;
-   }
-   if(!confirmLeave())return;
-  }catch(exc){
-   if(ticket===navigationEpoch){
-    renderNavigation();versionControls(currentMotif(),active.id);
-    error(exc.message);remoteFresh=false;updatePrompt();
-   }
-   return;
-  }
- }
- if(source!==prior)installListing(source);
- rememberSelection(job.puzzle_id);
- dispose();draft=null;detail=null;intent={};remoteExplicit=explicit;renderDrafts();
- const current=generation,signal=controller.signal;active=job;renderNavigation();$('jobs').value=active.puzzle_id;versionControls(currentMotif(),id);renderFinal();
- $('view').replaceChildren(node('p','Originalbindungen und Bilder werden geprüft …'));
+ if(!job||sourceClosed(job.puzzle_id)||completedIn(source,job.puzzle_id)||!source.motifs.some(m=>m.puzzle_id===job.puzzle_id))return;
+ dispose();draft=null;detail=null;intent={};remoteExplicit=explicit;
+ if(source!==listing)installListing(source);
+ rememberSelection(job.puzzle_id);renderDrafts();
+ const current=generation,signal=controller.signal;
+ active=job;renderNavigation();versionControls(currentMotif(),id);
+ const view=$('view');
+ view.replaceChildren(node('h2',job.title||job.puzzle_id),node('p',job.puzzle_id+' · '+job.revision+' · Originalbindungen und Bilder werden geprüft …'));
+ renderFinal();globalThis.scrollTo?.(0,0);
+ const live=()=>current===generation&&source===listing&&!sourceClosed(job.puzzle_id);
+ // A list handle is useful only inside its own immutable snapshot. A rotated
+ // handle always needs a detail read before we compare the full content.
+ const lookup=JSON.stringify([source.snapshot,job]);
+ const cached=!loadedDetail&&source.snapshot&&details.get(lookup);
  try{
-  const value=loadedDetail||await(await request('/api/jobs/'+id,{signal})).json();if(current!==generation)return;
-  if(value.puzzle_id!==job.puzzle_id||value.commit!==job.commit||value.revision!==job.revision)
+  const value=loadedDetail||cached?.value||await(await request('/api/jobs/'+id,{signal})).json();
+  if(!live())return;
+  if(value.puzzle_id!==job.puzzle_id||value.commit!==job.commit||value.revision!==job.revision||
+    value.source!==job.source||value.branch!==job.ref)
    throw Error('Quellenbindung geändert. Bitte neu suchen.');
-  detail=value;
-  const view=$('view');view.replaceChildren(node('h2',value.title));
+  const binding=cached?.binding||await bindView(job,value);
+  if(!live())return;
+  const saved=sessions.get(binding.key);
+  boundView=binding;detail=value;
+  if(saved){
+   intent={...saved.fields};viewEdited=saved.edited;previousPalette=saved.palette;
+  }
+  view.replaceChildren();textTrigger(view,value.title);
   view.append(node('span',value.puzzle_id+' · '+value.revision+' · '+(value.source==='remote'?'Remote':'Lokal')+' '+value.commit.slice(0,8),'identity'));
   view.append(node('span',PW.needsContext(value)?'Raster bestätigt · Kontext offen':value.facts.comparison?'Motivabstraktion und Rasterangebote':({brief_ready:'Briefing bereit',reveal_review:'Abschlussbilder zur Wahl',motif_review:'Motivvorlage zur Freigabe',motif_approved:'Rasterproduktion beauftragt',raster_review:'Rasterprüfung offen',raster_ready:'Geprüfte Raster zur Wahl',background_review:'Kontextzeichnungen zur Wahl',content_ready:'Bereit zur Endabnahme',editorially_approved:'Endabnahme liegt vor',registered:'Lokal registriert'})[value.facts.state]||value.facts.state,'badge'));
   if(value.facts.test_only)view.append(node('span','Technische Testdaten','badge'));
-  textTrigger(view);progress(view,value);metadata(view,value);
+  progress(view,value);metadata(view,value);
   const comparing=value.facts.state==='reveal_review';
   if(!comparing&&value.facts.published)publishedContext(view,value);
   // Original pending gates are historical context, not fresh reader failures.
@@ -1317,11 +1577,20 @@ async function open(id,explicit=false,loadedDetail=null,source=listing){
    editorialPanel(view,value);
   }
   technicalDetails(view,value);removalAction(view,value);
-  renderFinal();reconcileResult();
+  comparisons(view);
+  renderFinal();restoreView(saved);
+  if(source.snapshot){
+   touch(details,lookup,{value,binding});
+   if(details.size>detailLimit)details.delete(details.keys().next().value);
+  }
+  sessions.delete(binding.key);
+  if(!saved)reconcileResult();
  }catch(exc){
-  if(current!==generation||exc.name==='AbortError')return;
-  detail=null;
-  const view=$('view');view.replaceChildren(node('h2',currentMotif()?.title||'Arbeitsstand kann nicht geöffnet werden'),node('p',exc.message,'error'));
+  if(!live()||exc.name==='AbortError')return;
+  details.delete(lookup);detail=null;boundView=null;intent={};controller.abort();
+  const retry=node('button','Arbeitsstand erneut laden');
+  retry.onclick=()=>open(id,explicit);
+  view.replaceChildren(node('h2',job.title||job.puzzle_id),node('p',job.puzzle_id+' · '+exc.message,'error'),retry);
   if(currentOrder())receiptPanel(view);
  }
 }
@@ -1450,7 +1719,7 @@ $('view').oninput=$('view').onchange=()=>{viewEdited++;};
 function currentOrder(){
  return orderById(selectedId());
 }
-function orderById(id){return inboxState?.orders.find(order=>order.puzzle_id===id);}
+function orderById(id){return inboxState?.orders?.find(order=>order.puzzle_id===id);}
 function localImageOrder(){
  const route=PW.orderTarget(detail,intent);
  return route.four===true&&route.inbox&&personal.executors[route.step]==='Codex';
@@ -1476,7 +1745,8 @@ function startBody(){
  const job=active?.puzzle_id||inboxState?.drafts?.[draft?.id];
  const inputs=PW.inboxInputs(detail,intent,action==='rework'?'correction':action);
 
- return {...(localImageOrder()?{transport:'local'}:{}),snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
+ const first=draft?{first:PW.firstOrder(draft,inboxState)}:{};
+ return {...first,...(localImageOrder()?{transport:'local'}:{}),snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
   findings:JSON.stringify(PW.inboxFindings(detail,intent)),expected:currentOrder()?.request_id||inboxState?.generations?.[job]||''};
 }
 function orderTitle(order){
@@ -1504,7 +1774,7 @@ function readbackMatches(original,state,action){
  return ['cleanup','done'].includes(row.step)?/^[a-f0-9]{40}$/.test(row.result?.head):!row.result;
 }
 function orderStatus(order){
- if(uncertain.has(order.request_id))return 'Ausgang unklar';
+ if(startBlocked(order)||uncertain.has(order.request_id))return 'Ausgang unklar';
  if(order.step==='cleanup')return order.paused?'Veröffentlicht · Bereinigung offen':'Veröffentlicht · Eingang wird bereinigt';
  if(order.result)return 'Veröffentlichung bestätigt';
  if(order.step==='blocked')return 'Lieferung gesperrt';
@@ -1513,6 +1783,7 @@ function orderStatus(order){
  return ({edit:'Motivtext wird gespeichert',scan:'Wartet auf Bilder',stage:'Dateien werden geprüft',build:'Übernahme läuft',publish:'Veröffentlichung läuft'})[order.step]||'Empfang prüfen';
 }
 function showOrder(order){
+ if(startBlocked(order)){blockInboxPrompt();return;}
  const unknown=uncertain.has(order.request_id);
  const phase={info:'Motivtext',reveal:'Abschlussbilder',motif:'Motivvorlage',background:'Kontextzeichnungen'}[order.phase]||'Bildauftrag';
  const action={offer:'Angebot',assessment:'Neubewertung',correction:'Korrektur'}[order.intent]||'Auftrag';
@@ -1547,7 +1818,7 @@ function showOrder(order){
  const preview=$('orderPreview');preview.hidden=Boolean(order.result||order.phase==='info');
  if($('orderText').value!==order.prompt)$('orderText').value=order.prompt||'';
  setText($('executorHint'),order.phase==='info'&&!order.result?'Die bisherige Fassung bleibt bis zur bestätigten Veröffentlichung gültig.':order.result?(loaded?'Der bestätigte Gitstand ist geöffnet.':'Quellen aktualisieren. Bleibt die Zuordnung offen, den bestätigten Import prüfen und den Produktionsbranch mit der zuständigen Person klären.'):
-  order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):order.local?'Lokaler Auftrag für Codex. Den privaten Pfad nur lokal verwenden.':'Der Auftrag ist für ChatGPT gespeichert. Du kannst ihn erneut kopieren.');
+  order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):order.local?'Privater lokaler Eingang · Codex':'Gespeichert für ChatGPT.');
  $('orderSecondary').hidden=!cancel&&!retry;
  const recovery=$('receiptRetry');recovery.hidden=!retry;recovery.disabled=copy.disabled;
  setText(recovery,order.result?'Bereinigung fortsetzen':'Übernahme fortsetzen');
@@ -1559,7 +1830,7 @@ function showOrder(order){
 let busyReceipt=null;
 function receiptBinding(order){return {request_id:order.request_id,puzzle_id:order.puzzle_id};}
 async function changeReceipt(action){
- const order=currentOrder();if(!order||busyReceipt||uncertain.has(order.request_id))return;
+ const order=currentOrder();if(startBlocked(order)||!order||busyReceipt||uncertain.has(order.request_id))return;
  const name=currentMotif()?.title||orderTitle(order);
  if(action==='cancel'&&!confirm('Automatische Übernahme für „'+name+'“ abbrechen? Der bisherige Auftrag wird nicht mehr angenommen. Ein laufender Chat läuft weiter. Originale und veröffentlichte Stände bleiben erhalten.'))return;
  if(action==='cancel'&&!order.work_head&&order.draft_id)saveReceiptDraft(order,order.draft_id);
@@ -1600,23 +1871,38 @@ function recoverDraft(order){
  return true;
 }
 async function inboxAction(action,body,navigate=true){
+ if(startUnverified&&action!=='start')throw Error(inboxUnconfirmedMessage);
  if(inboxEpoch%2)throw Error('Die aktuelle Empfangsaktion wird noch abgeschlossen.');
+ const id=action==='start'&&body.first?.draft_id;
+ const stamp=id&&beginStart(id,body.expected);
  ++inboxEpoch;
  try{
   const response=await request('/api/inbox/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const value=await response.json();
   if(['cancel','retry'].includes(action)&&!readbackMatches(orderById(body.puzzle_id),value,action))
    throw Error('Empfangsbeleg nicht bestätigt.');
+  if(id){
+   const receipt=value.orders?.find(o=>o.draft_id===id&&o.puzzle_id===body.first.puzzle_id);
+   if(!receipt?.request_id||!receipt.prompt||value.started!==receipt.puzzle_id||
+      value.drafts?.[id]!==receipt.puzzle_id)throw Error(inboxUnconfirmedMessage);
+   verifiedStarts.set(id,settleStart(id,stamp));
+  }
+  if(action==='start')setStartUnverified(false);
   showInbox(value,navigate);return value;
+ }catch(exc){
+  if(id&&exc.httpStatus&&exc.code!=='inbox_unconfirmed')settleStart(id,stamp);
+  if(exc.code==='inbox_unconfirmed'){setStartUnverified(true);updatePrompt();}
+  throw exc;
  }finally{++inboxEpoch;}
 }
-function showInbox(value,navigate=true){
+function showInbox(value,navigate=true,stamps=null){
  const previous=currentOrder(),previousInbox=inboxState;
  const unresolved=previous&&uncertain.has(previous.request_id);
  for(const {order,action} of uncertain.values()){
   if(!readbackMatches(order,value,action))return;
  }
  uncertain.clear();
+ if(stamps)verifiedStarts=stamps;
  if(!folderDirty){
   $('inboxFolder').value=value.folder?.id||'';
   $('inboxDirectory').value=value.folder?.directory||'';
@@ -1630,13 +1916,16 @@ function showInbox(value,navigate=true){
   }
   return;
  }
- if(draft&&orderById(value.drafts?.[draft.id])&&!starting){chooseMotif(value.drafts[draft.id]);}
+ if(draft&&orderById(value.drafts?.[draft.id])&&!starting){
+  delete draft.localStart;saveDrafts();
+  chooseMotif(value.drafts[draft.id]);
+ }
  else if(previous&&!order&&localSelection&&!sourceClosed(localSelection)){
   if(currentMotif())chooseMotif(localSelection);
   else if(previous.result||!recoverDraft(previous))selectAvailable(rows);
  }else if(reconcileSelection(rows)){
   // The last real remainder disappeared; keep the currently adopted Git snapshot.
- }else if(unresolved||draft&&!previousInbox||JSON.stringify(previous)!==JSON.stringify(order)){
+ }else if(unresolved||draft&&previousInbox!==value||JSON.stringify(previous)!==JSON.stringify(order)){
   if(order&&localSelection&&!currentMotif()&&previous?.request_id!==order.request_id){
    chooseMotif(localSelection);return;
   }
@@ -1653,11 +1942,11 @@ function resultJob(source,order){
   (j.commit===order.result.head||j.receipt_ancestor===order.result.head));
 }
 function reconcileResult(){
- if(uncertain.size)return;
+ if(startBlocked()||uncertain.size)return;
  const order=currentOrder();
  const background=inboxState?.orders.find(other=>other!==order&&other.step==='done'&&
   (completedIn(listing,other.puzzle_id)||resultJob(listing,other)));
- if(background&&!(inboxEpoch%2)){
+ if(background&&!startBlocked(background)&&!(inboxEpoch%2)){
   inboxAction('acknowledge',receiptBinding(background)).catch(exc=>setText($('inboxMessage'),exc.message));
  }
  if(!order?.result||draft||busyReceipt)return;
@@ -1665,13 +1954,13 @@ function reconcileResult(){
  if(loaded?order.step==='done':!viewEdited&&!remoteExplicit&&(!active||detail))loadResult(order,false);
 }
 async function loadResult(order,explicit){
- if(loadingResult===order.request_id)return;
+ if(startBlocked(order)||loadingResult===order.request_id)return;
  const epoch=generation,edits=viewEdited,sourceEpoch=sourceRequest;
  const stillHere=()=>currentOrder()?.request_id===order.request_id&&currentOrder().result?.head===order.result.head&&
-  !uncertain.has(order.request_id)&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
+  !startBlocked(order)&&!uncertain.has(order.request_id)&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
  loadingResult=order.request_id;
  try{
-  if(explicit&&viewEdited&&!confirm('Veröffentlichten Stand laden? Vormerkungen dieser Ansicht entfallen. '+losses().join(', ')))return;
+  if(explicit&&viewEdited&&!confirm('Veröffentlichten Stand laden? Vormerkungen bleiben am bisherigen Stand im Tab. '+losses().join(', ')))return;
   const source=await(await request('/api/jobs')).json();if(!stillHere())return;
   if(source.remote_confirmed&&source.update?.state!=='error'&&completedIn(source,order.puzzle_id)){
    // Main registration permits the existing acknowledgement, not adoption of
@@ -1686,11 +1975,13 @@ async function loadResult(order,explicit){
   }
   const job=sourceClosed(order.puzzle_id)?null:resultJob(source,order);
   if(job){
-   if(!detail||active?.id!==job.id||active?.commit!==job.commit){
+   if(!detail||listing?.snapshot!==source.snapshot||active?.id!==job.id||active?.commit!==job.commit){
     const loaded=await(await request('/api/jobs/'+job.id)).json();
     if(!stillHere())return;
     if(loaded.puzzle_id!==order.puzzle_id||loaded.commit!==job.commit||loaded.revision!==job.revision)throw Error('Quellenstand inzwischen geändert. Arbeitsstand erneut laden.');
+    const expectedGeneration=generation+1;
     await adopt(source,{id:job.id,detail:loaded},true);
+    if(generation!==expectedGeneration||sourceRequest!==sourceEpoch||startBlocked(order)||uncertain.has(order.request_id))return;
    }
    if(!detail||currentOrder()?.request_id!==order.request_id||active?.id!==job.id||active.commit!==job.commit)return;
   }else{
@@ -1699,7 +1990,7 @@ async function loadResult(order,explicit){
    return;
   }
   if(order.step==='done')await inboxAction('acknowledge',receiptBinding(order));
- }catch(exc){if(currentOrder()?.request_id===order.request_id&&$('orderStatus'))setText($('orderStatus'),exc.message);}
+ }catch(exc){if(stillHere()&&$('orderStatus'))setText($('orderStatus'),exc.message);}
  finally{if(loadingResult===order.request_id)loadingResult=null;}
 }
 $('inboxFolder').oninput=$('inboxDirectory').oninput=()=>{folderDirty=true;};
@@ -1711,17 +2002,27 @@ $('inboxSetup').onclick=async()=>{
 };
 let inboxRead=0;
 async function readInbox(){
- const read=++inboxRead;
+ const read=++inboxRead,epoch=inboxEpoch,stamps=startSnapshot();
+ const current=()=>read===inboxRead&&epoch===inboxEpoch&&epoch%2===0;
  try{
-  const epoch=inboxEpoch,value=await (await request('/api/inbox/status')).json();
-  if(read===inboxRead&&epoch===inboxEpoch&&epoch%2===0){
+  const value=await (await request('/api/inbox/status')).json();
+  if(current()){
    if(!Array.isArray(value.orders))throw Error('Empfangsstatus unvollständig. Erneut prüfen.');
-   const verifying=startUnverified;startUnverified=false;
-   if(uncertain.size||JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value);
-   else reconcileResult();
-   if(verifying)updatePrompt();
+   // Polls begun before admission or while the predecessor is still
+   // visible cannot confirm this attempt, even if they arrive after a 409.
+   const verifying=startBlocked();
+   const confirmed=new Map([...stamps].filter(([id,stamp])=>confirmsStart(value,id,stamp)));
+   setStartUnverified(false);
+   if(uncertain.size||JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value,true,confirmed);
+   else{verifiedStarts=confirmed;reconcileResult();}
+   if(verifying){$('inboxMessage').textContent='';renderNavigation();updatePrompt();}
   }
- }catch(exc){$('inboxMessage').textContent=exc.message;}
+ }catch(exc){
+  if(!current())return;
+  if(exc.code==='inbox_unconfirmed')setStartUnverified(true);
+  if(startUnverified){renderNavigation();updatePrompt();}
+  $('inboxMessage').textContent=startUnverified?inboxUnconfirmedMessage:exc.message;
+ }
 }
 async function pollInbox(){
  await readInbox();
@@ -1794,6 +2095,7 @@ $('replaceFinal').onclick=()=>{
  if(!row?.replaceable||active?.commit!==row.replacement_selection?.work)return;
  if(intent.replaceFinal===row.job){delete intent.replaceFinal;renderFinal();updatePrompt();return;}
  const previous=row.replacement_selection;
+ viewEdited++;
  intent.replaceFinal=row.job;intent.action='continue';intent.selection=previous.background;intent.kind='background';
  intent.findings={...previous.findings};
  document.querySelectorAll('[data-final-finding]').forEach(group=>group.refreshFinding?.());
@@ -1831,14 +2133,17 @@ function textAction(parent,label,fn,cls){
  b.onclick=async()=>{
   b.disabled=true;
   try{await fn();}
-  catch(e){$('textFeedback').textContent=e.message;$('textFeedback').focus();}
-  finally{b.disabled=false;}
+  catch(e){if(!b.inert&&b.isConnected){$('textFeedback').textContent=e.message;$('textFeedback').focus();}}
+  finally{if(!b.inert)b.disabled=false;}
  };
  parent.append(b);
  return b;
 }
-function textTrigger(view){
- textAction(view,'DE / EN · Texte',()=>openTexts()).id='texts';
+function textTrigger(view,title){
+ const header=node('div',undefined,'jobTitle');
+ header.append(node('h2',title));
+ textAction(header,'DE / EN · Texte',()=>openTexts()).id='texts';
+ view.append(header);
 }
 function downloadText(packet){
  const a=node('a');
@@ -1846,12 +2151,27 @@ function downloadText(packet){
  a.download=packet.id+'-'+packet.transfer+'.json';
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
+function openReply(){
+ const dialog=$('textDialog');
+ return dialog?.open&&[...dialog.querySelectorAll('[data-reply]')].some(el=>el.value);
+}
+function leaveTextView(){
+ const dialog=$('textDialog');
+ if(!dialog?.open)return;
+ if(!openReply()){dialog.close();return;}
+ // Reconciliation may retire the source completely. Keep the original job
+ // and its answers selectable, without exposing actions on a stale binding.
+ const columns=dialog.querySelector('.textColumns');
+ for(const field of columns.querySelectorAll('textarea'))field.readOnly=true;
+ for(const control of columns.querySelectorAll('button,input,select'))control.inert=control.disabled=true;
+ $('textFeedback').textContent='Arbeitsstand gewechselt. Offene KI-Eingaben hier kopieren oder mit „Zurück“ verwerfen.';
+}
 function openTextDialog(title){
  const dialog=$('textDialog');
  const heading=node('h2',title),bar=node('div',undefined,'dialogbar'),feedback=node('p','','hint');
  feedback.id='textFeedback';feedback.tabIndex=-1;feedback.setAttribute('role','status');
  function back(){
-  if(![...dialog.querySelectorAll('[data-reply]')].some(el=>el.value)||confirm('Offene KI-Antwort und Korrektur verwerfen?'))dialog.close();
+  if(!openReply()||confirm('Offene KI-Antwort und Korrektur verwerfen?'))dialog.close();
  }
  dialog.oncancel=e=>{e.preventDefault();back();};
  bar.append(heading);textAction(bar,'Zurück',back);
@@ -1890,7 +2210,9 @@ async function openTexts(archive=null){
    const image=node('img');image.alt='Abschlussbild · '+reveal;
    const picture=node('details'),caption=node('summary','Originalbild prüfen · '+reveal);
    picture.className='textPicture';picture.append(caption,image);picture.open=true;de.append(picture);
-   assetURL(active.id,asset,epoch,controller.signal).then(url=>image.src=url).catch(()=>image.alt='Bild nicht verfügbar');
+   assetURL(active.id,asset,controller.signal).then(({url})=>{
+    if(epoch===generation&&image.isConnected)image.src=url;
+   }).catch(()=>image.alt='Bild nicht verfügbar');
   }
   if(value.facts.state!=='registered'){
    textAction(de,'Gebundene Namenskorrektur vorbereiten',()=>{
@@ -1922,7 +2244,10 @@ async function openTexts(archive=null){
  const {saved,source,id,mapping}=result;
  const handle=result.key, expected=saved?.digest||null;
  const locked=result.locked||!!order||!!saved?.pending||!!(archive&&saved?.id)||!!(value&&(pending||remoteFresh===false));
- const context=id||saved?.id||handle, input=textInputs.get(context)||textInputs.get(handle);
+ const identity=id||saved?.id||handle;
+ const context=value?JSON.stringify([identity,sourceBinding(value)]):handle;
+ const input=textInputs.get(context);
+ const origin={identity,handle,label:boundView&&value?boundView.label:handle};
  if(locked)feedback.textContent=order?'Gesperrt · zurück zum ursprünglichen Empfang.':saved?.pending?'Übergabe offen · Original geschützt.':'Nur Lesen · zur Bearbeitung den aktuellen Bestand öffnen.';
  const call=(action,data)=>textCall(action,handle,expected,view,data);
  const state={texts:{},de:{},ai:{...input?.ai},confirm:null};
@@ -1933,7 +2258,7 @@ async function openTexts(archive=null){
  if(!value)de.append(node('h3',saved?.id?'Deutsch · letzter Quellstand':'Deutsch · privater Entwurf'),node('p','Vom kreativen Briefing getrennt.'));
  en.append(node('h3','Englisch · optional'),node('p',locked?'Nur Lesen · Original erhalten':saved?'Privat gespeichert · ungeprüft':'Privater Vorschlag · noch nicht gespeichert'));
  const changed=kind=>{
-  dirty.add(kind);textInputs.set(context,{...state,dirty,expected});
+  dirty.add(kind);textInputs.set(context,{...state,dirty,expected,origin});
   feedback.textContent='Ungespeichert · '+[...dirty].join(', ')+' · Nur gespeicherte Texte bleiben nach Neustart erhalten.';
  };
  let conflict=false;
@@ -1970,6 +2295,7 @@ async function openTexts(archive=null){
    textAction(line,'KI-Auftrag · '+label,async()=>{
     if(stale||dirty.size)throw Error('Zuerst vergleichen und privat speichern.');
     const job=await call('prompt',{kind});
+    if(epoch!==generation||!feedback.isConnected||!dialog.open)return;
     const area=node('div');en.append(area);
     const out=box(area,'Nur diesen Auftrag kopieren',kind,job.prompt,true);out.rows=4;
     textAction(area,'Kopieren',()=>navigator.clipboard.writeText(job.prompt));
@@ -1977,6 +2303,7 @@ async function openTexts(archive=null){
     raw.dataset.reply='true';raw.oninput=()=>feedback.textContent='Offene KI-Antwort · nur in diesem Fenster';
     textAction(area,'Antwort prüfen',async()=>{
      const {text}=await call('reply',{kind,job:job.job,raw:raw.value});
+     if(epoch!==generation||!area.isConnected||!dialog.open)return;
      const corrected=box(area,'Vorschlag · ungeprüft',kind,text,false,()=>{});
      corrected.dataset.reply='true';corrected.oninput=()=>feedback.textContent='Korrektur offen';
      textAction(area,'Ins Formular übernehmen',()=>{
@@ -1989,14 +2316,31 @@ async function openTexts(archive=null){
    });
   }
  }
+ for(const [other,old] of textInputs){
+  if(other===context||old.origin.identity!==identity&&old.origin.handle!==handle)continue;
+  const compare=node('details');
+  compare.append(node('summary','Offene Texte vergleichen · '+old.origin.label),
+   node('p',JSON.stringify({de:old.de,en:old.texts},null,2),'noteText'));
+  if(!locked)textAction(compare,'Englische Texte übernehmen',()=>{
+   if(!confirm('Geprüfte englische Texte in diese Fassung übernehmen?'))return;
+   for(const [kind,field] of Object.entries(fields)){
+    if(!field.readOnly){field.value=old.texts[kind];field.oninput();}
+   }
+  });
+  textAction(compare,'Frühere Texte verwerfen',()=>{
+   if(confirm('Frühere ungespeicherte Texte verwerfen?')){textInputs.delete(other);compare.remove();}
+  });
+  en.append(compare);
+ }
  if(!locked){
   if(mapping)en.append(node('p','Zuordnung prüfen · '+handle+' → '+id+' · '+view.commit+' · '+(result.receipt?.request||'Auftragskennung im Briefing'),'noteText'));
   if(id&&!saved?.id)en.append(node('p','Für einen KI-Auftrag oder Export zuerst am bestätigten Motiv speichern.','hint'));
   textAction(en,mapping?'Zuordnung und Übertragung bestätigen':'Privat speichern',async()=>{
    if(en.querySelector('[data-reply]'))throw Error('KI-Antwort zuerst übernehmen oder ablehnen.');
+   if(epoch!==generation||value&&(pending||remoteFresh===false||currentOrder()))throw Error('Stand neu prüfen.');
    if(conflict||Object.keys(state.de).some(k=>saved?.fields[k].text&&saved.fields[k].de!==state.de[k])){
     if(!confirm('Gezeigte Fassungen verglichen und Übertragung auf '+identify+' bestätigen?'))return;
-    state.confirm=context;
+    state.confirm=identity;
    }
    for(const [kind,field] of Object.entries(fields)){
     for(const input of [field,...(!value?[de.querySelectorAll('textarea')[kind==='name'?0:1]]:[])]){
@@ -2010,14 +2354,17 @@ async function openTexts(archive=null){
     }
    }
    columns.inert=true;
+   const submitted=textInputs.get(context);
    try{
     const reply=await call('save',state);
-    textInputs.delete(context);textInputs.delete(handle);
+    if(textInputs.get(context)===submitted)textInputs.delete(context);
+    if(epoch!==generation||!feedback.isConnected||!dialog.open)return;
     if(local){local.orderCode=reply.code;saveDrafts();updatePrompt();}
     dialog.onclose?.();await openTexts(archive);
    }catch(error){
     if(error.message.includes('Entwurf geändert')){
-     textInputs.set(context,{...state,dirty,expected});
+     if(epoch!==generation||!feedback.isConnected||!dialog.open)return;
+     textInputs.set(context,{...state,dirty,expected,origin});
      dialog.onclose?.();await openTexts(archive);
      $('textFeedback').textContent='Parallel geändert. Eingabe und gespeicherten Stand vergleichen.';
     }else throw error;
@@ -2048,7 +2395,7 @@ async function openTexts(archive=null){
   });
  }
  if(input)textAction(en,'Offene Eingabe verwerfen',()=>{
-  if(confirm('Offene Eingabe für '+identify+' verwerfen?')){textInputs.delete(context);textInputs.delete(handle);dialog.close();}
+  if(confirm('Offene Eingabe für '+identify+' verwerfen?')){textInputs.delete(context);dialog.close();}
  });
  const inputs=[...columns.querySelectorAll('textarea,input,select')];
  inputs.forEach((element,i)=>element.addEventListener('focusout',()=>{
@@ -2061,10 +2408,8 @@ async function openTexts(archive=null){
 }
 
 function allowTextSwitch(){
- const key=detail?.puzzle_id||draft?.id;
- const items=[...(textInputs.get(key)?.dirty||[])];
- if(pendingNotes.has(key))items.push('Motivtext DE und Belege');
- return !items.length||confirm('Ungespeichert · '+items.join(', ')+'. Im Tab behalten und wechseln?');
+ const items=[...(textInputs.get(draft?.id)?.dirty||[])];
+ return !items.length||confirm('Ungespeichert · '+items.join(', ')+'. Im Tab behalten und Entwurf verwerfen?');
 }
 if($('privateLibrary'))$('privateLibrary').onclick=()=>textLibrary().catch(e=>error(e.message));
 // Read both local status views before opening a saved selection from Git.

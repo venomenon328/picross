@@ -1,0 +1,28 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1501",
+  "package": "PW-UX-C",
+  "modules": [
+    "tools.pw.workspace"
+  ],
+  "purpose": "Test tab navigation, source identity, cache and async races through the actual PW controller and launcher bundle. Measure cold and warm switches once in isolated Chromium.",
+  "omitted": "Regular player build. No changes to game, PLAN-WEB, publication, remote or update contracts. Synthetic responses cannot measure live network latency or installed startup.",
+  "test_changes": [
+    {
+      "path": "tools/production_workspace/check_ui_loading.cjs",
+      "disposition": "change-scoped",
+      "reason": "Guard restoration, explicit transfer, invalidation and eviction without timing assertions or new core cost."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Supply the actual detail response branch in the existing loopback resume fixture for strict list and detail validation."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

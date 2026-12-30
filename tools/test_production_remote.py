@@ -133,6 +133,25 @@ def color_repair_fixture(job, directory, *, paired_gap=False):
     return files, defined, cells, mask_hash
 
 
+class ProductionIsolationTests(unittest.TestCase):
+    def test_production_without_launcher(self):
+        from tools.pw_test_guard import exercise
+        exercise(self, 'remote')
+
+    def test_worker_transport_failure(self):
+        from io import StringIO
+        from tempfile import TemporaryDirectory
+        with (TemporaryDirectory() as root,
+              patch('sys.argv', ['production_remote', 'worker', '--root', root]),
+              patch.dict(os.environ), patch.object(pw, 'select_token', return_value='synthetic-token'),
+              patch.object(remote, 'event_request', side_effect=ConnectionError) as request,
+              patch('sys.stderr', new_callable=StringIO) as error, self.assertRaises(SystemExit) as stopped):
+            remote.main()
+        request.assert_called_once()
+        self.assertEqual(stopped.exception.code, 1)
+        self.assertIn('access_or_transport', error.getvalue())
+
+
 class SyntheticOfferTests(unittest.TestCase):
     def setUp(self):
         self.case = fixtures.OfferIntakeTests()
@@ -2301,8 +2320,18 @@ class RemoteTests(unittest.TestCase):
                         {'tools': 'a' * 40}, {'record_sha256': '0' * 64}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 self.execute({**raster, **invalid}, diagnose=True)
-        self.assertEqual(self.execute(raster, diagnose=True)['work_head'], first)
-        step3 = self.execute(raster)
+        # Feed the real CLI with the fixture's bound record and local transport.
+        from io import BytesIO, StringIO, TextIOWrapper
+
+        def cli(action):
+            with (patch('sys.argv', ['production_remote', action, '--root', str(self.area)]),
+                  patch('sys.stdin', TextIOWrapper(BytesIO(current.encoded(raster)))),
+                  patch('sys.stdout', new_callable=StringIO) as output):
+                remote.main()
+                return json.loads(output.getvalue().splitlines()[-1])
+
+        self.assertEqual(cli('preflight')['work_head'], first)
+        step3 = cli('execute')
         self.assertTrue(step3['certified'])
         second = step3['work']
         self.assertEqual(second, self.execute(raster)['work'])

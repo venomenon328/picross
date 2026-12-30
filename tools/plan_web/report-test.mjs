@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, puzzleFilterStats, groupRows, masterCandidates, reservationNeedsRetry, reservationMatches, familiarityOf, milesLabel, milesOf, planSummary, sizeClass, upgradeMessage } from "./site/report.mjs";
+import { pwLine, puzzleMedia, CommentState, validCommentReceipt, validComment, normalizedComment, IdeaInbox, ideaPage, LiveState, chapterPools, chapterProgress, chapterReservations, filterRows, reportSelection, puzzleFilterStats, groupRows, masterCandidates, reservationNeedsRetry, reservationMatches, familiarityOf, milesLabel, milesOf, planSummary, sizeClass, upgradeMessage } from "./site/report.mjs";
+
+const pwIdea = { name: "Singzikade", hint: "Flügel", width: 15, height: 20, mode: "mono" };
+assert.equal(pwLine(pwIdea), "Singzikade\tFlügel\t15\t20\tmono");
+assert.equal(pwLine({ name: " 星\t\\n ", hint: "a\r\nb\\", width: 1, height: 50, mode: "color" }),
+  " 星\\t\\\\n \ta\\r\\nb\\\\\t1\t50\tcolor");
+assert.equal(pwLine({ name: "A", height: 20 }), "A\t\t\t20\t");
+assert.equal(pwLine({ name: "B", width: 1 }), "B\t\t1\t\t");
+assert.equal(pwLine({ name: "C" }), "C\t\t\t\t");
+for (const invalid of [{name:" "}, {width:0}, {height:51}, {width:2.5}, {mode:"blue"}])
+  assert.throws(() => pwLine({ ...pwIdea, ...invalid }));
 
 const comments = new CommentState();
 const objects = new Map([["idee-a", { hint: "A" }]]);

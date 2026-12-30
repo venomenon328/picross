@@ -734,6 +734,8 @@ assert.throws(()=>PW.prompt(value,choice));
 assert.throws(()=>PW.prompt(value,{...choice,acceptSubset:'stale'}));
 const text=PW.prompt(value,{...choice,acceptSubset:hash});
 assert.match(text,/V2_2.md/);
+assert.match(text,/GEMEINSAM.md/);
+assert.match(text,/PW weder starten noch steuern/);
 assert.match(text,/Q-R01/);
 assert.match(text,/mit decide sichern/);
 assert.match(text,/"revision":3/);
@@ -801,7 +803,14 @@ assert.deepEqual(PW.gridRequest({height:'20'}), ['Höhe: ungefähr 20 Zellen.'])
 assert.deepEqual(PW.gridRequest({width:'',height:'',colors:''}), []);
 assert.doesNotThrow(()=>PW.gridRequest({width:'1',height:'50',sizeAccuracy:'exact'}));
 assert.doesNotThrow(()=>PW.gridRequest({colors:'4',mode:'color',colorAccuracy:'exact'}));
-assert.doesNotThrow(()=>PW.gridRequest({colors:'1',colorAccuracy:'exact'}));
+assert.deepEqual(PW.gridRequest({colors:'1',colorAccuracy:'exact'}),['Farbzahl: exakt eine Vordergrundfarbe.']);
+assert.deepEqual(PW.gridRequest({width:'15',height:'20',mode:'mono',colors:'5'}),
+ ['Breite: ungefähr 15 Zellen.','Höhe: ungefähr 20 Zellen.','Rastermodus: monochrom.']);
+assert.deepEqual(PW.gridRequest({width:'35',height:'40',mode:'color',colors:'5',colorAccuracy:'exact'}),
+ ['Breite: ungefähr 35 Zellen.','Höhe: ungefähr 40 Zellen.','Rastermodus: farbig.','Farbzahl: exakt 5 Vordergrundfarben.']);
+for(const colors of ['2','8'])assert.doesNotThrow(()=>PW.gridRequest({colors}));
+for(const colors of ['0','1','-2','2.3','e',' '])assert.throws(()=>PW.gridRequest({colors}));
+assert.throws(()=>PW.gridRequest({colors:'1',mode:'color',colorAccuracy:'exact'}));
 for(const [field,value] of [['width','0'],['height','51'],['width','2.5'],['height','abc']])
   assert.throws(()=>PW.gridRequest({[field]:value}), /ganze Zahl von 1 bis 50/);
 assert.throws(()=>PW.gridRequest({colors:'9',mode:'color'}), /ganze Zahl von 2 bis 8/);
@@ -829,8 +838,8 @@ for(const executor of pw.executors){
  for(const action of ['continue','resume']){
   const input={...form,action},resume=action==='resume';
   const effect=pw.orderEffect(value,input,options);
-  assert.ok(effect.startsWith('Schritt '+(resume?1:2)+' · '+executor));
-  assert.match(effect,/17 Zellen/);
+  assert.doesNotMatch(effect,/Schritt \d+ · |Kopieren allein/);
+  assert.doesNotMatch(effect,/17 Zellen/);
   assert.equal(effect.includes('Bleibt lokal · Wahl B, Befunde, „Stern“'),resume);
   assert.equal(effect.includes('Start bindet'),executor==='ChatGPT');
   if(executor==='Codex'){
@@ -1055,30 +1064,30 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
                 service.update_thread.join(10)
             server.shutdown(); server.server_close(); thread.join()
 
-    def test_actual_main_opens_browser_before_git_refresh_finishes(self):
+    def test_actual_headless_main_is_ready_without_browser_while_git_refresh_runs(self):
+        from tools.pw_test_guard import private_launcher
+        self.enterContext(private_launcher(self.root))
         from tools.production_workspace import __main__ as application
         from tools.production_workspace import repository as repository_module, server as server_module, processes
         self.publish(); configure(self.repo, self.root / 'state')
         repo = Repository(self.root / 'state')
-        entered, release, opened = threading.Event(), threading.Event(), threading.Event()
+        entered, release = threading.Event(), threading.Event()
         original = repo.refresh
-        server_holder, urls, result = [], [], []
+        server_holder, result = [], []
         def blocked():
             entered.set(); release.wait(10)
             return original()
         def server(service, port):
             value = Server(service, port); server_holder.append(value); return value
-        def browser(url):
-            urls.append(url); opened.set(); return True
         repo.refresh = blocked
         with patch.object(repository_module, 'Repository', return_value=repo), \
                 patch.object(server_module, 'Server', side_effect=server), \
-                patch.object(processes, 'open_browser', side_effect=browser):
+                patch.object(processes, 'open_browser', return_value=True) as browser:
             runner = threading.Thread(target=lambda: result.append(application.main(['--headless', '--state', str(self.root / 'state')])))
             runner.start()
             try:
-                self.assertTrue(entered.wait(2)); self.assertTrue(opened.wait(2))
-                self.assertFalse(release.is_set(), 'browser opened while source is still blocked')
+                self.assertTrue(entered.wait(2)); browser.assert_not_called()
+                self.assertFalse(release.is_set(), 'HTTP readiness while source is still blocked')
                 c = http.client.HTTPConnection('127.0.0.1', server_holder[0].server_port, timeout=2)
                 c.request('GET', '/'); response = c.getresponse()
                 self.assertEqual(response.status, 200); response.read(); c.close()
@@ -1089,6 +1098,7 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
                     server_holder[0].lifecycle.stop_requested.set()
                 runner.join(10)
             self.assertFalse(runner.is_alive()); self.assertEqual(result, [0])
+            browser.assert_not_called()
 
     def test_single_file_launcher_bundles_exact_program_and_keeps_checkout_unchanged(self):
         from tools.production_workspace.build_launcher import build, FILES, ROOT
@@ -1125,7 +1135,13 @@ assert.doesNotMatch(resume,/gebe Motivvorlage|parameters\.proposed/);
 
     def test_projector_only_writes_view_and_reuses_identical_mtimes(self):
         before = {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in self.repo.rglob('*') if f.is_file() and '.git' not in f.parts}
-        self.assertEqual(project(self.request, self.repo)['status'], 'published')
+        from io import StringIO
+        from tools.production_workspace import projector
+        source = self.root / 'request.json'
+        source.write_bytes(p.data(self.request))
+        with patch('sys.stdout', new_callable=StringIO) as output:
+            self.assertEqual(projector.main(['--request', str(source), '--repository', str(self.repo)]), 0)
+            self.assertEqual(p.parse(output.getvalue().encode())['status'], 'published')
         view = self.directory / 'workspace.json'
         stamp = view.stat().st_mtime_ns
         self.assertEqual(project(self.request, self.repo)['status'], 'reused')

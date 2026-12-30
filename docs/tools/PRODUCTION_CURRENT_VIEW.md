@@ -19,10 +19,10 @@ P2, ohne Remoteangebote zu ersetzen. Offene Arbeit zeigt Fehler, fehlende Dateie
 Aktualisierung bleibt der letzte gültig gebundene Listenstand als veraltet
 erhalten. Ohne solchen Stand erscheint der Ladefehler.
 
-Passive Suche erhält Ansicht und Eingaben. Erst ausdrückliches Laden oder
-Job-/Quellwechsel verwirft ungesendete Auswahlabsichten. Öffnen und Kopieren
-sind keine Bildwahl oder Freigabe. Bildabrufe binden aktuelle Kandidatenkennung,
-Rolle und Datei-/Inhaltsbytes. Kein Verzeichnisscan rät Angebote oder Auswahl.
+Passive search keeps the current view. Switching productions, versions or sources
+preserves tab inputs per verified binding under [PW §3](PRODUCTION_WORKSPACE.md#3-interface-and-data-authority).
+Opening or copying grants no approval. Images bind the candidate ID,
+role and file bytes. Never infer offers or selections from a directory scan.
 
 ## Abschluss und Prüfgrenzen
 

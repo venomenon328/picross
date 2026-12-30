@@ -291,7 +291,7 @@ const PW = (()=>{
     if(choice)items.push(({none:'Ohne Hintergrund',standard:'Standardhintergrund'})[choice]||'Hintergrund '+choice);
    }
    items.push(personal.merge&&!four(value)?'Nach Pflichtgates bis main und Abschluss':'Nur Draft-PR');
-  }else if(intent.selection)items.push('Wahl '+intent.selection);
+  }
   if(action==='continue'&&intent.acceptSubset)items.push('Teilmenge annehmen');
   if(action==='continue'&&intent.newLimit)items.push('Neues Rasterlimit '+intent.newLimit);
   if(action==='continue'&&Number.isInteger(intent.parameter))items.push('Korridor '+(intent.parameter+1));
@@ -301,15 +301,14 @@ const PW = (()=>{
   else if(Object.keys(form.findings||{}).length)local.push('Befunde');
   if(action==='assessment'||n>2&&action!=='rework'){
    if(Object.values(form.grid||{}).some(Boolean)||Object.values(form.removeGrid||{}).some(Boolean))local.push('Rastervorgaben');
-  }else items.push(...(value?gridChanges(value,intent):gridRequest(intent.grid)));
+  }
   for(const [key,used] of [['notes',n===1],['parameters',n===2||n===3&&action==='rework'],
    ['context',n===(four(value)?3:4)],['feedback',['rework','background_change'].includes(action)]]){
-   if(form[key]?.trim())(used&&intent[key]?items:local).push('„'+form[key].trim()+'“');
+   if(form[key]?.trim()&&!(used&&intent[key]))local.push('„'+form[key].trim()+'“');
   }
-  const impact=bind&&executor==='Codex'?'Start bindet einen privaten lokalen Eingang. Nur an Codex übergeben.':
-   bind?'Start bindet den Auftrag vor der Kopie. Im Chat selbst senden.':
-   'Kopieren allein erteilt keine Freigabe.'+(action==='continue'&&intent.selection?' Erst Senden erklärt die Wahl.':'');
-  return ['Schritt '+n+' · '+executor,...items,local.length?'Bleibt lokal · '+local.join(', '):'',impact].filter(Boolean).join(' · ');
+  const impact=bind?(executor==='Codex'?'Start bindet einen privaten lokalen Eingang.':'Start bindet den Auftrag vor der Kopie.'):
+   action==='continue'&&intent.selection?'Erst Senden erklärt die Wahl.':'';
+  return [...items,local.length?'Bleibt lokal · '+local.join(', '):'',impact].filter(Boolean).join(' · ');
  }
  function choiceReady(value,target,intent){
   const card=value?.facts.candidates?.[target];
@@ -425,6 +424,36 @@ const PW = (()=>{
   }else if(offer.ready)throw Error('Bitte ein Raster wählen.');
   return lines;
  }
+ const regular={raster_flow:'pw-raster/v2',limits:{raster_candidates:20,repair_rounds:5,image_corrections:4}};
+ function firstOrder(draft,state){
+  const id=draft.id;
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id))
+   throw Error('Entwurfskennung prüfen.');
+  const mapped=state?.drafts?.[id],proposal='pz-u'+id.replaceAll('-','');
+  const binding=mapped?state.bindings?.[mapped]:draft.localStart===true?regular:null;
+  if(state?.orders?.some(o=>o.draft_id===id||o.puzzle_id===(mapped||proposal)))
+   throw Error('Gespeicherten Empfang öffnen.');
+  if(!binding||!binding.limits||Object.keys(binding.limits).length!==3||
+     Object.keys(regular.limits).some(k=>!Number.isInteger(binding.limits[k])||binding.limits[k]<0||binding.limits[k]>1000000)||
+     ('raster_flow' in binding&&!['pw-raster/v1','pw-raster/v2'].includes(binding.raster_flow))||
+     Object.keys(binding).some(k=>!['raster_flow','limits'].includes(k))||
+     (mapped&&!/^pz-[a-z0-9][a-z0-9-]{0,59}$/.test(mapped)))
+   throw Error('Ursprüngliche Auftragsbindung fehlt oder Empfang aktiv. Originalauftrag öffnen.');
+  return {draft_id:id,puzzle_id:mapped||proposal,binding};
+ }
+ function firstPrompt(draft,state,intent,personal){
+  const first=firstOrder(draft,state);
+  const inputs=inboxInputs(null,intent,'continue');
+  if([inputs.brief,inputs.notes].some(s=>s.length>4096||s.includes('\0')))throw Error('Motiv oder Hinweise prüfen.');
+  const code=draft.orderCode||'';
+  if(code&&!/^PW-[0-9a-f]{24}$/.test(code)||/\bPW-[0-9a-f]{24}\b/.test(inputs.brief+'\n'+inputs.notes))
+   throw Error('Auftragskennung prüfen. Kennungen nicht in den Motivtext eintragen.');
+  return [prompt(null,intent,personal,first.binding.raster_flow),
+   'Unverbindlicher Startbezug. Keine Reservierung. Vor Bildern exklusiven Direktauftrag und fehlenden oder wirksam widerrufenen Empfang beim Owner klären. Bei Unklarheit stoppen.',
+   'Start mit python -B -m tools.production_git_workspace gemäß PW-LOCAL (Option --first). Nur mit bestätigter ID und unveränderten Limits fortsetzen.',
+   'Startdaten: '+JSON.stringify({...first,inputs,code}),
+   code?'Eigene Zeile im Briefing erhalten:\n'+code:''].filter(Boolean).join('\n');
+ }
  function prompt(value,intent={},personal={},initialFlow){
   intent=orderIntent(value,intent);
   const action=intent.action||'continue',order=orderStep(value),opts=options(personal),route=orderTarget(value,intent);
@@ -439,7 +468,8 @@ const PW = (()=>{
   if(!value&&initialFlow&&!['pw-raster/v1','pw-raster/v2'].includes(initialFlow))throw Error('Unbekannte Auftragsbindung.');
   const initial=!value&&initialFlow==='pw-raster/v2';
   const cardPath=route.four||initial?'V2_':'SCHRITT_';
-  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md und die Arbeitskarte docs/production/cards/${cardPath}${n}.md für ${route.four||initial?'pw-raster/v2':'Authoring 0.8.0'}, Schritt ${n}.`];
+  const lines=[`Repository: ${remote?.[1]||'venomenon328/picross'} · main. Lies AGENTS.md, docs/production/cards/GEMEINSAM.md und die Arbeitskarte docs/production/cards/${cardPath}${n}.md für ${route.four||initial?'pw-raster/v2':'Authoring 0.8.0'}, Schritt ${n}.`,
+   'Nur gebunden veröffentlichen oder den erteilten Eingang beliefern. PW weder starten noch steuern. Fehlenden Zugang melden.'];
   if(value){
    if(!/^pz-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.puzzle_id)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(value.revision)||value.record?.file!==`content/authoring/${value.puzzle_id}/${value.revision}/record.json`)throw Error('Der kanonische Produktionsrecord ist nicht eindeutig gebunden.');
    lines.push(`Produktionsdatensatz: https://github.com/${remote[1]}/blob/${remote[2]}/${value.record.file}`);
@@ -508,7 +538,7 @@ const PW = (()=>{
    lines.push(...rasterOrder(value.facts.comparison,intent));
   }else if(route.four&&value.facts.state==='reveal_review'){
    if(selected?.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
-   lines.push(`Ich gebe Abschlussbild ${selected.id} frei und beauftrage Schritt 2. Meine festen Vorgaben gelten. Alle übrigen Parameter sind innerhalb des Briefings offen. Konflikte vorab klären. Erzeuge zwei direkte Raster. Nach deren Veröffentlichung den gebundenen Bildeingang für zwei interne Vorlagen in PW starten. Je zwei Raster pro Vorlage erzeugen. Nur zertifizierte und als „Geeignet“ gesichtete Raster anbieten.`);
+   lines.push(`Ich gebe Abschlussbild ${selected.id} frei und beauftrage Schritt 2. Meine festen Vorgaben gelten. Alle übrigen Parameter sind innerhalb des Briefings offen. Konflikte vorab klären. Erzeuge zwei direkte Raster. Danach den vom Owner freigegebenen Bildeingang für zwei interne Vorlagen nutzen. Fehlt er, die Übergabe anfordern. Je zwei Raster pro Vorlage erzeugen. Nur zertifizierte und als „Geeignet“ gesichtete Raster anbieten.`);
   }else if(value.facts.state==='reveal_review'){
    if(!selected||selected.kind!=='reveal')throw Error('Bitte ein Abschlussbild wählen.');
    lines.push(`Schritt 2: Ich wähle und gebe Abschlussbild ${selected.id} unverändert frei. Motivvorlagen gemäß Karte 2 mit genau einem gemeinsamen Parameterkorridor als motif_review veröffentlichen (Freigabe im PW).`);
@@ -579,6 +609,6 @@ const PW = (()=>{
   const reveal=value.facts.originals.record.selected.reveal;
   return `Erste Runde: sechs Sweep-Raster aus der Motivvorlage und zwei eigenständige KI-Zellmatrizen direkt aus Abschlussbild ${reveal} (ohne Motivvorlage oder Sweep als Vorlage). Jedes Raster per KI-Sichtung mit dem Originalabschlussbild vergleichen; nur zertifizierte Raster mit „Geeignet“ veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`;
  }
- return {steps,labels,four,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,needsContext,pendingBackground,finalAssets,axes,cropChanges};
+ return {firstOrder,firstPrompt,steps,labels,four,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,needsContext,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

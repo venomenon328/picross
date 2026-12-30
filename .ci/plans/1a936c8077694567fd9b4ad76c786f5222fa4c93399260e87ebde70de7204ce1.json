@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1505",
+  "package": "PW-START-SPEC",
+  "modules": [],
+  "purpose": "Document PW launch isolation, diagnostics and the update boundary.",
+  "omitted": "Documentation and branch plan only. No launcher, installer or production behavior changes.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

@@ -11,7 +11,7 @@ Only `pw-raster/v2` uses these cards. The first order owns the flow and limits. 
 
 ## Execution
 
-- For a new local reveal use the managed job workspace, check publisher access before generating, build the bound draft there and run `python -m tools.work_publish publish <id> --expected new`. Verify the published record and separate originals. For ChatGPT and for subsequent v2 images on either path, start the bound [image intake](../../tools/PW_IMPORT.md#four-step-originals) in PW.
+- For a new local reveal run the [direct first entry](../../tools/PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) with the actual commission and attachment before generating, build the bound draft there and run `python -m tools.work_publish publish <id> --expected new`. Verify the published record and separate originals. For ChatGPT and for subsequent v2 images on either path, use the bound [image intake](../../tools/PW_IMPORT.md#four-step-originals) opened by the owner in PW. If the receipt is missing, request that handoff.
 - For operations on a published record read [Call and bindings](../../tools/PW_REMOTE.md#call-and-bindings) and [Four-step wire](../../tools/PW_REMOTE.md#four-step-wire). Locally pass the same bound JSON on stdin to `python -m tools.production_remote preflight --root <workspace>` then `execute` in place of `preflight`. Use `submit` for Actions. Confirm the published successor before proceeding.
 
 ## Changes and resume

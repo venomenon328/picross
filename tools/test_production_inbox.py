@@ -203,9 +203,12 @@ class InboxTests(unittest.TestCase):
         repo.remote_head.return_value = None
         repo.availability.return_value = None
         self.inbox.writer.check_access = Mock()
+        probe = patch.object(type(self.inbox.writer), 'check_first')
+        self.first_probe = self.enterContext(probe)
 
     def new_start(self):
-        return {'snapshot': 'snapshot', 'jid': '', 'draft_id': str(uuid4()), 'action': 'continue',
+        draft = str(uuid4())
+        return {'snapshot': 'snapshot', 'jid': '', 'draft_id': draft, 'first': contract.first_order(draft), 'action': 'continue',
                 'candidate': '', 'expected': '', 'findings': '{}',
                 'inputs': {'brief': 'Fuchs', 'notes': 'Im Profil', 'parameters': '', 'context': '',
                            'feedback': '', 'reference': '', 'grid': ['Breite: exakt 17 Zellen.']}}
@@ -244,6 +247,8 @@ class InboxTests(unittest.TestCase):
                          {'root_id': order['folder']['id'], 'child': order['child']})
         main_url = 'https://github.com/venomenon328/picross/blob/' + order['source']['main_commit']
         self.assertIn(main_url + '/AGENTS.md', prompt)
+        self.assertIn(main_url + '/docs/production/cards/GEMEINSAM.md', prompt)
+        self.assertIn('PW weder starten noch steuern', prompt)
         self.assertIn(main_url + '/docs/tools/PW_IMPORT.md', prompt)
         self.assertIn('IMPORT-02/03/04/07', prompt)
         head = order['source']['work_head']
@@ -303,7 +308,7 @@ class InboxTests(unittest.TestCase):
         copied = self.loopback_probe('inbox')
         order, = Inbox(self.service).data['orders'].values()
         self.assertEqual(copied, order['prompt'])
-        self.assertEqual(order['puzzle_id'], 'pz-fuchs')
+        self.assertEqual(order['puzzle_id'], contract.first_order(order['draft_id'])['puzzle_id'])
         self.assertNotIn(str(self.folder), order['prompt'])
         self.assert_producer_binding(order)
 
@@ -326,6 +331,7 @@ class InboxTests(unittest.TestCase):
                                      _projection=dict(record=dict(sha256='c' * 64))))
         self.service.removal.remote_head.return_value = head
         body = self.new_start()
+        body.pop('first')
         body.update(transport='local', action='resume', jid='row', draft_id='')
         body['inputs'].update(brief='', notes='', grid=[], context='Wolken')
         with patch.dict(record['offer'], context={}):
@@ -348,11 +354,17 @@ class InboxTests(unittest.TestCase):
             restarted.action('start', body)
 
     def test_legacy_copy_through_loopback(self):
-        with patch.object(current, 'NEW_RASTER_FLOW', current.raster_inputs.FLOW):
-            self.test_normal_copy_handshake_through_loopback()
-            order, = Inbox(self.service).data['orders'].values()
-            self.assertEqual(order['raster_flow'], current.raster_inputs.FLOW)
-            self.assertIn('SCHRITT_1.md', order['prompt'])
+        self.prepare_service()
+        self.inbox.data['orders'].clear()
+        body = self.new_start()
+        binding = dict(raster_flow=current.raster_inputs.FLOW, limits=dict(current.raster_inputs.LIMITS))
+        self.inbox.data['drafts'][body['draft_id']] = 'pz-old'
+        self.inbox.data['cancelled_bindings']['pz-old'] = binding
+        body['first'] = contract.first_order(body['draft_id'], 'pz-old', binding)
+        self.inbox.action('start', body)
+        copied = self.loopback_probe('inbox', 'copy-bound')
+        self.assertIn('SCHRITT_1.md', copied)
+        self.assertEqual(copied, Inbox(self.service).data['orders']['pz-old']['prompt'])
 
     def test_producer_prompt_keeps_complete_new_choice_and_finding_declaration(self):
         self.prepare_service()
@@ -373,6 +385,7 @@ class InboxTests(unittest.TestCase):
             'missing': [], 'findings': [{'binding': key, 'eligible': True, 'decision': None}]}}}})
         treatment = 'Kontur „A“ bewusst erhalten.\nKeine zusätzliche Linie.'
         body = self.new_start()
+        body.pop('first')
         body.update(jid='row', draft_id='', candidate='one',
                     findings=json.dumps({key: {'accepted': True, 'treatment': treatment}}))
         body['inputs'].update(brief='', notes='', parameters='Ohren und Schweif erhalten.',
@@ -424,7 +437,8 @@ class InboxTests(unittest.TestCase):
                     '_projection': {'record': {'sha256': record_hash}}})
                 self.service.removal.remote_head.return_value = head
                 assets = [{'id': a['id'], 'role': a['role'], 'caption': a['label']} for a in previous['assets']]
-                self.service.detail = Mock(return_value={**source, 'title': 'Fuchs', 'assets': assets,
+                self.service.detail = Mock(return_value={**source, 'branch': source['ref'],
+                    'title': 'Fuchs', 'assets': assets,
                     'revision': 'current', 'source_url': 'https://github.com/venomenon328/picross/tree/' + head,
                     'record': {'file': f'content/authoring/{job}/current/record.json'},
                     'facts': {'state': state, 'authoring_version': '0.8.0', 'originals': {'record': record},
@@ -516,35 +530,169 @@ class InboxTests(unittest.TestCase):
                         self.assertEqual(self.loopback_probe('inbox-resume', 'copy-bound'), copied)
                     self.assertEqual(Inbox(self.service).data['orders'][job], followup)
 
-    def test_local_copy_and_inbox_share_the_first_binding(self):
+    def test_first_start_checks_identity_and_recovers_lost_response(self):
         self.prepare_service()
         body = self.new_start()
-        request = dict(draft_id=body['draft_id'], brief='Fuchs', snapshot=body['snapshot'])
-        with patch.object(current, 'NEW_RASTER_FLOW', current.raster_inputs.FLOW):
-            result = self.inbox.action('bind', request)
-        job = result['drafts'][body['draft_id']]
+        job = body['first']['puzzle_id']
+        with patch.dict(body['first'], puzzle_id='pz-other'), self.assertRaises(ValueError):
+            self.inbox.action('start', body)
+        with patch.object(current, 'NEW_RASTER_FLOW', current.raster_inputs.FLOW), self.assertRaises(ValueError):
+            self.inbox.action('start', body)
+        self.first_probe.side_effect = ValueError('occupied')
+        with self.assertRaisesRegex(ValueError, 'occupied'):
+            self.inbox.action('start', body)
+        self.assertNotIn(job, self.inbox.data['orders'])
+        self.first_probe.side_effect = None
+        save = self.inbox.save
+        def lost():
+            save()
+            raise ConnectionError()
+        with patch.object(self.inbox, 'save', lost), self.assertRaises(ConnectionError):
+            self.inbox.action('start', body)
+        receipt = deepcopy(Inbox(self.service).data['orders'][job])
+        self.assertEqual(self.inbox.action('start', body)['started'], job)
+        self.assertEqual(self.inbox.data['orders'][job], receipt)
+        body['inputs']['brief'] = 'Zweiter Tab'
+        with self.assertRaises(ValueError):
+            self.inbox.action('start', body)
+        self.assertEqual(Inbox(self.service).data['orders'][job], receipt)
+
+    def test_start_preserves_concurrent_checkpoint(self):
+        from concurrent.futures import ThreadPoolExecutor
+        pool = self.enterContext(ThreadPoolExecutor(max_workers=1))
+        self.prepare_service()
+        self.order['folder'] = self.inbox.data['folder']
+        other = self.order['puzzle_id']
+        atomic = current._atomic
+
+        def checkpoint(actor, order):
+            order.update(advanced)
+            actor.save()
+
+        def during_admission(*args):
+            with patch.object(Inbox, 'advance', checkpoint):
+                pool.submit(self.inbox.advance_job, other).result(timeout=5)
+            self.assertEqual(Inbox(self.service).data['orders'][other], advanced)
+
+        advanced = deepcopy(self.order)
+        advanced.update(step='stage', status='Original geprüft', files={self.filename: {'bytes': len(self.png)}})
+        initial = deepcopy(self.inbox.data)
+        for replace, committed in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(replace=replace, committed=committed):
+                body = self.new_start()
+                job = body['first']['puzzle_id']
+                self.inbox.data = deepcopy(initial)
+                self.inbox.save()
+                if replace:
+                    self.inbox.action('start', body)
+                    body['expected'] = self.inbox.data['orders'][job]['request_id']
+                    body['inputs']['brief'] = 'Neuer Auftrag'
+                previous = deepcopy(self.inbox.data)
+                previous['orders'][other] = advanced
+
+                def write(root, name, raw):
+                    if json.loads(raw)['orders'].get(job) == previous['orders'].get(job):
+                        return atomic(root, name, raw)
+                    if committed:
+                        atomic(root, name, raw)
+                    raise ConnectionError('lost')
+
+                with patch.object(self.inbox.writer, 'check_first', during_admission), \
+                        patch.object(current, '_atomic', write), self.assertRaisesRegex(ConnectionError, 'lost'):
+                    self.inbox.action('start', body)
+                saved = Inbox(self.service)
+                self.assertEqual(saved.data['orders'][other], advanced)
+                self.assertEqual(self.inbox.data, saved.data)
+                self.assertCountEqual(self.inbox.view['orders'], saved.view['orders'])
+                self.assertEqual(self.inbox.view['drafts'], saved.view['drafts'])
+                if committed:
+                    self.assertNotEqual(saved.data['orders'][job]['request_id'], body['expected'])
+                    self.assertEqual(self.inbox.action('start', body)['started'], job)
+                else:
+                    self.assertEqual(saved.data, previous)
+                self.inbox.save()
+                self.assertEqual(Inbox(self.service).data, saved.data)
+
+    def test_start_lost_before_admission_requires_fresh_inbox(self):
+        self.prepare_service()
+        self.inbox.save()
+        scenario = dict(body=self.new_start(), offline=True)
+        storage = self.loopback_probe('inbox-unconfirmed', json.dumps(scenario))
         self.inbox = Inbox(self.service)
-        self.inbox.writer.check_access = Mock()
-        self.service.removal.remote_head.return_value = 'c' * 40
-        with self.assertRaisesRegex(ValueError, 'bereits veröffentlicht'):
-            self.inbox.action('bind', request)
-        self.service.removal.remote_head.return_value = None
-        with patch.object(current, 'NEW_RASTER_FLOW', current.OFFER_FLOW):
-            self.assertEqual(self.inbox.action('bind', request)['bindings'][job]['raster_flow'], current.raster_inputs.FLOW)
-            self.assertEqual(self.inbox.action('start', body)['started'], job)
-            self.assertEqual(self.inbox.data['orders'][job]['raster_flow'], current.raster_inputs.FLOW)
+        self.loopback_probe('inbox-unconfirmed', json.dumps(dict(scenario, storage=storage, restarted=True)))
+        self.assertNotIn(scenario['body']['draft_id'], self.inbox.data['drafts'])
+
+    def test_unreadable_start_result_requires_reload(self):
+        from tools.production_workspace import inbox
+        self.prepare_service()
+        self.enterContext(patch.object(type(self.inbox.writer), 'check_access'))
+        initial = deepcopy(self.inbox.data)
+        atomic, read = current._atomic, inbox.io.read
+        for replace in (False, True):
+            for divergent in (False, True):
+                with self.subTest(replace=replace, divergent=divergent):
+                    self.inbox = Inbox(self.service)
+                    self.inbox.data = deepcopy(initial)
+                    self.inbox.save()
+                    body = self.new_start()
+                    job = body['first']['puzzle_id']
+                    if replace:
+                        self.inbox.action('start', body)
+                        body['expected'] = self.inbox.data['orders'][job]['request_id']
+                        body['inputs']['brief'] = 'Neuer Auftrag'
+                    previous = deepcopy(self.inbox.data)
+                    exchanged = False
+
+                    def lost(*args):
+                        nonlocal exchanged
+                        atomic(*args)
+                        exchanged = True
+                        raise ConnectionError('lost')
+
+                    def unconfirmed(root, name, maximum, **kwargs):
+                        if exchanged and name == inbox.STATE:
+                            if divergent:
+                                return b'unexpected bytes'
+                            raise OSError('unreadable')
+                        return read(root, name, maximum, **kwargs)
+
+                    with patch.object(current, '_atomic', lost), patch.object(inbox.io, 'read', unconfirmed):
+                        blocked = self.loopback_probe('inbox-unconfirmed', json.dumps({'body': body, 'replace': replace}))
+                    self.assertTrue(exchanged)
+                    self.assertEqual(self.inbox.data, previous)
+                    self.assertTrue(self.inbox.reload_required)
+                    with self.assertRaises(inbox.InboxUnconfirmed):
+                        self.inbox.confirmed_view()
+                    with self.assertRaises(inbox.InboxUnconfirmed):
+                        self.inbox.save()
+                    with self.assertRaises(inbox.InboxUnconfirmed):
+                        self.inbox.action('start', body)
+                    resumed = Inbox(self.service)
+                    receipt = deepcopy(resumed.data['orders'][job])
+                    self.assertNotEqual(receipt['request_id'], body['expected'])
+                    self.inbox = resumed
+                    self.assertEqual(self.loopback_probe('inbox-unconfirmed', json.dumps(
+                        {'body': body, 'recovered': receipt['request_id'], 'storage': blocked['storage']})), receipt['prompt'])
+                    self.assertEqual(resumed.data['orders'][job], receipt)
+                    self.assertEqual(Inbox(self.service).data, resumed.data)
 
     def test_first_binding_survives_replacement_cancel_and_restart(self):
         self.prepare_service()
         for marker in (None, current.raster_inputs.FLOW, current.OFFER_FLOW):
             body = self.new_start()
-            with patch.object(current, 'NEW_RASTER_FLOW', marker or current.raster_inputs.FLOW):
-                job = self.inbox.action('start', body)['started']
+            job = 'pz-old-' + body['draft_id'][:8]
+            binding = dict(limits=dict(current.raster_inputs.LIMITS))
+            if marker:
+                binding['raster_flow'] = marker
+            self.inbox.data['drafts'][body['draft_id']] = job
+            self.inbox.data['cancelled_bindings'][job] = binding
+            body['first'] = contract.first_order(body['draft_id'], job, binding)
+            self.assertEqual(self.inbox.action('start', body)['started'], job)
             order = self.inbox.data['orders'][job]
-            if marker is None:
-                del order['raster_flow']
+            self.assertEqual(order.get('raster_flow'), marker)
             limits = dict(raster_candidates=4, repair_rounds=1, image_corrections=3)
             order['limits'] = deepcopy(limits)
+            body['first']['binding'] = dict(binding, limits=limits)
             body['expected'] = order['request_id']
             body['inputs']['brief'] = 'Neue Bindung'
             self.inbox.action('start', body)
@@ -566,7 +714,7 @@ class InboxTests(unittest.TestCase):
         stored_text = 'Vor dem Vorlagenwechsel gespeicherter Auftrag.\nFuchs – Quelle und Ziel bleiben gebunden.\n'
         with patch.object(contract, 'producer_prompt', return_value=stored_text):
             self.inbox.action('start', body)
-        job = 'pz-fuchs'
+        job = body['first']['puzzle_id']
         order = self.inbox.data['orders'][job]
         source = deepcopy(order['source'])
         self.assertFalse(self.inbox.advance(order))
@@ -608,6 +756,7 @@ class InboxTests(unittest.TestCase):
         record = deepcopy(self.value['request']['record'])
         record.update(format=current.findings.PUBLISHED, test_only=False)
         body = self.new_start()
+        body.pop('first')
         body.update(jid='row', draft_id='', candidate='one')
         body['inputs'].update(brief='', notes='', grid=[])
         self.service.removal.remote_head.return_value = 'b' * 40
@@ -1137,6 +1286,7 @@ class InboxTests(unittest.TestCase):
             for local in (False, True):
                 with self.subTest(chosen=chosen, local=local):
                     body = self.new_start()
+                    body.pop('first')
                     body.update(jid='row', draft_id='', candidate='blue', action='rework',
                                 expected=self.inbox.data['generations'].get(key, ''))
                     body['inputs'].update(brief='', notes='', grid=[], feedback='Kontrast erhöhen')

@@ -1,0 +1,47 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1505",
+  "package": "PW-START-B",
+  "modules": [
+    "tools.pw.workspace",
+    "tools.pw.remote",
+    "tools.pw.publication",
+    "tools.updates",
+    "production.adapter"
+  ],
+  "purpose": "docs and ci-required with regular player build for changed PW sources. Workspace covers launcher, Inbox and CMD parity. Remote and publication cover isolated production from intake through retirement. Updates checks opt-in, interlock and helper boundaries. Adapter checks both generations, transfers and integration. Run private Windows process and live opt-in matrix once at delivery before merge.",
+  "omitted": "No changes to CI mapping, game, browser interaction, exports, delivery, solver, image algorithms or catalog policy. No general tools sweep, real MSI, update endpoint or user session. Synthetic transports and private Git mirrors cannot establish incident causality.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Check bound handoff and common card in generated intake orders."
+    },
+    {
+      "path": "tools/test_production_launcher.py",
+      "disposition": "change-scoped",
+      "reason": "Private Windows objects, profile and exact child ownership. Exercise observer controls and cold/live workspace fixtures."
+    },
+    {
+      "path": "tools/test_production_workspace.py",
+      "disposition": "change-scoped",
+      "reason": "Isolate real headless startup and verify production prompt, projector CLI and generated CMD."
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Exercise both protocols and offer workers, CLI, interrupted transport, corrections and recovery under cold/live observation."
+    },
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Guard publish and resume CLI, real private Git, readback, indirect children, registration and FINAL recovery."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
