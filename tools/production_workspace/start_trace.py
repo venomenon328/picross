@@ -117,6 +117,10 @@ def _open(path):
         info = os.fstat(fd)
         if info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise OSError
+        # The creator alone can initialize an empty file. Never steal its
+        # lock between O_EXCL and flock, or adopt an unrelated empty file.
+        if not new and not info.st_size:
+            raise BlockingIOError
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return fd, new
     except BaseException:
