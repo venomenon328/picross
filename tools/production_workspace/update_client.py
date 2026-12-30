@@ -192,7 +192,14 @@ def latest_release(transport, cancel, deadline, *, app=PW):
         raise ValueError('Release catalog limit reached; freshness is unknown')
     require(candidates, 'No published application release available')
     patches = {v[2] for v in candidates if v[:2] == app.build_line}
-    require(not patches or len(patches) == max(patches) - app.first_patch + 1, 'Incomplete build line')
+    if app == PW and patches and max(patches) >= 130:
+        # PW-REC-130 applies only after the pinned public predecessor.
+        predecessor = candidates.get((0, 7, 129))
+        require(predecessor and predecessor['id'] == 504236059 and
+                patches == set(range(app.first_patch, max(patches) + 1)) - {130},
+                'Incomplete build line')
+    else:
+        require(not patches or len(patches) == max(patches) - app.first_patch + 1, 'Incomplete build line')
     if app == PG:
         old = {v[2] for v in candidates if v[:2] == PG.line}
         require(not old.intersection(app_products.PG_RESERVED_PATCHES), 'Published PG reservation')

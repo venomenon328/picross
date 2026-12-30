@@ -194,6 +194,7 @@ jobs:
           PW_RELEASE_ENABLED: ${{ vars.PW_RELEASE_ENABLED }}
           PW_UPDATE_SIGNING_ENABLED: ${{ vars.PW_UPDATE_SIGNING_ENABLED }}
           PW_DISTRIBUTION_ENABLED: ${{ vars.PW_DISTRIBUTION_ENABLED }}
+          PW_RECOVERY_PLAN_SHA256: ${{ vars.PW_RECOVERY_PLAN_SHA256 }}
         run: python -m tools.production_workspace.release_channel authorize --plan "$RUNNER_TEMP/pw-plan/plan.json" --build "$RUNNER_TEMP/pw-product"
 
   publish:
@@ -246,6 +247,7 @@ jobs:
           PW_RELEASE_ENABLED: ${{ vars.PW_RELEASE_ENABLED }}
           PW_UPDATE_SIGNING_ENABLED: ${{ vars.PW_UPDATE_SIGNING_ENABLED }}
           PW_DISTRIBUTION_ENABLED: ${{ vars.PW_DISTRIBUTION_ENABLED }}
+          PW_RECOVERY_PLAN_SHA256: ${{ vars.PW_RECOVERY_PLAN_SHA256 }}
           DISTRIBUTION_TOKEN: ${{ steps.distribution.outputs.token }}
           PW_UPDATE_SIGNING_KEY: ${{ secrets.PW_UPDATE_SIGNING_KEY }}
         run: python -m tools.production_workspace.release_channel publish --plan "$RUNNER_TEMP/pw-plan/plan.json" --build "$RUNNER_TEMP/pw-product"

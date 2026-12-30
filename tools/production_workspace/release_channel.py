@@ -266,10 +266,10 @@ def trusted_run(api, run_id, source):
 def release_files(api, entry, *, app=PW, authority_record=False):
     assets = api.pages('/releases/' + str(entry['id']) + '/assets')
     require(len({a['name'] for a in assets}) == len(assets), 'Duplicate release assets')
-    if app == PG:
-        direct = api.request(PREFIX + '/releases/' + str(entry['id']))
+    if app == PG or (app == PW and getattr(api, 'distribution', None)):
+        direct = api.request(repository_prefix(api) + '/releases/' + str(entry['id']))
         require(direct and pg_identity(entry) == pg_identity(direct) == pg_identity(dict(entry, assets=assets)),
-                'PG release or asset inventory mismatch')
+                f'{app.key.upper()} release or asset inventory mismatch')
     by_name = {a['name']: a for a in assets}
     require(MANIFEST in by_name, 'Published application release missing manifest')
     raw = api.asset(by_name[MANIFEST])
@@ -527,6 +527,49 @@ def distribution_refs(target, app, namespace):
     return names
 
 
+# PW-REC-130 (#1515). Signed manifest and signature pin all seven byte
+# streams, including source, fingerprint, MSI, delivery and input inventory.
+PW_BASE = (504236059, 'bab7f992e33b7bd6d9a9ee980785ff523accb5af28e8d4338240fbe3234253f5',
+           'd727fd3268942ed7911b2f58ef48dd018f39fd56b33564e85d8d9273a1ab5bed')
+PW_RESERVED = (504268025, 'b41ec725ddeefc6f173cc726f43cc02c039a2a51152413e1bbd9ee18f3617072',
+               'd210f4a14275e29cdf378a1d189a5d605d1a1cfc4c73d50586e8eb7a4a462239')
+PW_TRUST = 'ef7fa4846c6a48220fcbea3b5ff0a81e24e1d7f77aa3ec54a9dd38c0c0e4a90c'
+PW_DRAFT_ASSETS = {
+    'delivery.json': 973028096, 'inputs.json': 973028182, MANIFEST: 973028265,
+    update_verifier.SIGNATURE: 973028349, 'START.txt': 973028001,
+    'Picross-Produktionsassistent-0.7.130-windows-x64.msi': 973027200,
+    'Picross-Produktionsassistent-0.7.130-windows-x64.msi.sha256': 973027897,
+}
+
+
+def pw_history(target, published, drafts, tags, reservations):
+    base, tag = 'pw-v0.7.129', 'pw-v0.7.130'
+    require(base in published and reservations.get(base) == PW_BASE[:2] and
+            published[base]['id'] == PW_BASE[0], 'Missing or changed PW predecessor')
+    require(tag in tags and tag not in published and reservations.get(tag) == PW_RESERVED[:2] and
+            all(row['id'] != PW_RESERVED[0] for t, row in {**published, **drafts}.items() if t != tag),
+            'Changed PW historical reservation')
+    entry = drafts.pop(tag, None)
+    if not target.token or getattr(target, 'read_only', False):
+        require(entry is None, 'Unexpected visible PW draft')
+        print('PW 130 ref pair only. Publisher must verify the hidden draft before signing.')
+    else:
+        require(entry and entry['id'] == PW_RESERVED[0] and entry.get('name') == tag and
+                entry.get('published_at', False) is None and
+                {a['name']: a['id'] for a in entry['assets']} == PW_DRAFT_ASSETS,
+                'Missing or replaced PW historical draft')
+        record = release_files(target, entry, authority_record=True)
+        manifest = record['manifest']
+        verify_tag(target, manifest, allow_missing=False)
+        body = (f"PW APP-B1 {tag}\nSource: {manifest['source_commit']}\n"
+                f"Fingerprint: {manifest['payload_fingerprint']}\nManifest: {PW_RESERVED[1]}\n"
+                f"Trust: {PW_TRUST}\nSignature: {PW_RESERVED[2]}")
+        require((record['sha256'], record['signature_sha256']) == PW_RESERVED[1:] and
+                entry['body'] == body, 'Changed PW historical originals')
+    tags.remove(tag)
+    del reservations[tag]
+
+
 # PE-REC-066. These are historical identities, never alternate update authorities.
 PE_BASE = (485392333, '2ac3f53629846ce9e221bcb240585e21c75b4c6aa79fd214987e5ad645f2c79f')
 PE_RESERVED = (486337810, 'bdc924a91a5cbf642c1ce33e10d786bc2a26ba2fdd923268ba4026522183d6c5')
@@ -583,9 +626,9 @@ def distribution_sequence(app, published, reservations):
         require(reservations.get(app.prefix + version) == (identity, manifest_hash),
                 'Missing or changed build transition authority')
         patches = {version_tuple(tag.removeprefix(app.prefix))[2] for tag in published if tag.startswith(active)}
-        count = len(patches)
-        following = app.first_patch + count
-        latest = active + str(following - 1) if count else app.prefix + version
+        highest = max(patches, default=app.first_patch - 1)
+        latest = active + str(highest) if patches else app.prefix + version
+        following = highest + (2 if app == PW and highest == 129 else 1)
         successor = active + str(following) if following <= 65535 else None
     else:
         # Historical inventory used by the original takeover diagnostics.
@@ -595,7 +638,8 @@ def distribution_sequence(app, published, reservations):
         successor = old + str(following) if following <= 65535 else None
     expected = {old + str(i) for i in range(floor + 1, last + 1) if i not in skipped}
     if cut:
-        expected.update(active + str(i) for i in range(app.first_patch, following))
+        expected.update(active + str(i) for i in range(app.first_patch, highest + 1)
+                        if app != PW or i != 130)
     require(set(published) == expected, 'Distribution release history has a version gap')
     return latest, successor
 
@@ -628,6 +672,8 @@ def distribution_inventory(target, app):
 
     if app == PE:
         pe_history(target, published, drafts, tags, reservations)
+    if app == PW:
+        pw_history(target, published, drafts, tags, reservations)
     latest, next_tag = distribution_sequence(app, published, reservations)
     require(not drafts or (next_tag and set(drafts) == {next_tag}), 'Unexpected distribution draft version')
     published_tags = set(published)
@@ -642,6 +688,8 @@ def distribution_inventory(target, app):
         tag = latest
         previous = release_files(target, published[tag], app=app, authority_record=True)
         require(previous['sha256'] == reservations[tag][1], 'Published manifest differs from its version reservation')
+        if app == PW and tag == 'pw-v0.7.129':
+            require(previous['signature_sha256'] == PW_BASE[2], 'Changed PW predecessor signature')
     return previous, drafts.get(next_tag), reservations.get(next_tag)
 
 
@@ -662,6 +710,13 @@ def plan_version(inputs, previous, *, app):
     if previous and app.distribution and 'distribution' not in previous['manifest']:
         # A first distribution release always advances, even with an identical payload.
         inputs = {'sha256': None}
+    if app == PW and previous:
+        current = previous['manifest']['version']
+        require(current != '0.7.130', 'Reserved PW authority')
+        if current == '0.7.129':
+            require((previous['id'], previous['sha256'], previous['signature_sha256']) == PW_BASE and
+                    digest(canonical(previous['manifest'])) == PW_BASE[1], 'Unbound PW predecessor')
+            return None if inputs['sha256'] == previous['manifest']['payload_fingerprint'] else '0.7.131'
     version = next_version(inputs, previous, app=app)
     if app == PE and version == '0.2.66':
         require((previous['id'], previous['sha256']) == PE_BASE, 'Unbound PE predecessor')
@@ -768,6 +823,12 @@ def _candidate(build, planned, *, app=PW, target=None):
     return manifest, files
 
 
+def check_pw_approval(planned, target):
+    if planned['version'] == '0.7.131':
+        require(target is not None and os.environ.get('PW_RECOVERY_PLAN_SHA256') == digest(canonical(planned)),
+                'PW recovery needs approval for this exact plan')
+
+
 def _fresh(api, planned, *, app=PW, target=None, public=False, rows=None):
     require(trusted_run(api, planned['run_id'], planned['source_commit']) == planned['run_attempt'], 'Source CI attempt changed')
     if app == PG:
@@ -784,6 +845,8 @@ def _fresh(api, planned, *, app=PW, target=None, public=False, rows=None):
     select = plan_version if target is not None else next_version
     require(select({'sha256': planned['payload_fingerprint']}, current, app=app) == planned['version'],
             'Candidate version is not the next changed-payload version')
+    if app == PW:
+        check_pw_approval(planned, target)
     if app == PE and planned['version'] == '0.2.67':
         require(os.environ.get('PE_RECOVERY_PLAN_SHA256') == digest(canonical(planned)),
                 'PE recovery needs approval for this exact plan')
@@ -854,12 +917,12 @@ def app_catalog_writer(api, source):
 
 
 @contextmanager
-def distribution_writer(api, planned, app):
+def distribution_writer(api, planned, app, *, before_claim=None):
     prefix = repository_prefix(api)
     ref = 'heads/' + release_catalog.LOCK_BRANCH
     read_path = prefix + '/git/ref/' + ref
-    if app == PE:
-        require(api.request(read_path) is None, 'PE catalog claim busy')
+    if app in (PE, PW):
+        require(api.request(read_path) is None, 'Distribution catalog claim busy')
     tree = validate_distribution(api, app)
     nonce = uuid4().hex
     message = f'Picross {app.key} distribution claim {digest(canonical(planned))} {nonce}'
@@ -876,13 +939,15 @@ def distribution_writer(api, planned, app):
         require(owner and owner['ref'] == 'refs/' + ref and owner['object']['type'] == 'commit' and
                 owner['object']['sha'] == sha, 'Distribution claim is no longer owned')
 
+    if before_claim:
+        before_claim()
     deadline = time.monotonic() + 300
     while True:
         if api.request(read_path) is None:
             try:
                 api.request(prefix + '/git/refs', method='POST', value={'ref': 'refs/' + ref, 'sha': sha})
             except RefAlreadyExists:
-                if app == PE:
+                if app in (PE, PW):
                     raise
             except RuntimeError:
                 confirm()  # A lost response only recovers this exact generation.
@@ -890,7 +955,7 @@ def distribution_writer(api, planned, app):
             else:
                 confirm()
                 break
-        require(app != PE and time.monotonic() < deadline, 'Distribution catalog claim busy')
+        require(app not in (PE, PW) and time.monotonic() < deadline, 'Distribution catalog claim busy')
         time.sleep(2)
 
     print(f'{app.key.upper()} distribution claim {sha}', flush=True)
@@ -923,22 +988,43 @@ def confirm_distribution_ref(api, ref, anchor, mutate):
             mutate('/git/refs', method='POST', value={'ref': ref, 'sha': anchor})
         except RuntimeError:
             current = api.request(path)
-            if current is None:
+            if current is None and api.distribution != PW.distribution:
                 raise
         else:
             current = api.request(path)
+        # One POST, including on an uncertain response. Only absence
+        # permits another observation. A conflicting ref fails immediately.
+        if api.distribution == PW.distribution:
+            for delay in (1, 2):
+                if current is not None:
+                    break
+                time.sleep(delay)
+                current = api.request(path)
     require(current and current['ref'] == ref and current['object']['type'] == 'commit' and
             current['object']['sha'] == anchor, 'Conflicting distribution ref')
 
 
-def check_pe_assets(target, draft, uploads, *, complete):
+def check_distribution_assets(target, draft, uploads, *, complete):
     assets = draft['assets']
+    if target.distribution == PW.distribution:
+        path = '/releases/' + str(draft['id'])
+        direct = target.request(repository_prefix(target) + path)
+        require(direct and pg_identity(draft) == pg_identity(direct) ==
+                pg_identity(dict(draft, assets=target.pages(path + '/assets'))),
+                'PW draft views disagree')
     names = {a['name'] for a in assets}
     require(len(names) == len(assets) and names <= uploads.keys() and
-            (not complete or names == uploads.keys()), 'Changed PE candidate inventory')
+            (not complete or names == uploads.keys()), 'Changed distribution candidate inventory')
     for asset in assets:
-        require(target.asset(asset) == uploads[asset['name']], 'Changed PE candidate bytes')
+        require(target.asset(asset) == uploads[asset['name']], 'Changed distribution candidate bytes')
     return names
+
+
+def pw_snapshot(target, rows, tag):
+    # A reservation hash can change without altering a release row.
+    refs = distribution_refs(target, PW, RESERVATION_PREFIX)
+    return (sorted(pg_identity(r) for r in rows if r['tag_name'] != tag),
+            {ref for ref in refs if not ref.startswith(tag + '/')})
 
 
 def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None, app=PW, target=None):
@@ -947,7 +1033,12 @@ def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None,
                 target.token != getattr(api, 'token', None), 'Separate target write credential required')
     draft, reservation = authorize(api, build, planned, enabled=enabled, signing_enabled=signing_enabled,
                                    app=app, target=target)
+    if app == PW and target is not None:
+        require(target.request(repository_prefix(target) + '/git/ref/heads/' + release_catalog.LOCK_BRANCH)
+                is None, 'PW catalog claim busy')
     provenance, files = _candidate(build, planned, app=app, target=target)
+    if app == PW:
+        check_pw_approval(planned, target)
     manifest_raw, signature_raw = update_verifier.sign_candidate(provenance, files, secret, app=app)
     manifest = validate_manifest(strict_json(manifest_raw), app=app)
 
@@ -960,15 +1051,38 @@ def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None,
                 require(reservation[1] == digest(manifest_raw) and
                         release_files(target, draft, app=app, authority_record=True)['sha256'] == reservation[1],
                         'Draft differs from its version reservation')
-            if app == PE:
-                require(draft.get('name') == manifest['tag'], 'Changed PE draft title')
-                check_pe_assets(target, draft, {**files, MANIFEST: manifest_raw,
-                                               update_verifier.SIGNATURE: signature_raw},
-                                complete=reservation is not None)
-        with distribution_writer(target, planned, app) as confirm:
+            if app in (PE, PW):
+                require(draft.get('name') == manifest['tag'], 'Changed distribution draft title')
+                uploads = {**files, MANIFEST: manifest_raw, update_verifier.SIGNATURE: signature_raw}
+                check_distribution_assets(target, draft, uploads, complete=reservation is not None)
+
+        history = None
+
+        def before_claim():
+            # Recheck after signing and again before acquiring the claim ref.
+            nonlocal history
+            active, reserved = _fresh(api, planned, app=app, target=target)
+            require(release_identity(active) == release_identity(draft) and reserved == reservation,
+                    'PW candidate changed before claim')
+            rows, elapsed = release_catalog.catalog(
+                lambda path: target.request(repository_prefix(target) + '/' + path))
+            release_catalog.capacity(rows, elapsed, manifest['tag'],
+                                     release_catalog.SIGNED_ASSETS - (len(draft['assets']) if draft else 0),
+                                     reserved_apps=0)
+            snapshot = pw_snapshot(target, rows, manifest['tag'])
+            require(history is None or history == snapshot, 'PW history changed before claim')
+            history = snapshot
+            require(trusted_run(api, planned['run_id'], manifest['source_commit']) == planned['run_attempt'],
+                    'Source CI attempt changed')
+            check_pw_approval(planned, target)
+
+        if app == PW:
+            before_claim()
+        with distribution_writer(target, planned, app, before_claim=before_claim if app == PW else None) as confirm:
             return _publish_locked(api, build, planned, enabled, signing_enabled, app,
                                    manifest, manifest_raw, signature_raw, files, target=target, confirm=confirm,
-                                   expected_draft=draft, expected_reservation=reservation)
+                                   expected_draft=draft, expected_reservation=reservation,
+                                   expected_history=history)
 
     with app_catalog_writer(api, manifest['source_commit']) as confirm:
         if app == PG:
@@ -980,6 +1094,10 @@ def publish(api, build, planned, *, enabled, signing_enabled=False, secret=None,
             return PGPublication(api, planned, manifest, manifest_raw, signature_raw, files, confirm, rows).run(active)
         return _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw,
                                signature_raw, files, confirm=confirm)
+
+
+def release_identity(row):
+    return None if row is None else pg_identity(row)
 
 
 def pg_identity(row):
@@ -1414,9 +1532,10 @@ class PGPublication:
 
 
 def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest, manifest_raw, signature_raw, files,
-                    *, target=None, confirm=None, expected_draft=None, expected_reservation=None):
+                    *, target=None, confirm=None, expected_draft=None, expected_reservation=None, expected_history=None):
     catalog_api = api if target is None else target
     prefix = repository_prefix(catalog_api)
+    guarded = target is not None and app in (PE, PW)
     target_commit = target_commitish(manifest)
 
     def fresh():
@@ -1427,74 +1546,77 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
         verify_tag(catalog_api, manifest, allow_missing=True)
         return pending
 
-    def check_pe_write(path, options):
+    def check_distribution_write(path, options):
         active, reserved = _fresh(api, planned, app=app, target=target)
         if path == '/releases':
-            require(active is None, 'PE draft appeared')
+            require(active is None, 'distribution draft appeared')
         else:
             require(active and active['id'] == release_id and active['body'] == body and
-                    active['name'] == manifest['tag'], 'Changed PE candidate')
+                    active['name'] == manifest['tag'], 'Changed distribution candidate')
             if options.get('upload'):
-                require(reserved is None, 'PE candidate reserved during upload')
+                require(reserved is None, 'distribution candidate reserved during upload')
             final = options['method'] == 'PATCH'
-            names = check_pe_assets(target, active, uploads, complete=path == '/git/refs' or final)
-            require(names == present, 'PE upload inventory changed')
+            names = check_distribution_assets(target, active, uploads, complete=path == '/git/refs' or final)
+            require(names == present, 'distribution upload inventory changed')
             if reserved or expected_reservation or final or (
                     path == '/git/refs' and options['value']['ref'].startswith('refs/tags/')):
-                require(reserved == (release_id, digest(manifest_raw)), 'Changed PE candidate reservation')
+                require(reserved == (release_id, digest(manifest_raw)), 'Changed distribution candidate reservation')
             if final:
                 verify_tag(target, manifest, allow_missing=False)
         current_rows, duration = catalog()
         stable = [release_identity(r) for r in current_rows if r['tag_name'] != manifest['tag']]
-        require(sorted(stable) == snapshot, 'PE catalog changed during publication')
+        require(sorted(stable) == snapshot, 'distribution catalog changed during publication')
+        if expected_history is not None:
+            require(pw_snapshot(target, current_rows, manifest['tag']) == expected_history,
+                    'PW history changed during publication')
         candidates = [r for r in current_rows if r['tag_name'] == manifest['tag']]
         require(list(map(release_identity, candidates)) == ([release_identity(active)] if active else []),
-                'PE draft changed during preflight')
+                'distribution draft changed during preflight')
         release_catalog.capacity(current_rows, duration, manifest['tag'], len(uploads) - len(present), reserved_apps=0)
         require(trusted_run(api, planned['run_id'], manifest['source_commit']) == planned['run_attempt'],
                 'Source CI attempt changed')
 
     def mutate(path, **options):
         if confirm is not None:
-            if app == PE and target is not None:
+            if guarded:
                 try:
                     confirm()
-                    check_pe_write(path, options)
+                    check_distribution_write(path, options)
                     confirm()
+                    if app == PW:
+                        check_pw_approval(planned, target)
                 except RuntimeError as error:
                     # A failed preflight is never a lost response to a mutation.
-                    raise ValueError('PE preflight failed') from error
+                    raise ValueError(f'{app.key.upper()} preflight failed') from error
             else:
                 confirm()
-        return catalog_api.request(prefix + path, **options)
+        try:
+            return catalog_api.request(prefix + path, **options)
+        except (HTTPException, OSError) as error:
+            if app != PW or target is None:
+                raise
+            raise RuntimeError('Unconfirmed PW write response') from error
 
     def catalog():
         return release_catalog.catalog(lambda path: catalog_api.request(prefix + '/' + path))
 
-    if app == PE and target is not None:
+    if guarded:
         confirm()
     rows, elapsed = catalog()
     active, reserved = fresh()
 
-    def release_identity(row):
-        if row is None:
-            return None
-        assets = sorted((a['id'], a['name'], a['state'], a['size'], a['digest']) for a in row['assets'])
-        identity = [row['tag_name'], row['id'], row['target_commitish'], row['draft'], row['prerelease'],
-                    row['body'], assets]
-        if app == PE:
-            identity.extend([row.get('name'), row.get('published_at')])
-        return canonical(identity)
-
-    if app == PE and target is not None:
+    if guarded:
         snapshot = sorted(release_identity(r) for r in rows if r['tag_name'] != manifest['tag'])
+        if expected_history is not None:
+            require(pw_snapshot(target, rows, manifest['tag']) == expected_history,
+                    'PW history changed during claim acquisition')
     # Read by tag including drafts. Never overwrite or delete a foreign draft/tag.
     matches = [r for r in rows if r['tag_name'] == manifest['tag']]
     require(len(matches) <= 1, 'Ambiguous release candidate')
-    if app == PE and target is not None:
+    if guarded:
         require(release_identity(matches[0] if matches else None) == release_identity(active) ==
                 release_identity(expected_draft) and reserved == expected_reservation,
-                'PE candidate changed during claim acquisition')
+                'distribution candidate changed during claim acquisition')
     body = draft_body(app, manifest, manifest_raw, signature_raw, planned)
     uploads = {**files, MANIFEST: manifest_raw, update_verifier.SIGNATURE: signature_raw}
     present = {a['name'] for a in matches[0]['assets']} if matches else set()
@@ -1560,6 +1682,15 @@ def _publish_locked(api, build, planned, enabled, signing_enabled, app, manifest
     require(published and published['id'] == release_id and published['body'] == body and
             not published['draft'] and release_files(catalog_api, published, app=app) == manifest,
             'Publication not confirmed')
+    if app == PW and target is not None:
+        confirm()
+        require(published.get('name') == manifest['tag'] and published.get('published_at') and
+                pw_snapshot(target, catalog()[0], manifest['tag']) == expected_history,
+                'PW release or history changed at visibility')
+        latest, pending, reserved = distribution_authority(api, target, app)
+        require(latest['id'] == release_id and latest['sha256'] == digest(manifest_raw) and
+                latest['signature_sha256'] == digest(signature_raw) and pending is None and reserved is None,
+                'PW publication inventory not confirmed')
     return published['html_url']
 
 
@@ -1598,8 +1729,8 @@ def main(*, app=PW):
         operation = authorize if args.command == 'authorize' else publish
         plan_bytes = args.plan.read_bytes()
         planned = strict_json(plan_bytes)
-        if app == PG:
-            require(plan_bytes == canonical(planned), 'Noncanonical PG plan')
+        if app in (PG, PW):
+            require(plan_bytes == canonical(planned), f'Noncanonical {app.key.upper()} plan')
         require(git(args.root, 'rev-parse', 'HEAD').decode().strip() == planned['source_commit'],
                 'Publisher code must match the pinned main source')
         options = {'enabled': os.environ.get(app.key.upper() + '_RELEASE_ENABLED') == 'true',
