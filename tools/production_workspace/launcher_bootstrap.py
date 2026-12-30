@@ -10,6 +10,8 @@ import venv
 import tempfile
 import zipfile
 
+# __PW_TRACE__
+
 # __PICROSS_PROGRAM_PAYLOAD__
 
 
@@ -82,21 +84,25 @@ from pathlib import Path
 import sys
 import tools.production_workspace as package
 package.__path__[:] = [sys.argv.pop(1)]
-from tools.production_workspace.__main__ import main
-arguments = list(sys.argv[1:])
-options = argparse.ArgumentParser(add_help=False)
-options.add_argument('--state', type=Path)
-options.add_argument('--repository')
-known, _ = options.parse_known_args(arguments)
-state = known.state
-if state is None:
-    requested = Path(os.environ['LOCALAPPDATA']) / 'PicrossProductionWorkspace'
-    requested.mkdir(parents=True, exist_ok=True)
-    state = Path(os.path.realpath(requested))
-    arguments.extend(['--state', str(state)])
-if known.repository is None and not (state / 'config.json').is_file():
-    arguments.extend(['--repository', str(Path.cwd().resolve())])
-raise SystemExit(main(arguments))
+from tools.production_workspace.start_trace import traced
+def child(trace):
+    from tools.production_workspace.__main__ import launch
+    trace('arguments')
+    arguments = list(sys.argv[1:])
+    options = argparse.ArgumentParser(add_help=False)
+    options.add_argument('--state', type=Path)
+    options.add_argument('--repository')
+    known, _ = options.parse_known_args(arguments)
+    state = known.state
+    if state is None:
+        requested = Path(os.environ['LOCALAPPDATA']) / 'PicrossProductionWorkspace'
+        requested.mkdir(parents=True, exist_ok=True)
+        state = Path(os.path.realpath(requested))
+        arguments.extend(['--state', str(state)])
+    if known.repository is None and not (state / 'config.json').is_file():
+        arguments.extend(['--repository', str(Path.cwd().resolve())])
+    return launch(trace, arguments)
+raise SystemExit(traced('child', child))
 '''
 
 
@@ -116,7 +122,7 @@ def unpack_program(destination):
     return destination
 
 
-def main():
+def main(trace):
     print('Picross - Produktionsassistent (PW-B / 0.8.0)\n', flush=True)
     if sys.version_info < (3, 11):
         raise RuntimeError('Python 3.11 oder neuer ist erforderlich.')
@@ -139,8 +145,14 @@ def main():
     print('Beim normalen Start oeffnet sich der Browser; Git wird im Hintergrund geladen.\n', flush=True)
     with tempfile.TemporaryDirectory(prefix='Picross-PW-program-') as directory:
         program = unpack_program(Path(os.path.realpath(directory)))
-        process = subprocess.Popen([str(executable), '-c', APPLICATION_ENTRY, str(program), *sys.argv[1:]],
-                                   cwd=str(repository))
+        trace('child')
+        try:
+            process = subprocess.Popen([str(executable), '-c', APPLICATION_ENTRY, str(program), *sys.argv[1:]],
+                                       cwd=str(repository))
+        except OSError:
+            trace('child', 'failed')
+            raise
+        trace('child', 'ok', process)
         try:
             return process.wait()
         except KeyboardInterrupt:
@@ -153,7 +165,7 @@ def main():
 
 if __name__ == '__main__':
     try:
-        code = main()
+        code = traced('cmd', main)  # noqa: F821
     except KeyboardInterrupt:
         code = 130
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 import threading
 
-from .instance import StateLock, existing
+from .instance import StateLock, existing, observe
 from .install_interlock import InstallInterlock
 from .runtime import Runtime, PortConflict, build_id, preflight
 
@@ -126,14 +126,17 @@ def setup(root, args, state):
 def run_headless(args, lock, build):
     from .repository import configure
     if args.setup or not (lock.state / 'config.json').exists():
+        observe('setup')
         if args.repository is None:
             raise ValueError('Ersteinrichtung benötigt --repository oder das native Steuerfenster.')
         configure(args.repository, lock.state, remote=args.remote, refs=args.refs, launcher=True)
     elif args.repository or args.remote or args.refs:
         raise ValueError('Einrichtung existiert bereits. Vorhandenen Zustand unverändert starten.')
+    observe('decision', 'skip')
     runtime = Runtime(lock, build, no_browser=True)
     runtime.start(args.port)
     try:
+        observe('initial')
         runtime.open(); runtime.refresh()
         while not runtime.stop_requested.wait(0.1):
             if runtime.open_requested.is_set():
@@ -165,6 +168,8 @@ class Startup:
         if self.runtime.stop_requested.is_set():
             self.stop()
             return
+        if not self.updates:
+            observe('decision', 'unavailable')
         self.waiting = bool(self.updates and self.updates.start())
         if not self.waiting:
             self.work()
@@ -182,6 +187,9 @@ class Startup:
             return
         self.waiting = False
         self.working = True  # Claim before browser error dialogs can reenter Tk.
+        if self.runtime.open_requested.is_set():
+            observe('requested', 'coalesced')
+        observe('initial')
         self.runtime.open_requested.clear()  # Coalesce a second start into first open.
         self.open()
         if not self.closing and not self.runtime.stop_requested.is_set():
@@ -189,6 +197,7 @@ class Startup:
 
     def skip(self):
         if self.waiting and not self.closing and self.updates.cancel():
+            observe('skip', 'accepted')
             self.work()
 
     def stop(self):
@@ -212,6 +221,7 @@ class Startup:
                 self.work()
         if self.runtime.open_requested.is_set():
             self.runtime.open_requested.clear()
+            observe('requested', 'gate' if self.waiting else 'accepted')
             self.open()  # While gated, a second start cannot bypass the decision.
 
 
@@ -227,7 +237,9 @@ def run_gui(args, lock, build):
     try:
         setup_start = args.setup or not (lock.state / 'config.json').exists()
         if args.setup or not (lock.state / 'config.json').exists():
+            observe('setup')
             if not setup(root, args, lock.state):
+                observe('setup', 'cancelled')
                 return 0
         elif args.repository or args.remote or args.refs:
             raise ValueError('Einrichtung existiert bereits. Vorhandenen Zustand unverändert starten.')
@@ -248,7 +260,10 @@ def run_gui(args, lock, build):
         def launch(port):
             ready.clear(); startup.clear()
             threading.Thread(target=start, args=(port,), name='PW-start').start()
-        open_button = ttk.Button(panel, text='Im Browser öffnen', command=runtime.open_requested.set, state='disabled')
+        def manual():
+            observe('manual')
+            runtime.open_requested.set()
+        open_button = ttk.Button(panel, text='Im Browser öffnen', command=manual, state='disabled')
         open_button.pack(anchor='w', pady=(16, 6))
         closing = False
         def stop():
@@ -310,6 +325,7 @@ def run_gui(args, lock, build):
                             launch(args.port); root.after(100, tick); return
                         if messagebox.askyesno('Port ausdrücklich wechseln', 'Neuen freien Port wählen? Browseroptionen und Entwürfe sind dort getrennt.', parent=root):
                             args.port = 0; launch(0); root.after(100, tick); return
+                    observe('first', 'failed')
                     error_dialog(str(error) if isinstance(error, ValueError) else 'Einrichtung nicht lesbar oder Zustand nicht beschreibbar. Pfade und Rechte prüfen.', root)
                     root.quit(); return
                 launched = True
@@ -326,6 +342,7 @@ def run_gui(args, lock, build):
                 if controller and not closing:
                     if runtime.open_requested.is_set() and not runtime.no_browser:
                         root.deiconify(); root.lift()
+                        observe('activation', 'gate' if controller.waiting else 'ok')
                     controller.poll()
                     if controller.closing:
                         stop()
@@ -375,20 +392,37 @@ def main(argv=None, *, console=False):
     import sys
     lock = None
     installation = InstallInterlock()
+    observe('arguments')
     args = arguments(argv)
+    observe('mode', 'both' if args.headless and args.no_browser else
+            'headless' if args.headless else 'no-browser' if args.no_browser else 'gui')
+    if args.stop:
+        observe('mode', 'stop')
+    phase = 'interlock'
     try:
+        observe(phase)
         installation.acquire()
+        phase = 'preflight'
+        observe(phase)
         preflight(gui=not args.headless or getattr(sys, 'frozen', False))
         build = build_id()
+        phase = 'state'
+        observe(phase)
         lock = StateLock(args.state)
         if not lock.acquire():
             action = 'stop' if args.stop else 'identify' if args.headless or args.no_browser else 'open'
+            phase = 'second'
+            observe(phase)
             existing(lock, build, action)
+            observe(phase, 'ok')
             return 0
+        phase = 'first'
+        observe(phase)
         if args.stop:
             raise ValueError('Keine laufende passende Instanz. Historische CMD mit Strg+C beenden.')
         return run_headless(args, lock, build) if args.headless else run_gui(args, lock, build)
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
+        observe(phase, 'refused')
         message = str(exc) if isinstance(exc, ValueError) else 'Start nicht möglich. Gesamtes App-Paket neu entpacken, Einrichtung und Zugriffsrechte prüfen.'
         if console or args.headless:
             headless_error(message)

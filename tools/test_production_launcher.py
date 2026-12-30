@@ -15,7 +15,7 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from tools.production_workspace import desktop, instance, runtime
+from tools.production_workspace import desktop, instance, runtime, start_trace
 from tools.production_workspace.repository import configure
 from tools.production_workspace.sources import git
 from tools.production_workspace.desktop import Startup
@@ -167,6 +167,152 @@ class LauncherTests(unittest.TestCase):
             code = desktop.main(['--state', str(self.state), *flags], console=True)
             gui.assert_not_called(); headless.assert_not_called()
             return code
+
+    def test_start_trace_private_ring_and_interleaving(self):
+        from concurrent.futures import ThreadPoolExecutor
+        path = self.root / start_trace.NAME
+        with patch.object(start_trace, '_root', return_value=self.root), \
+                patch.object(start_trace, '_parent', side_effect=OSError('PRIVATE-PARENT.exe')):
+            recorder = start_trace.Trace('cli')
+        with patch.object(start_trace, 'SLOTS', 8), ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda _: recorder('entry'), range(40)))
+            recorder('exit', 'ok')
+        raw = path.read_bytes()
+        self.assertEqual(len(raw), 9 * 256)
+        self.assertIn(b'exit ok', raw)
+        self.assertNotIn(b'PRIVATE', raw)
+        for row in raw.splitlines()[1:]:
+            self.assertEqual(len(row), 255)
+            self.assertEqual(row.split()[4], b'unknown')
+        recorder('entry', 'PRIVATE-TOKEN')
+        self.assertEqual(path.read_bytes(), raw)
+        fd, _ = start_trace._open(path)
+        try:
+            recorder('entry')
+        finally:
+            os.close(fd)
+        self.assertEqual(path.read_bytes(), raw)
+        other = self.root / 'other'
+        os.link(path, other)
+        recorder('entry')
+        self.assertEqual(other.read_bytes(), raw)
+        other.unlink()
+        path.write_bytes(b'')
+        recorder('entry')
+        self.assertEqual(path.read_bytes(), b'')
+        path.write_bytes(b'foreign')
+        recorder('entry')
+        self.assertEqual(path.read_bytes(), b'foreign')
+        path.unlink()
+        path.mkdir()
+        recorder('entry')
+        self.assertFalse(list(path.iterdir()))
+
+    def test_trace_early_rejection_and_storage_failure(self):
+        from tools.production_workspace import __main__ as application
+        with patch.object(start_trace, '_root', return_value=self.root), patch('sys.stderr'), \
+                patch.object(desktop, 'InstallInterlock') as gate:
+            with self.assertRaises(SystemExit):
+                application.main(['--port', 'PRIVATE-ARGUMENT'])
+            gate.return_value.acquire.assert_not_called()
+            gate.return_value.acquire.side_effect = OSError('PRIVATE-EXCEPTION')
+            for broken in (False, True):
+                with patch.object(start_trace, '_append', wraps=start_trace._append,
+                                  side_effect=PermissionError('PRIVATE-WRITE') if broken else None):
+                    self.assertEqual(application.main(['--headless']), 2)
+            self.assertEqual(gate.return_value.acquire.call_count, 2)
+        raw = (self.root / start_trace.NAME).read_bytes()
+        self.assertNotIn(b'PRIVATE', raw)
+        self.assertEqual(raw.count(b'exit refused'), 2)
+        self.assertEqual(raw.count(b'interlock refused'), 1)
+        self.assertIsNone(instance.observer)
+
+    def test_trace_real_control_browser_and_drain(self):
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+        host = self.start(no_browser=False)
+        with patch('tools.production_workspace.processes.open_browser', side_effect=[True, OSError('private')]) as browser:
+            flow = Startup(host, None, Mock())
+            with patch.object(host, 'refresh') as refresh:
+                flow.begin()
+                self.assertEqual(self.launch_again(host.build), 0)
+                flow.poll()
+                refresh.assert_called_once()
+            self.assertEqual(browser.call_count, 2)
+            flow.browser_error.assert_called_once()
+            with self.assertRaises(ValueError):
+                instance.control(dict(host.metadata, key='private'), 'stop')
+            self.assertFalse(host.stop_requested.is_set())
+            self.assertEqual(self.launch_again(host.build, '--stop'), 0)
+            flow.poll()
+            self.assertTrue(host.stopped.wait(5))
+        for action in ('identify', 'open', 'stop'):
+            self.assertIn(('send-' + action, 'ok'), events)
+            self.assertIn(('receive-' + action, 'accepted'), events)
+        for pair in [('ready', 'ok'), ('initial', 'begin'), ('adapter', 'ok'), ('adapter', 'failed'),
+                     ('receive', 'refused'), ('send-stop', 'unknown'), ('drain', 'ok')]:
+            self.assertEqual(events.count(pair), 1, pair)
+
+    def test_lost_open_reply_is_not_a_refusal(self):
+        from tools.production_workspace.server import Handler
+        host = self.start(no_browser=False)
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+
+        def drop_reply(handler, status, raw, mime):
+            # The real receiver has already authenticated and applied the request.
+            handler.close_connection = True
+
+        with patch.object(host.open_requested, 'set', wraps=host.open_requested.set) as opened:
+            with patch.object(Handler, 'reply', drop_reply):
+                with self.assertRaises(http.client.RemoteDisconnected):
+                    instance.control(host.metadata, 'open')
+            opened.assert_called_once()
+            self.assertEqual(events, [('send-open', 'begin'), ('receive-open', 'accepted'),
+                                      ('send-open', 'unknown')])
+            host.open_requested.clear()
+            events.clear()
+            instance.control(host.metadata, 'open')
+            self.assertEqual(opened.call_count, 2)
+            self.assertEqual(events[-1], ('send-open', 'ok'))
+            instance.control(host.metadata, 'stop')
+            events.clear()
+            with self.assertRaises(ValueError):
+                instance.control(host.metadata, 'open')
+            self.assertEqual(opened.call_count, 2)
+            self.assertEqual(events, [('send-open', 'begin'), ('receive-open', 'refused'),
+                                      ('send-open', 'unknown')])
+
+    def test_readiness_without_reply_stays_unknown(self):
+        from tools.production_workspace.server import Handler
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+        with patch.object(Handler, 'reply', lambda handler, *_: setattr(handler, 'close_connection', True)):
+            with self.assertRaises(http.client.RemoteDisconnected):
+                self.start()
+        self.assertIn(('receive-identify', 'accepted'), events)
+        self.assertIn(('send-identify', 'unknown'), events)
+        self.assertEqual([r for e, r in events if e == 'ready'], ['unknown'])
+        self.assertFalse(self.hosts[-1].thread.is_alive())
+
+    def test_stop_after_publish_precedes_readiness(self):
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
+        publish = instance.StateLock.publish
+
+        def publish_then_stop(lock, metadata):
+            publish(lock, metadata)
+            instance.control(lock.read(), 'stop')
+
+        with patch.object(instance.StateLock, 'publish', publish_then_stop):
+            host = self.start()
+        self.assertTrue(host.stop_requested.is_set())
+        self.assertEqual(len(host.server.control_nonces), 2)
+        self.assertIn(('send-identify', 'stopping'), events)
+        self.assertEqual([r for e, r in events if e == 'ready'], ['stopping'])
+        host.request_stop()
+        self.assertTrue(host.stopped.wait(5))
+        self.assertIsNone(host.error)
 
     def test_second_start_modes_identify_only_or_open(self):
         host = self.start(no_browser=False)
@@ -350,7 +496,8 @@ from pathlib import Path
 from tools.pw_test_guard import install_guard, private_launcher
 root = Path(sys.argv[1])
 install_guard(root, launcher=True)
-from tools.production_workspace import __main__ as application
+from tools.production_workspace import __main__ as application, start_trace
+start_trace._root = lambda: root
 from tools.production_workspace.runtime import Runtime
 refresh = Runtime.refresh
 def notify(host):
@@ -382,6 +529,15 @@ raise SystemExit(code or int((root / 'forbidden').exists()))
             for child in children:
                 self.assertEqual(child.wait(timeout=10), 0)
             self.assertFalse(lock.metadata.exists())
+            rows = (self.root / start_trace.NAME).read_bytes().splitlines()[1:]
+            starts = [row.split() for row in rows if b'entry begin' in row]
+            self.assertEqual(len(starts), 2)
+            self.assertEqual({int(row[3].split(b'/')[0]) for row in starts}, {c.pid for c in children})
+            if os.name == 'nt':
+                self.assertEqual({row[3] for row in starts},
+                    {f'{c.pid}/{start_trace._birth(int(c._handle))}'.encode() for c in children})
+            self.assertEqual(sum(b'ready ok' in row for row in rows), 1)
+            self.assertEqual(sum(b'exit ok' in row for row in rows), 2)
             self.assertFalse((self.root / 'forbidden').exists())
         finally:
             for child in children:

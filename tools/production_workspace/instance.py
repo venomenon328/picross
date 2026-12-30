@@ -11,6 +11,18 @@ import time
 PROTOCOL = 'picross-launcher-v1'
 
 
+# Bound only by the PW entry points, never by importing a reader or PE/PG.
+observer = None
+
+
+def observe(event, result='begin', child=None):
+    if observer is not None:
+        try:
+            observer(event, result, child)
+        except Exception:
+            pass
+
+
 def data(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
 
@@ -150,9 +162,26 @@ class StateLock:
             self.file = None
 
 
+def control_result(reply):
+    state = reply.get('state') if isinstance(reply, dict) else None
+    return 'ok' if state == 'ready' else 'stopping' if state == 'stopping' else 'unknown'
+
+
 def control(metadata, action):
     if action not in ('identify', 'open', 'stop'):
         raise ValueError('Unbekannte Steueraktion.')
+    observe('send-' + action)
+    try:
+        value = _control(metadata, action)
+    except Exception:
+        # The receiver may already have acted before the reply was lost.
+        observe('send-' + action, 'unknown')
+        raise
+    observe('send-' + action, control_result(value))
+    return value
+
+
+def _control(metadata, action):
     request = {'action': action, 'challenge': secrets.token_hex(24)}
     request['proof'] = mac(metadata['key'], 'request:', request)
     connection = http.client.HTTPConnection('127.0.0.1', metadata['port'], timeout=2)
