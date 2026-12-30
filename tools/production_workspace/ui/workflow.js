@@ -424,6 +424,36 @@ const PW = (()=>{
   }else if(offer.ready)throw Error('Bitte ein Raster wählen.');
   return lines;
  }
+ const regular={raster_flow:'pw-raster/v2',limits:{raster_candidates:20,repair_rounds:5,image_corrections:4}};
+ function firstOrder(draft,state){
+  const id=draft.id;
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id))
+   throw Error('Entwurfskennung prüfen.');
+  const mapped=state?.drafts?.[id],proposal='pz-u'+id.replaceAll('-','');
+  const binding=mapped?state.bindings?.[mapped]:draft.localStart===true?regular:null;
+  if(state?.orders?.some(o=>o.draft_id===id||o.puzzle_id===(mapped||proposal)))
+   throw Error('Gespeicherten Empfang öffnen.');
+  if(!binding||!binding.limits||Object.keys(binding.limits).length!==3||
+     Object.keys(regular.limits).some(k=>!Number.isInteger(binding.limits[k])||binding.limits[k]<0||binding.limits[k]>1000000)||
+     ('raster_flow' in binding&&!['pw-raster/v1','pw-raster/v2'].includes(binding.raster_flow))||
+     Object.keys(binding).some(k=>!['raster_flow','limits'].includes(k))||
+     (mapped&&!/^pz-[a-z0-9][a-z0-9-]{0,59}$/.test(mapped)))
+   throw Error('Ursprüngliche Auftragsbindung fehlt oder Empfang aktiv. Originalauftrag öffnen.');
+  return {draft_id:id,puzzle_id:mapped||proposal,binding};
+ }
+ function firstPrompt(draft,state,intent,personal){
+  const first=firstOrder(draft,state);
+  const inputs=inboxInputs(null,intent,'continue');
+  if([inputs.brief,inputs.notes].some(s=>s.length>4096||s.includes('\0')))throw Error('Motiv oder Hinweise prüfen.');
+  const code=draft.orderCode||'';
+  if(code&&!/^PW-[0-9a-f]{24}$/.test(code)||/\bPW-[0-9a-f]{24}\b/.test(inputs.brief+'\n'+inputs.notes))
+   throw Error('Auftragskennung prüfen. Kennungen nicht in den Motivtext eintragen.');
+  return [prompt(null,intent,personal,first.binding.raster_flow),
+   'Unverbindlicher Startbezug. Keine Reservierung. Vor Bildern exklusiven Direktauftrag und fehlenden oder wirksam widerrufenen Empfang beim Owner klären. Bei Unklarheit stoppen.',
+   'Start mit python -B -m tools.production_git_workspace gemäß PW-LOCAL (Option --first). Nur mit bestätigter ID und unveränderten Limits fortsetzen.',
+   'Startdaten: '+JSON.stringify({...first,inputs,code}),
+   code?'Eigene Zeile im Briefing erhalten:\n'+code:''].filter(Boolean).join('\n');
+ }
  function prompt(value,intent={},personal={},initialFlow){
   intent=orderIntent(value,intent);
   const action=intent.action||'continue',order=orderStep(value),opts=options(personal),route=orderTarget(value,intent);
@@ -579,6 +609,6 @@ const PW = (()=>{
   const reveal=value.facts.originals.record.selected.reveal;
   return `Erste Runde: sechs Sweep-Raster aus der Motivvorlage und zwei eigenständige KI-Zellmatrizen direkt aus Abschlussbild ${reveal} (ohne Motivvorlage oder Sweep als Vorlage). Jedes Raster per KI-Sichtung mit dem Originalabschlussbild vergleichen; nur zertifizierte Raster mit „Geeignet“ veröffentlichen (Wahl im PW); Urteile erst für das gewählte Raster.`;
  }
- return {steps,labels,four,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,needsContext,pendingBackground,finalAssets,axes,cropChanges};
+ return {firstOrder,firstPrompt,steps,labels,four,step,flow,gridRequest,orderStep,orderTarget,actionTargets,promptStep,executors,prompt,orderEffect,orderIntent,inboxInputs,inboxFindings,choiceReady,publishedGrid,parameterOptions,options,closing,needsContext,pendingBackground,finalAssets,axes,cropChanges};
 })();
 if(typeof module!=='undefined')module.exports=PW;

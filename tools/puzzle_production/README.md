@@ -121,7 +121,7 @@ python -m tools.puzzle_production.catalog_added_history adopt --root . --plan PL
 
 ## PW-B: current production
 
-New jobs follow the [five-step authoring route](../../docs/production/authoring/PUZZLE_AUTHORING.md) and the closed [PW-B contract](../../docs/tools/PW_B_CONTRACT.md):
+New jobs follow the [four-step authoring route](../../docs/production/authoring/RASTER_OFFERS.md) and the closed [PW-B contract](../../docs/tools/PW_B_CONTRACT.md):
 - **Storage:** one record plus needed payload files and one shared reference index. No handoff, inventory, ZIP, rulebook snapshot, generator/prompt/repair archive, workspace snapshot or pointer per job. UI and follow-up orders derive from the record and its file/content bindings.
 - **Findings (v3 form):** use the closed [v3 form](../../docs/tools/PW_B_CONTRACT.md#pw-find-approved-extension-of-the-decision-data). In the existing builder request, start the current record with `findings=[]` and `instructions={}`.
   - Bind every new observation to its content with `finding_decisions.identity(job, target)`.
@@ -150,7 +150,7 @@ python -m tools.work_publish preflight ID --for publish --repository venomenon32
 - **Releases:** a fresh own mutable release generation can continue without access to repository settings; new releases need immutability clearly disabled.
 
 **Local workspace ([PW-LOCAL](../../docs/tools/PRODUCTION_GIT_WORKSPACE.md)):**
-- **Setup:** `python -B -m tools.production_git_workspace ID --root ROOT --tools TOOL_SHA --main MAIN_SHA --expected new`. On resume, pass the current work SHA and `--originals`.
+- **Setup:** For direct PW orders use [PW-LOCAL with --first](../../docs/tools/PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) before generation. On resume, pass the current work SHA and `--originals`.
 - **Resuming:** a saved older job worktree is updated in place at the same path. After an interruption, use the bound entry again; with an open publisher journal, continue the reported order.
 - **Commands:** run all domain commands from the printed tool state with explicit data paths. `--integration content/BRANCH` provides the own product worktree.
 

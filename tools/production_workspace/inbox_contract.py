@@ -21,6 +21,19 @@ def uuid4_text(value):
     return value
 
 
+def first_order(draft_id, job=None, binding=None):
+    """Project the sole new identity, or verify an existing mapping without filling gaps."""
+    uuid4_text(draft_id)
+    if job is None:
+        require(binding is None and current.NEW_RASTER_FLOW == current.OFFER_FLOW,
+                'Aktuellen v2-Client und Worker laden.')
+        job = 'pz-u' + draft_id.replace('-', '')
+        binding = dict(raster_flow=current.OFFER_FLOW, limits=dict(current.raster_inputs.LIMITS))
+    current.path(job)
+    require(binding, 'Ursprüngliche Bindung fehlt.')
+    return dict(draft_id=draft_id, puzzle_id=job, binding=binding)
+
+
 def producer_prompt(root_id, binding, reference, *, candidate=None, local_directory=None):
     import json
     job = binding['puzzle_id']

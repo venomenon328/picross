@@ -1,6 +1,8 @@
 # Remote execution for raster offers and first integration
 
-**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 at first activation or local copy. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 only at receipt activation or [direct start](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) before image generation. Local copy grants no authority. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
+
+A local first packet is never a remote request. Use the matching v2 worker only on the confirmed successor with its original limits, record hash and work SHA.
 
 For external v4 jobs, routing, worker, delivery, checkpoint, continuation and confirmed removal read the origin from the bound record. The work credential stays with the game repository. The worker gets the separate asset app token only in its private process context. Rollout, the stop for new jobs and responsibility on interruption are in the [B operating plan](PRODUCTION_ISOLATION.md#b-ausrollen-und-neuanlagen-anhalten).
 

@@ -2,7 +2,7 @@
 
 Authoring 0.8.0: [core](../authoring/PUZZLE_AUTHORING.md), phase rules and [Quality](../PUZZLE_QUALITY.md) prevail; read triggered sections and report conflicts.
 
-Check the order before the first record, then its unchanged generation. For v2 follow the [four-step route](../authoring/RASTER_OFFERS.md) via the assigned card. The numeric ChatGPT instructions below apply only to five-step orders. Stop on unknown, conflicting or missing required bindings. Reload matching client, worker and pinned sources before resuming.
+Start direct PW orders via PW-LOCAL `--first`. Preserve generation. For v2 follow the [four-step route](../authoring/RASTER_OFFERS.md) via the assigned card. The numeric ChatGPT instructions below apply only to five-step orders. Stop on unknown, conflicting or missing required bindings. Reload matching client, worker and pinned sources before resuming.
 
 ## Befugnis und Bindung
 

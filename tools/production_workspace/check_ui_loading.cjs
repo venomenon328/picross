@@ -434,7 +434,7 @@ async function checkReceiptCompletion() {
     await until(()=>run('inboxState?.folder'));
     if(action==='copy-bound'){
       const get=id=>document.getElementById(id);
-      run("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]};showInbox(inboxState);chooseMotif('pz-fuchs')");
+      run("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]};showInbox(inboxState);chooseMotif(inboxState.orders.find(o=>o.draft_id).puzzle_id)");
       const original=run('currentOrder().prompt'),request=run('currentOrder().request_id');
       run("personal.executors[1]='Codex';personal.workroot='E:/Changed';intent.brief='Ungesendeter Text';updatePrompt()");
       assert.equal(get('orderText').value,original);
@@ -461,11 +461,47 @@ async function checkReceiptCompletion() {
     assert.equal(boundReference.bytes,4);assert.equal(boundReference.name,'referenz.png');
     await get('copyOrder').onclick();
     assert.equal(copied,get('orderText').value);
-    assert.match(copied,/Noch unveröffentlichte Produktions-ID: pz-fuchs/);
-    const binding=run("inboxState.bindings['pz-fuchs']");
-    assert.equal(binding.raster_flow,run('inboxState.new_flow'));
-    assert(copied.includes(JSON.stringify(binding)));
+    const packet=JSON.parse(copied.split('Startdaten: ').pop().split('\n')[0]);
+    assert.equal(packet.draft_id,run('draft.id'));
+    assert.equal(packet.binding.raster_flow,'pw-raster/v2');
+    assert.deepEqual(packet.binding.limits,{raster_candidates:20,repair_rounds:5,image_corrections:4});
+    assert.equal(run('Object.keys(inboxState.drafts).length'),0);
     assert(copied.includes(boundReference.sha256));assert.match(copied,/"bytes":4/);
+    {
+      const previous=context.fetch,clipboard=context.navigator.clipboard,requests=[];
+      context.fetch=path=>{requests.push(path);throw Error('offline');};
+      run("globalThis.savedInbox=inboxState;inboxState=null;listing=null;draft.orderCode='PW-'+'a'.repeat(24);updatePrompt()");
+      const preview=get('orderText').value;
+      assert(preview.includes('V2_1.md')&&preview.endsWith('PW-'+'a'.repeat(24)));
+      copied='';
+      const click=get('copyOrder').onclick();
+      assert.equal(copied,preview,'clipboard entered before yielding');
+      await click;
+      let complete;
+      context.navigator.clipboard={writeText:()=>new Promise(resolve=>{complete=resolve;})};
+      const late=get('copyOrder').onclick();
+      run("remember('brief','Anderer Titel')");
+      complete();await late;
+      assert.notEqual(get('orderStatus').textContent,'Auftrag kopiert.');
+      assert(get('orderText').value.includes(packet.puzzle_id));
+      context.navigator.clipboard=undefined;
+      await get('copyOrder').onclick();
+      assert(get('orderPreview').open);
+      assert.match(get('orderStatus').textContent,/manuell/);
+      run("delete draft.localStart;updatePrompt()");
+      assert(get('copyOrder').disabled);
+      for(const flow of [undefined,'pw-raster/v1','pw-raster/v2']){
+        context.old={limits:{raster_candidates:4,repair_rounds:1,image_corrections:3},...(flow?{raster_flow:flow}:{})};
+        run("inboxState={orders:[],drafts:{[draft.id]:'pz-old'},bindings:{'pz-old':old}};updatePrompt()");
+        assert(get('orderText').value.includes(JSON.stringify(context.old)));
+        assert(get('orderText').value.includes(flow==='pw-raster/v2'?'V2_1.md':'SCHRITT_1.md'));
+        run("inboxState.bindings={};updatePrompt()");
+        assert(get('copyOrder').disabled);
+      }
+      assert.deepEqual(requests,[]);
+      context.navigator.clipboard=clipboard;context.fetch=previous;
+      run("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]};inboxState=savedInbox;draft.localStart=true;delete draft.orderCode;remember('brief','Fuchs')");
+    }
     reference.files=[{name:'zu-gross.png',size:33*1024*1024}];await reference.onchange();
     assert.equal(get('copyOrder').disabled,true,'reference errors block Codex without dropping the attachment');
     assert.match(get('orderStatus').textContent,/Referenz|32 MiB/);
@@ -479,7 +515,7 @@ async function checkReceiptCompletion() {
     await get('copyOrder').onclick();
     assert.match(get('orderStatus').textContent,/Kopieren fehlgeschlagen/);
     const saved=get('orderText').value;
-    assert.match(saved,/pz-fuchs/);
+    assert(saved.includes(packet.puzzle_id));
     context.navigator.clipboard.writeText=async text=>{copied=text;};
     await get('copyOrder').onclick();
     assert.equal(copied,saved);
@@ -489,7 +525,7 @@ async function checkReceiptCompletion() {
     assert.equal(get('orderExecution').hidden,true);
     await get('copyOrder').onclick();
     assert.equal(copied,saved);assert.equal(starts,1);
-    assert.equal(get('jobs').value,'pz-fuchs');
+    assert.equal(get('jobs').value,packet.puzzle_id);
     const first=run('currentOrder().puzzle_id');
     const originalId=run('currentOrder().request_id');
     const reloaded=vm.createContext({...context,document,fetch:()=>new Promise(()=>{}),localStorage:{getItem(){},setItem(){}}});
@@ -517,7 +553,7 @@ async function checkReceiptCompletion() {
     assert.equal(reload('currentOrder()'),undefined);
     assert.match(get('view').children[1].textContent,/nicht eindeutig/);
     reload('listing.motifs=[]');
-    reload("chooseMotif('pz-fuchs')");assert.equal(get('orderText').value,saved);
+    reload('chooseMotif(state.orders[1].puzzle_id)');assert.equal(get('orderText').value,saved);
     assert.equal(descendants(get('view')).filter(e=>e.id==='copyOrder').length,1);
     reloaded.confirm=()=>true;
     const original=reloaded.state,requests=[];
@@ -565,7 +601,7 @@ async function checkReceiptCompletion() {
     await late;
     assert.equal(reload('currentOrder()'),undefined,'a pre-cancel status response cannot restore the receipt');
     get('executor').value='Codex';get('executor').onchange();
-    assert.match(get('orderText').value,/Noch unveröffentlichte Produktions-ID: pz-fuchs\./);
+    assert(get('orderText').value.includes(first));
     assert.doesNotMatch(get('orderText').value,/Korrekturverbrauch klären|externe Originale/);
     assert.equal(starts,1);
     get('executor').value='ChatGPT';get('executor').onchange();
@@ -971,8 +1007,8 @@ async function checkReceiptCompletion() {
     assert(!blocked());
     const beforeReopen=document.getElementById('orderText').value;
     assert.match(beforeReopen,/Breite: exakt 33 Zellen/);
-    run('inboxState.bindings=null;updatePrompt()');assert(blocked());
-    assert.equal(document.getElementById('orderText').value,'');
+    run('inboxState.bindings=null;updatePrompt()');assert(!blocked());
+    assert.equal(document.getElementById('orderText').value,beforeReopen);
     run('inboxState.bindings={};updatePrompt()');
     const draftId=run('draft.id');
     await run('open(listing.jobs[0].id)');
@@ -1017,9 +1053,12 @@ async function checkReceiptCompletion() {
       assert.deepEqual(saved[0],JSON.parse(beforeIdeas)[0]);
       const idea=saved[1];
       assert.notEqual(idea.id,originalId);
-      assert.deepEqual(idea,{id:idea.id,brief:name,notes:hint,grid:{width:String(width??''),height:String(height??''),mode}});
+      assert.deepEqual(idea,{id:idea.id,localStart:true,brief:name,notes:hint,grid:{width:String(width??''),height:String(height??''),mode}});
       run('newDraft('+JSON.stringify(idea.id)+')');
       assert.equal(input('Motiv').value,name);
+      await document.getElementById('copyOrder').onclick();
+      assert.equal(copied,document.getElementById('orderText').value);
+      assert(copied.includes(idea.id));
       assert.equal(input('Motivhinweise').value,hint);
       assert.equal(input('Maßvorgabe').value,'approx');
       assert.equal(input('Farbzahl').value,'');

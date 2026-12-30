@@ -4,6 +4,7 @@ const sideNames={left:'links',top:'oben',right:'rechts',bottom:'unten'};
 let token=location.hash.slice(1);
 try{if(token)sessionStorage.setItem('pw-session',token);else token=sessionStorage.getItem('pw-session')||'';}catch{}
 history.replaceState(null,'',location.pathname);
+let copyAttempt=0;
 let listing=null,pending=null,generation=0,controller=null,urls=[],active=null;
 let detail=null,intent={},draft=null,drafts=[];
 let inboxState=null, folderDirty=false, starting=false, startUnverified=false;
@@ -183,18 +184,8 @@ function updatePrompt(){
    startBody();box.value='';
    $('orderPreview').hidden=true;
   }else{
-   if(!detail&&(!listing||pending||!inboxState?.new_flow||!inboxState.bindings))
-    throw Error('Aktuelle Quellen und Auftragsbindung laden. Bei fehlender Bindung PW aktualisieren.');
-   const job=!detail&&inboxState?.drafts?.[draft?.id];
-   const binding=job&&inboxState?.bindings?.[job];
-   if(job&&!binding)throw Error('Ursprüngliche Auftragsbindung fehlt. Altauftrag wiederherstellen.');
-   const flow=job?binding?.raster_flow:inboxState?.new_flow;
-   box.value=PW.prompt(detail,intent,personal,flow);
-   if(binding)box.value+='\nErstbindung einschließlich ursprünglicher Limits: '+JSON.stringify(binding);
-   if(!detail&&/^PW-[0-9a-f]{24}$/.test(draft?.orderCode))
-     box.value+='\nAuftragskennung '+draft.orderCode+' als eigene Zeile im Briefing des Arbeitsstands erhalten.';
-    const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
-   if(unpublished)box.value+='\n\nNoch unveröffentlichte Produktions-ID: '+unpublished+'.';
+   if(!detail&&startUnverified)throw Error('Unklaren Empfang am Originalbeleg prüfen.');
+   box.value=detail?PW.prompt(detail,intent,personal):PW.firstPrompt(draft,inboxState,intent,personal);
   }
   if(detail&&pending){
    button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
@@ -409,7 +400,7 @@ function publishedContext(view,value){
 function progress(view,value){
  const n=PW.step(value),list=node('ol',undefined,'steps');list.setAttribute('aria-label','Produktionsschritte');
  const mapped=!value&&inboxState?.drafts?.[draft?.id];
- const flow=mapped?inboxState?.bindings?.[mapped]?.raster_flow:inboxState?.new_flow;
+ const flow=mapped?inboxState?.bindings?.[mapped]?.raster_flow:draft?.localStart?'pw-raster/v2':inboxState?.new_flow;
  PW.labels(value,flow).forEach((label,i)=>{const li=node('li');li.append(node('span',String(i+1),'stepNumber'),node('span',label));if(i+1===n)li.setAttribute('aria-current','step');if(i+1<n)li.className='past';list.append(li);});
  view.append(list);
 }
@@ -652,6 +643,7 @@ function orderControls(view,panel){
     status.textContent='Zuerst den privaten Drive-Stammordner speichern. Deine Eingaben bleiben hier erhalten.';return;
    }
    const body=startBody(),epoch=generation;
+   if(body.first&&!confirm('Für '+body.first.puzzle_id+' ist kein direkter Auftrag mehr aktiv oder ungeklärt? Nur dann den Empfang starten.'))return;
    const view=$('view');view.inert=true;
    starting=true;copy.disabled=true;
    try{
@@ -660,7 +652,10 @@ function orderControls(view,panel){
     order=value.orders.find(o=>o.puzzle_id===value.started);
     if(!order||order.result||!order.request_id||!order.prompt||(active&&order.puzzle_id!==active.puzzle_id)||
        (draft&&order.draft_id!==draft.id))throw Error('Auftragsstatus hat sich geändert. Bitte den aktuellen Stand prüfen.');
-    if(draft)chooseMotif(order.puzzle_id);
+    if(draft){
+     delete draft.localStart;saveDrafts();
+     chooseMotif(order.puzzle_id);
+    }
     else{
      const retained=body.action==='assessment'?hasUnsentCreativeInputs():
       body.action==='resume'&&(intent.selection||intent.parameters||intent.findings);
@@ -684,28 +679,11 @@ function orderControls(view,panel){
    }
    $('copyOrder').focus();
   }
-  if(!order&&!detail&&draft){
-   const before=generation,id=draft.id;
-   starting=true;copy.disabled=true;
-   const view=$('view');view.inert=true;
-   try{
-    await inboxAction('bind',{draft_id:id,brief:intent.brief||'',snapshot:listing.snapshot},false);
-   }catch(exc){
-    if(before===generation)status.textContent=exc.message;
-    return;
-   }finally{
-    starting=false;view.inert=false;
-    if(before===generation)copy.disabled=false;
-    else if($('copyOrder'))updatePrompt();
-   }
-   if(before!==generation||draft?.id!==id)return;
-   updatePrompt();
-   if(copy.disabled||!inboxState.bindings?.[inboxState.drafts[id]])return;
-  }
   const target=$('orderText'),message=$('orderStatus'),shown=$('orderPreview'),epoch=generation;
-  const stillSelected=()=>epoch===generation&&order?.request_id===currentOrder()?.request_id;
+  const payload=order?order.prompt:target.value,attempt=++copyAttempt;
+  const stillSelected=()=>attempt===copyAttempt&&epoch===generation&&target===$('orderText')&&target.value===payload&&order?.request_id===currentOrder()?.request_id;
   try{
-   await navigator.clipboard.writeText(order?order.prompt:target.value);
+   await navigator.clipboard.writeText(payload);
    if(stillSelected())message.textContent='Auftrag kopiert.';
   }catch{
    if(!stillSelected())return;
@@ -767,9 +745,9 @@ function parseIdea(line){
 function newDraft(id,idea){
  if(!confirmLeave())return;
  const mapped=id&&inboxState?.drafts?.[id];
+ if(mapped&&orderById(mapped)){chooseMotif(mapped);return;}
  rememberSelection('');dispose();active=null;detail=null;$('versions').hidden=true;$('motifStatus').textContent='Lokaler Entwurf';
- draft=drafts.find(d=>d.id===id)||{id:crypto.randomUUID(),brief:'',...idea};
- if(mapped&&orderById(mapped))draft={...draft,id:crypto.randomUUID()};
+ draft=drafts.find(d=>d.id===id)||{...idea,id:crypto.randomUUID(),localStart:true,brief:idea?.brief||''};
  if(!drafts.includes(draft)){drafts.push(draft);drafts=drafts.slice(-20);saveDrafts();}
  intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage};
  $('view').replaceChildren();textTrigger($('view'),'Neues Motiv');progress($('view'),null);workflow($('view'),null);renderDrafts();
@@ -1551,7 +1529,7 @@ $('view').oninput=$('view').onchange=()=>{viewEdited++;};
 function currentOrder(){
  return orderById(selectedId());
 }
-function orderById(id){return inboxState?.orders.find(order=>order.puzzle_id===id);}
+function orderById(id){return inboxState?.orders?.find(order=>order.puzzle_id===id);}
 function localImageOrder(){
  const route=PW.orderTarget(detail,intent);
  return route.four===true&&route.inbox&&personal.executors[route.step]==='Codex';
@@ -1577,7 +1555,8 @@ function startBody(){
  const job=active?.puzzle_id||inboxState?.drafts?.[draft?.id];
  const inputs=PW.inboxInputs(detail,intent,action==='rework'?'correction':action);
 
- return {...(localImageOrder()?{transport:'local'}:{}),snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
+ const first=draft?{first:PW.firstOrder(draft,inboxState)}:{};
+ return {...first,...(localImageOrder()?{transport:'local'}:{}),snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
   findings:JSON.stringify(PW.inboxFindings(detail,intent)),expected:currentOrder()?.request_id||inboxState?.generations?.[job]||''};
 }
 function orderTitle(order){
@@ -1731,13 +1710,16 @@ function showInbox(value,navigate=true){
   }
   return;
  }
- if(draft&&orderById(value.drafts?.[draft.id])&&!starting){chooseMotif(value.drafts[draft.id]);}
+ if(draft&&orderById(value.drafts?.[draft.id])&&!starting){
+  delete draft.localStart;saveDrafts();
+  chooseMotif(value.drafts[draft.id]);
+ }
  else if(previous&&!order&&localSelection&&!sourceClosed(localSelection)){
   if(currentMotif())chooseMotif(localSelection);
   else if(previous.result||!recoverDraft(previous))selectAvailable(rows);
  }else if(reconcileSelection(rows)){
   // The last real remainder disappeared; keep the currently adopted Git snapshot.
- }else if(unresolved||draft&&!previousInbox||JSON.stringify(previous)!==JSON.stringify(order)){
+ }else if(unresolved||draft&&previousInbox!==value||JSON.stringify(previous)!==JSON.stringify(order)){
   if(order&&localSelection&&!currentMotif()&&previous?.request_id!==order.request_id){
    chooseMotif(localSelection);return;
   }

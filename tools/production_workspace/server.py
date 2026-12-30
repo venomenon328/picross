@@ -464,7 +464,7 @@ class Handler(BaseHTTPRequestHandler):
             ap.require(not self.headers.get('Transfer-Encoding'), 'Transfer-Encoding ist nicht erlaubt.')
             removal = method == 'POST' and self.path in ('/api/removal/preview', '/api/removal/confirm')
             inbox_action = path.path.removeprefix('/api/inbox/') if path.path.startswith('/api/inbox/') else None
-            inbox_write = method == 'POST' and inbox_action in ('configure', 'edit', 'bind', 'start', 'cancel', 'retry', 'acknowledge')
+            inbox_write = method == 'POST' and inbox_action in ('configure', 'edit', 'start', 'cancel', 'retry', 'acknowledge')
             final_action = path.path.removeprefix('/api/final/') if path.path.startswith('/api/final/') else None
             final_write = method == 'POST' and final_action in ('start', 'resume')
             body = None
@@ -495,7 +495,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                     raise InvalidInput('Gültiges UTF-8-JSON erforderlich.') from exc
                 ap.require(isinstance(body, dict) and (private or all(
-                    isinstance(value, dict) if inbox_write and (inbox_action, key) in (('start', 'inputs'), ('edit', 'draft'))
+                    isinstance(value, dict) if inbox_write and (inbox_action, key) in (('start', 'inputs'), ('start', 'first'), ('edit', 'draft'))
                     else isinstance(value, str) and (len(value) <= 16384 if final_write else len(value) <= 4096 if inbox_write else 0 < len(value) <= 160)
                     for key, value in body.items())),
                            'Nur kurze Textkennungen sind erlaubt.')

@@ -1,6 +1,6 @@
 # PW-B: current production state
 
-**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 at first activation or local copy. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
+**Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 only at receipt activation or [direct start](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) before image generation. Local copy grants no authority. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
 
 Document ID: `authoring-current`
 Status: `active`
@@ -265,6 +265,10 @@ Preview and no-op cost zero. Each started change costs one raster even on
 duplicate or abort. Neither operation consumes repair or image budget.
 The pending seal, exact retry and receipt rules above apply to both operations,
 including zero payloads.
+
+### First identity
+
+For new PW drafts use `pz-u` followed by all 32 lower-case hex digits of the canonical draft UUIDv4 in order. This proposal is independent of the title. The ID in the verified Git record preserves the correlation. Never allocate a substitute on conflict. Prior mappings keep their actual IDs. A direct W7 code belongs on one line of the brief. Inbox W7 uses the verified receipt. Keep private text, credentials, local paths and the start packet out of Git.
 
 ### Activated raster flow (PW-RASTER-B)
 
