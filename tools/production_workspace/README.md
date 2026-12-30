@@ -1,6 +1,6 @@
 # Lokaler Produktionsassistent (PW-B)
 
-Der fünfstufige Assistent für neue Authoring-0.8.0-Produktionen verwendet
+Der Assistent für vier- und fünfstufige Authoring-0.8.0-Produktionen verwendet
 genau einen aktuellen Record nach PROD-SLIM und daraus abgeleitete Ansichten.
 Der operative Regelstand ist **Authoring 0.8.0** in der aktuellen
 Phasenquelle; der aktuelle Datenvertrag steht in PW-B. Normale Produktion liest den
@@ -99,6 +99,22 @@ Mergefreigabe sind persönliche Optionen, niemals Recordbefugnisse. Zusätzliche
 lokale Arbeitsdatenbereinigung braucht einen gesonderten ausdrücklichen Auftrag.
 Ein ungepushter Stand oder lokaler Testremote bleibt sichtbar, liefert aber
 keinen als Cloudquelle ausgegebenen Folgeauftrag.
+
+## Produktionswege und Startbefugnis
+
+„In PW veröffentlichen“ bedeutet, den gebundenen Stand zu veröffentlichen und zurückzulesen oder den vom Owner erteilten Eingang zu beliefern. Nur der Owner öffnet und bedient PW. Auch bei fehlenden Originalen, Korrektur, Fehler, Wiederholung oder Abbruch dürfen Produktionsakteure und ihre Kinder weder EXE, Quellstarter, CMD oder Setup aufrufen noch Browser, Fokus, Steuerkanal (auch identify/stop), Nutzerprozesse, App-Zustand, Registry, Zugangsdaten der App oder Installationsmarker verwenden. Ein Opt-in erlaubt ihnen keine Updatesuche, Downloads, Helfer, MSI oder Neustarts. Den gebundenen Zugang prüfen und bei fehlender Befugnis oder Quelle den offenen Schritt melden.
+
+| Auftrag | Lokaler Weg | ChatGPT und Actions |
+| --- | --- | --- |
+| Erstauftrag und Originale | Für den eigenen Erstentwurf in `production_git_workspace` zuerst `work_publish preflight`, dann Builder, `publish` und Rücklesung. Für v2-Folgebilder ausschließlich den erteilten lokalen Eingang beliefern. | Gebundene Drive-Übergabe, Manifest zuletzt. Nur das vom Owner geöffnete PW betreibt `inbox`, prüft Auftrag und Bytes und veröffentlicht über `inbox_writer`. |
+| Unmarkiert oder v1 | Abschlussbild, Motiv und Parameter, Raster, Kontext, Abschluss. `puzzle_production` baut und prüft, `production_workspace.projector` schreibt Ansichten. `work_publish` sichert Record und Assets. | Bildaufträge über Inbox. Ab Schritt 3 führt `production_remote` die gebundene Operation über `production_remote_steps` und `production_remote_raster` aus. Sichtung und Bewertung bleiben an die geprüfte Fassung gebunden. |
+| v2 | Abschlussbild, Abstraktion mit direkten Rastern und internen Vorlagen, Kontext, Abschluss. `production_remote preflight` und `execute` mit identischer Eingabe, `production_offer` für Angebote und Sichtung. | Request-Ref über Connector oder `submit`. [Worker](../../.github/workflows/pw-remote.yml) prüft Quelle, Route und Ausführung. `inspect` und `production_remote_reader` liefern und prüfen Originale. Schreibweg über Worker und dieselben Fachmodule. |
+| Änderungen und Unterbrechung | Nur im gebundenen Schema Bildkorrektur, Parameter, Palette, Profil, Zuschnitt oder RP-5 anwenden. Proof und Bewertung betroffener Daten erneuern. `work_publish resume`, `production_worktree_resume` und `production_worktree_publish` gleichen Ref, Journal, Index und Originale ab. | [Operationsmatrix](../../docs/tools/PW_REMOTE.md) je Generation beachten. Erst Request, Versuch, Ergebnis und Nachfolger lesen. Bei Unklarheit `request-status` bzw. `request-diagnose`, gebundenen Checkpoint oder Recovery verwenden. |
+| Abschluss, RI und Retirement | Nur das bereits geöffnete PW führt den erteilten lokalen FINAL über `final`, `final_writer` und `final_pr` aus. Gemeinsame Vorbereitung über `production_final_prepare`, Builder und Zieladapter. Nach autorisierter Integration `work_publish retire` mit Rücklesung. | Schritt 5 bzw. 4 bindet Lieferung und Paar-Push, PR und CI. `production_remote_pr`, `production_remote_resume` und `production_remote_continuation` prüfen den gebundenen Stand vor Fortsetzung oder Abschluss. Retirement erst nach bestätigter Integration. |
+
+Gemeinsame Bibliotheken wie `sources.GitSource`, `processes.run` und `work_assets` dienen dem Datenzugriff. Git und die gewählte GitHub-Anmeldung, Asset-API, Python-Verifier und der gebundene headless Renderer für Zellansichten bleiben zulässig. Keine Startbefugnis folgt aus einem Import. Das gilt auch beim Freigeben von Claims, beim Aufräumen und nach verlorenen Antworten.
+
+Entwicklungstests verwenden eigene Checkouts, Profile, Ports und synthetische Quellen. Die Starttests injizieren private Windows-Objekte auch im Kindprozess. Ein anderer State allein isoliert den Installationsschutz nicht. `smoke_installer` bleibt einer separat beauftragten Diagnose in einem frischen, isolierten Windows-Testprofil ohne erhöhte Rechte vorbehalten. Keine Produktions- oder allgemeine Testanweisung umfasst einen Installerstart.
 
 ## Start und einmalige Einrichtung
 

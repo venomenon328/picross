@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from textwrap import indent
 import threading
 import time
 import unittest
@@ -20,11 +21,64 @@ from tools.production_workspace.sources import git
 from tools.production_workspace.desktop import Startup
 
 
+class ProductionIsolationTests(unittest.TestCase):
+    def test_production_without_launcher(self):
+        from tools.pw_test_guard import exercise
+        exercise(self, 'workspace')
+
+    def test_observers(self):
+        from tools.pw_test_guard import exercise
+        exercise(self, 'controls')
+
+    def test_caught_import_violation_fails_parent_even_on_clean_exit(self):
+        from tools.pw_test_guard import run_checked
+        # Shadow only the product import in a fresh interpreter.
+        for launcher, probe, label in (
+                (False, "subprocess.Popen([root / 'absent.exe'])", 'process during import'),
+                (True, "(root / 'PicrossProductionWorkspace' / '.launcher' / 'instance.json').exists()", 'app state')):
+            with self.subTest(launcher=launcher), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+                (root / 'production_workspace.py').write_text(
+                    'from tools.pw_test_guard import Forbidden, subprocess, Path, os\n'
+                    'root = Path(os.environ["TMPDIR"])\n'
+                    f'try:\n    {probe}\nexcept Forbidden:\n    raise SystemExit(0)\n', encoding='utf8')
+                program = ('import tools, os\n'
+                           'from tools.pw_test_guard import install_guard, Path\n'
+                           'tools.__path__ = [os.environ["TMPDIR"], *tools.__path__]\n'
+                           f'install_guard(Path(os.environ["TMPDIR"]), launcher={launcher})')
+                with self.assertRaisesRegex(AssertionError, 'forbidden operation: ' + label):
+                    run_checked(self, root, ['-c', program])
+
+    def test_forbidden_child_fails_parent_even_when_caught(self):
+        from tools.pw_test_guard import run_checked
+
+        scan = ('with os.scandir(root) as entries:\n'
+                '    entry = next(e for e in entries if e.name == state.name)\n')
+        for probe in (scan + '    entry.is_dir()', scan + '    entry.stat()', 'list(root.iterdir())',
+                      'os.listdir(root)', 'os.path.realpath(state)'):
+            with self.subTest(probe=probe), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+                (root / 'PicrossProductionWorkspace').mkdir()
+                program = (
+                    'from tools.pw_test_guard import Forbidden, install_guard, Path, os\n'
+                    'root = Path(os.environ["TMPDIR"])\n'
+                    'state = root / "PicrossProductionWorkspace"\n'
+                    'install_guard(root)\n'
+                    'try:\n'
+                    f"{indent(probe, '    ')}\n"
+                    'except Forbidden:\n'
+                    '    raise SystemExit(0)\n')
+                with self.assertRaisesRegex(AssertionError, 'forbidden operation: app state'):
+                    run_checked(self, root, ['-c', program])
+
+
 class LauncherTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='pw-p3-')
-        self.addCleanup(self.temp.cleanup)
+        self.addCleanup(self.cleanup_profile)
         self.root = Path(self.temp.name)
+        from tools.pw_test_guard import profile
+        self.enterContext(patch.dict(os.environ, profile(self.root), clear=True))
         self.repository = self.root / 'Daten mit Umlaut ä'; self.repository.mkdir()
         git(self.repository, 'init', '-q', '-b', 'main')
         git(self.repository, '-c', 'user.name=synthetic', '-c', 'user.email=pw@example.invalid',
@@ -32,6 +86,17 @@ class LauncherTests(unittest.TestCase):
         self.state = self.root / 'Zustand ü'
         self.hosts = []
         self.addCleanup(self.stop_all)
+
+    def cleanup_profile(self):
+        # A Git child can briefly retain the checkout on Windows after exit.
+        for attempt in range(10):
+            try:
+                self.temp.cleanup()
+                return
+            except PermissionError as exc:
+                if getattr(exc, 'winerror', None) != 32 or attempt == 9:
+                    raise
+                time.sleep(0.1)
 
     def stop_all(self):
         for host in self.hosts:
@@ -245,23 +310,79 @@ class LauncherTests(unittest.TestCase):
             self.assertTrue(flow.working)
             refresh.assert_called_once(); browser.assert_not_called()
 
+    def stop_owned_server(self, children, metadata):
+        pid = metadata['pid']
+        self.assertIs(type(pid), int)
+        owners = [child for child in children if child.pid == pid and child.poll() is None]
+        self.assertEqual(len(owners), 1)
+        # control authenticates the challenge, protocol, instance and build.
+        identity = instance.control(metadata, 'identify')
+        self.assertEqual(identity['state'], 'ready')
+        self.assertIsNone(owners[0].poll())
+        instance.control(metadata, 'stop')
+
+    def test_unverified_server_never_receives_stop(self):
+        for pid, polls, response, actions in (
+                (999999, [None], None, []),
+                (1234, [0], None, []),
+                (1234, [None], ValueError('authentication failed'), ['identify']),
+                (1234, [None], {}, ['identify']),
+                (1234, [None], {'state': 'stopping'}, ['identify']),
+                (1234, [None, 0], {'state': 'ready'}, ['identify'])):
+            child = Mock(pid=1234)
+            child.poll.side_effect = polls
+            with self.subTest(pid=pid, polls=polls, response=response), \
+                    patch.object(instance, 'control', side_effect=[response]) as control:
+                with self.assertRaises((AssertionError, KeyError, ValueError)):
+                    self.stop_owned_server([child], {'pid': pid})
+                self.assertEqual([call.args[1] for call in control.call_args_list], actions)
+
     def test_near_simultaneous_process_starts_share_one_server(self):
         configure(self.repository, self.state)
-        arguments = [sys.executable, '-m', 'tools.production_workspace', '--headless', '--no-browser', '--state', str(self.state)]
-        children = [subprocess.Popen(arguments, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for _ in range(2)]
+        # A Windows venv launcher forwards to another process. Start the
+        # interpreter directly so the server PID belongs to our exact handle.
+        import sysconfig
+        executable = sys._base_executable if os.name == 'nt' else sys.executable
+        program = '''
+import sys
+sys.path.insert(0, sys.argv[2])
+from pathlib import Path
+from tools.pw_test_guard import install_guard, private_launcher
+root = Path(sys.argv[1])
+install_guard(root, launcher=True)
+from tools.production_workspace import __main__ as application
+from tools.production_workspace.runtime import Runtime
+refresh = Runtime.refresh
+def notify(host):
+    refresh(host)
+    (root / 'refresh-started').touch()
+Runtime.refresh = notify
+with private_launcher(root):
+    code = application.main(['--headless', '--no-browser', '--state', str(root / 'Zustand ü'), '--port', '0'])
+raise SystemExit(code or int((root / 'forbidden').exists()))
+'''
+        arguments = [executable, '-B', '-c', program, str(self.root), sysconfig.get_path('purelib')]
+        children = []
         lock = instance.StateLock(self.state)
         try:
+            for _ in range(2):
+                children.append(subprocess.Popen(arguments, stdout=subprocess.DEVNULL))
             deadline = time.monotonic() + 15
-            while time.monotonic() < deadline and not any(c.poll() == 0 for c in children):
+            # Readiness precedes initial refresh. Stopping in that gap races
+            # start_refresh against begin_stop and tests a different case.
+            while time.monotonic() < deadline:
+                if any(c.poll() == 0 for c in children) and (self.root / 'refresh-started').exists():
+                    break
                 time.sleep(0.05)
+            self.assertTrue((self.root / 'refresh-started').exists())
             self.assertEqual(sum(c.poll() is None for c in children), 1)
             self.assertEqual(sum(c.poll() == 0 for c in children), 1)
-            metadata = lock.read()
-            self.assertEqual(instance.control(metadata, 'identify')['state'], 'ready')
-            instance.control(metadata, 'stop')
+            self.assertFalse((self.root / 'forbidden').exists())
+            self.stop_owned_server(children, lock.read())
             for child in children:
                 self.assertEqual(child.wait(timeout=10), 0)
             self.assertFalse(lock.metadata.exists())
+            self.assertFalse((self.root / 'forbidden').exists())
         finally:
             for child in children:
                 if child.poll() is None:
@@ -433,8 +554,9 @@ class LauncherTests(unittest.TestCase):
                         else:
                             member.write_bytes(b'changed')
                         try:
+                            from tools.pw_test_guard import private_launcher
                             from tools.production_workspace.desktop import main
-                            with patch('tools.production_workspace.desktop.StateLock') as lock, \
+                            with private_launcher(self.root), patch('tools.production_workspace.desktop.StateLock') as lock, \
                                     patch('tools.production_workspace.desktop.headless_error') as error:
                                 self.assertEqual(main(['--headless', '--state', str(self.state)]), 2)
                                 lock.assert_not_called()

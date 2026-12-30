@@ -244,6 +244,8 @@ class InboxTests(unittest.TestCase):
                          {'root_id': order['folder']['id'], 'child': order['child']})
         main_url = 'https://github.com/venomenon328/picross/blob/' + order['source']['main_commit']
         self.assertIn(main_url + '/AGENTS.md', prompt)
+        self.assertIn(main_url + '/docs/production/cards/GEMEINSAM.md', prompt)
+        self.assertIn('PW weder starten noch steuern', prompt)
         self.assertIn(main_url + '/docs/tools/PW_IMPORT.md', prompt)
         self.assertIn('IMPORT-02/03/04/07', prompt)
         head = order['source']['work_head']
