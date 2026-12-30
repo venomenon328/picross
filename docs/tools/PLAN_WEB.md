@@ -10,6 +10,22 @@ Das [Kampagnenkonzept](../game/CAMPAIGN.md) beschreibt die Startziele.
 The [chapter overview](PLAN_WEB_CHAPTERS.md) owns the reservation-focused cards,
 chapter illustrations and the shared unreserved puzzle filter.
 
+## PW-UX-B
+
+In the detail of an official motif idea, show „Für PW kopieren“ beside „Schließen“. Copy only the displayed idea on request. Clear feedback on detail changes, report failures and show brief success only after the write succeeds. Puzzles, chapters and raw suggestions have no export action.
+
+Write one plain-text row with four literal tab separators, no header, line terminator or metadata. Keep empty fields, including trailing ones.
+
+| Position | Field | Accepted value |
+| --- | --- | --- |
+| 1 | Name | Text with at least one non-whitespace character |
+| 2 | Hint | Text, empty if absent |
+| 3 | Width | Empty or a decimal cell count from 1 to 50 without leading zeros |
+| 4 | Height | Same range and format, independent of width |
+| 5 | Mode | Empty, `mono` or `color` |
+
+In both text fields encode backslash, tab, carriage return and line feed as `\\`, `\t`, `\r` and `\n` respectively. Split before decoding. Decode once, preserving Unicode, whitespace and literal escape sequences. Reject unknown or incomplete escapes, raw line breaks, wrong field counts and invalid values. Never truncate or clamp. Validate before writing and before [PW opens a draft](PRODUCTION_WORKSPACE.md#pw-ux-b). An idea outside the PW size limits stays in the report and leaves the clipboard unchanged.
+
 ## Lieferstand und freigegebene Folgepakete
 
 Die statische Erstfassung ([PR #975](https://github.com/venomenon328/picross/pull/975)),
