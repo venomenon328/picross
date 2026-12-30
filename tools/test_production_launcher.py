@@ -29,6 +29,25 @@ class ProductionIsolationTests(unittest.TestCase):
         from tools.pw_test_guard import exercise
         exercise(self, 'controls')
 
+    def test_caught_import_violation_fails_parent_even_on_clean_exit(self):
+        from tools.pw_test_guard import run_checked
+        # Shadow only the product import in a fresh interpreter.
+        for launcher, probe, label in (
+                (False, "subprocess.Popen([root / 'absent.exe'])", 'process during import'),
+                (True, "(root / 'PicrossProductionWorkspace' / '.launcher' / 'instance.json').exists()", 'app state')):
+            with self.subTest(launcher=launcher), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+                (root / 'production_workspace.py').write_text(
+                    'from tools.pw_test_guard import Forbidden, subprocess, Path, os\n'
+                    'root = Path(os.environ["TMPDIR"])\n'
+                    f'try:\n    {probe}\nexcept Forbidden:\n    raise SystemExit(0)\n', encoding='utf8')
+                program = ('import tools, os\n'
+                           'from tools.pw_test_guard import install_guard, Path\n'
+                           'tools.__path__ = [os.environ["TMPDIR"], *tools.__path__]\n'
+                           f'install_guard(Path(os.environ["TMPDIR"]), launcher={launcher})')
+                with self.assertRaisesRegex(AssertionError, 'forbidden operation: ' + label):
+                    run_checked(self, root, ['-c', program])
+
 
 class LauncherTests(unittest.TestCase):
     def setUp(self):
@@ -268,6 +287,33 @@ class LauncherTests(unittest.TestCase):
             self.assertTrue(flow.working)
             refresh.assert_called_once(); browser.assert_not_called()
 
+    def stop_owned_server(self, children, metadata):
+        pid = metadata['pid']
+        self.assertIs(type(pid), int)
+        owners = [child for child in children if child.pid == pid and child.poll() is None]
+        self.assertEqual(len(owners), 1)
+        # control authenticates the challenge, protocol, instance and build.
+        identity = instance.control(metadata, 'identify')
+        self.assertEqual(identity['state'], 'ready')
+        self.assertIsNone(owners[0].poll())
+        instance.control(metadata, 'stop')
+
+    def test_unverified_server_never_receives_stop(self):
+        for pid, polls, response, actions in (
+                (999999, [None], None, []),
+                (1234, [0], None, []),
+                (1234, [None], ValueError('authentication failed'), ['identify']),
+                (1234, [None], {}, ['identify']),
+                (1234, [None], {'state': 'stopping'}, ['identify']),
+                (1234, [None, 0], {'state': 'ready'}, ['identify'])):
+            child = Mock(pid=1234)
+            child.poll.side_effect = polls
+            with self.subTest(pid=pid, polls=polls, response=response), \
+                    patch.object(instance, 'control', side_effect=[response]) as control:
+                with self.assertRaises((AssertionError, KeyError, ValueError)):
+                    self.stop_owned_server([child], {'pid': pid})
+                self.assertEqual([call.args[1] for call in control.call_args_list], actions)
+
     def test_near_simultaneous_process_starts_share_one_server(self):
         configure(self.repository, self.state)
         # A Windows venv launcher forwards to another process. Start the
@@ -279,9 +325,9 @@ import sys
 sys.path.insert(0, sys.argv[2])
 from pathlib import Path
 from tools.pw_test_guard import install_guard, private_launcher
-from tools.production_workspace import __main__ as application
 root = Path(sys.argv[1])
 install_guard(root, launcher=True)
+from tools.production_workspace import __main__ as application
 from tools.production_workspace.runtime import Runtime
 refresh = Runtime.refresh
 def notify(host):
@@ -309,15 +355,11 @@ raise SystemExit(code or int((root / 'forbidden').exists()))
             self.assertEqual(sum(c.poll() is None for c in children), 1)
             self.assertEqual(sum(c.poll() == 0 for c in children), 1)
             self.assertFalse((self.root / 'forbidden').exists())
-            metadata = lock.read()
-            try:
-                self.assertIn(metadata['pid'], [c.pid for c in children if c.poll() is None])
-                self.assertEqual(instance.control(metadata, 'identify')['state'], 'ready')
-            finally:
-                instance.control(metadata, 'stop')
+            self.stop_owned_server(children, lock.read())
             for child in children:
                 self.assertEqual(child.wait(timeout=10), 0)
             self.assertFalse(lock.metadata.exists())
+            self.assertFalse((self.root / 'forbidden').exists())
         finally:
             for child in children:
                 if child.poll() is None:

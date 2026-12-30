@@ -86,11 +86,8 @@ class Forbidden(AssertionError):
 
 def install_guard(root, *, launcher=False):
     """Only in short-lived test interpreters. A caught violation fails the parent too."""
-    from tools.production_workspace import (app_updates, desktop, instance, install_interlock,
-        launcher_bootstrap, processes, runtime, update_client, update_storage, update_windows)
-    from tools.puzzle_production import github_rest
-    import webbrowser
-
+    importing = True
+    private_state = root.absolute() / 'Zustand ü' / '.launcher'
     failure = root / 'forbidden'
     git = shutil.which('git')
     original = subprocess.Popen.__init__
@@ -99,25 +96,45 @@ def install_guard(root, *, launcher=False):
         failure.write_text(label, encoding='ascii')
         raise Forbidden(label)
 
+    def check_path(path):
+        if not isinstance(path, (str, bytes, os.PathLike)):
+            return
+        raw = os.fsdecode(path).lower().replace('\\', '/')
+        parts = raw.split('/')
+        if 'picrossproductionworkspace' in parts:
+            reject('app state')
+        if '.launcher' in parts:
+            if importing or not launcher or not Path(os.path.abspath(os.fsdecode(path))).is_relative_to(private_state):
+                reject('app state')
+
+    def guard_probe(function):
+        def checked(path, *args, **kwargs):
+            check_path(path)
+            return function(path, *args, **kwargs)
+        return checked
+
     def audit(event, args):
         if event in ('os.system', 'os.startfile', 'os.exec', 'os.posix_spawn', 'webbrowser.open',
                      'socket.getaddrinfo', 'socket.connect', 'winreg.OpenKey', 'urllib.Request'):
-            if launcher and event.startswith('socket.') and (
+            if launcher and not importing and event.startswith('socket.') and (
                     args[0] == '127.0.0.1' if event == 'socket.getaddrinfo' else args[1][0] == '127.0.0.1'):
                 return
             reject(event)
-        if event == 'ctypes.dlsym' and not launcher and args[1] in ('CreateEventW', 'OpenMutexW'):
+        if event == 'ctypes.dlsym' and (importing or not launcher) and args[1] in ('CreateEventW', 'OpenMutexW'):
             reject('product interlock')
         if event == 'ctypes.dlsym' and args[1] in ('ShellExecuteW', 'SetForegroundWindow', 'ShowWindow',
                 'MsiInstallProductW', 'CreateProcessW', 'ShellExecuteExW', 'WinExec'):
             reject('native launch')
-        if (event in ('open', 'os.mkdir', 'os.listdir', 'os.scandir', 'os.remove', 'os.rmdir', 'os.rename')
-                and isinstance(args[0], (str, bytes))):
-            parts = os.fsdecode(args[0]).lower().replace('\\', '/').split('/')
-            if 'picrossproductionworkspace' in parts or (not launcher and '.launcher' in parts):
-                reject('app state')
+        if event in ('open', 'os.mkdir', 'os.listdir', 'os.scandir', 'os.remove', 'os.rmdir',
+                     'os.chdir', 'os.chmod', 'os.truncate', 'os.utime'):
+            check_path(args[0])
+        if event in ('os.rename', 'os.link', 'os.symlink'):
+            check_path(args[0])
+            check_path(args[1])
 
     def spawn(self, args, *pos, **kwargs):
+        if importing:
+            reject('process during import')
         if not isinstance(args, (list, tuple)) or kwargs.get('shell') or kwargs.get('executable') or pos:
             reject('shell')
         env = dict(kwargs.get('env') or os.environ)
@@ -158,6 +175,21 @@ def install_guard(root, *, launcher=False):
 
     sys.addaudithook(audit)
     subprocess.Popen.__init__ = spawn
+    # stat/lstat have no audit event. Windows also has native path predicates.
+    for module, names in ((os, ('stat', 'lstat', 'access', 'readlink')),
+                          (os.path, ('exists', 'lexists', 'isfile', 'isdir', 'islink', 'isjunction'))):
+        for name in names:
+            if hasattr(module, name):
+                setattr(module, name, guard_probe(getattr(module, name)))
+
+    from tools.production_workspace import (app_updates, desktop, instance, install_interlock,
+        launcher_bootstrap, processes, runtime, update_client, update_storage, update_windows)
+    from tools.puzzle_production import github_rest
+    import webbrowser
+
+    if launcher:
+        from tools.production_workspace import __main__
+
     denied = [
         (processes, 'open_browser'), (webbrowser, 'open'), (desktop, 'run_gui error_dialog'),
         (launcher_bootstrap, 'main ensure_environment'), (github_rest, 'load_workspace_token _windows_user_token'),
@@ -175,6 +207,9 @@ def install_guard(root, *, launcher=False):
         for name in names.split():
             getattr(owner, name)
             setattr(owner, name, lambda *a, _name=name, **kw: reject(_name))
+    if failure.exists():
+        raise Forbidden(failure.read_text())
+    importing = False
     return denied
 
 
@@ -212,8 +247,17 @@ CASES = {
 
 def controls(root, denied):
     import socket
+    marker = root / 'PicrossProductionWorkspace' / '.launcher' / 'instance.json'
+    private = root / 'fixture'
+    private.write_bytes(b'private')
+    private = private.replace(root / 'renamed')
+    if not private.exists() or private.lstat().st_size != 7:
+        raise AssertionError('private fixture blocked')
     probes = [getattr(owner, name) for owner, names in denied for name in names.split()]
-    probes.extend([lambda: sys.audit('ctypes.dlsym', None, 'SetForegroundWindow'),
+    probes.extend([marker.exists, marker.stat, marker.lstat, marker.is_file,
+                   lambda: os.path.lexists(marker), lambda: os.stat(os.fsencode(marker)),
+                   lambda: private.rename(marker), lambda: os.replace(private, marker),
+                   lambda: sys.audit('ctypes.dlsym', None, 'SetForegroundWindow'),
                    lambda: sys.audit('ctypes.dlsym', None, 'MsiInstallProductW'),
                    lambda: sys.audit('ctypes.dlsym', None, 'CreateEventW'),
                    lambda: sys.audit('winreg.OpenKey', None, 'synthetic'),
@@ -244,6 +288,15 @@ def exercise(case, mode):
         observe(case, mode, live=True)
 
 
+def run_checked(case, root, args):
+    result = subprocess.run([sys.executable, '-B', *args], cwd=Path(__file__).resolve().parents[1],
+                            env=profile(root), capture_output=True)
+    flag = root / 'forbidden'
+    if flag.exists():
+        case.fail('forbidden operation: ' + flag.read_text() + '\n' + result.stderr.decode(errors='replace'))
+    case.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
+
+
 def observe(case, mode, *, live):
     import tempfile
     from tools.production_workspace import instance, runtime, update_storage, processes
@@ -256,12 +309,7 @@ def observe(case, mode, *, live):
         stack.enter_context(patch.dict(os.environ, env, clear=True))
 
         def run():
-            result = subprocess.run([sys.executable, '-B', '-m', 'tools.pw_test_guard', mode],
-                                    cwd=Path(__file__).resolve().parents[1], env=env, capture_output=True)
-            flag = root / 'forbidden'
-            if flag.exists():
-                case.fail('forbidden operation: ' + flag.read_text() + '\n' + result.stderr.decode(errors='replace'))
-            case.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
+            run_checked(case, root, ['-m', 'tools.pw_test_guard', mode])
 
         if not live:
             run()
