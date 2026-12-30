@@ -523,6 +523,88 @@ def check_product(root, job, commit):
             'Completion requires the clean committed product worktree of this job')
 
 
+FIRST = 'pw-local-first.json'
+
+
+def verify_first(state, job, main, draft):
+    raw = io.read(state, FIRST, current.LIMIT, missing=True)
+    if raw is None:
+        require(not correlated(job), 'Start the correlated order with --first before generation')
+        return
+    first = io.json_bytes(raw, current.LIMIT)
+    if correlated(job):
+        require(job == 'pz-u' + first['draft_id'].replace('-', ''), 'Different draft correlation')
+    require(first['puzzle_id'] == job and first['main'] == main == draft['source_commit']
+            and first['brief'] == draft['brief'] and first['binding']['limits'] == draft['budgets']['limits']
+            and first['binding'].get('raster_flow') == draft.get('raster_flow')
+            and draft['format'] == current.findings.LOCAL_V5 and draft['state'] == 'reveal_review'
+            and not any(draft['budgets']['used'].values()), 'Different first order. Resolve with the owner.')
+    originals = [a['file'] for a in draft['assets'] if a['role'] == 'input']
+    ref = first['reference']
+    require((not ref and not originals) or (ref and len(originals) == 1 and
+            all(originals[0][key] == ref[key] for key in ('sha256', 'bytes'))), 'Different first reference')
+
+
+def correlated(job):
+    return len(job) == 36 and job.startswith('pz-u') and all(c in '0123456789abcdef' for c in job[4:])
+
+
+def start_first(root, job, main, packet, exclusive, reference=None, legacy=None):
+    """Run under publisher auth from a trusted checkout. Keep private start data outside Git."""
+    from . import work_publish
+    from .production_workspace import inbox_contract as contract
+    from .puzzle_production.contract import exact_keys
+
+    exact_keys(packet, {'draft_id', 'puzzle_id', 'binding', 'inputs', 'code'})
+    draft = contract.uuid4_text(packet['draft_id'])
+    require(exclusive == draft and packet['puzzle_id'] == job, 'Confirm exclusive direct execution with the owner')
+    binding = packet['binding']
+    require(isinstance(binding, dict), 'Missing first binding')
+    if legacy is None:
+        require(contract.first_order(draft) == {k: packet[k] for k in ('draft_id', 'puzzle_id', 'binding')},
+                'Different first identity, generation or limits')
+    else:
+        require(not correlated(job) and legacy == dict(draft_id=draft, puzzle_id=job, binding=binding),
+                'Verify the original legacy assignment with the owner')
+        exact_keys(binding, {'limits'} | ({'raster_flow'} & binding.keys()))
+        exact_keys(binding['limits'], set(current.raster_inputs.LIMITS))
+        require(all(type(n) is int and 0 <= n <= 1000000 for n in binding['limits'].values()) and
+                binding.get('raster_flow', current.raster_inputs.FLOW) in (current.raster_inputs.FLOW, current.OFFER_FLOW),
+                'Invalid legacy order')
+    if binding.get('raster_flow') == current.OFFER_FLOW:
+        require(binding['limits'] == current.raster_inputs.LIMITS, 'Use the compatible original v2 worker')
+    inputs = packet['inputs']
+    brief = contract.creative_brief(inputs, 'reveal', 'offer', new=True)
+    code = packet['code']
+    require(not any(word.startswith('PW-') and len(word) == 27 for word in brief.split()),
+            'Ambiguous private text assignment')
+    require(isinstance(code, str), 'Invalid private order code')
+    if code:
+        require(code == 'PW-' + contract.digest(['order', draft])[:24], 'Invalid private order code')
+        brief += '\n' + code
+    ref = inputs['reference']
+    require(bool(ref) == (reference is not None), 'Attach the actual original reference')
+    if ref:
+        require(reference.name == ref['name'] and io.file_hash(reference.parent, reference.name, 32 * current.LIMIT)
+                == ref['sha256'] and reference.stat().st_size == ref['bytes'], 'Reference differs')
+    work_publish.check_first_start(root, job, main)
+    paths = prepare(root, job, main, main, None)
+    work, db = Path(paths['job']), Path(paths['store'])
+    first = dict(draft_id=draft, puzzle_id=job, main=main, binding=binding, brief=brief, reference=ref)
+    with job_writer(db, job):
+        state = gitdir(work)
+        require(not work_publish.pending_claim(state, job) and not changes(work) and git(work, 'rev-parse', 'HEAD') == main
+                and not io.read(work, current.path(job), current.LIMIT, missing=True),
+                'Existing work. Resume the owned operation.')
+        raw = current.encoded(first)
+        saved = io.read(state, FIRST, current.LIMIT, missing=True)
+        require(saved is None or saved == raw, 'Different start in this workspace')
+        if saved is None:
+            write_new(io.safe(state, FIRST), raw)
+        require(io.read(state, FIRST, current.LIMIT) == raw, 'First order readback failed')
+    return dict(paths, first=first, resumed=saved is not None)
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('job')
@@ -534,6 +616,10 @@ def main():
     cli.add_argument('--integration', help='Owned content integration branch')
     cli.add_argument('--integration-head', help='Full head of an existing integration ref')
     cli.add_argument('--auth', choices=('env', 'GH_TOKEN', 'GITHUB_TOKEN', 'gh'), help='Explicit Git and original-read credential')
+    cli.add_argument('--first', type=Path, help='Private JSON start packet for a commissioned direct order')
+    cli.add_argument('--exclusive', help='Draft UUID confirmed by owner for exclusive direct execution')
+    cli.add_argument('--reference', type=Path, help='Actual attached reference')
+    cli.add_argument('--legacy', type=Path, help='Owner-confirmed original mapping for a legacy draft')
     args = cli.parse_args()
     try:
         from contextlib import nullcontext
@@ -545,6 +631,20 @@ def main():
             for key in TOKEN_NAMES:
                 os.environ.pop(key, None)
             auth = work_publish.publisher_auth(args.auth, token)
+        if args.first:
+            require(args.auth and args.main == args.tools and args.expected == 'new' and not
+                    (args.integration or args.integration_head or args.originals), 'Expected authenticated first start')
+            checkout = Path(__file__).resolve().parents[1]
+            require(git(checkout, 'rev-parse', 'HEAD') == args.main and not changes(checkout),
+                    'Use clean trusted tools at current main')
+            def packet(path):
+                return io.json_bytes(io.read(path.parent, path.name, current.LIMIT), current.LIMIT)
+            with auth:
+                result = start_first(args.root, args.job, args.main, packet(args.first), args.exclusive,
+                                     args.reference, packet(args.legacy) if args.legacy else None)
+            print(json.dumps(result))
+            return
+        require(not (args.exclusive or args.reference or args.legacy), 'Missing --first packet')
         with auth:
             result = prepare(args.root, args.job, args.tools, args.main,
                              None if args.expected == 'new' else args.expected,

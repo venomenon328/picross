@@ -259,6 +259,10 @@ class Writer:
         require(metadata.get('full_name') == self.repository and metadata.get('permissions', {}).get('push') is True,
                 'Der gewählte Windows-Umgebungstoken benötigt Schreibzugriff auf das Produktionsrepository.')
 
+    def check_first(self, job, main):
+        with publisher.publisher_auth('env'):
+            publisher.check_first_start(self.root.parent, job, main)
+
     def bound_work(self, db, order):
         job = order['puzzle_id']
         leaf = order.get('work_leaf', 'job-' + job)

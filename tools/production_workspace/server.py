@@ -19,6 +19,7 @@ from . import presentation as p
 from .sources import LRU
 from .repository import ProductionRemoval
 from .instance import PROTOCOL, mac
+from .inbox import InboxUnconfirmed
 
 UI = Path(__file__).parent / 'ui'
 
@@ -464,7 +465,7 @@ class Handler(BaseHTTPRequestHandler):
             ap.require(not self.headers.get('Transfer-Encoding'), 'Transfer-Encoding ist nicht erlaubt.')
             removal = method == 'POST' and self.path in ('/api/removal/preview', '/api/removal/confirm')
             inbox_action = path.path.removeprefix('/api/inbox/') if path.path.startswith('/api/inbox/') else None
-            inbox_write = method == 'POST' and inbox_action in ('configure', 'edit', 'bind', 'start', 'cancel', 'retry', 'acknowledge')
+            inbox_write = method == 'POST' and inbox_action in ('configure', 'edit', 'start', 'cancel', 'retry', 'acknowledge')
             final_action = path.path.removeprefix('/api/final/') if path.path.startswith('/api/final/') else None
             final_write = method == 'POST' and final_action in ('start', 'resume')
             body = None
@@ -495,7 +496,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                     raise InvalidInput('Gültiges UTF-8-JSON erforderlich.') from exc
                 ap.require(isinstance(body, dict) and (private or all(
-                    isinstance(value, dict) if inbox_write and (inbox_action, key) in (('start', 'inputs'), ('edit', 'draft'))
+                    isinstance(value, dict) if inbox_write and (inbox_action, key) in (('start', 'inputs'), ('start', 'first'), ('edit', 'draft'))
                     else isinstance(value, str) and (len(value) <= 16384 if final_write else len(value) <= 4096 if inbox_write else 0 < len(value) <= 160)
                     for key, value in body.items())),
                            'Nur kurze Textkennungen sind erlaubt.')
@@ -531,8 +532,7 @@ class Handler(BaseHTTPRequestHandler):
             elif service.inbox and inbox_write:
                 value = service.inbox.action(inbox_action, body)
             elif service.inbox and method == 'GET' and self.path == '/api/inbox/status':
-                with service.inbox.view_lock:
-                    value = service.inbox.view
+                value = service.inbox.confirmed_view()
             elif removal:
                 value = service.removal_preview(body) if self.path.endswith('/preview') else service.removal_confirm(body)
             else:
@@ -550,6 +550,9 @@ class Handler(BaseHTTPRequestHandler):
             # 503 is reserved for the browser's local worker-slot retry loop.
             status = {'rate_limit': 429, 'source': 404}.get(exc.kind, 502)
             return self.reply(status, p.data({'error': str(exc), 'code': exc.kind}), 'application/json; charset=utf-8')
+        except InboxUnconfirmed as exc:
+            return self.reply(409, p.data({'code': 'inbox_unconfirmed', 'error': str(exc)}),
+                              'application/json; charset=utf-8')
         except (InvalidInput, InvalidProof) as exc:
             return self.reply(400, p.data({'error': str(exc)}), 'application/json; charset=utf-8')
         except (ImportError, OSError, RuntimeError, KeyError, TypeError, ValueError, SyntaxError):

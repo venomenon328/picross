@@ -4,9 +4,82 @@ const sideNames={left:'links',top:'oben',right:'rechts',bottom:'unten'};
 let token=location.hash.slice(1);
 try{if(token)sessionStorage.setItem('pw-session',token);else token=sessionStorage.getItem('pw-session')||'';}catch{}
 history.replaceState(null,'',location.pathname);
+let copyAttempt=0;
 let listing=null,pending=null,generation=0,controller=null,urls=[],active=null;
 let detail=null,intent={},draft=null,drafts=[];
 let inboxState=null, folderDirty=false, starting=false, startUnverified=false;
+const inboxUnconfirmedMessage='Empfangsstand unklar. Assistent neu starten und Beleg prüfen.';
+try{startUnverified=sessionStorage.getItem('pw-inbox-unconfirmed')==='1';}catch{}
+function setStartUnverified(value){
+ startUnverified=value;
+ try{sessionStorage.setItem('pw-inbox-unconfirmed',value?'1':'0');}catch{}
+}
+// A stale tab can save its entire pw-briefs list again. Keep invalidation
+// separate from that list. Only a server response can validate a tab's view.
+const startPrefix='pw-inbox-start:';
+let verifiedStarts=new Map();
+function startBlocked(order=currentOrder()){
+ return startUnverified||staleStart(order?.draft_id||(!order&&draft?.id));
+}
+function staleStart(id){
+ if(!id)return false;
+ try{
+  const stamp=localStorage.getItem(startPrefix+id);
+  return Boolean(stamp&&verifiedStarts.get(id)!==stamp);
+ }catch{return true;}
+}
+function beginStart(id,expected){
+ if(staleStart(id))throw Error(inboxUnconfirmedMessage);
+ const key=startPrefix+id,stamp=[crypto.randomUUID(),inboxState?.load_id,expected].join(':');
+ localStorage.setItem(key,stamp);
+ if(localStorage.getItem(key)!==stamp)throw Error(inboxUnconfirmedMessage);
+ return stamp;
+}
+function settleStart(id,stamp){
+ // A completed HTTP exchange allows a subsequent poll to confirm even
+ // unchanged state (e.g. admission refused). Never clear a peer's stamp.
+ const key=startPrefix+id;
+ if(localStorage.getItem(key)!==stamp)throw Error(inboxUnconfirmedMessage);
+ const settled=stamp.split(':')[0];
+ localStorage.setItem(key,settled);
+ return settled;
+}
+function confirmsStart(value,id,stamp){
+ if(!value.drafts||!value.bindings||!value.generations)return false;
+ const [,load,previous]=stamp.split(':');
+ // After a restart the receiver has read the actual file again, even
+ // when the request never arrived and the predecessor did not change.
+ if(load===undefined||(load&&value.load_id&&load!==value.load_id))return true;
+ const job=value.drafts[id],receipt=value.orders.find(o=>o.draft_id===id&&o.puzzle_id===job);
+ return receipt?.prompt&&receipt.request_id&&receipt.request_id!==previous||
+  value.bindings[job]&&value.generations[job]&&value.generations[job]!==previous;
+}
+function startSnapshot(){
+ const stamps=new Map();
+ try{
+  const ids=new Set(drafts.map(d=>d.id));
+  for(const order of inboxState?.orders||[])if(order.draft_id)ids.add(order.draft_id);
+  for(const id of ids){
+   const stamp=localStorage.getItem(startPrefix+id);
+   if(stamp)stamps.set(id,stamp);
+  }
+ }catch{stamps.clear();}
+ return stamps;
+}
+globalThis.addEventListener?.('storage',event=>{
+ if(event.key?.startsWith(startPrefix)&&startBlocked()&&$('copyOrder'))updatePrompt();
+});
+function blockInboxPrompt(){
+ const button=$('copyOrder'),box=$('orderText');
+ if(button)button.disabled=true;
+ if(box)box.value='';
+ $('orderPreview').hidden=true;$('orderSecondary').hidden=true;
+ $('receiptSource').hidden=true;$('receiptDetails').hidden=true;
+ $('receiptReason').textContent='';
+ $('receiptState').textContent='Ausgang unklar';$('motifStatus').textContent='Ausgang unklar';
+ $('orderStatus').textContent=inboxUnconfirmedMessage;
+ if($('localFinal'))$('localFinal').disabled=true;
+}
 let localSelection=null, inboxEpoch=0, viewEdited=0, navSignature=null;
 let finalRows=[], finalEpoch=0;
 // Transient guard for stale snapshots after the bounded FINAL result history advances.
@@ -129,6 +202,7 @@ function updatePrompt(){
  $('receiptInfo').hidden=!order;
  $('orderEffect').hidden=Boolean(order);
  $('returnChoice').hidden=Boolean(order)||!intent.selection;
+ if(startBlocked(order)){blockInboxPrompt();return;}
  if(order){showOrder(order);return;}
  $('orderEffect').textContent='';
  $('orderSecondary').hidden=true;
@@ -178,23 +252,11 @@ function updatePrompt(){
    }
   }
   if(imageOrder){
-   if(startUnverified)throw Error('Start unklar. Empfangsstatus wird geprüft. Keinen weiteren Auftrag starten.');
    if(uncertain.size)throw Error('Zuerst den unklaren Empfang am Originalbeleg prüfen.');
    startBody();box.value='';
    $('orderPreview').hidden=true;
   }else{
-   if(!detail&&(!listing||pending||!inboxState?.new_flow||!inboxState.bindings))
-    throw Error('Aktuelle Quellen und Auftragsbindung laden. Bei fehlender Bindung PW aktualisieren.');
-   const job=!detail&&inboxState?.drafts?.[draft?.id];
-   const binding=job&&inboxState?.bindings?.[job];
-   if(job&&!binding)throw Error('Ursprüngliche Auftragsbindung fehlt. Altauftrag wiederherstellen.');
-   const flow=job?binding?.raster_flow:inboxState?.new_flow;
-   box.value=PW.prompt(detail,intent,personal,flow);
-   if(binding)box.value+='\nErstbindung einschließlich ursprünglicher Limits: '+JSON.stringify(binding);
-   if(!detail&&/^PW-[0-9a-f]{24}$/.test(draft?.orderCode))
-     box.value+='\nAuftragskennung '+draft.orderCode+' als eigene Zeile im Briefing des Arbeitsstands erhalten.';
-    const unpublished=!detail&&inboxState?.drafts?.[draft?.id];
-   if(unpublished)box.value+='\n\nNoch unveröffentlichte Produktions-ID: '+unpublished+'.';
+   box.value=detail?PW.prompt(detail,intent,personal):PW.firstPrompt(draft,inboxState,intent,personal);
   }
   if(detail&&pending){
    button.disabled=true;status.textContent='Stand veraltet. Neueren Stand laden oder Quelle prüfen.';status.className='validation';return;
@@ -409,7 +471,7 @@ function publishedContext(view,value){
 function progress(view,value){
  const n=PW.step(value),list=node('ol',undefined,'steps');list.setAttribute('aria-label','Produktionsschritte');
  const mapped=!value&&inboxState?.drafts?.[draft?.id];
- const flow=mapped?inboxState?.bindings?.[mapped]?.raster_flow:inboxState?.new_flow;
+ const flow=mapped?inboxState?.bindings?.[mapped]?.raster_flow:draft?.localStart?'pw-raster/v2':inboxState?.new_flow;
  PW.labels(value,flow).forEach((label,i)=>{const li=node('li');li.append(node('span',String(i+1),'stepNumber'),node('span',label));if(i+1===n)li.setAttribute('aria-current','step');if(i+1<n)li.className='past';list.append(li);});
  view.append(list);
 }
@@ -652,15 +714,19 @@ function orderControls(view,panel){
     status.textContent='Zuerst den privaten Drive-Stammordner speichern. Deine Eingaben bleiben hier erhalten.';return;
    }
    const body=startBody(),epoch=generation;
+   if(body.first&&!confirm('Für '+body.first.puzzle_id+' ist kein direkter Auftrag mehr aktiv oder ungeklärt? Nur dann den Empfang starten.'))return;
    const view=$('view');view.inert=true;
-   starting=true;copy.disabled=true;
+   starting=true;copy.disabled=true;setStartUnverified(true);
    try{
     const value=await inboxAction('start',body,false);
     if(epoch!==generation)return;
     order=value.orders.find(o=>o.puzzle_id===value.started);
     if(!order||order.result||!order.request_id||!order.prompt||(active&&order.puzzle_id!==active.puzzle_id)||
        (draft&&order.draft_id!==draft.id))throw Error('Auftragsstatus hat sich geändert. Bitte den aktuellen Stand prüfen.');
-    if(draft)chooseMotif(order.puzzle_id);
+    if(draft){
+     delete draft.localStart;saveDrafts();
+     chooseMotif(order.puzzle_id);
+    }
     else{
      const retained=body.action==='assessment'?hasUnsentCreativeInputs():
       body.action==='resume'&&(intent.selection||intent.parameters||intent.findings);
@@ -669,9 +735,10 @@ function orderControls(view,panel){
     }
    }catch(exc){
     // A lost activation reply can already have an authoritative receipt.
+    setStartUnverified(true);
     if(epoch===generation){
-     starting=false;startUnverified=true;await readInbox();
-     if($('orderStatus'))$('orderStatus').textContent=currentOrder()?
+     starting=false;updatePrompt();await readInbox();
+     if($('orderStatus'))$('orderStatus').textContent=startUnverified?inboxUnconfirmedMessage:currentOrder()?
       'Startantwort verloren. Gebundenen Auftrag erneut kopieren.':exc.message;
     }
     return;
@@ -684,28 +751,12 @@ function orderControls(view,panel){
    }
    $('copyOrder').focus();
   }
-  if(!order&&!detail&&draft){
-   const before=generation,id=draft.id;
-   starting=true;copy.disabled=true;
-   const view=$('view');view.inert=true;
-   try{
-    await inboxAction('bind',{draft_id:id,brief:intent.brief||'',snapshot:listing.snapshot},false);
-   }catch(exc){
-    if(before===generation)status.textContent=exc.message;
-    return;
-   }finally{
-    starting=false;view.inert=false;
-    if(before===generation)copy.disabled=false;
-    else if($('copyOrder'))updatePrompt();
-   }
-   if(before!==generation||draft?.id!==id)return;
-   updatePrompt();
-   if(copy.disabled||!inboxState.bindings?.[inboxState.drafts[id]])return;
-  }
+  if(startBlocked(order)){blockInboxPrompt();return;}
   const target=$('orderText'),message=$('orderStatus'),shown=$('orderPreview'),epoch=generation;
-  const stillSelected=()=>epoch===generation&&order?.request_id===currentOrder()?.request_id;
+  const payload=order?order.prompt:target.value,attempt=++copyAttempt;
+  const stillSelected=()=>!startBlocked(order)&&attempt===copyAttempt&&epoch===generation&&target===$('orderText')&&target.value===payload&&order?.request_id===currentOrder()?.request_id;
   try{
-   await navigator.clipboard.writeText(order?order.prompt:target.value);
+   await navigator.clipboard.writeText(payload);
    if(stillSelected())message.textContent='Auftrag kopiert.';
   }catch{
    if(!stillSelected())return;
@@ -767,9 +818,9 @@ function parseIdea(line){
 function newDraft(id,idea){
  if(!confirmLeave())return;
  const mapped=id&&inboxState?.drafts?.[id];
+ if(mapped&&orderById(mapped)){chooseMotif(mapped);return;}
  rememberSelection('');dispose();active=null;detail=null;$('versions').hidden=true;$('motifStatus').textContent='Lokaler Entwurf';
- draft=drafts.find(d=>d.id===id)||{id:crypto.randomUUID(),brief:'',...idea};
- if(mapped&&orderById(mapped))draft={...draft,id:crypto.randomUUID()};
+ draft=drafts.find(d=>d.id===id)||{...idea,id:crypto.randomUUID(),localStart:true,brief:idea?.brief||''};
  if(!drafts.includes(draft)){drafts.push(draft);drafts=drafts.slice(-20);saveDrafts();}
  intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage};
  $('view').replaceChildren();textTrigger($('view'),'Neues Motiv');progress($('view'),null);workflow($('view'),null);renderDrafts();
@@ -851,7 +902,7 @@ async function request(path,options={},waitForImageSlot=false){
   const response=await fetch(path,{...options,headers:{...options.headers,'X-Workspace-Session':token},cache:'no-store'});
   if(response.ok)return response;
   let body;try{body=await response.json();}catch{body={error:'Lokaler Dienst nicht erreichbar. Starter erneut öffnen.'};}
-  if(options.method==='POST'||response.status!==503||(!waitForImageSlot&&attempt===4))throw new Error(body.error);
+  if(options.method==='POST'||response.status!==503||(!waitForImageSlot&&attempt===4))throw Object.assign(new Error(body.error),{code:body.code,httpStatus:response.status});
   await pause(250*2**Math.min(attempt,3),options.signal);
  }
 }
@@ -915,7 +966,7 @@ function chooseMotif(puzzleId){
   $('versions').hidden=true;setText($('motifStatus'),orderStatus(order));
   const completed=sourceClosed(puzzleId);
   if(!completed&&order.phase==='reveal'&&!order.work_head)progress(view,null);
-  const origin=completed?'In main abgeschlossen · lokale Nachbereitung':order.result?'Veröffentlichung bestätigt':
+  const origin=startBlocked(order)?'Empfangsstand unklar':completed?'In main abgeschlossen · lokale Nachbereitung':order.result?'Veröffentlichung bestätigt':
    order.work_head?'Der gebundene Gitstand ist hier noch nicht geladen.':'Erster Bildauftrag · noch nicht veröffentlicht';
   view.append(node('p',origin,'sourceRole'));
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
@@ -1551,7 +1602,7 @@ $('view').oninput=$('view').onchange=()=>{viewEdited++;};
 function currentOrder(){
  return orderById(selectedId());
 }
-function orderById(id){return inboxState?.orders.find(order=>order.puzzle_id===id);}
+function orderById(id){return inboxState?.orders?.find(order=>order.puzzle_id===id);}
 function localImageOrder(){
  const route=PW.orderTarget(detail,intent);
  return route.four===true&&route.inbox&&personal.executors[route.step]==='Codex';
@@ -1577,7 +1628,8 @@ function startBody(){
  const job=active?.puzzle_id||inboxState?.drafts?.[draft?.id];
  const inputs=PW.inboxInputs(detail,intent,action==='rework'?'correction':action);
 
- return {...(localImageOrder()?{transport:'local'}:{}),snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
+ const first=draft?{first:PW.firstOrder(draft,inboxState)}:{};
+ return {...first,...(localImageOrder()?{transport:'local'}:{}),snapshot:listing.snapshot,jid:active?.id||'',draft_id:draft?.id||'',candidate,action,inputs,
   findings:JSON.stringify(PW.inboxFindings(detail,intent)),expected:currentOrder()?.request_id||inboxState?.generations?.[job]||''};
 }
 function orderTitle(order){
@@ -1605,7 +1657,7 @@ function readbackMatches(original,state,action){
  return ['cleanup','done'].includes(row.step)?/^[a-f0-9]{40}$/.test(row.result?.head):!row.result;
 }
 function orderStatus(order){
- if(uncertain.has(order.request_id))return 'Ausgang unklar';
+ if(startBlocked(order)||uncertain.has(order.request_id))return 'Ausgang unklar';
  if(order.step==='cleanup')return order.paused?'Veröffentlicht · Bereinigung offen':'Veröffentlicht · Eingang wird bereinigt';
  if(order.result)return 'Veröffentlichung bestätigt';
  if(order.step==='blocked')return 'Lieferung gesperrt';
@@ -1614,6 +1666,7 @@ function orderStatus(order){
  return ({edit:'Motivtext wird gespeichert',scan:'Wartet auf Bilder',stage:'Dateien werden geprüft',build:'Übernahme läuft',publish:'Veröffentlichung läuft'})[order.step]||'Empfang prüfen';
 }
 function showOrder(order){
+ if(startBlocked(order)){blockInboxPrompt();return;}
  const unknown=uncertain.has(order.request_id);
  const phase={info:'Motivtext',reveal:'Abschlussbilder',motif:'Motivvorlage',background:'Kontextzeichnungen'}[order.phase]||'Bildauftrag';
  const action={offer:'Angebot',assessment:'Neubewertung',correction:'Korrektur'}[order.intent]||'Auftrag';
@@ -1660,7 +1713,7 @@ function showOrder(order){
 let busyReceipt=null;
 function receiptBinding(order){return {request_id:order.request_id,puzzle_id:order.puzzle_id};}
 async function changeReceipt(action){
- const order=currentOrder();if(!order||busyReceipt||uncertain.has(order.request_id))return;
+ const order=currentOrder();if(startBlocked(order)||!order||busyReceipt||uncertain.has(order.request_id))return;
  const name=currentMotif()?.title||orderTitle(order);
  if(action==='cancel'&&!confirm('Automatische Übernahme für „'+name+'“ abbrechen? Der bisherige Auftrag wird nicht mehr angenommen. Ein laufender Chat läuft weiter. Originale und veröffentlichte Stände bleiben erhalten.'))return;
  if(action==='cancel'&&!order.work_head&&order.draft_id)saveReceiptDraft(order,order.draft_id);
@@ -1701,23 +1754,38 @@ function recoverDraft(order){
  return true;
 }
 async function inboxAction(action,body,navigate=true){
+ if(startUnverified&&action!=='start')throw Error(inboxUnconfirmedMessage);
  if(inboxEpoch%2)throw Error('Die aktuelle Empfangsaktion wird noch abgeschlossen.');
+ const id=action==='start'&&body.first?.draft_id;
+ const stamp=id&&beginStart(id,body.expected);
  ++inboxEpoch;
  try{
   const response=await request('/api/inbox/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const value=await response.json();
   if(['cancel','retry'].includes(action)&&!readbackMatches(orderById(body.puzzle_id),value,action))
    throw Error('Empfangsbeleg nicht bestätigt.');
+  if(id){
+   const receipt=value.orders?.find(o=>o.draft_id===id&&o.puzzle_id===body.first.puzzle_id);
+   if(!receipt?.request_id||!receipt.prompt||value.started!==receipt.puzzle_id||
+      value.drafts?.[id]!==receipt.puzzle_id)throw Error(inboxUnconfirmedMessage);
+   verifiedStarts.set(id,settleStart(id,stamp));
+  }
+  if(action==='start')setStartUnverified(false);
   showInbox(value,navigate);return value;
+ }catch(exc){
+  if(id&&exc.httpStatus&&exc.code!=='inbox_unconfirmed')settleStart(id,stamp);
+  if(exc.code==='inbox_unconfirmed'){setStartUnverified(true);updatePrompt();}
+  throw exc;
  }finally{++inboxEpoch;}
 }
-function showInbox(value,navigate=true){
+function showInbox(value,navigate=true,stamps=null){
  const previous=currentOrder(),previousInbox=inboxState;
  const unresolved=previous&&uncertain.has(previous.request_id);
  for(const {order,action} of uncertain.values()){
   if(!readbackMatches(order,value,action))return;
  }
  uncertain.clear();
+ if(stamps)verifiedStarts=stamps;
  if(!folderDirty){
   $('inboxFolder').value=value.folder?.id||'';
   $('inboxDirectory').value=value.folder?.directory||'';
@@ -1731,13 +1799,16 @@ function showInbox(value,navigate=true){
   }
   return;
  }
- if(draft&&orderById(value.drafts?.[draft.id])&&!starting){chooseMotif(value.drafts[draft.id]);}
+ if(draft&&orderById(value.drafts?.[draft.id])&&!starting){
+  delete draft.localStart;saveDrafts();
+  chooseMotif(value.drafts[draft.id]);
+ }
  else if(previous&&!order&&localSelection&&!sourceClosed(localSelection)){
   if(currentMotif())chooseMotif(localSelection);
   else if(previous.result||!recoverDraft(previous))selectAvailable(rows);
  }else if(reconcileSelection(rows)){
   // The last real remainder disappeared; keep the currently adopted Git snapshot.
- }else if(unresolved||draft&&!previousInbox||JSON.stringify(previous)!==JSON.stringify(order)){
+ }else if(unresolved||draft&&previousInbox!==value||JSON.stringify(previous)!==JSON.stringify(order)){
   if(order&&localSelection&&!currentMotif()&&previous?.request_id!==order.request_id){
    chooseMotif(localSelection);return;
   }
@@ -1754,11 +1825,11 @@ function resultJob(source,order){
   (j.commit===order.result.head||j.receipt_ancestor===order.result.head));
 }
 function reconcileResult(){
- if(uncertain.size)return;
+ if(startBlocked()||uncertain.size)return;
  const order=currentOrder();
  const background=inboxState?.orders.find(other=>other!==order&&other.step==='done'&&
   (completedIn(listing,other.puzzle_id)||resultJob(listing,other)));
- if(background&&!(inboxEpoch%2)){
+ if(background&&!startBlocked(background)&&!(inboxEpoch%2)){
   inboxAction('acknowledge',receiptBinding(background)).catch(exc=>setText($('inboxMessage'),exc.message));
  }
  if(!order?.result||draft||busyReceipt)return;
@@ -1766,10 +1837,10 @@ function reconcileResult(){
  if(loaded?order.step==='done':!viewEdited&&!remoteExplicit&&(!active||detail))loadResult(order,false);
 }
 async function loadResult(order,explicit){
- if(loadingResult===order.request_id)return;
+ if(startBlocked(order)||loadingResult===order.request_id)return;
  const epoch=generation,edits=viewEdited,sourceEpoch=sourceRequest;
  const stillHere=()=>currentOrder()?.request_id===order.request_id&&currentOrder().result?.head===order.result.head&&
-  !uncertain.has(order.request_id)&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
+  !startBlocked(order)&&!uncertain.has(order.request_id)&&generation===epoch&&viewEdited===edits&&sourceRequest===sourceEpoch;
  loadingResult=order.request_id;
  try{
   if(explicit&&viewEdited&&!confirm('Veröffentlichten Stand laden? Vormerkungen dieser Ansicht entfallen. '+losses().join(', ')))return;
@@ -1812,17 +1883,27 @@ $('inboxSetup').onclick=async()=>{
 };
 let inboxRead=0;
 async function readInbox(){
- const read=++inboxRead;
+ const read=++inboxRead,epoch=inboxEpoch,stamps=startSnapshot();
+ const current=()=>read===inboxRead&&epoch===inboxEpoch&&epoch%2===0;
  try{
-  const epoch=inboxEpoch,value=await (await request('/api/inbox/status')).json();
-  if(read===inboxRead&&epoch===inboxEpoch&&epoch%2===0){
+  const value=await (await request('/api/inbox/status')).json();
+  if(current()){
    if(!Array.isArray(value.orders))throw Error('Empfangsstatus unvollständig. Erneut prüfen.');
-   const verifying=startUnverified;startUnverified=false;
-   if(uncertain.size||JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value);
-   else reconcileResult();
-   if(verifying)updatePrompt();
+   // Polls begun before admission or while the predecessor is still
+   // visible cannot confirm this attempt, even if they arrive after a 409.
+   const verifying=startBlocked();
+   const confirmed=new Map([...stamps].filter(([id,stamp])=>confirmsStart(value,id,stamp)));
+   setStartUnverified(false);
+   if(uncertain.size||JSON.stringify(value)!==JSON.stringify(inboxState))showInbox(value,true,confirmed);
+   else{verifiedStarts=confirmed;reconcileResult();}
+   if(verifying){$('inboxMessage').textContent='';renderNavigation();updatePrompt();}
   }
- }catch(exc){$('inboxMessage').textContent=exc.message;}
+ }catch(exc){
+  if(!current())return;
+  if(exc.code==='inbox_unconfirmed')setStartUnverified(true);
+  if(startUnverified){renderNavigation();updatePrompt();}
+  $('inboxMessage').textContent=startUnverified?inboxUnconfirmedMessage:exc.message;
+ }
 }
 async function pollInbox(){
  await readInbox();

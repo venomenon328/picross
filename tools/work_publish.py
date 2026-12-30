@@ -441,6 +441,17 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
             'capabilities': capabilities}
 
 
+def check_first_start(root, job, main):
+    """Authenticated, read-only admission. No local draft or journal can grant a new start."""
+    origin = work_refs.new_asset_origin(job)
+    require(origin and current.NEW_RASTER_FLOW == current.OFFER_FLOW, 'Current external writer required')
+    require(api('').get('permissions', {}).get('push') is True, 'Production repository write access required')
+    report = observe(root, 'publish', job, None, REPO, 'selected', draft_origin=origin, diagnose=True)
+    require(report['main'] == main and report['work_head'] is None, 'Refresh main and the original order')
+    claim = 'refs/heads/' + job_branch(job)
+    require(transport.remote_head(root, claim) is None, 'Active production claim. Resolve the original writer.')
+
+
 def preflight(root, operation, job, expected, *, repository=REPO, auth='env', token=None):
     """Read-only transport and generation diagnosis, independent of a local checkout."""
     with publisher_auth(auth, token):
@@ -908,6 +919,8 @@ def _publish_draft(root, job, expected, repository, auth, *, managed=False, remo
     raw = io.read(root, name, MIB)
     draft = current.compact(current.saved(io.json_bytes(raw, MIB)))
     require(draft['puzzle_id'] == job, 'Different production identity')
+    if expected is None and not (remote_request and 'draft_sha256' in remote_request):
+        workspace.verify_first(state, job, main, draft)
     if draft.get('raster_flow') == current.OFFER_FLOW:
         require(managed and not work_refs.FIXTURE and draft['test_only'] is False,
                 'Regular offers require the owned PW workspace')

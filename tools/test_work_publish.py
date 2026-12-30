@@ -1093,10 +1093,20 @@ except BuildError:
         path.write_bytes(current.encoded(draft))
         self.assert_early_rejection(None, 'active creation policy')
 
+    def test_direct_first_start_through_external_publication(self):
+        self.external_publication(direct=True)
+
     def test_first_external_publication_recovers_only_its_own_release(self):
+        self.external_publication(direct=False)
+
+    def external_publication(self, *, direct):
+        from tools.production_workspace import inbox_contract as contract
         self.enterContext(patch.dict(os.environ, {'GITHUB_ACTIONS': 'false'}))
         self.enterContext(patch.object(pub.work_refs, 'EXTERNAL_NEW_JOBS', True))
         self.managed()
+        if direct:
+            packet = contract.first_order('a906cfc5-3cb8-4ed8-b5e0-647586dfc4bb')
+            self.fixture.job['puzzle_id'] = packet['puzzle_id']
         job = self.fixture.job['puzzle_id']
         root = Path(pub.workspace.prepare(self.area, job, self.main, self.main, None)['job'])
         self.root = root
@@ -1202,6 +1212,57 @@ except BuildError:
         before = fixtures.git(self.remote, 'show-ref')
         f = self.fixture
         f.root = root
+        if direct:
+            packet.update(code='PW-' + contract.digest(['order', packet['draft_id']])[:24], inputs=dict(brief='Fuchs', notes='Im Profil', grid=[],
+                                                          feedback='', parameters='', context='', reference=''))
+            def start():
+                return pub.workspace.start_first(self.area, job, self.main, packet, packet['draft_id'])
+            with self.assertRaisesRegex(ValueError, 'write access'):
+                start()
+            self.repository['permissions']['push'] = True
+            claim = 'refs/heads/' + pub.job_branch(job)
+            fixtures.git(self.remote, 'update-ref', claim, self.main)
+            with self.assertRaisesRegex(ValueError, 'claim'):
+                start()
+            fixtures.git(self.remote, 'update-ref', '-d', claim, self.main)
+            with patch.dict(packet['binding'], raster_flow='pw-raster/v1'), self.assertRaises(ValueError):
+                start()
+            with patch.dict(packet, code='PW-' + '0'*24), self.assertRaises(ValueError):
+                start()
+            with patch.dict(packet['inputs'], reference=dict(name='original.png', bytes=1, sha256='0'*64)):
+                with self.assertRaisesRegex(ValueError, 'actual original'):
+                    start()
+            result = start()
+            self.assertFalse(result['resumed'])
+            self.assertTrue(start()['resumed'])
+            with patch.dict(packet['inputs'], brief='Fremd'), self.assertRaises(ValueError):
+                start()
+            order = dict(**packet['binding'], puzzle_id=job, source=dict(main_commit=self.main),
+                         brief=result['first']['brief'], test_only=False)
+            empty = dict(contract._initial(order, f.job), state='brief_ready')
+            f.job = current.new_draft(empty)
+            f.job['assets'].append(f.asset('blue', 'reveal'))
+            f.job['info'] = current.notes.suggest(f.job, dict(kind='fiction', text='Ein Mondfuchs.',
+                                                              sources=[], exception='Test'))
+            current.build(f.request(), f.sources, root)
+            with self.assertRaises(ValueError):
+                start()
+            with patch.dict(f.job, brief='Geändert'), self.assertRaises(ValueError):
+                pub.workspace.verify_first(pub.workspace.gitdir(root), job, self.main, f.job)
+            with self.assertRaisesRegex(ConnectionError, 'lost create'):
+                pub.push_job(root, job, None)
+            head = pub.push_job(root, job, None)
+            self.assertEqual(guard.remote_head(root, 'refs/heads/content/pw/' + job), head)
+            record = pub.bound_record(pub.remote_record(head, job), job)
+            self.assertEqual(record['brief'].splitlines()[-1], packet['code'])
+            self.assertEqual(record['budgets'], f.job['budgets'])
+            self.assertEqual(record['raster_flow'], current.OFFER_FLOW)
+            self.assertEqual(calls.count(('releases', 'POST')), 1)
+            pub.resume(root, job, head)
+            self.assertEqual(pub.preflight(root, 'resume', job, head)['work_head'], head)
+            with self.assertRaises(ValueError):
+                start()
+            return
         f.job = current.new_draft(current.upgrade({**f.job, 'source_commit': self.main}))
         original = (f.input / 'reveal.png').read_bytes()
         f.job['assets'].append(dict(id='first-input', role='input', label='Synthetic original',

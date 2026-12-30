@@ -92,7 +92,7 @@ Genauigkeiten. Ohne Vorgabe bleibt die Wahl offen; das Abschlussbild ist immer
 farbig. Die lokalen Motivbriefings merken sich diese Eingaben pro Entwurf.
 Beim Übergang vom gewählten Abschlussbild zur Motivvorlage sind Rasterwünsche
 direkt zugänglich. Änderungen an einem vorgelegten Korridor laufen über
-„Gezielt korrigieren“. Eine ID entsteht erst im Auftrag.
+„Gezielt korrigieren“. Die lokale Codex-Kopie funktioniert offline. Die vorgeschlagene ID bleibt beim Umbenennen gleich und wird erst beim tatsächlichen Start geprüft und gebunden. Beim Wechsel zum Empfang zuerst den Direktauftrag klären. Bei offenem Empfang den gespeicherten Auftrag verwenden oder ihn vor dem Wechsel wirksam widerrufen. Für ein anderes Motiv einen neuen Entwurf anlegen.
 Die fünf Schritte zeigen Abschlussbilder, Motivvorlage, geprüfte Rasterangebote,
 danach Kontextzeichnungen und schließlich Endabnahme/Integration. Ein Klick
 merkt eine Auswahl nur vor. Beim ChatGPT-Bildempfang bestätigt „Auftrag starten und
