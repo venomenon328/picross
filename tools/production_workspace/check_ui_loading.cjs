@@ -13,6 +13,7 @@ class Element {
   before() {}
   replaceChildren(...children) { this.children = children; }
   setAttribute() {}
+  removeAttribute() {}
   close() { this.open=false; }
   showModal() { this.open=true; }
   focus() {}
@@ -197,6 +198,14 @@ async function checkEditorialPublication(source,value) {
   }
 }
 
+function checkMotifHeader(view,title){
+  const header=view.children[0];
+  assert.equal(header.className,'jobTitle');
+  assert.deepEqual(descendants(view).filter(el=>el.tag==='h2').map(el=>el.textContent),[title]);
+  assert.equal(header.children[0].tag,'h2');
+  assert.equal(header.children[1].id,'texts');
+}
+
 async function checkReceiptCompletion() {
   // PW-FINAL-UI-A-B01: actual UI and request/inboxAction paths, only transport
   // responses are synthetic. Each ordering has a fresh DOM and no live writes.
@@ -278,7 +287,7 @@ async function checkReceiptCompletion() {
     }else{
       assert.equal(read('selectedId()'),'pz-b',scenario+' selects from the still bound list');
       assert.equal(get('jobs').value,'pz-b');
-      assert.equal(get('view').children[0].textContent,'pz-b');
+      checkMotifHeader(get('view'),'pz-b');
       assert.equal(get('finalOperations').hidden,true);
       assert.equal(get('finalText').textContent,'');
       assert.equal(get('resumeFinal').hidden,true);
@@ -354,7 +363,7 @@ async function checkReceiptCompletion() {
       const field=label=>descendants(get('view')).find(el=>el.tag==='label'&&el.textContent===label)?.children[0];
       const target=get('correctionBase');
       const feedback=get('correctionFeedback');
-      const width=field('Breite').children[0];
+      const width=get('grid-width');
       const removeHeight=descendants(get('view')).find(el=>el.children.some(child=>
         child.textContent===' Höhe ausdrücklich aufheben')).children[0];
       setAction('rework');
@@ -488,13 +497,25 @@ async function checkReceiptCompletion() {
     reloaded.state=JSON.parse(run('JSON.stringify(inboxState)'));
     reload("listing={snapshot:'snapshot',jobs:[],motifs:[],errors:[]};showInbox(state)");
     assert.equal(reload('selectedId()'),first);
+    checkMotifHeader(get('view'),'Fuchs');
+    assert(descendants(get('view')).some(el=>el.className==='briefText'));
     assert.equal(reload('currentOrder().request_id'),originalId);
     assert.equal(get('orderText').value,saved);
     const other={...reloaded.state.orders[0],puzzle_id:'pz-zweiter',request_id:'other',inputs:{brief:'Zweiter'}};
     reloaded.state={...reloaded.state,orders:[other,...reloaded.state.orders]};
     const panel=get('orderText');reload('showInbox(state)');
     assert.equal(get('orderText'),panel);
-    reload("chooseMotif('pz-zweiter')");assert.equal(reload('selectedId()'),'pz-zweiter');
+    reload("chooseMotif('pz-zweiter')");
+    assert.equal(reload('selectedId()'),other.puzzle_id);
+    checkMotifHeader(get('view'),'Zweiter');
+    const title='Zweiter mit sehr langem Titel für die Versionsauswahl';
+    reloaded.motif={puzzle_id:'pz-offen',title,label:title,versions:[],notes:[],current_job:null};
+    reload("listing.motifs=[motif];chooseMotif(motif.puzzle_id)");
+    assert.equal(reload('selectedId()'),reloaded.motif.puzzle_id);
+    checkMotifHeader(get('view'),title);
+    assert.equal(reload('currentOrder()'),undefined);
+    assert.match(get('view').children[1].textContent,/nicht eindeutig/);
+    reload('listing.motifs=[]');
     reload("chooseMotif('pz-fuchs')");assert.equal(get('orderText').value,saved);
     assert.equal(descendants(get('view')).filter(e=>e.id==='copyOrder').length,1);
     reloaded.confirm=()=>true;
@@ -872,14 +893,17 @@ async function checkReceiptCompletion() {
     assert(document.getElementById('version').children.some(e=>e.textContent.includes('r02')));
     assert(!readFileSync(__dirname+'/ui/index.html','utf8').includes('id="jobList"'));
     const fields=()=>descendants(document.getElementById('view'));
-    const input=label=>descendants(fields().find(el=>el.tag==='label'&&el.textContent===label)).find(el=>['input','select','textarea'].includes(el.tag));
+    const input=label=>{
+      const wrap=fields().find(el=>el.tag==='label'&&el.textContent===label);
+      return wrap.htmlFor?document.getElementById(wrap.htmlFor):descendants(wrap).find(el=>['input','select','textarea'].includes(el.tag));
+    };
     const originals=()=>fields().filter(el=>el.tag==='details'&&el.children.some(c=>['Technische Details & vollständige Übergabedaten','Veröffentlichtes Motivbriefing'].includes(c.textContent)));
     assert.equal(originals().length,2);assert(originals().every(el=>!el.open),'originals start closed');
     originals()[0].open=true;assert(!originals()[1].open,'independent disclosure');
     assert.equal(input('Breite').value,'18');
     assert.equal(input('Höhe').value,'18');
-    assert(fields().filter(el=>el.textContent==='Zellen').length===2,'visible units');
-    assert(fields().some(el=>el.tag==='legend'&&el.textContent==='Rastergröße'));
+    assert(!fields().some(el=>el.textContent==='Zellen'),'unit only in legend');
+    assert(fields().some(el=>el.tag==='legend'&&el.textContent==='Rastergröße in Zellen'));
     assert(fields().some(el=>el.tag==='legend'&&el.textContent==='Rasterfarben'));
     const removal=label=>fields().find(el=>el.tag==='label'&&el.children.some(c=>c.textContent===` ${label} ausdrücklich aufheben`)).children[0];
     removal('Breite').checked=true;removal('Breite').onchange();
@@ -913,9 +937,27 @@ async function checkReceiptCompletion() {
     assert(originals().every(el=>!el.open),'revision switch closes both originals');
     releaseDetail();await stale;
     assert.equal(input('Breite').value,'27','late old detail cannot replace source values');
-    run('newDraft()');input('Was soll dein Rätsel zeigen?').value='Local draft';input('Was soll dein Rätsel zeigen?').oninput();
-    input('Breite').value='33';input('Breite').oninput();
-    const mode=input('Farbmodus'),count=input('Vordergrundfarben');
+    context.originalInbox=run('inboxState');
+    run("inboxState={orders:[],drafts:{},new_flow:'pw-raster/v2',bindings:{}};newDraft()");input('Motiv').value='Local draft';input('Motiv').oninput();
+    const enter=(name,value)=>{const el=input(name);el.value=value;el.oninput();};
+    const select=(name,value)=>{const el=input(name);el.value=value;el.onchange();};
+    const blocked=()=>document.getElementById('copyOrder').disabled;
+    const spin=(name,key)=>input(name).onkeydown({key,preventDefault(){}});
+    assert.equal(input('Breite').value,'');
+    assert.equal(input('Höhe').value,'');
+    assert.equal(input('Maßvorgabe').value,'approx');
+    assert.equal(input('Farbvorgabe').value,'approx');
+    spin('Höhe','ArrowDown');assert.equal(input('Höhe').value,'1');
+    enter('Höhe','51');assert(blocked());
+    enter('Höhe','');enter('Breite','abc');assert(blocked());
+    enter('Breite','50');spin('Breite','ArrowUp');assert.equal(input('Breite').value,'50');
+    enter('Breite','33');
+    enter('Farbzahl','1');assert(blocked());
+    select('Farbvorgabe','exact');assert(!blocked());
+    select('Farbmodus','color');assert(blocked());
+    enter('Farbzahl','');spin('Farbzahl','ArrowUp');assert.equal(input('Farbzahl').value,'2');
+    select('Maßvorgabe','exact');assert(!blocked());
+    const mode=input('Farbmodus'),count=input('Farbzahl');
     mode.value='color';mode.onchange();count.value='3';count.oninput();
     mode.value='mono';mode.onchange();
     assert.equal(count.value,'');
@@ -924,6 +966,13 @@ async function checkReceiptCompletion() {
     assert.equal(count.value,'');
     fields().find(el=>el.textContent==='3 wieder einsetzen').onclick();
     assert.equal(count.value,'3');
+    assert.equal(input('Farbvorgabe').value,'exact');
+    assert(!blocked());
+    const beforeReopen=document.getElementById('orderText').value;
+    assert.match(beforeReopen,/Breite: exakt 33 Zellen/);
+    run('inboxState.bindings=null;updatePrompt()');assert(blocked());
+    assert.equal(document.getElementById('orderText').value,'');
+    run('inboxState.bindings={};updatePrompt()');
     const draftId=run('draft.id');
     await run('open(listing.jobs[0].id)');
     assert.equal(input('Breite').value,'18','local draft never overlays published values');
@@ -932,8 +981,12 @@ async function checkReceiptCompletion() {
     assert.equal(run('drafts.length'),0);
     document.getElementById('undoDraft').onclick();
     assert.equal(input('Breite').value,'33');
+    assert.equal(input('Höhe').value,'');
+    assert.equal(input('Farbzahl').value,'3');
+    assert.equal(document.getElementById('orderText').value,beforeReopen);
     assert.equal(run('drafts.length'),1);
     assert.equal(document.getElementById('undoDraft').onclick,null);
+    run('inboxState=originalInbox');
     descendants(document.getElementById('draftList')).find(el=>el.textContent==='Entwurf verwerfen').onclick();
     await run('chooseMotif(listing.motifs[0].puzzle_id)');
     assert.equal(run('drafts.length'),0);
@@ -1013,7 +1066,7 @@ async function checkReceiptCompletion() {
     assert.doesNotMatch(document.getElementById('sourceStatus').textContent,/Offline test|Veralteter Listenstand/);
     assert.match(document.getElementById('error').textContent,/Offline test/);
 
-    run('newDraft()');input('Was soll dein Rätsel zeigen?').value='Keep this local brief';input('Was soll dein Rätsel zeigen?').oninput();
+    run('newDraft()');input('Motiv').value='Keep this local brief';input('Motiv').oninput();
     input('Breite').value='33';input('Breite').oninput();
     const keptDraft=run('draft.id');
     const draftView=document.getElementById('view').children,draftGeneration=run('generation');
@@ -1025,7 +1078,7 @@ async function checkReceiptCompletion() {
     const empty={...base,snapshot:'pw-done-empty',jobs:[],motifs:[],completion:{...completion,completed_ids:[done.puzzle_id]}};
     context.completionSnapshot=empty;await run('checkSources(completionSnapshot)');document.getElementById('load').onclick();
     assert.equal(run('draft.id'),keptDraft,'an active local draft survives explicit adoption');
-    assert.equal(input('Was soll dein Rätsel zeigen?').value,'Keep this local brief');
+    assert.equal(input('Motiv').value,'Keep this local brief');
     assert.equal(input('Breite').value,'33');
     assert.equal(document.getElementById('view').children,draftView,'snapshot adoption preserves the entire active draft form');
     assert.equal(run('generation'),draftGeneration);

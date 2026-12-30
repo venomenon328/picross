@@ -138,9 +138,7 @@ function updatePrompt(){
  $('executor').value=executor||'';
  $('executor').disabled=!executor;
  $('workrootField').hidden=executor!=='Codex'||localImageOrder();
- $('executorHint').textContent=executor==='ChatGPT'
-  ?'Auftrag in einem neuen ChatGPT-Chat senden. Bei Unterbrechung den zuletzt veröffentlichten Stand laden und wieder aufnehmen.'
-  :executor==='Codex'?'Auftrag in Codex senden.':'';
+ $('executorHint').textContent='';
  const imageOrder=usesInbox(),final=PW.closing(detail,intent)&&!imageOrder;
  const categoryPending=final&&detail?.facts.state!=='registered'&&detail.facts.originals?.record?.category_id===null;
  button.textContent=final?(detail.facts.state==='registered'?'Git-Abschluss: Auftrag kopieren':'Endabnahme & Integration: Auftrag kopieren'):'Auftrag kopieren';
@@ -184,7 +182,6 @@ function updatePrompt(){
    if(uncertain.size)throw Error('Zuerst den unklaren Empfang am Originalbeleg prüfen.');
    startBody();box.value='';
    $('orderPreview').hidden=true;
-   $('executorHint').textContent='Der genaue Auftrag entsteht beim Start. PW bindet deine Vorgaben, prüft die eingehenden Originale und veröffentlicht den passenden Arbeitsstand.';
   }else{
    if(!detail&&(!listing||pending||!inboxState?.new_flow||!inboxState.bindings))
     throw Error('Aktuelle Quellen und Auftragsbindung laden. Bei fehlender Bindung PW aktualisieren.');
@@ -219,24 +216,56 @@ function remember(key,value){
 }
 function field(parent,label,key,placeholder){
  const wrap=node('label',label),input=node('textarea');
- input.rows=2;input.maxLength=4096;input.placeholder=placeholder||'';input.value=intent[key]||'';
+ input.rows=key==='brief'?1:2;input.maxLength=4096;input.placeholder=placeholder||'';input.value=intent[key]||'';
  input.oninput=()=>{remember(key,input.value);if(key==='brief')renderDrafts();};
  wrap.append(input);parent.append(wrap);return input;
 }
-function gridFields(parent,expanded){
+function spinControl(input,label,minimum,maximum){
+ const box=node('div',undefined,'spinControl');
+ const arrows=node('div');
+ input.setAttribute('role','spinbutton');
+ input.setAttribute('aria-valuemax',String(maximum));
+ function step(direction){
+  if(input.disabled)return;
+  input.focus();
+  const min=minimum();
+  if(input.value&&(!/^\d+$/.test(input.value)||Number(input.value)<min||Number(input.value)>maximum))return;
+  const next=input.value?Number(input.value)+direction:min;
+  if(next<min||next>maximum)return;
+  input.value=String(next);
+  input.oninput();
+ }
+ for(const direction of [1,-1]){
+  const button=node('button',direction===1?'▲':'▼');
+  button.type='button';button.tabIndex=-1;
+  button.setAttribute('aria-label',label+(direction===1?' erhöhen':' verringern'));
+  button.onclick=()=>step(direction);
+  arrows.append(button);
+ }
+ input.onkeydown=event=>{
+  if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+   event.preventDefault();step(event.key==='ArrowUp'?1:-1);
+  }
+ };
+ box.append(input,arrows);
+ return {box,arrows};
+}
+function gridFields(parent){
  let previousPalette=null;
  const restore=node('button'),skip=node('button','Ohne Farbzahl weiter');
  function forget(){previousPalette=null;restore.hidden=skip.hidden=true;}
  forget();
- const panel=node('details',undefined,'gridSettings');
- const summary=node('summary','Rastervorgaben');summary.append(node('small','Maße, Modus und Farbzahl'));
- panel.append(summary,node('p','Optional für das spätere Lösungsraster. Offene Werte werden bei der Motivvorlage empfohlen.','hint'));
+ const panel=node('div',undefined,'gridSettings');
+ const validators=[];
  const grid={...PW.publishedGrid(detail),...intent.grid};
- panel.open=expanded||Boolean(grid.width||grid.height||grid.mode||grid.colors);
- function control(group,label,key,choices,placeholder,unit){
+ const colorMinimum=()=>grid.mode==='color'||grid.colorAccuracy!=='exact'?2:1;
+ function control(group,label,key,choices,placeholder){
   const wrap=node('label',label),input=node(choices?'select':'input');
-  if(choices){for(const [id,caption] of choices){const option=node('option',caption);option.value=id;input.append(option);}}
-  else{input.type='text';input.inputMode='numeric';input.placeholder=placeholder;}
+  if(choices){
+   for(const [id,caption] of choices){
+    const option=node('option',caption);option.value=id;input.append(option);
+   }
+  }else{input.type='text';input.inputMode='numeric';input.placeholder=placeholder;}
   input.value=grid[key]||(choices?choices[0][0]:'');
   input[choices?'onchange':'oninput']=()=>{
    grid[key]=input.value;
@@ -250,57 +279,77 @@ function gridFields(parent,expanded){
     restore.hidden=skip.hidden=grid.mode!=='color'||!previousPalette;
     if(previousPalette)restore.textContent=previousPalette.colors+' wieder einsetzen';
    }
-   remember('grid',{...intent.grid,[key]:input.value,...(key==='mode'&&grid.mode==='mono'?{colors:'',colorAccuracy:''}:{})});
+   validate();
+   const change={[key]:input.value};
+   if(key==='mode'&&grid.mode==='mono')Object.assign(change,{colors:'',colorAccuracy:''});
+   remember('grid',{...intent.grid,...change});
   };
-  if(unit){const measure=node('span',undefined,'numberUnit');measure.append(input,node('span',unit));wrap.append(measure);}
-  else wrap.append(input);
+  const field=node('div',undefined,'gridField');
+  input.id='grid-'+key;wrap.htmlFor=input.id;field.append(wrap);
   if(!choices){
+   const minimum=key==='colors'?colorMinimum:()=>1;
    const error=node('p','','validation');error.setAttribute('role','status');
-   const validate=()=>{
-    try{PW.gridRequest({[key]:input.value,...(key==='colors'?{mode:grid.mode,colorAccuracy:grid.colorAccuracy}:{})});error.textContent='';}
-    catch(exc){error.textContent=exc.message;}
+   const {box,arrows}=spinControl(input,label,minimum,key==='colors'?8:50);
+   field.append(box,error);
+   error.id=input.id+'-error';input.setAttribute('aria-describedby',error.id);
+   validators.push(()=>{
+    for(const button of arrows.children)button.disabled=input.disabled;
+    if(key==='colors')input.placeholder=minimum()+'–8';
+    input.setAttribute('aria-valuemin',String(minimum()));
+    try{
+     PW.gridRequest({[key]:input.value,...(key==='colors'?{mode:grid.mode,colorAccuracy:grid.colorAccuracy}:{})});
+     error.textContent='';
+    }catch(exc){error.textContent=exc.message;}
+    if(input.value&&!error.textContent)input.setAttribute('aria-valuenow',input.value);
+    else input.removeAttribute('aria-valuenow');
     input.setAttribute('aria-invalid',String(Boolean(error.textContent)));
-   };
-   const update=input.oninput;input.oninput=()=>{update();validate();};
-   wrap.append(error);validate();
-  }
-  group.append(wrap);return input;
+   });
+  }else field.append(input);
+  group.append(field);return input;
  }
+ function validate(){for(const check of validators)check();}
  function removal(group,key,label,inputs,onSync){
   if(!detail?.facts.published)return;
   const wrap=node('label',undefined,'removeGrid'),check=node('input');check.type='checkbox';check.checked=intent.removeGrid?.[key]===true;
-  function sync(){for(const [name,input] of inputs){input.disabled=check.checked;input.value=check.checked?'':grid[name]||'';}if(onSync)onSync(check.checked);}
-  check.onchange=()=>{sync();remember('removeGrid',{...intent.removeGrid,[key]:check.checked});};
+  function sync(){
+   for(const [name,input] of inputs){
+    input.disabled=check.checked;
+    input.value=check.checked?'':grid[name]||(name==='colorAccuracy'?'approx':'');
+   }
+   if(onSync)onSync(check.checked);
+  }
+  check.onchange=()=>{sync();validate();remember('removeGrid',{...intent.removeGrid,[key]:check.checked});};
   wrap.append(check,node('span',` ${label} ausdrücklich aufheben`));group.append(wrap);sync();
  }
- const sizes=node('fieldset'),dims=node('div',undefined,'gridRow');sizes.append(node('legend','Rastergröße'),dims);
+ const sizes=node('fieldset'),dims=node('div',undefined,'gridRow');sizes.append(node('legend','Rastergröße in Zellen'),dims);
  const accuracy=[['approx','Ungefähr'],['exact','Exakt']];
  for(const [key,label] of [['width','Breite'],['height','Höhe']]){
   const axis=node('div',undefined,'axisField');dims.append(axis);
-  const input=control(axis,label,key,null,'1–50','Zellen');removal(axis,key,label,[[key,input]]);
+  const input=control(axis,label,key,null,'1–50');removal(axis,key,label,[[key,input]]);
  }
- control(dims,'Genauigkeit der ausgefüllten Achsen','sizeAccuracy',accuracy);
- // #1054: approximate axes are trimmed of empty outer lines automatically.
- sizes.append(node('p','Ungefähr: Leere Randzeilen und -spalten werden automatisch entfernt; das fertige Raster kann deshalb etwas kleiner ausfallen. Exakt: Das Maß bleibt genau so.','hint'));
+ control(dims,'Maßvorgabe','sizeAccuracy',accuracy);
+ const help=node('details');
+ help.append(node('summary','Randkürzung'),node('p','Ungefähr: Leere Randzeilen und -spalten werden automatisch entfernt. Exakt: Das Maß bleibt erhalten.','hint'));
+ sizes.append(help);
  const modes=node('fieldset'),row=node('div',undefined,'gridRow');modes.append(node('legend','Rasterfarben'),row);
  const mode=control(row,'Farbmodus','mode',[['','Offen'],['mono','Monochrom'],['color','Farbig']]);
  const palette=node('div',undefined,'paletteFields');
- const colors=control(palette,'Vordergrundfarben','colors',null,'1–8');colors.className='shortNumber';
- const precision=control(palette,'Farbzahlvorgabe','colorAccuracy',accuracy);
+ const colors=control(palette,'Farbzahl','colors',null,'');
+ const precision=control(palette,'Farbvorgabe','colorAccuracy',accuracy);
  restore.onclick=()=>{
   if(!previousPalette||grid.mode!=='color'||colors.value||colors.disabled)return;
   Object.assign(grid,previousPalette);colors.value=grid.colors;precision.value=grid.colorAccuracy;
-  remember('grid',{...intent.grid,...previousPalette});forget();colors.focus();
+  remember('grid',{...intent.grid,...previousPalette});forget();validate();colors.focus();
  };
- skip.onclick=()=>{forget();colors.focus();};
+ skip.onclick=()=>{forget();validate();colors.focus();};
  palette.append(restore,skip);
  palette.hidden=grid.mode==='mono';row.append(palette);panel.append(sizes,modes);
  if(detail?.facts.published){
-  panel.append(node('p','Vorgefüllte Werte sind Quellkontext. Änderungen werden als neue Wünsche formuliert. Leeren allein hebt keine Vorgabe auf.','hint'));
+  panel.append(node('p','Leeren allein hebt keine Vorgabe auf.','hint'));
   removal(modes,'mode','Rastermodus',[['mode',mode]],removed=>{palette.hidden=removed||grid.mode==='mono';});
-  removal(palette,'colors','Farbzahl',[['colors',colors]]);
+  removal(palette,'colors','Farbzahl',[['colors',colors],['colorAccuracy',precision]]);
  }
- parent.append(panel);return panel;
+ validate();parent.append(panel);
 }
 const parameterKinds={exact:'exakt',approximate:'ungefähr',open:'offen'};
 function parameterConstraint(option,axis){
@@ -384,19 +433,20 @@ function workflow(view,value){
  if(contextStart&&!intent.action)intent.action='resume';
  const heading=contextStart?'Kontextzeichnungen beauftragen oder Hintergrund festlegen':
   PW.closing(value,intent)?(value.facts.state==='registered'?'Git-Abschluss fortsetzen':'Schlussauswahl abnehmen & integrieren'):
-  value?.facts.next_step||'Motiv beschreiben';
+  value?.facts.next_step;
  const motifReview=value?.facts.candidates&&value.facts.state==='motif_review';
- section.append(node('h3',heading));
- if(!value)field(section,'Was soll dein Rätsel zeigen?','brief','Zum Beispiel eine reife Erdbeere').id='motifBrief';
- if(order===1)field(section,'Zusätzliche Motivhinweise (optional)','notes','Welche Details, Perspektive oder Stimmung sind dir wichtig?');
+ if(heading&&heading!=='Motiv beschreiben')section.append(node('h3',heading));
+ if(!value)field(section,'Motiv','brief','Zum Beispiel eine Erdbeere').id='motifBrief';
+ if(order===1)field(section,'Motivhinweise','notes','Details, Perspektive, Stimmung');
  if(!value){
-  const label=node('label','Referenzbild (optional)','reference'),input=node('input');input.type='file';input.accept='image/png,image/jpeg';
+  const label=node('label','Referenzbild','reference'),input=node('input');input.type='file';input.accept='image/png,image/jpeg';
   const hint=node('p','','hint'),remove=node('button','Referenz aus dem Entwurf entfernen');
   const describe=()=>{
    remove.hidden=!intent.inputImage;
    hint.textContent=intent.inputImage?'Gemerkt: '+intent.inputImage+' · '+
     (intent.reference?intent.reference.bytes+' Byte hier geprüft.':intent.referenceError||'Keine geprüften Bytes. Datei erneut wählen.')+
-    ' Im Chat separat anhängen. PW überträgt die Datei nicht.':'Referenz beim Senden separat anhängen.';
+    ' Im Chat separat anhängen. PW überträgt die Datei nicht.' :'';
+   hint.hidden=!intent.inputImage;
   };
   input.onchange=async()=>{
    const file=input.files[0],owner=draft,epoch=generation;
@@ -451,7 +501,7 @@ function workflow(view,value){
    base.id='correctionBase';base.onchange=()=>{intent.selection=base.value;intent.kind=value.assets.find(a=>a.id===base.value)?.role;updatePrompt();};
    baseLabel.append(baseTitle,base);correction.append(baseLabel);refreshTargets();
   }
-  if(order===3)gridFields(correction,false);
+  if(order===3)gridFields(correction);
   const diagnosis=node('div');diagnosis.hidden=true;
   const diagnosisTarget=node('p',undefined,'hint');diagnosis.append(diagnosisTarget);
   const frameReason=node('div');const reasonInput=field(frameReason,'Warum ist die Randabweichung für dieses Raster akzeptabel?','frameReason');
@@ -473,7 +523,8 @@ function workflow(view,value){
   };
  }
 
- if(order===1||order===2){gridFields(section,order===2);if(order===2)field(section,'Neue/zusätzliche Wünsche zur Motivvorlage (optional)','parameters','Zum Beispiel Merkmale, die bei der Vereinfachung erhalten bleiben sollen');}
+ if(order===1||order===2)gridFields(section);
+ if(order===2)field(section,'Neue/zusätzliche Wünsche zur Motivvorlage (optional)','parameters','Welche Merkmale sollen bleiben?');
  if(PW.four(value)?n===3:order===4){const d=node('details');d.append(node('summary','Optionaler Kontextwunsch'));field(d,'Kontextwunsch','context');section.append(d);}
  const report=value?.facts.comparison;
  if(report&&!report.offer.ready&&!report.offer.remaining){
@@ -545,8 +596,7 @@ function workflow(view,value){
    }
    auth.value=personal.auth;
    auth.onchange=()=>{personal.auth=auth.value;saveOptions();updatePrompt();};
-   const field=node('label','Git- und GitHub-Zugang');field.append(auth);scope.append(field,
-    node('p','GitHub CLI verwendet die bereits eingerichtete aktive Anmeldung für github.com. Umgebungstoken verwendet GH_TOKEN oder GITHUB_TOKEN vom Programmstart.','hint'));
+   const field=node('label','Git- und GitHub-Zugang');field.append(auth);scope.append(field);
    const run=node('button');run.id='localFinal';run.disabled=true;
    run.onclick=async()=>{
     updatePrompt();if(run.disabled)return;
@@ -560,7 +610,7 @@ function workflow(view,value){
     }catch(exc){$('error').hidden=false;$('error').textContent=exc.message;}
     finally{starting=false;updatePrompt();}
    };
-   scope.append(node('p','Mit der lokalen Ausführung bestätigst du die angezeigte Auswahl und den gewählten Umfang.','hint'),run);
+   scope.append(node('p','Lokale Ausführung · verbindliche Bestätigung von Auswahl und Umfang','hint'),run);
   }
   section.append(scope);
  }
@@ -705,7 +755,7 @@ function newDraft(id){
  if(mapped&&orderById(mapped))draft={...draft,id:crypto.randomUUID()};
  if(!drafts.includes(draft)){drafts.push(draft);drafts=drafts.slice(-20);saveDrafts();}
  intent={brief:draft.brief,notes:draft.notes||'',grid:{...draft.grid},inputImage:draft.inputImage};
- $('view').replaceChildren(node('h2','Neues Motiv'));textTrigger($('view'));progress($('view'),null);workflow($('view'),null);renderDrafts();
+ $('view').replaceChildren();textTrigger($('view'),'Neues Motiv');progress($('view'),null);workflow($('view'),null);renderDrafts();
  $('jobs').selectedIndex=-1;
 }
 function renderDrafts(){
@@ -802,7 +852,8 @@ function chooseMotif(puzzleId){
  rememberSelection(puzzleId);$('jobs').value=puzzleId;
  $('jobs').title=$('jobs').selectedOptions?.[0]?.title||motif?.label||(order?orderTitle(order):puzzleId);
  dispose();active=null;localSelection=puzzleId;draft=null;detail=null;intent={};remoteExplicit=false;renderDrafts();
- const view=$('view');view.replaceChildren(node('h2',motif?.title||(order?orderTitle(order):puzzleId)));
+ const view=$('view');view.replaceChildren();
+ textTrigger(view,motif?.title||(order?orderTitle(order):puzzleId));
  if(motif){
   versionControls(motif,null);
   view.append(node('p','Aktuelle Übergabe nicht eindeutig. Bitte eine Version wählen.','validation'),node('p',motif.notes.join(' '),'hint'));
@@ -816,7 +867,6 @@ function chooseMotif(puzzleId){
   if(order.brief)view.append(node('h3','Gebundenes Motivbriefing'),node('p',order.brief,'briefText'));
  }
  if(!motif&&!order)$('versions').hidden=true;
- textTrigger(view);
  if(order)receiptPanel(view);
  renderFinal();
 }
@@ -1198,10 +1248,7 @@ function finalOverview(view,value,id){
 function refreshFinalPreview(){
  const slot=$('summaryBackground');if(!slot||!detail||!active)return;
  slot.replaceChildren(node('h4',detail.facts.state==='background_review'?'Vorgemerkter Hintergrund':'Bestätigter Hintergrund'));
- if(PW.needsContext(detail)&&!intent.selection){
-  slot.append(node('p','Kontextzeichnungen anfordern, Standardhintergrund wählen oder ausdrücklich verzichten.','hint'));
-  return;
- }
+ if(PW.needsContext(detail)&&!intent.selection)return;
  try{
   const result=PW.finalAssets(detail,intent);
   if(['none','standard'].includes(result.choice))slot.append(node('p',result.choice==='none'?'Bewusst kein Hintergrund':'Standardhintergrund','noneChoice'));
@@ -1255,11 +1302,11 @@ async function open(id,explicit=false,loadedDetail=null,source=listing){
   if(value.puzzle_id!==job.puzzle_id||value.commit!==job.commit||value.revision!==job.revision)
    throw Error('Quellenbindung geändert. Bitte neu suchen.');
   detail=value;
-  const view=$('view');view.replaceChildren(node('h2',value.title));
+  const view=$('view');view.replaceChildren();textTrigger(view,value.title);
   view.append(node('span',value.puzzle_id+' · '+value.revision+' · '+(value.source==='remote'?'Remote':'Lokal')+' '+value.commit.slice(0,8),'identity'));
   view.append(node('span',PW.needsContext(value)?'Raster bestätigt · Kontext offen':value.facts.comparison?'Motivabstraktion und Rasterangebote':({brief_ready:'Briefing bereit',reveal_review:'Abschlussbilder zur Wahl',motif_review:'Motivvorlage zur Freigabe',motif_approved:'Rasterproduktion beauftragt',raster_review:'Rasterprüfung offen',raster_ready:'Geprüfte Raster zur Wahl',background_review:'Kontextzeichnungen zur Wahl',content_ready:'Bereit zur Endabnahme',editorially_approved:'Endabnahme liegt vor',registered:'Lokal registriert'})[value.facts.state]||value.facts.state,'badge'));
   if(value.facts.test_only)view.append(node('span','Technische Testdaten','badge'));
-  textTrigger(view);progress(view,value);metadata(view,value);
+  progress(view,value);metadata(view,value);
   const comparing=value.facts.state==='reveal_review';
   if(!comparing&&value.facts.published)publishedContext(view,value);
   // Original pending gates are historical context, not fresh reader failures.
@@ -1547,7 +1594,7 @@ function showOrder(order){
  const preview=$('orderPreview');preview.hidden=Boolean(order.result||order.phase==='info');
  if($('orderText').value!==order.prompt)$('orderText').value=order.prompt||'';
  setText($('executorHint'),order.phase==='info'&&!order.result?'Die bisherige Fassung bleibt bis zur bestätigten Veröffentlichung gültig.':order.result?(loaded?'Der bestätigte Gitstand ist geöffnet.':'Quellen aktualisieren. Bleibt die Zuordnung offen, den bestätigten Import prüfen und den Produktionsbranch mit der zuständigen Person klären.'):
-  order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):order.local?'Lokaler Auftrag für Codex. Den privaten Pfad nur lokal verwenden.':'Der Auftrag ist für ChatGPT gespeichert. Du kannst ihn erneut kopieren.');
+  order.paused?(['build','publish'].includes(order.step)?'Die Veröffentlichung ist bereits begonnen. Prüfe die Quelle und setze dieselbe Übernahme fort.':'Prüfe die Details zur Übernahme.'):order.local?'Privater lokaler Eingang · Codex':'Gespeichert für ChatGPT.');
  $('orderSecondary').hidden=!cancel&&!retry;
  const recovery=$('receiptRetry');recovery.hidden=!retry;recovery.disabled=copy.disabled;
  setText(recovery,order.result?'Bereinigung fortsetzen':'Übernahme fortsetzen');
@@ -1837,8 +1884,11 @@ function textAction(parent,label,fn,cls){
  parent.append(b);
  return b;
 }
-function textTrigger(view){
- textAction(view,'DE / EN · Texte',()=>openTexts()).id='texts';
+function textTrigger(view,title){
+ const header=node('div',undefined,'jobTitle');
+ header.append(node('h2',title));
+ textAction(header,'DE / EN · Texte',()=>openTexts()).id='texts';
+ view.append(header);
 }
 function downloadText(packet){
  const a=node('a');

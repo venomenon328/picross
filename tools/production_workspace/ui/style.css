@@ -102,8 +102,16 @@ aside details label { margin-top: 12px; font-size: .81rem; }
 #navigation > summary { display: none; }
 #view { min-width: 0; }
 .jobArea,aside,.source,#inbox,button,legend { overflow-wrap: anywhere; }
-.identity { margin-inline: .8rem; font: .81rem ui-monospace,monospace; color: var(--muted); }
-#view > h2:first-child { display: inline; }
+.identity { margin-right: .8rem; overflow-wrap: anywhere; font: .81rem ui-monospace,monospace; color: var(--muted); }
+#view > .jobTitle { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; }
+.jobTitle #texts { margin: 0 0 0 auto; }
+#orderFields > label > textarea { field-sizing: content; min-height: calc(2lh + 20px); resize: none; }
+#orderFields #motifBrief { min-height: calc(1lh + 20px); }
+#orderFields > label > textarea:placeholder-shown { field-sizing: fixed; }
+@supports not (field-sizing: content) {
+  #orderFields > label > textarea { resize: vertical; }
+}
+#executorHint:empty,.gridField .validation:empty,.orderEffect:empty { display: none; }
 #inbox { margin: 0; border: 0; padding-top: 6px; }
 #inbox summary { font-size: .78rem; color: var(--muted); }
 #undoDraft { margin-top: 12px; }
@@ -116,7 +124,7 @@ aside details label { margin-top: 12px; font-size: .81rem; }
 [aria-invalid=true] { outline: 2px solid var(--warn); }
 #orderFields[hidden] + .dispatch { margin: 0; }
 .nextAction:has(> #orderFields[hidden]:only-child) { display: none; }
-#view > h2 { font-size: clamp(1.65rem,2.4vw,2.1rem); font-weight: 500; line-height: 1.18; overflow-wrap: anywhere; }
+.jobTitle h2 { min-width: 0; font-size: clamp(1.65rem,2.4vw,2.1rem); font-weight: 500; line-height: 1.18; overflow-wrap: anywhere; }
 .steps { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); list-style: none; padding: 0; margin: 6px 0 14px; }
 .steps li {
   min-width: 0; display: flex; align-items: center; gap: 7px; padding: 8px 5px 9px;
@@ -132,21 +140,20 @@ aside details label { margin-top: 12px; font-size: .81rem; }
 .nextAction > .hint { margin-top: 5px; }
 input[type=file] { padding: 5px; font-size: .82rem; }
 input::file-selector-button { color: var(--accent); background: var(--soft); border: 0; border-radius: 4px; padding: 7px 11px; margin-right: 10px; cursor: pointer; font: inherit; }
-.gridSettings { background: var(--wash); border: 1px solid var(--line); border-radius: 8px; padding: 12px 15px; }
-.gridSettings summary { font-size: .96rem; }
-.gridSettings summary small { font-size: .79rem; font-weight: 400; color: var(--muted); margin-left: 12px; }
-.gridSettings > .hint { margin: 8px 0; }
-.gridSettings fieldset { min-width: 0; border: 0; margin: 15px 0 0; padding: 0; }
-.gridSettings legend { font-weight: 700; font-size: .9rem; padding: 0; }
-.gridRow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 18px; margin-top: 5px; }
-.gridRow label { min-width: 0; color: var(--muted); font-size: .79rem; }
-.gridRow > label { flex: 0 1 12rem; }
-.axisField { flex: 0 1 10rem; max-width: 100%; }
-.numberUnit { display: flex; align-items: baseline; gap: 7px; }
-.numberUnit input,.gridSettings .shortNumber { width: 5.2rem; }
-.numberUnit > span { font-weight: 400; }
-.paletteFields { display: flex; flex-wrap: wrap; gap: 12px 18px; max-width: 100%; }
-.paletteFields > label { max-width: 100%; }
+.gridSettings { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+.gridSettings fieldset { flex: 1 1 23rem; min-width: 0; margin: 0; padding: 10px; background: var(--wash); border: 1px solid var(--line); border-radius: 8px; }
+.gridSettings legend { font-weight: 700; font-size: .9rem; }
+.gridSettings summary { font-size: .8rem; margin-top: 8px; }
+.gridRow,.paletteFields { display: flex; flex-wrap: wrap; gap: 10px; }
+.paletteFields { flex: 1 1 13rem; min-width: 0; }
+.gridField,.axisField { min-width: 0; flex: 1 1 5rem; }
+.gridField label { overflow-wrap: anywhere; color: var(--muted); font-size: .8rem; }
+.gridField:has(select) { flex: 1 1 8rem; }
+.gridField select { height: 2.6rem; padding-inline: 5px; font-size: .85rem; }
+.spinControl { display: flex; align-items: stretch; margin-top: 5px; }
+.gridField .spinControl input { margin: 0; padding: 6px; border-radius: 7px 0 0 7px; }
+.spinControl button { display: block; padding: 0; width: 1.75rem; height: 1.3rem; font-size: .7rem; border-radius: 0 6px 6px 0; }
+.gridField .validation { font-size: .8rem; }
 .gridSettings .removeGrid { display: flex; align-items: baseline; gap: 3px; font-weight: 400; font-size: .75rem; margin-top: 8px; }
 .paletteFields .removeGrid { flex-basis: 100%; margin-top: 0; }
 .gridSettings input:disabled { color: var(--muted); }
@@ -239,6 +246,8 @@ dialog::backdrop { background: #07120fc4; }
   .workspace .cards { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
+  .headerInner { flex-wrap: wrap; padding-block: 8px; }
+  .heading { flex-wrap: wrap; gap: 6px; }
   .eyebrow { font-size: .58rem; }
   h1 { font-size: clamp(1.58rem,7vw,2.25rem); }
   .themeLabel { font-size: .73rem; }
@@ -247,8 +256,6 @@ dialog::backdrop { background: #07120fc4; }
   .steps { gap: 0 6px; }
   .steps li { padding: 5px 1px; font-size: .73rem; }
   .stepNumber { width: 18px; height: 18px; }
-  .gridRow { gap: 12px; }
-  .gridSettings summary small { display: block; margin-left: 1.2em; }
 }
 
 .publishedContext { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
@@ -335,7 +342,7 @@ dialog::backdrop { background: #07120fc4; }
 #textDialog [aria-invalid=true] { border:2px solid var(--warn) }
 #textDialog .motifNote { clear:both; margin-top:12px }
 #textDialog .noteText { white-space:pre-wrap }
-#textDialog button,#texts { margin:6px 10px 6px 0 }
+#textDialog button { margin:6px 10px 6px 0 }
 #textDialog label { display:block; margin-block:12px }
 #textDialog textarea { line-height:1.55 }
 #textFeedback:focus { color:var(--warn) }
