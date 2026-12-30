@@ -114,6 +114,113 @@ const context = vm.createContext({
   }
 });
 const run = code => vm.runInContext(code, context);
+function raster(value){
+ const [target,before]=value.assets;
+ target.role='raster_draft';
+ value.source_url='https://github.com/test/test/tree/'+value.commit;
+ value.record.file='content/authoring/'+value.puzzle_id+'/'+value.revision+'/record.json';
+ value.offers=[];
+ Object.assign(value.facts,{state:'raster_review',authoring_version:'0.8.0',blockers:[],candidates:{}});
+ value.facts.originals.record.selected={};
+ value.facts.candidates[target.id]={revision:'r03',definition_sha256:'a'.repeat(64),findings:[],missing:[],
+  diagnostics:{crop:{before_asset:before.id,parameters_sha256:'b'.repeat(64),parameter:0,
+   before:{width:18,height:20},after:{width:17,height:20},removed:{left:1},removed_cells:20,
+   changes:{width:{previous:18,proposed:17}},constraints:{width:{minimum:18,target:20}}}}};
+}
+
+async function checkOpenInputs(source,sample){
+ const doc=makeDocument(),get=doc.getElementById.bind(doc),dialog=get('textDialog');
+ const events={},calls=[];
+ let accept=false,questions=0;
+ const job=source.jobs.find(j=>j.revision===sample.revision);
+ const jobs=['a','b'].map(id=>({...job,id,puzzle_id:'pz-'+id}));
+ const list={...source,jobs,motifs:jobs.map(j=>({...source.motifs[0],puzzle_id:j.puzzle_id,
+  current_job:j.id,versions:[{sources:[j.id],revision:j.revision}]}))};
+ const values=jobs.map(j=>({...structuredClone(sample),puzzle_id:j.puzzle_id}));
+ raster(values[0]);
+ const ui=vm.createContext({...context,document:doc,list,structuredClone,
+  addEventListener:(name,fn)=>events[name]=fn,confirm:()=>{questions++;return accept;},
+  setTimeout:()=>({unref(){}}),fetch:async(path,options)=>{
+   if(path.includes('/assets/'))return new Response('png');
+   if(path.startsWith('/api/jobs/'))return {ok:true,json:async()=>structuredClone(values[path.endsWith('/a')?0:1])};
+   if(path!=='/api/private-texts')return new Promise(()=>{});
+   const body=JSON.parse(options.body);calls.push(body);
+   const id='pz-b',saved={id,digest:'original',fields:{name:{de:'Baum',text:'Tree'}}};
+   const data={find:{id,key:'private-b',saved,source:{name:'Baum'}},prompt:{prompt:'Auftrag B',job:'job-b'},reply:{text:'Tree'}};
+   return {ok:true,json:async()=>data[body.action]};
+  }});
+ const read=code=>vm.runInContext(code,ui);
+ const protectedTab=()=>{
+  let prevented=false;
+  events.beforeunload({preventDefault(){prevented=true;}});
+  return prevented;
+ };
+ for(const file of ['workflow.js','app.js'])read(readFileSync(__dirname+'/ui/'+file,'utf8'));
+ read('installListing(list)');
+ const visit=async id=>{
+  await read('open("'+id+'")');
+  await until(()=>read('readyImages.size===3'));
+ };
+ await visit('a');
+ assert(!protectedTab());
+ const crop=()=>doc.querySelectorAll('button[data-diagnosis]')[0];
+ assert(!crop().disabled);crop().onclick();
+ const prompt=get('orderText').value;
+ assert.match(prompt,/Korridorneufreigabe/);
+ await visit('b');assert(protectedTab());
+ await visit('a');assert.equal(get('orderText').value,prompt);
+ assert.equal(get('nextActionMode').value,'raster_diagnosis');
+ await visit('b');
+ values[0].assets[0].location.sha256='f'.repeat(64);
+ read("installListing({...list,snapshot:'changed'})");
+ await visit('a');
+ assert.equal(read('intent.diagnosis'),undefined);
+ const nodes=descendants(get('view'));
+ assert(nodes.some(el=>el.textContent?.includes('"kind": "crop"')));
+ assert.equal(questions,0);
+ const discard=nodes.find(el=>el.textContent==='Alte Vormerkungen verwerfen');
+ discard.onclick();assert(protectedTab());
+ const panel=nodes.find(el=>el.tag==='details'&&el.children.includes(discard));
+ panel.remove=()=>{panel.removed=true;};
+ accept=true;discard.onclick();assert(panel.removed&&!protectedTab());
+ await visit('b');
+
+ // Only this isolated dialog needs descendant selectors and input focus hooks.
+ function interactive(el){
+  el.querySelectorAll=selector=>descendants(el).slice(1).filter(child=>
+   selector==='[data-reply]'?child.dataset.reply:selector==='.'+child.className||selector.split(',').includes(child.tag));
+  el.querySelector=selector=>el.querySelectorAll(selector)[0];
+  el.prepend=child=>el.children.unshift(child);
+  el.addEventListener=()=>{};
+  el.isConnected=true;
+  return el;
+ }
+ doc.createElement=tag=>interactive(new Element(tag));
+ interactive(dialog);interactive(get('view'));
+ doc.getElementById=id=>descendants(dialog).find(el=>el.id===id)||get(id);
+ const click=label=>descendants(dialog).find(el=>el.textContent===label).onclick();
+ await read('openTexts()');
+ await click('KI-Auftrag · Name');
+ const replies=()=>dialog.querySelectorAll('[data-reply]');
+ replies()[0].value='{"name":"Tree"}';replies()[0].oninput();assert(protectedTab());
+ await click('Antwort prüfen');
+ replies()[1].value='My tree';replies()[1].oninput();
+ assert.equal(calls[2].data.job,'job-b');
+ read("showFinal([{job:'pz-b',step:'done'}])");
+ await until(()=>read("detail?.puzzle_id==='pz-a'"));
+ assert(dialog.open&&protectedTab());
+ assert.deepEqual(replies().map(el=>el.value),['{"name":"Tree"}','My tree']);
+ assert(replies().every(el=>el.readOnly));
+ assert(dialog.querySelector('.textColumns').querySelectorAll('button').every(el=>el.disabled));
+ assert(descendants(dialog).some(el=>el.value==='Auftrag B'));
+ assert.equal(read('textInputs.size'),0);
+ assert.deepEqual(calls.map(c=>c.action),['find','prompt','reply']);
+ assert(calls.every(c=>c.view.jid==='b'));
+ accept=false;await click('Zurück');assert(dialog.open&&protectedTab());
+ accept=true;await click('Zurück');assert(!dialog.open&&!protectedTab());
+}
+
+
 async function checkSwitches(source,sample){
  const doc=makeDocument(),get=id=>doc.getElementById(id);
  const requests=[],delays=new Map(),revoked=[];
@@ -1175,6 +1282,7 @@ async function checkReceiptCompletion() {
   if(mode==='published'){
     await until(()=>run('detail!==null'));
     const sample=structuredClone(run('detail'));
+    await checkOpenInputs(run('listing'),sample);
     await checkSwitches(run('listing'),sample);
     sample.assets=[];
     sample.facts.originals.record.info={draft:{text:'Alt',kind:'fact',sources:[]}};

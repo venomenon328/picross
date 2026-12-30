@@ -1012,7 +1012,7 @@ function imageRequest(path,signal){return new Promise((resolve,reject)=>{imageQu
 function dispose(){
  park();boundView=null;previousPalette=null;
  $('largeImage').removeAttribute('src');
- if($('textDialog')?.open)$('textDialog').close();
+ leaveTextView();
  navigationEpoch++;$('undoDraft').hidden=true;$('undoDraft').onclick=null;
  $('finalOperations').hidden=true;$('finalSource').hidden=true;$('view').dataset.final='';$('view').inert=false;localSelection=null;viewEdited=0;closeRemoval();generation++;controller?.abort();controller=new AbortController();for(const url of urls)URL.revokeObjectURL(url);urls=[];assetLoads=new Map();readyImages=new Set();$('large').close();}
 function sourceStatus(value){
@@ -1185,6 +1185,7 @@ function findingControls(parent,value,target){
    show();
   };
   function save(){
+   viewEdited++;
    (intent.findings??={})[row.binding]={accepted:check.checked,treatment:treatment.value};
    show();updatePrompt();
   }
@@ -1202,6 +1203,7 @@ function rasterDiagnosis(parent,value,asset,card){
   option.onclick=()=>{
    const mode=$('nextActionMode');
    if(intent.diagnosis?.target!==asset.id||intent.diagnosis?.kind!==kind){delete intent.frameReason;$('frameReason').value='';}
+   viewEdited++;
    intent.diagnosis={kind,target:asset.id,sha:card.definition_sha256,revision:card.revision,parameters:crop?.parameters_sha256};
    mode.value='raster_diagnosis';mode.onchange();
    (kind==='frame'?$('frameReason'):$('copyOrder')).focus();
@@ -1326,7 +1328,7 @@ function assetCard(value,id,asset,selectable=true,comparisonOf=null){
 }
 const pendingNotes=new Map();
 globalThis.addEventListener?.('beforeunload',event=>{
- if([...sessions.values()].some(s=>s.edited)||viewEdited&&detail||textInputs.size||pendingNotes.size||(losses().length&&!currentOrder())){event.preventDefault();event.returnValue='';}
+ if(openReply()||[...sessions.values()].some(s=>s.edited)||viewEdited&&detail||textInputs.size||pendingNotes.size||(losses().length&&!currentOrder())){event.preventDefault();event.returnValue='';}
 });
 function editorialPanel(view,value){
  const note=value.facts.originals?.record?.info;
@@ -2093,6 +2095,7 @@ $('replaceFinal').onclick=()=>{
  if(!row?.replaceable||active?.commit!==row.replacement_selection?.work)return;
  if(intent.replaceFinal===row.job){delete intent.replaceFinal;renderFinal();updatePrompt();return;}
  const previous=row.replacement_selection;
+ viewEdited++;
  intent.replaceFinal=row.job;intent.action='continue';intent.selection=previous.background;intent.kind='background';
  intent.findings={...previous.findings};
  document.querySelectorAll('[data-final-finding]').forEach(group=>group.refreshFinding?.());
@@ -2130,8 +2133,8 @@ function textAction(parent,label,fn,cls){
  b.onclick=async()=>{
   b.disabled=true;
   try{await fn();}
-  catch(e){$('textFeedback').textContent=e.message;$('textFeedback').focus();}
-  finally{b.disabled=false;}
+  catch(e){if(!b.inert&&b.isConnected){$('textFeedback').textContent=e.message;$('textFeedback').focus();}}
+  finally{if(!b.inert)b.disabled=false;}
  };
  parent.append(b);
  return b;
@@ -2148,12 +2151,27 @@ function downloadText(packet){
  a.download=packet.id+'-'+packet.transfer+'.json';
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
+function openReply(){
+ const dialog=$('textDialog');
+ return dialog?.open&&[...dialog.querySelectorAll('[data-reply]')].some(el=>el.value);
+}
+function leaveTextView(){
+ const dialog=$('textDialog');
+ if(!dialog?.open)return;
+ if(!openReply()){dialog.close();return;}
+ // Reconciliation may retire the source completely. Keep the original job
+ // and its answers selectable, without exposing actions on a stale binding.
+ const columns=dialog.querySelector('.textColumns');
+ for(const field of columns.querySelectorAll('textarea'))field.readOnly=true;
+ for(const control of columns.querySelectorAll('button,input,select'))control.inert=control.disabled=true;
+ $('textFeedback').textContent='Arbeitsstand gewechselt. Offene KI-Eingaben hier kopieren oder mit „Zurück“ verwerfen.';
+}
 function openTextDialog(title){
  const dialog=$('textDialog');
  const heading=node('h2',title),bar=node('div',undefined,'dialogbar'),feedback=node('p','','hint');
  feedback.id='textFeedback';feedback.tabIndex=-1;feedback.setAttribute('role','status');
  function back(){
-  if(![...dialog.querySelectorAll('[data-reply]')].some(el=>el.value)||confirm('Offene KI-Antwort und Korrektur verwerfen?'))dialog.close();
+  if(!openReply()||confirm('Offene KI-Antwort und Korrektur verwerfen?'))dialog.close();
  }
  dialog.oncancel=e=>{e.preventDefault();back();};
  bar.append(heading);textAction(bar,'Zurück',back);
@@ -2277,6 +2295,7 @@ async function openTexts(archive=null){
    textAction(line,'KI-Auftrag · '+label,async()=>{
     if(stale||dirty.size)throw Error('Zuerst vergleichen und privat speichern.');
     const job=await call('prompt',{kind});
+    if(epoch!==generation||!feedback.isConnected||!dialog.open)return;
     const area=node('div');en.append(area);
     const out=box(area,'Nur diesen Auftrag kopieren',kind,job.prompt,true);out.rows=4;
     textAction(area,'Kopieren',()=>navigator.clipboard.writeText(job.prompt));
@@ -2284,6 +2303,7 @@ async function openTexts(archive=null){
     raw.dataset.reply='true';raw.oninput=()=>feedback.textContent='Offene KI-Antwort · nur in diesem Fenster';
     textAction(area,'Antwort prüfen',async()=>{
      const {text}=await call('reply',{kind,job:job.job,raw:raw.value});
+     if(epoch!==generation||!area.isConnected||!dialog.open)return;
      const corrected=box(area,'Vorschlag · ungeprüft',kind,text,false,()=>{});
      corrected.dataset.reply='true';corrected.oninput=()=>feedback.textContent='Korrektur offen';
      textAction(area,'Ins Formular übernehmen',()=>{
