@@ -149,7 +149,15 @@ public static class UpdateHelper {
         // Exact wire bytes also on Windows with UTF-8 as the active code page.
         Console.OutputEncoding=new UTF8Encoding(false);
         Console.Out.NewLine="\n"; Console.WriteLine("READY "+nonce); Console.Out.Flush();
+#if !PE && !PG
+        Record("ready","ok");
+        string reply=BoundedLine(80,1800000);
+        bool go=reply=="GO "+nonce;
+        Record("go",go?"accepted":reply==null?"eof":"refused");
+        return go;
+#else
         return BoundedLine(80,1800000)=="GO "+nonce;
+#endif
     }
     static void ProcessParent(uint child, uint expected) {
         var snapshot=CreateToolhelp32Snapshot(2,0); Need(snapshot!=new IntPtr(-1));
@@ -366,6 +374,9 @@ public static class UpdateHelper {
                 var request=(HttpWebRequest)WebRequest.Create("http://127.0.0.1:"+port+"/control/v1");
                 request.Proxy=null; request.AllowAutoRedirect=false; request.Timeout=1000; request.ReadWriteTimeout=1000;
                 request.Method="POST"; request.ContentType="application/json"; request.ContentLength=bytes.Length;
+#if !PE
+                Record("send-identify","begin");
+#endif
                 using(var stream=request.GetRequestStream()) stream.Write(bytes,0,bytes.Length);
                 using(var response=request.GetResponse()) using(var stream=response.GetResponseStream()) using(var output=new MemoryStream()) {
                     var buffer=new byte[8193]; int count=stream.Read(buffer,0,buffer.Length); output.Write(buffer,0,count);
@@ -378,6 +389,9 @@ public static class UpdateHelper {
                     Need(difference==0 && Text(reply,"challenge")==challenge && Text(reply,"build")==Text(d,"commit") &&
                          Text(reply,"instance")==Text(m,"instance") && Text(reply,"protocol")=="picross-launcher-v1" && Text(reply,"state")=="ready");
                 }
+#if !PE
+                Record("send-identify","ok");
+#endif
                 return true;
             } catch(Exception) { System.Threading.Thread.Sleep(200); }
         }
@@ -395,7 +409,138 @@ public static class UpdateHelper {
         return info;
     }
 #endif
+#if !PE && !PG
+    // Separate 256 KiB ring. No paths or identifiers from the handoff.
+    [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(
+        IntPtr process, int kind, [Out] IntPtr[] info, int bytes, IntPtr returned);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint rights, bool inherit, uint pid);
+    [DllImport("kernel32.dll")] static extern bool GetProcessTimes(IntPtr process,
+        out long created, out long ended, out long kernel, out long user);
+    [DllImport("kernel32.dll")] static extern bool GetFileInformationByHandle(
+        Microsoft.Win32.SafeHandles.SafeFileHandle file, [Out] uint[] info);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern Microsoft.Win32.SafeHandles.SafeFileHandle
+        CreateFile(string path,uint access,uint share,IntPtr security,uint disposition,uint flags,IntPtr template);
+
+    static long Birth(IntPtr handle) {
+        long created, ended, kernel, user;
+        Need(GetProcessTimes(handle,out created,out ended,out kernel,out user));
+        return created;
+    }
+    static string Caller(long birth) {
+        try {
+            var info=new IntPtr[6];
+            Need(NtQueryInformationProcess(new IntPtr(-1),0,info,6*IntPtr.Size,IntPtr.Zero)==0);
+            uint pid=(uint)info[5].ToInt64();
+            var handle=OpenProcess(0x101000,false,pid);
+            if(handle!=IntPtr.Zero) {
+                try {
+                    long created=Birth(handle);
+                    var name=new StringBuilder(32768); uint length=32768;
+                    Need(created<birth && QueryFullProcessImageName(handle,0,name,ref length)
+                         && WaitForSingleObject(handle,0)==258);
+                    string kind;
+                    switch(Path.GetFileName(name.ToString()).ToLowerInvariant()) {
+                        case "picross-start.exe": kind="app"; break;
+                        case "python.exe": case "pythonw.exe": case "python3.exe": case "python3.13.exe": kind="python"; break;
+                        case "pwsh.exe": case "powershell.exe": case "cmd.exe": case "explorer.exe": kind="shell"; break;
+                        default: return "unknown";
+                    }
+                    return kind+"/"+pid+"/"+created;
+                } finally { CloseHandle(handle); }
+            }
+        } catch(Exception) {}
+        return "unknown";
+    }
+    static string caller;
+    static byte[] Row(string text) {
+        Need(text.Length<256);
+        return Encoding.ASCII.GetBytes(text.PadRight(255)+"\n");
+    }
+    static FileStream OpenLog(string path, out bool fresh) {
+        var security=new FileSecurity();
+        security.SetAccessRuleProtection(true,false);
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(User),
+            FileSystemRights.FullControl,AccessControlType.Allow));
+        fresh=true;
+        if(!File.Exists(path))
+            return new FileStream(path,FileMode.CreateNew,FileSystemRights.FullControl,
+                FileShare.None,256,FileOptions.None,security);
+        fresh=false;
+        var handle=CreateFile(path,0xc0000000,0,IntPtr.Zero,3,0x00200000,IntPtr.Zero);
+        try {
+            if(handle.IsInvalid) {
+                int error=Marshal.GetLastWin32Error();
+                handle.Dispose();
+                throw new IOException("Log unavailable",error);
+            }
+            return new FileStream(handle,FileAccess.ReadWrite,256);
+        } catch { handle.Dispose(); throw; }
+    }
+    static void WriteEvent(string text) {
+        Need(Local.Length>3 && Local[1]==':' && new DriveInfo(Local.Substring(0,3)).DriveType==DriveType.Fixed);
+        Need(String.Equals(Local,Environment.GetEnvironmentVariable("LOCALAPPDATA"),StringComparison.OrdinalIgnoreCase));
+        string path=Path.Combine(Local,"Picross-PW-helper-v1.log");
+        NoLinks(path);
+        for(string p=Local;p!=null;p=Path.GetDirectoryName(p))
+            Need(!Directory.Exists(Path.Combine(p,".git")) && !File.Exists(Path.Combine(p,".git")));
+        bool fresh;
+        using(var file=OpenLog(path,out fresh)) {
+            var info=new uint[13];
+            Need(GetFileInformationByHandle(file.SafeFileHandle,info) && info[10]==1 && (info[0]&1040)==0);
+            var acl=file.GetAccessControl();
+            Need(acl.AreAccessRulesProtected && acl.GetOwner(typeof(SecurityIdentifier)).Value==User);
+            foreach(FileSystemAccessRule rule in acl.GetAccessRules(true,true,typeof(SecurityIdentifier)))
+                Need(rule.IdentityReference.Value==User);
+            const string magic="PW-HELPER-1 ";
+            int next=0;
+            if(!fresh) {
+                var header=new byte[256];
+                Need(file.Read(header,0,256)==256);
+                next=int.Parse(Encoding.ASCII.GetString(header).Substring(magic.Length));
+                Need(next>=0 && next<1023 && Row(magic+next).SequenceEqual(header));
+                Need(file.Length==(next+1)*256 || file.Length==262144);
+            }
+            file.Position=(next+1)*256;
+            file.Write(Row(text),0,256);
+            file.Position=0;
+            file.Write(Row(magic+((next+1)%1023)),0,256);
+        }
+    }
+    static void Record(string action, string result, Process child=null) {
+        try {
+            long birth=Birth(new IntPtr(-1));
+            if(caller==null) caller=Caller(birth);
+            string target="unknown";
+            if(child!=null) {
+                try { target=child.Id+"/"+Birth(child.Handle); } catch(Exception) {}
+            }
+            string text="v1 "+DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffffZ",
+                System.Globalization.CultureInfo.InvariantCulture)+" helper "+GetProcessId(new IntPtr(-1))+
+                "/"+birth+" "+caller+" "+action+" "+result+" "+target;
+            for(int attempt=0;attempt<6;attempt++) {
+                try { WriteEvent(text); break; }
+                catch(IOException ex) {
+                    if((ex.HResult & 65535)!=32 || attempt==5) break;
+                    System.Threading.Thread.Sleep(2);
+                }
+            }
+        } catch(Exception) {} // Never report diagnostics through the protocol or UI.
+    }
+    static Process Launch(ProcessStartInfo info,string action) {
+        Record(action,"begin");
+        try {
+            var process=Process.Start(info);
+            Record(action,process==null?"failed":"ok",process);
+            return process;
+        } catch { Record(action,"failed"); throw; }
+    }
+#endif
+
     public static int Main(string[] args) {
+#if !PE && !PG
+        Record("entry","begin");
+        string phase="binding";
+#endif
         string state=null, nonce=null, version=null, outcome="unconfirmed";
         IntPtr parent=IntPtr.Zero; var streams=new List<FileStream>(); FileStream active=null;
         bool bound=false, committed=false;
@@ -458,8 +603,15 @@ public static class UpdateHelper {
             Need(HashFile(Path.Combine(stage,"manifest.json"))==Text(d,"binding"));
             MsiIdentity(Path.Combine(stage,msi),version,Text(d,"product"),Text(d,"upgrade"));
             bound=true;
+#if !PE && !PG
+            Record("binding","accepted");
+            phase="handshake";
+#endif
             if(!ReadyGo(nonce)) { outcome="cancelled"; return 2; }
             committed=true;
+#if !PE && !PG
+            phase="parent";
+#endif
             WaitParent(parent); CloseHandle(parent); parent=IntPtr.Zero;
             State(d); Installed(Text(d,"old_product"),Text(d,"old_version"));
 #if PG
@@ -481,7 +633,17 @@ public static class UpdateHelper {
                 "/i "+Quote(Path.Combine(stage,msi))+" "+installerUi+" /norestart ALLUSERS=2 MSIINSTALLPERUSER=1 REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable"+(desktop?" INSTALLDESKTOP=1":"")) {
                 UseShellExecute=false, CreateNoWindow=true, WorkingDirectory=stage };
             int code;
+#if !PE && !PG
+            phase="msi";
+            using(var installer=Launch(info,"msi")) {
+                installer.WaitForExit();
+                code=installer.ExitCode;
+                Record("msi-exit",code==0?"ok":code==3010 || code==1641?"reboot":"failed");
+            }
+            phase="postcheck";
+#else
             using(var installer=Process.Start(info)) { installer.WaitForExit(); code=installer.ExitCode; }
+#endif
             if(code==3010 || code==1641) { outcome="reboot"; return 3; }
             if(code!=0) { outcome="failed"; return 2; }
             Installed(Text(d,"product"),version); State(d);
@@ -501,11 +663,22 @@ public static class UpdateHelper {
 #elif PE
             RestartEditor(d);
 #else
-            using(var launched=Process.Start(RestartInfo(state,(bool)d["no_browser"]))) Need(Ready(launched,d));
+            Record("postcheck","ok");
+            phase="restart";
+            using(var launched=Launch(RestartInfo(state,(bool)d["no_browser"]),"restart")) {
+                phase="restart-ready";
+                Need(Ready(launched,d));
+                Record("restart-ready","ok");
+            }
 #endif
             outcome="installed";
             return 0;
-        } catch(Exception) { return 2; }
+        } catch(Exception) {
+#if !PE && !PG
+            Record(phase,bound?"unknown":"refused");
+#endif
+            return 2;
+        }
         finally {
             foreach(var stream in streams) stream.Dispose();
             if(parent!=IntPtr.Zero) CloseHandle(parent);
@@ -527,6 +700,9 @@ public static class UpdateHelper {
 #endif
             }
             if(active!=null) active.Dispose();
+#if !PE && !PG
+            Record("exit",bound?outcome:"refused");
+#endif
         }
     }
 }

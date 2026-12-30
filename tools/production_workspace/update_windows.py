@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 
+from .instance import observe
 from .payload import canonical
 from .processes import external_environment, system_dlls
 from .release import release, version_tuple
@@ -98,7 +99,8 @@ def parent_handle():
 
 
 class Handoff:
-    def __init__(self, process, nonce, selection=None):
+    def __init__(self, process, nonce, selection=None, *, app=PW):
+        self.record = observe if app == PW else lambda *_: None
         self.selection = selection
         self.process, self.nonce, self.committed = process, nonce, False
 
@@ -109,12 +111,15 @@ class Handoff:
 
     def go(self):
         require(self.process.poll() is None and not self.committed, 'Update helper unavailable')
+        self.record('go')
         self.process.stdin.write(('GO ' + self.nonce + '\n').encode('ascii'))
         self.process.stdin.flush(); self.process.stdin.close()
         self.committed = True
+        self.record('go', 'ok')
 
     def abort(self):
         if not self.committed and self.process.stdin and not self.process.stdin.closed:
+            self.record('go', 'eof')
             self.process.stdin.close()  # EOF means refusal, never implicit installation.
 
 
@@ -191,8 +196,10 @@ def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=N
     atomic_json(runtime.lock.directory / 'update-pending.json',
                 {'format': 'picross-update-pending-v1', 'nonce': nonce, 'stage': nonce,
                  'version': candidate.version, 'files': sorted(stage.names)})
+    record = observe if app == PW else lambda *_: None
     handle = None
     process = None
+    requested = False
     try:
         handle = parent_handle()
         value['parent_handle'] = handle
@@ -201,10 +208,13 @@ def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=N
             if cancelled.is_set() or runtime.stop_requested.is_set():
                 raise Cancelled()
             with system_dlls():
+                requested = True
+                record('helper')
                 process = subprocess.Popen([str(stage.path / 'UpdateHelper.exe')], cwd=stage.path,
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                     startupinfo=startup, close_fds=True, creationflags=subprocess.CREATE_NO_WINDOW,
                     env=external_environment())
+        record('helper', 'ok', process)
         process.stdin.write(canonical(value)); process.stdin.flush()
         replies = queue.Queue()
         def read_reply():
@@ -223,9 +233,13 @@ def prepare(candidate, stage, identity, runtime, *, cancelled=None, transition=N
                 checkpoint(cancelled, deadline)
         require(reply == ('READY ' + nonce + '\n').encode(), 'Helper handshake failed')
         reader.join()
-        return Handoff(process, nonce, value.get('selection'))
+        record('handshake', 'ok')
+        return Handoff(process, nonce, value.get('selection'), app=app)
     except BaseException:
+        if requested:
+            record('helper' if process is None else 'handshake', 'failed')
         if process and process.stdin and not process.stdin.closed:
+            record('go', 'eof')
             process.stdin.close()
         ended = process is None
         if process:

@@ -9,7 +9,7 @@ import secrets
 import threading
 import sys
 
-from .instance import PROTOCOL, control, data
+from .instance import PROTOCOL, control, data, observe
 
 ROOT = Path(__file__).parent
 READER_ROOT = ROOT.parent / 'puzzle_production'
@@ -142,10 +142,12 @@ class Runtime:
             saved = 0
         if port is not None and not 0 <= port <= 65535:
             raise ValueError('Port muss zwischen 0 und 65535 liegen.')
+        observe('port')
         self.service = Service(Repository(self.lock.state))
         try:
             self.server = Server(self.service, saved if port is None else port)
         except OSError as exc:
+            observe('port', 'refused')
             raise PortConflict('Gespeicherter Port ist fremd belegt oder nicht verfügbar. Fremden Dienst regulär beenden '
                                'und wiederholen, oder ausdrücklich einen neuen Port wählen. Ein Portwechsel hat getrennte Browseroptionen/Entwürfe.') from exc
         self.metadata = {'protocol': PROTOCOL, 'build': self.build, 'instance': secrets.token_hex(24),
@@ -159,6 +161,7 @@ class Runtime:
             self.thread.start()
             self.lock.publish(self.metadata)
             control(self.metadata, 'identify')  # Authenticate our readiness before any browser opening.
+            observe('ready', 'ok')
         except BaseException:
             if self.thread:
                 self.server.shutdown(); self.thread.join()
@@ -167,10 +170,18 @@ class Runtime:
 
     def open(self):
         if self.no_browser:
+            observe('adapter', 'suppressed')
             return
         from .processes import open_browser
         control(self.metadata, 'identify')
-        if not open_browser(self.server.origin + '/#' + self.service.secret):
+        observe('adapter')
+        try:
+            opened = open_browser(self.server.origin + '/#' + self.service.secret)
+        except Exception:
+            observe('adapter', 'failed')
+            raise
+        observe('adapter', 'ok' if opened else 'failed')
+        if not opened:
             raise ValueError('Standardbrowser konnte nicht geöffnet werden. Windows-Standardbrowser einrichten und erneut öffnen.')
 
     def refresh(self):
@@ -187,6 +198,7 @@ class Runtime:
     def request_stop(self):
         if self.stop_thread is not None:
             return
+        observe('drain')
         self.stop_requested.set()
         self.service.begin_stop()
         self.stop_thread = threading.Thread(target=self._stop, name='PW-stop')
@@ -211,4 +223,5 @@ class Runtime:
         except Exception:
             self.error = 'Beendigung nicht vollständig bestätigt. Instanzzustand und laufende eigene Arbeit prüfen.'
         finally:
+            observe('drain', 'failed' if self.error else 'ok')
             self.stopped.set()

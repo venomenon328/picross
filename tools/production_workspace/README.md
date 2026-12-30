@@ -217,6 +217,13 @@ nur eigene installierte Dateien/Links und den Windows-Anwendungseintrag.
 Der eigene [Installerbau](WINDOWS_BUILD.md) hat einen Main-CI-Folgetrigger und eine rein diagnostische manuelle Ausführung;
 Package CI und regulärer Spiel-Windowsbau bleiben getrennt.
 
+## Lokale Startdiagnose
+
+Bei zusätzlichen Tabs und vermuteten Updateversuchen die
+[Windows-Anleitung zur Startdiagnose](START-WINDOWS.txt) verwenden.
+Sie beschreibt beide lokalen Dateien, die Zuordnung der Prozesse,
+Beispielauswertungen, Grenzen und das sichere Löschen.
+
 ## Entwicklerfallback
 
 [Picross-Start.cmd](Picross-Start.cmd) bleibt ein technischer Fallback mit

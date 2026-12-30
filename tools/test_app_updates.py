@@ -20,7 +20,7 @@ from tools import test_production_installer as fixtures
 from tools.app_products import PE, PG, PW
 from tools.game_app import update_diagnostic as game_diagnostic
 from tools.puzzle_production import github_rest
-from tools.production_workspace import app_updates, update_client as client, update_verifier as verifier
+from tools.production_workspace import instance, app_updates, update_client as client, update_verifier as verifier
 from tools.production_workspace import release_manifest, update_diagnostic, update_windows as windows
 from tools.production_workspace.update_storage import Preferences, Stage, recover, atomic_json, no_links
 from tools.production_workspace.payload import canonical
@@ -383,6 +383,8 @@ class ChannelTests(unittest.TestCase):
         self.addCleanup(discover.stop); self.addCleanup(download.stop)
 
     def test_start_gate_signed_candidate_handoff_then_go_without_work(self):
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
         flow = self.startup(); self.signed_client()
         helper = Mock(); helper.poll.return_value = None
         handoff = windows.Handoff(helper, 'a' * 48)
@@ -401,6 +403,20 @@ class ChannelTests(unittest.TestCase):
         helper.stdin.write.assert_not_called()
         flow.runtime.stopped.set(); handoff.commit(flow.runtime)
         helper.stdin.write.assert_called_once_with(('GO ' + 'a' * 48 + '\n').encode())
+
+        for pair in [('decision', 'enabled'), ('check', 'begin'), ('candidate', 'newer'),
+                     ('download', 'ok'), ('handoff', 'accepted'), ('go', 'ok')]:
+            self.assertEqual(events.count(pair), 1, pair)
+
+    def test_trace_failure_cannot_change_go_or_cross_products(self):
+        observer = self.enterContext(patch.object(instance, 'observer', side_effect=OSError('private')))
+        for app in (PE, PG, PW):
+            child = Mock()
+            child.poll.return_value = None
+            windows.Handoff(child, 'a' * 48, app=app).go()
+            child.stdin.write.assert_called_once()
+            child.stdin.flush.assert_called_once()
+            self.assertEqual(observer.call_count, 2 if app == PW else 0)
 
     def test_failure_and_version_decisions_release_work_once(self):
         for failure in ('offline', '429', 'timeout', 'certificate', 'signature', 'empty', 'same', 'old'):
@@ -426,9 +442,12 @@ class ChannelTests(unittest.TestCase):
 
     def test_skip_optout_stop_at_network_download_and_handoff_boundaries(self):
         self.signed_client()
+        events = []
+        self.enterContext(patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))))
         for phase in ('metadata', 'download', 'handoff'):
             for action in ('skip', 'optout', 'stop'):
                 with self.subTest(phase=phase, action=action):
+                    events.clear()
                     flow = self.startup()
                     entered, release = threading.Event(), threading.Event()
                     self.addCleanup(release.set)
@@ -472,7 +491,12 @@ class ChannelTests(unittest.TestCase):
                         for _ in range(3): flow.poll(); flow.skip()
                         self.assertIsNone(flow.handoff); self.assertIsNone(flow.updates.take())
                         helper.stdin.write.assert_not_called()
-                        if phase == 'handoff': self.assertTrue(helper.stdin.close.called)
+                        self.assertIn(('requested', 'gate'), events)
+                        self.assertIn(('check', 'cancelled'), events)
+                        self.assertNotIn(('go', 'ok'), events)
+                        if phase == 'handoff':
+                            self.assertIn(('go', 'eof'), events)
+                            self.assertTrue(helper.stdin.close.called)
                         else: prepared.assert_not_called()
                         if flow.updates.stage: self.assertFalse(flow.updates.stage.path.exists())
 
@@ -515,6 +539,15 @@ class ChannelTests(unittest.TestCase):
                 flow.runtime.refresh.assert_called_once()
 
     def test_cancellation_before_native_spawn_prevents_late_helper(self):
+        self.prepare_probe('cancel')
+
+    def test_trace_distinguishes_spawn_failure_and_unconfirmed_process(self):
+        for outcome in ('failed', 'bad-reply'):
+            with self.subTest(outcome):
+                self.prepare_probe(outcome)
+
+    def prepare_probe(self, outcome):
+        events = []
         # Exercise the real Python prepare path up to Popen with no Windows API
         # or executable process. Trust/installation are isolated test adapters.
         metadata, assets = self.discover()
@@ -529,7 +562,10 @@ class ChannelTests(unittest.TestCase):
         (self.root / 'config.json').write_bytes(b'config')
         (host.lock.directory / 'address.json').write_bytes(b'address')
         report = {**strict_json(self.files['delivery.json']), 'exe_sha256': 'e' * 64, 'exe_bytes': 10}
-        def handle(): self.cancel.set(); return None  # Skip wins just before spawn.
+        def handle():
+            if outcome == 'cancel':
+                self.cancel.set()  # Skip wins just before spawn.
+            return None
         original_json = windows.strict_json
         def decode(raw):
             return report if raw == self.files['delivery.json'] else original_json(raw)
@@ -540,10 +576,29 @@ class ChannelTests(unittest.TestCase):
                   patch.object(windows, 'parent_handle', side_effect=handle),
                   patch.object(windows.ctypes, 'WinDLL', create=True),
                   patch.object(windows.subprocess, 'STARTUPINFO', create=True),
+                  patch.object(windows.subprocess, 'CREATE_NO_WINDOW', 0, create=True),
+                  patch.object(instance, 'observer', lambda e, r, _: events.append((e, r))),
                   patch.object(windows.subprocess, 'Popen') as spawn):
-                with self.assertRaises(client.Cancelled):
+                if outcome == 'failed':
+                    spawn.side_effect = OSError('PRIVATE-PATH')
+                child = spawn.return_value
+                child.stdout.readline.return_value = b'PRIVATE-REPLY'
+                child.stdin.closed = False
+                errors = {'cancel': client.Cancelled, 'failed': OSError, 'bad-reply': ValueError}
+                with self.assertRaises(errors[outcome]):
                     windows.prepare(candidate, stage, identity, host, cancelled=self.cancel, transition=threading.Lock())
-                spawn.assert_not_called()
+                if outcome == 'cancel':
+                    spawn.assert_not_called()
+                    self.assertEqual(events, [])
+                else:
+                    spawn.assert_called_once()
+                    expected = [('helper', 'begin')]
+                    if outcome == 'failed':
+                        expected.append(('helper', 'failed'))
+                    else:
+                        child.stdin.close.assert_called_once()
+                        expected.extend([('helper', 'ok'), ('handshake', 'failed'), ('go', 'eof')])
+                    self.assertEqual(events, expected)
             self.assertFalse(stage.path.exists())
         finally:
             if stage.path.exists(): stage.cleanup()

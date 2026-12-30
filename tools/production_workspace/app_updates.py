@@ -8,6 +8,7 @@ import subprocess
 import urllib.error
 
 from . import update_client as client, update_windows as windows
+from .instance import observe
 from .update_storage import Preferences, Stage, recover, recover_result
 from .update_verifier import production_trust
 
@@ -49,6 +50,7 @@ class Updates:
     def __init__(self, runtime, *, app=PW, cancelled=None, expected_nonce=None):
         self.runtime = runtime
         self.app = app
+        self.record = observe if app == PW else lambda *_: None
         self.app_args = {} if app == PW else {"app": app}
         self.cancelled = threading.Event() if cancelled is None else cancelled
         # GUI owns choose/start/cancel/take; the worker shares only the short
@@ -69,6 +71,7 @@ class Updates:
         self.recovery_attempts = 0
         try:
             self.identity = windows.installation(**self.app_args)
+            self.record('location', 'installed')
             if runtime.lock.state.is_relative_to(self.identity.executable.parent):
                 raise ValueError('Updatezustand muss außerhalb des installierten Programms liegen.')
             self.preferences = Preferences(runtime.lock.directory)
@@ -80,6 +83,7 @@ class Updates:
                 self.status = 'Gespeicherte Updateentscheidung ungültig. Bitte erneut entscheiden.'
             previous = self.recovery = recover_result(runtime.lock.directory, expected_nonce=expected_nonce, **self.app_args)
             if previous:
+                self.record('recovery', 'installed' if previous.status == 'installed' else 'unknown')
                 self.status = previous.message
                 self.started = app != PG or previous.status != 'installed'
                 if self.started:
@@ -88,6 +92,7 @@ class Updates:
                 self.status = 'Updatekanal inaktiv: Vertrauensschlüssel fehlt. Erste vertrauenswürdige Version manuell installieren.'
                 self.started = True
         except (ValueError, OSError, KeyError, TypeError):
+            self.record('decision', 'unavailable')
             self.status = 'App-Updates in diesem Start nicht verfügbar. Installierte App und geschützten Updatezustand prüfen.'
             self.started = True
 
@@ -100,6 +105,7 @@ class Updates:
             self.enabled = False
             self.status = 'Updateentscheidung konnte nicht sicher gespeichert werden. Automatik bleibt aus.'
             return False
+        self.record('preference', 'enabled' if enabled else 'disabled')
         self.enabled = enabled
         return True
 
@@ -120,7 +126,9 @@ class Updates:
     def start(self):
         if (self.started or self.cancelled.is_set() or self.runtime.stop_requested.is_set() or
                 self.enabled is not True or self.identity is None):
+            self.record('decision', 'disabled' if self.enabled is not True else 'skip')
             return False
+        self.record('decision', 'enabled')
         self.started = True
         self.launch_worker()
         return True
@@ -157,6 +165,7 @@ class Updates:
                     raise client.Cancelled()
                 self.status = 'Signierten App-Updatekanal prüfen …'
                 phase = 'channel'
+                self.record('check')
                 metadata, assets = client.discover(self.identity.version, self.cancelled,
                                                   installation=self.identity, **self.app_args)
                 if self.cancelled.is_set():
@@ -171,6 +180,7 @@ class Updates:
                                 self.runtime.stop_requested.is_set()):
                             raise client.Cancelled()
                         if metadata.version == self.identity.version:
+                            self.record('check', 'current')
                             self.status = 'Keine neuere Appversion veröffentlicht.'
                         else:
                             self.offer = (metadata, assets)
@@ -183,15 +193,19 @@ class Updates:
                 phase = 'identity'
                 if windows.installation(**self.app_args) != self.identity:
                     raise client.InstallationMismatch('Installed application changed before download')
+            self.record('candidate', 'newer')
             phase = 'download'
             self.stage = Stage(self.runtime.lock.directory)
             self.status = 'Geprüfte neuere Appversion herunterladen …'
             progress = {'progress': self.report_progress} if self.app == PG else {}
+            self.record('download')
             candidate = client.download(metadata, assets, self.stage, self.cancelled, **self.app_args, **progress)
             if self.cancelled.is_set() or self.preferences.read() is not True or self.runtime.stop_requested.is_set():
                 raise client.Cancelled()
             self.status = 'Vollständigen Kandidaten und unabhängigen Updatehelfer prüfen …'
+            self.record('download', 'ok')
             phase = 'handoff'
+            self.record('handoff')
             handoff = windows.prepare(candidate, self.stage, self.identity, self.runtime,
                                       cancelled=self.cancelled, transition=self.transition, **self.app_args)
             with self.transition:
@@ -202,12 +216,15 @@ class Updates:
                 self.status = ('Spiel-Update bereit …' if self.app == PG else
                                'App-Update bereit. Laufende Arbeit wird geordnet abgeschlossen …')
         except client.Cancelled:
+            self.record('check', 'cancelled')
             self.cancelled.set()
             self.status = 'App-Update abgebrochen; vorhandene App bleibt verfügbar.'
         except client.InstallationMismatch:
+            self.record('check', 'identity')
             self.cancel()
             self.status = INSTALLATION
         except Exception as exc:
+            self.record('check', phase or 'failed')
             self.cancel()
             self.status = game_failure(exc, phase) if self.app == PG else FAILURE
             certificate = client.certificate_error(exc)
@@ -246,6 +263,7 @@ class Updates:
                             return None
                     except (ValueError, OSError):
                         return None
+                self.record('handoff', 'accepted')
                 self.taken = True
                 return self.handoff
         return None
@@ -267,6 +285,8 @@ class Updates:
         with self.transition:
             if self.taken:
                 return False  # The GUI now owns the drain/GO or explicit abort.
+            if self.thread and self.thread.is_alive() and not self.cancelled.is_set():
+                self.record('cancel', 'accepted')
             self.cancelled.set()
             self.offer = None
             self.started = True  # Skip/opt-out cannot restart this attempt.
