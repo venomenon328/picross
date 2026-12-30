@@ -12,6 +12,11 @@
       "path": "tools/production_workspace/check_ui_loading.cjs",
       "disposition": "change-scoped",
       "reason": "Guard restoration, explicit transfer, invalidation and eviction without timing assertions or new core cost."
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Supply the actual detail response branch in the existing loopback resume fixture for strict list and detail validation."
     }
   ],
   "core_change": null,

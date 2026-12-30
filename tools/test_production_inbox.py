@@ -437,7 +437,8 @@ class InboxTests(unittest.TestCase):
                     '_projection': {'record': {'sha256': record_hash}}})
                 self.service.removal.remote_head.return_value = head
                 assets = [{'id': a['id'], 'role': a['role'], 'caption': a['label']} for a in previous['assets']]
-                self.service.detail = Mock(return_value={**source, 'title': 'Fuchs', 'assets': assets,
+                self.service.detail = Mock(return_value={**source, 'branch': source['ref'],
+                    'title': 'Fuchs', 'assets': assets,
                     'revision': 'current', 'source_url': 'https://github.com/venomenon328/picross/tree/' + head,
                     'record': {'file': f'content/authoring/{job}/current/record.json'},
                     'facts': {'state': state, 'authoring_version': '0.8.0', 'originals': {'record': record},
