@@ -17,6 +17,7 @@ from .inbox_writer import StaleBuild, Writer
 from .repository import github_identity
 
 STATE = 'inbox-v1.json'
+RELOAD = 'Empfangsstand unklar. Assistent neu starten und Beleg prüfen.'
 ACTIVE = {'edit', 'scan', 'stage', 'build', 'publish', 'cleanup'}
 
 
@@ -52,6 +53,7 @@ class Inbox:
             order.setdefault('folder', self.data['folder'])
         self.writer = Writer(self.root)
         self.stop = threading.Event()
+        self.reload_required = False
         self.thread = None
         self.state_lock = threading.RLock()
         self.view_lock = threading.Lock()
@@ -88,7 +90,11 @@ class Inbox:
                 successors[job, tip] = head
         return successors
 
+    def require_confirmed_state(self):
+        require(not self.reload_required, RELOAD)
+
     def save(self):
+        self.require_confirmed_state()
         raw = current.encoded(self.data)
         require(len(raw) <= 8 * current.LIMIT, 'Empfangsspeicher voll. Bestätigte Eingänge abschließen.')
         current._atomic(self.root, STATE, raw)
@@ -109,6 +115,8 @@ class Inbox:
 
     def advance_job(self, job):
         with self.state_lock:
+            if self.reload_required:
+                return
             previous = deepcopy(self.data['orders'].get(job))
             if not previous or previous['step'] not in ACTIVE or previous.get('paused'):
                 return
@@ -140,6 +148,7 @@ class Inbox:
     def action(self, action, body):
         self.service.acquire_operation()
         try:
+            self.require_confirmed_state()
             if action != 'start':
                 with self.service.lock, self.state_lock:
                     require(body.get('puzzle_id') not in self.service.active_jobs,
@@ -164,16 +173,30 @@ class Inbox:
                 require(self.data['cancelled_bindings'].get(job) == before['cancelled_bindings'].get(job) and
                         (job not in self.service.active_jobs or actor.data['orders'][job] == before['orders'].get(job)),
                         'Aktive Schreiboperation zuerst abschließen.')
-                self.data['orders'][job] = actor.data['orders'][job]
-                self.data['drafts'] = actor.data['drafts']
+                # Other jobs can checkpoint during admission. Overlay only this start
+                # on the live state and keep that exact predecessor until confirmed.
+                previous = self.data
+                prior_raw = io.read(self.root, STATE, 8 * current.LIMIT, missing=True)
+                orders = {**previous['orders'], job: actor.data['orders'][job]}
+                candidate = dict(previous, orders=orders, drafts=actor.data['drafts'])
+                self.data = candidate
                 try:
                     self.save()
                 except BaseException:
-                    # An interrupted reply after atomic replace must not resurrect the old state.
-                    raw = io.read(self.root, STATE, 8 * current.LIMIT, missing=True)
-                    if raw != current.encoded(self.data):
-                        self.data = before
-                    self.update_view()
+                    self.data = previous
+                    try:
+                        raw = io.read(self.root, STATE, 8 * current.LIMIT, missing=True)
+                        if raw == current.encoded(candidate):
+                            self.data = candidate
+                        elif raw != prior_raw:
+                            raise ValueError(RELOAD)
+                    except BaseException:
+                        # No later writer may overwrite a possibly committed receipt.
+                        self.reload_required = True
+                        self.stop.set()
+                        raise
+                    finally:
+                        self.update_view()
                     raise
                 return {**self.view, 'started': job}
         finally:
@@ -585,6 +608,7 @@ class Inbox:
     def check_order(self, order):
         require(not self.stop.is_set(), 'Empfang gestoppt. Identischen Auftrag fortsetzen.')
         with self.state_lock:
+            self.require_confirmed_state()
             saved = io.json_bytes(io.read(self.root, STATE, 8 * current.LIMIT), 8 * current.LIMIT)
             if saved['orders'].get(order['puzzle_id']) != order:
                 self.data = saved
