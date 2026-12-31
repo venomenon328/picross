@@ -12,7 +12,7 @@ from . import publish_git as transport
 from .puzzle_production import authoring_rulebook, catalog_io as io, current_authoring as current
 from .puzzle_production import current_content as content, current_registration as registration
 from .puzzle_production.authoring_builder import git_root, job_writer, index_value, publish_directory, writer, write_new
-from .puzzle_production.authoring_package import require
+from .puzzle_production.authoring_package import require, sha
 from .production_workspace.sources import GitSource, check_commit
 
 from .work_refs import REPOSITORY as REPO
@@ -45,6 +45,8 @@ def gitdir(root):
 
 
 def store_for(root, repository):
+    require(not GIT_PATH_OVERRIDES.intersection(os.environ),
+            'Git workspace overrides are active; clear the Git path overrides and retry')
     root = io.external(root)
     require(root.is_dir() and repository == REPO, 'Expected existing work root and matching repository')
     base = io.safe(root, 'picross-production')
@@ -68,6 +70,8 @@ def store_for(root, repository):
                 pass  # A concurrent bootstrap won; validate its complete store below.
     require(io.read(base, OWNER, 4096) == current.encoded(owner), 'Foreign production workspace')
     db = io.safe(base, 'objects.git')
+    require(io.safe(db, 'objects').is_dir() and not io.safe(db, 'shallow').exists()
+            and not io.safe(db, 'objects/info/alternates').exists(), 'Expected independent full production Git store')
     # Git directory and bare state from one read-only rev-parse.
     location, bare = git(db, 'rev-parse', '--absolute-git-dir', '--is-bare-repository').splitlines()
     require(io.external(location) == db and bare == 'true'
@@ -278,7 +282,7 @@ def open_tree(base, db, leaf, commit, job, role, branch=None):
             current._atomic(gitdir(path), BINDING, current.encoded(owner))
         return path
     lines = sparse_lines(db, commit, job, role)
-    with writer(io.safe(base, 'administration.lock'), wait=True):
+    with writer(io.safe(db.parent, 'administration.lock'), wait=True):
         git(db, 'worktree', 'add', '--no-checkout', *(['-b', branch] if branch else ['--detach']), str(path), commit)
     require(git_root(path) == db, 'Different common Git directory')
     git(path, 'config', '--worktree', 'core.sparseCheckout', 'true')
@@ -327,6 +331,15 @@ CLOSURE_ANCHOR = 'refs/pw-closure/verified'
 
 
 def ensure_objects(db, *commits):
+    # Publishers may pass a linked worktree. Lock only in the common Git
+    # directory so a concurrent cold start sees the first writer's fetch.
+    if (db / '.git').exists():
+        db = git_root(db)
+    with writer(io.safe(db, 'pw-objects.lock'), wait=True):
+        _ensure_objects(db, *commits)
+
+
+def _ensure_objects(db, *commits):
     """Check all reachable trees and blobs without lazy fetch or replacements.
 
     Only history outside the store's own closure anchor is walked. The anchor is
@@ -391,10 +404,9 @@ class PreparationBasisChanged(ValueError):
 
 
 def prepare(root, job, tools_commit, main, expected, *, integration=None, integration_head=None,
-            originals=False, repository=REPO, inbox=False, abandoned=None, remote_basis=None, installed_final=False):
+            originals=False, repository=REPO, inbox=False, abandoned=None, remote_basis=None, installed_final=False,
+            request_area=None):
     current.path(job)
-    require(not GIT_PATH_OVERRIDES.intersection(os.environ),
-            'Git workspace overrides are active; clear the Git path overrides and retry')
     require(not originals or expected, 'Originals require an exact published work commit')
     for oid in (tools_commit, main, expected, integration_head):
         if oid is not None:
@@ -404,6 +416,9 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         require(integration.startswith('content/') and not integration.startswith('content/pw/'),
                 'Expected separate content integration branch')
     base, db = store_for(root, repository)
+    # Request data, indexes, publisher journals and scratch stay private.
+    # Tools and Git administration always belong to the common store.
+    work = request_area if request_area is not None else base
     with job_writer(db, job):
         recovering = False
 
@@ -438,7 +453,7 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
             git(db, 'merge-base', '--is-ancestor', main, integration_head)
         from . import production_worktree_publish as publication, production_worktree_resume as resume
         leaf = inbox_job_leaf(base, db, job, expected or main) if inbox else 'job-' + job
-        data = io.safe(base, leaf)
+        data = io.safe(work, leaf)
 
         from . import work_publish as publisher
 
@@ -469,13 +484,13 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
                     # A specifically revoked stale build remains intact.
                     leaf = 'inbox-' + job + '.' + expected
                     check_refs()
-                    data = open_tree(base, db, leaf, expected, job, 'job')
+                    data = open_tree(work, db, leaf, expected, job, 'job')
                     if originals:
                         resume.resume(data, job, expected, originals=True, check_refs=check_resume_refs)
             else:
-                data = open_tree(base, db, leaf, expected or main, job, 'job')
+                data = open_tree(work, db, leaf, expected or main, job, 'job')
         else:
-            data = open_tree(base, db, leaf, expected or main, job, 'job')
+            data = open_tree(work, db, leaf, expected or main, job, 'job')
             if originals:
                 resume.resume(data, job, expected, originals=True, check_refs=check_resume_refs)
         check_refs()
@@ -489,10 +504,10 @@ def prepare(root, job, tools_commit, main, expected, *, integration=None, integr
         if remote_basis is not None:
             check_refs()
         result = {'store': str(db), 'tools': str(toolbox), 'tool_commit': tools_commit, 'job': str(data),
-                  'data_commit': expected or main, 'main': main, 'temporary': str(io.safe(base, 'tmp'))}
+                  'data_commit': expected or main, 'main': main, 'temporary': str(io.safe(work, 'tmp'))}
         if integration:
-            result['integration'] = str(open_tree(base, db, 'integration-' + job, integration_head or main,
-                                                  job, 'integration', integration))
+            result['integration'] = str(open_tree(work, db, 'integration-' + job, integration_head or main,
+                                                  job, 'integration', None if request_area else integration))
         return result
 
 
@@ -510,16 +525,32 @@ def recovery_target(base, db, job, main):
     return open_tree(base, db, leaf, main, job, 'integration')
 
 
+def request_marker(root, request_id):
+    return current.encoded({'request': sha(request_id), 'root': str(root), 'repository': REPO})
+
+
 def check_product(root, job, commit):
     binding = read_binding(root)
     if binding is None:
         return
     require(binding['role'] == 'job' and binding['job'] == job, 'Wrong completion worktree')
-    product = io.safe(Path(binding['store']).parent, 'integration-' + job)
+    base = Path(binding['store']).parent
+    # Regular PW-LOCAL resolves the product at the store, even when the job
+    # lives elsewhere. Only a bound local request owns a detached sibling.
+    private = base != root.parent and base.name == 'picross-production'
+    if private:
+        request = io.read(root.parent, 'request-id', 64).decode('ascii')
+        marker = request_marker(base.parent, request)
+        require(root.parent == io.safe(base.parent, 'pw-' + request[:16])
+                and io.read(root.parent, 'shared-store.json', 4096) == marker,
+                'Different private integration owner')
+        base = root.parent
+    product = io.safe(base, 'integration-' + job)
     owner = read_binding(product)
     require(owner and owner['store'] == binding['store'] and owner['role'] == 'integration'
             and owner['job'] == job and git(product, 'rev-parse', 'HEAD') == commit and
-            git(product, 'rev-parse', '--abbrev-ref', 'HEAD') == owner['branch'] and not changes(product),
+            git(product, 'rev-parse', '--abbrev-ref', 'HEAD') == ('HEAD' if private else owner['branch'])
+            and (not private or owner['branch'] is None) and not changes(product),
             'Completion requires the clean committed product worktree of this job')
 
 

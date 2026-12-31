@@ -946,6 +946,12 @@ class RemoteTests(unittest.TestCase):
 
         from tests.puzzle_production.current_fixtures import make
         f = self.f
+        import random
+        (f.root / 'game/history.bin').write_bytes(random.Random(1520).randbytes(262144))
+        self.main = fixtures.commit(f.root, 'shared history')
+        fixtures.git(f.root, 'push', str(self.repo), 'HEAD:main')
+        fixtures.git(self.toolbox, 'pull', '--ff-only')
+        f.job['source_commit'] = self.main
         f.job['test_only'] = False
         f.input = make(f.work / 'current-method')
         f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
@@ -1060,7 +1066,83 @@ class RemoteTests(unittest.TestCase):
             invalid['execution_origin']['candidate']['attempt']['run_attempt'] = 2
             with self.assertRaisesRegex(ValueError, 'Different prepared Step 5 worker attempt'):
                 reader.recovery_predecessor(recover, record, invalid)
-            recovered = self.execute(recover, fresh)
+            # Emulate only the other job's admission and stop at hydration.
+            # Both local entry points must negotiate against the same history.
+            from concurrent.futures import ThreadPoolExecutor
+            from threading import Barrier, local
+
+
+            area = f.work / 'mixed'
+            area.mkdir()
+            other = 'pz-parallel'
+            db = area / 'picross-production/objects.git'
+            launch = subprocess.Popen
+            thread = local()
+            preflight = remote.preflight
+
+            def admit(root, order, *args, **kwargs):
+                if order['job'] == other:
+                    return dict(request=remote.digest(order), main=order['main'], work_head=order['expected'], product=None, job_lease='free')
+                return preflight(root, order, *args, **kwargs)
+
+            def trace(command, *args, **kwargs):
+                if 'fetch' in command and hasattr(thread, 'pack'):
+                    kwargs['env'] = dict(kwargs.get('env') or os.environ, GIT_TRACE_PACKFILE=str(thread.pack))
+                return launch(command, *args, **kwargs)
+
+            store = remote.ws.store_for
+
+            def synchronized_store(*args):
+                paths = store(*args)
+                if not thread.started:
+                    thread.started = True
+                    gate.wait(timeout=60)
+                return paths
+
+            def run(order):
+                thread.started = False
+                thread.pack = area / (order['job'] + suffix)
+                return self.execute(order, area)
+
+            for cold in (True, False):
+                gate = Barrier(2)
+                suffix = '-cold.pack' if cold else '-delta.pack'
+                if not cold:
+                    basis = self.advance_planning(planning, 'candidates.json')
+                    self.pr['base']['sha'] = basis
+                    fixtures.git(self.toolbox, 'pull', '--ff-only')
+                    recover.update(main=basis, tools=basis)
+                fixtures.git(self.repo, 'update-ref', 'refs/heads/content/pw/' + other, basis)
+                ordinary = dict(req, job=other, main=basis, tools=basis, expected=basis)
+                from contextlib import nullcontext
+                stop = patch.object(recovery, 'product_diff', side_effect=InterruptedError) if cold else nullcontext()
+                with (stop, patch.object(git, 'REMOTE', self.repo.as_uri()),
+                      patch.object(remote, 'preflight', side_effect=admit),
+                      patch.object(remote.ws, 'store_for', side_effect=synchronized_store),
+                      patch.object(pw, 'resume', side_effect=InterruptedError),
+                      patch.object(subprocess, 'Popen', side_effect=trace),
+                      ThreadPoolExecutor(2) as pool):
+                    normal = pool.submit(run, ordinary)
+                    pair = pool.submit(run, recover)
+                    with self.assertRaises(InterruptedError):
+                        normal.result()
+                    if cold:
+                        with self.assertRaises(InterruptedError):
+                            pair.result()
+                    else:
+                        recovered = pair.result()
+                packs = [p.read_bytes() for p in area.glob('*' + suffix)]
+                self.assertTrue(all(raw.startswith(b'PACK') for raw in packs))
+                total = sum(map(len, packs))
+                print('Shared fetch', suffix, total, flush=True)
+                self.assertLess(total, 400000 if cold else 10000)
+                self.assertGreater(total, 262144 if cold else 0)
+                for tip in (basis, expected, head, work, head if cold else recovered['head'], work if cold else recovered['work']):
+                    self.assertNotIn('?', fixtures.git(db, 'rev-list', '--objects', '--missing=print', tip))
+                private = area / ('pw-' + remote.digest(ordinary)[:16]) / ('job-' + other)
+                self.assertEqual(remote.ws.read_binding(private)['store'], str(db))
+                if not cold:
+                    self.assertTrue((db.parent / ('job-' + self.job)).is_dir())
         self.assertEqual((recovered['status'], recovered['pr'], self.post_count), ('pr-bound', 2, 0))
         updated = pw.bound_record(self.read_record(recovered['work'], self.job), self.job)
         self.assertEqual(updated, {**record, 'integration': {**record['integration'], 'commit': recovered['head']}})
@@ -1556,6 +1638,96 @@ class RemoteTests(unittest.TestCase):
 
     def execute(self, req, area=None, **kwargs):
         return remote.run(area or self.area, req, 'env', 'synthetic-token', **kwargs)
+
+    def test_ambiguous_request_never_creates_another_store(self):
+        resolve = remote.local_request_root
+        key = 'a' * 64
+        area = self.area / ('pw-' + key[:16])
+        self.assertEqual(resolve(self.area, area, key, create=True), self.area)
+        with self.assertRaisesRegex(ValueError, 'Original private'):
+            resolve(self.area, area, key[:16] + 'b' * 48, create=True)
+        (area / 'picross-production').mkdir()
+        with self.assertRaisesRegex(ValueError, 'Conflicting private'):
+            resolve(self.area, area, key, create=False)
+        self.assertFalse(list(self.area.rglob('objects.git')))
+
+    def test_local_request_intent_survives_restart(self):
+        import base64
+        import sys
+        req = self.choice_request()
+        other = deepcopy(req)
+        other['input']['choice']['declaration']['statement'] += ' (second request)'
+        before = pw.bound_record(self.read_record(req['expected'], self.job), self.job)
+        with patch.object(pw, 'push_job', side_effect=InterruptedError):
+            with self.assertRaises(InterruptedError):
+                self.execute(req)
+            with patch.object(git, 'git', wraps=git.git) as calls, self.assertRaises(InterruptedError):
+                self.execute(other)
+            self.assertFalse(any('fetch' in call.args for call in calls.call_args_list))
+        db = self.area / 'picross-production/objects.git'
+        self.assertEqual(list(self.area.rglob('objects.git')), [db])
+        states = set()
+        for order in (req, other):
+            key = remote.digest(order)
+            area = self.area / ('pw-' + key[:16])
+            data = area / ('job-' + self.job)
+            self.assertEqual(remote.ws.read_binding(data)['store'], str(db))
+            state = remote.ws.gitdir(data)
+            states.add(state)
+            self.assertEqual(json.loads((state / 'pw-remote-intent.json').read_bytes())['id'], key)
+            self.assertEqual(list((area / 'tmp').iterdir()), [])
+        self.assertEqual(len(states), 2)
+        # Reconstruct only the synthetic provider in a new interpreter. The
+        # publisher must rediscover the saved intent without preparing again.
+        payload = dict(request=req, release=self.fixture.release, repository=self.fixture.repository,
+                       assets={k: base64.b64encode(v).decode() for k, v in self.fixture.assets.items()})
+        subprocess.run([sys.executable, '-B', '-c', """
+import base64, json, sys
+from pathlib import Path
+from unittest.mock import patch
+from tools.test_production_remote import RemoteTests, publication, remote, git, pw
+case = RemoteTests()
+case.repo, case.area, remote.TOOLS = map(Path, sys.argv[1:])
+inputs = json.load(sys.stdin)
+req = inputs['request']
+case.job, case.main = req['job'], req['main']
+provider = case.fixture = publication.WorkPublicationTests()
+provider.root = case.repo
+provider.remote = git.REMOTE = str(case.repo)
+provider.main = git.CLEAN_MAIN = case.main
+provider.release, provider.repository = inputs['release'], inputs['repository']
+provider.assets = {int(k): base64.b64decode(v) for k, v in inputs['assets'].items()}
+provider.next_id = max(provider.assets)
+provider.immutability, provider.api_calls = {'enabled': False}, []
+pw.api, pw.remote_record, pw.upload = case.api, case.read_record, provider.publisher_upload
+pw.select_token = lambda auth: 'synthetic-token'
+publication.work_assets.get = provider.get
+with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
+    case.assertEqual(case.execute(req)['status'], 'published')
+""", str(self.repo), str(self.area), str(self.toolbox)], input=json.dumps(payload).encode(), check=True)
+        head = git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job)
+        saved = pw.bound_record(self.read_record(head, self.job), self.job)
+        self.assertEqual(saved['budgets'], before['budgets'])
+        self.assertEqual(saved['selected']['motif'], req['input']['choice']['candidate'])
+        self.assertEqual(saved['assets'], before['assets'])
+        with self.assertRaisesRegex(ValueError, 'Work changed outside this request'):
+            self.execute(other)
+
+    def test_legacy_request_recovers_only_in_original_store(self):
+        req = self.choice_request()
+        key = remote.digest(req)
+        area = self.area / ('pw-' + key[:16])
+        area.mkdir()
+        (area / 'request-id').write_bytes(key.encode())
+        _, prior = remote.ws.store_for(area, pw.REPO)
+        with patch.object(pw, 'push_job', side_effect=InterruptedError), self.assertRaises(InterruptedError):
+            self.execute(req)
+        _, shared = remote.ws.store_for(self.area, pw.REPO)
+        with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
+            self.assertEqual(self.execute(req)['status'], 'published')
+        self.assertFalse((shared / 'worktrees').exists())
+        self.assertTrue((prior / 'worktrees').is_dir())
+        self.assertFalse((area / 'shared-store.json').exists())
 
     def timeout_attempts(self, req, *, advance=False, recovery_binding=None, actions_api=None):
         """Run the real writer to timeout, transport only its checked artifact, then use a new root."""

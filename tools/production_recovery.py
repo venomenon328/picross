@@ -256,7 +256,7 @@ def execute(root, req, report, auth, check):
     base, db = ws.store_for(root, pw.REPO)
     old = req['input']['product']
     work, head = report['work_head'], report['product']
-    git.git(db, 'fetch', '--no-tags', '--no-write-fetch-head', '--', git.REMOTE, main, expected, old, work, head)
+    ws.ensure_objects(db, main, expected, old, work, head)
     ws.git(db, 'merge-base', '--is-ancestor', report['previous_base'], main)
     source = GitSource(db)
     record = pw.bound_record(source.read(expected, current.path(job)), job)

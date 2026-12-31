@@ -29,6 +29,8 @@ python -B -m tools.production_git_workspace ID --root ROOT --tools SHA --main SH
 
 For a published raster draft, a new chat can run the [bound step 3 operations](PW_REMOTE.md#step-3-on-the-published-candidate) on the same job. Before every follow-up operation, read back the current work ref, record and original bindings. The worker uses the existing PW-LOCAL publisher.
 
+For Codex, use the configured work root itself as `--root` across jobs, chats and operations. If omitted from the order, reuse the actor's existing private root. Do not append a job, date or request ID. Keep the tool checkout separate. [Local execute](PW_REMOTE.md#call-and-bindings) uses this same Git database with private request worktrees.
+
 The actor starts in the trusted tool checkout and binds full commit SHAs. The read-only preflight from [PW-B](PW_B_CONTRACT.md) checks the transport chosen for a planned publication early.
 
 ```text
@@ -64,7 +66,7 @@ The [remote entry](PW_REMOTE.md) uses these workspaces for bound raster producti
 ## 1. Shared base and stable work locations
 
 - Use one shared Git database per repository and actual local work root. Linked worktrees share its object store. No production step creates a new clone or a freshly fully materialized tree.
-- A puzzle keeps one stable work worktree across its phases, corrections and resumes. Different puzzles have separate work bytes and indexes. The published work ref stays `content/pw/<puzzle_id>`; local HEAD/ref binding and the confirmed remote SHA are mapped explicitly.
+- Direct PW-LOCAL keeps one stable job worktree per puzzle across its phases, corrections and resumes. Different puzzles have separate work bytes and indexes. The published work ref stays `content/pw/<puzzle_id>`; local HEAD/ref binding and the confirmed remote SHA are mapped explicitly.
 - The integration branch gets its own clean worktree of the same database, from freshly bound main. When work continues, the assigned existing integration branch or PR is respected. An additional review worktree, if needed, also uses the shared database. Production and integration data stay separate.
 - A repeated setup call finds its own store and matching job worktree again. Repository identity, canonical work root, ownership, puzzle ID, Git mapping and expected data state must match. Unknown or differing paths are not overwritten. Missing permissions, occupied paths and an unavailable work root are reported concretely; never fall back to another full clone.
 - [WORKSPACE](../dev-rules/WORKSPACE.md) decides work root, ownership and deletion authority. Local ownership and management data hold only technical bindings and the necessary recovery state, not a second production file. Personal absolute paths are never committed.

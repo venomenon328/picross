@@ -394,7 +394,7 @@ def measured(timings, key):
         timings[key] = round((timings[key] or 0) + max(0, monotonic() - start - waited), 3)
 
 
-def retire(root, req, auth, token):
+def retire(root, req, auth, token, *, request_area=None):
     # A fresh process needs the pinned Git objects, even after the work ref was removed.
     base, db = ws.store_for(root, pw.REPO)
     ws.ensure_objects(db, req['expected'], req['main'])
@@ -405,7 +405,7 @@ def retire(root, req, auth, token):
     with ws.job_writer(db, req['job']):
         require(git.remote_head(db, 'refs/heads/content/pw/' + req['job']) in (req['expected'], None),
                 'Work changed before retirement')
-        data = ws.open_tree(base, db, 'job-' + req['job'], req['expected'], req['job'], 'job')
+        data = ws.open_tree(request_area or base, db, 'job-' + req['job'], req['expected'], req['job'], 'job')
     return pw.finish(data, req['job'], req['expected'], auth=auth, token=token)
 
 
@@ -421,7 +421,8 @@ def run(root, req, auth, token, *, diagnose=False, recover_delivery=False, check
         require(ws.git(TOOLS, 'rev-parse', 'HEAD') == tool and not ws.changes(TOOLS),
                 'Tool checkout changed during acquisition')
     return _execute(root, req, auth, token, diagnose=diagnose, recover_delivery=recover_delivery,
-                    check_invocation=check_tools, checkpoint=checkpoint, shared_workspace=False, execution=execution)
+                    check_invocation=check_tools, checkpoint=checkpoint, shared_workspace=False, execution=execution,
+                    local_request=execution is None)
 
 
 def local_step5(root, req, auth, token, check_invocation=None):
@@ -450,7 +451,36 @@ def validate_private_intent(intent, req, execution):
     execution.history.introduced(intent['main'], execution.check())
 
 
-def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invocation, checkpoint, shared_workspace, execution=None):
+def local_request_root(root, area, req_id, *, create):
+    """Resolve the exact request before opening either store. Never convert an old one."""
+    from .puzzle_production.authoring_builder import publish_directory, write_new
+
+    marker = ws.request_marker(root, req_id)
+    if create and not area.exists():
+        with tempfile.TemporaryDirectory(dir=root, prefix='.pw-request-') as tmp:
+            stage = Path(tmp) / 'request'
+            stage.mkdir(mode=0o700)
+            write_new(stage / 'request-id', req_id.encode())
+            write_new(stage / 'shared-store.json', marker)
+            (stage / 'tmp').mkdir()
+            try:
+                publish_directory(stage, area)
+            except FileExistsError:
+                pass
+    require(io.read(area, 'request-id', 64, missing=True) == req_id.encode(),
+            'Original private request directory required')
+    legacy = io.safe(area, 'picross-production')
+    saved = io.read(area, 'shared-store.json', 4096, missing=True)
+    if saved is None:
+        require(legacy.is_dir() and not io.safe(area, 'tmp').exists(), 'Unclear private request store')
+        return area
+    require(saved == marker and not legacy.exists() and io.safe(area, 'tmp').is_dir(),
+            'Conflicting private request store')
+    return root
+
+
+def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invocation, checkpoint,
+             shared_workspace, execution=None, local_request=False):
     times = dict.fromkeys(('queue', 'bootstrap', 'fetch_originals', 'computation', 'publication', 'ci', 'wait'))
     def check_source():
         check_invocation()
@@ -507,23 +537,32 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 continuation.admit(execution, auth, snapshot, report['product'])
         replay_delivery = 'delivery' in req and report['work_head'] != expected
         replay_recovery = bool(recovery and report['work_head'] != expected)
-        if not shared_workspace and not (recover_delivery or replay_delivery or replay_recovery):
-            try:
-                area.mkdir(mode=0o700)
-            except FileExistsError:
-                pass
+        store_root = area
+        request_area = None
+        create = not (recover_delivery or replay_delivery or replay_recovery)
+        request_store = None
+        if not shared_workspace and (create or recover_delivery or area.exists()):
+            if local_request:
+                store_root = local_request_root(root, area, req_id, create=create)
+                if store_root == root:
+                    request_area = area
             else:
-                from .puzzle_production.authoring_builder import write_new
-                write_new(area / 'request-id', req_id.encode())
-                if execution:
-                    execution.fresh_workspace = True
-        if not shared_workspace and (area.exists() or recover_delivery or not (replay_delivery or replay_recovery)):
-            require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode(),
-                    'Original private request directory required')
-        if not shared_workspace and area.is_dir():
+                if create:
+                    try:
+                        area.mkdir(mode=0o700)
+                    except FileExistsError:
+                        pass
+                    else:
+                        from .puzzle_production.authoring_builder import write_new
+                        write_new(area / 'request-id', req_id.encode())
+                        if execution:
+                            execution.fresh_workspace = True
+                require(io.read(area, 'request-id', 64, missing=recover_delivery) == req_id.encode()
+                        and not io.safe(area, 'shared-store.json').exists(),
+                        'Original private request directory required')
             # Repeats of one remote request share its staged input and integration tree.
             # Cover computation, intent, pair publication and final local readback together.
-            _, request_store = ws.store_for(area, pw.REPO)
+            _, request_store = ws.store_for(store_root, pw.REPO)
             locks.enter_context(ws.job_writer(request_store, job))
             check_source()
             require(git.remote_head(request_store, 'refs/heads/content/pw/' + job) == report['work_head'],
@@ -533,7 +572,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 check_invocation()
                 if execution:
                     execution.record('publication', req['main'])
-                status = retire(area, req, auth, token)
+                status = retire(store_root, req, auth, token, request_area=request_area)
             return {**result, 'status': status, 'next': 'Retirement verified against confirmed main.'}
         work, product = report['work_head'], report['product']
         replay_step5 = op == 'step5' and req['format'] == delivery.WIRE_V2 and work != expected
@@ -551,12 +590,11 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 data, intent = preparation.prepare(area, req, auth, token, check_source)
         elif shared_workspace and replay:
             preparation.finish_pair(area, req, req['main'], work, product)
-        elif not recovery and io.safe(area, 'picross-production').exists():
-            base, db = ws.store_for(area, pw.REPO)
-            data = io.safe(base, 'job-' + job)
+        elif not recovery and request_store is not None:
+            data = io.safe(request_area or request_store.parent, 'job-' + job)
             if data.exists():
                 binding = ws.read_binding(data)
-                require(binding and binding['role'] == 'job' and binding['job'] == job and Path(binding['store']) == db,
+                require(binding and binding['role'] == 'job' and binding['job'] == job and Path(binding['store']) == request_store,
                         'Foreign local operation directory')
                 state = ws.gitdir(data)
                 pending = (state / pw.JOURNAL).exists()
@@ -598,7 +636,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             with measured(times, 'bootstrap'):
                 def open_workspace():
                     basis = execution.check() if execution else req['main']
-                    return ws.prepare(area, job, result['tools'], basis, expected,
+                    return ws.prepare(store_root, job, result['tools'], basis, expected, request_area=request_area,
                                       integration=prs.product_branch(job) if op == 'step5' else None,
                                       **({'remote_basis': execution.preparation_basis} if execution else {}))
 
@@ -759,7 +797,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                             'pr': pr['number'] if pr else None, 'draft_pr': metadata,
                             'next': 'Read the published generation and bind the product PR through the connector.'}
                 try:
-                    _, db = ws.store_for(area, pw.REPO)
+                    _, db = ws.store_for(store_root, pw.REPO)
                     pr = prs.create_bound(db, req, work, product, req_id, completed['work_release'], basis=parent)
                 except github_rest.Failure as exc:
                     if exc.status != 403 or os.environ.get('PW_REMOTE_AUTH_KIND') != 'workflow-token':

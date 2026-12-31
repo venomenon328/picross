@@ -338,6 +338,125 @@ assert code == 0 and not calls, (code, calls)
         with patch.object(pub, 'asset_api', side_effect=[assets, []]):
             self.assertEqual(check_release_inventory(None, 11, tag, published), 100)
 
+    def test_claim_and_other_job_share_new_main_transfer(self):
+        import random
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from tools import production_git_workspace as ws
+
+        seed = self.root
+        self.enterContext(patch.object(guard, 'REMOTE', Path(self.remote).as_uri()))
+        paths, _ = self.managed()
+        db = Path(paths['store'])
+        job = 'pz-current'
+        owner = dict(operation='retire', job=job, expected=self.main)
+        release = dict(pub.work_refs.EXTERNAL_ASSETS.binding(), id=17)
+        (seed / 'game/delta.bin').write_bytes(random.Random(1520).randbytes(262144))
+        successor = fixtures.commit(seed, 'New Main after claim admission')
+        self.assertEqual(guard.git(db, 'cat-file', '--batch-check', data=(successor + '\n').encode()).split()[-1], b'missing')
+        first_fetch = Event()
+        second_writer = Event()
+        launch = subprocess.Popen
+        publish = guard.publish
+        ensure = ws.ensure_objects
+        attempts = []
+
+        transport = guard.git
+
+        def observe_fetch(root, *args, **kwargs):
+            if 'fetch' in args:
+                attempts.append(root)
+                first_fetch.set()
+                if not second_writer.wait(30):
+                    raise AssertionError('Publisher did not join the common object check')
+            return transport(root, *args, **kwargs)
+
+        def trace(command, *args, **kwargs):
+            if 'fetch' in command:
+                kwargs['env'] = dict(kwargs.get('env') or os.environ, GIT_TRACE_PACKFILE=str(self.area / 'delta.pack'))
+            return launch(command, *args, **kwargs)
+
+        def acquire(root, *tips):
+            if root != db:
+                second_writer.set()
+                self.assertIn(successor, tips)
+            return ensure(root, *tips)
+
+        def advance(*args, **kwargs):
+            fixtures.git(seed, 'push', self.remote, successor + ':refs/heads/main')
+            other = pool.submit(ws.prepare, self.area, 'pz-other', self.tool, successor, None)
+            if not first_fetch.wait(30):
+                second_writer.set()
+                other.result()
+                self.fail('Other writer did not fetch')
+            try:
+                return publish(*args, **kwargs)
+            finally:
+                second_writer.set()
+                prepared.append(other.result())
+
+        prepared = []
+        with (patch.object(guard, 'git', side_effect=observe_fetch),
+              patch.object(guard, 'publish', side_effect=advance),
+              patch.object(ws, 'ensure_objects', side_effect=acquire),
+              patch.object(subprocess, 'Popen', side_effect=trace),
+              ThreadPoolExecutor(1) as pool, ws.job_writer(db, job),
+              self.assertRaisesRegex(guard.BasisAdvanced, 'after catalog acquisition')):
+            with pub.production_writer(self.root, self.main, owner, release):
+                self.fail('Stale writer admitted')
+        self.assertEqual(len(attempts), 1)
+        raw = (self.area / 'delta.pack').read_bytes()
+        self.assertTrue(raw.startswith(b'PACK'))
+        self.assertTrue(262144 < len(raw) < 300000)
+        print('Shared claim delta bytes', len(raw), flush=True)
+        other = Path(prepared[0]['job'])
+        self.assertEqual(ws.read_binding(other)['store'], str(db))
+        self.assertNotEqual(ws.gitdir(other), ws.gitdir(self.root))
+        self.assertNotIn('?', fixtures.git(db, 'rev-list', '--objects', '--missing=print', successor))
+        self.assertEqual(fixtures.git(self.root, 'rev-parse', 'HEAD'), self.main)
+        self.assertEqual(fixtures.git(other, 'rev-parse', 'HEAD'), successor)
+        self.assertIsNone(guard.remote_head(self.root, 'refs/heads/' + pub.job_branch(job)))
+        self.assertFalse((ws.gitdir(self.root) / pub.job_claim_file(job)).exists())
+
+    def test_shared_store_concurrent_jobs_and_incremental_fetch(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from tools import production_git_workspace as ws
+        from tools.puzzle_production.authoring_builder import BuildError
+
+        root = self.fixture.work
+        _, db = ws.store_for(root, pub.REPO)
+        other = root / 'different'
+        other.mkdir()
+        self.assertNotEqual(ws.store_for(other, pub.REPO)[1], db)
+        barrier = Barrier(2)
+
+        def prepare(job):
+            with ws.job_writer(db, job, wait=False):
+                barrier.wait(timeout=20)
+                ws.ensure_objects(db, self.main)
+
+        with ThreadPoolExecutor(2) as pool, patch.object(guard, 'git', wraps=guard.git) as calls:
+            list(pool.map(prepare, ('pz-current', 'pz-other')))
+            with ws.job_writer(db, 'pz-current'), self.assertRaises(BuildError):
+                pool.submit(prepare, 'pz-current').result()
+            ws.ensure_objects(db, self.main)
+            self.assertEqual(sum('fetch' in c.args for c in calls.call_args_list), 1)
+            (self.root / 'game/delta.txt').write_text('delta', encoding='ascii')
+            new = fixtures.commit(self.root, 'small successor')
+            fixtures.git(self.root, 'push', self.remote, new + ':refs/heads/main')
+            calls.reset_mock()
+            ws.ensure_objects(db, new, self.main)
+            ws.ensure_objects(db, new)
+            fetch, = [c.args for c in calls.call_args_list if 'fetch' in c.args]
+            self.assertEqual(fetch[fetch.index(self.remote) + 1:], (new,))
+        (db / 'objects/info/alternates').write_text(str(other), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'independent full'):
+            ws.store_for(root, pub.REPO)
+        with patch.dict(os.environ, GIT_OBJECT_DIRECTORY=str(other)):
+            with self.assertRaisesRegex(ValueError, 'overrides'):
+                ws.store_for(root, pub.REPO)
+
     def test_missing_blob_behind_present_commit_requires_bound_fetch(self):
         paths, _ = self.managed()
         db = Path(paths['store'])
@@ -840,8 +959,8 @@ except BuildError:
         owner = {'operation': 'retire', 'job': 'pz-current', 'expected': self.main}
         real_publish, real_delete = guard.publish, pub.delete_ref
         ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
-        def lost_lease(*args):
-            real_publish(*args)
+        def lost_lease(*args, **kwargs):
+            real_publish(*args, **kwargs)
             raise ConnectionError('lost lease response')
         def lost_release(*args):
             real_delete(*args)
@@ -1347,8 +1466,8 @@ except BuildError:
         self.release['name'] = actual_name
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
         original_push = guard.publish
-        def lose_work_response(directory, branch, candidate, expected):
-            result = original_push(directory, branch, candidate, expected)
+        def lose_work_response(directory, branch, candidate, expected, **kwargs):
+            result = original_push(directory, branch, candidate, expected, **kwargs)
             if branch == 'content/pw/' + job:
                 raise ConnectionError('lost work ref response')
             return result

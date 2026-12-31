@@ -338,6 +338,20 @@ def observed_refs(root, job, *extra):
     return dict(zip(names, transport.remote_heads(root, *names)))
 
 
+def shared_objects(root):
+    # The installed writer already opts in. A local publisher can also enter
+    # through a bound job or integration tree without a FINAL read scope.
+    return _records.get() is not None or (
+        (Path(root) / '.git').is_file() and workspace.read_binding(root) is not None)
+
+
+def publish_ref(root, branch, head, expected):
+    # The transport advertises Main again, possibly after our basis check.
+    if shared_objects(root):
+        return transport.publish(root, branch, head, expected, warm_store=True)
+    return transport.publish(root, branch, head, expected)
+
+
 def observe(root, operation, job, expected, repository, auth, *, read_record=None, result_delivery=False, publication_snapshot=None, draft_origin=None, first_claim=None, prior=None, diagnose=False, check_main=None, refs=None):
     """refs: only an observed_refs result read immediately before, without an intervening write or wait."""
     current.path(job)
@@ -422,7 +436,10 @@ def observe(root, operation, job, expected, repository, auth, *, read_record=Non
                 transport.git(temp, 'fetch', '--depth=1', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, main)
                 first_namespace(temp, main, job, origin)
         else:
-            transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, main)
+            if shared_objects(root):
+                workspace.ensure_objects(root, main)
+            else:
+                transport.git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--', transport.REMOTE, main)
             first_namespace(root, main, job, origin)
     if publication_snapshot is not None:
         publication_snapshot.update(work=actual, tag=anchor, release=release_signature(release, origin))
@@ -694,10 +711,7 @@ def claim_writer(root, main, branch, filename, owner, *, dependent=None):
                 admit_mutation()
                 with transport.publication_scope([(ref, None, nonce)]):
                     try:
-                        if _records.get() is not None:
-                            transport.publish(root, branch, nonce, None, warm_store=True)
-                        else:
-                            transport.publish(root, branch, nonce, None)
+                        publish_ref(root, branch, nonce, None)
                     except (transport.RefAccessDenied, PermissionError, FileNotFoundError):
                         # A failed readback may follow a successful push. Keep the claim
                         # unless we can independently exclude our nonce at the remote.
@@ -1155,7 +1169,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
                 record_pair(main, head, product)
             actual = transport.publish_completion(root, job, head, expected, product, main)
         else:
-            actual = transport.publish(root, branch, head, expected)
+            actual = publish_ref(root, branch, head, expected)
     require(actual and transport.remote_head(root, ref) == actual, 'Publication not confirmed')
     retained = {r['asset']['asset_id'] for r in current.references(result) if 'asset' in r}
     previous_ids = {r['asset']['asset_id'] for r in old.values() if r['asset']['release_id'] == release['id']}
@@ -1286,7 +1300,12 @@ def _finish(root, job, expected, confirmed, repository, auth, binding):
                 'Unpublished local draft; reconcile it before retirement')
     # The pinned commit stays locally available after the remote branch is removed.
     def read_record(commit, job):
-        source = GitSource(root, fetch_commit=lambda oid: transport.git(root, 'fetch', '--no-tags', '--', transport.REMOTE, oid))
+        def fetch(oid):
+            if binding is not None:
+                workspace.ensure_objects(root, oid)
+            else:
+                transport.git(root, 'fetch', '--no-tags', '--', transport.REMOTE, oid)
+        source = GitSource(root, fetch_commit=fetch)
         return source.read(commit, current.path(job), MIB)
 
     observed = observe(root, 'retire', job, expected, repository, auth, read_record=read_record)
@@ -1294,7 +1313,7 @@ def _finish(root, job, expected, confirmed, repository, auth, binding):
     if (observed['work_head'] is None and observed['tag_anchor'] is None and observed['release_id'] is None
             and not pending_claim(workspace.gitdir(root), job)):
         return 'no-op'
-    if _records.get() is not None:
+    if binding is not None or _records.get() is not None:
         workspace.ensure_objects(root, main)
     else:
         transport.git(root,'fetch','--no-tags','--',transport.REMOTE,main)
@@ -1349,7 +1368,7 @@ def remove_bound_release(root, job, expected, main, *, confirmed, before_delete=
     tag = 'work-prod-' + job
     tagref = 'refs/tags/' + tag
     if actual:
-        if _records.get() is not None:
+        if shared_objects(root):
             workspace.ensure_objects(root, actual)
         else:
             transport.git(root,'fetch','--no-tags','--',transport.REMOTE,actual)
