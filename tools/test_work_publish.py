@@ -959,8 +959,8 @@ except BuildError:
         owner = {'operation': 'retire', 'job': 'pz-current', 'expected': self.main}
         real_publish, real_delete = guard.publish, pub.delete_ref
         ref = 'refs/heads/' + pub.release_catalog.LOCK_BRANCH
-        def lost_lease(*args):
-            real_publish(*args)
+        def lost_lease(*args, **kwargs):
+            real_publish(*args, **kwargs)
             raise ConnectionError('lost lease response')
         def lost_release(*args):
             real_delete(*args)
@@ -1466,8 +1466,8 @@ except BuildError:
         self.release['name'] = actual_name
         fixtures.git(self.remote, 'update-ref', 'refs/heads/main', self.tool, self.main)
         original_push = guard.publish
-        def lose_work_response(directory, branch, candidate, expected):
-            result = original_push(directory, branch, candidate, expected)
+        def lose_work_response(directory, branch, candidate, expected, **kwargs):
+            result = original_push(directory, branch, candidate, expected, **kwargs)
             if branch == 'content/pw/' + job:
                 raise ConnectionError('lost work ref response')
             return result
