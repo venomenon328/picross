@@ -1,0 +1,4 @@
+author: KI-generierte Illustration (OpenAI-Bildgenerierung im Auftrag des Projekteigentümers)
+changes: Unveränderte Original-PNG-Datei mit nativ erzeugtem Alphakanal.
+source: Native Bildgenerierung auf Grundlage des textlichen Motivbriefings; eigenständiger generierter Pont du Gard.
+usage_basis: Für diesen Picross-Auftrag neu generierter Output; Nutzungsgrundlage gemäß OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).
