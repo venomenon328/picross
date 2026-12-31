@@ -1,0 +1,4 @@
+author: OpenAI ImageGen
+changes: Unverändertes PNG-Original
+source: Eigenständige KI-Illustration nach dem Motivbriefing ohne fremde Bilddatei
+usage_basis: Auftragsgenerierung für Picross mit OpenAI ImageGen nach OpenAI-Nutzungsbedingungen

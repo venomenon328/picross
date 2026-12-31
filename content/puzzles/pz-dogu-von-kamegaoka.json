@@ -1,0 +1,346 @@
+{
+  "added": {
+    "added_at": "2026-12-31T12:14:59Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-31T12:14:59Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 768088,
+      "file": "game/art/backgrounds/pz-dogu-von-kamegaoka.png",
+      "sha256": "e31f51d25eff610c3a58e8ec6fcbc6adff8eee8dde695eb44e62b69567866629"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "werkzeuge-handwerk",
+  "definition": {
+    "bytes": 8369,
+    "file": "game/data/content/pz-dogu-von-kamegaoka.json",
+    "sha256": "c04bc2de43f66034c367b5724a778f2b2994453104b3b193c0bc65d1481ed6ef"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "a28ea0a8ef064df6c800de0cfc3b1e55422b7498350df3032c68d600e7b7e3a6",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          724193,
+          5023200
+        ],
+        "spans": 368,
+        "strong_waves": 0,
+        "wave_count": 15
+      },
+      "reason": null,
+      "result_hash": "abc7d964cf4ade39224e36abd4b846f15919c0c8ec614955f27824d145381d80",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 202,
+        "cells": 682,
+        "clue_length_histogram": {
+          "1": 77,
+          "10": 5,
+          "12": 2,
+          "13": 1,
+          "14": 1,
+          "2": 100,
+          "22": 1,
+          "3": 33,
+          "4": 19,
+          "5": 13,
+          "6": 13,
+          "7": 8,
+          "8": 5,
+          "9": 2
+        },
+        "colors": 3,
+        "geometric_slack": 507,
+        "height": 31,
+        "mandatory_gaps": 25,
+        "short_blocks": 177,
+        "total_clue_length": 832,
+        "total_clues": 280,
+        "width": 22
+      },
+      "trace_hash": "ec75fe605893af9260d964b8bc74f444bfd8fa15972a7ec5d9f2a35ac891c768"
+    },
+    "logic_binding": {
+      "matrix_hash": "686fe8fca526076578f6704bbc42629392d79de7c9aaffdccf88a0af69c34796"
+    },
+    "rating": {
+      "analysis_result_hash": "abc7d964cf4ade39224e36abd4b846f15919c0c8ec614955f27824d145381d80",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "cfdc7f1ed5ba168c74e771bff4c4e3d549608e2b55f28bba9142230deabf93e4",
+      "result": {
+        "boundary_margin": [
+          264441293,
+          1035257600
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            3,
+            5
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            1011,
+            8960
+          ],
+          "geometry_workload": [
+            291,
+            2164
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            724193,
+            6697600
+          ],
+          "search_peak": [
+            724193,
+            6697600
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            4107207,
+            4847360
+          ]
+        },
+        "display_score": "1.205435",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            724193,
+            5023200
+          ],
+          "spans": 368,
+          "strong_waves": 0,
+          "wave_count": 15
+        },
+        "near_boundary": false,
+        "score": [
+          1247936013,
+          1035257600
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.205435",
+            "level": 2,
+            "score": [
+              1247936013,
+              1035257600
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "1.155435",
+            "level": 2,
+            "score": [
+              1196173133,
+              1035257600
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.255435",
+            "level": 2,
+            "score": [
+              1299698893,
+              1035257600
+            ]
+          },
+          "search_minus20": {
+            "display_score": "1.183810",
+            "level": 2,
+            "score": [
+              42894183629,
+              36234016000
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.227061",
+            "level": 2,
+            "score": [
+              44461337281,
+              36234016000
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "1.035974",
+            "level": 2,
+            "score": [
+              3753748599,
+              3623401600
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.374897",
+            "level": 2,
+            "score": [
+              1245450873,
+              905850400
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          2,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 202,
+          "cells": 682,
+          "clue_length_histogram": {
+            "1": 77,
+            "10": 5,
+            "12": 2,
+            "13": 1,
+            "14": 1,
+            "2": 100,
+            "22": 1,
+            "3": 33,
+            "4": 19,
+            "5": 13,
+            "6": 13,
+            "7": 8,
+            "8": 5,
+            "9": 2
+          },
+          "colors": 3,
+          "geometric_slack": 507,
+          "height": 31,
+          "mandatory_gaps": 25,
+          "short_blocks": 177,
+          "total_clue_length": 832,
+          "total_clues": 280,
+          "width": 22
+        }
+      },
+      "source": {
+        "bytes": 8369,
+        "definition_id": "pz-dogu-von-kamegaoka",
+        "engine_logic_hash": "a28ea0a8ef064df6c800de0cfc3b1e55422b7498350df3032c68d600e7b7e3a6",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "c04bc2de43f66034c367b5724a778f2b2994453104b3b193c0bc65d1481ed6ef"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-dogu-von-kamegaoka",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Werkzeuge & Handwerk",
+        "category_id": "werkzeuge-handwerk",
+        "id": "pz-dogu-von-kamegaoka",
+        "image": {
+          "bytes": 3009135,
+          "file": "game/art/content/pz-dogu-von-kamegaoka.png",
+          "sha256": "9df7b6e01c155036560047eb212a178aef8f168643929e2f46ed3d5faf9dbb75"
+        },
+        "name": "Dogū von Kamegaoka",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-dogu-von-kamegaoka",
+      "kind": "fact",
+      "revision": "d6afd0cce7f72e23c1ff8732c3b1486f7e6f8e9f86131cf0ded810ea01682bf7",
+      "sources": [
+        {
+          "claim": "Fundort Kamegaoka in Aomori, Jōmon-Zeit, Ton, Höhe, Gesichtsproportionen, Bezeichnung nach der Schneebrille und vermutete rote Bemalung aufgrund der Farbspuren am Kopf.",
+          "locator": "https://emuseum.nich.go.jp/detail?content_base_id=100614&content_part_id=001&content_pict_id=006&langId=en&webView=",
+          "title": "Tokyo National Museum – Clay figurine (e-Museum, 100614)"
+        }
+      ],
+      "version": "9392fc766513a159aef546654e307ed44c56dfdd55c447f6ea7d0d81879067bb"
+    },
+    "player": {
+      "id": "pz-dogu-von-kamegaoka",
+      "revision": "d6afd0cce7f72e23c1ff8732c3b1486f7e6f8e9f86131cf0ded810ea01682bf7",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-dogu-von-kamegaoka.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Winzige Nase, winziger Mund und Augen, die fast das ganze Gesicht einnehmen. Diese 36,7 Zentimeter große Tonfigur aus der Jōmon-Zeit wurde in Kamegaoka im Norden Japans gefunden. Die schmalen Schlitze erinnern an eine Schneebrille. Daher heißt dieser Typ von Tonfigur auf Japanisch Shakōki-dogū. Auf dem kronenartigen Kopfschmuck sind noch rote Farbreste zu sehen. Vielleicht war die Figur einst von Kopf bis Fuß rot bemalt.",
+        "variables": []
+      },
+      "version": "9392fc766513a159aef546654e307ed44c56dfdd55c447f6ea7d0d81879067bb"
+    }
+  },
+  "mode": "color",
+  "name": "Dogū von Kamegaoka",
+  "reveal": {
+    "asset": {
+      "bytes": 3009135,
+      "file": "game/art/content/pz-dogu-von-kamegaoka.png",
+      "sha256": "9df7b6e01c155036560047eb212a178aef8f168643929e2f46ed3d5faf9dbb75"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 17772,
+            "file": "game/art/catalog/pz-dogu-von-kamegaoka-ui100.png",
+            "sha256": "ea70c0dd8642f178fbdb5376b3525dd077742e32b6c93d426941f92a76e21927"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 75
+        },
+        {
+          "asset": {
+            "bytes": 26792,
+            "file": "game/art/catalog/pz-dogu-von-kamegaoka-ui125.png",
+            "sha256": "3808b69cb5dcbfdde8b3a2da3b567452b364aa0d34f270822f358d3b51de293f"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 94
+        }
+      ],
+      "source_height": 1536,
+      "source_width": 1024
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-dogu-von-kamegaoka",
+  "visible": true
+}
