@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1506",
+  "package": "PW-S2PERF-A",
+  "modules": [],
+  "purpose": "Check the documentation and branch plan with ci-required. Independent review repeats the synthetic Windows measurements and checks the time balance before merge.",
+  "omitted": "Only a measurement guide and results change. No runtime, player, production or CI behavior changes. Temporary timing, control and quality checks stay outside CI. No live jobs or technical uploads.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
