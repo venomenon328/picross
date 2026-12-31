@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1520#issuecomment-8251364483",
+  "package": "PW-FLOW-A",
+  "modules": [
+    "tools.pw.remote",
+    "tools.pw.publication",
+    "tools.pw.workspace"
+  ],
+  "purpose": "Verify local request isolation and recovery, shared sparse Git and publisher/FINAL guards, and unchanged workshop orders and inbox. Compare real pack bytes separately on Windows.",
+  "omitted": "No gameplay, catalog, solver or image algorithm changes. Synthetic PW scenarios exercise integration. No production data, deployment or installation.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Catch duplicate fetches and cross-request intent reuse at execute, including fresh-process publication, stale predecessor and legacy recovery."
+    },
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Detect competing cold fills, incorrect job locking, root confusion, alternates and unnecessary fetches after a small revision."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

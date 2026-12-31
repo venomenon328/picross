@@ -1557,6 +1557,96 @@ class RemoteTests(unittest.TestCase):
     def execute(self, req, area=None, **kwargs):
         return remote.run(area or self.area, req, 'env', 'synthetic-token', **kwargs)
 
+    def test_ambiguous_request_never_creates_another_store(self):
+        resolve = remote.local_request_root
+        key = 'a' * 64
+        area = self.area / ('pw-' + key[:16])
+        self.assertEqual(resolve(self.area, area, key, create=True), self.area)
+        with self.assertRaisesRegex(ValueError, 'Original private'):
+            resolve(self.area, area, key[:16] + 'b' * 48, create=True)
+        (area / 'picross-production').mkdir()
+        with self.assertRaisesRegex(ValueError, 'Conflicting private'):
+            resolve(self.area, area, key, create=False)
+        self.assertFalse(list(self.area.rglob('objects.git')))
+
+    def test_local_request_intent_survives_restart(self):
+        import base64
+        import sys
+        req = self.choice_request()
+        other = deepcopy(req)
+        other['input']['choice']['declaration']['statement'] += ' (second request)'
+        before = pw.bound_record(self.read_record(req['expected'], self.job), self.job)
+        with patch.object(pw, 'push_job', side_effect=InterruptedError):
+            with self.assertRaises(InterruptedError):
+                self.execute(req)
+            with patch.object(git, 'git', wraps=git.git) as calls, self.assertRaises(InterruptedError):
+                self.execute(other)
+            self.assertFalse(any('fetch' in call.args for call in calls.call_args_list))
+        db = self.area / 'picross-production/objects.git'
+        self.assertEqual(list(self.area.rglob('objects.git')), [db])
+        states = set()
+        for order in (req, other):
+            key = remote.digest(order)
+            area = self.area / ('pw-' + key[:16])
+            data = area / ('job-' + self.job)
+            self.assertEqual(remote.ws.read_binding(data)['store'], str(db))
+            state = remote.ws.gitdir(data)
+            states.add(state)
+            self.assertEqual(json.loads((state / 'pw-remote-intent.json').read_bytes())['id'], key)
+            self.assertEqual(list((area / 'tmp').iterdir()), [])
+        self.assertEqual(len(states), 2)
+        # Reconstruct only the synthetic provider in a new interpreter. The
+        # publisher must rediscover the saved intent without preparing again.
+        payload = dict(request=req, release=self.fixture.release, repository=self.fixture.repository,
+                       assets={k: base64.b64encode(v).decode() for k, v in self.fixture.assets.items()})
+        subprocess.run([sys.executable, '-B', '-c', """
+import base64, json, sys
+from pathlib import Path
+from unittest.mock import patch
+from tools.test_production_remote import RemoteTests, publication, remote, git, pw
+case = RemoteTests()
+case.repo, case.area, remote.TOOLS = map(Path, sys.argv[1:])
+inputs = json.load(sys.stdin)
+req = inputs['request']
+case.job, case.main = req['job'], req['main']
+provider = case.fixture = publication.WorkPublicationTests()
+provider.root = case.repo
+provider.remote = git.REMOTE = str(case.repo)
+provider.main = git.CLEAN_MAIN = case.main
+provider.release, provider.repository = inputs['release'], inputs['repository']
+provider.assets = {int(k): base64.b64decode(v) for k, v in inputs['assets'].items()}
+provider.next_id = max(provider.assets)
+provider.immutability, provider.api_calls = {'enabled': False}, []
+pw.api, pw.remote_record, pw.upload = case.api, case.read_record, provider.publisher_upload
+pw.select_token = lambda auth: 'synthetic-token'
+publication.work_assets.get = provider.get
+with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
+    case.assertEqual(case.execute(req)['status'], 'published')
+""", str(self.repo), str(self.area), str(self.toolbox)], input=json.dumps(payload).encode(), check=True)
+        head = git.remote_head(self.repo, 'refs/heads/content/pw/' + self.job)
+        saved = pw.bound_record(self.read_record(head, self.job), self.job)
+        self.assertEqual(saved['budgets'], before['budgets'])
+        self.assertEqual(saved['selected']['motif'], req['input']['choice']['candidate'])
+        self.assertEqual(saved['assets'], before['assets'])
+        with self.assertRaisesRegex(ValueError, 'Work changed outside this request'):
+            self.execute(other)
+
+    def test_legacy_request_recovers_only_in_original_store(self):
+        req = self.choice_request()
+        key = remote.digest(req)
+        area = self.area / ('pw-' + key[:16])
+        area.mkdir()
+        (area / 'request-id').write_bytes(key.encode())
+        _, prior = remote.ws.store_for(area, pw.REPO)
+        with patch.object(pw, 'push_job', side_effect=InterruptedError), self.assertRaises(InterruptedError):
+            self.execute(req)
+        _, shared = remote.ws.store_for(self.area, pw.REPO)
+        with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
+            self.assertEqual(self.execute(req)['status'], 'published')
+        self.assertFalse((shared / 'worktrees').exists())
+        self.assertTrue((prior / 'worktrees').is_dir())
+        self.assertFalse((area / 'shared-store.json').exists())
+
     def timeout_attempts(self, req, *, advance=False, recovery_binding=None, actions_api=None):
         """Run the real writer to timeout, transport only its checked artifact, then use a new root."""
         from tools.production_remote_checkpoint import Checkpoint, PAUSE_STEP, UPLOAD_STEP
