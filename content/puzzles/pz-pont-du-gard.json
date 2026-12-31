@@ -1,0 +1,348 @@
+{
+  "added": {
+    "added_at": "2026-12-31T12:27:25Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-31T12:27:25Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 998281,
+      "file": "game/art/backgrounds/pz-pont-du-gard.png",
+      "sha256": "291b35713a03bd68197416664c96bcf834eb943cdc55b5fa5ee568d87f55e928"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "gebaeude-bauwerke",
+  "definition": {
+    "bytes": 5510,
+    "file": "game/data/content/pz-pont-du-gard.json",
+    "sha256": "8bd02735f458c86db128ebf60ea88b46d2f3cdf16944eab977f4a011afae631a"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "c349cdea42dc261ffcb6bbde7bb967f9b64c7b09b07c25a78250e56715adb77a",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 1,
+        "max_pair_cost": 0,
+        "narrow_waves": 0,
+        "pair_waves": 0,
+        "peak_strain": [
+          5175,
+          32054
+        ],
+        "spans": 260,
+        "strong_waves": 0,
+        "wave_count": 6
+      },
+      "reason": null,
+      "result_hash": "8b5b7f2278928c7882e57808c94e18963c333ffa3ec58a43d81d2a672cfcfe81",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 0,
+        "cells": 660,
+        "clue_length_histogram": {
+          "1": 45,
+          "10": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "2": 44,
+          "20": 2,
+          "22": 1,
+          "3": 33,
+          "32": 1,
+          "33": 3,
+          "4": 14,
+          "5": 11,
+          "6": 4,
+          "7": 1
+        },
+        "colors": 1,
+        "geometric_slack": 582,
+        "height": 20,
+        "mandatory_gaps": 110,
+        "short_blocks": 89,
+        "total_clue_length": 628,
+        "total_clues": 163,
+        "width": 33
+      },
+      "trace_hash": "9b2f26eb30280fe03ad14c197b07b603f37d1fc7b5e8b725523cae6afab104c1"
+    },
+    "logic_binding": {
+      "matrix_hash": "2034a2020428be75c54c8ecc8c2d3897b91998bbd44f87cc33174b1c58e90997"
+    },
+    "rating": {
+      "analysis_result_hash": "8b5b7f2278928c7882e57808c94e18963c333ffa3ec58a43d81d2a672cfcfe81",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "b77904133898e8beb7a08913183294c512f27e1ed1d5378261c1e3e82bd0a50f",
+      "result": {
+        "boundary_margin": [
+          7922896339,
+          109746485200
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            1353,
+            3230
+          ],
+          "demand": [
+            1,
+            4
+          ],
+          "fragmentation_workload": [
+            681,
+            6800
+          ],
+          "geometry_workload": [
+            7,
+            53
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            15525,
+            128216
+          ],
+          "search_peak": [
+            15525,
+            128216
+          ],
+          "search_recurrence": [
+            0,
+            1
+          ],
+          "technique": [
+            1,
+            4
+          ],
+          "workload": [
+            4458527,
+            6847600
+          ]
+        },
+        "display_score": "1.022193",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 2,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 1,
+          "max_pair_cost": 0,
+          "narrow_waves": 0,
+          "pair_waves": 0,
+          "peak_strain": [
+            5175,
+            32054
+          ],
+          "spans": 260,
+          "strong_waves": 0,
+          "wave_count": 6
+        },
+        "near_boundary": true,
+        "score": [
+          112182057279,
+          109746485200
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "1.022193",
+            "level": 2,
+            "score": [
+              112182057279,
+              109746485200
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "0.972193",
+            "level": 2,
+            "score": [
+              106694733019,
+              109746485200
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "1.072193",
+            "level": 2,
+            "score": [
+              117669381539,
+              109746485200
+            ]
+          },
+          "search_minus20": {
+            "display_score": "0.997976",
+            "level": 2,
+            "score": [
+              109524332529,
+              109746485200
+            ]
+          },
+          "search_plus20": {
+            "display_score": "1.046410",
+            "level": 2,
+            "score": [
+              114839782029,
+              109746485200
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "0.891971",
+            "level": 1,
+            "score": [
+              244726737083,
+              274366213000
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "1.152414",
+            "level": 2,
+            "score": [
+              39522943664,
+              34295776625
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          1,
+          2
+        ],
+        "structure": {
+          "adjacent_color_changes": 0,
+          "cells": 660,
+          "clue_length_histogram": {
+            "1": 45,
+            "10": 1,
+            "16": 1,
+            "17": 1,
+            "18": 1,
+            "2": 44,
+            "20": 2,
+            "22": 1,
+            "3": 33,
+            "32": 1,
+            "33": 3,
+            "4": 14,
+            "5": 11,
+            "6": 4,
+            "7": 1
+          },
+          "colors": 1,
+          "geometric_slack": 582,
+          "height": 20,
+          "mandatory_gaps": 110,
+          "short_blocks": 89,
+          "total_clue_length": 628,
+          "total_clues": 163,
+          "width": 33
+        }
+      },
+      "source": {
+        "bytes": 5510,
+        "definition_id": "pz-pont-du-gard",
+        "engine_logic_hash": "c349cdea42dc261ffcb6bbde7bb967f9b64c7b09b07c25a78250e56715adb77a",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 2,
+        "sha256": "8bd02735f458c86db128ebf60ea88b46d2f3cdf16944eab977f4a011afae631a"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-pont-du-gard",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Gebäude & Bauwerke",
+        "category_id": "gebaeude-bauwerke",
+        "id": "pz-pont-du-gard",
+        "image": {
+          "bytes": 3314535,
+          "file": "game/art/content/pz-pont-du-gard.png",
+          "sha256": "09547ac8b6b4587c4ddbb94c7f7b7d7d40ba2294350cccabd2452cb7350952d3"
+        },
+        "name": "Pont du Gard",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-pont-du-gard",
+      "kind": "fact",
+      "revision": "cfd3d061721fdf82ef93e0e84d340809c5e852390d92d1de55159759f34f9eb6",
+      "sources": [
+        {
+          "claim": "Römischer Bau im ersten Jahrhundert, drei Bogenebenen mit Wasserkanal oben, Quelle bei Uzès, Schwerkrafttransport über 50 km bei 12,27 m Höhenunterschied nach Nîmes, Versorgung von Brunnen und Thermen.",
+          "locator": "https://pontdugard.fr/sites/default/files/2023-02/Dossier%20de%20presse%20Pont%20du%20Gard.pdf#page=4",
+          "title": "Site du Pont du Gard – Dossier de presse, Le Pont du Gard, S. 4"
+        }
+      ],
+      "version": "5d2ac1302c5087301dfd6268fa9d13e722b8433706629a6f265c6c9697792e9c"
+    },
+    "player": {
+      "id": "pz-pont-du-gard",
+      "revision": "cfd3d061721fdf82ef93e0e84d340809c5e852390d92d1de55159759f34f9eb6",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-pont-du-gard.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Über den Pont du Gard floss Wasser auf der obersten der drei Bogenreihen. Die Römer bauten die Brücke im 1. Jahrhundert als Teil einer Wasserleitung, die Quellwasser von Uzès bis nach Nîmes brachte. Auf der rund 50 Kilometer langen Strecke ging es insgesamt nur gut zwölf Meter bergab. Dieses kleine Gefälle reichte aus, um in Nîmes Brunnen und Thermalbäder mit Wasser zu versorgen.",
+        "variables": []
+      },
+      "version": "5d2ac1302c5087301dfd6268fa9d13e722b8433706629a6f265c6c9697792e9c"
+    }
+  },
+  "mode": "mono",
+  "name": "Pont du Gard",
+  "reveal": {
+    "asset": {
+      "bytes": 3314535,
+      "file": "game/art/content/pz-pont-du-gard.png",
+      "sha256": "09547ac8b6b4587c4ddbb94c7f7b7d7d40ba2294350cccabd2452cb7350952d3"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 45076,
+            "file": "game/art/catalog/pz-pont-du-gard-ui100.png",
+            "sha256": "af502e7f80d90f8d6971e682c24eb2230f6be03242d697ae290a125e7ef8caec"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 168
+        },
+        {
+          "asset": {
+            "bytes": 67865,
+            "file": "game/art/catalog/pz-pont-du-gard-ui125.png",
+            "sha256": "b195f073e029b6e15ff88de5afb0a478aa224c611cf7cf686d9aca5430138f00"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 210
+        }
+      ],
+      "source_height": 1024,
+      "source_width": 1536
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-pont-du-gard",
+  "visible": true
+}

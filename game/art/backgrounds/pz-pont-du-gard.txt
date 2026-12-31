@@ -1,0 +1,4 @@
+author: OpenAI-Bildgenerierung im Auftrag des Projekteigentümers
+changes: Unverändertes transparentes PNG, Spielableitung nach HG31.
+source: Eigenständige KI-Kontextskizze für Pont du Gard, Ruderboot im Schilf
+usage_basis: Für diesen Picross-Auftrag neu generierter Output; Nutzungsgrundlage gemäß OpenAI Europe Terms of Use, Abschnitt Ownership of content (https://openai.com/policies/eu-terms-of-use/).
