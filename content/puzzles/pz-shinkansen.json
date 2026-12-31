@@ -1,0 +1,342 @@
+{
+  "added": {
+    "added_at": "2026-12-31T11:58:26Z",
+    "provenance": {
+      "commit": null,
+      "evidence": null,
+      "kind": "registration",
+      "reason": "Successful first playable registration in the shared transaction.",
+      "reference_time": "2026-12-31T11:58:26Z"
+    }
+  },
+  "background": {
+    "asset": {
+      "bytes": 979982,
+      "file": "game/art/backgrounds/pz-shinkansen.png",
+      "sha256": "a0e43fb48f99d2372a8937fcd8d6b836e7e34f4f672a5f904a94b4374fe2c1d1"
+    },
+    "image_revision": 1,
+    "status": "selected"
+  },
+  "category_id": "fahrzeuge-verkehr",
+  "definition": {
+    "bytes": 5280,
+    "file": "game/data/content/pz-shinkansen.json",
+    "sha256": "1cbfeace0e282f2660b09c01361ec9164adc33ff7c848732df3e76496039818f"
+  },
+  "difficulty": {
+    "compact_analysis": {
+      "analysis_hash": "031a36e00d8e44030d47b440db5f8f8721bfd13abfcc5734a055b815bf6655c7",
+      "deduction_complete": true,
+      "line_analysis_complete": true,
+      "metrics": {
+        "max_line_family": 2,
+        "max_pair_cost": 0,
+        "narrow_waves": 2,
+        "pair_waves": 0,
+        "peak_strain": [
+          125,
+          287
+        ],
+        "spans": 199,
+        "strong_waves": 1,
+        "wave_count": 22
+      },
+      "reason": null,
+      "result_hash": "17a49fbb6b95a717bd01d6d7aa130662e4f2dec559322302a1a4ccf86d92dbbc",
+      "status": "solved",
+      "structure": {
+        "adjacent_color_changes": 133,
+        "cells": 392,
+        "clue_length_histogram": {
+          "1": 69,
+          "10": 2,
+          "11": 2,
+          "12": 1,
+          "2": 53,
+          "3": 22,
+          "4": 10,
+          "5": 6,
+          "6": 6,
+          "7": 2,
+          "8": 1,
+          "9": 1
+        },
+        "colors": 3,
+        "geometric_slack": 352,
+        "height": 14,
+        "mandatory_gaps": 0,
+        "short_blocks": 122,
+        "total_clue_length": 432,
+        "total_clues": 175,
+        "width": 28
+      },
+      "trace_hash": "c3f03d31a3fb4e00cf125956738d64c2ea27d2a086f238acafa3e82b73c42829"
+    },
+    "logic_binding": {
+      "matrix_hash": "9c84f1b799b4035f695dcc537ea02b3cb61cf036b91be2fd98f7c01a2896ba2e"
+    },
+    "rating": {
+      "analysis_result_hash": "17a49fbb6b95a717bd01d6d7aa130662e4f2dec559322302a1a4ccf86d92dbbc",
+      "format": "picross-catalog-orientation-rating-v1",
+      "method": "picross-difficulty-orientation-v3",
+      "method_hash": "b44bbd70f4de89691f8dbd9857a479a87620915073b05f56a77686a017c14ef1",
+      "rating_hash": "d26f202020d2df2671a383fd518137fa3dc089f3545e1c654758c23a33164c47",
+      "result": {
+        "boundary_margin": [
+          48514027,
+          95375840
+        ],
+        "calibration": "uncalibrated_orientation",
+        "components": {
+          "clue_workload": [
+            297,
+            670
+          ],
+          "demand": [
+            3,
+            2
+          ],
+          "fragmentation_workload": [
+            57,
+            620
+          ],
+          "geometry_workload": [
+            3,
+            32
+          ],
+          "repetition": [
+            0,
+            1
+          ],
+          "search": [
+            104,
+            287
+          ],
+          "search_peak": [
+            375,
+            1148
+          ],
+          "search_recurrence": [
+            1,
+            28
+          ],
+          "technique": [
+            3,
+            2
+          ],
+          "workload": [
+            209019,
+            332320
+          ]
+        },
+        "display_score": "2.491338",
+        "estimated_minutes": null,
+        "format": "picross-orientation-rating-summary-v1",
+        "level": 3,
+        "method": "picross-difficulty-orientation-v3",
+        "metrics": {
+          "max_line_family": 2,
+          "max_pair_cost": 0,
+          "narrow_waves": 2,
+          "pair_waves": 0,
+          "peak_strain": [
+            125,
+            287
+          ],
+          "spans": 199,
+          "strong_waves": 1,
+          "wave_count": 22
+        },
+        "near_boundary": false,
+        "score": [
+          237613493,
+          95375840
+        ],
+        "sensitivity": {
+          "baseline": {
+            "display_score": "2.491338",
+            "level": 3,
+            "score": [
+              237613493,
+              95375840
+            ]
+          },
+          "demand_minus20": {
+            "display_score": "2.191338",
+            "level": 3,
+            "score": [
+              209000741,
+              95375840
+            ]
+          },
+          "demand_plus20": {
+            "display_score": "2.791338",
+            "level": 3,
+            "score": [
+              53245249,
+              19075168
+            ]
+          },
+          "search_minus20": {
+            "display_score": "2.418865",
+            "level": 3,
+            "score": [
+              230701237,
+              95375840
+            ]
+          },
+          "search_plus20": {
+            "display_score": "2.563812",
+            "level": 3,
+            "score": [
+              244525749,
+              95375840
+            ]
+          },
+          "workload_minus20": {
+            "display_score": "2.365545",
+            "level": 3,
+            "score": [
+              282019753,
+              119219800
+            ]
+          },
+          "workload_plus20": {
+            "display_score": "2.617132",
+            "level": 3,
+            "score": [
+              624027959,
+              238439600
+            ]
+          }
+        },
+        "sensitivity_levels": [
+          3,
+          3
+        ],
+        "structure": {
+          "adjacent_color_changes": 133,
+          "cells": 392,
+          "clue_length_histogram": {
+            "1": 69,
+            "10": 2,
+            "11": 2,
+            "12": 1,
+            "2": 53,
+            "3": 22,
+            "4": 10,
+            "5": 6,
+            "6": 6,
+            "7": 2,
+            "8": 1,
+            "9": 1
+          },
+          "colors": 3,
+          "geometric_slack": 352,
+          "height": 14,
+          "mandatory_gaps": 0,
+          "short_blocks": 122,
+          "total_clue_length": 432,
+          "total_clues": 175,
+          "width": 28
+        }
+      },
+      "source": {
+        "bytes": 5280,
+        "definition_id": "pz-shinkansen",
+        "engine_logic_hash": "031a36e00d8e44030d47b440db5f8f8721bfd13abfcc5734a055b815bf6655c7",
+        "kind": "runtime",
+        "production_mode": "unknown",
+        "runtime_revision": 1,
+        "sha256": "1cbfeace0e282f2660b09c01361ec9164adc33ff7c848732df3e76496039818f"
+      }
+    },
+    "rating_revision": 1
+  },
+  "format": "picross-puzzle-record-v2",
+  "id": "pz-shinkansen",
+  "info": {
+    "internal": {
+      "context": {
+        "category": "Fahrzeuge & Verkehr",
+        "category_id": "fahrzeuge-verkehr",
+        "id": "pz-shinkansen",
+        "image": {
+          "bytes": 1597805,
+          "file": "game/art/content/pz-shinkansen.png",
+          "sha256": "1ec9e9ff8c4a15898fa5dc23a5b0285505629d448493038c369cd2f3305c56fa"
+        },
+        "name": "Shinkansen",
+        "revision": 1
+      },
+      "exception": null,
+      "id": "pz-shinkansen",
+      "kind": "fact",
+      "revision": "cff2f10a10b38766d627d049ecbfc85e3db6082aa5db2d55b49159d0ff1e7fbb",
+      "sources": [
+        {
+          "claim": "Japanischer Tokaido-Shinkansen, schnellste Fahrt Tokio–Shin-Osaka 1964 vier Stunden, im März 2025 zwei Stunden und 21 Minuten. Differenz 99 Minuten.",
+          "locator": "https://global.jr-central.co.jp/en/company/ir/factsheets/_pdf/factsheets2025.pdf#page=7",
+          "title": "JR Central – Fact Sheets 2025, S. 7, Historical Improvement of Travel Time between Tokyo and Shin-Osaka"
+        }
+      ],
+      "version": "ff51d350579accb02a377aee9efa9d411915fec677b4234d736ad745e2c821c7"
+    },
+    "player": {
+      "id": "pz-shinkansen",
+      "revision": "cff2f10a10b38766d627d049ecbfc85e3db6082aa5db2d55b49159d0ff1e7fbb",
+      "row": {
+        "context": "Earned motif description",
+        "hint": null,
+        "key": "puzzle.pz-shinkansen.info",
+        "kind": "info",
+        "location": null,
+        "plural": null,
+        "role": null,
+        "text": "Der Shinkansen ist Japans Hochgeschwindigkeitszug. Als 1964 die erste Strecke eröffnet wurde, brauchte der schnellste Zug von Tokio bis zum Bahnhof Shin-Osaka vier Stunden. Im März 2025 schaffte der schnellste Shinkansen dieselbe Fahrt in zwei Stunden und 21 Minuten. Wer also zur gleichen Uhrzeit losfuhr wie damals, kam eine Stunde und 39 Minuten früher an.",
+        "variables": []
+      },
+      "version": "ff51d350579accb02a377aee9efa9d411915fec677b4234d736ad745e2c821c7"
+    }
+  },
+  "mode": "color",
+  "name": "Shinkansen",
+  "reveal": {
+    "asset": {
+      "bytes": 1597805,
+      "file": "game/art/content/pz-shinkansen.png",
+      "sha256": "1ec9e9ff8c4a15898fa5dc23a5b0285505629d448493038c369cd2f3305c56fa"
+    },
+    "catalog": {
+      "generator": "picross-catalog-reveal-1",
+      "profiles": [
+        {
+          "asset": {
+            "bytes": 33357,
+            "file": "game/art/catalog/pz-shinkansen-ui100.png",
+            "sha256": "daf1e4af56cbde9af5dff3e750896edc7e0fa7fe45824ebf30a0415d42828718"
+          },
+          "height": 112,
+          "profile": "catalog-ui100-v1",
+          "width": 224
+        },
+        {
+          "asset": {
+            "bytes": 49232,
+            "file": "game/art/catalog/pz-shinkansen-ui125.png",
+            "sha256": "fb78f9381cd7356861eb0d6b4a79f5c7364326e2e7407d042df3dac3138dd9a6"
+          },
+          "height": 140,
+          "profile": "catalog-ui125-v1",
+          "width": 280
+        }
+      ],
+      "source_height": 887,
+      "source_width": 1774
+    },
+    "image_revision": 1
+  },
+  "save_slot": "pz-shinkansen",
+  "visible": true
+}

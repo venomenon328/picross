@@ -1,0 +1,4 @@
+author: OpenAI ImageGen mit Codex
+changes: Original unverändert. Ableitung per HP-W2 auf 2304 × 768 skaliert.
+source: Neue Graphitskizze für das Reiserätsel Shinkansen
+usage_basis: Für diesen Auftrag aus eigener Kontextbeschreibung generiert, ohne Fremdvorlagen.

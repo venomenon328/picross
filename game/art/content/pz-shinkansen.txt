@@ -1,0 +1,4 @@
+author: OpenAI ImageGen mit Codex
+changes: Unverändertes PNG-Original
+source: Native Bildgenerierung für Shinkansen
+usage_basis: Für diesen Picross-Auftrag neu generierte Illustration aus dem Motivtext des Auftraggebers.
