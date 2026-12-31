@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung mit Codex
+changes: Gespeichertes Original bytegleich übernommen. Separate Ganzleinwand-Ableitung mit dem gebundenen 3:1-Profil.
+source: Native Bildgenerierung für die Kontextzeichnung Hoftor und Kiefer
+usage_basis: Auftragsbezogene Neugenerierung für Picross aus dem Kontextbriefing ohne fremde Bildvorlage

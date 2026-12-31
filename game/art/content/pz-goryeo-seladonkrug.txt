@@ -1,0 +1,4 @@
+author: OpenAI Bildgenerierung mit Codex
+changes: Unveränderte PNG-Originaldatei
+source: Native Bildgenerierung für Goryeo-Seladonkrug, Lotusdeckel
+usage_basis: Auftragsbezogene Neugenerierung für Picross aus dem Textbriefing ohne fremde Bildvorlage
