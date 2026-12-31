@@ -946,6 +946,12 @@ class RemoteTests(unittest.TestCase):
 
         from tests.puzzle_production.current_fixtures import make
         f = self.f
+        import random
+        (f.root / 'game/history.bin').write_bytes(random.Random(1520).randbytes(262144))
+        self.main = fixtures.commit(f.root, 'shared history')
+        fixtures.git(f.root, 'push', str(self.repo), 'HEAD:main')
+        fixtures.git(self.toolbox, 'pull', '--ff-only')
+        f.job['source_commit'] = self.main
         f.job['test_only'] = False
         f.input = make(f.work / 'current-method')
         f.incoming = json.loads((f.input / 'manifest.json').read_bytes())
@@ -1060,7 +1066,83 @@ class RemoteTests(unittest.TestCase):
             invalid['execution_origin']['candidate']['attempt']['run_attempt'] = 2
             with self.assertRaisesRegex(ValueError, 'Different prepared Step 5 worker attempt'):
                 reader.recovery_predecessor(recover, record, invalid)
-            recovered = self.execute(recover, fresh)
+            # Emulate only the other job's admission and stop at hydration.
+            # Both local entry points must negotiate against the same history.
+            from concurrent.futures import ThreadPoolExecutor
+            from threading import Barrier, local
+
+
+            area = f.work / 'mixed'
+            area.mkdir()
+            other = 'pz-parallel'
+            db = area / 'picross-production/objects.git'
+            launch = subprocess.Popen
+            thread = local()
+            preflight = remote.preflight
+
+            def admit(root, order, *args, **kwargs):
+                if order['job'] == other:
+                    return dict(request=remote.digest(order), main=order['main'], work_head=order['expected'], product=None, job_lease='free')
+                return preflight(root, order, *args, **kwargs)
+
+            def trace(command, *args, **kwargs):
+                if 'fetch' in command and hasattr(thread, 'pack'):
+                    kwargs['env'] = dict(kwargs.get('env') or os.environ, GIT_TRACE_PACKFILE=str(thread.pack))
+                return launch(command, *args, **kwargs)
+
+            store = remote.ws.store_for
+
+            def synchronized_store(*args):
+                paths = store(*args)
+                if not thread.started:
+                    thread.started = True
+                    gate.wait(timeout=60)
+                return paths
+
+            def run(order):
+                thread.started = False
+                thread.pack = area / (order['job'] + suffix)
+                return self.execute(order, area)
+
+            for cold in (True, False):
+                gate = Barrier(2)
+                suffix = '-cold.pack' if cold else '-delta.pack'
+                if not cold:
+                    basis = self.advance_planning(planning, 'candidates.json')
+                    self.pr['base']['sha'] = basis
+                    fixtures.git(self.toolbox, 'pull', '--ff-only')
+                    recover.update(main=basis, tools=basis)
+                fixtures.git(self.repo, 'update-ref', 'refs/heads/content/pw/' + other, basis)
+                ordinary = dict(req, job=other, main=basis, tools=basis, expected=basis)
+                from contextlib import nullcontext
+                stop = patch.object(recovery, 'product_diff', side_effect=InterruptedError) if cold else nullcontext()
+                with (stop, patch.object(git, 'REMOTE', self.repo.as_uri()),
+                      patch.object(remote, 'preflight', side_effect=admit),
+                      patch.object(remote.ws, 'store_for', side_effect=synchronized_store),
+                      patch.object(pw, 'resume', side_effect=InterruptedError),
+                      patch.object(subprocess, 'Popen', side_effect=trace),
+                      ThreadPoolExecutor(2) as pool):
+                    normal = pool.submit(run, ordinary)
+                    pair = pool.submit(run, recover)
+                    with self.assertRaises(InterruptedError):
+                        normal.result()
+                    if cold:
+                        with self.assertRaises(InterruptedError):
+                            pair.result()
+                    else:
+                        recovered = pair.result()
+                packs = [p.read_bytes() for p in area.glob('*' + suffix)]
+                self.assertTrue(all(raw.startswith(b'PACK') for raw in packs))
+                total = sum(map(len, packs))
+                print('Shared fetch', suffix, total, flush=True)
+                self.assertLess(total, 400000 if cold else 10000)
+                self.assertGreater(total, 262144 if cold else 0)
+                for tip in (basis, expected, head, work, head if cold else recovered['head'], work if cold else recovered['work']):
+                    self.assertNotIn('?', fixtures.git(db, 'rev-list', '--objects', '--missing=print', tip))
+                private = area / ('pw-' + remote.digest(ordinary)[:16]) / ('job-' + other)
+                self.assertEqual(remote.ws.read_binding(private)['store'], str(db))
+                if not cold:
+                    self.assertTrue((db.parent / ('job-' + self.job)).is_dir())
         self.assertEqual((recovered['status'], recovered['pr'], self.post_count), ('pr-bound', 2, 0))
         updated = pw.bound_record(self.read_record(recovered['work'], self.job), self.job)
         self.assertEqual(updated, {**record, 'integration': {**record['integration'], 'commit': recovered['head']}})

@@ -396,7 +396,7 @@ def reproject(req, data, paths, previous, basis):
     source = GitSource(db)
     parent = ws.git(db, 'show', '-s', '--format=%P', previous)
     recovery.product_diff(db, job, parent, previous, request=req)
-    publish_git.git(db, 'fetch', '--no-tags', '--', publish_git.REMOTE, basis)
+    ws.ensure_objects(db, basis)
     ws.git(db, 'merge-base', '--is-ancestor', parent, basis)
     clean = ws.recovery_target(db.parent, db, job, basis)
     result = draft['integration']['result']
