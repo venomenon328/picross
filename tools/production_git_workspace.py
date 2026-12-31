@@ -12,7 +12,7 @@ from . import publish_git as transport
 from .puzzle_production import authoring_rulebook, catalog_io as io, current_authoring as current
 from .puzzle_production import current_content as content, current_registration as registration
 from .puzzle_production.authoring_builder import git_root, job_writer, index_value, publish_directory, writer, write_new
-from .puzzle_production.authoring_package import require
+from .puzzle_production.authoring_package import require, sha
 from .production_workspace.sources import GitSource, check_commit
 
 from .work_refs import REPOSITORY as REPO
@@ -525,16 +525,32 @@ def recovery_target(base, db, job, main):
     return open_tree(base, db, leaf, main, job, 'integration')
 
 
+def request_marker(root, request_id):
+    return current.encoded({'request': sha(request_id), 'root': str(root), 'repository': REPO})
+
+
 def check_product(root, job, commit):
     binding = read_binding(root)
     if binding is None:
         return
     require(binding['role'] == 'job' and binding['job'] == job, 'Wrong completion worktree')
-    product = io.safe(root.parent, 'integration-' + job)
+    base = Path(binding['store']).parent
+    # Regular PW-LOCAL resolves the product at the store, even when the job
+    # lives elsewhere. Only a bound local request owns a detached sibling.
+    private = base != root.parent and base.name == 'picross-production'
+    if private:
+        request = io.read(root.parent, 'request-id', 64).decode('ascii')
+        marker = request_marker(base.parent, request)
+        require(root.parent == io.safe(base.parent, 'pw-' + request[:16])
+                and io.read(root.parent, 'shared-store.json', 4096) == marker,
+                'Different private integration owner')
+        base = root.parent
+    product = io.safe(base, 'integration-' + job)
     owner = read_binding(product)
     require(owner and owner['store'] == binding['store'] and owner['role'] == 'integration'
             and owner['job'] == job and git(product, 'rev-parse', 'HEAD') == commit and
-            git(product, 'rev-parse', '--abbrev-ref', 'HEAD') == (owner['branch'] or 'HEAD') and not changes(product),
+            git(product, 'rev-parse', '--abbrev-ref', 'HEAD') == ('HEAD' if private else owner['branch'])
+            and (not private or owner['branch'] is None) and not changes(product),
             'Completion requires the clean committed product worktree of this job')
 
 

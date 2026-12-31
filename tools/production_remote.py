@@ -455,7 +455,7 @@ def local_request_root(root, area, req_id, *, create):
     """Resolve the exact request before opening either store. Never convert an old one."""
     from .puzzle_production.authoring_builder import publish_directory, write_new
 
-    marker = current.encoded({'request': req_id, 'root': str(root), 'repository': pw.REPO})
+    marker = ws.request_marker(root, req_id)
     if create and not area.exists():
         with tempfile.TemporaryDirectory(dir=root, prefix='.pw-request-') as tmp:
             stage = Path(tmp) / 'request'
