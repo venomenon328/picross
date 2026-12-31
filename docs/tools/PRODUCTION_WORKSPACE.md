@@ -365,3 +365,7 @@ Session-authenticated POST `/api/private-texts` takes exactly `action,key,expect
 - `export` freezes selected saved suggestions in the original before download. `download` repeats that exact pending transfer even after production ends. `received` requires the full PE confirmation, `abort` a deliberate cancellation. Neither deletes export copies. The archive outlives receipt, branch and completion cleanup. `delete` requires a preview, explicit handle confirmation, current revision and no pending transfer. Only the owner removes download copies separately.
 
 No English draft, response, evidence or transfer is part of a production order, production clipboard, diagnosis, record, Git operation or completion cleanup. Uncommitted form values live only in their tab. Keep the dialog open until saving is confirmed.
+
+## Single step 2 order
+
+Approved [v2 target](../production/authoring/RASTER_OFFERS.md#internal-step-2), pending activation. PW issues the complete order once and presents the resulting raster offer. No intermediate template order, copy, import, approval or routine resume action is required. Progress may be visible. Keep internal drafts separate from selectable results. Present the six candidates together with the recommendation first, previews, IDs, origin, dimensions, mode, colour count and difficulty. Show a genuine blocker or exhausted budget with its available actions. Verify both execution paths with PW closed after commissioning.
