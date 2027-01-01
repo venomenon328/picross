@@ -1,0 +1,1453 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Atelier · PW-FLOW-D · Variante A</title>
+<style>
+* { box-sizing:border-box; min-width:0; overflow-wrap:anywhere }
+body {
+  --bg:#f7f6f1; --paper:#fff; --ink:#192f34; --dim:#506266; --line:#d6dcd7;
+  --accent:#006456; --soft:#e1f1eb; --reverse:#fff; --warn:#a13620; --tint:#fff0db;
+  --ring:#065ce2; --edge:#708384; margin:0; font:16px/1.45 "Segoe UI",sans-serif;
+  background:var(--bg); color:var(--ink);
+}
+body.dark {
+  color-scheme:dark; --bg:#132126; --paper:#1d3034; --ink:#f5f3e8; --dim:#bfcdce;
+  --line:#40575b; --edge:#91aaae; --soft:#254740; --accent:#87e8ce; --reverse:#0e312c;
+  --warn:#ffb69e; --tint:#4d3123; --ring:#ffca58;
+}
+h1,h2,h3,p,figure { margin:0 }
+h1,h2 { font:normal clamp(1.7rem,3vw,2.4rem)/1.13 Georgia,serif; letter-spacing:-.025em }
+h2 { font-size:1.55rem }
+h3 { font-size:1.1rem }
+small,.small { font-size:.875rem; color:var(--dim) }
+.kicker { font-size:.78rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent) }
+button,input,textarea,select,summary { font:inherit; color:inherit; max-width:100%; min-height:44px }
+input,select,textarea,button { padding:.55rem .85rem; border:1px solid var(--edge); border-radius:9px; background:var(--paper) }
+input,textarea { width:100% }
+textarea { resize:vertical; display:block; field-sizing:content; max-height:16rem }
+input[type=checkbox] { width:1.2rem; height:1.2rem; margin:0 .45rem 0 0; vertical-align:middle; accent-color:var(--accent) }
+button,summary { cursor:pointer; font-weight:600 }
+button { display:inline-flex; gap:.5em; justify-content:center; align-items:center; line-height:1.25; text-align:center }
+button:hover,summary:hover,button[aria-pressed=true],button[aria-current=true] { color:var(--accent); background:var(--soft); border-color:var(--accent) }
+:focus-visible { outline:3px solid var(--ring); outline-offset:3px }
+button.primary { color:var(--reverse); background:var(--accent); border-color:var(--accent) }
+button.primary:hover { filter:brightness(1.12) }
+button.danger,.warn { color:var(--warn) }
+button.danger { border-color:currentColor }
+button:disabled { color:var(--dim); background:var(--bg); border-color:var(--line); cursor:not-allowed }
+button.link { background:none; border-color:transparent; color:var(--accent); padding-inline:.35rem }
+button.link:hover { text-decoration:underline }
+summary { color:var(--accent); padding:.65rem .15rem }
+label { display:block; font-size:.9375rem; font-weight:600 }
+label :is(select,input,textarea):not([type=checkbox]) { font-weight:400; margin-top:.3rem; display:block; width:100% }
+.row { display:flex; gap:.65rem; flex-wrap:wrap; align-items:center }
+.row>* { max-width:100% }
+.split { justify-content:space-between }
+.stack { display:grid; gap:1rem; align-content:start; grid-template-columns:minmax(0,1fr) }
+.tight { gap:.4rem }
+.fill { flex:1 1 11rem }
+.panel,article { background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:1.15rem }
+.note { padding:1rem; border-radius:12px; background:var(--soft) }
+.caution { background:var(--tint) }
+.pill { display:inline-block; padding:.23rem .55rem; background:var(--soft); color:var(--accent); font-size:.825rem; font-weight:650; border-radius:6px }
+.line { padding-top:1rem; border-top:1px solid var(--line) }
+pre { margin:0; white-space:pre-wrap; font: .9rem/1.5 Consolas,monospace }
+.icon { flex:none; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.lab { background:#142c34; color:white; padding:.5rem 2.2%; gap:.6rem; font-size:.875rem; --ring:#ffca58; color-scheme:dark }
+.lab :is(button,select) { background:#203e48; color:white; border-color:#708b93; min-height:42px }
+.lab button[aria-pressed=true],.lab button:hover { color:#142c34; background:#abefda }
+.lab strong { letter-spacing:.06em }
+.lab select { max-width:min(100%,17rem) }
+  input::placeholder { opacity:1; color:var(--dim) }
+.segment { gap:0 }
+.segment button:first-child { border-radius:8px 0 0 8px }
+.segment button:last-child { border-radius:0 8px 8px 0 }
+#frame,.sample { container-type:inline-size }
+#frame { max-width:1720px; margin:auto }
+#frame.narrow { max-width:390px; box-shadow:0 0 0 1px var(--line) }
+.top { background:var(--paper); padding:.85rem 2.5%; border-bottom:1px solid var(--line) }
+.brand { font:bold 1.5rem Georgia,serif; padding:.2rem; border:none }
+.brand svg { width:34px }
+.layout { display:grid; grid-template-columns:300px minmax(0,1fr) }
+.side { background:var(--paper); padding:1.25rem 1rem; border-right:1px solid var(--line); align-self:start; position:sticky; top:0; max-height:100vh; overflow:auto }
+main { padding:clamp(1rem,3cqw,3rem); max-width:1480px; margin:auto; width:100%; align-self:start }
+.layout main { margin-top:0 }
+main .item.panel { border:1px solid var(--line); background:var(--paper) }
+main .item.panel:hover { background:var(--soft) }
+.side { scrollbar-width:thin }
+.side .item[aria-current=true] { border-color:var(--accent) }
+.railNav { display:none }
+.item { width:100%; text-align:left; justify-content:start; padding:.6rem; border:1px solid transparent; gap:.8rem }
+.item small,.cover small { display:block; font-weight:400 }
+.thumb { width:58px; flex:none; border-radius:9px; overflow:hidden; background:#f6ebd9; display:grid; aspect-ratio:1 }
+.thumb svg { width:100%; height:100% }
+.items { display:grid; gap:.4rem }
+.side .item { font-size:.94rem }
+.side .item small { font-size:.8rem }
+.cards,.covers,.pair,.duo { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)) }
+.covers { grid-template-columns:repeat(auto-fill,minmax(min(100%,275px),1fr)); gap:1.35rem }
+.cover { display:grid; text-align:left; padding:0; border:1px solid var(--line); align-content:start; justify-content:stretch; overflow:hidden; border-radius:16px; gap:0 }
+.cover .copy { padding:1.1rem; font-size:1.12rem }
+.cover .art { border-radius:0; height:210px }
+.cover .copy small { margin:.35rem 0 }
+.cover:hover svg { transform:scale(1.04) }
+.pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.duo { grid-template-columns:minmax(0,1.35fr) minmax(285px,1fr); align-items:start }
+.art { width:100%; display:grid; place-items:center; position:relative; border:none; height:clamp(210px,21cqw,325px); border-radius:11px; overflow:hidden; padding:0; background:#f6ead8 }
+.art>svg { display:block; height:100%; width:100%; max-height:inherit }
+.art>svg { position:absolute; inset:0 }
+.lens .icon { height:20px; width:20px }
+:where(button,summary,input,select,textarea) { scroll-margin-block:5rem }
+main:focus { outline:none }
+main:focus-visible h1 { text-decoration:underline; text-decoration-color:var(--ring); text-underline-offset:.2em }
+[hidden] { display:none !important }
+.art .lens { position:absolute; right:.6rem; bottom:.6rem; padding:.45rem; border-radius:50%; color:#183938; background:#fffffff2; display:grid }
+.art:hover .lens { background:#baefda }
+.art.ink,.ink:hover { background:#e9dfd9 }
+.art.jade,.jade:hover { background:#deebe6 }
+.art.sun,.sun:hover { background:#f8ecd5 }
+.art.rice,.rice:hover { background:#f9f8f2 }
+.art.sky,.sky:hover { background:#dfe9f1 }
+.art.check { background:repeating-conic-gradient(#e9e9e5 0 25%,#fff 0 50%) 0/24px 24px }
+figure { display:grid; gap:.4rem }
+.triptych { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem }
+.triptych .art { height:clamp(150px,18cqw,280px) }
+.card { display:flex; flex-direction:column; gap:.75rem; padding:.8rem }
+.card .actions { margin-top:auto }
+.card .actions button { flex:auto }
+.card .art { height:clamp(180px,18cqw,300px) }
+.feature .art { height:clamp(310px,min(36cqw,48vh),540px) }
+main.stack { gap:.7rem; padding-top:1.5rem }
+main .line.stack { gap:.85rem }
+main .stage { margin-bottom:.2rem }
+main .feature { grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr) }
+main>.row:first-child button { min-height:40px }
+button[data-do^="choose:"] { background:var(--accent); color:var(--reverse); border-color:var(--accent) }
+button[data-do^="choose:"]:hover { filter:brightness(1.13) }
+main>.line { padding-top:.8rem }
+.feature { align-items:center }
+.strip button { padding:.35rem .7rem .35rem .35rem; font-size:.9rem }
+.strip .thumb { width:46px }
+.stage { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; font-size:.86rem; color:var(--dim) }
+.stage b { color:var(--accent); border-bottom:3px solid }
+.stage i { width:1.25rem; height:1px; background:var(--edge) }
+#feedback { position:fixed; bottom:1rem; left:50%; transform:translateX(-50%); z-index:5; background:var(--ink); color:var(--paper); border-radius:9px; padding:.65rem 1rem; pointer-events:none; max-width:90%; width:max-content }
+#feedback:empty { display:none }
+dialog { background:var(--paper); color:var(--ink); width:min(660px,96vw); border:none; border-radius:18px; padding:1.5rem; max-height:92dvh }
+dialog::backdrop { background:#071d28b8 }
+dialog.wide { width:min(1250px,96vw) }
+.dialogbar { position:sticky; top:-1.5rem; padding-block:.7rem; background:var(--paper); z-index:2 }
+.viewport { overflow:auto; max-height:62dvh; border-radius:12px }
+.viewport .art { border-radius:0; height:56dvh }
+.viewport .pair { gap:4px }
+.compare { width:max-content; max-width:100% }
+.sheet { overflow:hidden; background:var(--bg); border:1px solid var(--line); pointer-events:none }
+.sample { transform-origin:top left }
+@container (max-width:1040px) {
+  .layout { grid-template-columns:245px minmax(0,1fr) }
+  .layout .duo { grid-template-columns:1fr }
+  .side { padding-inline:.7rem }
+  .side .thumb { width:44px }
+  .layout .cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)) }
+}
+@container (max-width:820px) {
+  .layout,.duo,main .feature { grid-template-columns:minmax(0,1fr) }
+  .side { display:none }
+  .railNav { display:flex; position:sticky; top:0; z-index:1; padding:.4rem 1rem; background:var(--paper); border-bottom:1px solid var(--line) }
+  .railNav button { flex:auto }
+  .top { gap:.45rem; padding:.55rem 1rem }
+  .layout main { scroll-margin-top:70px }
+  .feature .art { height:clamp(240px,58cqw,450px) }
+  .stage i { display:none }
+}
+@container (max-width:570px) {
+  .pair { grid-template-columns:minmax(0,1fr) }
+  .viewport .pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .viewport .pair .art { height:36dvh }
+  .brand { font-size:1.22rem }
+  main.stack { padding-top:.65rem; gap:.45rem }
+  main .line.stack { gap:.65rem }
+  .stack h2 { font-size:1.32rem }
+  .row { gap:.45rem }
+  main>.row:first-child .kicker { font-size:.71rem; letter-spacing:.04em }
+  .strip .thumb { display:none }
+  .strip button { min-width:44px }
+  .feature .art { height:60cqw }
+  .row.strip { gap:.3rem }
+  .top .brand svg { width:28px }
+  .top button { padding-inline:.45rem }
+  .top .settings { font-size:0; padding:10px }
+  .stage span { display:none }
+  .triptych { gap:.25rem }
+  .triptych .art { height:30cqw }
+  .panel,article,dialog { padding:.85rem }
+  .strip { gap:.35rem }
+  .strip .thumb { width:31px }
+  .strip button { font-size:.8rem; gap:.35rem; padding:.3rem }
+  .cards .art { height:70cqw }
+  .railNav { padding:.35rem .8rem }
+  .railNav .jump { font-size:0 }
+  button { padding-inline:.7rem }
+  .cover { display:flex; align-items:stretch }
+  .cover .art { width:34%; height:auto; min-height:135px; flex:none }
+  .cover .copy { flex:auto; padding:.85rem }
+}
+@media (max-width:620px) {
+  .lab { gap:.45rem; padding:.6rem .8rem }
+  .lab strong { font-size:.75rem; flex:auto }
+  .lab.row { padding:.35rem .7rem; gap:.35rem }
+  .lab .segment button { padding-inline:.55rem }
+  .lab #case { flex:1 1 98px }
+  .lab button,.lab select { font-size:.825rem }
+  .lab select { flex:1 1 155px }
+  .lab button,.lab select { padding-inline:.6rem }
+  dialog { padding:.9rem }
+  .dialogbar { top:-.9rem }
+}
+@media (max-height:490px) { .railNav,.dialogbar { position:static } }
+
+.compact {display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:start}
+.compact .row {align-items:start;gap:.7rem}
+.compact input[type=number]{width:5.4rem;max-width:100%;font-variant-numeric:tabular-nums}
+.compact select {width:auto;max-width:100%}
+.compact label {width:fit-content;max-width:100%}
+.compact #palette:not([hidden]){display:flex;gap:.7rem;flex-wrap:wrap}
+.previewRef{width:5rem;height:5rem;display:grid;place-items:center;background:#eeeae0;border-radius:12px}
+.previewRef svg{height:100%;width:100%}
+dialog textarea,dialog input,dialog select{max-width:100%}
+dialog .stack>details>div {margin-top:.75rem}
+@container(max-width:420px){.top .row{gap:.15rem}.compact{gap:.8rem}.top .brand{font-size:1rem}}
+@media(max-width:480px){dialog .pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="lab row" aria-label="Entwurfshilfen">
+  <strong>PW-FLOW-D · OFFLINE-SIMULATION</strong>
+  <strong>A · Produktionsliste</strong>
+  <select id="case" aria-label="Szenario"></select>
+  <button data-do="size" id="size">390 px</button>
+  <button data-do="sheet">Ansichten</button>
+  <button data-do="audit">Breiten prüfen</button>
+  <button data-do="reset">Reset</button>
+</nav>
+<div id="frame"></div>
+<dialog aria-labelledby="modalName" id="modal"></dialog>
+<div id="feedback" role="status"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const paths = {
+  gear:'M10 2h4l.6 3 2 .9 2.8-1.3 2 3.5L19 10v4l2.4 1.9-2 3.5-2.8-1.3-2 .9-.6 3h-4l-.6-3-2-.9-2.8 1.3-2-3.5L5 14v-4L2.6 8.1l2-3.5 2.8 1.3 2-.9z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  lens:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M7 10h6 M10 7v6',
+  left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7', list:'M4 5h16M4 12h16M4 19h16',
+  home:'M10 4l-8 8 8 8 M2 12h20', close:'M5 5l14 14M19 5L5 19', add:'M12 4v16M4 12h16'
+};
+const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
+const btn = (action,label,style='',attrs='') => `<button data-do="${action}" class="${style}" ${attrs}>${label}</button>`;
+const pressed = yes => `aria-pressed="${!!yes}"`;
+const options = (values,chosen) => Object.entries(values).map(([v,t]) =>
+  `<option value="${esc(v)}" ${v===chosen?'selected':''}>${esc(t)}</option>`).join('');
+const logo = `<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#006456"/>
+  <path fill="#fff4dd" d="M7 7h6v6H7zm8 0h6v6h-6zM7 15h6v6H7zm8 0h6v6h-6zm8 0h6v6h-6zM7 23h6v6H7z"/>
+  <circle cx="26" cy="10" r="3.5" fill="#ff996d"/></svg>`;
+
+// Original vector studies. The catalog, enlargements and effect previews share these shapes.
+function fox(n) {
+  const coat=['#e5682c','#f5e1bc','#b54326'][n], shadow=['#b53723','#ddb083','#812925'][n];
+  const tail = (x,y,r,s) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
+    <path d="M0 0C-46-21-83-95-29-145Q1-173-8-204C51-166 64-112 25-63Q4-40 0 0" fill="${coat}" stroke="${shadow}" stroke-width="2"/>
+    <path d="M-1-2Q-72-67-18-124Q-43-64-1-2" fill="${shadow}"/>
+    <path d="M-8-204Q45-170 40-120L22-136 18-118 6-135-7-119-10-132-33-115-26-135-46-122C-36-150 5-161-8-204" fill="${n===1?'#ba4028':'#fff2d6'}"/>
+    <path d="M26-105Q18-75 2-65M15-98L5-85" fill="none" stroke="#f8ae55" stroke-width="4"/></g>`;
+  return `<g transform="${n===2?'translate(360 0) scale(-1 1)':''}">
+    ${tail(172,257,49,.97)}${tail(170,253,23,1.08)}${tail(187,258,79,.78)}
+    <path fill="${shadow}" d="M92 262Q94 182 117 154L171 158C248 194 258 265 211 272H86Z"/>
+    <path fill="${coat}" d="M101 258Q93 198 122 166L160 166Q149 228 179 256Z"/>
+    <path fill="#fff3db" d="M99 164L175 162Q146 182 151 217L135 206 130 236 114 214 104 221Q111 194 99 164"/>
+    <path fill="#432a32" d="M113 223L125 248 122 267H87Q86 256 105 255ZM155 223L166 257V269H132Q131 260 148 256Z"/>
+    <g transform="rotate(${[-9,9,-2][n]} 129 127)">
+    <path fill="${coat}" stroke="${shadow}" stroke-width="2" d="M71 122Q53 86 66 40Q98 52 116 84L144 84Q174 47 200 44Q206 93 183 122L201 139 185 142 193 151 139 181H117L63 150 73 143 54 138Z"/>
+    <path fill="#63303a" d="M77 108Q65 78 71 55L108 92ZM154 90L191 57 179 107Z"/>
+    <path fill="#fff3dc" d="M61 137Q99 119 117 143L128 110 139 143Q158 121 195 137L179 143 189 150Q139 182 128 181Q102 177 68 150L80 146Z"/>
+    <path fill="#302832" d="M83 117Q96 140 116 131Q101 128 83 117M172 117Q151 130 141 131Q161 140 172 117M119 153Q128 148 137 153L128 161Z"/>
+    <path fill="#ab2c2d" d="M128 89L134 101 128 110 122 101ZM88 140L107 143 95 148ZM166 140L147 143 159 148Z"/>
+    <path stroke="#ffda86" stroke-width="4" fill="none" d="M114 95L121 111M142 95L135 111"/></g>
+    <path fill="none" stroke="#005951" stroke-width="9" d="M97 171Q126 192 172 168Q176 193 208 195"/>
+    <circle cx="130" cy="187" r="10" fill="#ffbf4a"/><path stroke="#72352a" stroke-width="3" d="M126 190h8"/>
+    </g>`;
+}
+function cat(n) {
+  const fur=['#de893e','#83939a','#c68046'][n],mark=n===1?'#374659':'#673636';
+  return `<g transform="${n===2?'translate(360 0) scale(-1 1)':''}">
+    <path d="M208 250C316 285 326 130 287 148C258 163 318 243 222 221" fill="none" stroke="${fur}" stroke-width="25" stroke-linecap="round"/>
+    <path d="M295 171l-15 2m18 18-19 2m17 18-18-4" stroke="${mark}" stroke-width="10"/>
+    <path fill="${fur}" d="M92 259Q74 207 113 151H194Q264 197 241 264Z"/>
+    <path fill="#fff6df" d="M110 158Q130 225 108 264H161Q147 229 190 151Z"/>
+    <path fill="${mark}" d="M216 176L184 191 227 189ZM235 201L201 215 240 214ZM241 223L221 233 243 236Z"/>
+    <path fill="${fur}" d="M66 110L63 39 113 69Q143 62 173 69L222 39 220 107C249 201 29 208 66 110"/>
+    <path fill="#eabb9e" d="M74 58L99 80 74 97ZM209 58L183 80 211 97Z"/>
+    <path fill="${mark}" d="M116 69L131 94 129 67 145 104 154 66 158 95 170 69Q146 59 116 69M63 122L86 128 65 134ZM222 122L201 128 220 134Z"/>
+    <path fill="#fff6df" d="M86 147Q121 145 142 109Q162 144 202 147Q152 200 86 147"/>
+    ${[108,177].map(x=>`<circle cx="${x}" cy="114" r="13" fill="#fff4b6"/><ellipse cx="${x}" cy="114" rx="8" ry="12" fill="#202c39"/><circle cx="${x-3}" cy="109" r="3" fill="white"/>`).join('')}
+    <path stroke="#422e34" stroke-width="3" fill="none" stroke-linecap="round" d="M136 136h12l-6 6zM142 142Q136 154 126 146M142 142Q149 154 158 146M100 139L41 133M99 145L48 155M185 139L244 133M185 145L236 155"/>
+    <path stroke="#9e3731" stroke-width="10" d="M104 174Q150 191 196 170" fill="none"/>
+    <circle cx="143" cy="184" r="10" fill="#ffc555"/>
+    <path fill="#fff6df" d="M80 266q1-22 37-14v14ZM134 266q1-22 29-14v14ZM190 266q1-22 38-14v14Z"/></g>`;
+}
+function dogu() {
+  const ornament = (x,y,r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#633830" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${r*.48}" fill="#f3bd83"/>`;
+  return `<g fill="#bc7051" stroke="#663a32" stroke-width="4" stroke-linejoin="round">
+    <path d="M145 118Q96 114 70 166L85 194 114 184 100 225 116 276 158 276 180 228 202 276 244 276 260 225 246 184 275 194 290 166Q264 114 215 118Z"/>
+    <path d="M117 61L116 34 145 42 161 22 180 41 200 22 215 42 244 34 243 61Q272 119 225 125L180 141 135 125Q88 119 117 61Z"/>
+    <path d="M113 63Q180 42 247 63M116 185Q180 211 244 185M112 200Q180 226 248 200M180 144V188" fill="none"/>
+    ${[143,217].map(x=>`<ellipse cx="${x}" cy="89" rx="34" ry="22" fill="#e5ae78"/><path stroke-width="8" d="M${x-27} 89h54"/>`).join('')}
+    <path d="M171 120h18M179 86v20" fill="none"/>
+    ${[109,143,217,251].map(x=>ornament(x,160,14)).join('')}${ornament(180,198,12)}${ornament(137,237,17)}${ornament(223,237,17)}</g>`;
+}
+const motif = (j,n=0) => j.kind==='cat'?cat(n):j.kind==='dog'?dogu():fox(n);
+function scene(n) {
+  if(n==='none') return '';
+  if(n==='standard') return `<rect width="360" height="300" fill="#f0ebdc"/>${Array.from({length:12},(_,i)=>
+    `<path d="M0 ${i*26}h360 M${i*32} 0v300" stroke="#dbd6c6"/>`).join('')}`;
+  const k=Number(n), sky=['#f7dcb0','#b3dcda','#283c59'][k], hill=['#c46c44','#387974','#57738d'][k];
+  return `<rect width="360" height="300" fill="${sky}"/><circle cx="${k===1?80:267}" cy="81" r="52" fill="${k===0?'#ea7943':'#fff2c4'}"/>
+    <path d="M0 183L${k===1?70:111} 65 207 170 275 119 360 169V300H0" fill="${hill}" opacity=".42"/>
+    <path d="M0 209Q79 146 207 195T360 153V300H0" fill="${hill}"/>
+    <path d="M0 242Q148 215 360 234V300H0" fill="${k===2?'#344e67':'#e9c999'}"/>
+    ${k===0?`<path stroke="#803c2f" stroke-width="8" d="M33 233V75M77 223V75M17 76H93M23 95H87"/>`:
+      k===1?`<path stroke="#27534b" stroke-width="6" d="M310 245L335 5M338 247L356 18M30 245L3 15"/><path fill="#377563" d="M320 99Q263 94 266 42ZM322 130Q311 95 360 75ZM18 160L70 96Q64 143 18 160"/>`:
+      Array.from({length:22},(_,i)=>`<circle cx="${(i*49)%360}" cy="${(i*67)%156}" r="${i%3+1}" fill="#ffe59e"/>`).join('')}
+    <path stroke="#fff4ce" stroke-width="3" opacity=".8" d="M10 256h50m221 19h65M39 285h100m14-5h67M260 255h53"/>`;
+}
+function picture(j,n=0,bg='') {
+  const sun=['#ffbb58','#467772','#d89073'][n];
+  const surround=bg?scene(bg):`<circle cx="${n===2?110:229}" cy="118" r="95" fill="${sun}" opacity=".67"/>
+    <g fill="${n===1?'#b6492d':'#33675e'}">${Array.from({length:9},(_,i)=>`<path transform="translate(${i%2?34+i*3:326-i*4} ${i*26+37}) rotate(${i*66})" d="M0 0Q-16-10 0-23Q13-13 0 0"/>`).join('')}</g>`;
+  return `<svg viewBox="0 0 360 300" aria-hidden="true">${surround}
+    <ellipse cx="176" cy="268" rx="128" ry="12" fill="#432520" opacity=".14"/>${motif(j,n)}</svg>`;
+}
+
+// Hand-drawn cell maps. Dimensions and number of foreground colours come from the rendered cells.
+const pixels = {
+ cat:[
+ '1.........1......','121......121.....','122111111221.....','122212121221.....','122222122221.....',
+ '122112221121.....','122112321121...11','122233333221..121','.1233313331...121','..11111111....121',
+ '..14444441....121','..122332211...121','..1223321221..121','..1223322111..121','..12233212211121.',
+ '..1323321222221..','..111111111111...'],
+ fox:[
+ '1.......1....1...','11.....11...11...','121111121..131..1','122222221..131.11','122242221.121.131',
+ '121232121.121.131','133333331.121121.','.1331331.1211221.','..11111..121121..','..14441.122121..1',
+ '..12321122211..31','..12332122111131.','..1233212222221..','..122321222221...','..12232122221....',
+ '..1121212211.....','..11111111.......'],
+ dog:[
+ '....11..1..11....','..1122112112211..','..1222222222221..','..1333332333331..','..1111112111111..',
+ '..1333332333331..','...11222222211...','..1221111111221..','.121122212221121.','12133122122133121',
+ '12111222122211121','.1.12221112221.1.','...11114441111...','..1222211122221..','..12321...12321..',
+ '...1221...1221...','...1111...1111...']
+};
+function raster(j,i) {
+  const [width,h,count]=[[22,22,4],[19,20,3],[21,20,3],[24,24,4],[18,21,2],[20,20,1],[25,24,4],[17,17,3]][i];
+  const w=j.id==='pz-dogu-conflict'?20:width;
+  const palette=['','#27323e',j.kind==='dog'?'#bd684a':'#ed8a38','#ffe4ab','#b83334'];
+  let cells='', used=new Set();
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const sx=Math.floor((i%3===1?w-1-x:x)*17/w), sy=Math.floor(y*17/h);
+    let p=Number(pixels[j.kind][sy][sx])||0;
+    if(count===1 && p===3) p=0;
+    if(!p) continue;
+    if(p>count) p=p===4?1:2;
+    used.add(p);
+    cells+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${palette[p]}"/>`;
+  }
+  return {meta:`${w} × ${h} · ${used.size===1?'Mono · 1 Farbe':'Farbe · '+used.size+' Farben'}`,
+    svg:`<svg viewBox="-1 -1 ${w+2} ${h+2}" aria-hidden="true"><g stroke="#bdbab1" stroke-width=".046">${cells}</g></svg>`};
+}
+
+const phases=['Abschlussbild','Raster','Kontext','Abschluss'];
+const contexts={0:'Abend am Tor',1:'Bambushain',2:'Sternennacht',standard:'Standardhintergrund',none:'Bewusst kein Hintergrund'};
+const states={
+  reveal:'Abschlussbild wählen', grid:'Raster wählen', template:'Motivvorlage freigeben', legacyRun:'Raster werden geprüft',
+  pause:'Interne Arbeit fortsetzen', gap:'Gruppe B ergänzen', conflict:'Widerspruch klären',
+  subset:'Teilmenge prüfen', empty:'Limit entscheiden', rejected:'Andere Variante wählen',
+  context:'Kontext festlegen', final:'Endabnahme prüfen', unknown:'Ergebnis prüfen',
+  brief:'Motiv beschreiben', receipt:'Übernahme läuft', sent:'Korrektur beauftragt', correction:'Korrektur prüfen',
+  approved:'Integration beauftragen', preparing:'Integration wird vorbereitet', draft:'Draft-PR öffnen',
+  bound:'Fortsetzung beauftragt', ci:'CI läuft', merged:'Merge gemeldet', verified:'Integration bestätigt',
+  cleanup:'Nachbereitung offen', done:'Abgeschlossen', removed:'Remote entfernt',
+  lost:'Entfernung prüfen', local:'Lokaler Ref entfernt', checking:'Detailprüfung läuft'
+};
+const examples={
+  kitsune:['Kitsune','fox',1,'reveal'],
+  pfote:['Katze','cat',2,'grid','v1'],
+  koto:['Katze','cat',2,'grid'],
+  dogu:['Dogū von Kamegaoka','dog',2,'pause'],
+  hafen:['Die Glückskatze am alten Fischerhafen von Onomichi bei einsetzender Abenddämmerung','cat',3,'context'],
+  fuchs:['Kitsune am Tor','fox',4,'final'],
+  ton:['Dogū aus Ton','dog',2,'template','v1'],
+  mond:['Mondfuchs','fox',1,'unknown']
+};
+const scenarios={'':'Übersicht', kitsune:'1 · Kitsune', pfote:'2 · Katze 2 + 6 (v1)', koto:'2 · Katze 2 + 2 + 2',
+  dogu:'2 · Dogū unterbrochen','dogu/gap':'Dogū · B fehlt','dogu/conflict':'Dogū · Konflikt',
+  'dogu/subset':'Dogū · Limit mit Teilmenge','dogu/empty':'Dogū · Limit ohne Angebot',
+  'dogu/rejected':'Dogū · Detailprüfung negativ',ton:'2 · Altfall mit Vorlage',hafen:'3 · Kontext',
+  fuchs:'4 · Endabnahme','fuchs/approved':'4 · Lokales FINAL','fuchs/draft':'4 · Draft-PR',
+  mond:'Störung · Ausgang unklar','kitsune/remove':'Entfernung · Vorschau'};
+const isLegacy=j=>j.flow==='v1';
+const number=j=>j.phase+Number(isLegacy(j)&&j.state!=='template'&&j.phase>1);
+const title=j=>esc(j.title||'Unbenanntes Motiv');
+const tag=j=>j.brief&&j.state==='brief'?'Entwurf':isLegacy(j)?'Altfall · v1 · 5 Schritte':'v2';
+const binding=j=>`${j.id} · ${j.rev}`;
+const axis={w:'Breite',h:'Höhe',mode:'Farbmodus',count:'Farbzahl'};
+const modes={'':'Offen',color:'Farbe',mono:'Mono'};
+const precision={'~':'Ungefähr','=':'Exakt'};
+const theme={system:'System',light:'Hell',dark:'Dunkel'};
+let jobs, key, variant='A', search='', serial=0, epoch=0, currentScenario='', previousFocus, request=0;
+let settings={theme:'system',actor:'Codex'}, pendingPlan, toastTimer;
+const current=()=>jobs[key];
+function sample(k,s) {
+  const [name,kind,phase,start,flow='v2']=examples[k], state=s||start;
+  const j={id:'pz-'+k,rev:'r03',title:name,kind,phase,flow,state,actors:{},focus:0,
+    wishes:{w:'18',mode:'color',count:'4'},edit:{size:'~',colors:'='},drop:{},changes:{},
+    context:phase===4?'0':null,chosen:phase>2?0:null,reveal:phase>1?0:null,
+    de:kind==='fox'?'Im Abendlicht bewacht der Fuchs das Tor. Ein Blatt verfängt sich in seinem Schweif.':
+      kind==='cat'?'Am Kai wartet die Katze auf die ersten Fischerboote.':'Eine Tonfigur blickt durch zwei schmale Schlitze.',
+    en:'',category:kind==='fox'?'Mythen & Fantasie':kind==='cat'?'Tiere':'Kultur',auth:settings.login==='env'?'Umgebung':'GitHub CLI',
+    used:({pause:2,gap:12,conflict:2,subset:20,empty:20,rejected:14})[state]??12, limit:20};
+  if(state==='rejected') { j.reject=0; j.focus=1; }
+  if(state==='unknown') {
+    j.saved='Auftrag M-07 · pz-mond · r03 · Drei Abschlussbilder';
+    j.back='brief'; j.brief=true; j.wishes={};
+  }
+  return j;
+}
+function reset(){
+  discarded=null;
+  settings={theme:'system',actor:'Codex'}; applyTheme();
+  jobs=Object.fromEntries(Object.keys(examples).map(k=>[k,sample(k)]));
+  search=''; serial=0; key=''; currentScenario=''; epoch++;
+  render();
+}
+function message(t) {
+  clearTimeout(toastTimer);
+  $('#feedback').textContent=t;
+  toastTimer=setTimeout(()=>$('#feedback').textContent='',2400);
+}
+function modal(name,body,wide=false) {
+  const d=$('#modal');
+  if(!d.open) previousFocus=document.activeElement;
+  d.className=wide?'wide':'';
+  d.innerHTML=`<div class="stack"><div class="row split dialogbar"><h2 id="modalName">${name}</h2>
+    ${btn('close',icon('close'),'','aria-label="Schließen"')}</div>${body}</div>`;
+  if(!d.open) d.showModal();
+  d.scrollTop=0;
+  d.querySelector('button').focus();
+}
+window.addEventListener('beforeunload',event=>{if($('#de')&&dirty()){event.preventDefault();event.returnValue=true}});
+function close() {
+  if($('#de')&&dirty()&&!confirm('Ungespeicherte Texteingaben verwerfen?')) return;
+  pendingPlan=null;
+  $('#modal').close();
+  previousFocus?.focus({preventScroll:true});
+  $('#modal').replaceChildren();
+}
+$('#modal').oncancel=e=>{e.preventDefault(); close()};
+function render(focus='',scroll=false) {
+  const j=current();
+  $('#frame').innerHTML=page(j,variant);
+  $('#case').innerHTML=options(scenarios,currentScenario);
+  document.querySelectorAll('[data-do^="variant:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.do.endsWith(variant)));
+  if(j&&['checking','gap'].includes(j.state)&&!j.timer) advance(j);
+  if(scroll) window.scrollTo(0,0);
+  if(focus) {
+    const target=$(focus)||$('main');
+    target.focus({preventScroll:true});
+    if(!scroll) target.scrollIntoView({block:'nearest'});
+  }
+}
+function go(k,scenario=k) {
+  if($('#modal').open) close();
+  if(current()) {
+    current().scroll=scrollY;
+    current().panels=[...document.querySelectorAll('main details[open]')].map(d=>d.dataset.section);
+  }
+  key=k; epoch++; currentScenario=scenarios[scenario]?scenario:'';
+  render('main',true);
+  if(current()){
+    document.querySelectorAll('main details').forEach(d=>d.open=current().panels?.includes(d.dataset.section)||false);
+    window.scrollTo(0,current().scroll||0);
+  }
+}
+function change(j,state,phase=j.phase) {
+  j.state=state; j.phase=phase; j.focus=state==='rejected'?1:0; j.all=false;
+  j.scroll=0; j.panels=[];
+  render('main',true);
+}
+function scenario(v) {
+  const [k,s]=v.split('/');
+  if(!k) return go('');
+  // A scenario loads a separate fixture, never an edited production.
+  const id=s&&s!=='remove'?v:k;
+  if(!jobs[id]) {
+    const j=sample(k,s);
+    j.id+='-'+s; jobs[id]=j;
+  }
+  go(id,v);
+  if(s==='remove') preview(false);
+}
+function navEntries(){
+  return Object.entries(jobs).filter(([k,j])=> !['done','local'].includes(j.state) &&
+    [j.title,j.id,states[j.state],tag(j)].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+}
+function listing(gallery=false) {
+  const rows=navEntries();
+  if(!rows.length) return `<p>Kein Treffer. Suche ändern oder neues Motiv anlegen.</p>`;
+  return rows.map(([k,j],i)=>{
+    const pic=j.brief?logo:picture(j,j.kind==='cat'&&k==='koto'?1:0);
+    const cap=`<span class="copy">${title(j)}<small>${binding(j)} · ${tag(j)}</small>
+      <small>${number(j)}/${isLegacy(j)?5:4} · ${states[j.state]}</small></span>`;
+    return btn('open:'+k,gallery?`<span class="art ${['sun','jade','sky','ink'][i%4]}">${pic}</span>${cap}`:
+      `<span class="thumb">${pic}</span>${cap}`,gallery?'cover':'item',`aria-current="${key===k}"`);
+  }).join('');
+}
+function tools() {
+  return `<div class="row">${discarded?btn('undoDraft','Verwerfen rückgängig'):''}${btn('new',icon('add')+'Neues Motiv') }${btn('idea','Motividee einfügen','link')}${btn('archive','Privates Archiv','link')}</div>`;
+}
+const searchBar=()=>`<input type="search" aria-label="Produktionen suchen" placeholder="Titel oder ID suchen" value="${esc(search)}">`;
+function listPanel(){
+  return `<div class="stack"><div class="row split"><h2>Produktionen</h2>${btn('open:','Übersicht','link')}</div>
+    ${searchBar()}${tools()}<div class="items">${listing()}</div></div>`;
+}
+function dashboard(a){
+  const first=navEntries()[0];
+  const [k,j]=first||[];
+  if(!a) return `<div class="row split"><h1>Produktionen</h1>${tools()}</div>
+    <div class="row"><div class="fill">${searchBar()}</div></div><div class="covers">${listing(true)}</div>`;
+  if(!first) return `<h1>Übersicht</h1>${listing()}${tools()}`;
+  const preview=j.phase===2&&j.state==='grid'?candidates(j).filter(c=>!c.block).slice(0,3).map(c=>c.svg):
+    j.brief?[logo]:[0,1,2].map(n=>picture(j,n));
+  return `<div class="row split"><h1>Arbeitsübersicht</h1><span class="small">${navEntries().length} Einträge</span></div>
+    <div class="panel stack"><div class="kicker">Nächste Entscheidung · ${j.id}</div>
+    <h2>${title(j)}</h2><div class="triptych">${preview.map((svg,i)=>`<div class="art ${['sun','jade','ink'][i]}">${svg}</div>`).join('')}</div>
+    <div class="row split"><strong>${number(j)} · ${states[j.state]}</strong>${btn('open:'+k,'Produktion öffnen '+icon('right'),'primary')}</div></div>
+    <h2>Weitere Produktionen</h2>
+    <div class="pair">${navEntries().slice(1).map(([id,t])=>btn('open:'+id,`<span class="thumb">${t.brief?logo:picture(t)}</span>
+      <span>${title(t)}<small>${t.id} · ${states[t.state]}</small></span>`,'item panel')).join('')}</div>`;
+}
+function page(j,v) {
+  const a=v==='A';
+  return `<header class="top row split">${btn('open:',logo+'Atelier','brand')}
+    ${!a&&j?btn('open:',icon('home')+'Übersicht','link'):''}
+    <div class="row">${btn('night','Dunkel','',pressed(document.body.classList.contains('dark')))}${btn('settings',icon('gear')+'Einstellungen','settings','aria-label="Einstellungen"')}</div></header>
+    ${a?`<nav class="railNav row">${btn('list',icon('list')+'Produktionen')}
+    ${j?btn('jump:-1',icon('left'),'jump','aria-label="Vorherige Produktion"')+btn('jump:1',icon('right'),'jump','aria-label="Nächste Produktion"'):''}</nav>`:''}
+    <div class="${a?'layout':''}">${a?`<aside class="side">${listPanel()}</aside>`:''}
+    <main class="stack" tabindex="-1">${j?workspace(j,v):dashboard(a)}</main></div>`;
+}
+function workspace(j,v) {
+  const steps=isLegacy(j)?['Abschlussbild','Vorlage','Raster','Kontext','Abschluss']:phases;
+  const active=number(j);
+  const canRemove=!j.pending&&!j.brief && ['grid','reveal','context','final','template','pause'].includes(j.state);
+  return `<div class="row split"><div class="kicker">${binding(j)} · ${tag(j)} · ${j.brief?'Lokal':j.origin||'Remote'}</div>
+    ${btn('texts','DE / EN · Texte','link')}</div>
+    <h1>${title(j)}</h1>
+    <div class="stage">${steps.map((s,i)=>i+1===active?`<b>${active}/${steps.length} · ${s}</b>`:`<span>${i+1} · ${s}</span>`).join('<i></i>')}</div>
+    ${j.late?`<div class="note" role="status">${j.late}</div>`:''}
+    ${j.notice?'<div role="status" class="note">'+esc(j.notice)+'</div>':''}
+    <div class="line stack">${body(j,v)}</div>
+    ${secondary(j)}
+    <div class="row split line">${btn('open:',icon('home')+'Übersicht','link')}
+      ${!j.brief&&!j.pending?btn('source','Quelle & Stand','link'):''}
+      ${canRemove?btn('remove','Produktion entfernen','danger'):''}</div>`;
+}
+function body(j,v) {
+  if(j.state==='brief') return brief(j);
+  if(j.pending) return recovery(j);
+  if(j.state==='receipt'||j.state==='unknown') return receipt(j);
+  if(j.state==='correction') return correction(j);
+  if(j.state==='sent') return `<div class="panel stack"><h2>Korrektur beauftragt</h2>
+    <pre>${esc(j.saved)}</pre><p>Antwort ausstehend · keine automatische Bildübernahme. Die bisherige Wahl bleibt offen.</p>
+    ${btn('restartFix','Bearbeitung wieder aufnehmen')}${btn('open:','Zur Übersicht')}</div>`;
+  if(['removed','lost','local'].includes(j.state)) return removalResult(j);
+  if(j.phase===4&&j.state==='final'&&!j.category) return categoryForm(j);
+  if(j.phase===4) return finish(j);
+  if(j.state==='reveal'&&j.reveal!==null) return transition(j);
+  if(j.state==='template') return template(j);
+  if(j.state==='legacyRun') return `<h2>Raster werden geprüft</h2>
+    <p>V1 · Augenringe · ${j.rev} · Freigegeben mit Vorschlag ${esc(j.proposal)}</p>
+    <p>Der Sweep läuft mit diesen Parametern. Hier endet das Vorlagenbeispiel.</p>${btn('open:','Zur Übersicht')}`;
+  if(j.state==='checking') return `<div class="note">Detailprüfung läuft · ${candidates(j)[j.requested].name} · Q-R01–04 und Q-H01–03</div>`;
+  if(j.phase===2 && !['grid','rejected'].includes(j.state)) return dogState(j,v);
+  return studio(j,v);
+}
+
+function contextName(j,id){
+  const code=j.revisions?.[id]?.code||'K'+(+id+1);
+  return +id>=0?`${code} · ${contexts[id]}`:contexts[id];
+}
+function candidates(j) {
+  if(j.phase===1) return ['Goldener Morgen','Mondschein','Roter Herbst'].map((name,i)=>({
+    name:`E${i+1} · ${name}`, svg:picture(j,i), tone:['sun','jade','ink'][i], info:'Geprüft · '+j.rev
+  }));
+  if(j.phase===3) return Object.keys(contexts).map((id,i)=>{
+    const revision=j.revisions?.[id];
+    const info=revision?'Zeichnung · '+revision.rev+' · aus '+revision.source:
+      i<3?'Zeichnung · '+(j.contextStart||j.rev):i===3?'Neutrales Papier':'Nur das Motiv';
+    return {name:contextName(j,id), id, svg:picture(j,j.reveal,id), tone:'rice',info};
+  });
+  const old=isLegacy(j);
+  const names=['Ruhige Kontur','Wacher Blick','Kompakte Form','Feine Kontur','Schmale Silhouette','Scherenschnitt','Breiter Rand','Skizze'];
+  return names.slice(0,j.partial?6-(j.missing||1):old?8:6).map((label,i)=>{
+    const source=i<2?'Direkt':old?'Sweep':i<4?'Sweep A':'Sweep B';
+    const id=i<2?'D'+(i+1):old?'S'+(i-1):'AB'[i<4?0:1]+(i%2+1);
+    const negative=j.reject===i || old&&i===1;
+    const pending=old&&i===7, proof=old&&i===6;
+    const block=negative?(j.reject===i?'Detailprüfung negativ':'Korrektur nötig'):pending?'Sichtung fehlt':proof?'Lösungsnachweis fehlt':'';
+    const {meta,svg}=raster(j,i);
+    return {name:id+' · '+(j.kind==='dog'&&i===0?'Augenringe':label),svg,tone:'rice',block,
+      info:meta+' · '+(['Mittel','Leicht','Mittel','Schwer','Leicht','Mittel','Schwer'][i]||'Schwierigkeit offen'),
+      source,verdict:pending?'':negative&&i===1?'Korrekturbedarf':'Geeignet',
+      recommend:!block&&i===(j.reject===0?1:0),
+      reason:j.reject===i?'Q-R02 · Die Augen laufen in der Kleinansicht zusammen. Zeile 6, Mitte.':
+        old&&i===1?'Die Kontur des linken Ohrs verschmilzt mit der Stirn. Oben links, Zeilen 2 bis 4.':'',
+      check:negative?'':pending||proof?'Prüfungen ausstehend':'Detailprüfung nach Wahl'};
+  });
+}
+function art(c,i) {
+  return btn('zoom:'+i,c.svg+`<span class="lens">${icon('lens')}</span>`,'art '+c.tone,
+    `aria-label="Großansicht · ${c.name}"`);
+}
+function details(j,c,i) {
+  return `<div class="stack tight">
+    <div class="row split"><h3>${c.name}</h3>${c.recommend?'<span class="pill">Empfehlung</span>':''}</div>
+    <p class="small">${c.info}</p>
+    ${j.phase===2?`<p>${c.source} · ${c.verdict?'KI-Sichtung „'+c.verdict+'“':'Noch keine Sichtung'}</p>
+    ${c.check?`<p class="small">${c.check}</p>`:''}
+    ${c.block?`<strong class="warn">Gesperrt · ${c.block}</strong>`:''}`:''}
+    </div><div class="row actions">
+    ${j.phase===2?btn('info:'+i,'Details','link'):''}
+    ${!c.id||i<3?btn('correct:'+i,'Korrigieren','link'):''}
+    ${!c.block?btn('choose:'+i,j.phase===3&&j.context===c.id?'Vorgemerkt':'Wählen',
+      j.phase===3&&j.context===c.id?'primary':'',`aria-label="${c.name} wählen"`):''}</div>`;
+}
+function studio(j,v) {
+  const cs=candidates(j), rasterPhase=j.phase===2, context=j.phase===3;
+  const indices=cs.map((_,i)=>i), ready=indices.filter(i=>!cs[i].block), blocked=indices.filter(i=>cs[i].block);
+  const showGrid=v==='A'||j.all;
+  const list=ids=>`<div class="cards">${ids.map(i=>`<article class="card">${art(cs[i],i)}${details(j,cs[i],i)}</article>`).join('')}</div>`;
+  const focus=ready.includes(j.focus)?j.focus:ready[0];
+  const c=cs[focus];
+  const strip=ready.map(i=>btn('focus:'+i,`<span class="thumb">${cs[i].svg}</span>${cs[i].name.split(' · ')[0]}`,
+    '',pressed(i===focus))).join('');
+  const contextBar=context?`<div class="note row split"><div><b>${j.context===null?'Entscheidung offen':esc(contextName(j,j.context))}</b>
+    <p class="small">Bestätigt · E${j.reveal+1} · ${chosenName(j)} · ${j.contextStart||j.rev}</p></div>
+    ${btn('basis','Raster ansehen','link')}
+    ${j.context!==null?btn('toFinal','Zum Abschluss','primary')+btn('unset','Wahl lösen','link'):''}</div>`:'';
+  return `<div class="row split"><h2>${context?'Kontext festlegen':rasterPhase?'Raster wählen':'Abschlussbild wählen'}</h2>
+    <div class="row">${rasterPhase?btn('reference','Abschlussbild E'+(j.reveal+1)):''}
+    ${btn('compare:'+focus,rasterPhase?'Mit Bild vergleichen':'Vergleichen')}</div></div>
+    ${rasterPhase?`<p>${isLegacy(j)?'2 Direktentwürfe + 6 Sweep-Ergebnisse':j.partial?'Angenommene Teilmenge · '+cs.length+' Raster':'2 direkt + 2 aus A + 2 aus B'} · ${ready.length} wählbar · ${j.used}/${j.limit} Versuche</p>
+    ${j.reject!==undefined?`<div class="note caution">${cs[j.reject].name} · ${cs[j.reject].reason} Alternative wählen oder in der Diagnose korrigieren.</div>`:''}`:
+    context?contextBar:`<p class="small">Rasterwünsche · ${effective(j)} · Änderungen nach der Bildwahl</p>`}
+    ${v==='B'?`<div class="row split"><div class="row strip">${strip}</div>
+      ${btn('all',j.all?'Einzelbild':'Alle anzeigen','link')}</div>`:''}
+    ${showGrid?list(ready):`<article class="duo feature">${art(c,focus)}<div class="stack">${details(j,c,focus)}</div></article>`}
+    ${blocked.length?`<details data-section="diagnose"><summary>Diagnose öffnen · ${blocked.length} gesperrt</summary>${list(blocked)}</details>`:''}
+    ${j.phase===1?`<p class="small">Die Wahl merkt das Bild für Schritt 2 vor. Erst der Auftrag bindet die Entscheidung.</p>`:''}`;
+}
+function chosenName(j) {
+  return candidates({...j,phase:2})[j.chosen].name;
+}
+function large(j,i,compare=false) {
+  const cs=candidates(j), grid=j.phase===2;
+  const ref={name:`E${j.reveal+1} · Abschlussbild`,svg:picture(j,j.reveal??0)};
+  const basis={name:chosenName({...j,chosen:j.chosen??0}),svg:raster(j,j.chosen??0).svg};
+  const item=i==='reference'?ref:i==='basis'?basis:cs[i];
+  const second=grid?ref:cs[(+i+1)%cs.length];
+  const menu=Object.fromEntries(cs.map((c,z)=>[z,c.name]));
+  const pane=c=>`<figure><div class="art check">${c.svg}</div><figcaption>${c.name}</figcaption></figure>`;
+  modal(compare?'Vergleich · '+binding(j):item.name+' · '+binding(j),
+    `<div class="row">${compare?`<label class="fill">Links<select id="first">${options(menu,String(i))}</select></label>
+      ${grid?'':`<label class="fill">Rechts<select id="second">${options(menu,String((+i+1)%cs.length))}</select></label>`}`:''}
+      <label>Zoom<select id="zoom">${options({'fit':'Einpassen',1:'100 %',2:'200 %',4:'400 %'},'fit')}</select></label></div>
+      <div class="viewport" tabindex="0"><div class="${compare?'pair':''}">${pane(item)}${compare?pane(second):''}</div></div>
+      <p class="small">Neutraler Prüfgrund · synthetische Ansichten · 100 % entspricht 720 px je Bild</p>`,true);
+  const figures=$('#modal .viewport').firstElementChild;
+  $('#zoom').onchange=e=>{
+    const z=Number(e.target.value)||0;
+    figures.style.width=z?z*(compare?1440:720)+'px':'';
+    figures.querySelectorAll('.art').forEach(el=>el.style.height=z?z*600+'px':'');
+  };
+  if(compare) for(const [a,id] of ['first','second'].entries()){
+    const pick=$('#'+id);
+    if(pick) pick.onchange=()=>{
+      const f=figures.children[a], c=cs[pick.value];
+      f.firstElementChild.innerHTML=c.svg;
+      f.lastElementChild.textContent=c.name;
+    };
+  }
+}
+function info(j,i) {
+  const c=candidates(j)[i];
+  modal(c.name,`<p class="kicker">${binding(j)} · ${c.source}</p><p>${c.info}</p>
+    <p>${c.verdict?'Sichtung · '+c.verdict:'Keine aktuelle Sichtung'}</p>
+    <div class="note">${c.reason||'Keine Begründung zur Sichtung hinterlegt.'}</div>
+    <p>${c.block?'Gesperrt · '+c.block:'Wählbar · Deduktion und Eindeutigkeit im Beispiel belegt.'}</p>
+    <p>${j.reject===i?'Detailprüfung fehlgeschlagen.':c.check||'Korrektur erforderlich.'}
+    Für die Integration fehlen bestätigte Wahl, Kontext und Endabnahme.</p>
+    <details><summary>Prüfumfang und Bindung</summary>Definition und Vorschau · ${j.id}/${j.rev}/${c.name.split(' ')[0]}.
+    Q-H01–03 und Q-R01–04 betreffen die genaue Revision. Nur simulierte Nachweise.</details>
+    ${diagnosis(j,i,c)}<div class="row">${btn('zoom:'+i,'Großansicht') }${btn('compare:'+i,'Mit Bild vergleichen')}</div>`);
+}
+function dogState(j,v) {
+  const partial=j.state==='subset',empty=j.state==='empty';
+  const reasons={
+    pause:'Nach der internen Abstraktion unterbrochen. A und B sind gesichert. Zwei Direktentwürfe liegen vor. Weiter beim ersten Sweep.',
+    gap:j.missing>1?'Noch '+j.missing+' Raster offen. Die Ergänzung läuft im selben Auftrag.':'Direkt 2/2 · A 2/2 · B 1/2. B2 war ein Duplikat. Die Ergänzung läuft im selben Auftrag.',
+    conflict:'Die feste Breite von 18 Zellen verletzt den Schutz der Augenringe. Für diese Fassung sind mindestens 20 nötig.',
+    subset:j.missing>1?'Limit erreicht. Noch '+j.missing+' Plätze offen.':'Direkt 2/2 · A 2/2 · B 1/2. Limit erreicht. B2 blieb ohne Nachweis.',
+    empty:'Keine wählbaren Raster. Alle Versuche scheiterten am Lösungsnachweis. Eine leere Auswahl ist ausgeschlossen.'
+  };
+  const subset=candidates({...j,partial:true});
+  return `<div class="duo"><div class="art jade">${picture(j)}</div><div class="stack">
+    <h2>${states[j.state]}</h2><p>${reasons[j.state]}</p>
+    <strong>${j.used}/${j.limit} Versuche · ${j.limit-j.used} übrig</strong>
+    ${partial||empty?`<label>Neues Gesamtlimit<input type="number" id="limit" required min="${j.limit+1}" max="1000000" value="${j.limit+4}"></label>
+      ${btn('raise','Limit erhöhen & ergänzen',empty?'primary':'')}${btn('stop','Hier anhalten','link')}`:
+      j.state==='conflict'?btn('revise','Breite auf 20 ändern & fortsetzen','primary'):
+      j.state==='gap'?'<p class="note" role="status">Fehlende Raster werden ergänzt …</p>':btn('resume','Arbeit wieder aufnehmen','primary')}
+    </div></div>
+    ${partial?`<h3>Genau diese ${subset.length} Raster · ${binding(j)}</h3><div class="cards">${subset.map((c,i)=>`<figure>${art(c,i)}<figcaption>${c.name} · ${c.info}</figcaption></figure>`).join('')}</div>
+      ${btn('accept','Diese Teilmenge annehmen','primary')}`:''}`;
+}
+function template(j) {
+  return `<div class="duo"><div class="art sun">${picture(j)}</div><div class="stack">
+    <h2>Motivvorlage freigeben</h2><p>V1 · Augenringe · ${j.rev}. Beide Augen und der Kopfschmuck bleiben erhalten.</p>
+    <label>Vollständiger Vorschlag<select id="proposal"><option>1 · 22 × 22 exakt · 4 Farben</option>
+      <option>2 · 19 × 20 exakt · 3 Farben</option></select></label>
+    <p>Kein Beschnitt. Nur die gewählte Kombination gilt für den Sweep.</p>
+    ${btn('approveTemplate','Vorlage & Vorschlag freigeben','primary')}</div></div>`;
+}
+
+function value(j,k) { return j.drop[k]?'':j.edit[k]||j.wishes[k]||'' }
+function effective(j) {
+  const size=['w','h'].filter(k=>value(j,k)).map(k=>axis[k]+' '+precision[j.edit.size].toLowerCase()+' '+value(j,k));
+  const mode=value(j,'mode'), count=value(j,'count');
+  if(mode) size.push(modes[mode]);
+  if(mode!=='mono'&&count) size.push(precision[j.edit.colors].toLowerCase()+' '+count+' Farben');
+  return esc(size.join(' · ')||'Offen');
+}
+// Measure isolated copies, without resetting or editing the active production.
+function auditWidths(){
+ const host=document.createElement('div'), saved={jobs,search,key}, log=[];
+ host.inert=true;
+ host.style.cssText='position:fixed;inset:0;overflow:hidden;visibility:hidden;pointer-events:none';
+ document.body.append(host);
+ try {
+   jobs=Object.fromEntries(Object.keys(examples).map(id=>[id,sample(id)]));
+   search='';
+   jobs.neu={...sample('kitsune'),brief:true,title:'Neues Motiv',state:'brief',wishes:{},ref:refNames[1],checked:true};
+   for(const dark of [false,true]){
+     document.body.classList.toggle('dark',dark);
+     for(const w of [1440,390,320]){
+       const failures=[];
+       for(key of ['','neu',...Object.keys(jobs).filter(k=>k!=='neu')]){
+         host.innerHTML='<div class="sample" style="width:'+w+'px">'+page(current(),'A')+'</div>';
+         const el=host.firstElementChild;
+         if(el.scrollWidth>w+1||[...el.querySelectorAll('button,input,textarea,select,main,aside')].some(n=>{
+           const r=n.getBoundingClientRect();return r.width&&(r.left< -1||r.right>w+1);
+         })) failures.push(key||'Übersicht');
+       }
+       log.push((dark?'Dunkel':'Hell')+' · '+w+' px · '+(failures.length?'Überlauf bei '+failures.join(', '):'kein seitlicher Überlauf'));
+     }
+   }
+ } finally {host.remove();({jobs,search,key}=saved);applyTheme()}
+ modal('Breitenprüfung','<p>Übersicht, Neuanlage mit Referenz und alle Startmotive. Geschlossene Dialoge und aufgeklappte Bereiche separat prüfen.</p><pre>'+esc(log.join('\n'))+'</pre>');
+}
+let discarded=null, editorStart, editorUndo;
+const refNames=['Fuchs.png','Katze.jpg'];
+function compact(j,field){
+ return `<section class="panel stack tight"><h3>Raster <small>optional</small></h3>
+ <div class="compact"><div class="row">${field('w')}${field('h')}
+ <label>Maßvorgabe<select data-grid="size">${options(precision,j.edit.size)}</select></label></div>
+ <div class="row">${field('mode',modes)}
+ <div id="palette" ${value(j,'mode')==='mono'?'hidden':''}>${field('count')}
+ <label>Farbvorgabe<select data-grid="colors">${options(precision,j.edit.colors)}</select></label>
+ <div id="restore" ${j.previous?'':'hidden'}>${btn('restore','Farbzahl wieder einsetzen')}${btn('ignore','Verwerfen')}</div></div></div></div></section>`;
+}
+function referencePreview(name){
+ return `<span class="previewRef"><svg viewBox="0 0 360 300" aria-hidden="true">${name===refNames[0]?fox(0):cat(0)}</svg></span>`;
+}
+function attachment(j){
+ return `<div class="row"><div class="fill"><b>Referenzbild · optional</b>
+ ${j.ref?`<p>${j.ref} · ${j.checked?'geprüft · im Chat separat anhängen':'erneute Prüfung nötig'}</p>`:
+ '<p class="small">PNG oder JPEG bis 32 MiB. Für freie Interpretation einen Motivhinweis ergänzen.</p>'}</div>
+ ${j.ref?`${referencePreview(j.ref)}${btn('detach','Entfernen','link')}`:''}
+ ${btn('attach',j.ref?'Erneut wählen':'Bild auswählen')}</div>`;
+}
+function preferences(){
+ return `<details><summary>Einrichtung & Phasenvorgaben</summary><div class="stack">
+ <label>Git-Quelle<select id="origin">${options({'Lokal':'Nur lokale Gitstände',Remote:'Remote synchronisieren'},settings.origin||'Remote')}</select></label>
+ ${[['repo','Projektordner','Beispiele/Picross'],['remote','Remote','origin'],['refs','Branches','main, work/*'],['drive','Drive-Ordner',''],['root','Codex-Arbeitswurzel','']].map(([id,label,d])=>`<label>${label}<input id="${id}" value="${esc(settings[id]??d)}"></label>`).join('')}
+ <label>Zugang<select id="login">${options({cli:'GitHub CLI',env:'Umgebung'},settings.login||'cli')}</select></label>
+ ${phases.map((p,i)=>`<label>${p}<select id="pref${i}">${options({'':'Standard',Codex:'Codex',ChatGPT:'ChatGPT'},settings.pref?.[i])}</select></label>`).join('')}
+ <label><input id="updates" type="checkbox" ${settings.updates?'checked':''}>Updates suchen</label>
+ <p>Nur Beispielwerte verwenden. Bestehende Belege bleiben unverändert.</p></div></details>
+ <p id="setupError" role="alert"></p>${btn('launcher','Startfenster & Diagnose')}`;
+}
+function savePreferences(){
+ const data={};
+ for(const k of ['origin','repo','remote','refs','drive','root','login','theme','actor']) data[k]=$('#'+k).value.trim();
+ if(!data.repo||data.origin==='Remote'&&!data.remote){$('#setupError').textContent='Projektordner und bei Fernzugriff Remote angeben.';$('#repo').closest('details').open=true;return}
+ settings={...data,updates:$('#updates').checked,pref:phases.map((_,i)=>$('#pref'+i).value)};
+ for(const job of Object.values(jobs)){
+   if(!job.finalCopy) continue;
+   // A pending final order still targets phase 4 during context edits and corrections.
+   const review=job.phase===3?{...job,phase:4,state:'final'}:job;
+   if(['final','approved'].includes(review.state)&&job.finalCopy!==finalOrder(review).handoff) job.finalCopy=null;
+ }
+ applyTheme();close();render('[data-do=settings]');
+}
+function sourcePanel(j){
+ return `<details><summary>Briefing, Schutz & Grenzen</summary><p>${title(j)} · ${esc(j.notes)} · ${effective(j)}</p>
+ <p>Silhouette und Augen schützen · ${j.used}/${j.limit} Versuche · ${tag(j)}</p>
+ <pre>${binding(j)} · ${esc(j.origin||'Remote')} · ${states[j.state]}</pre>${btn('manual','Technische Daten kopieren')}</details>
+ ${btn('newer','Neuere Ergebnisse suchen')}`;
+}
+function editor(j,locked){
+ editorUndo=null;
+ const data=j.sources||[];
+ return `<fieldset ${locked?'disabled':''}><legend>Deutsche Fassung</legend>
+ <label>Motivname<input id="rename" value="${title(j)}"></label>
+ <label>Art<select id="genre">${options({Fiktion:'Fiktion',Fakt:'Fakt',Gemischt:'Gemischt'},j.genre||'Fiktion')}</select></label>
+ <div id="sources">${data.map(sourceRow).join('')}</div>${btn('addSource','Quelle hinzufügen')}
+ <label>Ausnahme bei Länge oder Absätzen<textarea id="why">${esc(j.why)}</textarea></label>
+ <details><summary>Vorschlag vergleichen</summary><p id="proposed">${title(j)} · ${esc(j.de)}</p>${btn('proposal','Vorschlag übernehmen')}</details>
+ ${btn('revertText','Eingaben verwerfen')}${btn('undoText','Rückgängig','','disabled')}</fieldset>
+ <details><summary>Private Übersetzung</summary><div class="stack"><p>Zuordnung W7 · ${binding(j)} · Code 7042</p>
+ <label>Bestätigungscode<input id="code"></label><label>Feld<select id="part"><option>Spielertext</option><option>Motivname</option></select></label>
+ ${btn('askEN','Feldauftrag anzeigen')}<div id="answer"></div></div></details>`;
+}
+function sourceRow(r=[]){
+ return `<fieldset>${['Titel','Fundstelle','Belegte Aussage'].map((l,i)=>`<label>${l}<input value="${esc(r[i])}"></label>`).join('')}${btn('delSource','Quelle entfernen','link')}</fieldset>`;
+}
+function readEditor(){
+ return {de:$('#de').value,en:$('#en').value,enTitle:$('#enTitle').value,title:$('#rename').value,genre:$('#genre').value,why:$('#why').value,
+ sources:[...document.querySelectorAll('#sources fieldset')].map(f=>[...f.querySelectorAll('input')].map(x=>x.value))};
+}
+function dirty(){return JSON.stringify(readEditor())!==JSON.stringify(editorStart)}
+function saveEditor(j){
+ const d=readEditor();
+ if(j.exporting&&(d.en!==j.en||d.enTitle!==(j.enTitle||''))){$('#textError').textContent='Zuerst die private Übergabe abschließen oder abbrechen.';return}
+ if(!d.de.trim()||!d.title.trim()||d.sources.some(r=>r.some(v=>!v.trim()))||d.genre!=='Fiktion'&&!d.sources.length){
+ $('#textError').textContent='Titel und Text angeben. Fakten und Mischtexte benötigen vollständige Belege.';return}
+ if(!$('#rename').disabled) {Object.assign(j,d);j.finalCopy=null;} else {j.en=d.en;j.enTitle=d.enTitle;}
+ editorStart=d;close();render('[data-do=texts]');
+}
+function diagnosis(j,i,c){
+ return `<details><summary>Diagnose & Umgang</summary><div class="stack">
+ <p>H-01 · oben 1, rechts 0, unten 1, links 0 Zellen · ${binding(j)} / ${i+1} · Beispielhash 7bc4</p>
+ <div class="pair"><figure><div class="art rice">${c.svg}</div><figcaption>Vorher</figcaption></figure><figure><div class="art rice" style="overflow:hidden"><div style="transform:scale(1.12)">${c.svg}</div></div><figcaption>Beschnittvorschau · mindestens 1 Zelle</figcaption></figure></div>
+ <p>${c.block?'Technische Sperre bleibt bestehen.':'Hinweis zum Rand · nur für diese Revision.'}</p>
+ <label>Umgang oder Hypothese<textarea id="reason">${esc(j.findings?.[i])}</textarea></label>
+ ${c.block?'':btn('acceptNote:'+i,j.findings?.[i]?'Annahme widerrufen':'Hinweis annehmen')}
+ <label>Prüfauftrag<select id="testKind">${options({profile:'Profil prüfen',frame:'Rahmenausnahme',crop:'Außenbeschnitt',palette:'Palette prüfen',rp:'RP-5',limit:'Korridor ändern und Wahl beabsichtigen'},'profile')}</select></label>
+ <label>Neues Gesamtlimit<input type="number" id="budget" min="${j.limit+1}" value="${j.limit+2}"></label>
+ <label><input type="checkbox" id="mandate">Maske, Reserve und gesonderte Freigabe für diese Revision bestätigt</label>
+ <p role="alert" id="diagError"></p>${btn('test:'+i,'Prüfauftrag vorbereiten')}</div></details>`;
+}
+function secondary(j){
+ if(j.pending||j.state==='final'&&!j.category)return '';
+ if(j.state==='brief')return btn('conflict','Startbeleg prüfen','link');
+ if(['receipt','unknown'].includes(j.state))return j.state==='unknown'?'':btn('intake','Details zur Übernahme');
+ if(j.phase===4)return j.state==='done'?btn('editorInfo','Im Editor weiterarbeiten'):btn('log','Protokoll & Wiederanlauf');
+ if(['reveal','context','grid','rejected'].includes(j.state)&&!(j.phase===1&&j.reveal!==null))
+ return `<details data-section="more"><summary>Weitere Aktionen</summary><div class="row">${btn('assess','Bild neu bewerten')}${btn('decode','Bildladefehler prüfen')}${j.phase===3?btn('contextOrder','Kontextauftrag & Aufbereitung'):''}${btn('earlier','Frühere Phasen')}</div></details>`;
+ return '';
+}
+const recoverySteps={
+ waiting:['Dateien werden synchronisiert','Doppelte Lieferung gesperrt. Originalbeleg und Dateiprüfung wiederholen.','Originalbeleg prüfen','published'],
+ published:['Veröffentlichung bestätigt','Ergebnis mit dem gebundenen Import vergleichen. Noch keine lokale Übernahme.','Arbeitsstand laden','clean'],
+ clean:['Import bestätigt','Nur den gebundenen Eingang bereinigen.','Bereinigung fortsetzen','ack'],
+ ack:['Übernahme quittiert','Der Beleg verschwindet beim Öffnen.','Ergebnis öffnen',''],
+ context:['Zeichnungen werden aufbereitet','H-07 fehlt. Vorhandene Originale erneut prüfen.','Aufbereitung fortsetzen',''],
+ stopped:['Integration pausiert','D-41 · Antwort fehlt. Gleichen Auftrag am bestätigten Stand fortsetzen.','Gebunden fortsetzen',''],
+ decode:['Bild nicht lesbar','Die Auswahl bleibt bis zur erfolgreichen Prüfung gesperrt.','Original erneut laden','']
+};
+function recovery(j){
+ const [name,why,label]=recoverySteps[j.pending];
+ return `<h2>${name}</h2><p>${why}</p><pre>${esc(j.saved||binding(j))}</pre>${btn('continueTask',label,'primary')}${j.pending==='published'?btn('defer','Später laden'):''}`;
+}
+function more(a,arg,j,b){
+ const draw=(name,body)=>modal(name,(j?'<p>'+binding(j)+'</p>':'')+body);
+ const back=(focus='main')=>{if($('#modal').open)close();render(focus)};
+ const wait=k=>{j.pending=k;back()};
+ const hand=text=>draw('Auftragsvorschau',`<pre>${esc(text)}</pre>${btn('manual','Manuell kopieren')}${btn('close','Zurück')}`);
+ switch(a){
+ case 'restartFix':change(j,j.back);break;
+ case 'audit':auditWidths();break;
+ case 'night':
+ settings.theme=document.body.classList.contains('dark')?'light':'dark';applyTheme();b.setAttribute('aria-pressed',settings.theme==='dark');break;
+ case 'attach':
+ draw('Referenzbild auswählen',`<p>Simulierte Dateiauswahl · Original im Chat separat anhängen.</p><div class="pair">${refNames.map((n,i)=>btn('pick:'+i,`${referencePreview(n)}${n}`)).join('')}</div>
+ ${btn('badRef','Panorama.png · 35 MiB')}<p role="alert" id="refError"></p>${btn('close','Abbrechen')}`);break;
+ case 'badRef':$('#refError').textContent='Über 32 MiB. Bitte kleinere Datei wählen. Bisherige Auswahl unverändert.';break;
+ case 'pick':case 'detach':
+ j.ref=a==='pick'?refNames[+arg]:null;j.checked=!!j.ref;j.copy=null;back('[data-do=attach]');break;
+ case 'discard':draw('Entwurf verwerfen?',btn('dropDraft','Lokal verwerfen','danger')+btn('close','Behalten'));break;
+ case 'dropDraft':discarded=[key,j];delete jobs[key];go('');break;
+ case 'undoDraft':jobs[discarded[0]]=discarded[1];discarded[1].checked=false;go(discarded[0]);discarded=null;render('main');break;
+ case 'conflict':draw('Start-ID bereits vergeben',`<p>Fremde UUID · kein zweiter Start. Eingaben bleiben im Entwurf.</p>${btn('open:mond','Originalbeleg öffnen')}${btn('close','Beim Entwurf bleiben')}`);break;
+ case 'launcher':draw('Startfenster',`<p>Offline-Beispiel · Version 0.7 · Browser geschlossen, Dienst aktiv. Update verfügbar.</p>
+ <details><summary>Diagnose & Startverlauf</summary><pre>Installiert / Quellstart · Profil lokal\nStart 09:12 · Port belegt\nBrowserlos · Katalogtest bestanden</pre></details>
+ ${btn('retryPort','Port erneut prüfen')}${btn('retryPort','Freien Port wählen')}${btn('close','Ohne Update fortfahren')}${btn('exitDemo','Assistent beenden')}`);break;
+ case 'retryPort':draw('Dienst bereit',btn('close','Im Browser öffnen'));break;
+ case 'exitDemo':draw('Dienst beendet','<p>Offene Schreibvorgänge abgeschlossen. Dieses Fenster kann geschlossen werden.</p>'+btn('close','Zur Simulation'));break;
+ case 'newer':draw('Stand vergleichen',`<p>Aktiv · ${j.rev} · ${effective(j)}</p><label>Version / Quelle<select id="version"><option>r04 · Remote</option><option>r02 · Lokal</option></select></label>
+ <p>Andere Bildserie. Vormerkungen und Freigaben gelten nur im Ausgangsstand.</p>
+ ${btn('adopt:keep','Notizen übernehmen und öffnen')}${btn('adopt:drop','Ohne Eingaben öffnen')}`);break;
+ case 'adopt':{
+ const [rev,,origin]=$('#version').value.split(' '), id=key.split('@')[0]+'@'+rev;
+ if(!jobs[id]){
+ const k=key.split('@')[0].split('/')[0], fresh=sample(examples[k]?k:'kitsune');
+ Object.assign(fresh,{rev,origin,id:j.id,notes:arg==='keep'?j.notes:'',title:j.title});
+ jobs[id]=fresh;
+ }
+ go(id);break}
+ case 'addSource':$('#sources').insertAdjacentHTML('beforeend',sourceRow());$('#sources fieldset:last-child input').focus();break;
+ case 'delSource':b.closest('fieldset').remove();$('[data-do=addSource]').focus();break;
+ case 'proposal':case 'revertText':case 'undoText':{
+ const before=readEditor(),d=a==='undoText'?editorUndo:a==='proposal'?{...before,de:$('#proposed').textContent}:editorStart;
+ for(const k of ['de','en','enTitle','why','genre','title'])$('#'+(k==='title'?'rename':k)).value=d[k];
+ $('#sources').innerHTML=d.sources.map(sourceRow).join('');editorUndo=a==='undoText'?null:before;$('[data-do=undoText]').disabled=!editorUndo;break}
+ case 'askEN':
+ b.dataset.subject=JSON.stringify([$('#rename').value,$('#de').value,$('#en').value,$('#enTitle').value]);
+ $('#answer').innerHTML=$('#code').value!=='7042'?'<p role="alert">Zuordnung fehlt. W7-Code prüfen.</p>':
+ `<pre>W7 · ${binding(j)} · ${$('#part').value} · 7042\n${esc($('#part').selectedIndex?$('#rename').value:$('#de').value)}</pre>
+ <label>Antwort prüfen und ggf. korrigieren<textarea id="translation"></textarea></label>${btn('insertEN:'+$('#part').selectedIndex,'Einsetzen')}${btn('rejectEN','Ablehnen')}<p id="enError"></p>`;break;
+ case 'insertEN':if($('[data-do=askEN]').dataset.subject!==JSON.stringify([$('#rename').value,$('#de').value,$('#en').value,$('#enTitle').value])||!$('#translation').value.trim()||$('#code').value!=='7042'||+arg!==$('#part').selectedIndex){$('#enError').textContent='Antwort und Zuordnung prüfen.';break}
+ $(+arg?'#enTitle':'#en').value=$('#translation').value;
+ case 'rejectEN':$('#answer').innerHTML='';$('#code').focus();break;
+ case 'archive':draw('Privates Archiv',Object.entries(jobs).filter(([k,t])=>t.en||t.enTitle).map(([k,t])=>`<section class="panel"><h3>${title(t)} · ${binding(t)}</h3><p>${esc(t.enTitle)} · ${esc(t.en)}</p>
+ ${t.exporting?btn('export:'+k,'Erneut herunterladen')+btn('pe:'+k,'PE-Empfang bestätigen')+btn('abortExport:'+k,'Übergabe abbrechen'):btn('export:'+k,'Für PE exportieren')+btn('erase:'+k,'Löschvorschau')}</section>`).join('')||'<p>Noch keine private Fassung. Über DE / EN an einem Motiv anlegen.</p>');break;
+ case 'export':case 'pe':case 'abortExport':jobs[arg].exporting=a==='export';more('archive','',j);message(a==='export'?'Download simuliert':a==='pe'?'Empfang bestätigt':'Abgebrochen');break;
+ case 'erase':draw('Private Fassung löschen?',`<p>${binding(jobs[arg])} · Nur englischen Text und Titel entfernen.</p>${btn('eraseNow:'+arg,'Löschen','danger')}${btn('close','Abbrechen')}`);break;
+ case 'eraseNow':if(!jobs[arg].exporting)jobs[arg].en=jobs[arg].enTitle='';more('archive','',j);break;
+ case 'acceptNote':
+ j.findings??={};if(j.findings[arg])delete j.findings[arg];else if($('#reason').value.trim())j.findings[arg]=$('#reason').value;else{$('#diagError').textContent='Umgang begründen.';break}
+ info(j,+arg);break;
+ case 'test':
+ if(!$('#reason').value.trim()||!$('#mandate').checked||!$('#budget').reportValidity()){$('#diagError').textContent='Hypothese, Reserve und Freigabe prüfen.';break}
+ hand(candidates(j)[arg].name+' · '+$('#testKind').selectedOptions[0].textContent+' · 7bc4 · Limit '+$('#budget').value+' · '+$('#reason').value);break;
+ case 'assess':draw('Bestehendes Bild neu bewerten',candidates(j).map((c,i)=>btn('assessOne:'+i,c.name)).join(''));break;
+ case 'assessOne':hand(candidates(j)[arg].name+' · Nur diese Originalbytes neu bewerten. Keine Neugenerierung.');break;
+ case 'earlier':draw('Frühere Phasen','<p>Veröffentlichte Vorgaben · '+effective(j)+'</p>'+btn('reference','Abschlussbild ansehen')+btn('close','Aktuellen Stand behalten'));break;
+ case 'decode':wait('decode');break;
+ case 'contextOrder':draw('Kontext beauftragen','<label>Wunsch<textarea id="wish">'+esc(j.wish)+'</textarea></label>'+btn('contextStart','Aufbereitung prüfen'));break;
+ case 'contextStart':j.wish=$('#wish').value;j.saved=chosenName(j)+' · '+j.wish;wait('context');break;
+ case 'intake':wait('waiting');break;
+ case 'defer':j.pending='published';go('');break;
+ case 'continueTask':{
+ const next=recoverySteps[j.pending][3];
+ if(next){wait(next);break}
+ if(j.pending==='ack'){
+   const prior=j.rev;
+   j.rev=prior==='lokal'?'r01':'r'+String(Number(prior.slice(1))+1).padStart(2,'0');
+   if(j.back==='context'){
+     const {id,name}=j.base;
+     j.contextStart??=prior;
+     j.revisions??={};
+     const source=name+' · '+(j.revisions[id]?.rev||j.contextStart);
+     const code='K'+(+id+1)+'-'+j.rev;
+     j.revisions[id]={code,rev:j.rev,source};
+     if(j.context===id) j.context=null;
+     j.finalCopy=null;
+     j.notice=code+' ersetzt '+source+'. '+(j.context===null?'Kontext neu wählen.':'Bisherige Wahl unverändert.');
+   } else j.findings={};
+   j.brief=false;j.checked=false;j.pending=null;j.saved='';j.copy=null;j.actors={};
+   change(j,j.back==='brief'?'reveal':j.back);break
+ }
+ j.pending=null;back();break}
+ case 'log':draw('Integrationsprotokoll',`<pre>${binding(j)} · ${states[j.state]}\nD-41 · Beispielmessung 2 s · 1 Wiederanlauf</pre>
+ ${btn('manual','Protokoll kopieren')}${['final','approved','done'].includes(j.state)?'':btn('halt','Antwortausfall simulieren')}${j.state==='final'?btn('noCategory','Fehlende Kategorie prüfen'):''}`);break;
+ case 'halt':wait('stopped');break;
+ case 'noCategory':j.category='';j.finalCopy=null;back();break;
+ case 'category':j.category=$('#cat').value;back();break;
+ case 'editorInfo':draw('Registriertes Motiv','<p>Bild- und Katalogänderungen über die registrierte ID im Puzzle-Editor fortsetzen.</p>');break;
+ case 'manual':{
+ const r=document.createRange();r.selectNodeContents($('#modal pre')||$('#order > pre'));getSelection().removeAllRanges();getSelection().addRange(r);message('Text markiert · Strg+C');break}
+ default:return false;
+ }
+ return true;
+}
+function categoryForm(j){
+ return '<h2>Kategorie fehlt</h2><label>Kategorie<select id="cat"><option>Tiere</option><option>Kultur</option><option>Mythen & Fantasie</option></select></label>'+btn('category','Kategorie übernehmen');
+}
+
+function fields(j) {
+  const field=(k,opts)=>{
+    const val=j.edit[k]??j.wishes[k]??'', off=j.drop[k], attrs=`data-grid="${k}" ${off?'disabled':''}`;
+    return `<div><label>${axis[k]}${opts?`<select ${attrs}>${options(opts,val)}</select>`:
+      `<input type="number" placeholder="–" inputmode="numeric" min="1" max="${k==='count'?8:50}" value="${esc(val)}" ${attrs}>`}</label>
+      ${j.wishes[k]?`<label><input type="checkbox" data-drop="${k}" ${off?'checked':''}>${axis[k]} aufheben</label>`:''}</div>`;
+  };
+  if(j.brief) return compact(j,field);
+  return `<details data-section="wishes"><summary>Rastervorgaben ändern</summary><div class="pair">
+    <div class="stack tight">${field('w')}${field('h')}<label>Maßvorgabe<select data-grid="size">${options(precision,j.edit.size)}</select></label></div>
+    <div class="stack tight">${field('mode',modes)}
+    <div id="palette" ${value(j,'mode')==='mono'?'hidden':''}>${field('count')}
+      <label>Farbvorgabe<select data-grid="colors">${options(precision,j.edit.colors)}</select></label>
+      <div id="restore" ${j.previous&&value(j,'mode')!=='mono'?'':'hidden'}>${btn('restore','Farbzahl wieder einsetzen','link')}${btn('ignore','Nur frühere Eingabe verwerfen','link')}</div></div></div></div>
+    <p class="small">Leere Felder behalten veröffentlichte Wünsche. Nur „aufheben“ löscht eine Vorgabe.</p></details>`;
+}
+const textField=(j,k,label,rows=2)=>`<label>${label}<textarea rows="${rows}" data-edit="${k}">${esc(j[k])}</textarea></label>`;
+// Keep explicit choices with the unsent order, separate from the displayed phase.
+function actorKey(j){
+  if(j.state==='correction') return 'fix:'+j.base.name;
+  if(j.state==='reveal') return 'raster:'+j.reveal;
+  if(j.phase===4) return j.state+':'+j.context;
+  return j.state;
+}
+function executor(j){
+  const target=j.state==='reveal'&&j.reveal!==null?2:j.phase;
+  return j.actors[actorKey(j)]||settings.pref?.[target-1]||settings.actor;
+}
+const actor=j=>`<label>Ausführen mit<select data-edit="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},executor(j))}</select></label>`;
+function order(j) {
+  let changes=Object.keys(axis).filter(k=>j.drop[k]).map(k=>axis[k]);
+  const intent=j.brief?`Abschlussbilder · ${j.title} · ${j.notes||''}${j.ref?' · Referenz '+j.ref+' · separat anhängen':''}`:
+    `Schritt 2 · E${j.reveal+1} · ${candidates(j)[j.reveal].name.slice(5)} · ${j.notes||''}`;
+  return `Simulation · ${binding(j)} · ${executor(j)}\n${intent}\nWirksam · ${effective(j)}${changes.length?'\nAufheben · '+changes.join(', '):''}`;
+}
+function formError(j) {
+  if(j.brief&&j.ref&&!j.checked) return 'Referenz erneut prüfen oder entfernen.';
+  if(j.brief&&!j.title.trim()&&!j.ref) return 'Bitte ein Motiv angeben.';
+  for(const k of ['w','h','count']){
+    const n=value(j,k);
+    if(k==='count'&&value(j,'mode')==='mono') continue;
+    if(n&&(!Number.isInteger(+n)||+n<1||+n>(k==='count'?8:50))) return axis[k]+' prüfen · '+(k==='count'?'1–8':'1–50');
+  }
+  if(+value(j,'count')===1 && value(j,'mode')!=='mono' && (value(j,'mode')||j.edit.colors!=='=')) return 'Eine Farbe erfordert offenen Modus und exakte Farbzahl.';
+  return '';
+}
+function orderBox(j) {
+  const error=formError(j), intake=j.brief&&executor(j)==='ChatGPT';
+  return `<div class="note stack" id="order">
+    <strong>Wirksam · ${effective(j)}</strong>${error?`<p role="alert" class="warn">${error}</p>`:`<details data-section="preview">
+      <summary>${intake?'Geplante Übernahme':'Auftragsvorschau'}</summary><pre>${esc(order(j))}</pre></details>`}
+    ${executor(j)==='Codex'&&settings.root?'<p>Arbeitswurzel · '+esc(settings.root)+'</p>':''}
+    ${btn('copy',intake?'Auftrag starten und kopieren':j.brief?'Auftrag kopieren':'Schritt 2 · Auftrag kopieren','primary',error?'disabled':'')}
+    ${j.copy?btn('manual','Manuell markieren'):''}
+    ${j.copy?`<h3>Simulierte Kopie · noch nicht gesendet</h3><pre>${esc(j.copy)}</pre>
+      ${j.copy!==order(j)||error?'<b>Vorschau geändert. Erneut kopieren.</b>':!j.brief?btn('receive','Versand & Empfang simulieren'):''}`:''}
+    </div>`;
+}
+function brief(j) {
+  return `<h2>Neues Motiv</h2>${textField(j,'title','Motiv',1)}${textField(j,'notes','Motivhinweise')}
+    ${attachment(j)}${fields(j)}${actor(j)}${orderBox(j)}<div class="row">${btn('discard','Entwurf verwerfen','danger')}</div>`;
+}
+function transition(j) {
+  const c=candidates(j)[j.reveal];
+  return `<div class="duo"><div class="stack">${art(c,j.reveal)}<h3>${c.name} · vorgemerkt</h3>
+    ${btn('back','Zurück zur Auswahl')}</div><div class="stack"><h2>Raster beauftragen</h2>
+    ${fields(j)}${textField(j,'notes','Zusätzliche Wünsche zur Abstraktion') }${actor(j)}${orderBox(j)}</div></div>`;
+}
+function correction(j) {
+  return `<h2>Korrektur · ${j.base.name} · ${j.rev}</h2><div class="duo"><div class="art ${j.base.tone}">${j.base.svg}</div>
+    <div class="stack">${textField(j.changes,j.base.name,'Was soll sich ändern?')}
+    <p>Nur diese Revision als Grundlage. Die neue Fassung bleibt zur Wahl offen.</p>
+    <label>Grundlage<select id="fixBase">${options(Object.fromEntries(candidates(j).slice(0,j.phase===3?3:undefined).map((c,i)=>[i,c.name])),String(j.focus))}</select></label>
+    ${actor(j)}${btn('sendFix','Korrektur prüfen','primary',j.changes[j.base.name]?.trim()?'':'disabled')}
+    ${btn('cancelFix','Zurück zur Auswahl')}</div></div>`;
+}
+function receipt(j) {
+  return `<div class="panel stack"><h2>${j.state==='unknown'?'Ausgang unklar':'Gebundene Übernahme'}</h2>
+    <pre>${esc(j.saved)}</pre>
+    ${j.state==='unknown'?`<p>Die Antwort fehlt. Kein neuer Vorgang, bis der Originalbeleg vorliegt.</p>
+      ${btn('check','Ergebnis prüfen','primary')}`:`<p>Übernahme läuft · auf Lieferung warten. Erneutes Kopieren startet keinen zweiten Auftrag.</p>
+      ${btn('repeat','Gespeicherten Auftrag kopieren') }${btn('cancelReceipt','Übernahme abbrechen')}`}</div>`;
+}
+function finalOrder(j) {
+  const approved=j.state==='approved';
+  const conditional=isLegacy(j)&&j.conditional;
+  const scope=conditional?'Bedingte Integration & Abschluss':'Draft-PR. Kein Merge.';
+  const summary=`E${j.reveal+1} · ${chosenName(j)} · ${contextName(j,j.context)}`;
+  const handoff=`${binding(j)} · ${approved?'Nur Git-Abschluss':'Endabnahme & Integration'} · ${summary}\n${j.category} · ${j.de}${j.findings?.[j.chosen]?' · Umgang: '+j.findings[j.chosen]:''}\n${executor(j)} · Commit, Push, ${scope}`;
+  return {conditional,scope,summary,handoff};
+}
+function finish(j) {
+  const lock=j.state!=='final', local=j.route==='local', approved=j.state==='approved';
+  const review=!lock||approved;
+  const {conditional,scope,summary,handoff}=finalOrder(j);
+  const steps={
+    preparing:['Work und Product werden gemeinsam veröffentlicht.','Paar prüfen & Draft öffnen','draft'],
+    draft:['Produkt-PR D-41 · Draft bestätigt. '+(conditional?'Bedingte Fortsetzung beauftragt.':'Dieser Auftrag endet hier.'),'Draft-PR öffnen',''],
+    bound:['Separate Freigabe für D-41 · bedingte Integration und Abschluss.','CI-Stand laden','ci'],
+    ci:['CI läuft · D-41. Merge erst bei grünen Pflichtchecks und passender Revision.','Grüne CI & Merge simulieren','merged'],
+    merged:['Merge gemeldet. Die Lieferung auf main ist noch ungeprüft.','Integration auf main prüfen','verified'],
+    verified:['Text, Bilder, Raster und Registrierung stimmen mit main überein.','Abschluss beginnen','cleanup'],
+    cleanup:['Work und Tag sind entfernt. Der Übernahmebeleg ist noch offen.','Nachbereitung fortsetzen','done'],
+    done:['Abschluss bestätigt. Weitere Änderungen gehören in den Editor.','Zur Übersicht','']
+  };
+  if(!review) {
+    const [explain,label,next]=steps[j.state];
+    return `<div class="panel stack"><h2>${states[j.state]}</h2><p>${explain}</p>
+      ${btn(j.state==='draft'?'pr':next?'step:'+next:'open:',label,'primary')}
+      <details data-section="log"><summary>Integrationsprotokoll</summary>
+      ${j.finalCopy?`<pre>${esc(j.finalCopy)}</pre>`:''}
+      ${j.authUsed?`<p>Lokales FINAL · ${j.authUsed}</p>`:''}
+      <p>${Object.keys(steps).slice(j.authUsed?0:1,Object.keys(steps).indexOf(j.state)+1).map(s=>states[s]).join(' → ')}</p></details></div>`;
+  }
+  return `<div class="duo"><div class="stack"><div class="art rice">${picture(j,j.reveal,j.context)}</div>
+    <b>${summary}</b><div class="row">${btn('basis','Raster ansehen') }${lock?'':btn('reopen','Kontext ändern')}</div>
+    <h3>Spielertext · DE</h3><p>${esc(j.de)}</p>
+    <p>${esc(j.category)} · ${esc(j.genre||'Fiktion')} · ${j.sources?.length||0} Quellen · Rechte im Beispiel geprüft</p></div>
+    <div class="panel stack"><h2>${lock?'Endabnahme bestätigt':'Endabnahme prüfen'}</h2>
+    <p>${lock?'Remote · editorially_approved':'Kontext und DE-Text mit der Kombination prüfen.'}</p>
+    <strong>Umfang · Commit, Push und ${scope}</strong>
+    ${isLegacy(j)?`<label><input id="conditional" type="checkbox" ${conditional?'checked':''}>Bedingte Integration und Abschluss beauftragen</label>`:
+      '<p>v2 endet am Draft. Keine Mergefreigabe.</p>'}
+    ${!lock?btn('approve','Kombination & Text freigeben'):''}
+    <label>Ausführung<select data-edit="route">${options({copy:'Auftrag kopieren',local:'Lokales FINAL'},j.route||'copy')}</select></label>
+    ${local?approved?`<label>Git und GitHub<select data-edit="auth">${options({'GitHub CLI':'GitHub CLI',Umgebung:'Umgebungstoken'},j.auth)}</select></label>
+      ${btn('localFinal','Lokal ausführen · bis Draft','primary')}`:'<p class="warn">Zuerst die Endabnahme für diesen Remote-Stand bestätigen.</p>':
+      `${actor(j)}<details data-section="final"><summary>Auftragsvorschau</summary><pre>${esc(handoff)}</pre></details>
+      ${btn('finalCopy',approved?'Git-Abschluss kopieren':'Endabnahme & Integration kopieren','primary')}
+      ${j.finalCopy===handoff?`<pre>${esc(j.finalCopy)}</pre><p>Simulierte Kopie · keine Ausführung.</p>
+      ${btn('external','Versand & bestätigten Draft simulieren')}`:''}`}
+    </div></div>`;
+}
+function preview(local,mode='ok') {
+  const j=current();
+  if(local?j.state!=='removed':!['grid','reveal','context','final','template','pause'].includes(j.state)) return;
+  const stale=mode==='expired'||mode==='changed';
+  const blocked=mode==='busy'||stale;
+  pendingPlan=blocked?null:{j,epoch,rev:j.rev,local,mode,at:Date.now()};
+  const loss=local?'Nur der identische lokale Branchverweis entfällt. Arbeitsdateien bleiben erhalten.':
+    'Alle drei Revisionen, die zugehörigen Bildoriginale und ungesendete Vormerkungen dieser Produktion entfallen. Lokaler Ref, private Texte, Arbeitsdateien und Spielinhalt bleiben erhalten.';
+  modal(local?'Lokalen Ref entfernen?':'Produktion entfernen?',`<h3>${title(j)} · ${binding(j)}</h3>
+    <p>${local?'Lokal':'Remote · venomenon328/picross'} · content/pw/${j.id}</p><p>${loss}</p>
+    <details><summary>Technische Details</summary>Einmalplan · 60 Sekunden · ${local?'Remote fehlt':'Release, Tag und Arbeitsbranch'} · kein offener PR · kein Checkout · lokaler Stand identisch.</details>
+    ${blocked?`<p role="alert" class="warn">${stale?'Plan veraltet. Keine Änderung.':'Schreibvorgang läuft. Ziel bleibt gesperrt.'}</p>
+      ${btn('renew:'+Number(local),'Vorschau erneuern','primary')}`:btn('confirm','Entfernen','danger')}
+    ${btn('close','Abbrechen')}
+    <details class="line"><summary>Entwurfshilfe · Störung simulieren</summary>
+      <div class="row">${['expired','changed','busy','timeout'].map((m,i)=>btn('fault:'+Number(local)+':'+m,
+        ['Plan ablaufen lassen','Stand geändert','Schreiber aktiv','Antwort verlieren'][i],'',pressed(mode===m))).join('')}
+      ${btn('switch','Produktion wechseln')}</div></details>
+    ${mode==='timeout'?'<p>Die nächste Bestätigung verliert ihre Antwort.</p>':''}`);
+}
+function removalResult(j) {
+  return `<section class="panel stack"><h2>${states[j.state]}</h2>
+    ${j.state==='lost'?`<p>Antwort verloren. Ziel und Beleg für ${j.lostLocal?'lokalen Ref':'Remote, Release und Tag'} erneut lesen.</p>
+      ${btn('checkRemoval','Ergebnis prüfen','primary')}`:
+      j.state==='removed'?`<p>Remote-Branch, Release und Tag fehlen nachweislich. Der identische lokale Ref bleibt bestehen.</p>
+      ${btn('open:','Zur Übersicht','primary') }${btn('localPreview','Optional · lokalen Ref prüfen')}`:
+      `<p>Nur der einzelne Verweis wurde entfernt. Die Arbeitsdateien bleiben erhalten.</p>${btn('open:','Zur Übersicht','primary')}`}
+    </section>`;
+}
+
+function sheet(){
+  const pages=['','kitsune','koto','hafen','fuchs'];
+  modal('Ansichten · A',`<label>Startzustand<select id="view">${options(Object.fromEntries(pages.map(k=>[k,scenarios[k]])),'')}</select></label>
+    <p class="small">Maßstäbliche Ausschnitte · für die Bedienung schließen und das Szenario öffnen.</p>
+    <div id="samples" class="stack"></div>`,true);
+  function paint() {
+    const k=$('#view').value, original={jobs,search,key};
+    jobs=Object.fromEntries(Object.keys(examples).map(id=>[id,sample(id)])); search=''; key=k;
+    try {
+      $('#samples').innerHTML=['A'].map(v=>`<div class="stack"><h3>${v==='A'?'A · Liste':'B · Galerie'}</h3>
+        ${[1440,390].map(w=>`<div>${w} × ${w===390?844:900}<div class="sheet" inert>
+          <div class="sample" style="width:${w}px">${page(jobs[k],v)}</div></div></div>`).join('')}</div>`).join('');
+    } finally { ({jobs,search,key}=original); }
+    fitSheets();
+  }
+  $('#view').onchange=paint;
+  paint();
+}
+function fitSheets(){
+  document.querySelectorAll('.sheet').forEach(el=>{
+    const child=el.firstElementChild, w=child.offsetWidth, z=Math.min(1,el.clientWidth/w);
+    child.style.transform='scale('+z+')';
+    el.style.height=(w===390?844:900)*z+'px';
+  });
+}
+window.addEventListener('resize',fitSheets);
+function addDraft(name='',notes='',w='',h='',mode='') {
+  const k='entwurf-'+(++serial);
+  jobs[k]={...sample('kitsune'),brief:true,title:name,id:k,notes,rev:'lokal',state:'brief',
+    wishes:{},edit:{w,h,mode,size:'~',colors:'~'}};
+  search=''; go(k,'');
+  $('[data-edit=title]').focus();
+}
+function paste(){
+  const [name,hint,w,h,mode,...extra]=$('#idea').value.split('\t');
+  const unmask=t=>t.replace(/\\([trn\\])/g,(_,s)=>({t:'\t',r:'\r',n:'\n','\\':'\\'})[s]);
+  if(!name.trim()||extra.length||/[\r\n]/.test($('#idea').value)||[name,hint].some(t=>/\\([^trn\\]|$)/.test(t))||
+      ![w,h].every(n=>/^(?:[1-9]|[1-4]\d|50)?$/.test(n))||!['','color','mono'].includes(mode)) {
+    $('#badIdea').textContent='Eine Zeile mit fünf Tab-Feldern, Achsen 1–50 oder leer und Modus color, mono oder leer angeben.';
+    return;
+  }
+  addDraft(unmask(name),unmask(hint),w,h,mode);
+}
+function texts(j) {
+  const readonly=!!j.pending||['receipt','unknown','sent'].includes(j.state)||j.phase===4&&j.state!=='final';
+  modal('DE / EN · '+title(j),`<p>${binding(j)}</p>
+    <label>DE · Spielertext<textarea id="de" rows="4" ${readonly?'readonly':''}>${esc(j.de)}</textarea></label>
+    <label>EN · Motivname (privat)<input id="enTitle" value="${esc(j.enTitle)}"></label>
+    <label>EN · privat<textarea id="en" rows="4">${esc(j.en)}</textarea></label>
+    ${editor(j,readonly)}<p>Englisch bleibt außerhalb aller Aufträge. In dieser Simulation nur bis Reset oder Neuladen.</p>
+    <p class="warn" id="textError" role="alert"></p>${btn('saveText','Fassung speichern','primary')}`);
+  editorStart=readEditor();
+}
+function advance(j) {
+  const phase=j.state;
+  j.timer=setTimeout(()=>{
+    j.timer=null;
+    if(j.state!==phase) return;
+    if(phase==='checking') {
+      j.chosen=j.requested; j.phase=3; j.state='context';
+    } else {
+      const remaining=j.limit-j.used;
+      const needed=j.missing??1;
+      j.used+=Math.min(needed,remaining);
+      j.state=remaining>=needed?'grid':remaining?'subset':'empty';
+      j.partial=false;
+      j.missing=Math.max(0,needed-remaining);
+    }
+    j.focus=0;
+    if(current()===j) {
+      if($('#modal').open) {
+        $('#modal').addEventListener('close',()=>{ if(current()===j) render('main',true); },{once:true});
+      } else render('main',true);
+    }
+  },phase==='checking'?1400:4500);
+}
+function choose(j,i) {
+  const c=candidates(j)[i];
+  if(!c||c.block) return;
+  j.focus=i;
+  if(j.phase===1){
+    j.reveal=i;
+    render('main',true);
+  } else if(j.phase===2) {
+    j.requested=i;
+    change(j,'checking');
+
+  } else {
+    if(j.context!==c.id) j.finalCopy=null;
+    j.notice=''; j.context=c.id;
+    render('main',true);
+  }
+}
+function refreshOrder(j) {
+  const expanded=$('#order details')?.open;
+  $('#order').outerHTML=orderBox(j);
+  if(expanded&&$('#order details')) $('#order details').open=true;
+}
+document.addEventListener('input',e=>{
+  const el=e.target, j=current(), k=el.dataset.edit;
+  if(el.type==='search') {
+    search=el.value;
+    const pos=el.selectionStart;
+    if($('#modal').open) { $('#modal .items').innerHTML=listing(); const side=$('.side input'); if(side){side.value=search; $('.side .items').innerHTML=listing();} }
+    else {
+      render();
+      const f=$('#frame input[type=search]');
+      f.focus({preventScroll:true}); f.setSelectionRange(pos,pos);
+    }
+    return;
+  }
+  if(k&&el.tagName==='TEXTAREA') {
+    if(j.state==='correction') {
+      j.changes[k]=el.value;
+      $('[data-do=sendFix]').disabled=!el.value.trim();
+    } else {
+      j[k]=el.value;
+      if(j.brief) { $('main h1').innerHTML=title(j); if($('.side .items')) $('.side .items').innerHTML=listing(); }
+      refreshOrder(j);
+    }
+  }
+  if(el.dataset.grid&&el.type==='number'){
+    j.edit[el.dataset.grid]=el.value;
+    refreshOrder(j);
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target,j=current(),{grid,drop,edit}=el.dataset;
+  if(el.id==='fixBase'){j.focus=Number(el.value);j.base=candidates(j)[j.focus];render('#fixBase');return}
+  if(el.id==='case') return scenario(el.value);
+  if(el.id==='conditional') {
+    j.conditional=el.checked; j.finalCopy=null; render('#conditional'); return;
+  }
+  if(edit&&el.tagName==='SELECT') {
+    if(edit==='actor') j.actors[actorKey(j)]=el.value;
+    else j[edit]=el.value;
+    if(j.phase===4) { j.finalCopy=null; render('[data-edit='+edit+']'); }
+    else if($('#order')) refreshOrder(j);
+  }
+  if(drop||grid&&el.tagName==='SELECT') {
+    const old=value(j,'mode'), oldCount=value(j,'count');
+    if(drop) j.drop[drop]=el.checked;
+    else j.edit[grid]=el.value;
+    if(value(j,'mode')==='mono'&&old!=='mono'&&oldCount){
+      j.previous=[oldCount,j.edit.colors]; j.edit.count='';
+    }
+    render();
+    if(!j.brief) $('details[data-section=wishes]').open=true;
+    $(drop?'[data-drop='+drop+']':'[data-grid='+grid+']').focus();
+  }
+});
+const system=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){
+  document.body.classList.toggle('dark',settings.theme==='dark'||settings.theme==='system'&&system.matches);
+}
+system.onchange=applyTheme;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-do]');
+  if(!b||!b.isConnected||b.disabled) return;
+  const [a,arg,extra]=b.dataset.do.split(':'), j=current(), i=Number(arg);
+  if(more(a,arg,j,b)) return;
+  switch(a) {
+    case 'size': b.textContent=$('#frame').classList.toggle('narrow')?'Volle Breite':'390 px'; break;
+    case 'reset': reset(); message('Beispiele zurückgesetzt'); break;
+    case 'sheet': sheet(); break;
+    case 'close': close(); break;
+    case 'list': modal('Schnellwechsel',listPanel()); break;
+    case 'open': go(arg,Object.hasOwn(scenarios,arg)?arg:''); break;
+    case 'jump': {
+      const keys=Object.keys(jobs).filter(k=>!['done','local'].includes(jobs[k].state));
+      go(keys[(keys.indexOf(key)+i+keys.length)%keys.length]); break;
+    }
+    case 'settings':
+      modal('Einstellungen',`<label>Darstellung<select id="theme">${options(theme,settings.theme)}</select></label>
+        <label>Neue Entwürfe<select id="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},settings.actor)}</select></label>
+        ${preferences()}<p>Alle Daten sind erfunden. Kopien, technische Prüfungen und Änderungen bleiben in diesem Tab. Neuladen verwirft alle Eingaben.</p>
+        ${btn('saveSettings','Einstellungen speichern','primary')}`); break;
+    case 'saveSettings':
+      savePreferences(); break;
+    case 'new': addDraft(); break;
+    case 'idea':
+      modal('Motividee einfügen',`<label>PLAN-WEB · Beispielzeile<textarea id="idea" rows="3">Kranich im Schnee&#9;Rote Krone&#9;22&#9;28&#9;color</textarea></label>
+        <p id="badIdea" role="alert" class="warn"></p>${btn('paste','Als Entwurf öffnen','primary')}${btn('close','Abbrechen')}`); break;
+    case 'paste': paste(); break;
+    case 'source':
+      modal('Quelle & Stand',`<h3>${title(j)} · ${binding(j)}</h3><p>Remote · content/pw/${j.id} · ${tag(j)}</p>
+        <p>Entwurfshilfe · Antwort nach drei Sekunden. Bei einem Wechsel wird sie verworfen.</p>
+        ${sourcePanel(j)}${btn('delay','Abgleich verzögern')}`); break;
+    case 'delay': {
+      close(); j.late='Abgleich läuft …'; render();
+      const token=epoch, req=++request;
+      j.request=req;
+      setTimeout(()=>{
+        if(j.request!==req) return;
+        if(token!==epoch||current()!==j) {
+          if(j.late==='Abgleich läuft …') j.late='Verspätete Antwort verworfen · '+binding(j);
+        } else j.late='Stand bestätigt · '+binding(j);
+        if(current()===j&&$('.note[role=status]')) $('.note[role=status]').textContent=j.late;
+      },3000); break;
+    }
+    case 'texts': texts(j); break;
+    case 'saveText': saveEditor(j); break;
+    case 'focus': j.focus=i; j.all=false; render('[data-do="focus:'+i+'"]'); break;
+    case 'all': j.all=!j.all; render('[data-do=all]'); break;
+    case 'reference': case 'basis': large(j,a); break;
+    case 'zoom': large(j,i); break;
+    case 'compare': large(j,i,true); break;
+    case 'info': info(j,i); break;
+    case 'choose': choose(j,i); break;
+    case 'back': j.reveal=null; render('[data-do="choose:'+j.focus+'"]'); break;
+    case 'correct':
+      j.back=j.state; j.base=candidates(j)[i]; j.focus=i; j.state='correction';
+      render('main textarea'); break;
+    case 'cancelFix': {
+      j.state=j.back;
+      const source='[data-do="correct:'+j.focus+'"]';
+      render();
+      if($('details[data-section=diagnose]')&&candidates(j)[j.focus].block) {
+        $('details[data-section=diagnose]').open=true;
+      }
+      ($(source)||$('main')).focus();
+      break;
+    }
+    case 'sendFix': {
+      const text=`${binding(j)} · ${executor(j)} · Korrektur von ${j.base.name}${j.phase===3?' · '+j.base.info:''}\n${j.changes[j.base.name]}${j.phase===2&&j.findings?.[j.focus]?' · Umgang: '+j.findings[j.focus]:''}`;
+      modal('Korrektur prüfen',`<pre>${esc(text)}</pre>${btn('bindFix','Korrektur senden','primary')}${btn('close','Abbrechen')}`);
+      break;
+    }
+    case 'bindFix':
+      j.saved=$('#modal pre').textContent; close();
+      change(j,j.phase!==2&&(!isLegacy(j)||executor(j)==='ChatGPT')?'receipt':'sent'); break;
+    case 'copy':
+      if(formError(j)) break;
+      if(j.brief&&executor(j)==='ChatGPT') {
+        j.saved=order(j); j.back='brief'; change(j,'receipt');
+      } else {
+        j.copy=order(j); refreshOrder(j); $('[data-do=copy]').focus();
+      } break;
+    case 'ignore':
+      delete j.previous; $('#restore').hidden=true; $('[data-grid=count]').focus(); break;
+    case 'restore':
+      [j.edit.count,j.edit.colors]=j.previous; delete j.previous; j.drop.count=false;
+      render(); if(!j.brief) $('details[data-section=wishes]').open=true; $('[data-grid=count]').focus(); break;
+    case 'receive':
+      modal('Simulierter Empfang',`<pre>${esc(j.copy)}</pre><p>Der Auftrag bindet diese Wünsche. Die interne Arbeit bleibt in Schritt 2.</p>
+        ${btn('close','Zurück zur Vorschau','primary')}`); break;
+    case 'repeat': message('Gebundenen Text erneut simuliert kopiert'); break;
+    case 'cancelReceipt':
+      modal('Übernahme abbrechen?',`<p>Der Auftrag wird widerrufen. Entwurf und Dateien bleiben erhalten.</p>
+        ${btn('revoke','Widerruf bestätigen','danger') }${btn('close','Zurück')}`); break;
+    case 'revoke': close(); j.checked=false; j.saved=''; change(j,j.back); break;
+    case 'check': change(j,'receipt'); break;
+    case 'resume': j.missing=4; change(j,'gap'); break;
+    case 'accept': j.partial=true; change(j,'grid'); break;
+    case 'raise':
+      if(!$('#limit').reportValidity()) break;
+      j.missing=j.state==='empty'?6:j.missing||1; j.limit=Number($('#limit').value); change(j,'gap'); break;
+    case 'stop': go(''); break;
+    case 'revise': j.wishes.w='20'; j.missing=4; change(j,'gap'); break;
+    case 'approveTemplate': j.proposal=$('#proposal').value; j.phase=2; change(j,'legacyRun'); break;
+    case 'unset': j.context=null; j.notice=''; j.finalCopy=null; render('main',true); break;
+    case 'toFinal': if(j.context!==null) change(j,'final',4); break;
+    case 'reopen': change(j,'context',3); break;
+    case 'approve': j.finalCopy=null; change(j,'approved'); break;
+    case 'finalCopy':
+      j.finalCopy=finalOrder(j).handoff;
+      render('[data-do=external]'); break;
+    case 'external':
+      if(j.finalCopy===finalOrder(j).handoff) change(j,'draft');
+      break;
+    case 'localFinal': j.authUsed=j.auth; change(j,'preparing'); break;
+    case 'step': change(j,arg); break;
+    case 'pr':
+      if(isLegacy(j)&&j.conditional) { change(j,'bound'); break; }
+      modal('D-41 · Draft',`<p>${binding(j)} · Product → main · Draft bestätigt. Weiter nur mit gesonderter Freigabe.</p>
+        ${btn('close','Beim Draft bleiben','primary') }${btn('authorize','Bedingte Integration & Abschluss separat beauftragen')}`); break;
+    case 'authorize': close(); change(j,'bound'); break;
+    case 'remove': preview(false); break;
+    case 'localPreview': preview(true); break;
+    case 'renew': preview(!!i); break;
+    case 'fault': preview(!!i,extra); break;
+    case 'switch': go(key==='kitsune'?'pfote':'kitsune'); break;
+    case 'confirm': {
+      const p=pendingPlan;
+      pendingPlan=null;
+      if(!p||j!==p.j||epoch!==p.epoch) return close();
+      if(Date.now()-p.at>=60000||j.rev!==p.rev) return preview(p.local,'expired');
+      b.disabled=true; close();
+      j.lostLocal=p.local;
+      change(j,p.mode==='timeout'?'lost':p.local?'local':'removed');
+      break;
+    }
+    case 'checkRemoval': change(j,j.lostLocal?'local':'removed'); break;
+  }
+});
+applyTheme();
+reset();
+</script>
+</body>
+</html>
