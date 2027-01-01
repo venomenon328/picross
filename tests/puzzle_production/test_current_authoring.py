@@ -411,11 +411,103 @@ class OfferIntakeTests(unittest.TestCase):
     def sweep_input(self, root, slot, count=3):
         job = json.loads((root/self.path).read_bytes())
         asset = current.findings.subjects(job)[job['offer']['pair']['AB'.index(slot)]]
-        template = dict(source_id='bird-' + slot.lower(), origin='synthetic', rights='synthetic', briefing='test',
-                        working_mode='faithful', background='#ffffff', alpha_below=128,
-                        palette=[dict(id='ink', rgb='#202020')])
+        template = self.template(slot)
         return dict(slot=slot, candidate=asset['id'], **asset['template'], motif_sha256=asset['file']['sha256'],
                     template=template, count=count)
+
+    @staticmethod
+    def template(slot):
+        return dict(source_id='bird-' + slot.lower(), origin='synthetic', rights='synthetic', briefing='test',
+                        working_mode='faithful', background='#ffffff', alpha_below=128,
+                        palette=[dict(id='ink', rgb='#202020')])
+
+    def internal_order(self, root, limit=20):
+        self.base_commit = self.initial['source']['main_commit'] = git(root, 'rev-parse', 'HEAD')
+        self.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        self.start_offer(root, limit=limit)
+        self.execute_offer(root, direct=self.direct_input(root))
+        raw = (root/self.path).read_bytes()
+        images = [self.image(k, 'black', json.loads(raw), k, notch=k == 'B') for k in 'AB']
+        order = self.order(raw, images=images, templates={k: self.template(k) for k in 'AB'},
+                           extra=[], image_corrections=0)
+        del order['phase']
+        return order, raw, {k: self.pixels[k] for k in 'AB'}
+
+    def test_internal_shortfall(self):
+        from tools import production_internal as core
+        for limit in (5, 6, 7):
+            root = self.root(f'budget-{limit}')
+            order, raw, png = self.internal_order(root, limit)
+            def run(report=None, **data):
+                return core.run(order, raw, root, synthetic=True, originals=png,
+                                response=dict(at=report['record_sha256'], input=data) if report else None)
+            sheet = run()
+            sc = self.screening(sheet)
+            for verdict in sc['verdicts']:
+                if limit == 6 or verdict['candidate'] == 'sweep_b-2':
+                    verdict['outcome'] = 'Verwerfen'
+            result = run(sheet, screening=sc)
+            if limit == 6:
+                self.assertEqual(result['need'], 'exhausted')
+                self.assertFalse(result['actions'])
+                self.assertFalse(result['offer']['subset_binding'])
+                continue
+            ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1']
+            if limit == 7:
+                self.assertEqual(result['pending'], ['sweep_b-3'])
+                self.assertEqual(result['used']['raster_candidates'], limit)
+                with patch('tools.production_offer._sweep', side_effect=AssertionError):
+                    self.assertEqual(run(sheet, screening=sc), result)
+                result = run(result, screening=self.screening(result))
+                ids.append('sweep_b-3')
+            result = run(result, shortlist=ids)
+            if limit == 5:
+                self.assertEqual(result['need'], 'accept_subset')
+                self.assertEqual(result['offer']['missing'], dict(direct=0, A=0, B=1))
+                consent = dict(shortlist=ids, subset_binding=result['offer']['subset_binding'],
+                               declaration=self.owner('Accept the displayed five'))
+                with self.assertRaises(ValueError):
+                    run(result, accept_subset=dict(consent, shortlist=ids[::-1]))
+                result = run(result, accept_subset=consent)
+                self.assertTrue(result['offer']['subset_accepted'])
+            self.assertEqual(result['valid'], ids)
+            self.assertEqual(result['need'], 'ready')
+            self.assertEqual(result['used']['raster_candidates'], limit)
+
+    def test_internal_no_progress(self):
+        from tools import production_internal as core
+        root = self.root('no-progress')
+        order, raw, png = self.internal_order(root)
+        with patch.object(core.ops, '_sweep', return_value=dict(reason='No solved alternative')) as sweep:
+            result = core.run(order, raw, root, synthetic=True, originals=png)
+            self.assertEqual(result['need'], 'blocked')
+            self.assertEqual(result['halt']['slot'], 'A')
+            self.assertEqual(result['used']['raster_candidates'], 2)
+            self.assertEqual(core.run(order, raw, root, synthetic=True), result)
+            self.assertEqual(sweep.call_count, 1)
+
+    def test_internal_offer(self):
+        from tools import production_internal as core
+        root = self.root('private')
+        order, raw, png = self.internal_order(root)
+        def run(response=None):
+            return core.run(order, raw, root, synthetic=True, originals=png, response=response)
+        report = run()
+        self.assertEqual(report['need'], 'screening')
+        ratings = self.screening(report)
+        screened = run(dict(at=report['record_sha256'], input=dict(screening=ratings)))
+        self.assertEqual(screened['need'], 'shortlist')
+        ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1', 'sweep_b-2']
+        response = dict(at=screened['record_sha256'], input=dict(shortlist=ids))
+        with self.assertRaises(ValueError):
+            run(dict(response, input=dict(shortlist=ids[:-1] + ['d1'])))
+        ready = run(response)
+        self.assertTrue(all(c['certified'] and c['difficulty'] for c in ready['candidates'].values()))
+        self.assertEqual(ready['need'], 'ready')
+        self.assertEqual(ready['valid'], ids)
+        self.assertEqual(ready['recommendation'], 'd1')
+        self.assertEqual(ready, run(response))
 
     def screening(self, report):
         self.assertEqual(io.checksum(report['sheet']), report['sheet_sha256'])

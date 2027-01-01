@@ -6,13 +6,12 @@ from tempfile import TemporaryDirectory
 
 from . import production_offer_detail as detail
 from . import production_remote as remote, production_remote_inspect as inspect
-from .production_workspace.inbox_contract import uuid4_text
 from .puzzle_production import catalog_io as io, current_authoring as current, images
 from .puzzle_production import offer_changes as changes
 from .puzzle_production import raster_inputs as inputs, raster_offers as offers, raster_sweep
 from .puzzle_production.authoring_builder import authoring_writer, index_value
 from .puzzle_production.authoring_build_contract import names
-from .puzzle_production.authoring_package import require, sha
+from .puzzle_production.authoring_package import require, sha, uuid4_text
 from .puzzle_production.contract import digest, exact_keys, integer
 
 WIRE = 'pw-synthetic-offer/v1'

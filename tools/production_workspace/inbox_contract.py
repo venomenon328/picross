@@ -2,23 +2,15 @@
 from copy import deepcopy
 import re
 from pathlib import Path, PurePosixPath
-from uuid import UUID
 
 from tools.puzzle_production import catalog_io as io, current_authoring as current
-from tools.puzzle_production.authoring_package import require
+from tools.puzzle_production.authoring_package import require, uuid4_text
 from tools.puzzle_production.contract import digest, exact_keys
 
 FORMAT = 'picross-production-inbox-v1'
 REPOSITORY = 'venomenon328/picross'
 PHASES = {'reveal': 'reveal_review', 'motif': 'motif_review', 'background': 'background_review'}
 PRIOR = {'motif': 'reveal', 'background': 'raster'}
-
-
-def uuid4_text(value):
-    require(isinstance(value, str), 'UUID fehlt.')
-    parsed = UUID(value)
-    require(parsed.version == 4 and str(parsed) == value, 'Kanonische kleine UUIDv4 erforderlich.')
-    return value
 
 
 def first_order(draft_id, job=None, binding=None):
@@ -432,104 +424,14 @@ def _commission(job, choice, values):
     job['decisions'].append(choice['decision'])
 
 
-def _images(job, order):
-    from tools.puzzle_production import raster_offers
-    templates = order['phase'] == 'motif'
-    images = order['images']
-    require(isinstance(images, list) and 0 < len(images) <= 100, 'Expected original images')
-    for item in sorted(images, key=lambda row: row['asset']['id']):
-        exact_keys(item, {'asset', 'findings'} | ({'slot', 'preview_sha256', 'binding'} if templates else set()))
-        asset = item['asset']
-        exact_keys(asset, {'id', 'role', 'label', 'file', 'rights', 'review'})
-        key = asset['id']
-        require(asset['role'] == order['phase'] and asset['file']['file'].endswith('.png')
-                and current.own(job['puzzle_id'], asset['file']['file'])
-                and key not in current.findings.subjects(job)
-                and all(a['file']['file'].casefold() != asset['file']['file'].casefold() for a in job['assets']),
-                'Expected a distinct new original')
-        require(isinstance(item['findings'], list) and all(f['target'] == key for f in item['findings']),
-                'Foreign assessment')
-        if templates:
-            for finding in item['findings']:
-                source = (finding.get('decision') or {}).get('source')
-                require(not source or ('correction' in order and source['target'] == order['correction']['id']),
-                        'Finding requires the commissioned correction basis')
-        job['findings'].extend(item['findings'])
-        if templates:
-            if item['slot'] is not None:
-                require('assignment' not in order and 'correction' not in order,
-                        'Use unassigned images with an explicit pair or correction')
-                slot = ('A', 'B').index(item['slot'])
-                require(job['offer']['pair'][slot] is None, 'Template slot occupied')
-                job['offer']['pair'][slot] = key
-            require(item['binding'] == raster_offers.template_binding(job, asset, 1), 'Foreign template evidence')
-            asset = dict(asset, template=dict(revision=1, binding=item['binding']))
-        job['assets'].append(asset)
-
-
-def _template_basis(job, ref):
-    from tools.puzzle_production.raster_offers import template_ref
-    exact_keys(ref, {'id', 'revision', 'sha256', 'binding'})
-    current.identifier(ref['id'])
-    asset = current.findings.subjects(job).get(ref['id'])
-    require(asset and asset.get('role') == 'motif' and digest(ref) == digest(template_ref(asset)),
-            'Different template basis')
-    return asset
-
-
 def _template_change(previous, job, order, keys):
-    from tools.puzzle_production import raster_offers as offers
-    from tools.puzzle_production.contract import integer
-
-    fields = order.keys() - keys
-    require(fields and fields <= {'images', 'assignment', 'correction', 'reassess', 'image_corrections'}
-            and keys <= order.keys(), 'Expected a template operation')
-    used = job['budgets']['used']
-    limit = job['budgets']['limits']['image_corrections']
-    if 'reassess' in order:
-        require(fields == {'reassess'}, 'Reassess one retained original separately')
-        item = exact_keys(order['reassess'], {'previous', 'review', 'findings', 'binding', 'preview_sha256'})
-        asset = _template_basis(job, item['previous'])
-        key = asset['id']
-        require(isinstance(item['findings'], list) and all(f['target'] == key for f in item['findings']),
-                'Foreign assessment')
-        job['findings'] = [f for f in job['findings'] if f['target'] != key] + item['findings']
-        asset['review'] = item['review']
-        revision = asset['template']['revision'] + 1
-        require(item['binding'] == offers.template_binding(job, asset, revision), 'Expected next template assessment')
-        asset['template'] = dict(revision=revision, binding=item['binding'])
-    else:
-        if 'image_corrections' in order:
-            require('images' in order, 'No image charge for assignment')
-            total = order['image_corrections']
-            require(type(total) is int and total <= limit, 'Image correction limit reached. New authority required.')
-            integer(total, used['image_corrections'], limit, 'cumulative image corrections')
-            used['image_corrections'] = total
-        if 'correction' in order:
-            asset = _template_basis(previous, order['correction'])
-            require(previous['budgets']['used']['image_corrections'] < limit,
-                    'Image correction limit reached. New authority required.')
-            require(used['image_corrections'] > previous['budgets']['used']['image_corrections']
-                    and isinstance(order.get('images'), list) and len(order['images']) <= 1,
-                    'Charge actual correction rounds and supply at most one successor')
-            if order['images']:
-                new = order['images'][0]['asset']
-                prefix = f"Korrektur von {asset['id']} · "
-                require(new['file']['sha256'] != asset['file']['sha256']
-                        and new['label'].startswith(prefix) and new['label'][len(prefix):].strip(),
-                        'Expected changed bytes and immediate correction label')
-            else:
-                require('assignment' not in order, 'Failed correction cannot replace a source')
-        if 'images' in order and not ('correction' in order and order['images'] == []):
-            _images(job, order)
-        if 'assignment' in order:
-            offers.assign(previous, job, order['assignment'])
-    if offers.selection_changed(previous, job):
-        job['offer']['selection_revision'] += 1
+    from tools.puzzle_production.raster_offers import template_change
+    template_change(previous, job, order, keys)
 
 
 def offer_request(order, previous, files, *, values=None, synthetic=False):
     """Derive a closed B1 request from trusted intake, never from a delivered decision."""
+    from tools.puzzle_production.raster_offers import add_images
     require(synthetic is True and order.get('test_only') is True
             and order.get('raster_flow') == current.OFFER_FLOW, 'Synthetic intake required')
     order = deepcopy(order)
@@ -548,7 +450,7 @@ def offer_request(order, previous, files, *, values=None, synthetic=False):
             job.update(format=current.findings.LOCAL_V5, info=current.notes.empty(job),
                        asset_origin=current.work_assets.work_refs.external_assets().binding())
             job['info'] = current.notes.suggest(job, order['editorial'])
-        _images(job, order)
+        add_images(job, order)
     else:
         require(io.checksum(current.encoded(previous)) == expected and previous.get('raster_flow') == current.OFFER_FLOW
                 and previous['puzzle_id'] == order['puzzle_id'] and previous['source_commit'] == source['main_commit']

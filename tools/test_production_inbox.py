@@ -20,6 +20,47 @@ from tools.puzzle_production import current_authoring as current, current_conten
 
 
 class TemplateIntakeTests(unittest.TestCase):
+    def test_internal_originals(self):
+        from tests.puzzle_production.test_current_authoring import OfferIntakeTests
+        from tools import production_internal as core
+        c = OfferIntakeTests()
+        c.setUp()
+        self.addCleanup(c.doCleanups)
+        root = c.root('pair')
+        order, raw, png = c.internal_order(root)
+        for field in ('rights', 'preview', 'hash', 'judgment', 'revision', 'slot', 'same'):
+            images = deepcopy(order['images'])
+            item = images[0]
+            asset = item['asset']
+            data = png
+            if field == 'rights':
+                asset['rights']['usage_basis'] = ''
+            elif field == 'preview':
+                item['preview_sha256'] = '0' * 64
+            elif field == 'hash':
+                asset['file']['sha256'] = '0' * 64
+            elif field == 'judgment':
+                del asset['review']['Q-M02']
+            elif field == 'slot':
+                item['slot'] = 'B'
+            elif field == 'same':
+                data = dict(png, A=png['B'])
+                asset['file'] = content.ref(asset['file']['file'], data['A'])
+                item['preview_sha256'] = images[1]['preview_sha256']
+            item['binding'] = c.offers.template_binding(json.loads(raw), asset, 2 if field == 'revision' else 1)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                core.run(dict(order, images=images), raw, root, synthetic=True, originals=data)
+            if field != 'same':
+                with self.subTest(inbox=field), self.assertRaises(ValueError):
+                    c.local(root, c.order(raw, images=images), raw)
+            self.assertEqual((root/c.path).read_bytes(), raw)
+        with self.assertRaises(ValueError):
+            core.run(order, raw, root, originals=png)
+        for change in (dict(test_only=False), dict(record=json.loads(raw)), dict(raster_flow='pw-raster/v1'),
+                       dict(raster_flow=None), dict(puzzle_id='pz-other')):
+            with self.assertRaises(ValueError):
+                core.run(dict(order, **change), raw, root, synthetic=True, originals=png)
+
     def test_bound_correction_and_assignment(self):
         from tests.puzzle_production.test_current_authoring import OfferIntakeTests
         c = OfferIntakeTests()
