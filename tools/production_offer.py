@@ -401,13 +401,16 @@ def _sweep(checked, job, value, stage, files, sources):
         else:
             summary['reason'] = 'No admissible solved raster'
     for candidate in summary.pop('candidates'):
-        payload = {field: ref and io.read(output, candidate['id'] + '/' + ref['file'], ref['bytes'])
-                   for field, ref in candidate['files'].items()}
-        palette = inputs.flow_palette(io.json_bytes(payload['definition'], 2 * current.LIMIT))
-        _append(job, candidate['id'], candidate['label'], payload, stage, files,
-                lambda row: offers.origin(job, row, 'sweep', palette, [], (key, asset['template']['binding']),
-                                           stamp=offers.template_ref(asset)))
-        _charge(job, 'sweep')
+        try:
+            payload = {field: ref and io.read(output, candidate['id'] + '/' + ref['file'], ref['bytes'])
+                       for field, ref in candidate['files'].items()}
+            palette = inputs.flow_palette(io.json_bytes(payload['definition'], 2 * current.LIMIT))
+            _append(job, candidate['id'], candidate['label'], payload, stage, files,
+                    lambda row: offers.origin(job, row, 'sweep', palette, [], (key, asset['template']['binding']),
+                                               stamp=offers.template_ref(asset)))
+            _charge(job, 'sweep')
+        except OSError as exc:
+            raise raster_sweep.SweepStopped(candidate['id'], candidate['files']['definition']['sha256'], exc) from None
     return summary
 
 

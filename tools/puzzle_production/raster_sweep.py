@@ -456,6 +456,17 @@ def definition_from_cells(puzzle_id, name, design, matrix):
     return definition
 
 
+class SweepStopped(ValueError):
+    """Safe at the worker boundary. Never include OS text or file names."""
+
+    def __init__(self, identifier, definition_sha256, error):
+        group = identifier.rsplit('-', 1)[0]
+        codes = ''.join(f' {key}={value}' for key in ('errno', 'winerror')
+                        if type(value := getattr(error, key, None)) is int)
+        super().__init__(f'Technical sweep stop group={group} candidate={identifier} '
+                         f'definition_sha256={definition_sha256} {type(error).__name__}{codes}')
+
+
 def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefix, profile='line',
         existing_candidate=None, taken=(), sheet=None, prior_hits=None):
     """Screen, rank and certify. Writes one current result directory per chosen candidate.
@@ -511,7 +522,20 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
         try:
             result = current_tools.raster(definition, output / identifier, mode=corridor['mode'], profile=profile,
                                           **({'check_baseline': True} if prior_hits is not None else {}))
-        except (Aborted, ValueError, OSError, TimeoutExpired) as exc:
+        except OSError as exc:
+            if prior_hits is None:
+                raise
+            # This call exclusively created output. A move may already have
+            # succeeded, and earlier ranks in this batch are provisional too.
+            from . import catalog_io, current_authoring
+            pin = catalog_io.checksum(current_authoring.encoded(definition))
+            stop = SweepStopped(identifier, pin, exc)
+            try:
+                shutil.rmtree(output)
+            except OSError:
+                stop.add_note("Sweep temporary cleanup failed")
+            raise stop from None
+        except (Aborted, ValueError, TimeoutExpired) as exc:
             if prior_hits is None:
                 raise
             failures.append(str(exc) if isinstance(exc, (Aborted, ValueError)) else type(exc).__name__)

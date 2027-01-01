@@ -677,6 +677,69 @@ class SyntheticOfferTests(unittest.TestCase):
         self.assertTrue(full['offer']['complete'])
         self.assertEqual(run(status={})['offer'], full['offer'])
 
+    def test_worker_sweep_technical_stop(self):
+        from contextlib import nullcontext, redirect_stderr
+        from io import StringIO
+        from tools import production_offer as offer
+        from tools.puzzle_production import catalog_publication, current_tools
+
+        call = self.prepare(sweep=self.case.sweep_input(self.root, 'A', 2))
+        before = self.case.sweep_snapshot(self.root)
+        rename = catalog_publication.rename
+        attempts = []
+
+        def move(src, dst, **kw):
+            if dst.name.startswith('sweep_'):
+                attempts.append((dst.name, io.checksum((src/'definition.json').read_bytes())))
+                if len(attempts) == 2:
+                    error = PermissionError(13, 'private text', 'private.png')
+                    error.winerror = 5
+                    raise error
+            return rename(src, dst, **kw)
+
+        # Exercise the real CLI formatter around the isolated worker, without
+        # fetching an event, opening credentials or reaching a publisher.
+        error = StringIO()
+        with (patch.object(catalog_publication, 'rename', move),
+              patch('sys.argv', ['remote', 'worker', '--root', str(self.root)]),
+              patch.dict(os.environ), patch.object(pw, 'select_token', return_value=None),
+              patch.object(pw, 'publisher_auth', return_value=nullcontext()),
+              patch.object(remote, 'event_request', return_value=(
+                  {'operation': 'status'}, 'execute', None, None, unittest.mock.Mock())),
+              patch.object(pw, 'delete_ref', side_effect=AssertionError),
+              patch.object(remote, 'run', side_effect=lambda *a, **kw: self.execute(*call)),
+              redirect_stderr(error), self.assertRaises(SystemExit) as exit_code):
+            remote.main()
+        self.assertEqual(exit_code.exception.code, 1)
+        self.assertEqual([k for k, _ in attempts], ['sweep_a-1', 'sweep_a-2'], error.getvalue())
+        self.assertIn('Technical sweep stop group=sweep_a candidate=sweep_a-2 '
+                      f'definition_sha256={attempts[-1][1]} PermissionError errno=13 winerror=5', error.getvalue())
+        self.assertNotIn('private', error.getvalue())
+        self.assertEqual(before, self.case.sweep_snapshot(self.root))
+        order, _, published, get = call
+        wrong = dict(order, source=dict(order['source'], published_sha256='0'*64))
+        with self.assertRaises(ValueError):
+            self.execute(wrong, offer.request(wrong, synthetic=True), published, get)
+        self.assertEqual(before, self.case.sweep_snapshot(self.root))
+
+        def interrupt(name):
+            if name == 'record':
+                raise InterruptedError
+
+        # A lost response after record installation must recover the sealed
+        # operation, never enter certification as a fresh technical retry.
+        with patch.object(current, 'checkpoint', interrupt), self.assertRaises(InterruptedError):
+            self.execute(*call)
+        installed = (self.root/self.case.path).read_bytes()
+        with patch.object(current_tools, 'raster', side_effect=AssertionError):
+            saved = self.execute(*call)
+            self.assertEqual(io.checksum(installed), saved['record_sha256'])
+            self.assertEqual([(k, v['definition_sha256']) for k, v in saved['candidates'].items()], attempts)
+            self.assertEqual(self.execute(*call), dict(saved, status='reused'))
+            status = self.execute(*self.prepare(status={}))
+        self.assertEqual(status['used']['raster_candidates'], 2)
+        self.assertEqual(status['candidates'], saved['candidates'])
+
     def test_internal_resume(self):
         from tools import production_internal as core
         root = self.case.root('hydrated')
