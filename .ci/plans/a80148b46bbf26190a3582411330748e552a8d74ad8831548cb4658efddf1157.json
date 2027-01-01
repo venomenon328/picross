@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1506",
+  "package": "PW-S2PERF-B",
+  "modules": [],
+  "purpose": "Check documentation and branch plan with docs and ci-required. Independently review Windows pair selection, boundaries, balances, divergence and proposed response before merge.",
+  "omitted": "Only the comparison guide and plan change. No runtime, player, production or CI changes. One-off synthetic measurements and fault control end at aggregation. No technical uploads.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
