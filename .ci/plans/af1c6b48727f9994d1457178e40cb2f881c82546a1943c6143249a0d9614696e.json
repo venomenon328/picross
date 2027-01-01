@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1520",
+  "package": "PW-FLOW-D",
+  "purpose": "Compare two self-contained PW design studies against the task inventory. Core plus one-off offline browser exercises at the delivery head, reported in the PR.",
+  "omitted": "Documentation only. No PW or game code runs in the studies. No additional modules, product build, live writes, safety, performance, cost or user acceptance claims.",
+  "modules": [],
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
