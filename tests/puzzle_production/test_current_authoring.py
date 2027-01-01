@@ -2483,9 +2483,19 @@ class OfferIntakeTests(unittest.TestCase):
             return result
 
         def remove_tree(path, *args, **kw):
-            if cleanup and stage and Path(path) in (stage/'generated', stage):
+            if cleanup and stage and Path(path) == stage/'generated':
                 raise OSError(5, 'private cleanup', 'private.png')
             return remove(path, *args, **kw)
+
+        clean_stage = ops._OfferStage.cleanup
+
+        def cleanup_stage(directory):
+            if cleanup and Path(directory.name) == stage:
+                # Keep the owner alive until the fault is lifted, independent of
+                # how this Python version implements TemporaryDirectory removal.
+                blocked.append(directory)
+                raise OSError(5, 'private cleanup', 'private.png')
+            return clean_stage(directory)
 
         def write(path, raw, folder, files):
             nonlocal target
@@ -2502,9 +2512,11 @@ class OfferIntakeTests(unittest.TestCase):
 
         for cleanup in (True, False):
             attempts = []
+            blocked = []
             stage = before = target = None
             try:
                 with (patch.object(current_tools, 'raster', generate), patch.object(shutil, 'rmtree', remove_tree),
+                      patch.object(ops._OfferStage, 'cleanup', cleanup_stage),
                       patch.object(ops, '_stage', write), patch.object(io, 'read', reread)):
                     try:
                         message = invoke()
@@ -2526,6 +2538,8 @@ class OfferIntakeTests(unittest.TestCase):
                     self.assertFalse(stage.exists())
                 self.assertEqual(before, self.sweep_snapshot(root))
             finally:
+                for directory in blocked:
+                    directory.cleanup()
                 if stage and stage.exists():
                     remove(stage)
             self.assertFalse(stage.exists())
