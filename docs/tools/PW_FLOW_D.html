@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Atelier · PW-FLOW-D · Entwurfsvergleich</title>
+<title>Atelier · PW-FLOW-D · Variante A</title>
 <style>
 * { box-sizing:border-box; min-width:0; overflow-wrap:anywhere }
 body {
@@ -208,17 +208,29 @@ dialog.wide { width:min(1250px,96vw) }
   .dialogbar { top:-.9rem }
 }
 @media (max-height:490px) { .railNav,.dialogbar { position:static } }
+
+.compact {display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:start}
+.compact .row {align-items:start;gap:.7rem}
+.compact input[type=number]{width:5.4rem;max-width:100%;font-variant-numeric:tabular-nums}
+.compact select {width:auto;max-width:100%}
+.compact label {width:fit-content;max-width:100%}
+.compact #palette:not([hidden]){display:flex;gap:.7rem;flex-wrap:wrap}
+.previewRef{width:5rem;height:5rem;display:grid;place-items:center;background:#eeeae0;border-radius:12px}
+.previewRef svg{height:100%;width:100%}
+dialog textarea,dialog input,dialog select{max-width:100%}
+dialog .stack>details>div {margin-top:.75rem}
+@container(max-width:420px){.top .row{gap:.15rem}.compact{gap:.8rem}.top .brand{font-size:1rem}}
+@media(max-width:480px){dialog .pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <nav class="lab row" aria-label="Entwurfshilfen">
   <strong>PW-FLOW-D · OFFLINE-SIMULATION</strong>
-  <div class="row segment" aria-label="Richtung">
-    <button data-do="variant:A">A · Liste</button><button data-do="variant:B">B · Galerie</button>
-  </div>
+  <strong>A · Produktionsliste</strong>
   <select id="case" aria-label="Szenario"></select>
   <button data-do="size" id="size">390 px</button>
   <button data-do="sheet">Ansichten</button>
+  <button data-do="audit">Breiten prüfen</button>
   <button data-do="reset">Reset</button>
 </nav>
 <div id="frame"></div>
@@ -399,12 +411,12 @@ let settings={theme:'system',actor:'Codex'}, pendingPlan, toastTimer;
 const current=()=>jobs[key];
 function sample(k,s) {
   const [name,kind,phase,start,flow='v2']=examples[k], state=s||start;
-  const j={id:'pz-'+k,rev:'r03',title:name,kind,phase,flow,state,actor:settings.actor,focus:0,
+  const j={id:'pz-'+k,rev:'r03',title:name,kind,phase,flow,state,actor:settings.pref?.[phase-1]||settings.actor,focus:0,
     wishes:{w:'18',mode:'color',count:'4'},edit:{size:'~',colors:'='},drop:{},changes:{},
     context:phase===4?'0':null,chosen:phase>2?0:null,reveal:phase>1?0:null,
     de:kind==='fox'?'Im Abendlicht bewacht der Fuchs das Tor. Ein Blatt verfängt sich in seinem Schweif.':
       kind==='cat'?'Am Kai wartet die Katze auf die ersten Fischerboote.':'Eine Tonfigur blickt durch zwei schmale Schlitze.',
-    en:'',category:kind==='fox'?'Mythen & Fantasie':kind==='cat'?'Tiere':'Kultur',auth:'GitHub CLI',
+    en:'',category:kind==='fox'?'Mythen & Fantasie':kind==='cat'?'Tiere':'Kultur',auth:settings.login==='env'?'Umgebung':'GitHub CLI',
     used:({pause:2,gap:12,conflict:2,subset:20,empty:20,rejected:14})[state]??12, limit:20};
   if(state==='rejected') { j.reject=0; j.focus=1; }
   if(state==='unknown') {
@@ -414,6 +426,7 @@ function sample(k,s) {
   return j;
 }
 function reset(){
+  discarded=null;
   settings={theme:'system',actor:'Codex'}; applyTheme();
   jobs=Object.fromEntries(Object.keys(examples).map(k=>[k,sample(k)]));
   search=''; serial=0; key=''; currentScenario=''; epoch++;
@@ -434,7 +447,9 @@ function modal(name,body,wide=false) {
   d.scrollTop=0;
   d.querySelector('button').focus();
 }
+window.addEventListener('beforeunload',event=>{if($('#de')&&dirty()){event.preventDefault();event.returnValue=true}});
 function close() {
+  if($('#de')&&dirty()&&!confirm('Ungespeicherte Texteingaben verwerfen?')) return;
   pendingPlan=null;
   $('#modal').close();
   previousFocus?.focus({preventScroll:true});
@@ -468,6 +483,7 @@ function go(k,scenario=k) {
   }
 }
 function change(j,state,phase=j.phase) {
+  if(phase!==j.phase) j.actor=settings.pref?.[phase-1]||settings.actor;
   j.state=state; j.phase=phase; j.focus=state==='rejected'?1:0; j.all=false;
   j.scroll=0; j.panels=[];
   render('main',true);
@@ -493,14 +509,14 @@ function listing(gallery=false) {
   if(!rows.length) return `<p>Kein Treffer. Suche ändern oder neues Motiv anlegen.</p>`;
   return rows.map(([k,j],i)=>{
     const pic=j.brief?logo:picture(j,j.kind==='cat'&&k==='koto'?1:0);
-    const cap=`<span class="copy">${title(j)}<small>${j.id} · ${tag(j)}</small>
+    const cap=`<span class="copy">${title(j)}<small>${binding(j)} · ${tag(j)}</small>
       <small>${number(j)}/${isLegacy(j)?5:4} · ${states[j.state]}</small></span>`;
     return btn('open:'+k,gallery?`<span class="art ${['sun','jade','sky','ink'][i%4]}">${pic}</span>${cap}`:
       `<span class="thumb">${pic}</span>${cap}`,gallery?'cover':'item',`aria-current="${key===k}"`);
   }).join('');
 }
 function tools() {
-  return `<div class="row">${btn('new',icon('add')+'Neues Motiv') }${btn('idea','Motividee einfügen','link')}</div>`;
+  return `<div class="row">${discarded?btn('undoDraft','Verwerfen rückgängig'):''}${btn('new',icon('add')+'Neues Motiv') }${btn('idea','Motividee einfügen','link')}${btn('archive','Privates Archiv','link')}</div>`;
 }
 const searchBar=()=>`<input type="search" aria-label="Produktionen suchen" placeholder="Titel oder ID suchen" value="${esc(search)}">`;
 function listPanel(){
@@ -527,7 +543,7 @@ function page(j,v) {
   const a=v==='A';
   return `<header class="top row split">${btn('open:',logo+'Atelier','brand')}
     ${!a&&j?btn('open:',icon('home')+'Übersicht','link'):''}
-    ${btn('settings',icon('gear')+'Einstellungen','settings','aria-label="Einstellungen"')}</header>
+    <div class="row">${btn('night','Dunkel','',pressed(document.body.classList.contains('dark')))}${btn('settings',icon('gear')+'Einstellungen','settings','aria-label="Einstellungen"')}</div></header>
     ${a?`<nav class="railNav row">${btn('list',icon('list')+'Produktionen')}
     ${j?btn('jump:-1',icon('left'),'jump','aria-label="Vorherige Produktion"')+btn('jump:1',icon('right'),'jump','aria-label="Nächste Produktion"'):''}</nav>`:''}
     <div class="${a?'layout':''}">${a?`<aside class="side">${listPanel()}</aside>`:''}
@@ -536,30 +552,34 @@ function page(j,v) {
 function workspace(j,v) {
   const steps=isLegacy(j)?['Abschlussbild','Vorlage','Raster','Kontext','Abschluss']:phases;
   const active=number(j);
-  const canRemove=!j.brief && ['grid','reveal','context','final','template','pause'].includes(j.state);
-  return `<div class="row split"><div class="kicker">${binding(j)} · ${tag(j)} · ${j.brief?'Lokal':'Remote'}</div>
+  const canRemove=!j.pending&&!j.brief && ['grid','reveal','context','final','template','pause'].includes(j.state);
+  return `<div class="row split"><div class="kicker">${binding(j)} · ${tag(j)} · ${j.brief?'Lokal':j.origin||'Remote'}</div>
     ${btn('texts','DE / EN · Texte','link')}</div>
     <h1>${title(j)}</h1>
     <div class="stage">${steps.map((s,i)=>i+1===active?`<b>${active}/${steps.length} · ${s}</b>`:`<span>${i+1} · ${s}</span>`).join('<i></i>')}</div>
     ${j.late?`<div class="note" role="status">${j.late}</div>`:''}
+    ${j.notice?'<div role="status" class="note">'+esc(j.notice)+'</div>':''}
     <div class="line stack">${body(j,v)}</div>
+    ${secondary(j)}
     <div class="row split line">${btn('open:',icon('home')+'Übersicht','link')}
-      ${!j.brief?btn('source','Quelle & Stand','link'):''}
+      ${!j.brief&&!j.pending?btn('source','Quelle & Stand','link'):''}
       ${canRemove?btn('remove','Produktion entfernen','danger'):''}</div>`;
 }
 function body(j,v) {
   if(j.state==='brief') return brief(j);
+  if(j.pending) return recovery(j);
   if(j.state==='receipt'||j.state==='unknown') return receipt(j);
   if(j.state==='correction') return correction(j);
   if(j.state==='sent') return `<div class="panel stack"><h2>Korrektur beauftragt</h2>
     <pre>${esc(j.saved)}</pre><p>Antwort ausstehend · keine automatische Bildübernahme. Die bisherige Wahl bleibt offen.</p>
-    ${btn('open:','Zur Übersicht')}</div>`;
+    ${btn('restartFix','Bearbeitung wieder aufnehmen')}${btn('open:','Zur Übersicht')}</div>`;
   if(['removed','lost','local'].includes(j.state)) return removalResult(j);
+  if(j.phase===4&&j.state==='final'&&!j.category) return categoryForm(j);
   if(j.phase===4) return finish(j);
   if(j.state==='reveal'&&j.reveal!==null) return transition(j);
   if(j.state==='template') return template(j);
   if(j.state==='legacyRun') return `<h2>Raster werden geprüft</h2>
-    <p>V1 · Augenringe · r03 · Freigegeben mit Vorschlag ${esc(j.proposal)}</p>
+    <p>V1 · Augenringe · ${j.rev} · Freigegeben mit Vorschlag ${esc(j.proposal)}</p>
     <p>Der Sweep läuft mit diesen Parametern. Hier endet das Vorlagenbeispiel.</p>${btn('open:','Zur Übersicht')}`;
   if(j.state==='checking') return `<div class="note">Detailprüfung läuft · ${candidates(j)[j.requested].name} · Q-R01–04 und Q-H01–03</div>`;
   if(j.phase===2 && !['grid','rejected'].includes(j.state)) return dogState(j,v);
@@ -568,11 +588,11 @@ function body(j,v) {
 
 function candidates(j) {
   if(j.phase===1) return ['Goldener Morgen','Mondschein','Roter Herbst'].map((name,i)=>({
-    name:`E${i+1} · ${name}`, svg:picture(j,i), tone:['sun','jade','ink'][i], info:'Geprüft · r03'
+    name:`E${i+1} · ${name}`, svg:picture(j,i), tone:['sun','jade','ink'][i], info:'Geprüft · '+j.rev
   }));
   if(j.phase===3) return Object.entries(contexts).map(([id,t],i)=>({
     name:i<3?`K${i+1} · ${t}`:t, id, svg:picture(j,j.reveal,id), tone:'rice',
-    info:i<3?'Zeichnung · r03':i===3?'Neutrales Papier':'Nur das Motiv'
+    info:i<3?'Zeichnung · '+j.rev:i===3?'Neutrales Papier':'Nur das Motiv'
   }));
   const old=isLegacy(j);
   const names=['Ruhige Kontur','Wacher Blick','Kompakte Form','Feine Kontur','Schmale Silhouette','Scherenschnitt','Breiter Rand','Skizze'];
@@ -619,7 +639,7 @@ function studio(j,v) {
   const strip=ready.map(i=>btn('focus:'+i,`<span class="thumb">${cs[i].svg}</span>${cs[i].name.split(' · ')[0]}`,
     '',pressed(i===focus))).join('');
   const contextBar=context?`<div class="note row split"><div><b>${j.context===null?'Entscheidung offen':esc(contexts[j.context])}</b>
-    <p class="small">Bestätigt · ${chosenName(j)} · r03</p></div>
+    <p class="small">Bestätigt · ${chosenName(j)} · ${j.rev}</p></div>
     ${btn('basis','Raster ansehen','link')}
     ${j.context!==null?btn('toFinal','Zum Abschluss','primary')+btn('unset','Wahl lösen','link'):''}</div>`:'';
   return `<div class="row split"><h2>${context?'Kontext festlegen':rasterPhase?'Raster wählen':'Abschlussbild wählen'}</h2>
@@ -676,7 +696,7 @@ function info(j,i) {
     Für die Integration fehlen bestätigte Wahl, Kontext und Endabnahme.</p>
     <details><summary>Prüfumfang und Bindung</summary>Definition und Vorschau · ${j.id}/${j.rev}/${c.name.split(' ')[0]}.
     Q-H01–03 und Q-R01–04 betreffen die genaue Revision. Nur simulierte Nachweise.</details>
-    <div class="row">${btn('zoom:'+i,'Großansicht') }${btn('compare:'+i,'Mit Bild vergleichen')}</div>`);
+    ${diagnosis(j,i,c)}<div class="row">${btn('zoom:'+i,'Großansicht') }${btn('compare:'+i,'Mit Bild vergleichen')}</div>`);
 }
 function dogState(j,v) {
   const partial=j.state==='subset',empty=j.state==='empty';
@@ -701,7 +721,7 @@ function dogState(j,v) {
 }
 function template(j) {
   return `<div class="duo"><div class="art sun">${picture(j)}</div><div class="stack">
-    <h2>Motivvorlage freigeben</h2><p>V1 · Augenringe · r03. Beide Augen und der Kopfschmuck bleiben erhalten.</p>
+    <h2>Motivvorlage freigeben</h2><p>V1 · Augenringe · ${j.rev}. Beide Augen und der Kopfschmuck bleiben erhalten.</p>
     <label>Vollständiger Vorschlag<select id="proposal"><option>1 · 22 × 22 exakt · 4 Farben</option>
       <option>2 · 19 × 20 exakt · 3 Farben</option></select></label>
     <p>Kein Beschnitt. Nur die gewählte Kombination gilt für den Sweep.</p>
@@ -716,13 +736,236 @@ function effective(j) {
   if(mode!=='mono'&&count) size.push(precision[j.edit.colors].toLowerCase()+' '+count+' Farben');
   return esc(size.join(' · ')||'Offen');
 }
+// Measure isolated copies, without resetting or editing the active production.
+function auditWidths(){
+ const host=document.createElement('div'), saved={jobs,search,key}, log=[];
+ host.inert=true;
+ host.style.cssText='position:fixed;inset:0;overflow:hidden;visibility:hidden;pointer-events:none';
+ document.body.append(host);
+ try {
+   jobs=Object.fromEntries(Object.keys(examples).map(id=>[id,sample(id)]));
+   search='';
+   jobs.neu={...sample('kitsune'),brief:true,title:'Neues Motiv',state:'brief',wishes:{},ref:refNames[1],checked:true};
+   for(const dark of [false,true]){
+     document.body.classList.toggle('dark',dark);
+     for(const w of [1440,390,320]){
+       const failures=[];
+       for(key of ['','neu',...Object.keys(jobs).filter(k=>k!=='neu')]){
+         host.innerHTML='<div class="sample" style="width:'+w+'px">'+page(current(),'A')+'</div>';
+         const el=host.firstElementChild;
+         if(el.scrollWidth>w+1||[...el.querySelectorAll('button,input,textarea,select,main,aside')].some(n=>{
+           const r=n.getBoundingClientRect();return r.width&&(r.left< -1||r.right>w+1);
+         })) failures.push(key||'Übersicht');
+       }
+       log.push((dark?'Dunkel':'Hell')+' · '+w+' px · '+(failures.length?'Überlauf bei '+failures.join(', '):'kein seitlicher Überlauf'));
+     }
+   }
+ } finally {host.remove();({jobs,search,key}=saved);applyTheme()}
+ modal('Breitenprüfung','<p>Übersicht, Neuanlage mit Referenz und alle Startmotive. Geschlossene Dialoge und aufgeklappte Bereiche separat prüfen.</p><pre>'+esc(log.join('\n'))+'</pre>');
+}
+let discarded=null, editorStart, editorUndo;
+const refNames=['Fuchs.png','Katze.jpg'];
+function compact(j,field){
+ return `<section class="panel stack tight"><h3>Raster <small>optional</small></h3>
+ <div class="compact"><div class="row">${field('w')}${field('h')}
+ <label>Maßvorgabe<select data-grid="size">${options(precision,j.edit.size)}</select></label></div>
+ <div class="row">${field('mode',modes)}
+ <div id="palette" ${value(j,'mode')==='mono'?'hidden':''}>${field('count')}
+ <label>Farbvorgabe<select data-grid="colors">${options(precision,j.edit.colors)}</select></label>
+ <div id="restore" ${j.previous?'':'hidden'}>${btn('restore','Farbzahl wieder einsetzen')}${btn('ignore','Verwerfen')}</div></div></div></div></section>`;
+}
+function attachment(j){
+ return `<div class="row"><div class="fill"><b>Referenzbild · optional</b>
+ ${j.ref?`<p>${j.ref} · ${j.checked?'geprüft · im Chat separat anhängen':'erneute Prüfung nötig'}</p>`:
+ '<p class="small">PNG oder JPEG bis 32 MiB. Für freie Interpretation einen Motivhinweis ergänzen.</p>'}</div>
+ ${j.ref?`<div class="previewRef">${j.ref===refNames[0]?fox(0):cat(0)}</div>${btn('detach','Entfernen','link')}`:''}
+ ${btn('attach',j.ref?'Erneut wählen':'Bild auswählen')}</div>`;
+}
+function preferences(){
+ return `<details><summary>Einrichtung & Phasenvorgaben</summary><div class="stack">
+ <label>Git-Quelle<select id="origin">${options({'Lokal':'Nur lokale Gitstände',Remote:'Remote synchronisieren'},settings.origin||'Remote')}</select></label>
+ ${[['repo','Projektordner','Beispiele/Picross'],['remote','Remote','origin'],['refs','Branches','main, work/*'],['drive','Drive-Ordner',''],['root','Codex-Arbeitswurzel','']].map(([id,label,d])=>`<label>${label}<input id="${id}" value="${esc(settings[id]??d)}"></label>`).join('')}
+ <label>Zugang<select id="login">${options({cli:'GitHub CLI',env:'Umgebung'},settings.login||'cli')}</select></label>
+ ${phases.map((p,i)=>`<label>${p}<select id="pref${i}">${options({'':'Standard',Codex:'Codex',ChatGPT:'ChatGPT'},settings.pref?.[i])}</select></label>`).join('')}
+ <label><input id="updates" type="checkbox" ${settings.updates?'checked':''}>Updates suchen</label>
+ <p>Nur Beispielwerte verwenden. Bestehende Belege bleiben unverändert.</p></div></details>
+ <p id="setupError" role="alert"></p>${btn('launcher','Startfenster & Diagnose')}`;
+}
+function savePreferences(){
+ const data={};
+ for(const k of ['origin','repo','remote','refs','drive','root','login','theme','actor']) data[k]=$('#'+k).value.trim();
+ if(!data.repo||data.origin==='Remote'&&!data.remote){$('#setupError').textContent='Projektordner und bei Fernzugriff Remote angeben.';$('#repo').closest('details').open=true;return}
+ settings={...data,updates:$('#updates').checked,pref:phases.map((_,i)=>$('#pref'+i).value)};
+ applyTheme();close();render('[data-do=settings]');
+}
+function sourcePanel(j){
+ return `<details><summary>Briefing, Schutz & Grenzen</summary><p>${title(j)} · ${esc(j.notes)} · ${effective(j)}</p>
+ <p>Silhouette und Augen schützen · ${j.used}/${j.limit} Versuche · ${tag(j)}</p>
+ <pre>${binding(j)} · ${esc(j.origin||'Remote')} · ${states[j.state]}</pre>${btn('manual','Technische Daten kopieren')}</details>
+ ${btn('newer','Neuere Ergebnisse suchen')}`;
+}
+function editor(j,locked){
+ editorUndo=null;
+ const data=j.sources||[];
+ return `<fieldset ${locked?'disabled':''}><legend>Deutsche Fassung</legend>
+ <label>Motivname<input id="rename" value="${title(j)}"></label>
+ <label>Art<select id="genre">${options({Fiktion:'Fiktion',Fakt:'Fakt',Gemischt:'Gemischt'},j.genre||'Fiktion')}</select></label>
+ <div id="sources">${data.map(sourceRow).join('')}</div>${btn('addSource','Quelle hinzufügen')}
+ <label>Ausnahme bei Länge oder Absätzen<textarea id="why">${esc(j.why)}</textarea></label>
+ <details><summary>Vorschlag vergleichen</summary><p id="proposed">${title(j)} · ${esc(j.de)}</p>${btn('proposal','Vorschlag übernehmen')}</details>
+ ${btn('revertText','Eingaben verwerfen')}${btn('undoText','Rückgängig','','disabled')}</fieldset>
+ <details><summary>Private Übersetzung</summary><div class="stack"><p>Zuordnung W7 · ${binding(j)} · Code 7042</p>
+ <label>Bestätigungscode<input id="code"></label><label>Feld<select id="part"><option>Spielertext</option><option>Motivname</option></select></label>
+ ${btn('askEN','Feldauftrag anzeigen')}<div id="answer"></div></div></details>`;
+}
+function sourceRow(r=[]){
+ return `<fieldset>${['Titel','Fundstelle','Belegte Aussage'].map((l,i)=>`<label>${l}<input value="${esc(r[i])}"></label>`).join('')}${btn('delSource','Quelle entfernen','link')}</fieldset>`;
+}
+function readEditor(){
+ return {de:$('#de').value,en:$('#en').value,enTitle:$('#enTitle').value,title:$('#rename').value,genre:$('#genre').value,why:$('#why').value,
+ sources:[...document.querySelectorAll('#sources fieldset')].map(f=>[...f.querySelectorAll('input')].map(x=>x.value))};
+}
+function dirty(){return JSON.stringify(readEditor())!==JSON.stringify(editorStart)}
+function saveEditor(j){
+ const d=readEditor();
+ if(j.exporting&&(d.en!==j.en||d.enTitle!==(j.enTitle||''))){$('#textError').textContent='Zuerst die private Übergabe abschließen oder abbrechen.';return}
+ if(!d.de.trim()||!d.title.trim()||d.sources.some(r=>r.some(v=>!v.trim()))||d.genre!=='Fiktion'&&!d.sources.length){
+ $('#textError').textContent='Titel und Text angeben. Fakten und Mischtexte benötigen vollständige Belege.';return}
+ if(!$('#rename').disabled) {Object.assign(j,d);j.finalCopy=null;} else {j.en=d.en;j.enTitle=d.enTitle;}
+ editorStart=d;close();render('[data-do=texts]');
+}
+function diagnosis(j,i,c){
+ return `<details><summary>Diagnose & Umgang</summary><div class="stack">
+ <p>H-01 · oben 1, rechts 0, unten 1, links 0 Zellen · ${binding(j)} / ${i+1} · Beispielhash 7bc4</p>
+ <div class="pair"><figure><div class="art rice">${c.svg}</div><figcaption>Vorher</figcaption></figure><figure><div class="art rice" style="overflow:hidden"><div style="transform:scale(1.12)">${c.svg}</div></div><figcaption>Beschnittvorschau · mindestens 1 Zelle</figcaption></figure></div>
+ <p>${c.block?'Technische Sperre bleibt bestehen.':'Hinweis zum Rand · nur für diese Revision.'}</p>
+ <label>Umgang oder Hypothese<textarea id="reason">${esc(j.findings?.[i])}</textarea></label>
+ ${c.block?'':btn('acceptNote:'+i,j.findings?.[i]?'Annahme widerrufen':'Hinweis annehmen')}
+ <label>Prüfauftrag<select id="testKind">${options({profile:'Profil prüfen',frame:'Rahmenausnahme',crop:'Außenbeschnitt',palette:'Palette prüfen',rp:'RP-5',limit:'Korridor ändern und Wahl beabsichtigen'},'profile')}</select></label>
+ <label>Neues Gesamtlimit<input type="number" id="budget" min="${j.limit+1}" value="${j.limit+2}"></label>
+ <label><input type="checkbox" id="mandate">Maske, Reserve und gesonderte Freigabe für diese Revision bestätigt</label>
+ <p role="alert" id="diagError"></p>${btn('test:'+i,'Prüfauftrag vorbereiten')}</div></details>`;
+}
+function secondary(j){
+ if(j.pending||j.state==='final'&&!j.category)return '';
+ if(j.state==='brief')return btn('conflict','Startbeleg prüfen','link');
+ if(['receipt','unknown'].includes(j.state))return j.state==='unknown'?'':btn('intake','Details zur Übernahme');
+ if(j.phase===4)return j.state==='done'?btn('editorInfo','Im Editor weiterarbeiten'):btn('log','Protokoll & Wiederanlauf');
+ if(['reveal','context','grid','rejected'].includes(j.state)&&!(j.phase===1&&j.reveal!==null))
+ return `<details data-section="more"><summary>Weitere Aktionen</summary><div class="row">${btn('assess','Bild neu bewerten')}${btn('decode','Bildladefehler prüfen')}${j.phase===3?btn('contextOrder','Kontextauftrag & Aufbereitung'):''}${btn('earlier','Frühere Phasen')}</div></details>`;
+ return '';
+}
+const recoverySteps={
+ waiting:['Dateien werden synchronisiert','Doppelte Lieferung gesperrt. Originalbeleg und Dateiprüfung wiederholen.','Originalbeleg prüfen','published'],
+ published:['Veröffentlichung bestätigt','Ergebnis mit dem gebundenen Import vergleichen. Noch keine lokale Übernahme.','Arbeitsstand laden','clean'],
+ clean:['Import bestätigt','Nur den gebundenen Eingang bereinigen.','Bereinigung fortsetzen','ack'],
+ ack:['Übernahme quittiert','Der Beleg verschwindet beim Öffnen.','Ergebnis öffnen',''],
+ context:['Zeichnungen werden aufbereitet','H-07 fehlt. Vorhandene Originale erneut prüfen.','Aufbereitung fortsetzen',''],
+ stopped:['Integration pausiert','D-41 · Antwort fehlt. Gleichen Auftrag am bestätigten Stand fortsetzen.','Gebunden fortsetzen',''],
+ decode:['Bild nicht lesbar','Die Auswahl bleibt bis zur erfolgreichen Prüfung gesperrt.','Original erneut laden','']
+};
+function recovery(j){
+ const [name,why,label]=recoverySteps[j.pending];
+ return `<h2>${name}</h2><p>${why}</p><pre>${esc(j.saved||binding(j))}</pre>${btn('continueTask',label,'primary')}${j.pending==='published'?btn('defer','Später laden'):''}`;
+}
+function more(a,arg,j,b){
+ const draw=(name,body)=>modal(name,(j?'<p>'+binding(j)+'</p>':'')+body);
+ const back=(focus='main')=>{if($('#modal').open)close();render(focus)};
+ const wait=k=>{j.pending=k;back()};
+ const hand=text=>draw('Auftragsvorschau',`<pre>${esc(text)}</pre>${btn('manual','Manuell kopieren')}${btn('close','Zurück')}`);
+ switch(a){
+ case 'restartFix':change(j,j.back);break;
+ case 'audit':auditWidths();break;
+ case 'night':
+ settings.theme=document.body.classList.contains('dark')?'light':'dark';applyTheme();b.setAttribute('aria-pressed',settings.theme==='dark');break;
+ case 'attach':
+ draw('Referenzbild auswählen',`<p>Simulierte Dateiauswahl · Original im Chat separat anhängen.</p><div class="pair">${refNames.map((n,i)=>btn('pick:'+i,`<span class="previewRef">${i?cat(0):fox(0)}</span>${n}`)).join('')}</div>
+ ${btn('badRef','Panorama.png · 35 MiB')}<p role="alert" id="refError"></p>${btn('close','Abbrechen')}`);break;
+ case 'badRef':$('#refError').textContent='Über 32 MiB. Bitte kleinere Datei wählen. Bisherige Auswahl unverändert.';break;
+ case 'pick':case 'detach':
+ j.ref=a==='pick'?refNames[+arg]:null;j.checked=!!j.ref;j.copy=null;back('[data-do=attach]');break;
+ case 'discard':draw('Entwurf verwerfen?',btn('dropDraft','Lokal verwerfen','danger')+btn('close','Behalten'));break;
+ case 'dropDraft':discarded=[key,j];delete jobs[key];go('');break;
+ case 'undoDraft':jobs[discarded[0]]=discarded[1];discarded[1].checked=false;go(discarded[0]);discarded=null;render('main');break;
+ case 'conflict':draw('Start-ID bereits vergeben',`<p>Fremde UUID · kein zweiter Start. Eingaben bleiben im Entwurf.</p>${btn('open:mond','Originalbeleg öffnen')}${btn('close','Beim Entwurf bleiben')}`);break;
+ case 'launcher':draw('Startfenster',`<p>Offline-Beispiel · Version 0.7 · Browser geschlossen, Dienst aktiv. Update verfügbar.</p>
+ <details><summary>Diagnose & Startverlauf</summary><pre>Installiert / Quellstart · Profil lokal\nStart 09:12 · Port belegt\nBrowserlos · Katalogtest bestanden</pre></details>
+ ${btn('retryPort','Port erneut prüfen')}${btn('retryPort','Freien Port wählen')}${btn('close','Ohne Update fortfahren')}${btn('exitDemo','Assistent beenden')}`);break;
+ case 'retryPort':draw('Dienst bereit',btn('close','Im Browser öffnen'));break;
+ case 'exitDemo':draw('Dienst beendet','<p>Offene Schreibvorgänge abgeschlossen. Dieses Fenster kann geschlossen werden.</p>'+btn('close','Zur Simulation'));break;
+ case 'newer':draw('Stand vergleichen',`<p>Aktiv · ${j.rev} · ${effective(j)}</p><label>Version / Quelle<select id="version"><option>r04 · Remote</option><option>r02 · Lokal</option></select></label>
+ <p>Andere Bildserie. Vormerkungen und Freigaben gelten nur im Ausgangsstand.</p>
+ ${btn('adopt:keep','Notizen übernehmen und öffnen')}${btn('adopt:drop','Ohne Eingaben öffnen')}`);break;
+ case 'adopt':{
+ const [rev,,origin]=$('#version').value.split(' '), id=key.split('@')[0]+'@'+rev;
+ if(!jobs[id]){
+ const k=key.split('@')[0].split('/')[0], fresh=sample(examples[k]?k:'kitsune');
+ Object.assign(fresh,{rev,origin,id:j.id,notes:arg==='keep'?j.notes:'',title:j.title});
+ jobs[id]=fresh;
+ }
+ go(id);break}
+ case 'addSource':$('#sources').insertAdjacentHTML('beforeend',sourceRow());$('#sources fieldset:last-child input').focus();break;
+ case 'delSource':b.closest('fieldset').remove();$('[data-do=addSource]').focus();break;
+ case 'proposal':case 'revertText':case 'undoText':{
+ const before=readEditor(),d=a==='undoText'?editorUndo:a==='proposal'?{...before,de:$('#proposed').textContent}:editorStart;
+ for(const k of ['de','en','enTitle','why','genre','title'])$('#'+(k==='title'?'rename':k)).value=d[k];
+ $('#sources').innerHTML=d.sources.map(sourceRow).join('');editorUndo=a==='undoText'?null:before;$('[data-do=undoText]').disabled=!editorUndo;break}
+ case 'askEN':
+ b.dataset.subject=JSON.stringify([$('#rename').value,$('#de').value,$('#en').value,$('#enTitle').value]);
+ $('#answer').innerHTML=$('#code').value!=='7042'?'<p role="alert">Zuordnung fehlt. W7-Code prüfen.</p>':
+ `<pre>W7 · ${binding(j)} · ${$('#part').value} · 7042\n${esc($('#part').selectedIndex?$('#rename').value:$('#de').value)}</pre>
+ <label>Antwort prüfen und ggf. korrigieren<textarea id="translation"></textarea></label>${btn('insertEN:'+$('#part').selectedIndex,'Einsetzen')}${btn('rejectEN','Ablehnen')}<p id="enError"></p>`;break;
+ case 'insertEN':if($('[data-do=askEN]').dataset.subject!==JSON.stringify([$('#rename').value,$('#de').value,$('#en').value,$('#enTitle').value])||!$('#translation').value.trim()||$('#code').value!=='7042'||+arg!==$('#part').selectedIndex){$('#enError').textContent='Antwort und Zuordnung prüfen.';break}
+ $(+arg?'#enTitle':'#en').value=$('#translation').value;
+ case 'rejectEN':$('#answer').innerHTML='';$('#code').focus();break;
+ case 'archive':draw('Privates Archiv',Object.entries(jobs).filter(([k,t])=>t.en||t.enTitle).map(([k,t])=>`<section class="panel"><h3>${title(t)} · ${binding(t)}</h3><p>${esc(t.enTitle)} · ${esc(t.en)}</p>
+ ${t.exporting?btn('export:'+k,'Erneut herunterladen')+btn('pe:'+k,'PE-Empfang bestätigen')+btn('abortExport:'+k,'Übergabe abbrechen'):btn('export:'+k,'Für PE exportieren')+btn('erase:'+k,'Löschvorschau')}</section>`).join('')||'<p>Noch keine private Fassung. Über DE / EN an einem Motiv anlegen.</p>');break;
+ case 'export':case 'pe':case 'abortExport':jobs[arg].exporting=a==='export';more('archive','',j);message(a==='export'?'Download simuliert':a==='pe'?'Empfang bestätigt':'Abgebrochen');break;
+ case 'erase':draw('Private Fassung löschen?',`<p>${binding(jobs[arg])} · Nur englischen Text und Titel entfernen.</p>${btn('eraseNow:'+arg,'Löschen','danger')}${btn('close','Abbrechen')}`);break;
+ case 'eraseNow':if(!jobs[arg].exporting)jobs[arg].en=jobs[arg].enTitle='';more('archive','',j);break;
+ case 'acceptNote':
+ j.findings??={};if(j.findings[arg])delete j.findings[arg];else if($('#reason').value.trim())j.findings[arg]=$('#reason').value;else{$('#diagError').textContent='Umgang begründen.';break}
+ info(j,+arg);break;
+ case 'test':
+ if(!$('#reason').value.trim()||!$('#mandate').checked||!$('#budget').reportValidity()){$('#diagError').textContent='Hypothese, Reserve und Freigabe prüfen.';break}
+ hand(candidates(j)[arg].name+' · '+$('#testKind').selectedOptions[0].textContent+' · 7bc4 · Limit '+$('#budget').value+' · '+$('#reason').value);break;
+ case 'assess':draw('Bestehendes Bild neu bewerten',candidates(j).map((c,i)=>btn('assessOne:'+i,c.name)).join(''));break;
+ case 'assessOne':hand(candidates(j)[arg].name+' · Nur diese Originalbytes neu bewerten. Keine Neugenerierung.');break;
+ case 'earlier':draw('Frühere Phasen','<p>Veröffentlichte Vorgaben · '+effective(j)+'</p>'+btn('reference','Abschlussbild ansehen')+btn('close','Aktuellen Stand behalten'));break;
+ case 'decode':wait('decode');break;
+ case 'contextOrder':draw('Kontext beauftragen','<label>Wunsch<textarea id="wish">'+esc(j.wish)+'</textarea></label>'+btn('contextStart','Aufbereitung prüfen'));break;
+ case 'contextStart':j.wish=$('#wish').value;j.saved=chosenName(j)+' · '+j.wish;wait('context');break;
+ case 'intake':wait('waiting');break;
+ case 'defer':j.pending='published';go('');break;
+ case 'continueTask':{
+ const next=recoverySteps[j.pending][3];
+ if(next){wait(next);break}
+ if(j.pending==='ack'){j.brief=false;j.rev=j.rev==='lokal'?'r01':'r'+String(Number(j.rev.slice(1))+1).padStart(2,'0');j.findings={};j.checked=false;j.pending=null;j.saved='';change(j,j.back==='brief'?'reveal':j.back);break}
+ j.pending=null;back();break}
+ case 'log':draw('Integrationsprotokoll',`<pre>${binding(j)} · ${states[j.state]}\nD-41 · Beispielmessung 2 s · 1 Wiederanlauf</pre>
+ ${btn('manual','Protokoll kopieren')}${['final','approved','done'].includes(j.state)?'':btn('halt','Antwortausfall simulieren')}${j.state==='final'?btn('noCategory','Fehlende Kategorie prüfen'):''}`);break;
+ case 'halt':wait('stopped');break;
+ case 'noCategory':j.category='';j.finalCopy=null;back();break;
+ case 'category':j.category=$('#cat').value;back();break;
+ case 'editorInfo':draw('Registriertes Motiv','<p>Bild- und Katalogänderungen über die registrierte ID im Puzzle-Editor fortsetzen.</p>');break;
+ case 'manual':{
+ const r=document.createRange();r.selectNodeContents($('#modal pre')||$('#order > pre'));getSelection().removeAllRanges();getSelection().addRange(r);message('Text markiert · Strg+C');break}
+ default:return false;
+ }
+ return true;
+}
+function categoryForm(j){
+ return '<h2>Kategorie fehlt</h2><label>Kategorie<select id="cat"><option>Tiere</option><option>Kultur</option><option>Mythen & Fantasie</option></select></label>'+btn('category','Kategorie übernehmen');
+}
+
 function fields(j) {
   const field=(k,opts)=>{
     const val=j.edit[k]??j.wishes[k]??'', off=j.drop[k], attrs=`data-grid="${k}" ${off?'disabled':''}`;
     return `<div><label>${axis[k]}${opts?`<select ${attrs}>${options(opts,val)}</select>`:
-      `<input type="number" min="1" max="${k==='count'?8:50}" value="${esc(val)}" ${attrs}>`}</label>
+      `<input type="number" placeholder="–" inputmode="numeric" min="1" max="${k==='count'?8:50}" value="${esc(val)}" ${attrs}>`}</label>
       ${j.wishes[k]?`<label><input type="checkbox" data-drop="${k}" ${off?'checked':''}>${axis[k]} aufheben</label>`:''}</div>`;
   };
+  if(j.brief) return compact(j,field);
   return `<details data-section="wishes"><summary>Rastervorgaben ändern</summary><div class="pair">
     <div class="stack tight">${field('w')}${field('h')}<label>Maßvorgabe<select data-grid="size">${options(precision,j.edit.size)}</select></label></div>
     <div class="stack tight">${field('mode',modes)}
@@ -735,12 +978,13 @@ const textField=(j,k,label,rows=2)=>`<label>${label}<textarea rows="${rows}" dat
 const actor=j=>`<label>Ausführen mit<select data-edit="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},j.actor)}</select></label>`;
 function order(j) {
   let changes=Object.keys(axis).filter(k=>j.drop[k]).map(k=>axis[k]);
-  const intent=j.brief?`Abschlussbilder · ${j.title} · ${j.notes||''}`:
+  const intent=j.brief?`Abschlussbilder · ${j.title} · ${j.notes||''}${j.ref?' · Referenz '+j.ref+' · separat anhängen':''}`:
     `Schritt 2 · E${j.reveal+1} · ${candidates(j)[j.reveal].name.slice(5)} · ${j.notes||''}`;
   return `Simulation · ${binding(j)} · ${j.actor}\n${intent}\nWirksam · ${effective(j)}${changes.length?'\nAufheben · '+changes.join(', '):''}`;
 }
 function formError(j) {
-  if(j.brief&&!j.title.trim()) return 'Bitte ein Motiv angeben.';
+  if(j.brief&&j.ref&&!j.checked) return 'Referenz erneut prüfen oder entfernen.';
+  if(j.brief&&!j.title.trim()&&!j.ref) return 'Bitte ein Motiv angeben.';
   for(const k of ['w','h','count']){
     const n=value(j,k);
     if(k==='count'&&value(j,'mode')==='mono') continue;
@@ -754,14 +998,16 @@ function orderBox(j) {
   return `<div class="note stack" id="order">
     <strong>Wirksam · ${effective(j)}</strong>${error?`<p role="alert" class="warn">${error}</p>`:`<details data-section="preview">
       <summary>${intake?'Geplante Übernahme':'Auftragsvorschau'}</summary><pre>${esc(order(j))}</pre></details>`}
+    ${j.actor==='Codex'&&settings.root?'<p>Arbeitswurzel · '+esc(settings.root)+'</p>':''}
     ${btn('copy',intake?'Auftrag starten und kopieren':j.brief?'Auftrag kopieren':'Schritt 2 · Auftrag kopieren','primary',error?'disabled':'')}
+    ${j.copy?btn('manual','Manuell markieren'):''}
     ${j.copy?`<h3>Simulierte Kopie · noch nicht gesendet</h3><pre>${esc(j.copy)}</pre>
       ${j.copy!==order(j)||error?'<b>Vorschau geändert. Erneut kopieren.</b>':!j.brief?btn('receive','Versand & Empfang simulieren'):''}`:''}
     </div>`;
 }
 function brief(j) {
   return `<h2>Neues Motiv</h2>${textField(j,'title','Motiv',1)}${textField(j,'notes','Motivhinweise')}
-    ${fields(j)}${actor(j)}${orderBox(j)}`;
+    ${attachment(j)}${fields(j)}${actor(j)}${orderBox(j)}<div class="row">${btn('discard','Entwurf verwerfen','danger')}</div>`;
 }
 function transition(j) {
   const c=candidates(j)[j.reveal];
@@ -773,6 +1019,7 @@ function correction(j) {
   return `<h2>Korrektur · ${j.base.name} · ${j.rev}</h2><div class="duo"><div class="art ${j.base.tone}">${j.base.svg}</div>
     <div class="stack">${textField(j.changes,j.base.name,'Was soll sich ändern?')}
     <p>Nur diese Revision als Grundlage. Die neue Fassung bleibt zur Wahl offen.</p>
+    <label>Grundlage<select id="fixBase">${options(Object.fromEntries(candidates(j).map((c,i)=>[i,c.name])),String(j.focus))}</select></label>
     ${actor(j)}${btn('sendFix','Korrektur prüfen','primary',j.changes[j.base.name]?.trim()?'':'disabled')}
     ${btn('cancelFix','Zurück zur Auswahl')}</div></div>`;
 }
@@ -789,7 +1036,7 @@ function finish(j) {
   const scope=conditional?'Bedingte Integration & Abschluss':'Draft-PR. Kein Merge.';
   const review=j.state==='final'||approved;
   const summary=`E${j.reveal+1} · ${chosenName(j)} · ${+j.context>=0?'K'+(+j.context+1)+' · ':''}${contexts[j.context]}`;
-  const handoff=`${binding(j)} · ${approved?'Nur Git-Abschluss':'Endabnahme & Integration'} · ${summary}\n${j.category} · ${j.de}\n${j.actor} · Commit, Push, ${scope}`;
+  const handoff=`${binding(j)} · ${approved?'Nur Git-Abschluss':'Endabnahme & Integration'} · ${summary}\n${j.category} · ${j.de}${j.findings?.[j.chosen]?' · Umgang: '+j.findings[j.chosen]:''}\n${j.actor} · Commit, Push, ${scope}`;
   const steps={
     preparing:['Work und Product werden gemeinsam veröffentlicht.','Paar prüfen & Draft öffnen','draft'],
     draft:['Produkt-PR D-41 · Draft bestätigt. '+(conditional?'Bedingte Fortsetzung beauftragt.':'Dieser Auftrag endet hier.'),'Draft-PR öffnen',''],
@@ -811,7 +1058,7 @@ function finish(j) {
   return `<div class="duo"><div class="stack"><div class="art rice">${picture(j,j.reveal,j.context)}</div>
     <b>${summary}</b><div class="row">${btn('basis','Raster ansehen') }${lock?'':btn('reopen','Kontext ändern')}</div>
     <h3>Spielertext · DE</h3><p>${esc(j.de)}</p>
-    <p>${esc(j.category)} · Fiktion · Quellen und Rechte geprüft · Keine offenen Befunde</p></div>
+    <p>${esc(j.category)} · ${esc(j.genre||'Fiktion')} · ${j.sources?.length||0} Quellen · Rechte im Beispiel geprüft</p></div>
     <div class="panel stack"><h2>${lock?'Endabnahme bestätigt':'Endabnahme prüfen'}</h2>
     <p>${lock?'Remote · editorially_approved':'Kontext und DE-Text mit der Kombination prüfen.'}</p>
     <strong>Umfang · Commit, Push und ${scope}</strong>
@@ -859,14 +1106,14 @@ function removalResult(j) {
 
 function sheet(){
   const pages=['','kitsune','koto','hafen','fuchs'];
-  modal('Ansichten · A und B',`<label>Startzustand<select id="view">${options(Object.fromEntries(pages.map(k=>[k,scenarios[k]])),'')}</select></label>
-    <p class="small">Maßstäbliche Ausschnitte · für die Bedienung schließen und die gewünschte Variante öffnen.</p>
-    <div id="samples" class="pair"></div>`,true);
+  modal('Ansichten · A',`<label>Startzustand<select id="view">${options(Object.fromEntries(pages.map(k=>[k,scenarios[k]])),'')}</select></label>
+    <p class="small">Maßstäbliche Ausschnitte · für die Bedienung schließen und das Szenario öffnen.</p>
+    <div id="samples" class="stack"></div>`,true);
   function paint() {
     const k=$('#view').value, original={jobs,search,key};
     jobs=Object.fromEntries(Object.keys(examples).map(id=>[id,sample(id)])); search=''; key=k;
     try {
-      $('#samples').innerHTML=['A','B'].map(v=>`<div class="stack"><h3>${v==='A'?'A · Liste':'B · Galerie'}</h3>
+      $('#samples').innerHTML=['A'].map(v=>`<div class="stack"><h3>${v==='A'?'A · Liste':'B · Galerie'}</h3>
         ${[1440,390].map(w=>`<div>${w} × ${w===390?844:900}<div class="sheet" inert>
           <div class="sample" style="width:${w}px">${page(jobs[k],v)}</div></div></div>`).join('')}</div>`).join('');
     } finally { ({jobs,search,key}=original); }
@@ -901,12 +1148,14 @@ function paste(){
   addDraft(unmask(name),unmask(hint),w,h,mode);
 }
 function texts(j) {
-  const readonly=j.phase===4&&j.state!=='final';
+  const readonly=!!j.pending||['receipt','unknown','sent'].includes(j.state)||j.phase===4&&j.state!=='final';
   modal('DE / EN · '+title(j),`<p>${binding(j)}</p>
     <label>DE · Spielertext<textarea id="de" rows="4" ${readonly?'readonly':''}>${esc(j.de)}</textarea></label>
+    <label>EN · Motivname (privat)<input id="enTitle" value="${esc(j.enTitle)}"></label>
     <label>EN · privat<textarea id="en" rows="4">${esc(j.en)}</textarea></label>
-    <p>Englisch bleibt außerhalb aller Aufträge. In dieser Simulation nur bis Reset oder Neuladen.</p>
+    ${editor(j,readonly)}<p>Englisch bleibt außerhalb aller Aufträge. In dieser Simulation nur bis Reset oder Neuladen.</p>
     <p class="warn" id="textError" role="alert"></p>${btn('saveText','Fassung speichern','primary')}`);
+  editorStart=readEditor();
 }
 function advance(j) {
   const phase=j.state;
@@ -914,7 +1163,7 @@ function advance(j) {
     j.timer=null;
     if(j.state!==phase) return;
     if(phase==='checking') {
-      j.chosen=j.requested; j.phase=3; j.state='context';
+      j.chosen=j.requested; j.phase=3; j.actor=settings.pref?.[2]||settings.actor; j.state='context';
     } else {
       const remaining=j.limit-j.used;
       const needed=j.missing??1;
@@ -982,6 +1231,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target,j=current(),{grid,drop,edit}=el.dataset;
+  if(el.id==='fixBase'){j.focus=Number(el.value);j.base=candidates(j)[j.focus];render('#fixBase');return}
   if(el.id==='case') return scenario(el.value);
   if(el.id==='conditional') {
     j.conditional=el.checked; j.finalCopy=null; render('#conditional'); return;
@@ -999,7 +1249,7 @@ document.addEventListener('change',e=>{
       j.previous=[oldCount,j.edit.colors]; j.edit.count='';
     }
     render();
-    $('details[data-section=wishes]').open=true;
+    if(!j.brief) $('details[data-section=wishes]').open=true;
     $(drop?'[data-drop='+drop+']':'[data-grid='+grid+']').focus();
   }
 });
@@ -1012,13 +1262,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
   if(!b||!b.isConnected||b.disabled) return;
   const [a,arg,extra]=b.dataset.do.split(':'), j=current(), i=Number(arg);
+  if(more(a,arg,j,b)) return;
   switch(a) {
-    case 'variant': {
-      const opened=[...document.querySelectorAll('main details[open]')].map(d=>d.dataset.section);
-      variant=arg; render('',true);
-      document.querySelectorAll('main details').forEach(d=>d.open=opened.includes(d.dataset.section));
-      break;
-    }
     case 'size': b.textContent=$('#frame').classList.toggle('narrow')?'Volle Breite':'390 px'; break;
     case 'reset': reset(); message('Beispiele zurückgesetzt'); break;
     case 'sheet': sheet(); break;
@@ -1032,10 +1277,10 @@ document.addEventListener('click',e=>{
     case 'settings':
       modal('Einstellungen',`<label>Darstellung<select id="theme">${options(theme,settings.theme)}</select></label>
         <label>Neue Entwürfe<select id="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},settings.actor)}</select></label>
-        <p>Alle Daten sind erfunden. Kopien, technische Prüfungen und Änderungen bleiben in diesem Tab. Neuladen verwirft alle Eingaben.</p>
+        ${preferences()}<p>Alle Daten sind erfunden. Kopien, technische Prüfungen und Änderungen bleiben in diesem Tab. Neuladen verwirft alle Eingaben.</p>
         ${btn('saveSettings','Einstellungen speichern','primary')}`); break;
     case 'saveSettings':
-      settings={theme:$('#theme').value,actor:$('#actor').value}; applyTheme(); close(); break;
+      savePreferences(); break;
     case 'new': addDraft(); break;
     case 'idea':
       modal('Motividee einfügen',`<label>PLAN-WEB · Beispielzeile<textarea id="idea" rows="3">Kranich im Schnee&#9;Rote Krone&#9;22&#9;28&#9;color</textarea></label>
@@ -1044,7 +1289,7 @@ document.addEventListener('click',e=>{
     case 'source':
       modal('Quelle & Stand',`<h3>${title(j)} · ${binding(j)}</h3><p>Remote · content/pw/${j.id} · ${tag(j)}</p>
         <p>Entwurfshilfe · Antwort nach drei Sekunden. Bei einem Wechsel wird sie verworfen.</p>
-        ${btn('delay','Abgleich verzögern')}`); break;
+        ${sourcePanel(j)}${btn('delay','Abgleich verzögern')}`); break;
     case 'delay': {
       close(); j.late='Abgleich läuft …'; render();
       const token=epoch, req=++request;
@@ -1058,10 +1303,7 @@ document.addEventListener('click',e=>{
       },3000); break;
     }
     case 'texts': texts(j); break;
-    case 'saveText':
-      if(!$('#de').value.trim()) { $('#textError').textContent='Deutscher Text fehlt.'; break; }
-      j.de=$('#de').value; j.en=$('#en').value; j.finalCopy=null;
-      close(); render('[data-do=texts]'); break;
+    case 'saveText': saveEditor(j); break;
     case 'focus': j.focus=i; j.all=false; render('[data-do="focus:'+i+'"]'); break;
     case 'all': j.all=!j.all; render('[data-do=all]'); break;
     case 'reference': case 'basis': large(j,a); break;
@@ -1084,7 +1326,7 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'sendFix': {
-      const text=`${binding(j)} · ${j.actor} · Korrektur von ${j.base.name}\n${j.changes[j.base.name]}`;
+      const text=`${binding(j)} · ${j.actor} · Korrektur von ${j.base.name}\n${j.changes[j.base.name]}${j.findings?.[j.focus]?' · Umgang: '+j.findings[j.focus]:''}`;
       modal('Korrektur prüfen',`<pre>${esc(text)}</pre>${btn('bindFix','Korrektur senden','primary')}${btn('close','Abbrechen')}`);
       break;
     }
@@ -1102,7 +1344,7 @@ document.addEventListener('click',e=>{
       delete j.previous; $('#restore').hidden=true; $('[data-grid=count]').focus(); break;
     case 'restore':
       [j.edit.count,j.edit.colors]=j.previous; delete j.previous; j.drop.count=false;
-      render(); $('details[data-section=wishes]').open=true; $('[data-grid=count]').focus(); break;
+      render(); if(!j.brief) $('details[data-section=wishes]').open=true; $('[data-grid=count]').focus(); break;
     case 'receive':
       modal('Simulierter Empfang',`<pre>${esc(j.copy)}</pre><p>Der Auftrag bindet diese Wünsche. Die interne Arbeit bleibt in Schritt 2.</p>
         ${btn('close','Zurück zur Vorschau','primary')}`); break;
@@ -1110,7 +1352,7 @@ document.addEventListener('click',e=>{
     case 'cancelReceipt':
       modal('Übernahme abbrechen?',`<p>Der Auftrag wird widerrufen. Entwurf und Dateien bleiben erhalten.</p>
         ${btn('revoke','Widerruf bestätigen','danger') }${btn('close','Zurück')}`); break;
-    case 'revoke': close(); change(j,j.back); break;
+    case 'revoke': close(); j.checked=false; j.saved=''; change(j,j.back); break;
     case 'check': change(j,'receipt'); break;
     case 'resume': j.missing=4; change(j,'gap'); break;
     case 'accept': j.partial=true; change(j,'grid'); break;

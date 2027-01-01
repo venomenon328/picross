@@ -1,24 +1,24 @@
-# PW-FLOW-D · Zwei Wege zur Bildwahl
+# PW-FLOW-D · Atelier · Variante A
 
-[HTML herunterladen](PW_FLOW_D.html) (auf GitHub „Download raw file“) und lokal öffnen. **Ansichten** zeigt Übersicht und vier Phasen für beide Richtungen mit 1440 und 390 Pixeln Breite. Die dunkelblaue Leiste gehört zum Vergleich. A/B wechselt mit denselben Daten. Der schmale Rahmen begrenzt nur die Breite. Szenarien öffnen eigene Beispiele im aktuellen Bearbeitungsstand. **Reset** stellt die Startfälle wieder her.
+[Offline-Studie herunterladen](PW_FLOW_D.html) über „Download raw file“ und lokal öffnen. [A-D01](https://github.com/venomenon328/picross/issues/1520#issuecomment-8287667376) legt A für beide Breiten fest. Der [frühere Vergleich A/B](https://github.com/venomenon328/picross/blob/490d8c8697844079f1df0d1fbd5db4955d531b3e/docs/tools/PW_FLOW_D.md) bleibt mit den damaligen Messwerten separat nachvollziehbar.
 
 [Auftrag](https://github.com/venomenon328/picross/issues/1520#issuecomment-8284186425) und [Zielmatrix](PW_FLOW.md#target-matrix) bestimmen den Vergleich. Er ändert den [geltenden PW-Vertrag](PRODUCTION_WORKSPACE.md) nicht. Alle Motive, IDs, Urteile, Prüfungen und Ergebnisse sind synthetisch. Die Datei enthält eigene Vektorgrafiken und Zellmuster, keine echten Zertifikate, Originale oder Produktionsaufträge. Die Simulation hält Daten nur im Tab. Neuladen verwirft Änderungen. Kein Zugriff auf Zwischenablage, Speicher, Git, Dateien oder Netzwerk.
 
 ## Vergleich
 
 - **A · Liste.** Auf breiten Fenstern bleiben die Produktionen links, die angebotenen Bilder stehen rechts nebeneinander. Schmal öffnet „Produktionen“ die Liste. Die Pfeile wechseln direkt zum Nachbarn. Die Karten folgen untereinander.
-- **B · Galerie.** Die Übersicht zeigt Bildkacheln. In der Produktion gehört die Fläche einer Variante mit direkter Auswahl über Miniaturen, schmal über IDs. „Alle anzeigen“ öffnet die Kartenansicht. Der Wechsel zu einer anderen Produktion führt über die Übersicht.
-- **Beide.** Die gleiche Quelle speist Karten, Wahl, Vergleich und Großansicht. In der Diagnose liegt die Korrektur direkt an der gesperrten Revision. Ein neues Beispiel im Szenariomenü ändert keinen anderen Auftrag.
 
-### Vergleich nach abgebrochener Korrektur
+### Prüffolge für die Ausarbeitung
 
-Nach Reset in B „2 · Katze 2 + 6 (v1)“ öffnen. In der Diagnose D2 korrigieren und „Zurück zur Auswahl“ wählen. Der Fokus kehrt zu „Korrigieren“ bei D2 zurück. „Mit Bild vergleichen“ über dem Einzelbild öffnet links das sichtbare D1. Über „Details“ bei D2 öffnet derselbe Vergleich D2.
-
-Bei „Dogū · Detailprüfung negativ“ sind die Rollen vertauscht. D1 ist gesperrt, D2 ist sichtbar. In beiden Fällen zu A und zurück wechseln, den Vergleich erneut prüfen und die wählbare Alternative bis zur Bestätigung im Kontext verfolgen.
+1. **Reset** stellt die Startfälle wieder her. „Ansichten“ zeigt beide Breiten. „Breiten prüfen“ misst am aktuellen Browser die seitliche Ausdehnung der Startseiten bei 1440, 390 und 320 CSS-Pixeln in beiden Farbmodi. Das ersetzt keine Sichtprüfung.
+2. Jeweils mit 1440 × 900 und 390 × 844, hell und dunkel, zusätzlich bei 200 % Zoom bedienen. Bei wenig Platz „Produktionen“ öffnen. Tab und Umschalt+Tab, Enter, Escape, Touchziele, Fokus nach Abbruch, lesbare Zustände, lange Titel und unveränderte Bildfarben prüfen. Seitenscrollen nur vertikal, vergrößerte Bilder innerhalb der eigenen Ansicht bewegen.
+3. **Neues Motiv** ohne und mit Bild, ohne und mit 24 × 30 und vier Farben prüfen. Referenz wechseln, 35 MiB ablehnen, Bild entfernen, neu wählen. Ein Bild allein genügt. Freie Interpretation ausdrücklich in den Hinweisen vermerken. Die simulierten Originale und Eingaben bleiben beim Wechsel erhalten. Nach Widerruf die Datei erneut prüfen. Vergleich von Vorschau und Kopie wiederholen.
+4. **Kitsune** zeigt nur die wirksamen Wünsche. E2 wählen, eine Achse ändern, zurückkehren. Bei **Katze v1** die Korrektur von D2 abbrechen. Fokus zurück auf D2, allgemeiner Vergleich D1, expliziter Vergleich in Details D2. Bei **Dogū · Detailprüfung negativ** entsprechend D1 gesperrt und D2 im allgemeinen Vergleich.
+5. Textdialog und Archiv, Versionswechsel, Diagnose, Störungen und Abschluss gemäß Tabelle prüfen. Der zugehörige Auftrag ist jeweils am Motiv und der Revision zu erkennen. Über Escape bzw. Schließen zum Auslöser zurückkehren. Nach einem bestätigten Zustandswechsel die neue Hauptaufgabe fokussieren.
 
 ### Gleiche Aufgaben und Zählung
 
-Je Richtung und Breite dieselben Startfälle nach Reset. Je Aktivierung, Auswahl oder ausgefülltem Feld eine Aktion. Eingaben zählen darin als Teilmenge (Text oder Zahl). Scrollen separat als Summe der vertikalen Seitenwege in CSS-Pixeln einschließlich automatischer Positionierung, ohne interne Listen und Dialoge. Kontextwechsel zählen zwischen Übersicht, Entwurf und Produktionen, Dialoge und Phasen innerhalb derselben Produktion bleiben im Kontext. Erneut verlangte identische Eingaben und unerwartete Fehler getrennt notieren. Einrichtung, Entwurfshilfen und Wartezeit ausnehmen. Die simulierten Verzögerungen sind keine Laufzeitmessungen.
+Je Breite und Farbmodus dieselben Startfälle nach Reset. Je Aktivierung, Auswahl oder ausgefülltem Feld eine Aktion. Eingaben zählen darin als Teilmenge (Text oder Zahl). Scrollen separat als Summe der vertikalen Seitenwege in CSS-Pixeln einschließlich automatischer Positionierung, ohne interne Listen und Dialoge. Kontextwechsel zählen zwischen Übersicht, Entwurf und Produktionen, Dialoge und Phasen innerhalb derselben Produktion bleiben im Kontext. Erneut verlangte identische Eingaben und unerwartete Fehler getrennt notieren. Einrichtung, Entwurfshilfen und Wartezeit ausnehmen. Die simulierten Verzögerungen sind keine Laufzeitmessungen.
 
 | Start | Vergleichbarer Weg und Ziel |
 | --- | --- |
@@ -33,48 +33,47 @@ Je Richtung und Breite dieselben Startfälle nach Reset. Je Aktivierung, Auswahl
 | Störung | Ergebnis prüfen und den gebundenen Übernahmebeleg öffnen. |
 | Kitsune | Entfernung öffnen und abbrechen. Getrennt unter Entwurfshilfe Antwortverlust wählen, entfernen, Ergebnis prüfen und lokale Vorschau abbrechen. Planablauf, parallelen Schreiber, Wechsel und Doppelklick einzeln wiederholen. |
 
+
 ## Funktionsabgleich
 
-Grundlage sind die [stabilen IDs](PW_UX_TASKS.md#reading-the-inventory) am [Ausgangsstand](https://github.com/venomenon328/picross/tree/94afa8fbd8095177785c46ec43ceba24cede7ed2/tools/production_workspace). Abgeglichen mit [Desktop](../../tools/production_workspace/desktop.py), [HTML](../../tools/production_workspace/ui/index.html), [generierten Formularen und Dialogen](../../tools/production_workspace/ui/app.js) und [Auftragswegen](../../tools/production_workspace/ui/workflow.js). Die D-IDs unten kennzeichnen ergänzende Zugänge in diesem Vergleich.
+[Inventar](PW_UX_TASKS.md) und [Zielmatrix](PW_FLOW.md#target-matrix). Die Tabelle beschreibt das Bedienkonzept einschließlich nativer und technischer Übergaben. Die Datei demonstriert Zustände mit festen Beispielen. Desktopstart, Datei- und Byteprüfung, persistent gespeicherte Entwürfe, Betriebssystemdialoge, Dienste, Veröffentlichung, Messungen und tatsächlicher Neustart liegen außerhalb der Simulation.
 
-**Spielbar** bedeutet im Beispiel bedienbar. **Skizze** bezeichnet nur den geplanten Ort. Bei gemischten Zeilen sind die offenen Teile genannt. „Gleich“ übernimmt den Ort der Spalte A innerhalb der Einzelansicht von B. Der native Start bleibt beiden vorgeschaltet.
+| IDs | Einstieg | Verhalten und Rückweg |
+| --- | --- | --- |
+| L01–L03, L19–L22 | Installierter Start, Quellstart und Diagnose | Installations-, CMD- und Quellstart bleiben native Einstiege. Browserloser Start, Stopp, Hilfe und Katalogtest gehören in die Startdiagnose. |
+| L04–L11, L15 | Einrichtung, Quelle, Ref-Filter, Statusordner und Port | Einrichtung unter Einstellungen. Quelle, Ordner, Remote und Branches validieren, Fehler am Formular beheben. Abbruch lässt vorherige Einrichtung aktiv. Portkonflikt im Startfenster erneut prüfen oder freien Port verwenden. |
+| L12–L14, L16–L18 | Startfenster, Browser öffnen, Updates und geordnetes Ende | Browser erneut öffnen, Update aufschieben oder Dienst geordnet beenden. Das Schließen des Tabs allein beendet keinen Dienst. |
+| N01, N11, O10–O11 | Kopf → Einstellungen, Ausführung am Auftrag | Dunkel schaltet sofort um. Systemwahl, lokale Beispielpfade, Zugang und Standardausführung je Phase unter Einstellungen. Nur im Tab. |
+| N02–N04, N07–N09, N16 | Quelle & Stand beim Motiv | Stand und Briefing öffnen, neuere Ergebnisse suchen und bewusst wechseln. Technischen Text markieren. Lokale und entfernte Versionen getrennt halten. |
+| N05–N06, N10, B06 | Liste, Schnellwechsel und Übersicht | Suche ohne Treffer führt zur Neuanlage. Wechsel behält Eingaben. Offene Nachbereitung im jeweiligen Eintrag fortsetzen. |
+| N13–N15 | Kopf, wirksame Wünsche und Vorlage | Fortschritt am Titel. Schutz, Verbrauch und Vorgaben unter Quelle & Stand, Vorschläge am konkreten Angebot. |
+| B01–B03, B07 | Liste → neues Motiv | Motiv und Hinweise bearbeiten. Verwerfen bestätigen und einmal über die Liste zurückholen. Keine Wiederherstellung fremder Bestätigungen. |
+| B04–B05 | Entwurf → Referenz | PNG oder JPEG wählen, ersetzen, entfernen. Ungültige Größe lässt bisherige Auswahl stehen. Wiederwahl nach Rücknahme. Separaten Anhang beim Versand anzeigen. |
+| B08–B19 | Entwurf oder Bildwahl → Rastervorgaben | Direkte Felder bei Neuanlage. Nach Bildwahl optional öffnen. Zahlen mit Tastatur oder nativen Pfeilen ändern, leeren, Präzision ändern. Mono blendet Farbzahl aus. Wiederherstellen bleibt explizit. |
+| B20, O15 | Kontextauftrag vor Galerie | Weitere Aktionen → Kontextauftrag. Wunsch eingeben, H-07-Unterbrechung fortsetzen. Keine automatische Bildwahl. |
+| C01–C05, C09–C10, O13a | Karten, Großansicht und Rückweg | Karten, neutrale Großansicht, Vergleich, Zoom, Escape, Korrektur. Ladefehler sperrt die Auswahl bis zur Wiederholung. |
+| C06–C08 | Details an Karte oder Kombination | Details → Diagnose & Umgang. Hinweis mit Begründung annehmen oder widerrufen. Harte Sperren bleiben. Nur gleiche Revision und gleiches Raster, keine automatische Übertragung auf Nachfolger. |
+| C11 | Altfall → Vorlage und Vorschlag | Altfall mit Vorlage zeigt einen ganzen Vorschlag. Bei v2 bleibt die Abstraktion intern. |
+| C12–C15, O08 | Diagnose an Rasterkarte | Vorher und Beschnitt, Profil, Rahmen, Palette, RP-5 und Korridor mit Limit. Hypothese und Freigabe prüfen. Vorschau ohne Wahlwirkung. |
+| O01–O05 | Phasenaktion oder Korrektur am Bild | Korrekturgrundlage wechseln, Text je Bild erhalten, abbrechen oder prüfen. Frühere Phase nur ansehen. Laufenden Auftrag anhand des Belegs wieder aufnehmen. |
+| O06–O07, O09 | Bilddetails oder bestätigtes Ergebnis | Weitere Aktionen → Neubewertung des vorhandenen Bildes. Nach Registrierung führt die ID zum Editor. |
+| O12–O14 | Auftrag bei der Wahl oder am Entwurf | Vorschau, Kopie, manuelle Markierung, gebundener Start. Die Studie versendet nichts. |
+| E01–E05, E14 | DE / EN am Titel und Endabnahme | Art, Name, Text, Belege und Ausnahme bearbeiten. Fehlende Belege sperren Fakten. Nach Freigabe ist DE schreibgeschützt. |
+| E06–E13, E15–E16 | DE → Belege und Fassungsvergleich | Quellen zeilenweise bearbeiten, Vorschlag einfügen, verwerfen, einmal rückgängig machen. Bei ungespeicherten Eingaben vor Verlassen warnen. |
+| R01–R05, R03a | Übernahme bei Produktion oder Entwurf | Beleg öffnen, erneut kopieren oder Widerruf bestätigen. Unklaren Ausgang zuerst prüfen. Wiederaufnahme im selben Tab. |
+| R06–R09 | Übernahme → Veröffentlichung und Restarbeit | Details zur Übernahme → Originalbeleg prüfen, Stand laden oder vertagen, Bereinigung und Quittierung. Auftrag verschwindet nach bestätigter Übernahme. |
+| F01–F02, F03a–F03b | Kontextkarten und Abschluss | Kombination ansehen, Kontext wieder öffnen. Standard, Verzicht und unentschieden bleiben verschieden. |
+| N12, F04–F07 | Abschluss → Umfang und Ausführung | Umfang und Zugang prüfen. Lokal erst nach Freigabe. V2 endet am Draft, gesonderter Folgeauftrag nötig. |
+| F08–F13 | Abschluss → Protokoll und PR | Protokoll markieren, Antwortausfall abbilden, gebunden fortsetzen. Erst Lieferung prüfen, dann Restarbeiten abschließen. |
+| X01–X02, X04–X06, X08 | Motiv → Entfernung → separate lokale Vorschau | Verlust, Ziel, Zeitablauf, falsche Bindung und unklaren Ausgang prüfen. Lokale Vorschau getrennt öffnen. |
+| X03, X07 | Vorschau und Bestätigung | Abtippen und Einfügesperre entfallen. Zweite Vorschau bleibt eigenständig. |
+| D01 · Motividee | Liste → Motividee einfügen | Beispielzeile ersetzen, validieren oder abbrechen. Automatisches Clipboard-Lesen in der Studie ausgeschlossen. |
+| D02 · Standwechsel | Quelle & Stand → Vormerkungen | Verzögerte Antwort verwerfen. Andere Version als eigenen Eintrag öffnen. Notizen gezielt übertragen, Bildwahl erneuern. |
+| D03 · Erststart | Entwurf → direkter Start oder Empfang | Startkonflikt führt zur Belegprüfung. Kein zweiter Versand bei unbekanntem Ergebnis. |
+| D04 · v2-Angebot | Rasterliste → Lücken und Verbrauch | Angebot, Fehlgruppen, Restbudget und Limit prüfen. Ablehnung führt zur Alternative. |
+| D05 · Textpaar | DE / EN und privates Archiv in Liste | DE und private EN-Fassung trennen. W7-Code 7042, Feldauftrag, Antwort prüfen, ändern, einsetzen oder ablehnen. Nach Textwechsel neu zuordnen. |
+| D06 · Privatübergabe | Archiv → Übertragung | Privates Archiv → Eintrag wählen, Export simulieren, wiederholen, PE bestätigen oder abbrechen. Löschung separat und bei offener Übergabe gesperrt. |
+| D07 · FINAL-Ergänzungen | Schlussauswahl und Protokoll | Kategorie nachtragen. Zugriff und Draft prüfen. Bei fehlender Freigabe im Draft bleiben. Diagnosedaten und Laufzeit nur Beispiele. |
+| D08 · Startdiagnose | Startfenster und lokale Historie | Einstellungen → Startfenster & Diagnose mit Version, Katalogtest, Port und Verlauf. |
 
-| IDs | Ziel A | Ziel B | Umfang im Vergleich |
-| --- | --- | --- | --- |
-| L01–L03, L19–L22 | Installierter Start, Quellstart und Diagnose | Gleich | Skizze, native Wege einschließlich Selbsttest bleiben außerhalb der HTML-Datei |
-| L04–L11, L15 | Einrichtung, Quelle, Ref-Filter, Statusordner und Port | Gleich | Skizze einschließlich Abbruch und Fehler |
-| L12–L14, L16–L18 | Startfenster, Browser öffnen, Updates und geordnetes Ende | Gleich | Skizze einschließlich Aufschub |
-| N01, N11, O10–O11 | Kopf → Einstellungen, Ausführung am Auftrag | Gleich | Thema und Ausführung spielbar. Drive, Arbeitswurzel und dauerhafte Phasenvorgaben skizziert |
-| N02–N04, N07–N09, N16 | Quelle & Stand beim Motiv | Gleich | Verzögerter Abgleich spielbar. Suche nach neuen Ständen, Übernahme, Versions- und Quellenwahl sowie technische Kopie skizziert |
-| N05–N06, N10, B06 | Liste, Schnellwechsel und Übersicht | Galerie mit Rückkehr | Finden, Homonyme, Öffnen und Nachbereitung spielbar. Leerer Bestand und dauerhafte Entwurfsablage skizziert |
-| N13–N15 | Kopf, wirksame Wünsche und Vorlage | Gleich | Fortschritt und Gesamtvorschlag spielbar. Vollständiges Briefing, Schutz- und Grenzdetails skizziert |
-| B01–B03, B07 | Liste → neues Motiv | Galerie → neues Motiv | Titel und Hinweis spielbar. Verwerfen mit einmaligem Rückgängig skizziert |
-| B04–B05 | Entwurf → Referenz | Gleich | Skizze einschließlich erneuter Dateiprüfung, Entfernen und Anhanghinweis |
-| B08–B19 | Entwurf oder Bildwahl → Rastervorgaben | Gleich | Achsen, Präzision, Modus, Farbzahl, Wiederherstellen, Aufheben und Zusatzwunsch spielbar. Sonderfälle der Spin-Tasten und Korrekturfelder skizziert |
-| B20, O15 | Kontextauftrag vor Galerie | Kontextauftrag vor Einzelbild | Skizze für Wunsch und erneute Aufbereitung |
-| C01–C05, C09–C10, O13a | Karten, Großansicht und Rückweg | Einzelbild, Vergleich und Karten | Auswahl, Zoom, Escape, Rückkehr und direkte Korrektur spielbar. Fehler beim Bildladen und Wiederholung skizziert |
-| C06–C08 | Details an Karte oder Kombination | Details am Einzelbild oder Abschluss | Gründe, Stellen und Sperren spielbar. Annehmen, Umgang, Widerruf und Vererbung skizziert |
-| C11 | Altfall → Vorlage und Vorschlag | Gleich | Spielbar. In v2 entfällt diese Nutzerentscheidung durch die interne Abstraktion |
-| C12–C15, O08 | Diagnose an Rasterkarte | Diagnose unter Einzelbild | Skizze für Rand, Ausnahme, Vorherbild, Beschnitt und Korridorauftrag |
-| O01–O05 | Phasenaktion oder Korrektur am Bild | Gleich | Fortsetzung, Wiederaufnahme und Korrektur spielbar. Freie Basisliste und frühere Phasen skizziert |
-| O06–O07, O09 | Bilddetails oder bestätigtes Ergebnis | Gleich | Neubewertung skizziert. Spätere Änderungen registrierter Inhalte gehen an den Editor |
-| O12–O14 | Auftrag bei der Wahl oder am Entwurf | Gleich | Vorschau, simulierte Kopie und Start mit Bindung spielbar. Manueller Kopierersatz skizziert |
-| E01–E05, E14 | DE / EN am Titel und Endabnahme | Gleich | DE lesen und ändern spielbar. Art, Quellen, Veröffentlichung und Sperren skizziert |
-| E06–E13, E15–E16 | DE → Belege und Fassungsvergleich | Gleich | Skizze für Einzelbelege, Ausnahme, Vorschlag, Rückgängig, Übertragung und Verlassensschutz |
-| R01–R05, R03a | Übernahme bei Produktion oder Entwurf | Gleich | Beleg, Kopie, Abbruch, Rückweg und unklarer Ausgang spielbar. Wiederanlauf nach Neustart skizziert |
-| R06–R09 | Übernahme → Veröffentlichung und Restarbeit | Gleich | Skizze für Vergleich mit Import, explizites Laden, Bereinigung und Quittierung |
-| F01–F02, F03a–F03b | Kontextkarten und Abschluss | Einzelbild und Abschluss | Wirkung, Wahl, Verzicht, Standard, Änderung und Rückweg spielbar |
-| N12, F04–F07 | Abschluss → Umfang und Ausführung | Gleich | Spielbar mit Kopie, Zugang und lokalem FINAL. Mergeoption nur beim Altfall, v2-Fortsetzung separat |
-| F08–F13 | Abschluss → Protokoll und PR | Gleich | Kurzverlauf, Draft und Fortschritt spielbar. Diagnose, Kopien, Halt und gebundene Wiederaufnahme skizziert |
-| X01–X02, X04–X06, X08 | Motiv → Entfernung → separate lokale Vorschau | Gleich | Ziel, Verlust, Abbruch, Sperre, Ergebnisprüfung und freiwilliger lokaler Ref spielbar. Reale Schutzprüfungen nur simuliert |
-| X03, X07 | Vorschau und Bestätigung | Gleich | Tippen und Einfügesperre entfallen gemäß Paketentscheidung für beide Ziele. Lokale Vorprüfung bleibt. T9 beschreibt den Ausgangsstand |
-| D01 · Motividee | Liste → Motividee einfügen | Galerie → Motividee einfügen | Beispielzeile, Validierung und Abbruch spielbar. Automatisches Lesen skizziert |
-| D02 · Standwechsel | Quelle & Stand → Vormerkungen | Gleich | Tab-Eingaben und späte Antwort spielbar. Geänderte Quelle, alte Vormerkungen übernehmen oder verwerfen und Bildwiederholung skizziert |
-| D03 · Erststart | Entwurf → direkter Start oder Empfang | Gleich | Kopie und gebundener Beleg spielbar. UUID-Konflikt, exklusive Bindung und Wiederanlauf skizziert |
-| D04 · v2-Angebot | Rasterliste → Lücken und Verbrauch | Einzelansicht → Lücken und Verbrauch | Gruppen, Teilmenge, neues Gesamtlimit, Konflikt und Ablehnung spielbar. Keine automatische Annahme |
-| D05 · Textpaar | DE / EN und privates Archiv in Liste | DE / EN und Archiv in Galerie | Getrennte EN-Fassung spielbar. Namenskorrektur, W7-Zuordnung, Feldauftrag, Antwortprüfung, Korrektur, Ablehnung, Einsetzen, Konflikt und Verwerfen skizziert |
-| D06 · Privatübergabe | Archiv → Übertragung | Gleich | Skizze für Exportauswahl, erneuten Download, PE-Bestätigung, Abbruch und unabhängige Löschvorschau |
-| D07 · FINAL-Ergänzungen | Schlussauswahl und Protokoll | Gleich | Kategorie sichtbar. Fehlende Kategorie, Sonderfortsetzung, neuen Schlussauftrag erteilen oder abbrechen, Wiederanbindung und Messdaten skizziert |
-| D08 · Startdiagnose | Startfenster und lokale Historie | Gleich | Skizze für Version, Startnachweis, browserlosen Betrieb und belegten Port |
-
-Die Richtungswahl, die Ausarbeitung der skizzierten Wege und die spätere Designabnahme bleiben getrennt. Bei Übernahme der gewählten Richtung den weiteren Verbleib dieser Studie prüfen.
+Die unabhängige Prüfung A-D02 bleibt vor dem Merge erforderlich. Die persönliche Designabnahme vor der breiten Produktumstellung und die Gesamtannahme von #1520 erfolgen getrennt. Bei Übernahme den Verbleib der Studie prüfen.
