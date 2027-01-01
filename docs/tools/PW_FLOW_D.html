@@ -411,7 +411,7 @@ let settings={theme:'system',actor:'Codex'}, pendingPlan, toastTimer;
 const current=()=>jobs[key];
 function sample(k,s) {
   const [name,kind,phase,start,flow='v2']=examples[k], state=s||start;
-  const j={id:'pz-'+k,rev:'r03',title:name,kind,phase,flow,state,actor:settings.pref?.[phase-1]||settings.actor,focus:0,
+  const j={id:'pz-'+k,rev:'r03',title:name,kind,phase,flow,state,actors:{},focus:0,
     wishes:{w:'18',mode:'color',count:'4'},edit:{size:'~',colors:'='},drop:{},changes:{},
     context:phase===4?'0':null,chosen:phase>2?0:null,reveal:phase>1?0:null,
     de:kind==='fox'?'Im Abendlicht bewacht der Fuchs das Tor. Ein Blatt verfängt sich in seinem Schweif.':
@@ -483,7 +483,6 @@ function go(k,scenario=k) {
   }
 }
 function change(j,state,phase=j.phase) {
-  if(phase!==j.phase) j.actor=settings.pref?.[phase-1]||settings.actor;
   j.state=state; j.phase=phase; j.focus=state==='rejected'?1:0; j.all=false;
   j.scroll=0; j.panels=[];
   render('main',true);
@@ -586,14 +585,20 @@ function body(j,v) {
   return studio(j,v);
 }
 
+function contextName(j,id){
+  const code=j.revisions?.[id]?.code||'K'+(+id+1);
+  return +id>=0?`${code} · ${contexts[id]}`:contexts[id];
+}
 function candidates(j) {
   if(j.phase===1) return ['Goldener Morgen','Mondschein','Roter Herbst'].map((name,i)=>({
     name:`E${i+1} · ${name}`, svg:picture(j,i), tone:['sun','jade','ink'][i], info:'Geprüft · '+j.rev
   }));
-  if(j.phase===3) return Object.entries(contexts).map(([id,t],i)=>({
-    name:i<3?`K${i+1} · ${t}`:t, id, svg:picture(j,j.reveal,id), tone:'rice',
-    info:i<3?'Zeichnung · '+j.rev:i===3?'Neutrales Papier':'Nur das Motiv'
-  }));
+  if(j.phase===3) return Object.keys(contexts).map((id,i)=>{
+    const revision=j.revisions?.[id];
+    const info=revision?'Zeichnung · '+revision.rev+' · aus '+revision.source:
+      i<3?'Zeichnung · '+(j.contextStart||j.rev):i===3?'Neutrales Papier':'Nur das Motiv';
+    return {name:contextName(j,id), id, svg:picture(j,j.reveal,id), tone:'rice',info};
+  });
   const old=isLegacy(j);
   const names=['Ruhige Kontur','Wacher Blick','Kompakte Form','Feine Kontur','Schmale Silhouette','Scherenschnitt','Breiter Rand','Skizze'];
   return names.slice(0,j.partial?6-(j.missing||1):old?8:6).map((label,i)=>{
@@ -638,8 +643,8 @@ function studio(j,v) {
   const c=cs[focus];
   const strip=ready.map(i=>btn('focus:'+i,`<span class="thumb">${cs[i].svg}</span>${cs[i].name.split(' · ')[0]}`,
     '',pressed(i===focus))).join('');
-  const contextBar=context?`<div class="note row split"><div><b>${j.context===null?'Entscheidung offen':esc(contexts[j.context])}</b>
-    <p class="small">Bestätigt · ${chosenName(j)} · ${j.rev}</p></div>
+  const contextBar=context?`<div class="note row split"><div><b>${j.context===null?'Entscheidung offen':esc(contextName(j,j.context))}</b>
+    <p class="small">Bestätigt · E${j.reveal+1} · ${chosenName(j)} · ${j.contextStart||j.rev}</p></div>
     ${btn('basis','Raster ansehen','link')}
     ${j.context!==null?btn('toFinal','Zum Abschluss','primary')+btn('unset','Wahl lösen','link'):''}</div>`:'';
   return `<div class="row split"><h2>${context?'Kontext festlegen':rasterPhase?'Raster wählen':'Abschlussbild wählen'}</h2>
@@ -774,11 +779,14 @@ function compact(j,field){
  <label>Farbvorgabe<select data-grid="colors">${options(precision,j.edit.colors)}</select></label>
  <div id="restore" ${j.previous?'':'hidden'}>${btn('restore','Farbzahl wieder einsetzen')}${btn('ignore','Verwerfen')}</div></div></div></div></section>`;
 }
+function referencePreview(name){
+ return `<span class="previewRef"><svg viewBox="0 0 360 300" aria-hidden="true">${name===refNames[0]?fox(0):cat(0)}</svg></span>`;
+}
 function attachment(j){
  return `<div class="row"><div class="fill"><b>Referenzbild · optional</b>
  ${j.ref?`<p>${j.ref} · ${j.checked?'geprüft · im Chat separat anhängen':'erneute Prüfung nötig'}</p>`:
  '<p class="small">PNG oder JPEG bis 32 MiB. Für freie Interpretation einen Motivhinweis ergänzen.</p>'}</div>
- ${j.ref?`<div class="previewRef">${j.ref===refNames[0]?fox(0):cat(0)}</div>${btn('detach','Entfernen','link')}`:''}
+ ${j.ref?`${referencePreview(j.ref)}${btn('detach','Entfernen','link')}`:''}
  ${btn('attach',j.ref?'Erneut wählen':'Bild auswählen')}</div>`;
 }
 function preferences(){
@@ -796,6 +804,12 @@ function savePreferences(){
  for(const k of ['origin','repo','remote','refs','drive','root','login','theme','actor']) data[k]=$('#'+k).value.trim();
  if(!data.repo||data.origin==='Remote'&&!data.remote){$('#setupError').textContent='Projektordner und bei Fernzugriff Remote angeben.';$('#repo').closest('details').open=true;return}
  settings={...data,updates:$('#updates').checked,pref:phases.map((_,i)=>$('#pref'+i).value)};
+ for(const job of Object.values(jobs)){
+   if(job.finalCopy&&['final','approved','context'].includes(job.state)){
+     const review={...job,state:job.state==='context'?'final':job.state};
+     if(job.finalCopy!==finalOrder(review).handoff) job.finalCopy=null;
+   }
+ }
  applyTheme();close();render('[data-do=settings]');
 }
 function sourcePanel(j){
@@ -879,7 +893,7 @@ function more(a,arg,j,b){
  case 'night':
  settings.theme=document.body.classList.contains('dark')?'light':'dark';applyTheme();b.setAttribute('aria-pressed',settings.theme==='dark');break;
  case 'attach':
- draw('Referenzbild auswählen',`<p>Simulierte Dateiauswahl · Original im Chat separat anhängen.</p><div class="pair">${refNames.map((n,i)=>btn('pick:'+i,`<span class="previewRef">${i?cat(0):fox(0)}</span>${n}`)).join('')}</div>
+ draw('Referenzbild auswählen',`<p>Simulierte Dateiauswahl · Original im Chat separat anhängen.</p><div class="pair">${refNames.map((n,i)=>btn('pick:'+i,`${referencePreview(n)}${n}`)).join('')}</div>
  ${btn('badRef','Panorama.png · 35 MiB')}<p role="alert" id="refError"></p>${btn('close','Abbrechen')}`);break;
  case 'badRef':$('#refError').textContent='Über 32 MiB. Bitte kleinere Datei wählen. Bisherige Auswahl unverändert.';break;
  case 'pick':case 'detach':
@@ -940,7 +954,23 @@ function more(a,arg,j,b){
  case 'continueTask':{
  const next=recoverySteps[j.pending][3];
  if(next){wait(next);break}
- if(j.pending==='ack'){j.brief=false;j.rev=j.rev==='lokal'?'r01':'r'+String(Number(j.rev.slice(1))+1).padStart(2,'0');j.findings={};j.checked=false;j.pending=null;j.saved='';change(j,j.back==='brief'?'reveal':j.back);break}
+ if(j.pending==='ack'){
+   const prior=j.rev;
+   j.rev=prior==='lokal'?'r01':'r'+String(Number(prior.slice(1))+1).padStart(2,'0');
+   if(j.back==='context'){
+     const {id,name}=j.base;
+     j.contextStart??=prior;
+     j.revisions??={};
+     const source=name+' · '+(j.revisions[id]?.rev||j.contextStart);
+     const code='K'+(+id+1)+'-'+j.rev;
+     j.revisions[id]={code,rev:j.rev,source};
+     if(j.context===id) j.context=null;
+     j.finalCopy=null;
+     j.notice=code+' ersetzt '+source+'. '+(j.context===null?'Kontext neu wählen.':'Bisherige Wahl unverändert.');
+   } else j.findings={};
+   j.brief=false;j.checked=false;j.pending=null;j.saved='';j.copy=null;j.actors={};
+   change(j,j.back==='brief'?'reveal':j.back);break
+ }
  j.pending=null;back();break}
  case 'log':draw('Integrationsprotokoll',`<pre>${binding(j)} · ${states[j.state]}\nD-41 · Beispielmessung 2 s · 1 Wiederanlauf</pre>
  ${btn('manual','Protokoll kopieren')}${['final','approved','done'].includes(j.state)?'':btn('halt','Antwortausfall simulieren')}${j.state==='final'?btn('noCategory','Fehlende Kategorie prüfen'):''}`);break;
@@ -975,12 +1005,23 @@ function fields(j) {
     <p class="small">Leere Felder behalten veröffentlichte Wünsche. Nur „aufheben“ löscht eine Vorgabe.</p></details>`;
 }
 const textField=(j,k,label,rows=2)=>`<label>${label}<textarea rows="${rows}" data-edit="${k}">${esc(j[k])}</textarea></label>`;
-const actor=j=>`<label>Ausführen mit<select data-edit="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},j.actor)}</select></label>`;
+// Keep explicit choices with the unsent order, separate from the displayed phase.
+function actorKey(j){
+  if(j.state==='correction') return 'fix:'+j.base.name;
+  if(j.state==='reveal') return 'raster:'+j.reveal;
+  if(j.phase===4) return j.state+':'+j.context;
+  return j.state;
+}
+function executor(j){
+  const target=j.state==='reveal'&&j.reveal!==null?2:j.phase;
+  return j.actors[actorKey(j)]||settings.pref?.[target-1]||settings.actor;
+}
+const actor=j=>`<label>Ausführen mit<select data-edit="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},executor(j))}</select></label>`;
 function order(j) {
   let changes=Object.keys(axis).filter(k=>j.drop[k]).map(k=>axis[k]);
   const intent=j.brief?`Abschlussbilder · ${j.title} · ${j.notes||''}${j.ref?' · Referenz '+j.ref+' · separat anhängen':''}`:
     `Schritt 2 · E${j.reveal+1} · ${candidates(j)[j.reveal].name.slice(5)} · ${j.notes||''}`;
-  return `Simulation · ${binding(j)} · ${j.actor}\n${intent}\nWirksam · ${effective(j)}${changes.length?'\nAufheben · '+changes.join(', '):''}`;
+  return `Simulation · ${binding(j)} · ${executor(j)}\n${intent}\nWirksam · ${effective(j)}${changes.length?'\nAufheben · '+changes.join(', '):''}`;
 }
 function formError(j) {
   if(j.brief&&j.ref&&!j.checked) return 'Referenz erneut prüfen oder entfernen.';
@@ -994,11 +1035,11 @@ function formError(j) {
   return '';
 }
 function orderBox(j) {
-  const error=formError(j), intake=j.brief&&j.actor==='ChatGPT';
+  const error=formError(j), intake=j.brief&&executor(j)==='ChatGPT';
   return `<div class="note stack" id="order">
     <strong>Wirksam · ${effective(j)}</strong>${error?`<p role="alert" class="warn">${error}</p>`:`<details data-section="preview">
       <summary>${intake?'Geplante Übernahme':'Auftragsvorschau'}</summary><pre>${esc(order(j))}</pre></details>`}
-    ${j.actor==='Codex'&&settings.root?'<p>Arbeitswurzel · '+esc(settings.root)+'</p>':''}
+    ${executor(j)==='Codex'&&settings.root?'<p>Arbeitswurzel · '+esc(settings.root)+'</p>':''}
     ${btn('copy',intake?'Auftrag starten und kopieren':j.brief?'Auftrag kopieren':'Schritt 2 · Auftrag kopieren','primary',error?'disabled':'')}
     ${j.copy?btn('manual','Manuell markieren'):''}
     ${j.copy?`<h3>Simulierte Kopie · noch nicht gesendet</h3><pre>${esc(j.copy)}</pre>
@@ -1019,7 +1060,7 @@ function correction(j) {
   return `<h2>Korrektur · ${j.base.name} · ${j.rev}</h2><div class="duo"><div class="art ${j.base.tone}">${j.base.svg}</div>
     <div class="stack">${textField(j.changes,j.base.name,'Was soll sich ändern?')}
     <p>Nur diese Revision als Grundlage. Die neue Fassung bleibt zur Wahl offen.</p>
-    <label>Grundlage<select id="fixBase">${options(Object.fromEntries(candidates(j).map((c,i)=>[i,c.name])),String(j.focus))}</select></label>
+    <label>Grundlage<select id="fixBase">${options(Object.fromEntries(candidates(j).slice(0,j.phase===3?3:undefined).map((c,i)=>[i,c.name])),String(j.focus))}</select></label>
     ${actor(j)}${btn('sendFix','Korrektur prüfen','primary',j.changes[j.base.name]?.trim()?'':'disabled')}
     ${btn('cancelFix','Zurück zur Auswahl')}</div></div>`;
 }
@@ -1030,13 +1071,18 @@ function receipt(j) {
       ${btn('check','Ergebnis prüfen','primary')}`:`<p>Übernahme läuft · auf Lieferung warten. Erneutes Kopieren startet keinen zweiten Auftrag.</p>
       ${btn('repeat','Gespeicherten Auftrag kopieren') }${btn('cancelReceipt','Übernahme abbrechen')}`}</div>`;
 }
-function finish(j) {
-  const lock=j.state!=='final', local=j.route==='local', approved=j.state==='approved';
+function finalOrder(j) {
+  const approved=j.state==='approved';
   const conditional=isLegacy(j)&&j.conditional;
   const scope=conditional?'Bedingte Integration & Abschluss':'Draft-PR. Kein Merge.';
-  const review=j.state==='final'||approved;
-  const summary=`E${j.reveal+1} · ${chosenName(j)} · ${+j.context>=0?'K'+(+j.context+1)+' · ':''}${contexts[j.context]}`;
-  const handoff=`${binding(j)} · ${approved?'Nur Git-Abschluss':'Endabnahme & Integration'} · ${summary}\n${j.category} · ${j.de}${j.findings?.[j.chosen]?' · Umgang: '+j.findings[j.chosen]:''}\n${j.actor} · Commit, Push, ${scope}`;
+  const summary=`E${j.reveal+1} · ${chosenName(j)} · ${contextName(j,j.context)}`;
+  const handoff=`${binding(j)} · ${approved?'Nur Git-Abschluss':'Endabnahme & Integration'} · ${summary}\n${j.category} · ${j.de}${j.findings?.[j.chosen]?' · Umgang: '+j.findings[j.chosen]:''}\n${executor(j)} · Commit, Push, ${scope}`;
+  return {conditional,scope,summary,handoff};
+}
+function finish(j) {
+  const lock=j.state!=='final', local=j.route==='local', approved=j.state==='approved';
+  const review=!lock||approved;
+  const {conditional,scope,summary,handoff}=finalOrder(j);
   const steps={
     preparing:['Work und Product werden gemeinsam veröffentlicht.','Paar prüfen & Draft öffnen','draft'],
     draft:['Produkt-PR D-41 · Draft bestätigt. '+(conditional?'Bedingte Fortsetzung beauftragt.':'Dieser Auftrag endet hier.'),'Draft-PR öffnen',''],
@@ -1052,6 +1098,7 @@ function finish(j) {
     return `<div class="panel stack"><h2>${states[j.state]}</h2><p>${explain}</p>
       ${btn(j.state==='draft'?'pr':next?'step:'+next:'open:',label,'primary')}
       <details data-section="log"><summary>Integrationsprotokoll</summary>
+      ${j.finalCopy?`<pre>${esc(j.finalCopy)}</pre>`:''}
       ${j.authUsed?`<p>Lokales FINAL · ${j.authUsed}</p>`:''}
       <p>${Object.keys(steps).slice(j.authUsed?0:1,Object.keys(steps).indexOf(j.state)+1).map(s=>states[s]).join(' → ')}</p></details></div>`;
   }
@@ -1070,7 +1117,7 @@ function finish(j) {
       ${btn('localFinal','Lokal ausführen · bis Draft','primary')}`:'<p class="warn">Zuerst die Endabnahme für diesen Remote-Stand bestätigen.</p>':
       `${actor(j)}<details data-section="final"><summary>Auftragsvorschau</summary><pre>${esc(handoff)}</pre></details>
       ${btn('finalCopy',approved?'Git-Abschluss kopieren':'Endabnahme & Integration kopieren','primary')}
-      ${j.finalCopy?`<pre>${esc(j.finalCopy)}</pre><p>Simulierte Kopie · keine Ausführung.</p>
+      ${j.finalCopy===handoff?`<pre>${esc(j.finalCopy)}</pre><p>Simulierte Kopie · keine Ausführung.</p>
       ${btn('external','Versand & bestätigten Draft simulieren')}`:''}`}
     </div></div>`;
 }
@@ -1163,7 +1210,7 @@ function advance(j) {
     j.timer=null;
     if(j.state!==phase) return;
     if(phase==='checking') {
-      j.chosen=j.requested; j.phase=3; j.actor=settings.pref?.[2]||settings.actor; j.state='context';
+      j.chosen=j.requested; j.phase=3; j.state='context';
     } else {
       const remaining=j.limit-j.used;
       const needed=j.missing??1;
@@ -1192,7 +1239,8 @@ function choose(j,i) {
     change(j,'checking');
 
   } else {
-    j.context=c.id;
+    if(j.context!==c.id) j.finalCopy=null;
+    j.notice=''; j.context=c.id;
     render('main',true);
   }
 }
@@ -1237,7 +1285,8 @@ document.addEventListener('change',e=>{
     j.conditional=el.checked; j.finalCopy=null; render('#conditional'); return;
   }
   if(edit&&el.tagName==='SELECT') {
-    j[edit]=el.value;
+    if(edit==='actor') j.actors[actorKey(j)]=el.value;
+    else j[edit]=el.value;
     if(j.phase===4) { j.finalCopy=null; render('[data-edit='+edit+']'); }
     else if($('#order')) refreshOrder(j);
   }
@@ -1326,16 +1375,16 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'sendFix': {
-      const text=`${binding(j)} · ${j.actor} · Korrektur von ${j.base.name}\n${j.changes[j.base.name]}${j.findings?.[j.focus]?' · Umgang: '+j.findings[j.focus]:''}`;
+      const text=`${binding(j)} · ${executor(j)} · Korrektur von ${j.base.name}${j.phase===3?' · '+j.base.info:''}\n${j.changes[j.base.name]}${j.phase===2&&j.findings?.[j.focus]?' · Umgang: '+j.findings[j.focus]:''}`;
       modal('Korrektur prüfen',`<pre>${esc(text)}</pre>${btn('bindFix','Korrektur senden','primary')}${btn('close','Abbrechen')}`);
       break;
     }
     case 'bindFix':
       j.saved=$('#modal pre').textContent; close();
-      change(j,j.phase!==2&&(!isLegacy(j)||j.actor==='ChatGPT')?'receipt':'sent'); break;
+      change(j,j.phase!==2&&(!isLegacy(j)||executor(j)==='ChatGPT')?'receipt':'sent'); break;
     case 'copy':
       if(formError(j)) break;
-      if(j.brief&&j.actor==='ChatGPT') {
+      if(j.brief&&executor(j)==='ChatGPT') {
         j.saved=order(j); j.back='brief'; change(j,'receipt');
       } else {
         j.copy=order(j); refreshOrder(j); $('[data-do=copy]').focus();
@@ -1362,14 +1411,16 @@ document.addEventListener('click',e=>{
     case 'stop': go(''); break;
     case 'revise': j.wishes.w='20'; j.missing=4; change(j,'gap'); break;
     case 'approveTemplate': j.proposal=$('#proposal').value; j.phase=2; change(j,'legacyRun'); break;
-    case 'unset': j.context=null; render('main',true); break;
-    case 'toFinal': change(j,'final',4); break;
+    case 'unset': j.context=null; j.notice=''; j.finalCopy=null; render('main',true); break;
+    case 'toFinal': if(j.context!==null) change(j,'final',4); break;
     case 'reopen': change(j,'context',3); break;
     case 'approve': j.finalCopy=null; change(j,'approved'); break;
     case 'finalCopy':
-      j.finalCopy=$('details[data-section=final] pre').textContent;
+      j.finalCopy=finalOrder(j).handoff;
       render('[data-do=external]'); break;
-    case 'external': change(j,'draft'); break;
+    case 'external':
+      if(j.finalCopy===finalOrder(j).handoff) change(j,'draft');
+      break;
     case 'localFinal': j.authUsed=j.auth; change(j,'preparing'); break;
     case 'step': change(j,arg); break;
     case 'pr':

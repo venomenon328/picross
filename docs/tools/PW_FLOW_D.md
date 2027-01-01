@@ -16,6 +16,15 @@
 4. **Kitsune** zeigt nur die wirksamen Wünsche. E2 wählen, eine Achse ändern, zurückkehren. Bei **Katze v1** die Korrektur von D2 abbrechen. Fokus zurück auf D2, allgemeiner Vergleich D1, expliziter Vergleich in Details D2. Bei **Dogū · Detailprüfung negativ** entsprechend D1 gesperrt und D2 im allgemeinen Vergleich.
 5. Textdialog und Archiv, Versionswechsel, Diagnose, Störungen und Abschluss gemäß Tabelle prüfen. Der zugehörige Auftrag ist jeweils am Motiv und der Revision zu erkennen. Über Escape bzw. Schließen zum Auslöser zurückkehren. Nach einem bestätigten Zustandswechsel die neue Hauptaufgabe fokussieren.
 
+### Gegenproben B-02 bis B-05
+
+Jeweils mit Reset beginnen. Alle Aktionen bleiben in der Simulation.
+
+- **B-02** Unter „Neues Motiv“ beide Bilder im Auswahldialog prüfen. Fuchs wählen, durch Katze ersetzen, 35 MiB ablehnen und abbrechen. Die Katze bleibt sichtbar. Entfernen, nur Fuchs wählen und mit ChatGPT starten. Anhängehinweis prüfen. Nach Widerruf das Bild erneut wählen.
+- **B-03** In der Endabnahme K1 kopieren und den Kontext unverändert wieder schließen. Dann K2, Standard und Verzicht ausprobieren. Nach einer Änderung erst neu kopieren. Ebenso DE-Text, Kategorie, Ausführung und im Altfall Umfang wechseln. Vorschau, Kopie und Integrationsprotokoll nach Versand vergleichen. V2 benötigt ab Draft einen eigenen Folgeauftrag.
+- **B-04** Im Hafen K2 wählen und korrigieren. Abbruch und Widerruf erhalten K2. Nach Versand über „Details zur Übernahme“ bis „Ergebnis öffnen“ fortfahren. K2-r04 nennt K2 als Quelle. E1 und D1 bleiben bestätigt. Erst neu wählen, dann zur Endabnahme. Bei Korrektur von K3 bleiben K2, Standard oder Verzicht als unberührte Wahl erhalten.
+- **B-05** Unter Einstellungen für Abschlussbild ChatGPT und für Raster Codex wählen. Nur mit Referenz starten, Ergebnis öffnen und E2 wählen. Vorschau, Kopie und Empfang zeigen Codex. Manuell wechseln, zurückgehen, E1 und danach E2 wählen. Nur E2 behält die Abweichung. Umgekehrte Vorgaben am Kitsune-Beispiel und Korrektur am Abschlussbild prüfen.
+
 ### Gleiche Aufgaben und Zählung
 
 Je Breite und Farbmodus dieselben Startfälle nach Reset. Je Aktivierung, Auswahl oder ausgefülltem Feld eine Aktion. Eingaben zählen darin als Teilmenge (Text oder Zahl). Scrollen separat als Summe der vertikalen Seitenwege in CSS-Pixeln einschließlich automatischer Positionierung, ohne interne Listen und Dialoge. Kontextwechsel zählen zwischen Übersicht, Entwurf und Produktionen, Dialoge und Phasen innerhalb derselben Produktion bleiben im Kontext. Erneut verlangte identische Eingaben und unerwartete Fehler getrennt notieren. Einrichtung, Entwurfshilfen und Wartezeit ausnehmen. Die simulierten Verzögerungen sind keine Laufzeitmessungen.
