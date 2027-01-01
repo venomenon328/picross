@@ -394,8 +394,11 @@ The active [execution](../../docs/production/authoring/RASTER_OFFERS.md#executio
    `shortlist` explicitly list the chosen eligible IDs, recommendation first.
    Missing sweep groups refill automatically within budget and require new
    judgments. For `direct` provide fresh independent designs under the original
-   reveal and context. `blocked` gives the failed attempt and continuation
-   point in `halt`. Inspect the cause before planning changed work.
+   reveal and context. If no direct payload was produced, `direct_failure`
+   distinguishes invalid inputs (no charge) from duplicates (one charge per
+   started attempt). Keep the displayed list and use the new report's
+   `need` and `record_sha256` for the next explicit response. A technical
+   stop returns `blocked` with the cause and current record pin in `halt`.
 5. Check `used,limits` and `offer.missing,offer.remaining`. Only
    `accept_subset` allows explicit consent to the displayed nonempty exhausted
    list. `exhausted` permits no choice. Only `ready` returns a recommendation.

@@ -343,7 +343,7 @@ def _append(job, key, label, payload, stage, files, seal):
     job['rasters'].append(row)
 
 
-def _direct(checked, job, value, stage, files):
+def _direct(checked, job, value, stage, files, *, classify=False):
     ctx = _design(checked, value['palette'])
     require(ctx['context'] == value['context'] and ctx['reveal']['sha256'] == value['reveal_sha256'],
             'Different direct design context')
@@ -358,7 +358,11 @@ def _direct(checked, job, value, stage, files):
     for draft, result in zip(value['drafts'], results):
         if result['started']:
             _charge(job, 'direct')
-        report.append(dict(id=draft['id'], started=result['started'], error=result.get('error')))
+        row = dict(id=draft['id'], started=result['started'], error=result.get('error'))
+        if classify and 'error' in result:
+            row['failure'] = ('invalid' if not result['started'] else
+                              'duplicate' if result.get('duplicate') else 'technical')
+        report.append(row)
         if 'error' not in result:
             _append(job, draft['id'], draft['label'], result['files'], stage, files,
                     lambda row: seal(row, draft['protected']))
@@ -914,7 +918,7 @@ def _execute(order, predecessor, root, transport, originals=None):
         return _mutate(order, checked, result, root, db, read, recheck)
 
 
-def _prepare(checked, result, op, value, stage, root=None):
+def _prepare(checked, result, op, value, stage, root=None, *, classify_direct=False):
     job = checked.job
     path = current.path(job['puzzle_id'])
     draft = deepcopy(job)
@@ -949,7 +953,7 @@ def _prepare(checked, result, op, value, stage, root=None):
         require(count <= result['remaining'], 'Insufficient raster budget')
         if op == 'direct':
             names([d['id'] + '/definition.json' for d in value['drafts']])
-            details['direct'] = _direct(checked, draft, value, stage, files)
+            details['direct'] = _direct(checked, draft, value, stage, files, classify=classify_direct)
         else:
             details['sweep'] = _sweep(checked, draft, value, stage, files, result['sources'])
     elif op == 'assign':

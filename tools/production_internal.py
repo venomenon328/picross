@@ -123,7 +123,10 @@ def _answer(checked, pin, state):
     report.update(record_sha256=pin, need=need, actions=[need] if need in
                   ('screening', 'shortlist', 'accept_subset', 'direct') else [],
                   recommendation=report['shortlist'][0] if result['ready'] else None,
-                  halt=state.get('halt'), decision_needed=need == 'accept_subset')
+                  halt=dict(state['halt'], at=pin) if state.get('halt') else None,
+                  decision_needed=need == 'accept_subset')
+    if 'direct_failure' in state:
+        report['direct_failure'] = state['direct_failure']
     return report
 
 
@@ -172,11 +175,18 @@ def _next(order, checked, state, response, call, pin, stage):
         op, value = 'sweep', validated['sweep']
     else:
         op, value = _validate_response(checked, validated, state)
-    draft, files, details = ops._prepare(checked, checked.offer_result, op, value, stage)
+    draft, files, details = ops._prepare(checked, checked.offer_result, op, value, stage, classify_direct=True)
+    state.pop('direct_failure', None)
     if op == 'direct' and not files:
-        state['halt'] = dict(reason=details['direct'], at=pin)
+        # Keep the displayed list. A duplicate spends an attempt, an invalid
+        # input spends none. Both wait for an explicit, newly bound response.
+        failures = details['direct']
+        if any(row['failure'] == 'technical' for row in failures):
+            state['halt'] = dict(reason=failures)
+        else:
+            state['direct_failure'] = failures
     elif op == 'sweep' and not files:
-        state['halt'] = dict(slot=value['slot'], reason=details['sweep']['reason'], at=pin)
+        state['halt'] = dict(slot=value['slot'], reason=details['sweep']['reason'])
         state['batches'] = []
     elif op != 'accept_subset':
         state['listed'] = op == 'shortlist'
