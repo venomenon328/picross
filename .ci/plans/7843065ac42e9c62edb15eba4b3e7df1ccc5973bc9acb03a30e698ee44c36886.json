@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1520",
+  "package": "PW-FLOW-C",
+  "modules": [
+    "tools.pw.remote",
+    "tools.pw.publication",
+    "tools.pw.workspace"
+  ],
+  "purpose": "Verify counted local original reads, publication and restart, with shared workspace, inbox, FINAL and worker controls. Compare paired Windows transfers separately.",
+  "omitted": "No game, solver, catalog, image generation or installer behavior changes. No real productions or installed app access.",
+  "test_changes": [
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Detect repeated input downloads, missed independent upload checks and duplicate work after interruption or restart."
+    },
+    {
+      "path": "tools/test_work_publish.py",
+      "disposition": "change-scoped",
+      "reason": "Catch incorrect reuse across asset origins, parallel operations, missing files, access failures or stale metadata."
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

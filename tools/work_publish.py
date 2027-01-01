@@ -220,6 +220,34 @@ def final_reads():
         _records.reset(token)
 
 
+_request = ContextVar('pw_local_request', default=None)
+
+
+@contextmanager
+def request_reads(root, expected, record_hash, definitions):
+    """One private execute call, excluding installed FINAL and Actions."""
+    token = _request.set((root, expected, record_hash, definitions))
+    try:
+        yield
+    finally:
+        _request.reset(token)
+
+
+def original_reads(root, parent, raw, record):
+    if not record:
+        return nullcontext()
+    request = _request.get()
+    if request is not None:
+        require(request[:3] == (root, parent, io.checksum(raw)), 'Different local request predecessor')
+        # Start each public check afresh. A new asset never inherits a
+        # download proof from the draft, a previous attempt or another job.
+        return work_assets.local_originals(root, current.references(record), verified=request[3].copy(),
+                                           anchor=record['work_release']['anchor'])
+    if _records.get() is not None:
+        return work_assets.local_originals(root, current.references(record))
+    return nullcontext()
+
+
 def pinned_record(commit, job):
     records = _records.get()
     if records is None or not transport.SHA.fullmatch(commit):
@@ -260,6 +288,18 @@ def published_asset_role(expected, job, *, checksum=None):
     if checksum is not None:
         require(io.checksum(raw) == checksum, 'Different request record')
     return work_refs.asset_role(bound_record(raw, job)['work_release'])
+
+
+def check_original_rows(record, release):
+    """The ID endpoint must agree with the record even if the tag response is stale."""
+    rows = {row['id']: row for row in release['assets']}
+    require(len(rows) == len(release['assets']), 'Duplicate published asset identity')
+    for ref in current.references(record):
+        if 'asset' in ref:
+            row = rows.get(ref['asset']['asset_id'])
+            require(row and row['name'] == 'original-' + ref['sha256'] and row['state'] == 'uploaded'
+                    and row['size'] == ref['bytes'] and row.get('digest') in (None, 'sha256:' + ref['sha256']),
+                    'Missing or changed bound original: ' + ref['file'])
 
 
 def release_signature(release, origin=None):
@@ -1034,6 +1074,8 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
     if remote_request and remote_request.get('product'):
         require(refs[product_ref] == (remote_request['product'] if actual != expected else None),
                 'Product ref changed before publication')
+    if _request.get() is not None and actual == expected:
+        check_original_rows(previous, release)
     old = {r['sha256']:r for r in current.references(previous) if 'asset' in r} if previous else {}
     refs = current.references(draft)
     own = {r['sha256']:r for r in refs if current.own(job, r['file'])}
@@ -1134,7 +1176,7 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
         r['asset'] = identity
     # Exercise the public reader and verify active product files against the
     # exact Git parent that will back the production snapshot.
-    with work_assets.local_originals(root, current.references(previous)) if _records.get() is not None and previous else nullcontext():
+    with original_reads(root, parent, previous_raw, previous):
         current.checked_saved(result, lambda n, limit: source.read(parent, n, limit))
     encoded = current.encoded(result)
     checked.recheck()
@@ -1242,7 +1284,7 @@ def cleanup_obsolete(root, job, actual, release, binding, attachments, retained,
             raise ValueError(detail) from None
 
 
-def verify_published_assets(root, job, parent, head, raw, *, private_claim=None):
+def verify_published_assets(root, job, parent, head, raw, *, private_claim=None, local_request=False):
     """A committed successor alone does not acknowledge post-push cleanup."""
     previous = bound_record(pinned_record(parent, job), job)
     current_record = bound_record(raw, job)
@@ -1263,6 +1305,8 @@ def verify_published_assets(root, job, parent, head, raw, *, private_claim=None)
     require(refs['refs/heads/content/pw/' + job] == head, 'Published work changed')
     require(not required - actual, f'Missing bound assets {sorted(required - actual)}; inspect release {release["id"]}')
     require(len(actual) == len(release['assets']), 'Duplicate published asset identity')
+    if local_request:
+        check_original_rows(current_record, release)
     extra = actual - required
     require(not extra, f'Confirmed work {head}; release {release["id"]} asset cleanup open. '
             f'Predecessor IDs {sorted(extra & identities(previous))}, unbound IDs {sorted(extra - identities(previous))}. '
@@ -1476,6 +1520,8 @@ def _resume(root, job, expected, repository, auth):
                     release['target_commitish'] == observed['tag_anchor'] ==
                     (refs[tag_ref] if origin is None else asset_head(root, tag_ref, origin)),
                     'Resume release generation changed')
+            if _request.get() is not None:
+                check_original_rows(record, release)
             return release_signature(release, origin)
         generation = check_sources()
         def recheck():
@@ -1501,7 +1547,7 @@ def hydrate(root, job, expected, recheck):
     raw = GitSource(root).read(expected, name, MIB)
     record = current.saved(io.json_bytes(raw, MIB))
     require(record['format'] in current.PUBLISHED_FORMATS and record['puzzle_id'] == job, 'Bound external record required')
-    with work_assets.local_originals(root, current.references(record)) if _records.get() is not None else nullcontext():
+    with original_reads(root, expected, raw, record):
         checked = current.checked_saved(record, lambda n, limit: io.read(root,n,limit))
     draft = local_record(record)
     assets = [ref for ref in current.references(record) if 'asset' in ref]

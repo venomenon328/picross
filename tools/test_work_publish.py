@@ -1566,6 +1566,99 @@ except BuildError:
         recover()
         cleanup.assert_called_once()
 
+    def test_request_hydration_rechecks_originals_and_repairs_only_missing_files(self):
+        job = 'pz-current'
+        self.fixture.approved()
+        head = pub.push_job(self.root, job, None)
+        _, raw, record = self.record(head)
+        root = self.fixture.work / 'private'
+        fixtures.git(self.root, 'worktree', 'add', '--detach', str(root), head)
+        downloads = []
+        metadata = []
+
+        def get(path, limit, *, binary=False):
+            data = self.get(path, limit, binary=binary)
+            (downloads if binary else metadata).append(data)
+            return data
+
+        def hydrate():
+            with pub.request_reads(root, head, pub.io.checksum(raw), {}):
+                pub.hydrate(root, job, head, lambda: None)
+
+        self.enterContext(patch.object(work_assets, 'get', get))
+        hydrate()
+        self.assertCountEqual(downloads, self.assets.values())
+        downloads.clear()
+        metadata.clear()
+        hydrate()
+        self.assertTrue(metadata)
+        self.assertEqual(downloads, [])
+        ref = record['rasters'][0]['definition']
+        original = self.assets[ref['asset']['asset_id']]
+        path = root / ref['file']
+        path.unlink()
+        hydrate()
+        self.assertEqual(downloads, [original])
+        self.assertEqual(path.read_bytes(), original)
+        downloads.clear()
+        bad = bytes(len(original))
+        path.write_bytes(bad)
+        with self.assertRaisesRegex(ValueError, 'Local original changed'):
+            hydrate()
+        self.assertEqual(path.read_bytes(), bad)
+        path.write_bytes(original)
+        row = next(a for a in self.release['assets'] if a['id'] == ref['asset']['asset_id'])
+        for target, change in [(row, dict(id=909)), (row, dict(state='starter')), (row, dict(size=1)),
+                               (row, dict(name='other')), (row, dict(digest='sha256:' + '0'*64)),
+                               (self.release, dict(id=909)), (self.release, dict(target_commitish='f'*40))]:
+            with self.subTest(change=change), patch.dict(target, change), self.assertRaises(ValueError):
+                hydrate()
+        with patch.object(work_assets, 'get', side_effect=PermissionError), self.assertRaises(PermissionError):
+            hydrate()
+        self.assertEqual(downloads, [])
+        # Neither the local allowlist nor a request binding survives failure.
+        self.assertIsNone(pub._request.get())
+        self.assertEqual(work_assets.read(ref, current.LIMIT), original)
+        self.assertEqual(downloads, [original])
+
+    def test_parallel_request_originals_do_not_share_bytes(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        job = 'pz-current'
+        data = b'payload'
+        ref = current.content.ref('content/authoring/' + job + '/data/file', data)
+        ref['asset'] = dict(repository=pub.REPO, job=job, release_id=11, asset_id=101)
+        record = dict(assets=[dict(file=ref)], rasters=[], target=None, work_release=dict(anchor=self.main))
+        raw = current.encoded(record)
+        self.release = dict(id=11, tag_name='work-prod-' + job, prerelease=True, draft=False,
+                            target_commitish=self.main, assets=[])
+        self.upload(self.release['tag_name'], 'original-' + ref['sha256'], data)
+        barrier = Barrier(2)
+
+        def run(name):
+            root = self.fixture.work / name
+            root.mkdir()
+            if name == 'warm':
+                path = root / ref['file']
+                path.parent.mkdir(parents=True)
+                path.write_bytes(data)
+            calls = []
+
+            def get(path, limit, *, binary=False):
+                calls.append(binary)
+                return self.get(path, limit, binary=binary)
+
+            with pub.request_reads(root, self.main, pub.io.checksum(raw), {}):
+                with pub.original_reads(root, self.main, raw, record):
+                    barrier.wait()
+                    for _ in range(2):
+                        self.assertEqual(work_assets._read(ref, 8, get), data)
+            return calls
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(list(pool.map(run, ['cold', 'warm'])), [[False, True, False], [False, False]])
+
     def test_original_cache_separates_equal_numeric_identities(self):
         from tools import work_refs
         job = 'pz-current'
@@ -1591,6 +1684,16 @@ except BuildError:
                 ref['asset'] = dict(repository=role.repository if role else pub.REPO, job=job, release_id=11, asset_id=101)
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
             self.assertEqual(len(cache), 2)
+            # Even identical bytes and numeric IDs at a different origin
+            # require a separate first download.
+            blobs[None] = raw
+            verified = {}
+            with patch.object(work_assets, 'get', wraps=get) as calls:
+                for repository in (origin.repository, pub.REPO):
+                    other = dict(ref, asset=dict(ref['asset'], repository=repository))
+                    with work_assets.local_originals(None, [other], verified=verified, anchor=origin.anchor):
+                        self.assertEqual(work_assets.read(other, 8), raw)
+                self.assertEqual(sum(bool(c.kwargs.get('binary')) for c in calls.call_args_list), 2)
             with (work_assets.local_originals(self.root, [ref]), patch.object(work_assets, 'get') as download,
                   patch.object(pub.io, 'read', return_value=raw) as local):
                 self.assertEqual(work_assets.read(ref, 8, releases=cache), raw)
