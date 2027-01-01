@@ -1,0 +1,30 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1506",
+  "package": "PW-S2PERF-C",
+  "purpose": "Verify atomic offer batches and private resume (adapter), ranked variants (images) and synthetic worker diagnostics and receipts (remote). One-off paired Windows and move fault study ends at evaluation.",
+  "omitted": "Unchanged solver, rating, workspace UI, publisher, installers and game. No live transport, activation or release. Regular Windows player build applies.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Protect technical stop, fallback, private checkpoint and clean retry"
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Check safe worker error, unchanged predecessor and replay"
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}

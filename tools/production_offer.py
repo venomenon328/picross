@@ -401,13 +401,16 @@ def _sweep(checked, job, value, stage, files, sources):
         else:
             summary['reason'] = 'No admissible solved raster'
     for candidate in summary.pop('candidates'):
-        payload = {field: ref and io.read(output, candidate['id'] + '/' + ref['file'], ref['bytes'])
-                   for field, ref in candidate['files'].items()}
-        palette = inputs.flow_palette(io.json_bytes(payload['definition'], 2 * current.LIMIT))
-        _append(job, candidate['id'], candidate['label'], payload, stage, files,
-                lambda row: offers.origin(job, row, 'sweep', palette, [], (key, asset['template']['binding']),
-                                           stamp=offers.template_ref(asset)))
-        _charge(job, 'sweep')
+        try:
+            payload = {field: ref and io.read(output, candidate['id'] + '/' + ref['file'], ref['bytes'])
+                       for field, ref in candidate['files'].items()}
+            palette = inputs.flow_palette(io.json_bytes(payload['definition'], 2 * current.LIMIT))
+            _append(job, candidate['id'], candidate['label'], payload, stage, files,
+                    lambda row: offers.origin(job, row, 'sweep', palette, [], (key, asset['template']['binding']),
+                                               stamp=offers.template_ref(asset)))
+            _charge(job, 'sweep')
+        except OSError as exc:
+            raise raster_sweep.SweepStopped(candidate['id'], candidate['files']['definition']['sha256'], exc) from None
     return summary
 
 
@@ -1036,6 +1039,35 @@ def _verify_change(checked, draft, order, details, root):
                                    certified=result['outcome'] == 'solved'), 'Different palette receipt')
 
 
+class _OfferStage(TemporaryDirectory):
+    """Keep the original candidate diagnostic if removing this stage also fails."""
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            return super().__exit__(exc_type, exc, tb)
+        except OSError as cleanup:
+            if not isinstance(exc, raster_sweep.SweepStopped):
+                raise
+            exc.cleanup_failed('Temporary stage', cleanup, pending=True)
+            return False  # Propagate the original stop. Never reuse this stage.
+
+
+def _recovery_payload(stage, files, draft, *, sweep):
+    payload = []
+    for item in files:
+        try:
+            raw = io.read(stage, item['source'], item['bytes'])
+        except OSError as exc:
+            if sweep:
+                for row in draft['rasters']:
+                    if any(row[k] and row[k]['file'] == item['path']
+                           for k in ('definition', 'preview', 'proof', 'difficulty')):
+                        raise raster_sweep.SweepStopped(row['id'], row['definition']['sha256'], exc) from None
+            raise
+        payload.append(b64encode(raw).decode('ascii'))
+    return payload
+
+
 def _mutate(order, checked, result, root, db, read, recheck):
     # Hold the builder writer from admission through readback. The journal wins
     # even after the record or the completion receipt has already been installed.
@@ -1051,7 +1083,7 @@ def _mutate(order, checked, result, root, db, read, recheck):
     pending = io.read(root, f'content/authoring/{key}/.current-operation.json', current.JOURNAL_LIMIT, missing=True)
     before = read(path, current.LIMIT)
     recheck()
-    with TemporaryDirectory() as tmp:
+    with _OfferStage() as tmp:
         stage = Path(tmp)
         if pending is not None:
             if profile or repair or change:
@@ -1118,8 +1150,7 @@ def _mutate(order, checked, result, root, db, read, recheck):
                 require(read(path, current.LIMIT) == before, 'Stale profile result')
                 return dict(status='no-op', record_sha256=pin, **details, **_report(checked, result))
             recovery = dict(receipt=dict(order_sha256=identity, details=details), files=files,
-                            payload=[b64encode(io.read(stage, item['source'], item['bytes'])).decode('ascii')
-                                     for item in files])
+                            payload=_recovery_payload(stage, files, draft, sweep=op == 'sweep'))
         if change and pending is not None:
             _verify_change(checked, draft, order, details, root)
         if repair:
