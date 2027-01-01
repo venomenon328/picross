@@ -699,23 +699,28 @@ class SyntheticOfferTests(unittest.TestCase):
 
         # Exercise the real CLI formatter around the isolated worker, without
         # fetching an event, opening credentials or reaching a publisher.
-        error = StringIO()
-        with (patch.object(catalog_publication, 'rename', move),
-              patch('sys.argv', ['remote', 'worker', '--root', str(self.root)]),
-              patch.dict(os.environ), patch.object(pw, 'select_token', return_value=None),
-              patch.object(pw, 'publisher_auth', return_value=nullcontext()),
-              patch.object(remote, 'event_request', return_value=(
-                  {'operation': 'status'}, 'execute', None, None, unittest.mock.Mock())),
-              patch.object(pw, 'delete_ref', side_effect=AssertionError),
-              patch.object(remote, 'run', side_effect=lambda *a, **kw: self.execute(*call)),
-              redirect_stderr(error), self.assertRaises(SystemExit) as exit_code):
-            remote.main()
-        self.assertEqual(exit_code.exception.code, 1)
-        self.assertEqual([k for k, _ in attempts], ['sweep_a-1', 'sweep_a-2'], error.getvalue())
+        def cli():
+            error = StringIO()
+            with (patch('sys.argv', ['remote', 'worker', '--root', str(self.root)]),
+                  patch.dict(os.environ), patch.object(pw, 'select_token', return_value=None),
+                  patch.object(pw, 'publisher_auth', return_value=nullcontext()),
+                  patch.object(remote, 'event_request', return_value=(
+                      {'operation': 'status'}, 'execute', None, None, unittest.mock.Mock())),
+                  patch.object(pw, 'delete_ref', side_effect=AssertionError),
+                  patch.object(remote, 'run', side_effect=lambda *a, **kw: self.execute(*call)),
+                  redirect_stderr(error), self.assertRaises(SystemExit) as exit_code):
+                remote.main()
+            self.assertEqual(exit_code.exception.code, 1)
+            return error.getvalue()
+
+        with patch.object(catalog_publication, 'rename', move):
+            message = cli()
+        self.assertEqual([k for k, _ in attempts], ['sweep_a-1', 'sweep_a-2'], message)
         self.assertIn('Technical sweep stop group=sweep_a candidate=sweep_a-2 '
-                      f'definition_sha256={attempts[-1][1]} PermissionError errno=13 winerror=5', error.getvalue())
-        self.assertNotIn('private', error.getvalue())
+                      f'definition_sha256={attempts[-1][1]} PermissionError errno=13 winerror=5', message)
+        self.assertNotIn('private', message)
         self.assertEqual(before, self.case.sweep_snapshot(self.root))
+        expected = self.case.check_sweep_preparation(self.root, cli)
         order, _, published, get = call
         wrong = dict(order, source=dict(order['source'], published_sha256='0'*64))
         with self.assertRaises(ValueError):
@@ -733,6 +738,7 @@ class SyntheticOfferTests(unittest.TestCase):
         installed = (self.root/self.case.path).read_bytes()
         with patch.object(current_tools, 'raster', side_effect=AssertionError):
             saved = self.execute(*call)
+            self.case.check_sweep_files(self.root, expected)
             self.assertEqual(io.checksum(installed), saved['record_sha256'])
             self.assertEqual([(k, v['definition_sha256']) for k, v in saved['candidates'].items()], attempts)
             self.assertEqual(self.execute(*call), dict(saved, status='reused'))

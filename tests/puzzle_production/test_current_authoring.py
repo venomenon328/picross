@@ -2452,6 +2452,108 @@ class OfferIntakeTests(unittest.TestCase):
         paths.extend((root/'.git').glob(current.offer_receipt('pz-current') + '*'))
         return {p.relative_to(root): io.checksum(p.read_bytes()) for p in paths if p.is_file()}
 
+    def check_sweep_preparation(self, root, invoke):
+        """Fail A2 after its move, then at the last staged read on a fresh attempt."""
+        import shutil
+        from tools import production_offer as ops
+        from tools.puzzle_production import current_tools, raster_sweep
+
+        certify, remove, read, stage_file = current_tools.raster, shutil.rmtree, io.read, ops._stage
+        expected = {}
+
+        def denied():
+            error = PermissionError(13, 'private text', 'private.png')
+            error.winerror = 5
+            raise error
+
+        def generate(definition, output, **kw):
+            nonlocal stage, before
+            if stage is None:
+                self.assertEqual(output.parent.name, 'generated')
+                self.assertEqual(output.parent.parent.parent, Path(tempfile.gettempdir()))
+                stage = output.parent.parent
+                before = self.sweep_snapshot(root)
+            result = certify(definition, output, **kw)
+            attempts.append(output.name)
+            hashes = {k: v['sha256'] for k, v in result['files'].items()}
+            self.assertEqual(hashes['definition'], io.checksum(current.encoded(definition)))
+            self.assertEqual(expected.setdefault(output.name, hashes), hashes)
+            if cleanup and output.name == 'sweep_a-2':
+                denied()
+            return result
+
+        def remove_tree(path, *args, **kw):
+            if cleanup and stage and Path(path) in (stage/'generated', stage):
+                raise OSError(5, 'private cleanup', 'private.png')
+            return remove(path, *args, **kw)
+
+        def write(path, raw, folder, files):
+            nonlocal target
+            ref = stage_file(path, raw, folder, files)
+            if '/sweep_a-2/' in path:
+                target = files[-1]['source']
+            return ref
+
+        def reread(folder, name, *args, **kw):
+            if folder == stage and name == target:
+                self.assertTrue((folder/name).is_file())
+                denied()
+            return read(folder, name, *args, **kw)
+
+        for cleanup in (True, False):
+            attempts = []
+            stage = before = target = None
+            try:
+                with (patch.object(current_tools, 'raster', generate), patch.object(shutil, 'rmtree', remove_tree),
+                      patch.object(ops, '_stage', write), patch.object(io, 'read', reread)):
+                    try:
+                        message = invoke()
+                    except raster_sweep.SweepStopped as exc:
+                        message = str(exc)
+                self.assertEqual(attempts, ['sweep_a-1', 'sweep_a-2'], message)
+                self.assertIn('Technical sweep stop group=sweep_a candidate=sweep_a-2 '
+                              f"definition_sha256={expected['sweep_a-2']['definition']} "
+                              'PermissionError errno=13 winerror=5', message)
+                self.assertNotIn('private', message)
+                if cleanup:
+                    self.assertIn('Sweep output cleanup failed (OSError errno=5)', message)
+                    self.assertIn('Temporary stage cleanup failed (OSError errno=5)', message)
+                    self.assertIn('Resolve temporary residue before explicit resume', message)
+                    self.assertTrue((stage/'generated/sweep_a-2/definition.json').is_file())
+                else:
+                    self.assertIsNotNone(target)
+                    self.assertNotIn('cleanup failed', message)
+                    self.assertFalse(stage.exists())
+                self.assertEqual(before, self.sweep_snapshot(root))
+            finally:
+                if stage and stage.exists():
+                    remove(stage)
+            self.assertFalse(stage.exists())
+        return expected
+
+    def check_sweep_files(self, root, expected):
+        rows = {r['id']: r for r in json.loads((root/self.path).read_bytes())['rasters']}
+        for key, hashes in expected.items():
+            for field, pin in hashes.items():
+                ref = rows[key][field]
+                self.assertEqual(ref['sha256'], pin)
+                self.assertEqual(io.checksum((root/ref['file']).read_bytes()), pin)
+
+    def test_internal_sweep_preparation_stop(self):
+        from tools import production_internal as core
+        root = self.root('private-stage')
+        order, raw, png = self.internal_order(root)
+
+        def run():
+            return core.run(order, raw, root, synthetic=True, originals=png)
+
+        expected = self.check_sweep_preparation(root, run)
+        report = core.run(order, raw, root, synthetic=True)
+        self.assertEqual(report['need'], 'screening')
+        self.assertEqual(report['used']['raster_candidates'], 6)
+        self.check_sweep_files(root, expected)
+        self.assertEqual(report, core.run(order, raw, root, synthetic=True))
+
     def test_sweep_technical_stop(self):
         from tools import production_offer as ops
         from tools.puzzle_production import current_tools, raster_sweep
@@ -2488,12 +2590,14 @@ class OfferIntakeTests(unittest.TestCase):
                 raster_sweep.SweepStopped, 'candidate=sweep_a-1 definition_sha256=' + attempts[0][1]):
             run()
         self.assertEqual(before, self.sweep_snapshot(root))
+        expected = self.check_sweep_preparation(root, run)
         stale = deepcopy(call[0])
         stale['input']['sweep']['binding'] = '0'*64
         with self.assertRaises(ValueError):
             ops.local(stale, call[1], root, synthetic=True)
         self.assertEqual(before, self.sweep_snapshot(root))
         saved = run()
+        self.check_sweep_files(root, expected)
         self.assertEqual([(k, v['definition_sha256']) for k, v in saved['candidates'].items()], attempts)
         self.assertEqual(saved['used']['raster_candidates'], 2)
         with patch.object(current_tools, 'raster', side_effect=AssertionError):

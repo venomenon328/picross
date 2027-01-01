@@ -1,8 +1,6 @@
 """Private v5 first-offer continuation. No live entry point or transport."""
-from base64 import b64encode
 from copy import deepcopy
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from . import production_offer as ops
 from .puzzle_production import catalog_io as io, current_authoring as current, offer_delivery
@@ -263,7 +261,7 @@ def run(order, predecessor, root, *, synthetic=False, originals=None, transport=
 
         while True:
             pin = io.checksum(current.encoded(checked.job))
-            with TemporaryDirectory() as tmp:
+            with ops._OfferStage() as tmp:
                 stage = Path(tmp)
                 if pending:
                     draft, files, recovery = ops._resume(pending, token[0], checked.job, raw, stage)
@@ -277,8 +275,8 @@ def run(order, predecessor, root, *, synthetic=False, originals=None, transport=
                     draft, files, action = step
                     recovery = dict(receipt=dict(order_sha256=digest([session, pin, action, state]),
                                     request_id=order['request_id'], details=state), files=files,
-                                    payload=[b64encode(io.read(stage, f['source'], f['bytes'])).decode('ascii')
-                                             for f in files])
+                                    payload=ops._recovery_payload(stage, files, draft,
+                                                                  sweep=action is not None and 'sweep' in action))
                 checked.recheck()
                 require(read(path, current.LIMIT) == raw, 'Concurrent private predecessor')
                 built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),

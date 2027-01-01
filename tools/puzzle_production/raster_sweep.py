@@ -461,10 +461,19 @@ class SweepStopped(ValueError):
 
     def __init__(self, identifier, definition_sha256, error):
         group = identifier.rsplit('-', 1)[0]
+        super().__init__(f'Technical sweep stop group={group} candidate={identifier} '
+                         f'definition_sha256={definition_sha256} {self._error(error)}')
+
+    @staticmethod
+    def _error(error):
         codes = ''.join(f' {key}={value}' for key in ('errno', 'winerror')
                         if type(value := getattr(error, key, None)) is int)
-        super().__init__(f'Technical sweep stop group={group} candidate={identifier} '
-                         f'definition_sha256={definition_sha256} {type(error).__name__}{codes}')
+        return type(error).__name__ + codes
+
+    def cleanup_failed(self, scope, error, *, pending=False):
+        # The worker prints str(exc), which excludes Python exception notes.
+        action = '. Resolve temporary residue before explicit resume' if pending else ''
+        self.args = (f'{self}. {scope} cleanup failed ({self._error(error)}){action}',)
 
 
 def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefix, profile='line',
@@ -532,8 +541,8 @@ def run(normalized, corridor, template, output, *, puzzle_id, name, count, prefi
             stop = SweepStopped(identifier, pin, exc)
             try:
                 shutil.rmtree(output)
-            except OSError:
-                stop.add_note("Sweep temporary cleanup failed")
+            except OSError as cleanup:
+                stop.cleanup_failed('Sweep output', cleanup)
             raise stop from None
         except (Aborted, ValueError, TimeoutExpired) as exc:
             if prior_hits is None:
