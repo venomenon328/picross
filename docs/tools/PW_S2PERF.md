@@ -128,3 +128,84 @@ All 24 measured balances closed. Signature prefixes were `0ef34832d2a7ef1e` (N a
 Z adds 6.54 s cold and 6.45 s warm by difference of medians. The two extra A calls alone span 5.125–5.741 s cold and 5.028–6.290 s warm including nested work (already counted). Screening and reopening also handle more data. Z needs A4 for this replay's accepted set. Eliminating the additional attempts would change the result. Among Z's exclusive costs, both sweep groups together lead (~3.8 s), followed by rating and reopening (~2.3–2.5 s each), then independent verification (~1.9 s). None is proven avoidable. The local pack check measures a proxy for publication. It cannot price a live round trip.
 
 No time target or optimization follows yet. First repeat Z with per-ID definition and rating hashes at each sweep boundary to locate the first divergent input or result. For #1518 compare identical direct predecessors and A/B bytes through ready readback on both paths. Isolate template intake, intermediate publication and re-open spans, retain the same proof, source, screening and limit checks and compare only matching outputs. To attribute the historical-scale delay would additionally require authorized, request-correlated monotonic start/end events for model work, handoffs, tool calls and waits on a future run. Keep overlapping time once and report unmatched intervals separately.
+
+## Paired Windows comparison after PW-INTERN-A
+
+[PW-S2PERF-B](https://github.com/venomenon328/picross/issues/1506#issuecomment-8282086654) compares **R**, the existing isolated intake, with **I**, the [private core](../../tools/puzzle_production/README.md#private-first-offer-pw-intern-a). Here R denotes the whole reference route. Package A used R for its resume probe. Run both on [e41490f12](https://github.com/venomenon328/picross/commit/e41490f1222a81f333e27a4f28becae78438b9de) with A's Windows versions and an isolated Pillow environment. The results above remain the earlier baseline with different boundaries.
+
+### Inputs and execution
+
+Use [A's fixture](#repeat-the-local-comparison) and the [v5 recipe and full hash rows](https://github.com/venomenon328/picross/pull/1527#issuecomment-8280956181). Reconstruct disposable drivers outside the checkout. Use a sibling `t` folder for drivers and TEMP/TMP. Keep A's PYTHONPATH and bytecode settings. The driver names below denote the operations specified here.
+
+```powershell
+$env:GIT_AUTHOR_DATE=$env:GIT_COMMITTER_DATE='2026-12-26T09:00:00Z'
+python ../t/b.py init
+python ../t/q.py diag
+python ../t/qm.py main
+```
+
+1. Following `OfferIntakeTests.internal_order`, reproduce the main pin and editorial fixture before `start_offer`. Apply A's axes and cells, use `execute_offer` for direct. Freeze one checked synthetic repository, the two image rows and PNGs. Require the exact direct, A and B hashes from #1527 (`2683101db968`, `d57fe9e4c40d`, `4e8221acdb0d`). Copy afresh per observation. **L** uses that local copy. For **H**, call `transport(raw, seed)`, write each original again from its synthetic binary reply after SHA verification and supply the published bytes, publication pin and reader alongside the local pin. Keep those replies tied to the direct predecessor. Prepare R's empty bare mirror outside timing.
+2. Start both clocks **before** constructing the route order, with all inputs available. R calls `build_offer` with motif order and staged local PNGs. For each subsequent operation use `operation` + `production_offer.local` on L or `SyntheticOfferTests.prepare/execute` with fresh synthetic responses on H. After each mutation including intake perform A's four-command record pack and byte comparison. I calls `production_internal.run` with `synthetic=True`, no phase, both `template(slot)` designs, zero image corrections and PNG map on first entry only. Carry the original order and predecessor throughout. No publication on I.
+3. Keep A's sweep order, counts, verdicts and explicit ordered shortlist. I takes `extra=[]` for N and `[dict(slot='A',count=n) for n in (1,4)]` for Z. Bind each response to the returned `record_sha256`. After listing, independently reopen via R status or I run without response. Stop after checking the returned offer and reading and hashing the saved files again. Exclude teardown, process setup, matrix design and PNG creation. Use fresh UUIDs except on continuation.
+4. Capture each growing `raster_offers.reopen_checked` result. In record order verify file bytes against their references and extract ID, definition SHA, rating hash, proof SHA, preview SHA and difficulty SHA. Require exactly rows 1–4, 1–6, then in Z 1–7 and 1–11 of #1527, with unchanged prefixes through readback. Require its sheet and record hashes too. Compare candidate revisions, origins, verdicts, selections, corridor, offer, limits, usage and normalized matrices. Check certified solved proofs, orientation v3, six different eligible entries in order (direct, A and B twice each), d1 first, ready without conflict, subset or raster choice. Expect N 6/0/0 and Z 11/0/0 against 20/5/4. Use the first different input or row to locate a mismatch. A matching ID alone proves nothing.
+
+### Sampling and accounting
+
+Run diagnosis first, then serial rounds 1–4. Odd rounds visit NL, ZH, NH, ZL, even rounds reverse that order. Instrument rounds 1, 3, 4 in RI, IR, RI order. Round 2 is an additional IR control with only outer clocks, fault and equality observations and byte accounting. One fresh interpreter per route and cell per round, cold then warm on separate copies, no OS cache flush. Stop a driver after 300 s, retain failed first observations and label any repeats separately. Never replace a pair. Compare only two matching, error-free observations in the same round, case, origin and temperature. Report median and range of I minus R, mark route walls over 10% from their three-run median in either direction. Treat fewer than three pairs as incomplete. A single control cannot isolate measurement overhead.
+
+Use A's exclusive nanosecond accounting. Keep calls and returned bytes including repeats. Separate these nested spans, assigning each interval to its innermost scope.
+
+| Span | Boundary |
+|---|---|
+| Binding and originals | Order construction, R operation or prepare, `_order`. Time transport callbacks separately from `catalog_io.read` on fixture data paths, including safety checks. Count returned bytes independently of calls that find no file. |
+| Direct and templates | Predecessor `reopen_checked` plus remaining I `_basis`. R intake or I `_templates` and pair build. |
+| Git, sweeps and proof | R pack round trips. R sweep operations or remaining I first run through sheet, with sheet answer separated. Subtract solver, raster certification, independent verifier and rating as in A. |
+| Judgments and list | Sheet and replay through screening, then explicit list operation. Separate subsequent I `_answer` work. |
+| Readback and rest | Other `reopen_checked` calls, final status or empty continuation with assertions, boundary audits and unassigned remainder. |
+
+Check the sum against wall for every measured run. Parent CPU excludes children. Observe overlapping `Popen.communicate` spans separately as time in synchronous communication, including child activity. Neither that time nor wall minus CPU measures idle time. No intentional sleeps inside measurements.
+
+### Windows fault control
+
+Cross ZIL (restart after pair) and NIH (restart after A) with uninterrupted controls, serial or two concurrent workers in separate folders, each with and without cProfile. Stop after the successful boundary reopen, exit the process and resume from the same private receipt without PNGs. Keep both segments, exclude process gaps. These probes are outside the paired series.
+
+Observe `current_tools.raster` inputs and results, `_sweep` counts and [rename](https://github.com/venomenon328/picross/blob/e41490f1222a81f333e27a4f28becae78438b9de/tools/puzzle_production/catalog_publication.py#L161-L168) for sweep outputs. On failure check source files, target existence and live Python FileIO objects under the source, without probing other processes. Time the entire failed raster call including cleanup and observation. Separately run uninterrupted NIH twice, first clean then raise `ctypes.WinError(5)` once immediately before moving the A1 definition `e90bcfef2d90` in the test only. Compare the next input under that ID, the resulting hashes, call counts and charges. Never alter system settings, lock someone else's file or run a real job.
+
+### Paired results, 2027-01-01
+
+One-time fixture setup took 1.495 s, direct creation 1.996 s and A/B preparation 0.065 s. Per-copy preparation including restoration or mirror setup took 0.067–0.168 s. The 64 serial windows totalled 831.646 s. All 48 instrumented balances closed in ns. No retries. Twenty of 24 measured pairs and five of eight controls matched. Seconds below include the local Git proxy on R.
+
+| Case | Equal measured pairs | Median I − R | Range | Control I − R |
+|---|---:|---:|---:|---:|
+| N local cold | 2 | −1.631 | −1.808 to −1.455 | −1.704 |
+| N local warm | 3 | −1.869 | −2.072 to −1.847 | −1.857 |
+| N restored cold | 2 | −2.184 | −3.082 to −1.286 | −1.580 |
+| N restored warm | 3 | −1.274 | −1.610 to −1.270 | unequal |
+| Z local cold | 1 | −4.015 | single pair | unequal |
+| Z local warm | 3 | −2.937 | −3.680 to −2.375 | −2.773 |
+| Z restored cold | 3 | −3.135 | −3.762 to −2.871 | −2.789 |
+| Z restored warm | 3 | −2.966 | −4.254 to −2.621 | unequal |
+
+In the five complete cells I took less time in every matched pair. Even subtracting R's pack probe leaves median differences of −0.337 to −1.770 s in those cells. This arithmetic isolates the recorded interval only. The three incomplete cold cells cannot establish an advantage. Matching control walls differed from their respective matched route medians by −1.119 to +0.419 s. Scatter obscures the timer cost.
+
+Ranked by observed differences in exclusive means per case and origin across matched temperatures, I avoids five or seven local pack checks (0.964–1.378 s). Remaining sweep work fell by 0.267–0.918 s, other reopen work by 0.190–0.515 s. I checks the direct basis four times instead of once, adding 0.54–0.60 s excluding nested work. File reads including safety checks were the largest single span (2.27–5.50 s) but varied from 0.853 s less to 0.131 s more on I. Defer caching or dropping checks. Reads include [fresh comparisons](https://github.com/venomenon328/picross/blob/e41490f1222a81f333e27a4f28becae78438b9de/tools/puzzle_production/current_authoring.py#L789-L793) against mutable inputs. No safe removable subset or solver shortcut was demonstrated. Neither simulated screening nor local Git estimates model or network time.
+
+Nine serial observations (six measured, three controls) changed the record after one denied move each. Eight changed offered matrices. In round 3 both cold ZL routes even agreed on the same wrong B1 substitution, so comparison to the fixed reference matters. The six timed failures cost 435–654 ms each and each added one solve, certification, verification and rating without increasing booked attempts. These costs do not predict savings.
+
+### What the failure establishes
+
+In 16 natural Windows probes, the first serial unprofiled ZIL restart lost A7 in sweep 4. The uninterrupted ZIL control lost A1 and B2 in sweeps 1 and 2. The other 14 matched. This includes all eight profiled runs and all eight two-worker runs (overlapping sets). This small, ordered sample cannot estimate frequency or attribute differences to the profiler, concurrency or restart.
+
+All three failures were PermissionError 5 at the move. Source present with definition, proof, difficulty and preview, destination absent, no live Python FileIO found under the source in the failing process. This cannot exclude native or external handles. The failed calls took 443, 485 and 427 ms respectively, including inspection and teardown. Successful replacements under those IDs took another 460, 419 and 507 ms. A7 was rejected, so the six offered definitions stayed the same in the first case. In the second, even the offered definitions changed. Both still reported 11/0/0.
+
+The controlled A1 fault moved the first two A definitions from `e90bcfef2d90, 47059edeb03b` to `47059edeb03b, 9552928a5793` at the first sweep. The record moved from `0f54342ba520` to `864a75da4a8d`, matching the [earlier NIH2 deviation](https://github.com/venomenon328/picross/pull/1527#issuecomment-8280956181). Four certification, verification and rating calls each became five, 41 solves became 42. The failed raster cost 518 ms, its replacement 400 ms. Total 7.893 versus 8.374 s, a single observation with different results. Still 6/0/0. Only saved candidates are [charged here](https://github.com/venomenon328/picross/blob/e41490f1222a81f333e27a4f28becae78438b9de/tools/production_offer.py#L395-L410).
+
+The [sweep](https://github.com/venomenon328/picross/blob/e41490f1222a81f333e27a4f28becae78438b9de/tools/puzzle_production/raster_sweep.py#L491-L532) catches an OS error with prior hits enabled, increments the uncertified count and tries another ranked input at the same rank. This explains the substitution. It does not explain why Windows refused a move. A genuine incomplete proof has different evidence. Keep the [earlier unexplained direct failures and duplicate handling](https://github.com/venomenon328/picross/pull/1527#issuecomment-8281763583) separate.
+
+### Proposed action for #1506
+
+Give the shared sweep maintainer the first correction, before [#1518](https://github.com/venomenon328/picross/issues/1518) connects the private route. Distinguish a technical output move failure from a failed logical certificate. Stop the affected batch with the ID, input digest and error class visible, preserve the last verified state and expose no substituted offer. Target zero silent replacements and zero new published rows or charges from an aborted batch. No automatic retry or budget change is approved here.
+
+Before and after that change, replay the fixed A1 fault on both routes and a late move failure after an earlier hit in the same batch. Check the halt, unchanged predecessor, counter and absence of partial results. Reopen, explicitly rerun cleanly and demand the original hashes and charges. Separately test a genuinely uncertified candidate against the existing rules. Repeat the paired controls on the changed code with the same exclusions. Report failures and additional calls before comparing equal-result timings.
+
+To explain the remaining historical gap, a later authorized run needs correlated job, request, attempt and parent IDs. Record monotonic begin/end for model work (including image generation, abstraction and screening), handoff send/receipt, each tool launch/exit and confirmed readback, queue entry/release, retry reason and any user or service wait. Keep cross-host clock uncertainty and uncovered intervals explicit. Count overlapping wall once. Leave transport changes to #1518 and [#1520](https://github.com/venomenon328/picross/issues/1520).
