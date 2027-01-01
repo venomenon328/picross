@@ -788,6 +788,110 @@ def _source_template(items, row):
     return None
 
 
+def add_images(job, order):
+    templates = order['phase'] == 'motif'
+    images = order['images']
+    require(isinstance(images, list) and 0 < len(images) <= 100, 'Expected original images')
+    for item in sorted(images, key=lambda row: row['asset']['id']):
+        exact_keys(item, {'asset', 'findings'} | ({'slot', 'preview_sha256', 'binding'} if templates else set()))
+        asset = item['asset']
+        exact_keys(asset, {'id', 'role', 'label', 'file', 'rights', 'review'})
+        key = asset['id']
+        require(asset['role'] == order['phase'] and asset['file']['file'].endswith('.png')
+                and current.own(job['puzzle_id'], asset['file']['file'])
+                and key not in current.findings.subjects(job)
+                and all(a['file']['file'].casefold() != asset['file']['file'].casefold() for a in job['assets']),
+                'Expected a distinct new original')
+        require(isinstance(item['findings'], list) and all(f['target'] == key for f in item['findings']),
+                'Foreign assessment')
+        if templates:
+            for finding in item['findings']:
+                source = (finding.get('decision') or {}).get('source')
+                require(not source or ('correction' in order and source['target'] == order['correction']['id']),
+                        'Finding requires the commissioned correction basis')
+        job['findings'].extend(item['findings'])
+        if templates:
+            if item['slot'] is not None:
+                require('assignment' not in order and 'correction' not in order,
+                        'Use unassigned images with an explicit pair or correction')
+                slot = ('A', 'B').index(item['slot'])
+                require(job['offer']['pair'][slot] is None, 'Template slot occupied')
+                job['offer']['pair'][slot] = key
+            require(item['binding'] == template_binding(job, asset, 1), 'Foreign template evidence')
+            asset = dict(asset, template=dict(revision=1, binding=item['binding']))
+        job['assets'].append(asset)
+
+
+def _template_basis(job, ref):
+    exact_keys(ref, {'id', 'revision', 'sha256', 'binding'})
+    current.identifier(ref['id'])
+    asset = current.findings.subjects(job).get(ref['id'])
+    require(asset and asset.get('role') == 'motif' and digest(ref) == digest(template_ref(asset)),
+            'Different template basis')
+    return asset
+
+
+def template_change(previous, job, order, keys):
+    fields = order.keys() - keys
+    require(fields and fields <= {'images', 'assignment', 'correction', 'reassess', 'image_corrections'}
+            and keys <= order.keys(), 'Expected a template operation')
+    used = job['budgets']['used']
+    limit = job['budgets']['limits']['image_corrections']
+    if 'reassess' in order:
+        require(fields == {'reassess'}, 'Reassess one retained original separately')
+        item = exact_keys(order['reassess'], {'previous', 'review', 'findings', 'binding', 'preview_sha256'})
+        asset = _template_basis(job, item['previous'])
+        key = asset['id']
+        require(isinstance(item['findings'], list) and all(f['target'] == key for f in item['findings']),
+                'Foreign assessment')
+        job['findings'] = [f for f in job['findings'] if f['target'] != key] + item['findings']
+        asset['review'] = item['review']
+        revision = asset['template']['revision'] + 1
+        require(item['binding'] == template_binding(job, asset, revision), 'Expected next template assessment')
+        asset['template'] = dict(revision=revision, binding=item['binding'])
+    else:
+        if 'image_corrections' in order:
+            require('images' in order, 'No image charge for assignment')
+            total = order['image_corrections']
+            require(type(total) is int and total <= limit, 'Image correction limit reached. New authority required.')
+            integer(total, used['image_corrections'], limit, 'cumulative image corrections')
+            used['image_corrections'] = total
+        if 'correction' in order:
+            asset = _template_basis(previous, order['correction'])
+            require(previous['budgets']['used']['image_corrections'] < limit,
+                    'Image correction limit reached. New authority required.')
+            require(used['image_corrections'] > previous['budgets']['used']['image_corrections']
+                    and isinstance(order.get('images'), list) and len(order['images']) <= 1,
+                    'Charge actual correction rounds and supply at most one successor')
+            if order['images']:
+                new = order['images'][0]['asset']
+                prefix = f"Korrektur von {asset['id']} · "
+                require(new['file']['sha256'] != asset['file']['sha256']
+                        and new['label'].startswith(prefix) and new['label'][len(prefix):].strip(),
+                        'Expected changed bytes and immediate correction label')
+            else:
+                require('assignment' not in order, 'Failed correction cannot replace a source')
+        if 'images' in order and not ('correction' in order and order['images'] == []):
+            add_images(job, order)
+        if 'assignment' in order:
+            assign(previous, job, order['assignment'])
+    if selection_changed(previous, job):
+        job['offer']['selection_revision'] += 1
+
+
+def check_template(checked, asset, item, *, reassess=False):
+    """Check the original and the target/minimum rendering against the assessment."""
+    from tools.production_remote_inspect import motif_raster
+    from . import catalog_io as io
+
+    key = asset['id']
+    png = checked.bound(asset['file'], 32 * current.LIMIT)
+    require(checked.qualified(key) if not reassess else not checked.candidates[key]['missing'],
+            'Incomplete template assessment')
+    preview = motif_raster(png, checked.job['parameters']['approved'][0])
+    require(io.checksum(preview) == item['preview_sha256'], 'Different template preview')
+
+
 def template_ref(asset):
     return dict(id=asset['id'], sha256=asset['file']['sha256'], **asset['template'])
 

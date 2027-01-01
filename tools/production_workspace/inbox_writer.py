@@ -30,7 +30,6 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
     """Isolated PW-IMPORT or local intake. The writer needs the confirmed builder mirror."""
     from tools.puzzle_production.authoring_build_contract import names
     from tools.puzzle_production import raster_offers
-    from tools.production_remote_inspect import motif_raster
 
     require(synthetic is True and order.get('test_only') is True and order.get('raster_flow') == current.OFFER_FLOW,
             'Explicit synthetic order required')
@@ -102,9 +101,7 @@ def build_offer(order, stage, root, *, predecessor=None, delivery=None, local=No
         else:
             require(checked.qualified(asset['id']), 'Incomplete image evidence')
         if asset['role'] == 'motif':
-            png = checked.bound(asset['file'], 32 * current.LIMIT)
-            preview = motif_raster(png, job['parameters']['approved'][0])
-            require(io.checksum(preview) == image['preview_sha256'], 'Different template preview')
+            raster_offers.check_template(checked, asset, image, reassess='reassess' in order)
     checked.recheck()
     request['files'].sort(key=lambda f: f['path'])
     return _save_intake(order, delivery, request, stage, root, checked, prior)
@@ -154,7 +151,7 @@ def managed_images(order, request, previous, stage, work):
     from copy import deepcopy
     from tempfile import TemporaryDirectory
     from tools import production_offer_context as context
-    from tools.production_remote_inspect import motif_raster
+    from tools.puzzle_production.raster_offers import check_template
     from tools.puzzle_production.authoring_builder import authoring_writer
     from tools.puzzle_production.contract import digest
     from .inbox_contract import _template_change
@@ -202,13 +199,8 @@ def managed_images(order, request, previous, stage, work):
                 with current.qualification.operation(fresh=True):
                     checked = current.Checked(draft, read, offer_writer=True)
                 for asset, item in images:
-                    key_id = asset['id']
-                    png = checked.bound(asset['file'], 32 * current.LIMIT)
-                    require(not any(f.get('decision') for f in item['findings'])
-                            and (checked.qualified(key_id) if 'reassess' not in data else
-                                 not checked.candidates[key_id]['missing'])
-                            and io.checksum(motif_raster(png, draft['parameters']['approved'][0])) == item['preview_sha256'],
-                            'Template assessment or preview differs')
+                    require(not any(f.get('decision') for f in item['findings']), 'Unexpected finding decision')
+                    check_template(checked, asset, item, reassess='reassess' in data)
                 checked.recheck()
             else:
                 require(phase == 'background' and previous['selected']['raster']

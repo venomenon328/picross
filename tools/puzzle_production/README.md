@@ -360,6 +360,51 @@ inside `offer`. An extension restores remaining attempts and invalidates the
 old binding. Read ready offers with `status` or `sheet`. Both outcomes stay
 at `reveal_review` without raster choice or detail approval.
 
+#### Private first offer (PW-INTERN-A)
+
+[Scope](https://github.com/venomenon328/picross/issues/1518#issuecomment-8280523662).
+Only isolated synthetic v5 mirrors can call
+`tools.production_internal.run(order, predecessor, root, synthetic=True, originals=png, transport=None, response=None)`.
+No CLI, live dispatch, PW intake, publication, detail approval or selection.
+The active [execution](../../docs/production/authoring/RASTER_OFFERS.md#execution) stays unchanged.
+
+1. Keep the trusted continuation's `request_id,puzzle_id,test_only,raster_flow,source`
+   fixed throughout this continuation. Use a fresh operation UUID for the
+   continuation. Pin the saved direct predecessor with the chosen reveal,
+   mandate, protected features, single corridor and two distinct certified
+   direct drafts. For a synthetic published predecessor supply both SHA-256
+   pins, published bytes and a fixture reader as above. The mirror must
+   contain the matching local record and originals.
+2. The remaining fields are `images` (two [B2a](../../docs/tools/PW_IMPORT.md#synthetic-image-intake-b2a)
+   motif rows with explicit A/B slots), cumulative `image_corrections`,
+   `templates` (A and B sweep designs) and `extra` (normally empty, up to 20
+   additional pre-screen batches of `slot,count`, 1–8 each). Supply PNG bytes
+   by asset ID as `originals`. Use visually distinct designs and actual
+   Q-M judgments on each original and its target/minimum rendering.
+3. The builder saves the pair and each sweep separately. The first batches
+   request two per slot within the remaining budget. Resume with the same
+   order and predecessor. After admission the saved originals suffice.
+   The current record owns all data and costs. Its private receipt binds
+   the order, last response and pending batches. Repeat an interrupted
+   input exactly so the sealed journal can finish. A changed pin, generation,
+   original or operation stops the call. A private SHA never confirms publication.
+4. Read `need`. Send `response={"at": report["record_sha256"], "input": data}`
+   for the requested operation only. Use the single-key inputs above.
+   For `screening` inspect the returned sheet and judge pending IDs. For
+   `shortlist` explicitly list the chosen eligible IDs, recommendation first.
+   Missing sweep groups refill automatically within budget and require new
+   judgments. For `direct` provide fresh independent designs under the original
+   reveal and context. If no direct payload was produced, `direct_failure`
+   distinguishes invalid inputs (no charge) from duplicates (one charge per
+   started attempt). Keep the displayed list and use the new report's
+   `need` and `record_sha256` for the next explicit response. A technical
+   stop returns `blocked` with the cause and current record pin in `halt`.
+5. Check `used,limits` and `offer.missing,offer.remaining`. Only
+   `accept_subset` allows explicit consent to the displayed nonempty exhausted
+   list. `exhausted` permits no choice. Only `ready` returns a recommendation.
+   Keep the full offer and an accepted subset distinct via `offer.complete`.
+   No budget extension, raster choice or context operation is exposed here.
+
 #### Synthetic detail and context boundary
 
 [PW-RASTER-B2i](https://github.com/venomenon328/picross/issues/1479#issuecomment-8131522272)

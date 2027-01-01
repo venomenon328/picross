@@ -347,7 +347,12 @@ def _certify_direct(checked, ctx, drafts, profile, seal):
             matrix = [[values[cell] for cell in line] for line in cells]
             definition = raster_sweep.definition_from_cells(job['puzzle_id'], job['title'], design, matrix)
             identity = matrix_key(definition)
-            ap.require(identity not in seen, 'Duplicate raster')
+            if identity in seen:
+                failure = dict(error='Duplicate raster', started=started)
+                if job.get('raster_flow') == current.OFFER_FLOW:
+                    failure['duplicate'] = True
+                results.append(failure)
+                continue
             seen.add(identity)
             with tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / 'result'

@@ -999,8 +999,9 @@ def build(request, source_root, root, *, correction=None, synthetic=False):
 
 
 @io.bounded
-def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None, fixed_order=None,
-                  profile_order=None, repair_order=None, change_order=None, detail_order=None):
+def _build_locked(request, source_root, root, *, correction=None, synthetic=False, recovery=None, receipt_root=None,
+                  fixed_order=None, profile_order=None, repair_order=None, change_order=None, detail_order=None,
+                  seal_receipt=False):
     """Current publication, compare-and-swap and bounded recovery under one writer."""
     from .authoring_builder import index_value, write_new
     exact_keys(request, {'format','record','expected','files'})
@@ -1225,7 +1226,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             pending_raw = encoded(journal)
             if recovery is not None:
                 _capacity(len(pending_raw) <= JOURNAL_LIMIT, 'Offer exceeds journal recovery limit', offers)
-            if profile_order or repair_order or change_order or detail_order:
+            if seal_receipt or profile_order or repair_order or change_order or detail_order:
                 _atomic(receipt_root, offer_receipt(job['puzzle_id']) + '.pending',
                         encoded([recovery['receipt']['order_sha256'], io.checksum(pending_raw)]))
             _create(root,journal_name,pending_raw)
@@ -1263,7 +1264,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         ap.require(io.read(root,journal_name,JOURNAL_LIMIT)==pending_raw, 'Operation journal changed')
         if recovery is not None:
             completed = dict(recovery['receipt'], record_sha256=result['record_sha256'])
-            if change_order or detail_order:
+            if seal_receipt or change_order or detail_order:
                 completed['request_id'] = (change_order[1]['request_id'] if change_order else recovery['receipt']['request_id'])
                 completed['binding'] = digest(completed)
             receipt = encoded(completed)
@@ -1271,7 +1272,7 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
             if detail_order:
                 checkpoint('receipt')
         io.safe(root,journal_name).unlink()
-        if profile_order or repair_order or change_order or detail_order:
+        if seal_receipt or profile_order or repair_order or change_order or detail_order:
             io.safe(receipt_root, offer_receipt(job['puzzle_id']) + '.pending').unlink()
         return {'format':job['format'],'status':'built','record':name, **result}
 

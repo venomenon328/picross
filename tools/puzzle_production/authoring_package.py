@@ -11,6 +11,7 @@ import stat
 import tempfile
 import time
 import zipfile
+from uuid import UUID
 
 from .contract import Aborted, InvalidInput, exact_keys, integer, load_json
 
@@ -28,6 +29,13 @@ ID = re.compile(r"pz-[a-z0-9][a-z0-9-]{0,59}\Z")
 STEM = re.compile(r"[a-z][a-z0-9_-]{0,63}\Z")
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 REVISION = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\Z")
+
+
+def uuid4_text(value):
+    require(isinstance(value, str), 'UUID fehlt.')
+    parsed = UUID(value)
+    require(parsed.version == 4 and str(parsed) == value, 'Kanonische kleine UUIDv4 erforderlich.')
+    return value
 
 
 def require(condition, message):

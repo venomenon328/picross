@@ -677,6 +677,44 @@ class SyntheticOfferTests(unittest.TestCase):
         self.assertTrue(full['offer']['complete'])
         self.assertEqual(run(status={})['offer'], full['offer'])
 
+    def test_internal_resume(self):
+        from tools import production_internal as core
+        root = self.case.root('hydrated')
+        order, raw, png = self.case.internal_order(root)
+        published, get = self.case.transport(raw, root)
+        order['source']['published_sha256'] = io.checksum(published)
+        def run(request=order, data=png, response=None):
+            return core.run(request, published, root, synthetic=True, transport=get, originals=data, response=response)
+        def stop(name):
+            if name == 'record' and len(json.loads((root/self.case.path).read_bytes())['rasters']) == 4:
+                raise InterruptedError
+        with patch.object(current, 'checkpoint', stop), self.assertRaises(InterruptedError):
+            run()
+        with self.assertRaises(ValueError):
+            run(dict(order, extra=[dict(slot='B', count=1)]))
+        with self.assertRaises(ValueError):
+            run(data=dict(png, A=png['B']))
+        with patch.object(core.ops, '_sweep', wraps=core.ops._sweep) as sweep:
+            sheet = run(data=None)
+            self.assertEqual([call.args[2]['slot'] for call in sweep.call_args_list], ['B'])
+            self.assertEqual(sheet, run())
+            self.assertEqual(sweep.call_count, 1)
+        stale = self.case.screening(sheet)
+        stale['verdicts'][0]['screening_revision'] += 1
+        with self.assertRaises(ValueError):
+            run(response=dict(at=sheet['record_sha256'], input=dict(screening=stale)))
+        with self.assertRaises(ValueError):
+            run(dict(order, source=dict(order['source'], published_sha256=io.checksum(raw))))
+        saved = (root/self.case.path).read_bytes()
+        (root/self.case.path).write_bytes(raw)
+        with self.assertRaises(ValueError):
+            run()
+        (root/self.case.path).write_bytes(saved)
+        proof = json.loads(saved)['rasters'][2]['proof']
+        (root/proof['file']).unlink()
+        with self.assertRaises((ValueError, FileNotFoundError)):
+            run()
+
     def test_worker_first_offer(self):
         order = self.prepare(direct=self.case.direct_input(self.root))
         result = self.execute(*order)

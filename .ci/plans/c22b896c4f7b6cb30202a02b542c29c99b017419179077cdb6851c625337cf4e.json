@@ -1,0 +1,36 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1518",
+  "package": "PW-INTERN-A",
+  "purpose": "Check private v5 transitions and proofs (adapter), originals and previews (images), shared intake guards (workspace), operation identity and resume (remote). Compare N/Z with two restart points once at delivery.",
+  "omitted": "No change to live transport, publication, solver, catalog, game or installers. No production data. Standard Windows player build applies.",
+  "modules": [
+    "production.adapter",
+    "production.images",
+    "tools.pw.workspace",
+    "tools.pw.remote"
+  ],
+  "test_changes": [
+    {
+      "path": "tests/puzzle_production/test_current_authoring.py",
+      "disposition": "change-scoped",
+      "reason": "Complete and exhausted first offers, single-group refill and retry"
+    },
+    {
+      "path": "tools/test_production_inbox.py",
+      "disposition": "change-scoped",
+      "reason": "Shared image assessment and synthetic-only guards"
+    },
+    {
+      "path": "tools/test_production_remote.py",
+      "disposition": "change-scoped",
+      "reason": "Bound originals, interrupted sweep and stale private continuation"
+    }
+  ],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
