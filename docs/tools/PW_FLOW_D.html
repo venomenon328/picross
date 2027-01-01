@@ -805,10 +805,10 @@ function savePreferences(){
  if(!data.repo||data.origin==='Remote'&&!data.remote){$('#setupError').textContent='Projektordner und bei Fernzugriff Remote angeben.';$('#repo').closest('details').open=true;return}
  settings={...data,updates:$('#updates').checked,pref:phases.map((_,i)=>$('#pref'+i).value)};
  for(const job of Object.values(jobs)){
-   if(job.finalCopy&&['final','approved','context'].includes(job.state)){
-     const review={...job,state:job.state==='context'?'final':job.state};
-     if(job.finalCopy!==finalOrder(review).handoff) job.finalCopy=null;
-   }
+   if(!job.finalCopy) continue;
+   // A pending final order still targets phase 4 during context edits and corrections.
+   const review=job.phase===3?{...job,phase:4,state:'final'}:job;
+   if(['final','approved'].includes(review.state)&&job.finalCopy!==finalOrder(review).handoff) job.finalCopy=null;
  }
  applyTheme();close();render('[data-do=settings]');
 }
