@@ -36,6 +36,7 @@ The five areas are final images, motif template, raster offers, background, and 
 ## 3. Interface and data authority
 
 For repeatable usability checks, see the [PW task and function matrix](PW_UX_TASKS.md).
+For the planned redesign, see the [decision and recovery matrix](PW_FLOW.md). Its targets do not change the active workflow.
 
 The normal entry shows running productions, their state in plain words and the next due action. A selected job has a compact five-step display, the current work area and one primary action. The main interface is not an equal-ranked collection of all prompt cards, search filters and schema fields.
 

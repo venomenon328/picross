@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1520",
+  "package": "PW-FLOW-B",
+  "purpose": "Document current PW handoffs, decision states and comparison criteria. One-off isolated browser, worker and mirror probes in PR.",
+  "omitted": "Development docs only. No product, writer, player, rules or CI logic changes. Live production, deployment and end acceptance excluded.",
+  "modules": [],
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
