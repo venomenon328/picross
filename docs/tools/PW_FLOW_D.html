@@ -624,7 +624,7 @@ function studio(j,v) {
     ${j.context!==null?btn('toFinal','Zum Abschluss','primary')+btn('unset','Wahl lösen','link'):''}</div>`:'';
   return `<div class="row split"><h2>${context?'Kontext festlegen':rasterPhase?'Raster wählen':'Abschlussbild wählen'}</h2>
     <div class="row">${rasterPhase?btn('reference','Abschlussbild E'+(j.reveal+1)):''}
-    ${btn('compare',rasterPhase?'Mit Bild vergleichen':'Vergleichen')}</div></div>
+    ${btn('compare:'+focus,rasterPhase?'Mit Bild vergleichen':'Vergleichen')}</div></div>
     ${rasterPhase?`<p>${isLegacy(j)?'2 Direktentwürfe + 6 Sweep-Ergebnisse':j.partial?'Angenommene Teilmenge · '+cs.length+' Raster':'2 direkt + 2 aus A + 2 aus B'} · ${ready.length} wählbar · ${j.used}/${j.limit} Versuche</p>
     ${j.reject!==undefined?`<div class="note caution">${cs[j.reject].name} · ${cs[j.reject].reason} Alternative wählen oder in der Diagnose korrigieren.</div>`:''}`:
     context?contextBar:`<p class="small">Rasterwünsche · ${effective(j)} · Änderungen nach der Bildwahl</p>`}
@@ -1066,7 +1066,7 @@ document.addEventListener('click',e=>{
     case 'all': j.all=!j.all; render('[data-do=all]'); break;
     case 'reference': case 'basis': large(j,a); break;
     case 'zoom': large(j,i); break;
-    case 'compare': large(j,arg?i:j.focus,true); break;
+    case 'compare': large(j,i,true); break;
     case 'info': info(j,i); break;
     case 'choose': choose(j,i); break;
     case 'back': j.reveal=null; render('[data-do="choose:'+j.focus+'"]'); break;

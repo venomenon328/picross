@@ -10,6 +10,12 @@
 - **B · Galerie.** Die Übersicht zeigt Bildkacheln. In der Produktion gehört die Fläche einer Variante mit direkter Auswahl über Miniaturen, schmal über IDs. „Alle anzeigen“ öffnet die Kartenansicht. Der Wechsel zu einer anderen Produktion führt über die Übersicht.
 - **Beide.** Die gleiche Quelle speist Karten, Wahl, Vergleich und Großansicht. In der Diagnose liegt die Korrektur direkt an der gesperrten Revision. Ein neues Beispiel im Szenariomenü ändert keinen anderen Auftrag.
 
+### Vergleich nach abgebrochener Korrektur
+
+Nach Reset in B „2 · Katze 2 + 6 (v1)“ öffnen. In der Diagnose D2 korrigieren und „Zurück zur Auswahl“ wählen. Der Fokus kehrt zu „Korrigieren“ bei D2 zurück. „Mit Bild vergleichen“ über dem Einzelbild öffnet links das sichtbare D1. Über „Details“ bei D2 öffnet derselbe Vergleich D2.
+
+Bei „Dogū · Detailprüfung negativ“ sind die Rollen vertauscht. D1 ist gesperrt, D2 ist sichtbar. In beiden Fällen zu A und zurück wechseln, den Vergleich erneut prüfen und die wählbare Alternative bis zur Bestätigung im Kontext verfolgen.
+
 ### Gleiche Aufgaben und Zählung
 
 Je Richtung und Breite dieselben Startfälle nach Reset. Je Aktivierung, Auswahl oder ausgefülltem Feld eine Aktion. Eingaben zählen darin als Teilmenge (Text oder Zahl). Scrollen separat als Summe der vertikalen Seitenwege in CSS-Pixeln einschließlich automatischer Positionierung, ohne interne Listen und Dialoge. Kontextwechsel zählen zwischen Übersicht, Entwurf und Produktionen, Dialoge und Phasen innerhalb derselben Produktion bleiben im Kontext. Erneut verlangte identische Eingaben und unerwartete Fehler getrennt notieren. Einrichtung, Entwurfshilfen und Wartezeit ausnehmen. Die simulierten Verzögerungen sind keine Laufzeitmessungen.
