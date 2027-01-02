@@ -1,5 +1,9 @@
 # Step 2 time to a selectable raster offer
 
+## Scope for the integrated comparison
+
+Measure the [new production route](PW_FLOW.md#production-route) with matched inputs, outcomes, corrections and recovery. Keep time to a selectable offer distinct from the full run. Attribute Codex model work, tool launches, original transfers, handoffs, waits and retries separately from PW/Git completion, CI and confirmed integration. Count overlaps once, distinguish estimates from observations and leave missing intervals unknown. Include creative token cost and verify that completion invokes no model. No new ChatGPT worker comparison is required. Earlier measurements retain their original scope.
+
 [PW-S2PERF-A](https://github.com/venomenon328/picross/issues/1506#issuecomment-8257445817) measures the local work behind [V2_2](../production/cards/V2_2.md) before [#1518](https://github.com/venomenon328/picross/issues/1518). The reference ends at a verified six-way offer. User response, detail review, choice and downstream work are outside it.
 
 ## What the public record establishes

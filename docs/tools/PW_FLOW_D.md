@@ -1,5 +1,7 @@
 # PW-FLOW-D · Atelier · Variante A
 
+**Geltungsbereich der Studie.** Variante A bleibt die gestalterische Grundlage. Die folgenden Bedienproben beschreiben den bisherigen Offline-Entwurf. Für PW-FLOW-D2 gilt die [neue Aufgabenverteilung](PW_FLOW.md#production-route). Die bisherige Ausführungswahl und kopierte Schlussaufträge entfallen im Zielbild. Die persönliche Designabnahme der angepassten Fassung steht aus.
+
 [Offline-Studie herunterladen](PW_FLOW_D.html) über „Download raw file“ und lokal öffnen. [A-D01](https://github.com/venomenon328/picross/issues/1520#issuecomment-8287667376) legt A für beide Breiten fest. Der [frühere Vergleich A/B](https://github.com/venomenon328/picross/blob/490d8c8697844079f1df0d1fbd5db4955d531b3e/docs/tools/PW_FLOW_D.md) bleibt mit den damaligen Messwerten separat nachvollziehbar.
 
 [Auftrag](https://github.com/venomenon328/picross/issues/1520#issuecomment-8284186425) und [Zielmatrix](PW_FLOW.md#target-matrix) bestimmen den Vergleich. Er ändert den [geltenden PW-Vertrag](PRODUCTION_WORKSPACE.md) nicht. Alle Motive, IDs, Urteile, Prüfungen und Ergebnisse sind synthetisch. Die Datei enthält eigene Vektorgrafiken und Zellmuster, keine echten Zertifikate, Originale oder Produktionsaufträge. Die Simulation hält Daten nur im Tab. Neuladen verwirft Änderungen. Kein Zugriff auf Zwischenablage, Speicher, Git, Dateien oder Netzwerk.

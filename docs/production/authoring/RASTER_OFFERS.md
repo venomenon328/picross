@@ -1,5 +1,13 @@
 # Four-step authoring
 
+## Single Codex mandate
+
+Approved [production target](../../tools/PW_FLOW.md#production-route) for new v2 work, pending activation. The Execution section remains in force until the coordinated switch.
+
+One reveal choice and step 2 mandate cover the offer even with PW closed. Codex produces two direct matrices independently of templates, qualifies distinct internal originals A and B in the bound local workspace and derives two rasters from each. No separate template order, receipt, PW import, user confirmation or ChatGPT-to-worker transfer. Keep all [step 2 checks](../cards/V2_2.md), actual originals, rights, previews, revisions, source bindings, decisions and cumulative limits. Reopen verified checkpoints without double delivery or charging. Stop on technical failure with the last verified state. Fill missing groups within budget, require an explicit subset or budget decision at exhaustion and block empty selection. Present the six verified candidates with the recommendation first. Review and confirm the requested raster before context work.
+
+## Current routing
+
 Only `pw-raster/v2` uses these cards. The first order owns the flow and limits. Keep that binding through replacement, rule changes, transport, resume and closure. An absent marker and `pw-raster/v1` keep their respective [five-step rules](PUZZLE_AUTHORING.md), even in v5. Never infer authority from a step number.
 
 | Bound input | Card and decision |
