@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Atelier · PW-FLOW-D · Variante A</title>
+<title>Atelier · PW-FLOW-D2 · Variante A</title>
 <style>
 * { box-sizing:border-box; min-width:0; overflow-wrap:anywhere }
 body {
@@ -225,7 +225,7 @@ dialog .stack>details>div {margin-top:.75rem}
 </head>
 <body>
 <nav class="lab row" aria-label="Entwurfshilfen">
-  <strong>PW-FLOW-D · OFFLINE-SIMULATION</strong>
+  <strong>PW-FLOW-D2 · OFFLINE-SIMULATION</strong>
   <strong>A · Produktionsliste</strong>
   <select id="case" aria-label="Szenario"></select>
   <button data-do="size" id="size">390 px</button>
@@ -309,7 +309,17 @@ function dogu() {
     <path d="M171 120h18M179 86v20" fill="none"/>
     ${[109,143,217,251].map(x=>ornament(x,160,14)).join('')}${ornament(180,198,12)}${ornament(137,237,17)}${ornament(223,237,17)}</g>`;
 }
-const motif = (j,n=0) => j.kind==='cat'?cat(n):j.kind==='dog'?dogu():fox(n);
+function train(n){
+  return `<g transform="translate(0 ${n*6})">
+    <path d="M22 254H342M48 271H310" stroke="#483938" stroke-width="6"/>
+    <path d="M36 224Q42 186 115 162L175 105Q193 88 222 88H328V230H36Z" fill="#fffdf3" stroke="#27323e" stroke-width="5"/>
+    <path d="M123 160L181 108Q194 97 221 97L190 160Z M230 113H266V154H230Z M281 113H318V154H281Z" fill="#233e52"/>
+    <path d="M49 204L327 182V205L38 222Z" fill="${['#2066a1','#b83334','#387974'][n]}"/>
+    <path d="M108 231H307" stroke="#27323e" stroke-width="16"/>
+    <ellipse cx="93" cy="187" rx="14" ry="6" fill="#ffb628"/>
+  </g>`;
+}
+const motif = (j,n=0) => j.kind==='train'?train(n):j.kind==='cat'?cat(n):j.kind==='dog'?dogu():fox(n);
 function scene(n) {
   if(n==='none') return '';
   if(n==='standard') return `<rect width="360" height="300" fill="#f0ebdc"/>${Array.from({length:12},(_,i)=>
@@ -334,6 +344,11 @@ function picture(j,n=0,bg='') {
 
 // Hand-drawn cell maps. Dimensions and number of foreground colours come from the rendered cells.
 const pixels = {
+ train:[
+ '.................','.................','.................','..........1111111','.........12222221',
+ '........112211211','.......1112112111','.....122222222221','...12222222222221','..124422233333331',
+ '.1222333322222221','13333222222222221','11111111111111111','....11.....11....','.................',
+ '.................','.................'],
  cat:[
  '1.........1......','121......121.....','122111111221.....','122212121221.....','122222122221.....',
  '122112221121.....','122112321121...11','122233333221..121','.1233313331...121','..11111111....121',
@@ -372,12 +387,15 @@ const phases=['Abschlussbild','Raster','Kontext','Abschluss'];
 const contexts={0:'Abend am Tor',1:'Bambushain',2:'Sternennacht',standard:'Standardhintergrund',none:'Bewusst kein Hintergrund'};
 const states={
   reveal:'Abschlussbild wählen', grid:'Raster wählen', template:'Motivvorlage freigeben', legacyRun:'Raster werden geprüft',
-  pause:'Interne Arbeit fortsetzen', gap:'Gruppe B ergänzen', conflict:'Widerspruch klären',
+  pause:'Interne Arbeit fortsetzen', gap:'Raster werden ergänzt', conflict:'Widerspruch klären',
   subset:'Teilmenge prüfen', empty:'Limit entscheiden', rejected:'Andere Variante wählen',
   context:'Kontext festlegen', final:'Endabnahme prüfen', unknown:'Ergebnis prüfen',
   brief:'Motiv beschreiben', receipt:'Übernahme läuft', sent:'Korrektur beauftragt', correction:'Korrektur prüfen',
-  approved:'Integration beauftragen', preparing:'Integration wird vorbereitet', draft:'Draft-PR öffnen',
-  bound:'Fortsetzung beauftragt', ci:'CI läuft', merged:'Merge gemeldet', verified:'Integration bestätigt',
+  revoked:'Bestand klären',
+  reconciled:'Originalbindung klären',
+  approved:'Integration beauftragen', preparing:'Integration wird vorbereitet', draft:'Draft bestätigt',
+  access:'Zugriff fehlt', uncertain:'Veröffentlichung unklar', red:'CI rot', green:'CI grün', mismatch:'main weicht ab',
+  bound:'Fortsetzung beauftragt', ci:'CI läuft', merged:'Merge bestätigt', verified:'Integration bestätigt',
   cleanup:'Nachbereitung offen', done:'Abgeschlossen', removed:'Remote entfernt',
   lost:'Entfernung prüfen', local:'Lokaler Ref entfernt', checking:'Detailprüfung läuft'
 };
@@ -389,45 +407,50 @@ const examples={
   hafen:['Die Glückskatze am alten Fischerhafen von Onomichi bei einsetzender Abenddämmerung','cat',3,'context'],
   fuchs:['Kitsune am Tor','fox',4,'final'],
   ton:['Dogū aus Ton','dog',2,'template','v1'],
-  mond:['Mondfuchs','fox',1,'unknown']
+  mond:['Mondfuchs','fox',1,'unknown'],
+  zug:['Shinkansen','train',1,'reveal']
 };
 const scenarios={'':'Übersicht', kitsune:'1 · Kitsune', pfote:'2 · Katze 2 + 6 (v1)', koto:'2 · Katze 2 + 2 + 2',
   dogu:'2 · Dogū unterbrochen','dogu/gap':'Dogū · B fehlt','dogu/conflict':'Dogū · Konflikt',
+  zug:'1 · Shinkansen', 'dogu/reveal':'1 · Dogū',
   'dogu/subset':'Dogū · Limit mit Teilmenge','dogu/empty':'Dogū · Limit ohne Angebot',
   'dogu/rejected':'Dogū · Detailprüfung negativ',ton:'2 · Altfall mit Vorlage',hafen:'3 · Kontext',
-  fuchs:'4 · Endabnahme','fuchs/approved':'4 · Lokales FINAL','fuchs/draft':'4 · Draft-PR',
+  fuchs:'4 · Endabnahme','fuchs/approved':'4 · Endabnahme bestätigt','fuchs/draft':'4 · Draft-PR',
   mond:'Störung · Ausgang unklar','kitsune/remove':'Entfernung · Vorschau'};
 const isLegacy=j=>j.flow==='v1';
 const number=j=>j.phase+Number(isLegacy(j)&&j.state!=='template'&&j.phase>1);
 const title=j=>esc(j.title||'Unbenanntes Motiv');
-const tag=j=>j.brief&&j.state==='brief'?'Entwurf':isLegacy(j)?'Altfall · v1 · 5 Schritte':'v2';
+const tag=j=>j.id==='pz-mond'?'Bestand · gebundener Eingang':j.brief&&j.state==='brief'?'Entwurf':isLegacy(j)?'Altfall · v1 · 5 Schritte':'v2';
 const binding=j=>`${j.id} · ${j.rev}`;
 const axis={w:'Breite',h:'Höhe',mode:'Farbmodus',count:'Farbzahl'};
 const modes={'':'Offen',color:'Farbe',mono:'Mono'};
 const precision={'~':'Ungefähr','=':'Exakt'};
 const theme={system:'System',light:'Hell',dark:'Dunkel'};
 let jobs, key, variant='A', search='', serial=0, epoch=0, currentScenario='', previousFocus, request=0;
-let settings={theme:'system',actor:'Codex'}, pendingPlan, toastTimer;
+let settings={theme:'system'}, pendingPlan, toastTimer;
 const current=()=>jobs[key];
 function sample(k,s) {
   const [name,kind,phase,start,flow='v2']=examples[k], state=s||start;
-  const j={id:'pz-'+k,rev:'r03',title:name,kind,phase,flow,state,actors:{},focus:0,
+  const j={id:'pz-'+k,rev:'r03',title:name,kind,phase,flow,state,focus:0,
     wishes:{w:'18',mode:'color',count:'4'},edit:{size:'~',colors:'='},drop:{},changes:{},
     context:phase===4?'0':null,chosen:phase>2?0:null,reveal:phase>1?0:null,
     de:kind==='fox'?'Im Abendlicht bewacht der Fuchs das Tor. Ein Blatt verfängt sich in seinem Schweif.':
-      kind==='cat'?'Am Kai wartet die Katze auf die ersten Fischerboote.':'Eine Tonfigur blickt durch zwei schmale Schlitze.',
-    en:'',category:kind==='fox'?'Mythen & Fantasie':kind==='cat'?'Tiere':'Kultur',auth:settings.login==='env'?'Umgebung':'GitHub CLI',
+      kind==='cat'?'Am Kai wartet die Katze auf die ersten Fischerboote.':kind==='train'?'Der erste Zug gleitet durch das Morgenlicht.':'Eine Tonfigur blickt durch zwei schmale Schlitze.',
+    en:'',category:kind==='fox'?'Mythen & Fantasie':kind==='cat'?'Tiere':'Kultur',
     used:({pause:2,gap:12,conflict:2,subset:20,empty:20,rejected:14})[state]??12, limit:20};
   if(state==='rejected') { j.reject=0; j.focus=1; }
+  if(phase>2&&state!=='reveal') j.rasterRev=j.rev;
+  if(state==='reveal') { j.phase=1; j.reveal=j.chosen=j.context=null; }
+  if(state==='conflict') j.edit.size='=';
   if(state==='unknown') {
-    j.saved='Auftrag M-07 · pz-mond · r03 · Drei Abschlussbilder';
-    j.back='brief'; j.brief=true; j.wishes={};
+    j.saved='Bestandsauftrag M-07 · pz-mond · r03 · Drei Abschlussbilder';
+    j.back='brief'; j.brief=true; j.wishes={}; j.legacyReceipt=true;
   }
   return j;
 }
 function reset(){
   discarded=null;
-  settings={theme:'system',actor:'Codex'}; applyTheme();
+  settings={theme:'system'}; applyTheme();
   jobs=Object.fromEntries(Object.keys(examples).map(k=>[k,sample(k)]));
   search=''; serial=0; key=''; currentScenario=''; epoch++;
   render();
@@ -447,6 +470,17 @@ function modal(name,body,wide=false) {
   d.scrollTop=0;
   d.querySelector('button').focus();
 }
+// Keep the full keyboard target below the sticky production switcher.
+document.addEventListener('focusin',({target})=>{
+  if(!target.closest('main')||!target.matches(':focus-visible')||target.tagName==='MAIN') return;
+  requestAnimationFrame(()=>{
+    if(document.activeElement!==target) return;
+    const top=$('.railNav')?.getBoundingClientRect().bottom||0;
+    const box=target.getBoundingClientRect();
+    if(box.top<top+6) window.scrollBy(0,box.top-top-8);
+    else if(box.bottom>innerHeight-6) window.scrollBy(0,box.bottom-innerHeight+8);
+  });
+});
 window.addEventListener('beforeunload',event=>{if($('#de')&&dirty()){event.preventDefault();event.returnValue=true}});
 function close() {
   if($('#de')&&dirty()&&!confirm('Ungespeicherte Texteingaben verwerfen?')) return;
@@ -483,6 +517,7 @@ function go(k,scenario=k) {
   }
 }
 function change(j,state,phase=j.phase) {
+  clearTimeout(j.timer); j.timer=null;
   j.state=state; j.phase=phase; j.focus=state==='rejected'?1:0; j.all=false;
   j.scroll=0; j.panels=[];
   render('main',true);
@@ -495,6 +530,8 @@ function scenario(v) {
   if(!jobs[id]) {
     const j=sample(k,s);
     j.id+='-'+s; jobs[id]=j;
+    if(s==='approved'||s==='draft') j.accepted=subject(j);
+    if(s==='draft') bindScope(j);
   }
   go(id,v);
   if(s==='remove') preview(false);
@@ -551,8 +588,8 @@ function page(j,v) {
 function workspace(j,v) {
   const steps=isLegacy(j)?['Abschlussbild','Vorlage','Raster','Kontext','Abschluss']:phases;
   const active=number(j);
-  const canRemove=!j.pending&&!j.brief && ['grid','reveal','context','final','template','pause'].includes(j.state);
-  return `<div class="row split"><div class="kicker">${binding(j)} · ${tag(j)} · ${j.brief?'Lokal':j.origin||'Remote'}</div>
+  const canRemove=!j.pending&&!(j.state==='pause'&&j.saved)&&!j.brief && ['grid','reveal','context','final','template','pause'].includes(j.state);
+  return `<div class="row split"><div class="kicker">${binding(j)} · ${tag(j)} · ${j.legacyReceipt?'Originalbeleg':j.brief?'Lokal':j.origin||'Remote'}</div>
     ${btn('texts','DE / EN · Texte','link')}</div>
     <h1>${title(j)}</h1>
     <div class="stage">${steps.map((s,i)=>i+1===active?`<b>${active}/${steps.length} · ${s}</b>`:`<span>${i+1} · ${s}</span>`).join('<i></i>')}</div>
@@ -566,6 +603,7 @@ function workspace(j,v) {
 }
 function body(j,v) {
   if(j.state==='brief') return brief(j);
+  if(['revoked','reconciled'].includes(j.state)) return btn('open:','Zur Übersicht');
   if(j.pending) return recovery(j);
   if(j.state==='receipt'||j.state==='unknown') return receipt(j);
   if(j.state==='correction') return correction(j);
@@ -580,7 +618,7 @@ function body(j,v) {
   if(j.state==='legacyRun') return `<h2>Raster werden geprüft</h2>
     <p>V1 · Augenringe · ${j.rev} · Freigegeben mit Vorschlag ${esc(j.proposal)}</p>
     <p>Der Sweep läuft mit diesen Parametern. Hier endet das Vorlagenbeispiel.</p>${btn('open:','Zur Übersicht')}`;
-  if(j.state==='checking') return `<div class="note">Detailprüfung läuft · ${candidates(j)[j.requested].name} · Q-R01–04 und Q-H01–03</div>`;
+  if(j.state==='checking') return `<div class="note">Detailprüfung läuft · ${candidates(j)[j.requested].name} · Q-R01–04 und Q-H01–03 · Kontext nur bei Erfolg</div>`;
   if(j.phase===2 && !['grid','rejected'].includes(j.state)) return dogState(j,v);
   return studio(j,v);
 }
@@ -637,6 +675,7 @@ function details(j,c,i) {
 function studio(j,v) {
   const cs=candidates(j), rasterPhase=j.phase===2, context=j.phase===3;
   const indices=cs.map((_,i)=>i), ready=indices.filter(i=>!cs[i].block), blocked=indices.filter(i=>cs[i].block);
+  const intent=rasterPhase?`<details data-section="contextWish"><summary>Nach Prüfung · Codex-Kontext</summary>${textField(j,'wish','Kontextwunsch · optional')}<p>„Wählen“ beauftragt die Prüfung der jeweiligen Revision und bei Erfolg drei Zeichnungen. Keine Endabnahme.</p></details>`:'';
   const showGrid=v==='A'||j.all;
   const list=ids=>`<div class="cards">${ids.map(i=>`<article class="card">${art(cs[i],i)}${details(j,cs[i],i)}</article>`).join('')}</div>`;
   const focus=ready.includes(j.focus)?j.focus:ready[0];
@@ -644,15 +683,17 @@ function studio(j,v) {
   const strip=ready.map(i=>btn('focus:'+i,`<span class="thumb">${cs[i].svg}</span>${cs[i].name.split(' · ')[0]}`,
     '',pressed(i===focus))).join('');
   const contextBar=context?`<div class="note row split"><div><b>${j.context===null?'Entscheidung offen':esc(contextName(j,j.context))}</b>
-    <p class="small">Bestätigt · E${j.reveal+1} · ${chosenName(j)} · ${j.contextStart||j.rev}</p></div>
+    <p class="small">Bestätigt · E${j.reveal+1} · ${chosenName(j)} · ${j.rasterRev||j.rev}</p></div>
     ${btn('basis','Raster ansehen','link')}
+    ${j.contextJob?`<details data-section="contextJob"><summary>Codex-Auftrag</summary><pre>${esc(j.contextJob)}</pre></details>`:''}
     ${j.context!==null?btn('toFinal','Zum Abschluss','primary')+btn('unset','Wahl lösen','link'):''}</div>`:'';
   return `<div class="row split"><h2>${context?'Kontext festlegen':rasterPhase?'Raster wählen':'Abschlussbild wählen'}</h2>
-    <div class="row">${rasterPhase?btn('reference','Abschlussbild E'+(j.reveal+1)):''}
-    ${btn('compare:'+focus,rasterPhase?'Mit Bild vergleichen':'Vergleichen')}</div></div>
+    <div class="row">${rasterPhase?btn('reference','Bild E'+(j.reveal+1)):''}
+    ${btn('compare:'+focus,rasterPhase?'Mit Bild vergleichen':'Vergleichen')}${intent}</div></div>
     ${rasterPhase?`<p>${isLegacy(j)?'2 Direktentwürfe + 6 Sweep-Ergebnisse':j.partial?'Angenommene Teilmenge · '+cs.length+' Raster':'2 direkt + 2 aus A + 2 aus B'} · ${ready.length} wählbar · ${j.used}/${j.limit} Versuche</p>
     ${j.reject!==undefined?`<div class="note caution">${cs[j.reject].name} · ${cs[j.reject].reason} Alternative wählen oder in der Diagnose korrigieren.</div>`:''}`:
     context?contextBar:`<p class="small">Rasterwünsche · ${effective(j)} · Änderungen nach der Bildwahl</p>`}
+    ${j.rasterJob&&rasterPhase?`<details data-section="orderReceipt"><summary>Beleg · Rasterauftrag</summary><pre>${esc(j.rasterJob)}</pre></details>`:''}
     ${v==='B'?`<div class="row split"><div class="row strip">${strip}</div>
       ${btn('all',j.all?'Einzelbild':'Alle anzeigen','link')}</div>`:''}
     ${showGrid?list(ready):`<article class="duo feature">${art(c,focus)}<div class="stack">${details(j,c,focus)}</div></article>`}
@@ -706,20 +747,21 @@ function info(j,i) {
 function dogState(j,v) {
   const partial=j.state==='subset',empty=j.state==='empty';
   const reasons={
-    pause:'Nach der internen Abstraktion unterbrochen. A und B sind gesichert. Zwei Direktentwürfe liegen vor. Weiter beim ersten Sweep.',
+    pause:j.missing?'Technischer Stopp. Auftrag und Zähler gesichert. Nur die '+j.missing+' offenen Plätze fortsetzen.': 'Nach der internen Abstraktion unterbrochen. A und B sind gesichert. Zwei Direktentwürfe liegen vor. Weiter beim ersten Sweep.',
     gap:j.missing>1?'Noch '+j.missing+' Raster offen. Die Ergänzung läuft im selben Auftrag.':'Direkt 2/2 · A 2/2 · B 1/2. B2 war ein Duplikat. Die Ergänzung läuft im selben Auftrag.',
     conflict:'Die feste Breite von 18 Zellen verletzt den Schutz der Augenringe. Für diese Fassung sind mindestens 20 nötig.',
     subset:j.missing>1?'Limit erreicht. Noch '+j.missing+' Plätze offen.':'Direkt 2/2 · A 2/2 · B 1/2. Limit erreicht. B2 blieb ohne Nachweis.',
     empty:'Keine wählbaren Raster. Alle Versuche scheiterten am Lösungsnachweis. Eine leere Auswahl ist ausgeschlossen.'
   };
   const subset=candidates({...j,partial:true});
-  return `<div class="duo"><div class="art jade">${picture(j)}</div><div class="stack">
+  return `<div class="duo"><div class="art jade">${picture(j,j.reveal)}</div><div class="stack">
     <h2>${states[j.state]}</h2><p>${reasons[j.state]}</p>
+    ${j.saved?`<details><summary>Gebundener Codex-Auftrag</summary><pre>${esc(j.saved)}</pre></details>`:''}
     <strong>${j.used}/${j.limit} Versuche · ${j.limit-j.used} übrig</strong>
     ${partial||empty?`<label>Neues Gesamtlimit<input type="number" id="limit" required min="${j.limit+1}" max="1000000" value="${j.limit+4}"></label>
       ${btn('raise','Limit erhöhen & ergänzen',empty?'primary':'')}${btn('stop','Hier anhalten','link')}`:
       j.state==='conflict'?btn('revise','Breite auf 20 ändern & fortsetzen','primary'):
-      j.state==='gap'?'<p class="note" role="status">Fehlende Raster werden ergänzt …</p>':btn('resume','Arbeit wieder aufnehmen','primary')}
+      j.state==='gap'?'<p class="note" role="status">Fehlende Raster werden ergänzt …</p>'+btn('interrupt','Technischen Stopp simulieren'):btn('resume','Arbeit wieder aufnehmen','primary')}
     </div></div>
     ${partial?`<h3>Genau diese ${subset.length} Raster · ${binding(j)}</h3><div class="cards">${subset.map((c,i)=>`<figure>${art(c,i)}<figcaption>${c.name} · ${c.info}</figcaption></figure>`).join('')}</div>
       ${btn('accept','Diese Teilmenge annehmen','primary')}`:''}`;
@@ -784,36 +826,30 @@ function referencePreview(name){
 }
 function attachment(j){
  return `<div class="row"><div class="fill"><b>Referenzbild · optional</b>
- ${j.ref?`<p>${j.ref} · ${j.checked?'geprüft · im Chat separat anhängen':'erneute Prüfung nötig'}</p>`:
+ ${j.ref?`<p>${j.ref} · ${j.checked?'geprüft · bei Codex separat anhängen':'erneute Prüfung nötig'}</p>`:
  '<p class="small">PNG oder JPEG bis 32 MiB. Für freie Interpretation einen Motivhinweis ergänzen.</p>'}</div>
  ${j.ref?`${referencePreview(j.ref)}${btn('detach','Entfernen','link')}`:''}
  ${btn('attach',j.ref?'Erneut wählen':'Bild auswählen')}</div>`;
 }
 function preferences(){
- return `<details><summary>Einrichtung & Phasenvorgaben</summary><div class="stack">
+ return `<details><summary>Einrichtung & Codex-Arbeitswurzel</summary><div class="stack">
  <label>Git-Quelle<select id="origin">${options({'Lokal':'Nur lokale Gitstände',Remote:'Remote synchronisieren'},settings.origin||'Remote')}</select></label>
- ${[['repo','Projektordner','Beispiele/Picross'],['remote','Remote','origin'],['refs','Branches','main, work/*'],['drive','Drive-Ordner',''],['root','Codex-Arbeitswurzel','']].map(([id,label,d])=>`<label>${label}<input id="${id}" value="${esc(settings[id]??d)}"></label>`).join('')}
+ ${[['repo','Projektordner','Beispiele/Picross'],['remote','Remote','origin'],['refs','Branches','main, work/*'],['root','Codex-Arbeitswurzel','']].map(([id,label,d])=>`<label>${label}<input id="${id}" value="${esc(settings[id]??d)}"></label>`).join('')}
  <label>Zugang<select id="login">${options({cli:'GitHub CLI',env:'Umgebung'},settings.login||'cli')}</select></label>
- ${phases.map((p,i)=>`<label>${p}<select id="pref${i}">${options({'':'Standard',Codex:'Codex',ChatGPT:'ChatGPT'},settings.pref?.[i])}</select></label>`).join('')}
  <label><input id="updates" type="checkbox" ${settings.updates?'checked':''}>Updates suchen</label>
  <p>Nur Beispielwerte verwenden. Bestehende Belege bleiben unverändert.</p></div></details>
  <p id="setupError" role="alert"></p>${btn('launcher','Startfenster & Diagnose')}`;
 }
 function savePreferences(){
- const data={};
- for(const k of ['origin','repo','remote','refs','drive','root','login','theme','actor']) data[k]=$('#'+k).value.trim();
+ const data={}, previousRoot=settings.root||'';
+ for(const k of ['origin','repo','remote','refs','root','login','theme']) data[k]=$('#'+k).value.trim();
  if(!data.repo||data.origin==='Remote'&&!data.remote){$('#setupError').textContent='Projektordner und bei Fernzugriff Remote angeben.';$('#repo').closest('details').open=true;return}
- settings={...data,updates:$('#updates').checked,pref:phases.map((_,i)=>$('#pref'+i).value)};
- for(const job of Object.values(jobs)){
-   if(!job.finalCopy) continue;
-   // A pending final order still targets phase 4 during context edits and corrections.
-   const review=job.phase===3?{...job,phase:4,state:'final'}:job;
-   if(['final','approved'].includes(review.state)&&job.finalCopy!==finalOrder(review).handoff) job.finalCopy=null;
- }
+ settings={...data,updates:$('#updates').checked};
+ if(settings.root!==previousRoot) for(const job of Object.values(jobs)) job.copy=null;
  applyTheme();close();render('[data-do=settings]');
 }
 function sourcePanel(j){
- return `<details><summary>Briefing, Schutz & Grenzen</summary><p>${title(j)} · ${esc(j.notes)} · ${effective(j)}</p>
+ return `<details><summary>Briefing, Schutz & Grenzen</summary><p>${title(j)} · ${esc(j.briefing||j.notes)} · ${effective(j)}</p>
  <p>Silhouette und Augen schützen · ${j.used}/${j.limit} Versuche · ${tag(j)}</p>
  <pre>${binding(j)} · ${esc(j.origin||'Remote')} · ${states[j.state]}</pre>${btn('manual','Technische Daten kopieren')}</details>
  ${btn('newer','Neuere Ergebnisse suchen')}`;
@@ -845,7 +881,7 @@ function saveEditor(j){
  if(j.exporting&&(d.en!==j.en||d.enTitle!==(j.enTitle||''))){$('#textError').textContent='Zuerst die private Übergabe abschließen oder abbrechen.';return}
  if(!d.de.trim()||!d.title.trim()||d.sources.some(r=>r.some(v=>!v.trim()))||d.genre!=='Fiktion'&&!d.sources.length){
  $('#textError').textContent='Titel und Text angeben. Fakten und Mischtexte benötigen vollständige Belege.';return}
- if(!$('#rename').disabled) {Object.assign(j,d);j.finalCopy=null;} else {j.en=d.en;j.enTitle=d.enTitle;}
+ if(!$('#rename').disabled) Object.assign(j,d); else {j.en=d.en;j.enTitle=d.enTitle;}
  editorStart=d;close();render('[data-do=texts]');
 }
 function diagnosis(j,i,c){
@@ -863,19 +899,19 @@ function diagnosis(j,i,c){
 function secondary(j){
  if(j.pending||j.state==='final'&&!j.category)return '';
  if(j.state==='brief')return btn('conflict','Startbeleg prüfen','link');
- if(['receipt','unknown'].includes(j.state))return j.state==='unknown'?'':btn('intake','Details zur Übernahme');
+ if(['receipt','unknown'].includes(j.state))return j.state==='unknown'||!j.legacyReceipt?'':btn('intake','Details zur Übernahme');
  if(j.phase===4)return j.state==='done'?btn('editorInfo','Im Editor weiterarbeiten'):btn('log','Protokoll & Wiederanlauf');
  if(['reveal','context','grid','rejected'].includes(j.state)&&!(j.phase===1&&j.reveal!==null))
- return `<details data-section="more"><summary>Weitere Aktionen</summary><div class="row">${btn('assess','Bild neu bewerten')}${btn('decode','Bildladefehler prüfen')}${j.phase===3?btn('contextOrder','Kontextauftrag & Aufbereitung'):''}${btn('earlier','Frühere Phasen')}</div></details>`;
+ return `<details data-section="more"><summary>Weitere Aktionen</summary><div class="row">${j.phase===1?btn('assess','Bild neu bewerten'):''}${btn('decode','Bildladefehler prüfen')}${j.phase===3?btn('contextOrder','Kontextauftrag & Aufbereitung'):''}${btn('earlier','Frühere Phasen')}</div></details>`;
  return '';
 }
 const recoverySteps={
  waiting:['Dateien werden synchronisiert','Doppelte Lieferung gesperrt. Originalbeleg und Dateiprüfung wiederholen.','Originalbeleg prüfen','published'],
+ original:['Codex-Ergebnis liegt vor','Original und Auftrag stimmen überein.','Ergebnis öffnen',''],
  published:['Veröffentlichung bestätigt','Ergebnis mit dem gebundenen Import vergleichen. Noch keine lokale Übernahme.','Arbeitsstand laden','clean'],
  clean:['Import bestätigt','Nur den gebundenen Eingang bereinigen.','Bereinigung fortsetzen','ack'],
  ack:['Übernahme quittiert','Der Beleg verschwindet beim Öffnen.','Ergebnis öffnen',''],
  context:['Zeichnungen werden aufbereitet','H-07 fehlt. Vorhandene Originale erneut prüfen.','Aufbereitung fortsetzen',''],
- stopped:['Integration pausiert','D-41 · Antwort fehlt. Gleichen Auftrag am bestätigten Stand fortsetzen.','Gebunden fortsetzen',''],
  decode:['Bild nicht lesbar','Die Auswahl bleibt bis zur erfolgreichen Prüfung gesperrt.','Original erneut laden','']
 };
 function recovery(j){
@@ -886,14 +922,14 @@ function more(a,arg,j,b){
  const draw=(name,body)=>modal(name,(j?'<p>'+binding(j)+'</p>':'')+body);
  const back=(focus='main')=>{if($('#modal').open)close();render(focus)};
  const wait=k=>{j.pending=k;back()};
- const hand=text=>draw('Auftragsvorschau',`<pre>${esc(text)}</pre>${btn('manual','Manuell kopieren')}${btn('close','Zurück')}`);
+ const hand=text=>draw('Auftragsvorschau',`<pre>${esc(creative()+' · '+binding(j)+' · '+text)}</pre>${btn('manual','Manuell kopieren')}${btn('close','Zurück')}`);
  switch(a){
  case 'restartFix':change(j,j.back);break;
  case 'audit':auditWidths();break;
  case 'night':
  settings.theme=document.body.classList.contains('dark')?'light':'dark';applyTheme();b.setAttribute('aria-pressed',settings.theme==='dark');break;
  case 'attach':
- draw('Referenzbild auswählen',`<p>Simulierte Dateiauswahl · Original im Chat separat anhängen.</p><div class="pair">${refNames.map((n,i)=>btn('pick:'+i,`${referencePreview(n)}${n}`)).join('')}</div>
+ draw('Referenzbild auswählen',`<p>Simulierte Dateiauswahl · Original bei Codex separat anhängen.</p><div class="pair">${refNames.map((n,i)=>btn('pick:'+i,`${referencePreview(n)}${n}`)).join('')}</div>
  ${btn('badRef','Panorama.png · 35 MiB')}<p role="alert" id="refError"></p>${btn('close','Abbrechen')}`);break;
  case 'badRef':$('#refError').textContent='Über 32 MiB. Bitte kleinere Datei wählen. Bisherige Auswahl unverändert.';break;
  case 'pick':case 'detach':
@@ -907,13 +943,15 @@ function more(a,arg,j,b){
  ${btn('retryPort','Port erneut prüfen')}${btn('retryPort','Freien Port wählen')}${btn('close','Ohne Update fortfahren')}${btn('exitDemo','Assistent beenden')}`);break;
  case 'retryPort':draw('Dienst bereit',btn('close','Im Browser öffnen'));break;
  case 'exitDemo':draw('Dienst beendet','<p>Offene Schreibvorgänge abgeschlossen. Dieses Fenster kann geschlossen werden.</p>'+btn('close','Zur Simulation'));break;
- case 'newer':draw('Stand vergleichen',`<p>Aktiv · ${j.rev} · ${effective(j)}</p><label>Version / Quelle<select id="version"><option>r04 · Remote</option><option>r02 · Lokal</option></select></label>
+ case 'newer':
+ if(j.legacyReceipt||j.saved||j.operation||j.id==='pz-mond'){draw('Gebundener Stand','<p>Am Originalbeleg fortsetzen. Keine automatische Übertragung.</p>');break}
+ draw('Stand vergleichen',`<p>Aktiv · ${j.rev} · ${effective(j)}</p><label>Version / Quelle<select id="version"><option>r04 · Remote</option><option>r02 · Lokal</option></select></label>
  <p>Andere Bildserie. Vormerkungen und Freigaben gelten nur im Ausgangsstand.</p>
  ${btn('adopt:keep','Notizen übernehmen und öffnen')}${btn('adopt:drop','Ohne Eingaben öffnen')}`);break;
  case 'adopt':{
  const [rev,,origin]=$('#version').value.split(' '), id=key.split('@')[0]+'@'+rev;
  if(!jobs[id]){
- const k=key.split('@')[0].split('/')[0], fresh=sample(examples[k]?k:'kitsune');
+ const k=key.split('@')[0].split('/')[0], fresh=sample(examples[k]?k:'kitsune',isLegacy(j)?undefined:'reveal');
  Object.assign(fresh,{rev,origin,id:j.id,notes:arg==='keep'?j.notes:'',title:j.title});
  jobs[id]=fresh;
  }
@@ -945,16 +983,21 @@ function more(a,arg,j,b){
  hand(candidates(j)[arg].name+' · '+$('#testKind').selectedOptions[0].textContent+' · 7bc4 · Limit '+$('#budget').value+' · '+$('#reason').value);break;
  case 'assess':draw('Bestehendes Bild neu bewerten',candidates(j).map((c,i)=>btn('assessOne:'+i,c.name)).join(''));break;
  case 'assessOne':hand(candidates(j)[arg].name+' · Nur diese Originalbytes neu bewerten. Keine Neugenerierung.');break;
- case 'earlier':draw('Frühere Phasen','<p>Veröffentlichte Vorgaben · '+effective(j)+'</p>'+btn('reference','Abschlussbild ansehen')+btn('close','Aktuellen Stand behalten'));break;
+ case 'earlier':draw('Frühere Phasen','<p>Veröffentlichte Vorgaben · '+effective(j)+'</p>'+(j.reveal===null?'':btn('reference','Abschlussbild ansehen'))+btn('close','Aktuellen Stand behalten'));break;
  case 'decode':wait('decode');break;
- case 'contextOrder':draw('Kontext beauftragen','<label>Wunsch<textarea id="wish">'+esc(j.wish)+'</textarea></label>'+btn('contextStart','Aufbereitung prüfen'));break;
- case 'contextStart':j.wish=$('#wish').value;j.saved=chosenName(j)+' · '+j.wish;wait('context');break;
+ case 'contextOrder':draw('Codex · Kontext beauftragen',`<label>Wunsch<textarea id="wish">${esc(j.wish)}</textarea></label>
+   <pre id="contextPreview">${esc(contextIntent(j,j.chosen))}</pre>${btn('contextStart','Zeichnungen beauftragen & Aufbereitung prüfen')}`);
+   $('#wish').oninput=e=>$('#contextPreview').textContent=contextIntent({...j,wish:e.target.value},j.chosen);break;
+ case 'contextStart':
+   j.wish=$('#wish').value;
+   j.contextJob=j.saved=contextIntent(j,j.chosen);
+   wait('context');break;
  case 'intake':wait('waiting');break;
  case 'defer':j.pending='published';go('');break;
  case 'continueTask':{
  const next=recoverySteps[j.pending][3];
  if(next){wait(next);break}
- if(j.pending==='ack'){
+ if(j.pending==='ack'||j.pending==='original'){
    const prior=j.rev;
    j.rev=prior==='lokal'?'r01':'r'+String(Number(prior.slice(1))+1).padStart(2,'0');
    if(j.back==='context'){
@@ -965,17 +1008,33 @@ function more(a,arg,j,b){
      const code='K'+(+id+1)+'-'+j.rev;
      j.revisions[id]={code,rev:j.rev,source};
      if(j.context===id) j.context=null;
-     j.finalCopy=null;
      j.notice=code+' ersetzt '+source+'. '+(j.context===null?'Kontext neu wählen.':'Bisherige Wahl unverändert.');
-   } else j.findings={};
-   j.brief=false;j.checked=false;j.pending=null;j.saved='';j.copy=null;j.actors={};
-   change(j,j.back==='brief'?'reveal':j.back);break
+   } else {
+     j.findings={};
+     if(j.back==='brief') {
+       j.wishes=Object.fromEntries(Object.keys(axis).map(k=>[k,value(j,k)]));
+       if(j.wishes.mode==='mono') delete j.wishes.count;
+       j.briefing=j.notes; j.notes=''; j.title||=j.ref;
+       j.id=j.id.replace('entwurf-','pz-neu-');
+     }
+   }
+   j.brief=false;j.checked=false;j.pending=null;j.saved='';j.legacyReceipt=false;j.copy=null;
+   if(j.id==='pz-mond') {j.notice='Bestandsauftrag M-07 übernommen. Weitere Schritte mit der ursprünglichen Bindung klären.';change(j,'reconciled');}
+   else change(j,j.back==='brief'?'reveal':j.back);
+   break
+ }
+ if(j.pending==='context'){
+   j.saved=''; j.context=null; j.revisions={};
+   j.rev='r'+String(Number(j.rev.slice(1))+1).padStart(2,'0');
+   j.contextStart=j.rev; j.notice='Neue Zeichnungen geprüft. Kontext neu wählen.';
  }
  j.pending=null;back();break}
- case 'log':draw('Integrationsprotokoll',`<pre>${binding(j)} · ${states[j.state]}\nD-41 · Beispielmessung 2 s · 1 Wiederanlauf</pre>
- ${btn('manual','Protokoll kopieren')}${['final','approved','done'].includes(j.state)?'':btn('halt','Antwortausfall simulieren')}${j.state==='final'?btn('noCategory','Fehlende Kategorie prüfen'):''}`);break;
- case 'halt':wait('stopped');break;
- case 'noCategory':j.category='';j.finalCopy=null;back();break;
+ case 'log':
+   draw('Integrationsprotokoll',`<pre>${esc(logText(j))}</pre>${btn('manual','Protokoll markieren')}
+     ${j.operation&&j.state!=='done'?btn('restart','Neustart simulieren'):''}
+     ${j.state==='final'?btn('noCategory','Fehlende Kategorie prüfen'):''}`);break;
+ case 'restart':close(); jobs[key]=structuredClone(j); go(''); break;
+ case 'noCategory':j.category='';back();break;
  case 'category':j.category=$('#cat').value;back();break;
  case 'editorInfo':draw('Registriertes Motiv','<p>Bild- und Katalogänderungen über die registrierte ID im Puzzle-Editor fortsetzen.</p>');break;
  case 'manual':{
@@ -1005,23 +1064,16 @@ function fields(j) {
     <p class="small">Leere Felder behalten veröffentlichte Wünsche. Nur „aufheben“ löscht eine Vorgabe.</p></details>`;
 }
 const textField=(j,k,label,rows=2)=>`<label>${label}<textarea rows="${rows}" data-edit="${k}">${esc(j[k])}</textarea></label>`;
-// Keep explicit choices with the unsent order, separate from the displayed phase.
-function actorKey(j){
-  if(j.state==='correction') return 'fix:'+j.base.name;
-  if(j.state==='reveal') return 'raster:'+j.reveal;
-  if(j.phase===4) return j.state+':'+j.context;
-  return j.state;
+const creative=()=>'Codex'+(settings.root?' · Arbeitswurzel '+settings.root:'');
+function contextIntent(j,i){
+  return `${creative()} · ${binding(j)} · E${j.reveal+1} · ${candidates({...j,phase:2})[i].name}
+Drei Kontextzeichnungen zum bestätigten Raster · ${j.wish||'Wunsch offen'}`;
 }
-function executor(j){
-  const target=j.state==='reveal'&&j.reveal!==null?2:j.phase;
-  return j.actors[actorKey(j)]||settings.pref?.[target-1]||settings.actor;
-}
-const actor=j=>`<label>Ausführen mit<select data-edit="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},executor(j))}</select></label>`;
 function order(j) {
   let changes=Object.keys(axis).filter(k=>j.drop[k]).map(k=>axis[k]);
   const intent=j.brief?`Abschlussbilder · ${j.title} · ${j.notes||''}${j.ref?' · Referenz '+j.ref+' · separat anhängen':''}`:
-    `Schritt 2 · E${j.reveal+1} · ${candidates(j)[j.reveal].name.slice(5)} · ${j.notes||''}`;
-  return `Simulation · ${binding(j)} · ${executor(j)}\n${intent}\nWirksam · ${effective(j)}${changes.length?'\nAufheben · '+changes.join(', '):''}`;
+    `Schritt 2 bis zum Rasterangebot · 2 direkt + 2 aus A + 2 aus B · keine Rasterwahl · E${j.reveal+1} · ${candidates(j)[j.reveal].name.slice(5)} · ${j.notes||''}`;
+  return `Simulation · ${binding(j)} · ${creative()}\n${intent}\nWirksam · ${effective(j)}${changes.length?'\nAufheben · '+changes.join(', '):''}`;
 }
 function formError(j) {
   if(j.brief&&j.ref&&!j.checked) return 'Referenz erneut prüfen oder entfernen.';
@@ -1035,91 +1087,113 @@ function formError(j) {
   return '';
 }
 function orderBox(j) {
-  const error=formError(j), intake=j.brief&&executor(j)==='ChatGPT';
+  const error=formError(j);
   return `<div class="note stack" id="order">
     <strong>Wirksam · ${effective(j)}</strong>${error?`<p role="alert" class="warn">${error}</p>`:`<details data-section="preview">
-      <summary>${intake?'Geplante Übernahme':'Auftragsvorschau'}</summary><pre>${esc(order(j))}</pre></details>`}
-    ${executor(j)==='Codex'&&settings.root?'<p>Arbeitswurzel · '+esc(settings.root)+'</p>':''}
-    ${btn('copy',intake?'Auftrag starten und kopieren':j.brief?'Auftrag kopieren':'Schritt 2 · Auftrag kopieren','primary',error?'disabled':'')}
+      <summary>Auftragsvorschau</summary><pre>${esc(order(j))}</pre></details>`}
+    ${btn('copy',j.brief?'Codex-Auftrag kopieren':'Schritt 2 · Codex-Auftrag kopieren','primary',error?'disabled':'')}
     ${j.copy?btn('manual','Manuell markieren'):''}
     ${j.copy?`<h3>Simulierte Kopie · noch nicht gesendet</h3><pre>${esc(j.copy)}</pre>
-      ${j.copy!==order(j)||error?'<b>Vorschau geändert. Erneut kopieren.</b>':!j.brief?btn('receive','Versand & Empfang simulieren'):''}`:''}
+      ${j.copy!==order(j)||error?'<b>Vorschau geändert. Erneut kopieren.</b>':btn('receive','Versand & Empfang simulieren')}`:''}
     </div>`;
 }
 function brief(j) {
   return `<h2>Neues Motiv</h2>${textField(j,'title','Motiv',1)}${textField(j,'notes','Motivhinweise')}
-    ${attachment(j)}${fields(j)}${actor(j)}${orderBox(j)}<div class="row">${btn('discard','Entwurf verwerfen','danger')}</div>`;
+    ${attachment(j)}${fields(j)}${orderBox(j)}<div class="row">${btn('discard','Entwurf verwerfen','danger')}</div>`;
 }
 function transition(j) {
   const c=candidates(j)[j.reveal];
   return `<div class="duo"><div class="stack">${art(c,j.reveal)}<h3>${c.name} · vorgemerkt</h3>
     ${btn('back','Zurück zur Auswahl')}</div><div class="stack"><h2>Raster beauftragen</h2>
-    ${fields(j)}${textField(j,'notes','Zusätzliche Wünsche zur Abstraktion') }${actor(j)}${orderBox(j)}</div></div>`;
+    ${fields(j)}${textField(j,'notes','Zusätzliche Wünsche zur Abstraktion') }${orderBox(j)}</div></div>`;
 }
 function correction(j) {
   return `<h2>Korrektur · ${j.base.name} · ${j.rev}</h2><div class="duo"><div class="art ${j.base.tone}">${j.base.svg}</div>
     <div class="stack">${textField(j.changes,j.base.name,'Was soll sich ändern?')}
     <p>Nur diese Revision als Grundlage. Die neue Fassung bleibt zur Wahl offen.</p>
     <label>Grundlage<select id="fixBase">${options(Object.fromEntries(candidates(j).slice(0,j.phase===3?3:undefined).map((c,i)=>[i,c.name])),String(j.focus))}</select></label>
-    ${actor(j)}${btn('sendFix','Korrektur prüfen','primary',j.changes[j.base.name]?.trim()?'':'disabled')}
+    ${btn('sendFix','Korrektur prüfen','primary',j.changes[j.base.name]?.trim()?'':'disabled')}
     ${btn('cancelFix','Zurück zur Auswahl')}</div></div>`;
 }
 function receipt(j) {
-  return `<div class="panel stack"><h2>${j.state==='unknown'?'Ausgang unklar':'Gebundene Übernahme'}</h2>
+  return `<div class="panel stack"><h2>${j.state==='unknown'?'Ausgang unklar':j.legacyReceipt?'Gebundene Übernahme':'Gebundener Codex-Auftrag'}</h2>
     <pre>${esc(j.saved)}</pre>
+    ${j.legacyReceipt?'<b>Bestand · Originalbindung beibehalten</b>':''}
     ${j.state==='unknown'?`<p>Die Antwort fehlt. Kein neuer Vorgang, bis der Originalbeleg vorliegt.</p>
-      ${btn('check','Ergebnis prüfen','primary')}`:`<p>Übernahme läuft · auf Lieferung warten. Erneutes Kopieren startet keinen zweiten Auftrag.</p>
-      ${btn('repeat','Gespeicherten Auftrag kopieren') }${btn('cancelReceipt','Übernahme abbrechen')}`}</div>`;
+      ${btn('check','Ergebnis prüfen','primary')}`:`<p>Auf Lieferung warten. Erneutes Kopieren startet keinen zweiten Auftrag.</p>
+      ${j.legacyReceipt?'':btn('result','Codex-Ergebnis prüfen','primary')}${btn('repeat','Gespeicherten Auftrag kopieren') }${btn('cancelReceipt','Übernahme abbrechen')}`}</div>`;
 }
-function finalOrder(j) {
-  const approved=j.state==='approved';
-  const conditional=isLegacy(j)&&j.conditional;
-  const scope=conditional?'Bedingte Integration & Abschluss':'Draft-PR. Kein Merge.';
-  const summary=`E${j.reveal+1} · ${chosenName(j)} · ${contextName(j,j.context)}`;
-  const handoff=`${binding(j)} · ${approved?'Nur Git-Abschluss':'Endabnahme & Integration'} · ${summary}\n${j.category} · ${j.de}${j.findings?.[j.chosen]?' · Umgang: '+j.findings[j.chosen]:''}\n${executor(j)} · Commit, Push, ${scope}`;
-  return {conditional,scope,summary,handoff};
+// Immutable example receipts. Only an explicit mandate extends a draft.
+function subject(j) {
+  return [binding(j),j.title,`E${j.reveal+1} · ${chosenName(j)} · ${j.rasterRev||j.contextStart||j.rev}\n${contextName(j,j.context)} · ${j.revisions?.[j.context]?.rev||j.contextStart||j.rev}`,
+    j.category,j.genre||'Fiktion',j.de,...(j.sources||[]).map(row=>row.join(' · ')),j.why,
+    'Befunde · '+(j.findings?.[j.chosen]||'keine offenen Sperren')].filter(Boolean).join('\n');
 }
-function finish(j) {
-  const lock=j.state!=='final', local=j.route==='local', approved=j.state==='approved';
-  const review=!lock||approved;
-  const {conditional,scope,summary,handoff}=finalOrder(j);
-  const steps={
-    preparing:['Work und Product werden gemeinsam veröffentlicht.','Paar prüfen & Draft öffnen','draft'],
-    draft:['Produkt-PR D-41 · Draft bestätigt. '+(conditional?'Bedingte Fortsetzung beauftragt.':'Dieser Auftrag endet hier.'),'Draft-PR öffnen',''],
-    bound:['Separate Freigabe für D-41 · bedingte Integration und Abschluss.','CI-Stand laden','ci'],
-    ci:['CI läuft · D-41. Merge erst bei grünen Pflichtchecks und passender Revision.','Grüne CI & Merge simulieren','merged'],
-    merged:['Merge gemeldet. Die Lieferung auf main ist noch ungeprüft.','Integration auf main prüfen','verified'],
-    verified:['Text, Bilder, Raster und Registrierung stimmen mit main überein.','Abschluss beginnen','cleanup'],
-    cleanup:['Work und Tag sind entfernt. Der Übernahmebeleg ist noch offen.','Nachbereitung fortsetzen','done'],
-    done:['Abschluss bestätigt. Weitere Änderungen gehören in den Editor.','Zur Übersicht','']
+function bindScope(j){
+  j.operation={
+    subject:j.accepted, access:settings.login==='env'?'Umgebung':'GitHub CLI',
+    throughMain:!!j.conditional,
+    events:[j.conditional?'Auftrag bis main':'Auftrag nur bis Draft']
   };
-  if(!review) {
-    const [explain,label,next]=steps[j.state];
-    return `<div class="panel stack"><h2>${states[j.state]}</h2><p>${explain}</p>
+  if(j.state==='draft') j.operation.events.push('Paar und Draft D-41 bestätigt');
+}
+function logText(j){
+  const op=j.operation;
+  return [j.accepted?'Endabnahme bestätigt · '+j.accepted:'Noch keine Endabnahme',
+    ...(op?[`Git und GitHub · ${op.access}`,...op.events]:[states[j.state]])].join('\n');
+}
+const delivery={
+  access:['Endabnahme und Auftrag gespeichert. Kein Zugriff auf GitHub. Noch keine Veröffentlichung.','Zugriff wiederherstellen & fortsetzen','preparing'],
+  preparing:['Endabnahme am Arbeitsstand bestätigt. PW prüft Registrierung und veröffentlicht Arbeits- und Produktstand gemeinsam.','Paar prüfen & Draft öffnen','draft'],
+  uncertain:['Antwort nach dem Push verloren. Kein erneuter Push. Beide Branchstände und den PR-Platz prüfen.','Vorhandenes Paar und Draft D-41 bestätigen','draft'],
+  draft:['D-41 · Produktstand P7 → main M3. Draft bestätigt.','Draft-PR öffnen',''],
+  bound:['Fortsetzung für D-41 · P7 → M3 bis main beauftragt.','CI-Stand laden','ci'],
+  ci:['D-41 · P7 → M3 · Pflichtprüfungen laufen.','Grüne CI prüfen','green'],
+  red:['Pflichtprüfung rot. Kein Merge. Nach Behebung neuen Lauf für P7 → M3 prüfen.','Neuen CI-Lauf prüfen','ci'],
+  green:['Pflichtprüfungen grün. Vor Merge Auftrag, Diff, Stand, Schutz und Konfliktfreiheit erneut prüfen.','P7 per Squash mergen & Ergebnis bestätigen','merged'],
+  merged:['D-41 · Merge S8 bestätigt. Abgleich der Lieferung mit main steht aus.','Lieferung mit main vergleichen','verified'],
+  mismatch:['Abweichende Registrierung auf main. Arbeitsstand bleibt erhalten.','Nach Klärung S8 erneut vergleichen','verified'],
+  verified:['Text, Bilder, Raster und Registrierung stimmen mit main überein. Produktion noch offen.','Abschluss beginnen','cleanup'],
+  cleanup:['Arbeitsbranch und Tag entfernt. Prüfung des Releases steht noch aus.','Restarbeit bestätigen','done'],
+  done:['Auch das Release fehlt nachweislich. Weitere Änderungen im Editor.','Zur Übersicht','']
+};
+function progress(j,next){
+  const op=j.operation;
+  if(!op||op.subject!==subject(j)||!delivery[next]) return;
+  if(!op.throughMain&&!['access','preparing','uncertain','draft'].includes(next)) return;
+  op.events.push(next==='draft'?'Paar und Draft D-41 bestätigt':states[next]);
+  change(j,next);
+}
+function finish(j){
+  if(j.operation){
+    const [explain,label,next]=delivery[j.state];
+    const extra={preparing:['uncertain','Publikationsantwort verlieren'],ci:['red','Rote CI simulieren'],merged:['mismatch','Abweichung auf main simulieren']}[j.state];
+    return `<section class="panel stack"><p class="kicker">PW · ${j.operation.throughMain?'Bis main und Abschluss':'Nur Draft · kein Merge'}</p>
+      <h2>${states[j.state]}</h2><p>${explain}</p>
       ${btn(j.state==='draft'?'pr':next?'step:'+next:'open:',label,'primary')}
-      <details data-section="log"><summary>Integrationsprotokoll</summary>
-      ${j.finalCopy?`<pre>${esc(j.finalCopy)}</pre>`:''}
-      ${j.authUsed?`<p>Lokales FINAL · ${j.authUsed}</p>`:''}
-      <p>${Object.keys(steps).slice(j.authUsed?0:1,Object.keys(steps).indexOf(j.state)+1).map(s=>states[s]).join(' → ')}</p></details></div>`;
+      ${extra?btn('step:'+extra[0],extra[1]):''}
+      <details data-section="log"><summary>Integrationsprotokoll</summary><pre>${esc(logText(j))}</pre></details></section>`;
   }
-  return `<div class="duo"><div class="stack"><div class="art rice">${picture(j,j.reveal,j.context)}</div>
-    <b>${summary}</b><div class="row">${btn('basis','Raster ansehen') }${lock?'':btn('reopen','Kontext ändern')}</div>
-    <h3>Spielertext · DE</h3><p>${esc(j.de)}</p>
-    <p>${esc(j.category)} · ${esc(j.genre||'Fiktion')} · ${j.sources?.length||0} Quellen · Rechte im Beispiel geprüft</p></div>
-    <div class="panel stack"><h2>${lock?'Endabnahme bestätigt':'Endabnahme prüfen'}</h2>
-    <p>${lock?'Remote · editorially_approved':'Kontext und DE-Text mit der Kombination prüfen.'}</p>
-    <strong>Umfang · Commit, Push und ${scope}</strong>
-    ${isLegacy(j)?`<label><input id="conditional" type="checkbox" ${conditional?'checked':''}>Bedingte Integration und Abschluss beauftragen</label>`:
-      '<p>v2 endet am Draft. Keine Mergefreigabe.</p>'}
-    ${!lock?btn('approve','Kombination & Text freigeben'):''}
-    <label>Ausführung<select data-edit="route">${options({copy:'Auftrag kopieren',local:'Lokales FINAL'},j.route||'copy')}</select></label>
-    ${local?approved?`<label>Git und GitHub<select data-edit="auth">${options({'GitHub CLI':'GitHub CLI',Umgebung:'Umgebungstoken'},j.auth)}</select></label>
-      ${btn('localFinal','Lokal ausführen · bis Draft','primary')}`:'<p class="warn">Zuerst die Endabnahme für diesen Remote-Stand bestätigen.</p>':
-      `${actor(j)}<details data-section="final"><summary>Auftragsvorschau</summary><pre>${esc(handoff)}</pre></details>
-      ${btn('finalCopy',approved?'Git-Abschluss kopieren':'Endabnahme & Integration kopieren','primary')}
-      ${j.finalCopy===handoff?`<pre>${esc(j.finalCopy)}</pre><p>Simulierte Kopie · keine Ausführung.</p>
-      ${btn('external','Versand & bestätigten Draft simulieren')}`:''}`}
-    </div></div>`;
+  const lock=!!j.accepted;
+  const scope=j.conditional?'Nach grüner CI und erneuter Prüfung bedingt per Squash nach main integrieren, Lieferung vergleichen und Produktion abschließen.':'Beim Draft anhalten. Kein Merge und kein Produktionsabschluss.';
+  return `<div class="duo"><div class="stack">
+    <div class="art rice">${picture(j,j.reveal,j.context)}</div>
+    <div class="row">${btn('reference','Abschlussbild ansehen')}${btn('basis','Raster ansehen')}
+    ${lock?'':btn('reopen','Kontext ändern')}</div>
+    ${lock?'':`<label>Hintergrund wechseln<select id="background">${options(Object.fromEntries(Object.keys(contexts).map(id=>[id,contextName(j,id)])),j.context)}</select></label>`}
+    <pre>${esc(subject(j))}</pre>
+    <p class="small">EN · privat · ${esc([j.enTitle,j.en].filter(Boolean).join(' · ')||'offen')} · bleibt außerhalb der Lieferung.</p>
+    </div><section class="panel stack">
+    <h2>${lock?'Endabnahme bestätigt':'Endabnahme prüfen'}</h2>
+    <p>${lock?'Kombination gebunden. Integrationsauftrag offen.':'Die Hintergrundwahl allein erteilt keine Freigabe. Prüfe Kombination, Texte und Befunde.'}</p>
+    <label><input id="conditional" type="checkbox" ${j.conditional?'checked':''}>Bis main und Produktionsabschluss beauftragen</label>
+    <div class="note stack"><b>${j.conditional?'Bis main':'Nur Draft'}</b>
+      <p>${lock?'':'PW sichert die Endabnahme dieser Fassung. '}PW registriert das Rätsel, erstellt Commit, Push und Draft-PR. ${scope}</p>
+      ${btn('startFinal',lock?'Integration beauftragen':'Freigeben und integrieren','primary')}</div>
+    ${lock?'':btn('approve','Nur Endabnahme sichern')}
+    <details data-section="fault"><summary>Entwurfshilfe · Unterbrechung</summary>
+      ${btn('stale','Geänderte Fassung simulieren')}${btn('deny','Mit fehlendem Zugriff beauftragen')}</details>
+    </section></div>`;
 }
 function preview(local,mode='ok') {
   const j=current();
@@ -1206,18 +1280,21 @@ function texts(j) {
 }
 function advance(j) {
   const phase=j.state;
-  j.timer=setTimeout(()=>{
+  const timer=j.timer=setTimeout(()=>{
+    if(j.timer!==timer) return;
     j.timer=null;
     if(j.state!==phase) return;
     if(phase==='checking') {
-      j.chosen=j.requested; j.phase=3; j.state='context';
+      j.chosen=j.requested; j.phase=3; j.state='context'; j.saved=''; j.rasterRev=j.rev;
+      j.notice='Detailprüfung bestanden. Codex hat drei Zeichnungen geliefert.';
     } else {
       const remaining=j.limit-j.used;
       const needed=j.missing??1;
       j.used+=Math.min(needed,remaining);
-      j.state=remaining>=needed?'grid':remaining?'subset':'empty';
+      j.state=remaining>=needed?'grid':(needed-remaining===6?'empty':'subset');
       j.partial=false;
       j.missing=Math.max(0,needed-remaining);
+      if(j.state==='grid') { j.rasterJob=j.saved; j.saved=''; }
     }
     j.focus=0;
     if(current()===j) {
@@ -1236,12 +1313,12 @@ function choose(j,i) {
     render('main',true);
   } else if(j.phase===2) {
     j.requested=i;
+    j.contextJob=contextIntent(j,i);
     change(j,'checking');
 
   } else {
-    if(j.context!==c.id) j.finalCopy=null;
     j.notice=''; j.context=c.id;
-    render('main',true);
+    change(j,'final',4);
   }
 }
 function refreshOrder(j) {
@@ -1269,7 +1346,7 @@ document.addEventListener('input',e=>{
     } else {
       j[k]=el.value;
       if(j.brief) { $('main h1').innerHTML=title(j); if($('.side .items')) $('.side .items').innerHTML=listing(); }
-      refreshOrder(j);
+      if($('#order')) refreshOrder(j);
     }
   }
   if(el.dataset.grid&&el.type==='number'){
@@ -1281,14 +1358,9 @@ document.addEventListener('change',e=>{
   const el=e.target,j=current(),{grid,drop,edit}=el.dataset;
   if(el.id==='fixBase'){j.focus=Number(el.value);j.base=candidates(j)[j.focus];render('#fixBase');return}
   if(el.id==='case') return scenario(el.value);
+  if(el.id==='background'){j.context=el.value;j.conditional=false;render('#background');return}
   if(el.id==='conditional') {
-    j.conditional=el.checked; j.finalCopy=null; render('#conditional'); return;
-  }
-  if(edit&&el.tagName==='SELECT') {
-    if(edit==='actor') j.actors[actorKey(j)]=el.value;
-    else j[edit]=el.value;
-    if(j.phase===4) { j.finalCopy=null; render('[data-edit='+edit+']'); }
-    else if($('#order')) refreshOrder(j);
+    j.conditional=el.checked; render('#conditional'); return;
   }
   if(drop||grid&&el.tagName==='SELECT') {
     const old=value(j,'mode'), oldCount=value(j,'count');
@@ -1307,10 +1379,14 @@ function applyTheme(){
   document.body.classList.toggle('dark',settings.theme==='dark'||settings.theme==='system'&&system.matches);
 }
 system.onchange=applyTheme;
+let lastClick;
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
   if(!b||!b.isConnected||b.disabled) return;
   const [a,arg,extra]=b.dataset.do.split(':'), j=current(), i=Number(arg);
+  // A double click must not activate a newly rendered successor at the same spot.
+  if(e.detail>1&&['startFinal','confirm','deny','receive'].includes(lastClick?.action)&&e.clientX===lastClick.x&&e.clientY===lastClick.y&&b.dataset.do!==lastClick.action) return;
+  lastClick={action:b.dataset.do,x:e.clientX,y:e.clientY};
   if(more(a,arg,j,b)) return;
   switch(a) {
     case 'size': b.textContent=$('#frame').classList.toggle('narrow')?'Volle Breite':'390 px'; break;
@@ -1325,7 +1401,6 @@ document.addEventListener('click',e=>{
     }
     case 'settings':
       modal('Einstellungen',`<label>Darstellung<select id="theme">${options(theme,settings.theme)}</select></label>
-        <label>Neue Entwürfe<select id="actor">${options({Codex:'Codex',ChatGPT:'ChatGPT'},settings.actor)}</select></label>
         ${preferences()}<p>Alle Daten sind erfunden. Kopien, technische Prüfungen und Änderungen bleiben in diesem Tab. Neuladen verwirft alle Eingaben.</p>
         ${btn('saveSettings','Einstellungen speichern','primary')}`); break;
     case 'saveSettings':
@@ -1375,59 +1450,68 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'sendFix': {
-      const text=`${binding(j)} · ${executor(j)} · Korrektur von ${j.base.name}${j.phase===3?' · '+j.base.info:''}\n${j.changes[j.base.name]}${j.phase===2&&j.findings?.[j.focus]?' · Umgang: '+j.findings[j.focus]:''}`;
-      modal('Korrektur prüfen',`<pre>${esc(text)}</pre>${btn('bindFix','Korrektur senden','primary')}${btn('close','Abbrechen')}`);
+      const text=`${binding(j)} · ${creative()} · Korrektur von ${j.base.name}${j.phase===3?' · '+j.base.info:''}\n${j.changes[j.base.name]}${j.phase===2&&j.findings?.[j.focus]?' · Umgang: '+j.findings[j.focus]:''}`;
+      modal('Korrektur prüfen',`<pre>${esc(text)}</pre>${btn('manual','Anweisung markieren')}${btn('bindFix','Korrektur senden','primary')}${btn('close','Abbrechen')}`);
       break;
     }
     case 'bindFix':
       j.saved=$('#modal pre').textContent; close();
-      change(j,j.phase!==2&&(!isLegacy(j)||executor(j)==='ChatGPT')?'receipt':'sent'); break;
+      change(j,j.phase===2?'sent':'receipt'); break;
     case 'copy':
       if(formError(j)) break;
-      if(j.brief&&executor(j)==='ChatGPT') {
-        j.saved=order(j); j.back='brief'; change(j,'receipt');
-      } else {
-        j.copy=order(j); refreshOrder(j); $('[data-do=copy]').focus();
-      } break;
+      j.copy=order(j); refreshOrder(j); $('[data-do=copy]').focus(); break;
     case 'ignore':
       delete j.previous; $('#restore').hidden=true; $('[data-grid=count]').focus(); break;
     case 'restore':
       [j.edit.count,j.edit.colors]=j.previous; delete j.previous; j.drop.count=false;
       render(); if(!j.brief) $('details[data-section=wishes]').open=true; $('[data-grid=count]').focus(); break;
     case 'receive':
-      modal('Simulierter Empfang',`<pre>${esc(j.copy)}</pre><p>Der Auftrag bindet diese Wünsche. Die interne Arbeit bleibt in Schritt 2.</p>
-        ${btn('close','Zurück zur Vorschau','primary')}`); break;
+      if(formError(j)||j.copy!==order(j)) break;
+      j.saved=j.copy; j.copy=null;
+      if(j.brief){j.back='brief'; change(j,'receipt');}
+      else {j.used=2; j.missing=4; change(j,'gap',2);}
+      break;
+    case 'result': j.pending='original'; render('main',true); break;
     case 'repeat': message('Gebundenen Text erneut simuliert kopiert'); break;
     case 'cancelReceipt':
-      modal('Übernahme abbrechen?',`<p>Der Auftrag wird widerrufen. Entwurf und Dateien bleiben erhalten.</p>
+      modal('Übernahme abbrechen?',`<p>Die simulierte Übernahme wird widerrufen. Externe Arbeit endet dadurch nicht automatisch. Entwurf und Dateien bleiben erhalten.</p>
         ${btn('revoke','Widerruf bestätigen','danger') }${btn('close','Zurück')}`); break;
-    case 'revoke': close(); j.checked=false; j.saved=''; change(j,j.back); break;
+    case 'revoke': close(); j.checked=false; j.saved=''; j.copy=null;
+      if(j.legacyReceipt) { j.notice='Bestandsauftrag widerrufen. Neue Zuordnung vor einem Neustart erforderlich.'; change(j,'revoked'); }
+      else change(j,j.back);
+      break;
     case 'check': change(j,'receipt'); break;
-    case 'resume': j.missing=4; change(j,'gap'); break;
-    case 'accept': j.partial=true; change(j,'grid'); break;
+    case 'interrupt': change(j,'pause'); break;
+    case 'resume': j.missing??=4; change(j,'gap'); break;
+    case 'accept': j.partial=true; j.rasterJob=j.saved; j.saved=''; change(j,'grid'); break;
     case 'raise':
       if(!$('#limit').reportValidity()) break;
       j.missing=j.state==='empty'?6:j.missing||1; j.limit=Number($('#limit').value); change(j,'gap'); break;
     case 'stop': go(''); break;
     case 'revise': j.wishes.w='20'; j.missing=4; change(j,'gap'); break;
     case 'approveTemplate': j.proposal=$('#proposal').value; j.phase=2; change(j,'legacyRun'); break;
-    case 'unset': j.context=null; j.notice=''; j.finalCopy=null; render('main',true); break;
+    case 'unset': j.context=null; j.notice=''; render('main',true); break;
     case 'toFinal': if(j.context!==null) change(j,'final',4); break;
-    case 'reopen': change(j,'context',3); break;
-    case 'approve': j.finalCopy=null; change(j,'approved'); break;
-    case 'finalCopy':
-      j.finalCopy=finalOrder(j).handoff;
-      render('[data-do=external]'); break;
-    case 'external':
-      if(j.finalCopy===finalOrder(j).handoff) change(j,'draft');
-      break;
-    case 'localFinal': j.authUsed=j.auth; change(j,'preparing'); break;
-    case 'step': change(j,arg); break;
+    case 'reopen': j.conditional=false; change(j,'context',3); break;
+    case 'stale':
+      j.rev='r'+String(Number(j.rev.slice(1))+1).padStart(2,'0');
+      j.revisions={}; j.contextStart=j.rev; j.accepted=null; j.conditional=false; j.context=null;
+      j.notice='Kontextfassung geändert. Wahl, Endabnahme und Umfang erneut prüfen.';
+      change(j,'context',3); break;
+    case 'approve': case 'startFinal': case 'deny':
+      if(j.operation||!j.category||j.context===null||j.accepted&&j.accepted!==subject(j)) break;
+      j.accepted=subject(j);
+      if(a==='approve') { change(j,'approved'); break; }
+      bindScope(j);
+      progress(j,a==='deny'?'access':'preparing'); break;
+    case 'step': progress(j,arg); break;
     case 'pr':
-      if(isLegacy(j)&&j.conditional) { change(j,'bound'); break; }
-      modal('D-41 · Draft',`<p>${binding(j)} · Product → main · Draft bestätigt. Weiter nur mit gesonderter Freigabe.</p>
-        ${btn('close','Beim Draft bleiben','primary') }${btn('authorize','Bedingte Integration & Abschluss separat beauftragen')}`); break;
-    case 'authorize': close(); change(j,'bound'); break;
+      if(j.operation.throughMain) { progress(j,'bound'); break; }
+      modal('D-41 · Draft',`<p>${binding(j)} · P7 → main M3 · Draft bestätigt. Nur mit neuem Auftrag nach grüner CI und erneuter Prüfung per Squash integrieren, main vergleichen und Produktion abschließen.</p>
+        ${btn('close','Beim Draft bleiben','primary') }${btn('authorize','Bis main und Abschluss separat beauftragen')}`); break;
+    case 'authorize':
+      if(j.state!=='draft'||j.operation.throughMain) break;
+      close(); j.operation.throughMain=true; progress(j,'bound'); break;
     case 'remove': preview(false); break;
     case 'localPreview': preview(true); break;
     case 'renew': preview(!!i); break;

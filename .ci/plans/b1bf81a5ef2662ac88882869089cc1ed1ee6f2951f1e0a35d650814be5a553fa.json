@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1520",
+  "package": "PW-FLOW-D2",
+  "purpose": "Review the offline Atelier A study and instructions for Codex and PW completion. Core plus one-off offline browser comparison and recovery exercises at the delivery head.",
+  "omitted": "Documentation only. No PW, worker or game code runs. No extra modules, build or permanent tests. Browser simulation cannot establish production safety, performance, cost or owner acceptance.",
+  "modules": [],
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
