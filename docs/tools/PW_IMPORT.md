@@ -196,3 +196,9 @@ The local receiver checks at most 1024 directory entries and 32 possible manifes
 Concurrently authorized inbox and FINAL orders of different jobs can progress independently up to the confirmed checkpoint. Stop and update wait for active writers and their read-backs ([coordinated writer switch](PRODUCTION_ISOLATION.md#c-ausrollen-und-zurücknehmen)).
 
 For v5 use [PW-B](PW_B_CONTRACT.md) suggestions in the first reveal and motif offers. Send the actual selected image binding in step 2. Other phases preserve the component. Do not copy approval into an offer. Manual saves use the inbox phase `info` without Drive. The local order retains the edit and exact work head, main and record hash through restart. Resume readback after an unknown result. On a conflicting predecessor reload and compare before saving again. Never replay a stale delivery onto another head.
+
+## Internal templates in v2
+
+Approved [step 2 target](../production/authoring/RASTER_OFFERS.md#internal-step-2), pending coordinated activation. The current Four-step originals route remains in effect until then.
+
+After activation the production actor handles internal templates without a PW inbox, receipt or app writer. Codex uses the bound production workspace. ChatGPT transfers the originals to the worker under the same mandate. Both paths verify job, predecessor, generation, mandate, exact files and assessments before derivation. Preserve the existing publication checks and original retention. Never use user app state or launch PW. Resolve outstanding receipts before switching paths. Other image phases and five-step jobs keep their existing routes.

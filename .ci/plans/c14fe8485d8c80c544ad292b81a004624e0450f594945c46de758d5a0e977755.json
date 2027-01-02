@@ -1,0 +1,15 @@
+{
+  "format": "development-ci-plan/v1",
+  "issue": "https://github.com/venomenon328/picross/issues/1518",
+  "package": "PW-INTERN-SPEC",
+  "modules": [],
+  "purpose": "Document the approved internal v2 step 2 target and transition boundaries.",
+  "omitted": "Documentation only. No executable behavior, tests, builds or production activation changed.",
+  "test_changes": [],
+  "core_change": null,
+  "evidence": {
+    "mode": "none",
+    "purpose": null,
+    "expires": null
+  }
+}
