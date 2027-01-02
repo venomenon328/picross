@@ -1,5 +1,7 @@
 # Remote execution for raster offers and first integration
 
+**Target for new orders, pending activation.** Follow the [production route](PW_FLOW.md#production-route). Keep the bound local Codex operations and PW/Git completion. No new ChatGPT production dispatch, internal template upload to a worker or corresponding reader is required. Existing remote operations below still describe current and outstanding work. Shared wire names, original verification, CI and recovery remain relevant.
+
 **Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 only at receipt activation or [direct start](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) before image generation. Local copy grants no authority. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
 
 A local first packet is never a remote request. Use the matching v2 worker only on the confirmed successor with its original limits, record hash and work SHA.

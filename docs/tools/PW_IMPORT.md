@@ -1,5 +1,7 @@
 # PW-IMPORT: bound intake for production files
 
+**Target for new orders, pending activation.** The [single Codex mandate](../production/authoring/RASTER_OFFERS.md#single-codex-mandate) keeps internal A/B originals out of the PW inbox. Verify their bytes, job, predecessor, assignment and assessments within that mandate. Other required local intake and recovery checks stay in place. Resolve pending receipts under their original bindings before switching.
+
 **Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 only at receipt activation or [direct start](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) before image generation. Local copy grants no authority. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
 
 Document ID: `pw-import`

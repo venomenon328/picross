@@ -1,5 +1,7 @@
 # PW: production assistant
 
+**Target for new orders, pending activation.** The [decision matrix](PW_FLOW.md#production-route) assigns creative work to Codex and completion from background choice to PW/Git. The installed v2 FINAL entry currently requires prior editorial approval and draft scope. The future PW must persist the upstream decisions itself and respect explicit Git scope without an AI handoff. Current controls and authority remain unchanged until rollout.
+
 **Generation boundary.** [Four-step cards](../production/authoring/RASTER_OFFERS.md) apply only to `pw-raster/v2`. The five-step operations below retain their original meanings. The PW reader verifies v5 originals and qualification before displaying v2 offers. New regular PW orders bind v2 only at receipt activation or [direct start](PRODUCTION_GIT_WORKSPACE.md#entry-and-resume) before image generation. Local copy grants no authority. Resume with the original flow and limits. Stop on a mismatched client or worker and resume with the pinned generation.
 
 In the selection, the assistant shows the bound offers. For background offers, the image shows the prepared PNG file. Missing prerequisites and concrete findings are shown at the candidate. The combined final decision uses the revision on display.
