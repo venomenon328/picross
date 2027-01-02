@@ -272,7 +272,24 @@ def verified_parent(req, product, execution):
     return parent
 
 
-def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
+def definition_workspace(root, request_id, job, expected):
+    """Preflight may inspect an existing owned tree, never prepare one."""
+    area = io.safe(root, 'pw-' + request_id[:16])
+    if not area.exists():
+        return None
+    store_root = local_request_root(root, area, request_id, create=False)
+    base = io.safe(store_root, 'picross-production')
+    data = io.safe(area if store_root == root else base, 'job-' + job)
+    if not data.exists():
+        return None
+    owner = ws.read_binding(data)
+    require(owner and owner['role'] == 'job' and owner['job'] == job and owner['branch'] is None
+            and owner['store'] == str(base / 'objects.git') and ws.git(data, 'rev-parse', 'HEAD') == expected,
+            'Different private definition workspace')
+    return data
+
+
+def preflight(root, req, auth, *, publication_snapshot=None, execution=None, definitions=None):
     basis = execution.check() if execution else req['main']
     tool = execution.invocation['execution'] if execution else req['tools']
     op, job, expected = req['operation'], req['job'], req['expected']
@@ -337,7 +354,12 @@ def preflight(root, req, auth, *, publication_snapshot=None, execution=None):
         from .production_remote_raster import check_published
         def read_definition(ref):
             if 'asset' in ref:
-                return current.work_assets.read(ref, 2 * current.LIMIT)
+                if definitions is None:
+                    return current.work_assets.read(ref, 2 * current.LIMIT)
+                data = definition_workspace(root, request_id, job, expected)
+                with current.work_assets.local_originals(data, current.references(record), verified=definitions,
+                                                         anchor=record['work_release']['anchor']):
+                    return current.work_assets.read(ref, 2 * current.LIMIT)
             from .production_remote_inspect import read_git
             return read_git(expected, ref)
 
@@ -489,11 +511,13 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
 
     with ExitStack() as locks, pw.publisher_auth(auth, token), current.qualification.operation(), writer_wait.observe(check=check_source, timings=times):
         with measured(times, 'fetch_originals'):
+            definitions = {} if local_request and not diagnose else None
             snapshot = {} if execution or checkpoint else None
             def inspect_sources():
                 if snapshot is not None:
                     snapshot.clear()
-                return preflight(root, req, auth, publication_snapshot=snapshot, execution=execution)
+                return preflight(root, req, auth, publication_snapshot=snapshot, execution=execution,
+                                 definitions=definitions)
 
             report = execution.prepare(inspect_sources, 'preflight') if execution else inspect_sources()
             if execution:
@@ -592,6 +616,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
             preparation.finish_pair(area, req, req['main'], work, product)
         elif not recovery and request_store is not None:
             data = io.safe(request_area or request_store.parent, 'job-' + job)
+            if local_request:
+                locks.enter_context(pw.request_reads(data, expected, req['record_sha256'], definitions))
             if data.exists():
                 binding = ws.read_binding(data)
                 require(binding and binding['role'] == 'job' and binding['job'] == job and Path(binding['store']) == request_store,
@@ -684,7 +710,8 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
                 execution.effect('result')
             if result.get('status') in ('no-op', 'diagnosed'):
                 check_invocation()
-                require(preflight(root, req, auth, execution=execution)['work_head'] == expected, 'Read-only raster source changed')
+                require(preflight(root, req, auth, execution=execution, definitions=definitions)['work_head'] == expected,
+                        'Read-only raster source changed')
                 return {**result, 'work': expected}
             with measured(times, 'publication'):
                 check_invocation()
@@ -747,7 +774,7 @@ def _execute(root, req, auth, token, *, diagnose, recover_delivery, check_invoca
         published = pw.pinned_record(work, job)
         if local_preparation:
             preparation.finish_pair(area, req, req['main'], work, product)
-        pw.verify_published_assets(root, job, expected, work, published)
+        pw.verify_published_assets(root, job, expected, work, published, local_request=local_request)
         result.update(work=work, published_record_sha256=sha256(published).hexdigest(), status='published',
                       next='Inspect the published raster offer.')
         if 'delivery' in req:

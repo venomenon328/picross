@@ -31,6 +31,10 @@ For a published raster draft, a new chat can run the [bound step 3 operations](P
 
 For Codex, use the configured work root itself as `--root` across jobs, chats and operations. If omitted from the order, reuse the actor's existing private root. Do not append a job, date or request ID. Keep the tool checkout separate. [Local execute](PW_REMOTE.md#call-and-bindings) uses this same Git database with private request worktrees.
 
+During local execute, only the matching private request may reuse its pinned predecessor originals. Each call checks access, refs, release generation and asset metadata again. Read the bound file safely and verify length and SHA-256. Stop on conflicting bytes or metadata. A missing file can use verified bytes of the same physical asset from another path in that record or from this call's definition check. Otherwise download it. A new request starts without those private files.
+
+The publisher applies the same checks to unchanged predecessor references. New or unconfirmed uploads still require independent binary readback, including on retry. No separate persistent cache or change to installed FINAL or Actions.
+
 The actor starts in the trusted tool checkout and binds full commit SHAs. The read-only preflight from [PW-B](PW_B_CONTRACT.md) checks the transport chosen for a planned publication early.
 
 ```text

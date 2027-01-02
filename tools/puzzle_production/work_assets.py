@@ -94,14 +94,14 @@ def cache_key(tag, release_id, origin):
             origin.anchor if origin else None, tag, release_id)
 
 
-_originals = ContextVar('pw_final_originals', default=None)
+_originals = ContextVar('pw_local_originals', default=None)
 
 
 @contextmanager
-def local_originals(root, references):
-    """Only during installed FINAL. Local bytes never replace release checks."""
+def local_originals(root, references, *, verified=None, anchor=None):
+    """Allow only pinned inputs. A local request may also share verified physical bytes."""
     known = {r['file']: r for r in references if 'asset' in r}
-    token = _originals.set((root, known))
+    token = _originals.set((root, known, verified, anchor))
     try:
         yield
     finally:
@@ -156,11 +156,30 @@ def _read(ref, limit, transport, *, releases=None):
         path = '/releases/download/' + tag + '/' + name
     local = _originals.get()
     raw = None
-    if local and local[1].get(ref['file']) == ref:
-        root = local[0]
-        from . import catalog_io
-        raw = catalog_io.read(root, ref['file'], ref['bytes'], missing=True)
-        require(rows[0].get('digest') in (None, 'sha256:' + ref['sha256']), 'Different original digest')
+    physical = None
+    if local:
+        root, known, verified, anchor = local
+        pinned = known.get(ref['file']) == ref
+        if pinned or verified is not None:
+            require(rows[0].get('digest') in (None, 'sha256:' + ref['sha256']), 'Different original digest')
+        if verified is not None:
+            require(releases[key].get('target_commitish') == anchor, 'Different original release anchor')
+            if pinned:
+                physical = (key, anchor, ident['asset_id'], ref['bytes'], ref['sha256'])
+        if pinned and root is not None:
+            from . import catalog_io
+            raw = catalog_io.read(root, ref['file'], ref['bytes'], missing=True)
+        if raw is None and physical is not None:
+            raw = verified.get(physical)
+            # Two roles can name one upload. Consider only paths bound to
+            # that exact asset by this predecessor, even on partial loss.
+            if raw is None and root is not None:
+                for other in known.values():
+                    if (other != ref and other['asset'] == ident and other['sha256'] == ref['sha256']
+                            and other['bytes'] == ref['bytes']):
+                        raw = catalog_io.read(root, other['file'], ref['bytes'], missing=True)
+                        if raw is not None:
+                            break
     if local is None:
         raw = fetch(path, ref['bytes'], binary=True)
     elif raw is None:
@@ -173,4 +192,6 @@ def _read(ref, limit, transport, *, releases=None):
         require(content.ref(ref['file'], raw) == local_ref(ref), 'Local original changed')
         writer_wait.count('Original-Treffer')
     require(content.ref(ref['file'], raw) == local_ref(ref), 'Original asset bytes differ')
+    if physical is not None:
+        verified[physical] = raw
     return raw

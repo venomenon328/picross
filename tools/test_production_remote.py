@@ -1765,11 +1765,30 @@ class RemoteTests(unittest.TestCase):
         other = deepcopy(req)
         other['input']['choice']['declaration']['statement'] += ' (second request)'
         before = pw.bound_record(self.read_record(req['expected'], self.job), self.job)
+        downloads = []
+
+        def get(path, limit, *, binary=False):
+            raw = self.fixture.get(path, limit, binary=binary)
+            if binary:
+                downloads.append((path, len(raw)))
+            return raw
+
+        self.enterContext(patch.object(pw.work_assets, 'get', get))
+        # Two different paths share one published asset. Simulate a stop
+        # before mutation, then repeat with both files still in place.
+        with patch('tools.production_remote_steps.step3', side_effect=InterruptedError):
+            with self.assertRaises(InterruptedError):
+                self.execute(req)
+        self.assertEqual(len(downloads), 1)
+        first = downloads.pop()
+        self.assertEqual(first[1], before['assets'][0]['file']['bytes'])
         with patch.object(pw, 'push_job', side_effect=InterruptedError):
             with self.assertRaises(InterruptedError):
                 self.execute(req)
+            self.assertEqual(downloads, [])
             with patch.object(git, 'git', wraps=git.git) as calls, self.assertRaises(InterruptedError):
                 self.execute(other)
+            self.assertEqual(downloads, [first])
             self.assertFalse(any('fetch' in call.args for call in calls.call_args_list))
         db = self.area / 'picross-production/objects.git'
         self.assertEqual(list(self.area.rglob('objects.git')), [db])
@@ -1808,7 +1827,10 @@ provider.next_id = max(provider.assets)
 provider.immutability, provider.api_calls = {'enabled': False}, []
 pw.api, pw.remote_record, pw.upload = case.api, case.read_record, provider.publisher_upload
 pw.select_token = lambda auth: 'synthetic-token'
-publication.work_assets.get = provider.get
+def get(path, limit, *, binary=False):
+    case.assertFalse(binary, 'Published inputs were already hydrated before restart')
+    return provider.get(path, limit)
+publication.work_assets.get = get
 with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
     case.assertEqual(case.execute(req)['status'], 'published')
 """, str(self.repo), str(self.area), str(self.toolbox)], input=json.dumps(payload).encode(), check=True)
@@ -2870,6 +2892,20 @@ with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected r
         self.assertEqual(source('two')['definition_sha256'], chosen['definition_sha256'])
         self.assertEqual(record()['budgets']['used']['raster_candidates'], 5)
 
+    def count_originals(self, downloads, *, corrupt=False):
+        previous = set(self.fixture.assets)
+        def get(path, limit, *, binary=False):
+            raw = self.fixture.get(path, limit, binary=binary)
+            if binary:
+                name = path.split('/')[-1]
+                identity = next(a['id'] for a in self.fixture.release['assets'] if name in (a['name'], str(a['id'])))
+                downloads.append(identity)
+                if corrupt and identity not in previous:
+                    return bytes(len(raw))
+            return raw
+
+        return get
+
     def test_combined_fixed_publication_recovery_and_result_originals(self):
         from zipfile import ZipFile
         from tools import production_remote_raster as operations
@@ -2901,14 +2937,24 @@ with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected r
         noop = self.execute({**req, 'input': {'fixed': {**fixed, 'crop': [0, 0, 6, 4], 'edits': []}}})
         self.assertEqual((noop['status'], git.remote_head(self.repo, workref)), ('no-op', head))
         self.assertNotIn('crop_protection', decision)
-        published = self.execute(req)
+        previous = set(self.fixture.assets)
+        downloads = []
+
+        get = self.count_originals(downloads)
+        with patch.object(pw.work_assets, 'get', get):
+            published = self.execute(req)
+            self.assertCountEqual(downloads, self.fixture.assets)
+            self.assertTrue(set(downloads) - previous)
         after = published['work']
         self.assertTrue(published['deliver'])
         self.assertEqual(published['seconds']['computation'] is not None, True)
         fresh = f.work / 'fresh-delivery-process'
         fresh.mkdir()
-        with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')):
+        with (patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected recomputation')),
+              patch.object(pw.work_assets, 'get', get)):
+            downloads.clear()
             replay = self.execute(req, fresh)
+            self.assertEqual(downloads, [])
         self.assertEqual((replay['work'], replay['deliver'], replay['seconds']['computation']), (after, True, None))
         self.assertEqual(list(fresh.iterdir()), [])
         self.assertEqual(git.remote_head(self.repo, workref), after)
@@ -2976,6 +3022,20 @@ with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected r
             'source': source('clasp'), 'profile': 'paired', 'rationale': 'Synthetische Profilprüfung'}},
             format=delivery.WIRE_V2, delivery=[{'role': 'proof', 'candidate': 'clasp'}])
         old_proof = current.findings.subjects(before)['clasp']['proof']['asset']['asset_id']
+        previous = set(self.fixture.assets)
+        downloads = []
+
+        # A local output is not proof of an upload. After an interrupted
+        # readback the next attempt must independently check every new ID.
+        corrupt = self.count_originals(downloads, corrupt=True)
+        with patch.object(pw.work_assets, 'get', corrupt), self.assertRaisesRegex(ValueError, 'Original asset bytes differ'):
+            self.execute(req)
+        self.assertEqual(git.remote_head(self.repo, workref), expected)
+        added = set(self.fixture.assets) - previous
+        self.assertIn(downloads.pop(), added)
+        self.assertCountEqual(downloads, previous)
+        downloads.clear()
+        self.enterContext(patch.object(pw.work_assets, 'get', self.count_originals(downloads)))
 
         def interrupt_cleanup(path, method='GET', value=None):
             if path == f'releases/assets/{old_proof}' and method == 'DELETE':
@@ -2987,6 +3047,9 @@ with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected r
                 patch.object(pw, 'delete_ref', side_effect=ValueError('interrupted with own lease')):
             with self.assertRaisesRegex(ValueError, 'interrupted with own lease'):
                 self.execute(req)
+        self.assertCountEqual(downloads, added)
+        self.assertEqual(set(self.fixture.assets) - previous, added)
+        downloads.clear()
         after = git.remote_head(self.repo, workref)
         raw = self.read_record(after, self.job)
         new = pw.bound_record(raw, self.job)
@@ -3035,6 +3098,7 @@ with patch.object(remote.ws, 'prepare', side_effect=AssertionError('unexpected r
         self.assertEqual(list(fresh.iterdir()), [])
         self.assertEqual(git.remote_head(self.repo, workref), after)
         self.assertEqual(self.read_record(after, self.job), raw)
+        self.assertEqual(downloads, [])
 
     def test_current_color_operations_and_restart(self):
         from tools import production_remote_raster as operations
