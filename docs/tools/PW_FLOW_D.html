@@ -1160,7 +1160,7 @@ const delivery={
 function progress(j,next){
   const op=j.operation;
   if(!op||op.subject!==subject(j)||!delivery[next]) return;
-  if(!op.throughMain&&!['preparing','uncertain','draft'].includes(next)) return;
+  if(!op.throughMain&&!['access','preparing','uncertain','draft'].includes(next)) return;
   op.events.push(next==='draft'?'Paar und Draft D-41 bestätigt':states[next]);
   change(j,next);
 }
