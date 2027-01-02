@@ -1,4 +1,4 @@
-"""Private v5 first-offer continuation. No live entry point or transport."""
+"""Shared v5 first-offer continuation. No live entry point or transport."""
 from copy import deepcopy
 from pathlib import Path
 
@@ -15,11 +15,12 @@ def _basis(order, predecessor, root, read, transport):
     source = order['source']
     published = source['published_sha256']
     require((transport is None) == (published is None), 'Different original route')
-    ops._order(_operation(order, source, dict(status={})), True, published=published is not None)
-    prior = offers.reopen_checked(predecessor, source['record_sha256'], read,
-                                  published_sha256=published, transport=transport)
+    fixture = order['test_only']
+    ops._order(_operation(order, source, dict(status={})), fixture, managed=not fixture, published=published is not None)
+    prior = ops._reopen(order, predecessor, source['record_sha256'], read,
+                        published_sha256=published, transport=transport)
     job = prior.job
-    require(job['format'] == current.findings.LOCAL_V5 and job['test_only'] is True
+    require(job['format'] == current.findings.LOCAL_V5 and job['test_only'] is fixture
             and job['puzzle_id'] == order['puzzle_id'] and job['source_commit'] == source['main_commit']
             and job['state'] == 'reveal_review' and not job['blockers']
             and job['selected']['reveal'] and job['offer']['commission']
@@ -28,7 +29,8 @@ def _basis(order, predecessor, root, read, transport):
             and len(job['parameters']['approved']) == 1
             and job['parameters']['approved'][0]['derivation']['protected_features'],
             'Expected the commissioned private v5 direct predecessor')
-    offer_delivery.fixture(root, job)
+    if fixture:
+        offer_delivery.fixture(root, job)
     rows = job['rasters']
     require(len(rows) == 2 and all(r['origin']['kind'] == 'direct' and prior.offer_groups.get(r['id']) == 'direct'
             and r['proof'] and r['difficulty'] and prior._before_detail(r['id']) for r in rows)
@@ -69,7 +71,7 @@ def _templates(prior, order, originals, stage, read):
         return added[name] if name in added else read(name, limit)
 
     with current.qualification.operation(fresh=True):
-        checked = current.Checked(job, combined, synthetic=True)
+        checked = current.Checked(job, combined, synthetic=job['test_only'], offer_writer=not job['test_only'])
     require(set(checked.offer_result['sources']) == {'direct', 'A', 'B'}, 'Expected distinct qualified templates')
     for item in images:
         asset = item['asset']
@@ -141,7 +143,8 @@ def _validate_response(checked, action, state):
         require(value, 'Expected explicit recommendation first')
         draft = deepcopy(checked.job)
         draft['offer']['shortlist'] = value
-        preview = current.Checked(draft, checked.read, synthetic=True).offer_result
+        preview = current.Checked(draft, checked.read, synthetic=draft['test_only'],
+                                  offer_writer=not draft['test_only']).offer_result
         require(not preview['conflicts'], 'Ineligible or duplicate shortlist')
     return op, value
 
@@ -168,7 +171,8 @@ def _next(order, checked, state, response, call, pin, stage):
     if action is None:
         return None
     source = dict(order['source'], record_sha256=pin, published_sha256=None)
-    validated = ops._order(_operation(order, source, action), True, published=False)['input']
+    fixture = order['test_only']
+    validated = ops._order(_operation(order, source, action), fixture, managed=not fixture, published=False)['input']
     if 'sweep' in validated:
         op, value = 'sweep', validated['sweep']
     else:
@@ -198,6 +202,18 @@ def run(order, predecessor, root, *, synthetic=False, originals=None, transport=
     responses additionally pin the private record. Only the builder writes.
     """
     require(synthetic is True and isinstance(order, dict) and order.get('test_only') is True, 'Explicit private test required')
+    return _continue(order, predecessor, root, originals, transport, response)
+
+
+def check_originals(order, originals):
+    require(isinstance(originals, dict) and len(originals) == 2 and
+            set(originals) == {i['asset']['id'] for i in order['images']} and
+            all(type(raw) is bytes for raw in originals.values()) and
+            all(io.checksum(originals[i['asset']['id']]) == i['asset']['file']['sha256']
+                for i in order['images']), 'Changed A/B bytes')
+
+
+def _continue(order, predecessor, root, originals, transport, response, *, reserve=None):
     order = io.json_bytes(current.encoded(order), 4 * current.LIMIT)
     exact_keys(order, {'test_only', 'raster_flow', 'request_id', 'source', 'puzzle_id', 'images',
                        'templates', 'extra', 'image_corrections'})
@@ -220,15 +236,16 @@ def run(order, predecessor, root, *, synthetic=False, originals=None, transport=
     def read(name, limit, **kw):
         return io.read(root, name, limit, **kw)
 
+    if not order['test_only']:
+        from .production_internal_local import check_mirror
+        check_mirror(root.parent.parent)
+        require(reserve is not None, 'Expected a bound local session')
     prior = _basis(order, predecessor, root, read, transport)
     if originals is not None:
-        require(isinstance(originals, dict) and len(originals) == 2 and
-                set(originals) == {i['asset']['id'] for i in order['images']} and
-                all(type(raw) is bytes for raw in originals.values()) and
-                all(io.checksum(originals[i['asset']['id']]) == i['asset']['file']['sha256']
-                    for i in order['images']), 'Changed A/B bytes')
+        check_originals(order, originals)
         originals = dict(originals)
-    with authoring_writer(root, [key]) as db:
+    with authoring_writer(root, [key]) as store:
+        db = store if order['test_only'] else ops.remote.ws.gitdir(root)
         raw = read(path, current.LIMIT)
         index = index_value(read(current.INDEX, 8 * current.LIMIT))
         require(any(row['record'] == path and row['puzzle_id'] == key for row in index['entries']),
@@ -238,16 +255,20 @@ def run(order, predecessor, root, *, synthetic=False, originals=None, transport=
         saved = io.json_bytes(last, current.LIMIT) if last else {}
         first = io.checksum(raw) == order['source']['record_sha256'] and pending is None
         if first:
-            require(not saved or saved.get('record_sha256') == io.checksum(raw), 'Conflicting predecessor receipt')
+            require(not saved or order['test_only'] and saved.get('record_sha256') == io.checksum(raw), 'Conflicting predecessor receipt')
             require(originals is not None and response is None, 'Supply A/B originals before continuation')
             state = dict(session=session, call=call, listed=False,
                          batches=[dict(slot=k, count=2) for k in 'AB'] + order['extra'])
+            if not order['test_only']:
+                state['responses'] = []
             checked = prior
         elif pending is None:
             require(saved.get('binding') == digest({k: v for k, v in saved.items() if k != 'binding'})
                     and saved['details'].get('session') == session, 'Different private operation')
             state = saved['details']
-            checked = offers.reopen_checked(raw, saved['record_sha256'], read)
+            checked = ops._reopen(order, raw, saved['record_sha256'], read)
+            if not order['test_only'] and response in state['responses']:
+                response = None
         else:
             journal = io.json_bytes(pending, current.JOURNAL_LIMIT)
             sealed = io.read(db, receipt + '.pending', current.LIMIT, missing=True)
@@ -257,22 +278,26 @@ def run(order, predecessor, root, *, synthetic=False, originals=None, transport=
             state = journal['recovery']['receipt']['details']
             require(state.get('session') == session and state['call'] == call, 'Repeat the exact interrupted input')
             before = current.encoded(journal['before'])
-            checked = offers.reopen_checked(before, io.checksum(before), read)
+            checked = ops._reopen(order, before, io.checksum(before), read)
 
         while True:
             pin = io.checksum(current.encoded(checked.job))
-            with ops._OfferStage() as tmp:
+            with ops._OfferStage(dir=None if order['test_only'] else root.parent / 'tmp') as tmp:
                 stage = Path(tmp)
                 if pending:
                     draft, files, recovery = ops._resume(pending, token[0], checked.job, raw, stage)
                 else:
                     if first:
                         step = (*_templates(checked, order, originals, stage, read), None)
+                        if reserve:
+                            reserve()
                     else:
                         step = _next(order, checked, state, response, call, pin, stage)
                     if step is None:
                         return _answer(checked, pin, state)
                     draft, files, action = step
+                    if not order['test_only'] and action and 'sweep' not in action:
+                        state['responses'].append(response)
                     recovery = dict(receipt=dict(order_sha256=digest([session, pin, action, state]),
                                     request_id=order['request_id'], details=state), files=files,
                                     payload=ops._recovery_payload(stage, files, draft,
@@ -280,9 +305,9 @@ def run(order, predecessor, root, *, synthetic=False, originals=None, transport=
                 checked.recheck()
                 require(read(path, current.LIMIT) == raw, 'Concurrent private predecessor')
                 built = current._build_locked(dict(format=current.REQUEST, expected=pin, record=draft, files=files),
-                                              stage, root, synthetic=True, recovery=recovery, receipt_root=db,
-                                              seal_receipt=True)
+                                              stage, root, synthetic=order['test_only'], recovery=recovery,
+                                              receipt_root=store, seal_receipt=True)
             raw = read(path, current.LIMIT)
-            checked = offers.reopen_checked(raw, built['record_sha256'], read)
+            checked = ops._reopen(order, raw, built['record_sha256'], read)
             require(checked.offer_result == built['offer'], 'Different private offer')
             pending, first = None, False

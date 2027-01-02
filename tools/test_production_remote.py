@@ -873,7 +873,8 @@ class RemoteTests(unittest.TestCase):
         fixtures.git(self.f.root, 'push', str(self.repo), self.main + ':refs/heads/main')
         self.f.job['source_commit'] = self.main
         self.toolbox = self.f.work / 'trusted'
-        subprocess.run(['git', 'clone', '-qb', 'main', str(self.repo), str(self.toolbox)], check=True)
+        subprocess.run(['git', 'clone', '-c', 'core.autocrlf=false', '-qb', 'main',
+                        str(self.repo), str(self.toolbox)], check=True)
         self.enterContext(patch.object(remote, 'TOOLS', self.toolbox))
         self.area = self.f.work / 'run'
         self.area.mkdir()
@@ -1745,6 +1746,382 @@ class RemoteTests(unittest.TestCase):
 
     def execute(self, req, area=None, **kwargs):
         return remote.run(area or self.area, req, 'env', 'synthetic-token', **kwargs)
+
+    def internal_setup(self, limit=20):
+        from uuid import uuid4
+        from tools import production_offer as ops
+
+        case = fixtures.OfferIntakeTests()
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        self.case = case
+        seed = self.f.root
+        case.base_commit = case.initial['source']['main_commit'] = self.main
+        case.initial['limits']['raster_candidates'] = limit
+        case.initial['editorial'] = dict(kind='fiction', text='Ein blauer Vogel träumt vom Fliegen.',
+                                         sources=[], exception='Kurzer synthetischer Testtext.')
+        # Only seed the unchosen reveal. No receipt or intake for internal images.
+        case.local(seed, case.initial)
+        job = json.loads((seed / case.path).read_bytes())
+        job['test_only'] = False
+        with current.qualification.operation(fresh=True):
+            job['qualification']['facts'] = current.Checked(
+                job, lambda n, limit: io.read(seed, n, limit), offer_reader=True).facts
+        published, get = case.transport(current.encoded(job), seed)
+        (seed / case.path).write_bytes(published)
+        fixtures.git(seed, 'add', current.INDEX, case.path)
+        fixtures.git(seed, 'commit', '-qm', 'Unchosen reveal')
+        work = fixtures.git(seed, 'rev-parse', 'HEAD')
+        fixtures.git(seed, 'push', str(self.repo), work + ':refs/heads/content/pw/' + self.job)
+        f = self.fixture
+        f.release = dict(json.loads(get('/releases/42', 10000, origin=pw.work_refs.external_assets())),
+                         body='Picross production job ' + self.job, immutable=False)
+        for row in f.release['assets']:
+            row['label'] = 'picross-original:work-prod-' + self.job
+            f.assets[row['id']] = get('/' + row['name'], 10000, binary=True)
+        self.internal_transport()
+
+        def apply(work, **action):
+            req = self.req('step3', work, dict(request_id=str(uuid4()), raster_flow=current.OFFER_FLOW,
+                           action=action), format='pw-remote-v2')
+            return self.execute(req)['work']
+
+        work = apply(work, commission=dict(choice=case.choice(current.encoded(job))['choice'], values=case.values()))
+        raw = self.read_record(work, self.job)
+        palette = [dict(id='ink', rgb='#202020')]
+        design = ops.inspect_saved(raw, io.checksum(raw), None, dict(design=dict(palette=palette)))
+        drafts = [dict(id=key, label=key, cells=[[int(x <= y or x == 7) for x in range(8)] for y in range(h)],
+                       protected=[dict(feature='beak', x=0, y=0, value=1)]) for key, h in [('d1', 6), ('d2', 7)]]
+        work = apply(work, direct=dict(context=design['context'], palette=palette,
+                     reveal_sha256=design['reveal']['sha256'], drafts=drafts))
+        raw = self.read_record(work, self.job)
+        before = pw.local_record(json.loads(raw))
+        images = [case.image(k, 'black', before, k, notch=k == 'B') for k in 'AB']
+        req = dict(job=self.job, expected=work, main=self.main, record_sha256=io.checksum(raw),
+                   request_id=str(uuid4()), raster_flow=current.OFFER_FLOW, images=images,
+                   templates={k: case.template(k) for k in 'AB'}, extra=[], image_corrections=0)
+        return req, {k: case.pixels[k] for k in 'AB'}
+
+    def internal_transport(self):
+        f = self.fixture
+        role = pw.work_refs.external_assets()
+        info = dict(full_name=role.repository, id=role.repository_id, private=False, permissions={'push': True})
+        self.enterContext(patch.dict(os.environ, GIT_ALLOW_PROTOCOL='file', GITHUB_ACTIONS='false'))
+        f.repository['permissions']['push'] = True
+
+        def api(origin, path, method='GET', value=None):
+            self.assertEqual(origin, role)
+            if path == '':
+                return info
+            if path == 'git/commits/' + role.anchor:
+                return dict(sha=role.anchor)
+            if path == 'actions/permissions':
+                return dict(enabled=True)
+            self.assertEqual(path, 'releases/42')
+            return deepcopy(f.release)
+
+        def get(path, limit, *, binary=False, origin=None, anonymous=False):
+            self.assertEqual(origin, role)
+            if path == '':
+                return current.encoded(info)
+            if path.startswith('/git/ref/'):
+                return current.encoded(dict(ref='refs/tags/work-prod-pz-current',
+                                            object=dict(type='commit', sha=role.anchor)))
+            return f.get(path, limit, binary=binary)
+
+        def upload(release, tag, name, data, *, origin):
+            self.assertEqual(origin, role)
+            f.publisher_upload(release, tag, name, data)
+
+        remote_head = git.remote_head
+
+        def head(root, ref, *, asset_origin=None):
+            if asset_origin is None:
+                return remote_head(root, ref)
+            self.assertEqual(asset_origin, role)
+            self.assertIn(ref, ('refs/heads/main', 'refs/tags/work-prod-pz-current'))
+            return role.anchor
+
+        self.enterContext(patch.object(git, 'remote_head', head))
+        self.enterContext(patch.object(pw, 'asset_api', api))
+        self.enterContext(patch.object(pw, 'asset_head', lambda root, ref, origin: role.anchor))
+        self.enterContext(patch.object(pw, 'upload', upload))
+        self.enterContext(patch.object(current.work_assets, 'get', get))
+
+    def internal_restart(self, req, *, response=None, originals=None, retry=None, fault=None):
+        """One cold interpreter. Only the local Git store and fake release survive."""
+        import sys
+        from tools.pw_test_guard import profile
+        f = self.fixture
+        root = self.area.parent
+        for key, raw in f.assets.items():
+            (root / str(key)).write_bytes(raw)
+        for key, raw in (originals or {}).items():
+            (root / key).write_bytes(raw)
+        packet = dict(req=req, response=response, originals=list(originals or {}), retry=retry,
+                      release=f.release, next_id=f.next_id, fault=fault)
+        program = """
+import sys
+from pathlib import Path
+from tools.pw_test_guard import install_guard
+root = Path(sys.argv[1])
+install_guard(root)
+from tools.test_production_remote import RemoteTests
+case = RemoteTests()
+try:
+    case.internal_child(root)
+finally:
+    case.doCleanups()
+"""
+        subprocess.run([sys.executable, '-B', '-c', program, str(root)], input=current.encoded(packet),
+                       check=True, env=profile(root), cwd=Path(__file__).resolve().parents[1])
+        self.assertFalse((root / 'forbidden').exists())
+        result = json.loads((root / 'result').read_bytes())
+        f.release, f.next_id = result['release'], result['next_id']
+        f.assets = {a['id']: (root / str(a['id'])).read_bytes() for a in f.release['assets']}
+        answer = result['answer']
+        if 'sheet_sha256' in answer:
+            answer['sheet'] = (root / 'sheet').read_bytes()
+        return answer
+
+    def internal_child(self, root):
+        import sys
+        from tools import production_internal_local as local
+        from tools.puzzle_production import current_tools
+        from tools.production_workspace import inbox_writer
+
+        packet = json.load(sys.stdin.buffer)
+        req, fault = packet['req'], packet['fault']
+        self.area, self.repo = root / 'run', root / 'remote.git'
+        self.job, self.main = req['job'], req['main']
+        f = self.fixture = publication.WorkPublicationTests()
+        f.root, f.remote = root, str(self.repo)
+        f.release, f.next_id = packet['release'], packet['next_id']
+        f.assets = {a['id']: (root / str(a['id'])).read_bytes() for a in f.release['assets']}
+        f.repository = dict(full_name=pw.REPO, permissions={})
+        f.api_calls = []
+        for module, name, value in [(remote, 'TOOLS', root / 'trusted'), (git, 'REMOTE', f.remote),
+                                    (git, 'CLEAN_MAIN', self.main), (pw, 'api', self.api),
+                                    (pw, 'remote_record', self.read_record)]:
+            self.enterContext(patch.object(module, name, value))
+        self.internal_transport()
+        self.enterContext(patch.object(inbox_writer, 'managed_images', side_effect=AssertionError))
+        raster, publish, upload, read = current_tools.raster, pw.publish_ref, pw.upload, current.work_assets.get
+        new = set()
+        old = {r['sha256'] for r in current.references(json.loads(self.read_record(req['expected'], self.job)))}
+        def certify(definition, path, **options):
+            if fault in ('stop', 'again') and path.name == 'sweep_b-2':
+                raise PermissionError(13, 'private')
+            if not packet['originals']:
+                self.assertTrue(fault in ('resume', 'again') and path.name.startswith('sweep_b-'), path.name)
+            return raster(definition, path, **options)
+
+        def push(*args, **kw):
+            result = publish(*args, **kw)
+            if fault == 'ref' and args[1] == 'content/pw/' + self.job:
+                raise InterruptedError('ref')
+            return result
+
+        def send(*args, **kw):
+            upload(*args, **kw)
+            if fault == 'upload':
+                raise InterruptedError('upload')
+
+        def download(*args, **kw):
+            raw = read(*args, **kw)
+            if kw.get('binary') and io.checksum(raw) not in old:
+                new.add(io.checksum(raw))
+                if fault == 'download':
+                    raise InterruptedError('download')
+            return raw
+
+        def stop(point):
+            if point == 'record' and fault in ('templates', 'screened'):
+                raise InterruptedError(fault)
+
+        for module, name, fn in [(current_tools, 'raster', certify), (pw, 'publish_ref', push),
+                                 (pw, 'upload', send), (current.work_assets, 'get', download),
+                                 (current, 'checkpoint', stop)]:
+            self.enterContext(patch.object(module, name, fn))
+        if fault == 'replay':
+            for module, name in [(local.core, '_continue'), (pw, 'push_job'), (current_tools, 'raster')]:
+                self.enterContext(patch.object(module, name, side_effect=AssertionError(name)))
+        images = {k: (root / k).read_bytes() for k in packet['originals']}
+        try:
+            answer = local.execute(self.area, req, originals=images or None, response=packet['response'],
+                                   retry=packet['retry'])
+        except InterruptedError as exc:
+            self.assertEqual(str(exc), fault)
+            answer = dict(interrupted=fault)
+        else:
+            if answer['status'] == 'published':
+                record = json.loads(self.read_record(answer['work'], self.job))
+                self.assertEqual(new, {r['sha256'] for r in current.references(record)} - old)
+            if 'sheet' in answer:
+                (root / 'sheet').write_bytes(answer.pop('sheet'))
+        for key, raw in f.assets.items():
+            (root / str(key)).write_bytes(raw)
+        (root / 'result').write_bytes(current.encoded(dict(answer=answer, release=f.release, next_id=f.next_id)))
+
+    def test_internal_restart(self):
+        from tools import production_internal_local as local
+        req, images = self.internal_setup()
+        run = self.internal_restart
+        self.assertEqual(run(req, originals=images, fault='templates'), dict(interrupted='templates'))
+        stopped = run(req, originals=images, fault='stop')
+        self.assertEqual(stopped['need'], 'technical-stop')
+        self.assertIn('sweep_b-2', stopped['reason'])
+        self.assertEqual(stopped, run(req, originals=images, fault='replay'))
+        with self.assertRaisesRegex(ValueError, 'explicit retry'):
+            local.execute(self.area, req, retry='0' * 64)
+        again = run(req, retry=stopped['retry'], fault='again')
+        self.assertEqual(again['need'], 'technical-stop')
+        self.assertEqual(again['record_sha256'], stopped['record_sha256'])
+        self.assertNotEqual(again['retry'], stopped['retry'])
+        self.assertEqual(again, run(req, retry=stopped['retry'], fault='replay'))
+        sheet = run(req, retry=again['retry'], fault='resume')
+        self.assertEqual(sheet, run(req, retry=again['retry'], fault='replay'))
+        with self.assertRaisesRegex(ValueError, 'No matching'):
+            local.execute(self.area, req, retry=stopped['retry'])
+        self.assertEqual(sheet['used']['raster_candidates'], 6)
+        response = dict(at=sheet['record_sha256'], input=dict(screening=self.case.screening(sheet)))
+        self.assertEqual(run(req, response=response, fault='screened'), dict(interrupted='screened'))
+        report = run(req, response=response)
+        ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1', 'sweep_b-2']
+        response = dict(at=report['record_sha256'], input=dict(shortlist=ids))
+        for fault in ('upload', 'download', 'ref'):
+            self.assertEqual(run(req, response=response, fault=fault), dict(interrupted=fault))
+        result = run(req, response=response)
+        self.assertEqual(result['valid'], ids)
+        self.assertEqual(result, run(req, response=response))
+        self.assertEqual(result, run(req, retry=again['retry'], fault='replay'))
+        self.assertEqual(result['used']['raster_candidates'], 6)
+        self.assertEqual(fixtures.git(self.repo, 'rev-parse', result['work'] + '^'), req['expected'])
+
+    def test_internal_reservation(self):
+        from uuid import uuid4
+        from tools import production_internal_local as local
+
+        req, images = self.internal_setup()
+        _, db = local.ws.store_for(self.area, pw.REPO)
+        other = dict(req, job='pz-other', expected=self.main)
+        owner = local.digest(other)
+        other_data = self.area / 'other'
+        other_data.mkdir()
+        reserve = local._reservation
+        atomic = current._atomic
+
+        def race(store, data, request, identity):
+            # Both jobs passed preflight. Interrupt the other job after
+            # acquiring the UUID, then let this one attempt its reservation.
+            markers, attempt = reserve(store, data, request, identity)
+            with local.ws.job_writer(db, other['job']):
+                names, win = reserve(db, other_data, other, owner)
+
+                def interrupt(root, name, raw):
+                    atomic(root, name, raw)
+                    if name == names[0]:
+                        raise InterruptedError('UUID')
+
+                with patch.object(current, '_atomic', interrupt), self.assertRaisesRegex(InterruptedError, 'UUID'):
+                    win()
+                self.assertEqual(io.read(db, names[0], 64), owner.encode())
+                self.assertFalse((db / names[1]).exists())
+            return markers, attempt
+
+        with patch.object(local, '_reservation', race), self.assertRaisesRegex(ValueError, 'Conflicting private'):
+            local.execute(self.area, req, originals=images)
+        with local.ws.job_writer(db, other['job']):
+            for _ in range(2):
+                names, win = reserve(db, other_data, other, owner)
+                win()
+        with self.assertRaisesRegex(ValueError, 'Conflicting private'):
+            local.execute(self.area, req, originals=images)
+        fresh = dict(req, request_id=str(uuid4()))
+        sheet = local.execute(self.area, fresh, originals=images)
+        self.assertEqual(sheet['used']['raster_candidates'], 6)
+        self.assertEqual(sheet, local.execute(self.area, fresh))
+        for name in names:
+            self.assertEqual(io.read(db, name, 64), owner.encode())
+
+    def test_internal_shortfall(self):
+        from tools import production_internal_local as local
+        req, images = self.internal_setup(limit=7)
+        sheet = local.execute(self.area, req, originals=images)
+        sc = self.case.screening(sheet)
+        sc['verdicts'][-1]['outcome'] = 'Verwerfen'
+        response = dict(at=sheet['record_sha256'], input=dict(screening=sc))
+        extra = local.execute(self.area, req, response=response)
+        self.assertEqual(extra['pending'], ['sweep_b-3'])
+        self.assertEqual(extra, local.execute(self.area, req, response=response))
+        rejected = self.case.screening(extra)
+        rejected['verdicts'][0]['outcome'] = 'Verwerfen'
+        report = local.execute(self.area, req, response=dict(at=extra['record_sha256'], input=dict(screening=rejected)))
+        ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1']
+        partial = local.execute(self.area, req, response=dict(at=report['record_sha256'], input=dict(shortlist=ids)))
+        self.assertEqual((partial['status'], partial['need']), ('private', 'accept_subset'))
+        consent = dict(shortlist=ids, subset_binding=partial['offer']['subset_binding'],
+                       declaration=self.case.owner('Accept the displayed five'))
+        with self.assertRaises(ValueError):
+            local.execute(self.area, req, response=dict(at=partial['record_sha256'],
+                          input=dict(accept_subset=dict(consent, shortlist=ids[::-1]))))
+        result = local.execute(self.area, req, response=dict(at=partial['record_sha256'],
+                               input=dict(accept_subset=consent)))
+        self.assertEqual(result['valid'], ids)
+        self.assertEqual(result['used']['raster_candidates'], 7)
+        self.assertTrue(result['offer']['subset_accepted'])
+
+    def test_internal_exhausted(self):
+        from tools import production_internal_local as local
+        req, images = self.internal_setup(limit=6)
+        with patch.object(git, 'REMOTE', git.GITHUB_REMOTE), self.assertRaisesRegex(ValueError, 'isolated'):
+            local.execute(self.area, req, originals=images)
+        with self.assertRaises(ValueError):
+            remote.request(req)
+        wrong = deepcopy(req)
+        wrong['images'][1]['asset']['rights'] = {}
+        same = deepcopy(req)
+        same['images'][1] = dict(same['images'][0], slot='B')
+        for bad in (wrong, same, dict(req, record_sha256='0'*64), dict(req, raster_flow='pw-raster/v1')):
+            with self.assertRaises(ValueError):
+                local.execute(self.area, bad, originals=images)
+        with self.assertRaisesRegex(ValueError, 'Changed A/B'):
+            local.execute(self.area, req, originals=dict(images, A=images['B']))
+        sheet = local.execute(self.area, req, originals=images)
+        with self.assertRaisesRegex(ValueError, 'Conflicting private request'):
+            local.execute(self.area, dict(req, extra=[dict(slot='A', count=1)]), originals=images)
+        with patch.dict(self.fixture.release, id=43), self.assertRaises(ValueError):
+            local.execute(self.area, req)
+        with patch.dict(self.fixture.release['assets'][0], id=9999), self.assertRaises(ValueError):
+            local.execute(self.area, req)
+        sc = self.case.screening(sheet)
+        for verdict in sc['verdicts']:
+            verdict['outcome'] = 'Verwerfen'
+        for data in (dict(shortlist=['d1']), dict(accept_subset={}), dict(screening=dict(sc, sheet_sha256='0'*64))):
+            with self.assertRaises(ValueError):
+                local.execute(self.area, req, response=dict(at=sheet['record_sha256'], input=data))
+        with self.assertRaises(ValueError):
+            local.execute(self.area, req, response=dict(at=req['record_sha256'], input=dict(screening=sc)))
+        result = local.execute(self.area, req, response=dict(at=sheet['record_sha256'], input=dict(screening=sc)))
+        self.assertEqual((result['status'], result['need'], result['valid']), ('private', 'exhausted', []))
+        ref = 'refs/heads/content/pw/' + self.job
+        self.assertEqual(fixtures.git(self.repo, 'rev-parse', ref), req['expected'])
+        fixtures.git(self.repo, 'update-ref', ref, self.main, req['expected'])
+        with self.assertRaises(ValueError):
+            local.execute(self.area, req)
+
+    def test_internal_local(self):
+        from tools import production_internal_local as local
+        req, images = self.internal_setup()
+        sheet = local.execute(self.area, req, originals=images)
+        self.assertEqual(sheet['need'], 'screening')
+        sc = self.case.screening(sheet)
+        report = local.execute(self.area, req, response=dict(at=sheet['record_sha256'], input=dict(screening=sc)))
+        ids = ['d1', 'd2', 'sweep_a-1', 'sweep_a-2', 'sweep_b-1', 'sweep_b-2']
+        response = dict(at=report['record_sha256'], input=dict(shortlist=ids))
+        result = local.execute(self.area, req, response=response)
+        self.assertEqual(result['valid'], ids)
+        self.assertEqual(result, local.execute(self.area, req, response=response))
 
     def test_ambiguous_request_never_creates_another_store(self):
         resolve = remote.local_request_root
