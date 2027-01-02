@@ -1910,10 +1910,10 @@ finally:
         new = set()
         old = {r['sha256'] for r in current.references(json.loads(self.read_record(req['expected'], self.job)))}
         def certify(definition, path, **options):
-            if fault == 'stop' and path.name == 'sweep_b-2':
+            if fault in ('stop', 'again') and path.name == 'sweep_b-2':
                 raise PermissionError(13, 'private')
             if not packet['originals']:
-                self.assertTrue(fault == 'resume' and path.name.startswith('sweep_b-'), path.name)
+                self.assertTrue(fault in ('resume', 'again') and path.name.startswith('sweep_b-'), path.name)
             return raster(definition, path, **options)
 
         def push(*args, **kw):
@@ -1943,6 +1943,9 @@ finally:
                                  (pw, 'upload', send), (current.work_assets, 'get', download),
                                  (current, 'checkpoint', stop)]:
             self.enterContext(patch.object(module, name, fn))
+        if fault == 'replay':
+            for module, name in [(local.core, '_continue'), (pw, 'push_job'), (current_tools, 'raster')]:
+                self.enterContext(patch.object(module, name, side_effect=AssertionError(name)))
         images = {k: (root / k).read_bytes() for k in packet['originals']}
         try:
             answer = local.execute(self.area, req, originals=images or None, response=packet['response'],
@@ -1968,9 +1971,18 @@ finally:
         stopped = run(req, originals=images, fault='stop')
         self.assertEqual(stopped['need'], 'technical-stop')
         self.assertIn('sweep_b-2', stopped['reason'])
+        self.assertEqual(stopped, run(req, originals=images, fault='replay'))
         with self.assertRaisesRegex(ValueError, 'explicit retry'):
-            local.execute(self.area, req)
-        sheet = run(req, retry=stopped['retry'], fault='resume')
+            local.execute(self.area, req, retry='0' * 64)
+        again = run(req, retry=stopped['retry'], fault='again')
+        self.assertEqual(again['need'], 'technical-stop')
+        self.assertEqual(again['record_sha256'], stopped['record_sha256'])
+        self.assertNotEqual(again['retry'], stopped['retry'])
+        self.assertEqual(again, run(req, retry=stopped['retry'], fault='replay'))
+        sheet = run(req, retry=again['retry'], fault='resume')
+        self.assertEqual(sheet, run(req, retry=again['retry'], fault='replay'))
+        with self.assertRaisesRegex(ValueError, 'No matching'):
+            local.execute(self.area, req, retry=stopped['retry'])
         self.assertEqual(sheet['used']['raster_candidates'], 6)
         response = dict(at=sheet['record_sha256'], input=dict(screening=self.case.screening(sheet)))
         self.assertEqual(run(req, response=response, fault='screened'), dict(interrupted='screened'))
@@ -1982,8 +1994,55 @@ finally:
         result = run(req, response=response)
         self.assertEqual(result['valid'], ids)
         self.assertEqual(result, run(req, response=response))
+        self.assertEqual(result, run(req, retry=again['retry'], fault='replay'))
         self.assertEqual(result['used']['raster_candidates'], 6)
         self.assertEqual(fixtures.git(self.repo, 'rev-parse', result['work'] + '^'), req['expected'])
+
+    def test_internal_reservation(self):
+        from uuid import uuid4
+        from tools import production_internal_local as local
+
+        req, images = self.internal_setup()
+        _, db = local.ws.store_for(self.area, pw.REPO)
+        other = dict(req, job='pz-other', expected=self.main)
+        owner = local.digest(other)
+        other_data = self.area / 'other'
+        other_data.mkdir()
+        reserve = local._reservation
+        atomic = current._atomic
+
+        def race(store, data, request, identity):
+            # Both jobs passed preflight. Interrupt the other job after
+            # acquiring the UUID, then let this one attempt its reservation.
+            markers, attempt = reserve(store, data, request, identity)
+            with local.ws.job_writer(db, other['job']):
+                names, win = reserve(db, other_data, other, owner)
+
+                def interrupt(root, name, raw):
+                    atomic(root, name, raw)
+                    if name == names[0]:
+                        raise InterruptedError('UUID')
+
+                with patch.object(current, '_atomic', interrupt), self.assertRaisesRegex(InterruptedError, 'UUID'):
+                    win()
+                self.assertEqual(io.read(db, names[0], 64), owner.encode())
+                self.assertFalse((db / names[1]).exists())
+            return markers, attempt
+
+        with patch.object(local, '_reservation', race), self.assertRaisesRegex(ValueError, 'Conflicting private'):
+            local.execute(self.area, req, originals=images)
+        with local.ws.job_writer(db, other['job']):
+            for _ in range(2):
+                names, win = reserve(db, other_data, other, owner)
+                win()
+        with self.assertRaisesRegex(ValueError, 'Conflicting private'):
+            local.execute(self.area, req, originals=images)
+        fresh = dict(req, request_id=str(uuid4()))
+        sheet = local.execute(self.area, fresh, originals=images)
+        self.assertEqual(sheet['used']['raster_candidates'], 6)
+        self.assertEqual(sheet, local.execute(self.area, fresh))
+        for name in names:
+            self.assertEqual(io.read(db, name, 64), owner.encode())
 
     def test_internal_shortfall(self):
         from tools import production_internal_local as local

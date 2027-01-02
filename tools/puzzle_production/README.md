@@ -412,7 +412,7 @@ Isolated mirror only. The active [execution](../../docs/production/authoring/RAS
 is unchanged. From the repository root with Git, Python and Pillow, run
 
 ```sh
-python -B -m unittest tools.test_production_remote.RemoteTests.test_internal_local tools.test_production_remote.RemoteTests.test_internal_shortfall tools.test_production_remote.RemoteTests.test_internal_exhausted tools.test_production_remote.RemoteTests.test_internal_restart
+python -B -m unittest tools.test_production_remote.RemoteTests.test_internal_local tools.test_production_remote.RemoteTests.test_internal_shortfall tools.test_production_remote.RemoteTests.test_internal_exhausted tools.test_production_remote.RemoteTests.test_internal_restart tools.test_production_remote.RemoteTests.test_internal_reservation
 ```
 
 The fixture creates a local bare remote, a clean trusted test catalog, a
@@ -433,6 +433,9 @@ Use only the chosen reveal for the two independent direct designs.
   and a job lock. Its builder retains originals, decisions and cumulative
   usage. The private receipt binds each response and its prior pin. After
   template installation omit `originals` or repeat the exact bytes.
+  Reservation claims the UUID before the job predecessor. After interruption
+  resume the same request. Only a proven UUID loser with a free predecessor
+  can start again with a fresh UUID.
 - For `status=private` follow A's `need` and response form. Use the private
   `record_sha256` for `at`. The published predecessor hash stays in
   `published_sha256`. Screen the actual returned sheet. The actor supplies
@@ -441,7 +444,11 @@ Use only the chosen reveal for the two independent direct designs.
   leaves no choice. Only explicit consent to the displayed nonempty subset
   permits partial publication.
 - On `need=technical-stop` inspect `reason`, resolve the cause and repeat
-  the stopped input with its `retry` digest. For an interrupted builder or
+  the stopped input with its latest `retry` digest. If the reply is lost,
+  repeat the exact call including its original retry value (or none).
+  This returns the stop, the next stop with a new digest, the still-current
+  private result or the confirmed publication. A consumed retry cannot
+  advance a pending publication. For an interrupted builder or
   publisher retain the same root, intent, journals and input. Reopen the
   same request after a lost response. On a conflict or unresolved lease
   establish the outcome before proceeding. Never reset budgets, replace

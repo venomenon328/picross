@@ -7,7 +7,7 @@ from . import production_internal as core, production_remote as remote, producti
 from . import production_git_workspace as ws, work_publish as pw, publish_git as git
 from .production_workspace.sources import GitSource, check_commit
 from .puzzle_production import catalog_io as io, current_authoring as current, writer_wait
-from .puzzle_production.authoring_builder import write_new
+from .puzzle_production.authoring_builder import writer
 from .puzzle_production.authoring_package import require, sha, uuid4_text
 from .puzzle_production.catalog_integration import check_test_catalog
 from .puzzle_production.contract import digest, exact_keys
@@ -101,44 +101,84 @@ def _inventory(record, snapshot, draft=None, uploads=None):
             'Missing confirmed upload')
 
 
+def _retry_state(area, identity):
+    raw = io.read(area, 'stop.json', 4096, missing=True)
+    if raw is None:
+        return None
+    saved = io.json_bytes(raw, 4096)
+    require(saved['request'] == identity, 'Different stopped request')
+    return saved
+
+
+def _replay(data, order, originals, pin):
+    job = order['puzzle_id']
+    if originals is not None:
+        core.check_originals(order, originals)
+    require(not io.safe(data, f'content/authoring/{job}/.current-operation.json').exists(),
+            'Interrupted private operation')
+    receipt = _receipt(ws.gitdir(data), job, digest(order), pin)
+    raw = io.read(data, current.path(job), current.LIMIT)
+    return ops._reopen(order, raw, pin, lambda n, limit: io.read(data, n, limit)), receipt
+
+
 def _advance(area, data, order, predecessor, originals, response, identity, retry, reserve):
-    stop = io.read(area, 'stop.json', 4096, missing=True)
-    if stop:
-        saved = io.json_bytes(stop, 4096)
-        require(saved['request'] == identity and saved['response'] == digest(response)
-                and retry == digest(saved), 'Repeat the stopped request with its explicit retry binding')
-    else:
-        require(retry is None, 'No matching stopped sweep')
+    saved = _retry_state(area, identity)
+    job = order['puzzle_id']
+    if saved and 'result' not in saved:
+        require(saved['response'] == digest(response), 'Different stopped input')
+        if retry == saved.get('parent'):
+            _replay(data, order, originals, saved['record_sha256'])
+            return dict(need='technical-stop', retry=digest(saved), **saved)
+        require(retry == digest(saved), 'Expected explicit retry binding')
+    elif retry is not None:
+        require(saved and saved['retry'] == retry and saved['response'] == digest(response),
+                'No matching stopped sweep')
+        # A consumed token can only read its own still-current result.
+        checked, receipt = _replay(data, order, originals, saved['result'])
+        require(digest(receipt) == saved['receipt'], 'Superseded retry result')
+        return core._answer(checked, saved['result'], receipt['details'])
     try:
         answer = core._continue(order, predecessor, data, originals, None, response, reserve=reserve)
     except ops.raster_sweep.SweepStopped as exc:
-        pin = io.file_hash(data, current.path(order['puzzle_id']), current.LIMIT)
-        saved = dict(request=identity, response=digest(response), record_sha256=pin, reason=str(exc))
+        pin = io.file_hash(data, current.path(job), current.LIMIT)
+        saved = dict(request=identity, response=digest(response), record_sha256=pin, reason=str(exc), parent=retry)
         current._atomic(area, 'stop.json', current.encoded(saved))
         return dict(need='technical-stop', retry=digest(saved), **saved)
-    if stop:
-        io.safe(area, 'stop.json').unlink()
+    if retry is not None:
+        pin = answer['record_sha256']
+        receipt = _receipt(ws.gitdir(data), job, digest(order), pin)
+        result = dict(request=identity, response=digest(response), retry=retry, result=pin, receipt=digest(receipt))
+        current._atomic(area, 'stop.json', current.encoded(result))
     return answer
+
+
+def _reservation(db, data, req, identity):
+    # The caller holds the job lock. Only the UUID can race across jobs.
+    markers = ['internal-' + digest(key) for key in (req['request_id'], (req['job'], req['expected']))]
+
+    def check():
+        for name in markers:
+            value = io.read(db, name, 64, missing=True)
+            if value is not None:
+                require(value == identity.encode(), 'Conflicting private request')
+                require(data.exists(), 'Missing private worktree')
+
+    def reserve():
+        with writer(io.safe(db, markers[0] + '.lock'), wait=True):
+            check()
+            # Claim the UUID first. An interruption leaves a complete,
+            # replayable owner and never fences the losing predecessor.
+            for name in markers:
+                if io.read(db, name, 64, missing=True) is None:
+                    current._atomic(db, name, identity.encode())
+
+    check()
+    return markers, reserve
 
 
 def _workspace(root, db, area, data, req, identity, raw, work, originals, response):
     job, expected, main = req['job'], req['expected'], req['main']
-    # Reserve one request per predecessor and one immutable payload per UUID.
-    # A concurrent actor cannot start another private budget in this store.
-    markers = ['internal-' + digest(key) for key in ((job, expected), req['request_id'])]
-    for name in markers:
-        value = io.read(db, name, 64, missing=True)
-        if value is not None:
-            require(value == identity.encode(), 'Conflicting private request')
-            require(data.exists(), 'Missing private worktree')
-
-    def reserve():
-        for name in markers:
-            try:
-                write_new(io.safe(db, name), identity.encode())
-            except FileExistsError:
-                require(io.read(db, name, 64) == identity.encode(), 'Conflicting private request')
-
+    markers, reserve = _reservation(db, data, req, identity)
     require(remote.local_request_root(root, area, identity, create=work == expected) == root,
             'Shared local request required')
     saved = io.read(area, 'order.json', 4 * current.LIMIT, missing=True)
@@ -208,6 +248,8 @@ def execute(root, request, *, originals=None, response=None, retry=None):
                      record_sha256=io.checksum(predecessor), published_sha256=None))
         if work != expected:
             require(remote.owner(work, parent=expected) == identity, 'Foreign work successor')
+        if retry is not None:
+            require(data.exists(), 'No matching stopped sweep')
         state, reserve = _workspace(root, db, area, data, req, identity, raw, work, originals, response)
         prior = pw.previous_operation(data, job, expected)
         intent_raw = io.read(state, 'pw-remote-intent.json', 4096, missing=True)
@@ -232,7 +274,11 @@ def execute(root, request, *, originals=None, response=None, retry=None):
             intent = dict(base, draft_sha256=pin, receipt=digest(receipt))
             current._atomic(state, 'pw-remote-intent.json', current.encoded(intent))
         else:
-            require(retry is None, 'No stopped sweep during publication')
+            if retry is not None:
+                saved = _retry_state(area, identity)
+                require(saved and saved.get('retry') == retry and saved['response'] == digest(response)
+                        and work != expected and not (state / pw.JOURNAL).exists(),
+                        'Retry cannot advance publication')
             intent = io.json_bytes(intent_raw, 4096)
             require(intent == dict(base, draft_sha256=intent['draft_sha256'], receipt=intent['receipt']),
                     'Different publication intent')
