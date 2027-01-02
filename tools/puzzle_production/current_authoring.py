@@ -1059,6 +1059,10 @@ def _build_locked(request, source_root, root, *, correction=None, synthetic=Fals
         if writing:
             ap.require(worktree and Path(worktree['store']) == receipt_root,
                        'Use the owned worktree and its writer for a regular offer')
+            if seal_receipt:
+                # A private multi-call session shares the job lock, never
+                # another request's intermediate receipts or pending seal.
+                receipt_root = workspace.gitdir(root)
         elif intake:
             ap.require(worktree and job['budgets']['limits'] == raster_inputs.LIMITS and job['assets']
                        and not recovery and not job['budgets']['used']['raster_candidates']

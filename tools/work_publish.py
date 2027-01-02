@@ -1166,12 +1166,16 @@ def publish_locked(root, job, expected, main, checked, operation=None, remote_re
                     asset = None
             if asset is None:
                 require(actual == expected, 'A competing record won publication')
+                if remote_request and 'internal' in remote_request:
+                    remote_request['bind_upload'](asset_name, None)
                 upload(release['id'], tag, asset_name, checked.raw[r['file']], **({'origin': origin} if origin else {}))
                 latest = fresh_generation([release], job, asset_head(root, tag_ref, origin), result['work_release'], origin=origin)
                 matches = [a for a in latest['assets'] if a['name'] == asset_name]
                 require(len(matches) == 1, 'Uploaded original not confirmed; read back the work release before retrying')
                 asset = matches[0]
                 attachments[asset_name] = asset
+            if remote_request and 'internal' in remote_request:
+                remote_request['bind_upload'](asset_name, asset['id'])
             identity = {'repository':origin.repository if origin else REPO,'job':job,'release_id':release['id'],'asset_id':asset['id']}
         r['asset'] = identity
     # Exercise the public reader and verify active product files against the

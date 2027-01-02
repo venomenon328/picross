@@ -405,6 +405,56 @@ The active [execution](../../docs/production/authoring/RASTER_OFFERS.md#executio
    Keep the full offer and an accepted subset distinct via `offer.complete`.
    No budget extension, raster choice or context operation is exposed here.
 
+#### Local internal offer (PW-INTERN-B)
+
+[Package decision](https://github.com/venomenon328/picross/issues/1518#issuecomment-8294438165).
+Isolated mirror only. The active [execution](../../docs/production/authoring/RASTER_OFFERS.md#execution)
+is unchanged. From the repository root with Git, Python and Pillow, run
+
+```sh
+python -B -m unittest tools.test_production_remote.RemoteTests.test_internal_local tools.test_production_remote.RemoteTests.test_internal_shortfall tools.test_production_remote.RemoteTests.test_internal_exhausted tools.test_production_remote.RemoteTests.test_internal_restart
+```
+
+The fixture creates a local bare remote, a clean trusted test catalog, a
+private root and an external asset role with synthetic REST and real PNG
+bytes. On an unchosen regular v5 mirror it uses the existing v2 step3
+`commission` and `direct` operations. Verify each published successor.
+Use only the chosen reveal for the two independent direct designs.
+
+- Within this host call `tools.production_internal_local.execute(root, request, originals=png, response=None, retry=None)`.
+  Keep one root for all operations. The exact request contains `job, main,
+  expected, record_sha256, request_id, raster_flow, images, templates,
+  image_corrections, extra`. Use the puzzle ID, trusted main SHA, published
+  direct work SHA and published record SHA-256, fresh UUIDv4 and
+  `pw-raster/v2`. Supply the last four fields and PNG byte map as in A.
+  Include rights, distinct A/B identities, Q-M01–03 judgments, the checked
+  target/minimum preview digest and each sweep design. Supply no record.
+- Keep this request unchanged. The local request worktree shares Git objects
+  and a job lock. Its builder retains originals, decisions and cumulative
+  usage. The private receipt binds each response and its prior pin. After
+  template installation omit `originals` or repeat the exact bytes.
+- For `status=private` follow A's `need` and response form. Use the private
+  `record_sha256` for `at`. The published predecessor hash stays in
+  `published_sha256`. Screen the actual returned sheet. The actor supplies
+  missing direct designs and the explicit recommendation-first list.
+  Automatic sweeps replenish A/B. Exhaustion with no eligible candidate
+  leaves no choice. Only explicit consent to the displayed nonempty subset
+  permits partial publication.
+- On `need=technical-stop` inspect `reason`, resolve the cause and repeat
+  the stopped input with its `retry` digest. For an interrupted builder or
+  publisher retain the same root, intent, journals and input. Reopen the
+  same request after a lost response. On a conflict or unresolved lease
+  establish the outcome before proceeding. Never reset budgets, replace
+  a generation or delete an uncertain upload.
+- Only `status=published` confirms the new `work` SHA and `published_sha256`
+  after independent ref, release, original and offer checks. Inspect
+  `candidates, valid, recommendation, used, limits`. Detail, choice and
+  context remain separate. No app, inbox, model call or dispatch is involved.
+
+C still needs a verified native, request-bound ChatGPT-to-worker transfer
+of new PNG bytes, retention and cleanup, worker checkpoint and independent
+reader. B adds no remote wire or production command.
+
 #### Synthetic detail and context boundary
 
 [PW-RASTER-B2i](https://github.com/venomenon328/picross/issues/1479#issuecomment-8131522272)

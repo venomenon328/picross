@@ -226,6 +226,10 @@ def managed(req, original, root):
 
 def publication_transition(root, publication, previous, draft):
     from . import production_git_workspace as ws, work_publish
+    if publication and 'internal' in publication:
+        from .production_internal_local import verify_publication
+        verify_publication(root, publication, previous, draft)
+        return
     if publication and 'offer_images' in publication:
         from .production_offer_context import COMMISSION
         request_id, source, phase, _ = publication['offer_images']
